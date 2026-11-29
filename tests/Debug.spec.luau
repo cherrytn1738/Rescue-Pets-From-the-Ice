@@ -224,6 +224,22 @@ return function(sources)
 			return tier >= 1 and tier <= 6
 		end },
 		IceCometService = { SpawnNow = record("SpawnNow"), EndNow = record("EndNow") },
+		VideoService = {
+			Hud = record("VideoHud"),
+			Snapshot = record("VideoSnapshot"),
+			PutBlock = function(player, rarity)
+				table.insert(calls, { name = "VideoPutBlock", args = { player, rarity } })
+				return "a block"
+			end,
+			EquipGiants = function(player)
+				table.insert(calls, { name = "VideoGiants", args = { player } })
+				return "four giants"
+			end,
+			Camera = function(player, move, seconds)
+				table.insert(calls, { name = "VideoCamera", args = { player, move, seconds } })
+				return "a move"
+			end,
+		},
 		LeaderboardService = { Requests = { SetAsync = 6, GetSortedAsync = 3 } },
 		RewardService = { Today = function()
 			return 20000
@@ -251,6 +267,7 @@ return function(sources)
 		BuildingConfig = { Buildings = { { Id = "HeatLamp", Name = "Heat Lamp" } } },
 		AudioConfig = { Sfx = { Tap = {}, Shatter = {} }, Ui = { Click = {} } },
 		EconomyRules = {},
+		VideoPaths = assert(loadstring(sources.VideoPaths))(),
 		LightingConfig = { Default = "PinkDusk", Presets = { Day = {}, PinkDusk = {}, Night = {} }, Cycle = { Order = { "Day", "PinkDusk", "Night" } } },
 		GameEvent = { FireClient = function(_, player, kind, payload)
 			table.insert(soundEvents, { player = player, kind = kind, payload = payload })
@@ -409,7 +426,51 @@ return function(sources)
 	check(ok and workspaceAttributes.StudioFreshSave == nil, "...and Off removes it")
 	ok = run("FakeTimeAway", { Seconds = 3600 })
 	check(ok and workspaceAttributes.StudioTimeAway == 3600, "fake time away sets StudioTimeAway")
+	-- The Video section (helpers for recording the game page's video; VideoService and tests/Video.spec.luau)
+	for _, id in { "VideoHud", "VideoComet", "VideoBlock", "VideoGiants", "VideoRescue", "VideoLook", "VideoCamera" } do
+		check(ids[id] ~= nil and ids[id].Group == "Video", `the Video section has {id}`)
+	end
+	check(ids.VideoComet.NoTarget and ids.VideoLook.NoTarget and not ids.VideoGiants.NoTarget, "the comet and the look are for everyone; the rest for a player")
+	ok = run("VideoHud", { Hud = "Hide" })
+	check(ok and calls[#calls].name == "VideoHud" and calls[#calls].args[2] == false, "Hide the HUD")
+	ok = run("VideoHud", { Hud = "Show" })
+	check(ok and calls[#calls].args[2] == true, "...and show it again")
+	ok = run("VideoComet")
+	check(ok and calls[#calls].name == "SpawnNow", "spawn an Ice Comet now")
+	ok = run("VideoBlock", { Rarity = "Legendary" })
+	check(ok and calls[#calls].name == "VideoPutBlock" and calls[#calls].args[2] == "Legendary", "a Legendary block on the plot")
+	local rarities = {}
+	for _, choice in ids.VideoBlock.Params[1].Choices do
+		rarities[choice.Value] = true
+	end
+	check(rarities.Legendary and rarities.Mythic and ids.VideoBlock.Params[1].Default == "Mythic", "...or a Mythic one")
+	ok = run("VideoGiants")
+	check(ok and calls[#calls].name == "VideoGiants", "equip all four giants")
+	ok = run("VideoRescue")
+	check(ok and calls[#calls].name == "Shatter" and calls[#calls - 1].name == "VideoSnapshot", "start a rescue (the save is copied first, to be put back)")
+	local looks = {}
+	for _, choice in ids.VideoLook.Params[1].Choices do
+		looks[choice.Value] = true
+	end
+	check(looks.PinkDusk and looks.Day and looks.Night and not looks.Cycle and ids.VideoLook.Params[1].Default == "PinkDusk", "the looks: pink dusk, day and night")
+	ok = run("VideoLook", { Look = "Night" })
+	check(ok and calls[#calls].name == "SetLook" and calls[#calls].args[1] == "Night", "...set for everyone")
+	local moves = {}
+	for _, choice in ids.VideoCamera.Params[1].Choices do
+		moves[choice.Value] = true
+	end
+	check(moves.OrbitPlot and moves.PushIn and moves.PlazaFlyOver and moves.Stop, "the camera moves: an orbit round the plot, a push-in on the ice, a fly-over of the plaza, and Stop")
+	ok = run("VideoCamera", { Move = "PushIn", Seconds = 0 })
+	check(ok and calls[#calls].name == "VideoCamera" and calls[#calls].args[2] == "PushIn" and calls[#calls].args[3] == nil, "a camera move at its own length")
+	ok = run("VideoCamera", { Move = "OrbitPlot", Seconds = 30 })
+	check(ok and calls[#calls].args[3] == 30, "...or as long as asked")
+
 	inStudio = false
+	for _, id in { "VideoHud", "VideoComet", "VideoBlock", "VideoGiants", "VideoRescue", "VideoLook", "VideoCamera" } do
+		local before = #calls
+		ok, message = run(id, { Hud = "Hide", Rarity = "Mythic", Look = "Day", Move = "PushIn", Seconds = 0 })
+		check(not ok and message == "Studio only" and #calls == before, `{id} is Studio only`)
+	end
 	ok, message = run("UseLiveSaves", { State = "On" })
 	check(not ok and message == "Studio only" and workspaceAttributes.StudioUseLiveSaves == nil, "outside Studio the test switches refuse")
 	ok, message = run("FreshSave", { State = "On" })

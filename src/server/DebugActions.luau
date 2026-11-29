@@ -51,6 +51,8 @@ local LayerConfig = require(ReplicatedStorage.LayerConfig)
 local LightingConfig = require(ReplicatedStorage.LightingConfig)
 local RebirthConfig = require(ReplicatedStorage.RebirthConfig)
 local MonetizationConfig = require(ReplicatedStorage.MonetizationConfig)
+local VideoPaths = require(ReplicatedStorage.VideoPaths)
+local VideoService = require(script.Parent.VideoService)
 
 local NONE = "__none" -- the placeholder choice of an empty list
 local SHOW_SAVE_CHARACTERS = 400 -- how much of the save the menu shows (Output gets all of it)
@@ -114,6 +116,17 @@ local lookChoices = { { Value = "Cycle", Label = "The cycle runs (no look forced
 for _, name in LightingConfig.Cycle.Order do
 	table.insert(lookChoices, { Value = name, Label = name })
 end
+
+-- the Video section's choices: the looks to force, and the camera moves (VideoPaths) plus Stop
+local videoLooks = {}
+for _, name in LightingConfig.Cycle.Order do
+	table.insert(videoLooks, { Value = name, Label = name })
+end
+local videoMoves = {}
+for _, move in VideoPaths.Moves do
+	table.insert(videoMoves, { Value = move.Id, Label = move.Label })
+end
+table.insert(videoMoves, { Value = "Stop", Label = "Stop: the camera is yours again" })
 
 local lastSimulated = {} -- [buyer] = { product, gift, purchaseId }: the "duplicate receipt" action replays it
 
@@ -743,6 +756,88 @@ local ACTIONS = {
 			humanoidOf(target)
 			target:LoadCharacter()
 			return `Respawned {target.Name}`
+		end,
+	},
+	-- Video: helpers for recording the game page's video (Studio only; VideoService, VideoTools.client). Everything
+	-- they change resets when the player leaves Play.
+	{
+		Id = "VideoHud", Group = "Video", Label = "Hide or show the whole HUD (F2 still opens this menu)",
+		Params = { { Name = "Hud", Label = "HUD", Kind = "choice", Choices = { { Value = "Hide", Label = "Hide" }, { Value = "Show", Label = "Show" } }, Default = "Hide" } },
+		Run = function(target, args)
+			studioOnly()
+			VideoService.Hud(target, args.Hud == "Show")
+			return if args.Hud == "Show" then `{target.Name}'s HUD is back` else `{target.Name}'s HUD is hidden (F2 > Video to bring it back)`
+		end,
+	},
+	{
+		Id = "VideoComet", Group = "Video", Label = "Spawn an Ice Comet now", NoTarget = true,
+		Run = function()
+			studioOnly()
+			if not IceCometService.SpawnNow() then
+				fail("An Ice Comet is already standing in the plaza")
+			end
+			return "An Ice Comet is on its way"
+		end,
+	},
+	{
+		Id = "VideoBlock", Group = "Video", Label = "Put a Legendary or Mythic block on the plot (one of its creatures at random)",
+		Params = { { Name = "Rarity", Label = "Rarity", Kind = "choice", Choices = { { Value = "Legendary", Label = "Legendary" }, { Value = "Mythic", Label = "Mythic" } }, Default = "Mythic" } },
+		Run = function(target, args)
+			studioOnly()
+			local message, problem = VideoService.PutBlock(target, args.Rarity)
+			if not message then
+				fail(problem)
+			end
+			return message
+		end,
+	},
+	{
+		Id = "VideoGiants", Group = "Video", Label = "Equip all four giants (Wyrm, Phoenix, Kitsune, Titan)",
+		Run = function(target)
+			studioOnly()
+			local message, problem = VideoService.EquipGiants(target)
+			if not message then
+				fail(problem)
+			end
+			return message
+		end,
+	},
+	{
+		Id = "VideoRescue", Group = "Video", Label = "Start a rescue at the plot's block (breaks it now)",
+		Run = function(target)
+			studioOnly()
+			VideoService.Snapshot(target)
+			if not IceBlockService.Shatter(target) then
+				fail("No block on the mound right now (the sled is still bringing it)")
+			end
+			return `{target.Name}'s block breaks`
+		end,
+	},
+	{
+		Id = "VideoLook", Group = "Video", Label = "Day-night look for everyone: pink dusk, day or night",
+		NoTarget = true,
+		Params = { { Name = "Look", Label = "Look", Kind = "choice", Choices = videoLooks, Default = "PinkDusk" } },
+		Run = function(_, args)
+			studioOnly()
+			if not LightingService.SetLook(args.Look) then
+				fail("There's no look called " .. tostring(args.Look))
+			end
+			return `Everyone sees {args.Look} now`
+		end,
+	},
+	{
+		Id = "VideoCamera", Group = "Video", Label = "A smooth camera move (orbit the plot, push in on the ice, fly over the plaza); it holds its last frame until Stop",
+		Params = {
+			{ Name = "Move", Label = "Move", Kind = "choice", Choices = videoMoves, Default = videoMoves[1].Value },
+			amountParam("Seconds", "Seconds (0 = the move's own)", 0, 120, 0),
+		},
+		Run = function(target, args)
+			studioOnly()
+			local message, problem = VideoService.Camera(target, args.Move, if args.Seconds > 0 then args.Seconds else nil)
+			if not message then
+				fail(problem)
+			end
+			return message
 		end,
 	},
 }

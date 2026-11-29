@@ -16,7 +16,7 @@ Branch `overnight-final` (from `main` at bb57c7a). Committed and pushed after ea
 | 4. Store icons | done: re-rendered, sent to Roblox, swapped in |
 | 5. Remove the VIP lounge | done (VIP text synced on Roblox) |
 | 6. Thumbnails | to do |
-| 7. Video helpers | to do |
+| 7. Video helpers | done |
 | 8. Final audit | to do |
 
 ## Calls I made
@@ -121,3 +121,21 @@ Re-rendered with the new giants (`python tools/icons/compose_icons.py --render L
 - **The spot:** a snow garden: three snowy pines (the world's own scenery pines, scaled to 11-21 studs), four snow drifts and three ice-crystal clusters; nothing collides but the pines. Shot: `store-assets/visual-review/world/plaza_snow_garden.jpg` (the visual review's lounge shot became this one).
 - Specs 27/27.
 - Nothing to save for this part (the plaza is built at start), but save the place anyway for Parts 2 and 3.
+
+### Part 7: video helpers
+
+A **Video** section in the F2 debug menu (Studio only; every action refuses outside Studio):
+
+| Button | What it does |
+|---|---|
+| Hide or show the whole HUD | every game screen and Roblox's own (chat, player list) hide, and stay hidden as banners or toasts appear; the DEBUG button hides too, but F2 still opens the menu |
+| Spawn an Ice Comet now | as the Ice Comet's own debug button |
+| Put a Legendary or Mythic block on the plot | one of that rarity's creatures at random, on a new block now |
+| Equip all four giants | the Wyrm, Phoenix, Kitsune and Titan (added if you don't own them, without a Book moment), with the two pet-slot passes for the session if your slots are short |
+| Start a rescue at the plot's block | breaks it now |
+| Day-night look | pink dusk, day or night, for everyone |
+| A smooth camera move | a slow orbit round your plot (24 s), a push-in on your ice block (8 s), a fly-over of the plaza (14 s), or any length you type; it eases in and out and holds its last frame until Stop |
+
+**Everything resets when you leave Play.** The first Video action that changes your save (the giants, a block, a rescue) keeps a copy of its gameplay (crystals, pets, equipped, the Book, the block, the level...), and a new `PlayerData.BeforeClose` hook puts it back right before the final save (Robux receipts and gift bookkeeping are never undone). Tested live on the Studio store: a Video rescue took the save to level 47; after Stop and a new Play it was back at 46 with one pet equipped as before. The HUD, the camera, the look and the session passes never outlive a Play anyway.
+
+Specs: `tests/Video.spec.luau` (the camera paths: smooth, above the ground, never on their target, the orbit closes; VideoService: the giants, the blocks, the copy and the put-back, the HUD and camera events; 1,943 checks), the Video actions in `tests/Debug.spec.luau`, and `BeforeClose` in `tests/PlayerData.spec.luau`.

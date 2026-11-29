@@ -83,6 +83,7 @@ local sessions = {} -- [player] = session; session.data is the real state (serve
 local started, shuttingDown = false, false
 local savedListener, giftListener
 local loadedListeners = {}
+local beforeCloseListeners = {} -- PlayerData.BeforeClose
 
 local function isInteger(value, min, max)
 	return type(value) == "number" and value == value and value % 1 == 0 and value >= min and value <= max
@@ -764,6 +765,13 @@ local function close(player, session)
 	while session.saving do
 		task.wait(0.1)
 	end
+	-- (the last word before the final save: e.g. the debug menu's Video section puts back what it changed)
+	for _, callback in beforeCloseListeners do
+		local ok, err = pcall(callback, player, session.data)
+		if not ok then
+			warn("[PlayerData] a BeforeClose callback failed: " .. tostring(err))
+		end
+	end
 	save(player, session, true)
 	session.finished = true
 	if sessions[player] == session then
@@ -973,6 +981,12 @@ end
 -- callback(player, liveData) runs in its own thread once a player's data has loaded.
 function PlayerData.OnLoaded(callback)
 	table.insert(loadedListeners, callback)
+end
+
+-- callback(player, liveData) runs as the player leaves (or the server closes), right before the final save, without
+-- yielding: whatever it changes in liveData is what gets saved. Errors are caught and warned.
+function PlayerData.BeforeClose(callback)
+	table.insert(beforeCloseListeners, callback)
 end
 
 -- callback(userId, savedData, final) runs after each confirmed save, in its own thread
