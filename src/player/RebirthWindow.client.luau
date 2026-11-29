@@ -56,6 +56,7 @@ window = ShowcaseKit.Window("RebirthWindow", "Rebirth", {
 	cornerIcon = UIKit.IconImage("RebirthBadge"),
 	width = 800,
 	height = 640,
+	besideMenu = true, -- (it never covers the menu: the BOOK % stays in view)
 	-- gamepad: start on the close button, so mashing A can't rebirth by accident (REBIRTH needs two presses)
 	firstSelection = function()
 		return window and window.panel:FindFirstChild("Close")

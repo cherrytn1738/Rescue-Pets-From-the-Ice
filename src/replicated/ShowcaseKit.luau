@@ -392,8 +392,9 @@ function ShowcaseKit.Tick(parent: Instance): ImageLabel
 end
 
 -- A pet's breaking bonus (docs/GAME_DESIGN.md, "Pets": pets make every hit stronger): the pick icon and "+X% breaking",
--- centred in a row `height` tall. Returns the row and set(bonus) (a share: 0.2 = +20%).
-function ShowcaseKit.BreakingBonus(parent: Instance, name: string, height: number, color: Color3?): (Frame, (number) -> ())
+-- centred in a row `height` tall. fit = true: the words shrink to fit the row's width (a small card). Returns the row and
+-- set(bonus) (a share: 0.2 = +20%).
+function ShowcaseKit.BreakingBonus(parent: Instance, name: string, height: number, color: Color3?, fit: boolean?): (Frame, (number) -> ())
 	local row = Instance.new("Frame")
 	row.Name = name
 	row.BackgroundTransparency = 1
@@ -411,10 +412,18 @@ function ShowcaseKit.BreakingBonus(parent: Instance, name: string, height: numbe
 	icon.Size = UDim2.fromOffset(math.floor(height * 1.25), math.floor(height * 1.25))
 	icon.LayoutOrder = 1
 	local label = UIKit.Label(row, "Text", "", math.floor(height * 0.85), color)
-	label.AutomaticSize = Enum.AutomaticSize.X
-	label.Size = UDim2.fromOffset(0, height)
 	label.TextTruncate = Enum.TextTruncate.None
 	label.LayoutOrder = 2
+	if fit then
+		label.Size = UDim2.new(1, -(math.floor(height * 1.25) + 3), 0, height)
+		label.TextScaled = true
+		local limit = Instance.new("UITextSizeConstraint")
+		limit.MaxTextSize = math.floor(height * 0.85)
+		limit.Parent = label
+	else
+		label.AutomaticSize = Enum.AutomaticSize.X
+		label.Size = UDim2.fromOffset(0, height)
+	end
 	return row, function(bonus: number)
 		label.Text = `+{math.floor(bonus * 100 + 0.5)}% breaking`
 	end

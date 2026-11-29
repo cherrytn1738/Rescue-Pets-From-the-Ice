@@ -294,6 +294,21 @@ RunService.Heartbeat:Connect(function(dt)
 			continue
 		end
 		local mine = station.plot:GetAttribute("Owner") == player.UserId
+		if recheck and station.real then
+			-- reduced effects (low-end phones): other plots' stations without their upgrade parts
+			local hide = reduced() and not mine
+			if station.upgradesHidden ~= hide then
+				station.upgradesHidden = hide
+				local sets = station.inst:FindFirstChild("Upgrades")
+				if sets then
+					for _, item in sets:GetDescendants() do
+						if item:IsA("BasePart") then
+							item.LocalTransparencyModifier = if hide then 1 else 0
+						end
+					end
+				end
+			end
+		end
 		if recheck then
 			local distance = (part.Position - here).Magnitude
 			local faded = station.inst:GetAttribute("Faded") == true

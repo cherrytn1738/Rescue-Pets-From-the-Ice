@@ -24,11 +24,17 @@ local Colors = UIKit.Colors
 
 local TILE = 150
 local SLOT = 92
+-- A short window (a landscape phone): smaller slots (the summary beside them, not under), cards and buttons, and the
+-- feedback line takes the summary's place while it shows, so at least one full row of pet cards is in view.
+local SHORT = 480
+local SHORT_TILE, SHORT_SLOT, SHORT_BUTTON = 112, 64, 50
+local slotSize = SLOT
+local shortLayout = false
 
 local CLEANUP_RARITIES = { "Uncommon", "Rare", "Epic", "Legendary", "Mythic" } -- "delete all below" choices
 
 local selected = nil -- a pet uid
-local slotsRow, summary, grid, gridLayout, actions, feedback
+local slotsRow, slotLayout, summary, grid, gridLayout, actions, feedback
 local equipButton, combineButton, lockButton, deleteButton, bestButton
 local cleanup, cleanupTitle, cleanupButtons, cleanupCancel = nil, nil, {}, nil
 local cleanupPick = nil -- the rarity picked once in the cleanup panel (a second press deletes)
@@ -39,15 +45,47 @@ local window = ShowcaseKit.Window("PetsWindow", "Pets", {
 	width = 960,
 	height = 660,
 	onLayout = function(width, height)
-		slotsRow.Position, slotsRow.Size = UDim2.fromOffset(0, 0), UDim2.fromOffset(width, SLOT + 10)
-		summary.Position, summary.Size = UDim2.fromOffset(0, SLOT + 14), UDim2.fromOffset(width, 30)
-		actions.Position, actions.Size = UDim2.fromOffset(0, height - 70), UDim2.fromOffset(width, 64)
-		feedback.Position, feedback.Size = UDim2.fromOffset(0, height - 100), UDim2.fromOffset(width, 28)
-		grid.Position, grid.Size = UDim2.fromOffset(0, SLOT + 50), UDim2.fromOffset(width, height - SLOT - 156)
+		local short = height < SHORT
+		shortLayout = short
+		slotSize = if short then SHORT_SLOT else SLOT
+		local tile = if short then SHORT_TILE else TILE
+		local buttonHeight = if short then SHORT_BUTTON else 60
+		for _, frame in slotFrames do
+			frame.Size = UDim2.fromOffset(slotSize, slotSize)
+		end
+		local gridTop
+		if short then
+			-- the slots at the left, the summary beside them
+			local slotsWidth = CreatureConfig.Pets.MaxEquipSlots * (slotSize + 8) - 8
+			slotLayout.HorizontalAlignment = Enum.HorizontalAlignment.Left
+			slotLayout.Padding = UDim.new(0, 8)
+			slotsRow.Position, slotsRow.Size = UDim2.fromOffset(0, 0), UDim2.fromOffset(slotsWidth, slotSize + 4)
+			summary.Position, summary.Size = UDim2.fromOffset(slotsWidth + 8, math.floor((slotSize - 30) / 2)), UDim2.fromOffset(width - slotsWidth - 8, 30)
+			gridTop = slotSize + 8
+		else
+			slotLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+			slotLayout.Padding = UDim.new(0, 10)
+			slotsRow.Position, slotsRow.Size = UDim2.fromOffset(0, 0), UDim2.fromOffset(width, slotSize + 6)
+			summary.Position, summary.Size = UDim2.fromOffset(0, slotSize + 8), UDim2.fromOffset(width, 30)
+			gridTop = slotSize + 42
+		end
+		actions.Position, actions.Size = UDim2.fromOffset(0, height - buttonHeight - 6), UDim2.fromOffset(width, buttonHeight + 4)
+		gridLayout.CellSize = UDim2.fromOffset(tile, tile + 34)
+		if short then
+			-- (the feedback line sits where the summary is, over it, while it shows)
+			feedback.Position, feedback.Size = summary.Position, summary.Size
+			grid.Position, grid.Size = UDim2.fromOffset(0, gridTop), UDim2.fromOffset(width, height - gridTop - buttonHeight - 10)
+		else
+			feedback.Position, feedback.Size = UDim2.fromOffset(0, height - 100), UDim2.fromOffset(width, 28)
+			grid.Position, grid.Size = UDim2.fromOffset(0, gridTop + 8), UDim2.fromOffset(width, height - gridTop - 114)
+		end
+		feedback.ZIndex = if short then 8 else 1
+		feedback.BackgroundTransparency = if short then 0 else 1
+		feedback.BackgroundColor3 = Colors.Well
 		local buttonWidth = (width - 40) / 5
 		for i, button in { bestButton, equipButton, combineButton, lockButton, deleteButton } do
 			button.Position = UDim2.fromOffset((i - 1) * (buttonWidth + 10), 0)
-			button.Size = UDim2.fromOffset(buttonWidth, 60)
+			button.Size = UDim2.fromOffset(buttonWidth, buttonHeight)
 		end
 		cleanup.Position, cleanup.Size = grid.Position, grid.Size
 		cleanupTitle.Position, cleanupTitle.Size = UDim2.fromOffset(10, 12), UDim2.new(1, -20, 0, 34)
@@ -67,7 +105,7 @@ slotsRow = Instance.new("Frame")
 slotsRow.Name = "Slots"
 slotsRow.BackgroundTransparency = 1
 slotsRow.Parent = content
-local slotLayout = Instance.new("UIListLayout")
+slotLayout = Instance.new("UIListLayout")
 slotLayout.FillDirection = Enum.FillDirection.Horizontal
 slotLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 slotLayout.Padding = UDim.new(0, 10)
@@ -119,6 +157,21 @@ lockButton = UIKit.Button(actions, "Lock", "LOCK", "Neutral", 26)
 deleteButton = UIKit.Button(actions, "Delete", "DELETE", "Locked", 26)
 feedback = UIKit.Label(content, "Feedback", "", 22, Colors.Gold)
 feedback.TextXAlignment = Enum.TextXAlignment.Center
+-- (shown only while it has something to say; on a short window it covers the summary, so it clears after a moment)
+local feedbackVersion = 0
+feedback:GetPropertyChangedSignal("Text"):Connect(function()
+	feedback.Visible = feedback.Text ~= ""
+	feedbackVersion += 1
+	local version = feedbackVersion
+	if feedback.Text ~= "" and feedback.BackgroundTransparency < 1 then
+		task.delay(4, function()
+			if feedbackVersion == version then
+				feedback.Text = ""
+			end
+		end)
+	end
+end)
+feedback.Visible = false
 
 -- "Delete all below <rarity>": a panel over the grid
 cleanup = UIKit.Card(content, "Cleanup")
@@ -196,7 +249,7 @@ local function refresh()
 	local unlocks = slotUnlocks()
 	for index = 1, CreatureConfig.Pets.MaxEquipSlots do
 		local card = UIKit.Card(slotsRow, "Slot" .. index)
-		card.Size = UDim2.fromOffset(SLOT, SLOT)
+		card.Size = UDim2.fromOffset(slotSize, slotSize)
 		card.LayoutOrder = index
 		table.insert(slotFrames, card)
 		local uid = data.Equipped[index]
@@ -211,7 +264,11 @@ local function refresh()
 			lock.ZIndex = 5
 		end
 	end
-	setSummary(`{#data.Equipped}/{slots} equipped ·`, EconomyRules.PetBonus(data), `· {#data.Pets}/{CreatureConfig.Pets.InventorySize} pets`)
+	if shortLayout then
+		setSummary(`{#data.Equipped}/{slots} ·`, EconomyRules.PetBonus(data), `· {#data.Pets}/{CreatureConfig.Pets.InventorySize}`)
+	else
+		setSummary(`{#data.Equipped}/{slots} equipped ·`, EconomyRules.PetBonus(data), `· {#data.Pets}/{CreatureConfig.Pets.InventorySize} pets`)
+	end
 
 	-- the inventory grid, best first
 	local seen = {}
@@ -223,7 +280,7 @@ local function refresh()
 			local card = ShowcaseKit.Card(grid, pet.Uid, if pet.Golden then "Gold" else "Slate")
 			local holder = Instance.new("Frame")
 			holder.BackgroundTransparency = 1
-			holder.Position, holder.Size = UDim2.fromOffset(8, 6), UDim2.new(1, -16, 0, TILE - 20)
+			holder.Position, holder.Size = UDim2.fromOffset(8, 6), UDim2.new(1, -16, 1, -56)
 			holder.ZIndex = 4
 			holder.Parent = card
 			local view = PetViewport.new(holder, pet.CreatureId, if pet.Golden then "Golden" else "Normal")
@@ -232,7 +289,7 @@ local function refresh()
 			name.TextScaled = true
 			name.TextXAlignment = Enum.TextXAlignment.Center
 			name.ZIndex = 6
-			local bonus, setBonus = ShowcaseKit.BreakingBonus(card, "Bonus", 18, IceLooks.RarityColors[creature.Rarity])
+			local bonus, setBonus = ShowcaseKit.BreakingBonus(card, "Bonus", 18, IceLooks.RarityColors[creature.Rarity], true)
 			bonus.Position, bonus.Size = UDim2.new(0, 4, 1, -28), UDim2.new(1, -8, 0, 22)
 			setBonus(EconomyRules.PetBonusOf(pet))
 			for _, child in bonus:GetChildren() do

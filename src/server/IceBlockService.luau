@@ -18,9 +18,9 @@ IceBlockService: each player's ice block (docs/GAME_DESIGN.md, "The ice block", 
    Present, Level, CreatureId, Rarity, Layer, Hp, HpMax, Stage (0-4 crack stages), ArriveAt, MythicBlock (a Mythic
    Block bought with Robux: CurrentBlock.Mythic).
    Player attributes BlockLevel, BlockHp, BlockHpMax for the HUD.
- - Events to the owner on GameEvent: "Rescue", "NewLayer"; to everyone: "Announce" (a Legendary or
+ - Events to the owner on GameEvent: "Rescue", "NewLayer"; to everyone else: "Announce" (a Legendary or
    Mythic block arrived, with its PlotIndex, so others can come and watch: RareWatch.client; and again
-   with Freed = true when it breaks).
+   with Freed = true when it breaks). The owner isn't told to follow the beam to their own block.
 ]]
 local PhysicsService = game:GetService("PhysicsService")
 local Players = game:GetService("Players")
@@ -47,6 +47,15 @@ local states = {} -- [player] = { arriveAt = os.clock() time or nil, layer = num
 local rollOverride = {} -- [player] = creature id (debug: "pick the creature inside")
 local luckSources = {} -- { function(player) -> boolean } (Lucky Ice)
 local rescueListeners = {}
+
+-- A GameEvent to every player but `owner` (the "come and watch" announcements are for the others).
+local function fireOthers(owner: Player, name: string, payload)
+	for _, other in Players:GetPlayers() do
+		if other ~= owner then
+			gameEvent:FireClient(other, name, payload)
+		end
+	end
+end
 
 local function layerFor(data)
 	return LayerConfig.LayerForLevel(data.BlockLevel, data.MaxLayerOpened)
@@ -125,7 +134,7 @@ local function rollBlock(player: Player, data)
 	data.CurrentBlock = { CreatureId = creature.Id, HpLeft = LayerConfig.BlockHp(data.BlockLevel), Mythic = if fromMythicBlock then true else nil }
 	local rarity = CreatureConfig.GetRarity(creature.Rarity)
 	if rarity.Announce then
-		gameEvent:FireAllClients("Announce", {
+		fireOthers(player, "Announce", {
 			Text = `{player.DisplayName}'s ice holds a {creature.Rarity} creature! Follow the beam to watch it break.`,
 			Rarity = creature.Rarity,
 			PlotIndex = PlotService.IndexOf(player),
@@ -179,7 +188,7 @@ local function rescue(player: Player, data)
 	end
 	-- a rare rescue: the whole server hears it was freed (and their beacons over this plot go out)
 	if CreatureConfig.GetRarity(creature.Rarity).Announce then
-		gameEvent:FireAllClients("Announce", {
+		fireOthers(player, "Announce", {
 			Text = `{player.DisplayName} freed a {creature.Rarity} {creature.Name}!`,
 			Rarity = creature.Rarity,
 			PlotIndex = PlotService.IndexOf(player),

@@ -751,7 +751,8 @@ end
 --   beside the title), onLayout(width, height) after every resize with the content's size, onOpen(),
 --   onClose(). Bigger looks (ShowcaseKit.Window sets these): titleSize, titleRise, titleOutline,
 --   closeSize, cornerIcon (an image id: a big picture over the window's top-left corner) and
---   cornerIconSize.
+--   cornerIconSize. besideMenu = true: the window fits in the space right of the HUD's menu column (it never
+--   covers the menu buttons), centred there.
 -- Returns window: { gui, root, panel, box, content, title, Open(), Close(), Toggle(), IsOpen() }.
 function UIKit.Window(name: string, titleText: string, options)
 	options = options or {}
@@ -894,9 +895,19 @@ function UIKit.Window(name: string, titleText: string, options)
 		if screen.X < 10 then
 			screen = UIKit.ScreenSize()
 		end
-		local width = math.min(options.width or 760, math.max(260, (screen.X - 16) / menuScale))
+		local left = 0 -- (besideMenu: where the space right of the menu column starts)
+		if options.besideMenu then
+			local hud = Players.LocalPlayer.PlayerGui:FindFirstChild("HUD")
+			local column = hud and hud:FindFirstChild("Menu", true)
+			if column and column:IsA("GuiObject") and column.Visible and column.AbsoluteSize.X > 0
+				and column.AbsolutePosition.X - root.AbsolutePosition.X < screen.X * 0.3 then
+				left = column.AbsolutePosition.X + column.AbsoluteSize.X + 10 - root.AbsolutePosition.X
+			end
+		end
+		local width = math.min(options.width or 760, math.max(260, (screen.X - left - 16) / menuScale))
 		local height = math.min(options.height or 560, math.max(240, (screen.Y - 10) / menuScale))
 		panel.Size = UDim2.fromOffset(width, height)
+		panel.Position = if left > 0 then UDim2.new(0, left + (screen.X - left) / 2, 0.5, 0) else UDim2.fromScale(0.5, 0.5)
 		if isOpen then
 			scale.Scale = menuScale
 		end

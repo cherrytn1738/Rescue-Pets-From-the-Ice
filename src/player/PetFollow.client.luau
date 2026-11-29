@@ -3,6 +3,8 @@
 -- the voxel models (PetLooks; Golden ones with the gold material swap). They walk in an arc behind the
 -- owner, play Idle standing and Hop moving; your own pets also hop when you tap and cheer when you
 -- free a creature. Display only.
+-- Phones: pets further than ANIMATE_DISTANCE from the camera follow but don't animate; with reduced effects, other
+-- players' pets show only while their owner is within REDUCED_NEAR studs of you (your own always show).
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -18,11 +20,12 @@ local localPlayer = Players.LocalPlayer
 local owners = {} -- [player] = { pets = { [uid] = pet }, key = json }
 local FOLLOW_DISTANCE = 6
 local SPREAD = math.rad(34)
-local MAX_DRAW_DISTANCE = 220 -- far players' pets aren't animated
+local ANIMATE_DISTANCE = 100 -- pets further than this from the camera aren't animated
+local REDUCED_NEAR = 60 -- reduced effects: other players' pets show only within this many studs of you
 
 local function clear(state)
 	for _, pet in state.pets do
-		pet.model:Destroy()
+		pet.model:Destroy() -- (also a model hidden out of the world: reduced effects)
 	end
 	table.clear(state.pets)
 end
@@ -121,6 +124,9 @@ end)
 
 RunService.RenderStepped:Connect(function(dt)
 	local camera = workspace.CurrentCamera
+	local reduced = Effects.Reduced()
+	local myCharacter = localPlayer.Character
+	local myRoot = myCharacter and myCharacter:FindFirstChild("HumanoidRootPart")
 	for owner, state in owners do
 		local character = owner.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
@@ -128,7 +134,19 @@ RunService.RenderStepped:Connect(function(dt)
 		if not root or not humanoid then
 			continue
 		end
-		local far = (root.Position - camera.CFrame.Position).Magnitude > MAX_DRAW_DISTANCE
+		-- reduced effects: someone else's pets only while they're near you
+		local hidden = reduced and owner ~= localPlayer
+			and (not myRoot or (root.Position - (myRoot :: BasePart).Position).Magnitude > REDUCED_NEAR)
+		for _, pet in state.pets do
+			local parent = if hidden then nil else Effects.Folder()
+			if pet.model.Parent ~= parent then
+				pet.model.Parent = parent
+			end
+		end
+		if hidden then
+			continue
+		end
+		local far = (root.Position - camera.CFrame.Position).Magnitude > ANIMATE_DISTANCE
 		local moving = root.AssemblyLinearVelocity.Magnitude > 2
 		local ground = root.Position.Y - humanoid.HipHeight - root.Size.Y / 2
 		local count = #state.order

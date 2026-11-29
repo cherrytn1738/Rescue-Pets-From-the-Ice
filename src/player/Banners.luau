@@ -13,9 +13,13 @@ Banners (client): the big moments on screen, in the house style (UIKit labels).
                                                   (the Ice Comet's announcement waits for it, then holds the rest)
 One thing at a time, so each is readable: a toast that arrives while a big banner (or a held moment) is on screen
 waits for it to finish (a Legendary rescue's banner and the server's "X freed a Legendary" toast used to overlap).
+Toasts never draw over an open window: they wait until it closes (and give up after TOAST_EXPIRES seconds, so nothing
+stale shows). The same line is never shown twice at once: a toast whose text is already on screen or waiting is
+dropped (the same server message three times used to stack over the Welcome Back screen).
 ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local UIKit = require(ReplicatedStorage.UIKit)
@@ -27,7 +31,9 @@ local queue = {}
 local showing = false
 local holds = 0
 local toastHolds = 0
-local waitingToasts = {} -- toasts that arrived while something big was on screen
+local waitingToasts = {} -- toasts that arrived while something big (or a window) was on screen: { text, color, at }
+local onScreen = {} -- [text] = true while that toast shows
+local TOAST_EXPIRES = 30 -- seconds a waiting toast is kept
 local showToast
 
 local bigFrame = Instance.new("Frame")
@@ -51,11 +57,14 @@ subtitle.TextXAlignment = Enum.TextXAlignment.Center
 subtitle.TextScaled = true
 
 local function flushToasts()
-	if showing or holds > 0 or toastHolds > 0 then
+	if showing or holds > 0 or toastHolds > 0 or UIKit.AnyWindowOpen() then
 		return
 	end
+	local now = os.clock()
 	for _, toast in waitingToasts do
-		showToast(toast.text, toast.color)
+		if now - toast.at <= TOAST_EXPIRES and not onScreen[toast.text] then
+			showToast(toast.text, toast.color)
+		end
 	end
 	table.clear(waitingToasts)
 end
@@ -156,6 +165,7 @@ function showToast(text: string, color: Color3?)
 	local scale = UIKit.HudScale()
 	toastScale.Scale = scale
 	toastList.Size = UDim2.fromOffset(math.min(800, (UIKit.Viewport().X - 24) / scale), 200) -- (fits a small phone)
+	onScreen[text] = true
 	local label = UIKit.Label(toastList, "Toast", text, 30, color)
 	label.Size = UDim2.new(1, 0, 0, 36)
 	label.TextXAlignment = Enum.TextXAlignment.Center
@@ -173,6 +183,7 @@ function showToast(text: string, color: Color3?)
 		fade:Play()
 		fade.Completed:Wait()
 		label:Destroy()
+		onScreen[text] = nil
 	end)
 end
 
@@ -186,11 +197,28 @@ function Banners.ReleaseToasts()
 end
 
 function Banners.Toast(text: string, color: Color3?)
-	if showing or holds > 0 or toastHolds > 0 then
-		table.insert(waitingToasts, { text = text, color = color })
+	if onScreen[text] then
+		return -- (already on screen)
+	end
+	for _, toast in waitingToasts do
+		if toast.text == text then
+			return -- (already waiting)
+		end
+	end
+	if showing or holds > 0 or toastHolds > 0 or UIKit.AnyWindowOpen() then
+		table.insert(waitingToasts, { text = text, color = color, at = os.clock() })
 	else
 		showToast(text, color)
 	end
 end
+
+-- (waiting toasts show once the window that held them closes)
+local lastCheck = 0
+RunService.Heartbeat:Connect(function()
+	if #waitingToasts > 0 and os.clock() - lastCheck > 0.25 then
+		lastCheck = os.clock()
+		flushToasts()
+	end
+end)
 
 return Banners

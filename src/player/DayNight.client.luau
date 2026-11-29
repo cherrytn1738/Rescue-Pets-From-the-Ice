@@ -26,9 +26,10 @@ local lampsOn = true
 
 -- The lamps -------------------------------------------------------------------------------------------------------
 
+-- (reduced effects, for low-end phones: the lamps' bulbs still glow, but they cast no light)
 local function setLamp(light: Instance)
 	if light:IsA("Light") then
-		light.Enabled = lampsOn
+		light.Enabled = lampsOn and not Effects.Reduced()
 	end
 end
 
@@ -138,12 +139,30 @@ local function apply(look: string)
 	LightingConfig.Apply(Lighting, look)
 	local preset = LightingConfig.Presets[look]
 	setLamps(preset.Lamps == true)
-	if preset.Aurora then
+	-- (no northern lights with reduced effects: a sky full of beams costs a phone too much)
+	if preset.Aurora and not Effects.Reduced() then
 		buildAurora()
 	else
 		removeAurora()
 	end
 	current = look
+end
+
+-- Reduced effects switched on or off: the lamps' lights and the northern lights follow at once.
+local reducedShown = Effects.Reduced()
+local function followReduced()
+	local reduced = Effects.Reduced()
+	if reduced == reducedShown or not current then
+		return
+	end
+	reducedShown = reduced
+	local preset = LightingConfig.Presets[current]
+	setLamps(preset.Lamps == true)
+	if preset.Aurora and not reduced then
+		buildAurora()
+	else
+		removeAurora()
+	end
 end
 
 local fade: ColorCorrectionEffect? = nil
@@ -183,6 +202,8 @@ task.spawn(function()
 			local look = wanted()
 			if look ~= current then
 				switchTo(look)
+			else
+				followReduced()
 			end
 		end
 		task.wait(CHECK_SECONDS)

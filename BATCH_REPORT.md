@@ -9,8 +9,8 @@ Work on `main`, a commit and a push after every phase (never forced).
 | 0. Merge `overnight-retest` into `main` | Done | `8bf2a75` (a normal merge, no fast-forward) |
 | 1. Break ice and collect pets; the Ice Comet | Done | `ebf2a31` |
 | 2. HUD rework and the comet's moments | Done | `471e15d` |
-| 3. Picture-first redesigns | Done | see git log |
-| 4. Fixes and phone savings | To do | |
+| 3. Picture-first redesigns | Done | `e066e7d` |
+| 4. Fixes and phone savings | Done | see git log |
 | 5. Re-test | To do | |
 
 **Save the place in Studio and keep a backup copy** (File > Save to File As...): this batch built new templates in the
@@ -276,3 +276,59 @@ minutes, if the player walks over.
 - **Bugs found and fixed:**
   - the Robux pill covered "SHATTER", so the words now break into two lines clear of it;
   - at 667×375, "Nothing yet" overlapped the bottom line, and the Tools tab's buttons fell below the fold.
+
+
+### Phase 4: fixes and phone savings
+
+**Welcome Back's stacked server message** (`offline_earnings_popup`):
+
+- **Never twice at once:** a toast whose text is already on screen or waiting is dropped. The three identical lines came
+  from three rolls of the same Mythic block in the visual review's setup, and in a busy server they can come from
+  several plots.
+- **Never over a window:** toasts wait while any window is open and show when it closes. One that has waited 30 s is
+  dropped, so nothing stale appears.
+- **Never to the owner:** "X's ice holds a Mythic creature! Follow the beam..." and "X freed..." now go to every other
+  player, not the block's owner (`IceBlockService`, `fireOthers`). The owner already sees the glow, the bar's rarity
+  frame and the rescue banner.
+- **Checked:** the retaken Welcome Back shots at all three sizes show no pink lines.
+
+**The Rebirth window** now fits beside the menu at every size. `UIKit.Window` has a new option, `besideMenu = true`: the
+window takes the screen's width right of the HUD's menu column and centres in it. Only the Rebirth window uses it, and
+the BOOK % stays in view at desktop, 844×390 and 667×375.
+
+**Phone savings:**
+
+- With reduced effects on:
+  - no northern lights, and the lamps cast no light (their bulbs still glow);
+  - other plots' stations show without their upgrade parts (`LocalTransparencyModifier`, set again whenever a station
+    is rebuilt or streams in);
+  - only your own pets and those of players within 60 studs show.
+- For everyone, pets further than 100 studs from the camera follow their owner without animating (it was 220).
+- **Measured across the ring at night,** 8 maxed plots, level 400, Studio 1565×646:
+
+| View | Reduced effects off | Reduced effects on | Change |
+|---|---|---|---|
+| Across the ring (from behind your plot) | 1,075k triangles, 625 draws | 978k triangles, 524 draws | −9% triangles, −16% draws |
+| High over the ring | 1,025k triangles, 524 draws | 967k triangles, 509 draws | −6%, −3% |
+
+  - With it on, the aurora was gone, 51 lamp lights were off and 661 upgrade parts on other plots were hidden.
+  - Render CPU went from 12.0 to 11.8 ms. Studio was in the background, so its frame rate (15 fps) isn't meaningful.
+  - Before this change, reduced effects only halved particles, so its draw calls matched the "off" column.
+  - The pet savings need other players, so they aren't in these numbers.
+
+**The Pets window on landscape phones** (a window under 480 units tall):
+
+- the slots shrink to 64 units (about 48 px), and the summary moves beside them in a shorter form ("0/1 · +0% breaking ·
+  18/50");
+- the pet cards shrink to 112 units and the buttons to 50 units (about 38 px);
+- the feedback line shows over the summary for 4 s instead of taking a row;
+- at least one full row of pet cards, with names and bonuses, now shows at both 844×390 and 667×375;
+- on a narrow card "+400% breaking" shrinks to fit (`ShowcaseKit.BreakingBonus` has a `fit` option).
+
+**Also done:** Upgrades > Tools at 667×375 and the Owned tab's "Nothing yet" crate were both done in Phase 3.
+
+**Bug found and fixed:** the first version of the short Pets layout failed in Play (a layout object declared after the
+function that used it). It was caught by the retake and fixed.
+
+**Left alone:** big banners (a new layer, "Page complete!", the Book card after its 6 s wait) can still show over an open
+window. You asked only about server messages, so I didn't change how big moments behave.
