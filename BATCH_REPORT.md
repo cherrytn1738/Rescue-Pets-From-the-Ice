@@ -4,37 +4,81 @@ Work on `main`, a commit and a push after every phase (never forced).
 
 ## Summary
 
-| Phase | Status | Commit |
-|---|---|---|
-| 0. Merge `overnight-retest` into `main` | Done | `8bf2a75` (a normal merge, no fast-forward) |
-| 1. Break ice and collect pets; the Ice Comet | Done | `ebf2a31` |
-| 2. HUD rework and the comet's moments | Done | `471e15d` |
-| 3. Picture-first redesigns | Done | `e066e7d` |
-| 4. Fixes and phone savings | Done | see git log |
-| 5. Re-test | To do | |
+All six phases are done, committed and pushed to `main`.
 
-**Save the place in Studio and keep a backup copy** (File > Save to File As...): this batch built new templates in the
+- **Pets now boost breaking, not crystals.** Equipped pets multiply every hit (taps, Auto Pick, buildings). Crystals
+  still come from damage, so faster breaking earns more too.
+  - I rebalanced with the simulation, counting the +10% group bonus: pets are now +5 / 12 / 20 / 75 / 200 / 400%.
+  - First rebirth: 33:26 in the simulation and **35.9 min in a live play-through** (it was 29.2 last night).
+  - A new tool every 2.2–2.5 min.
+  - Layer 6 first reached in run 4–5.
+  - **403 rescues in 8 runs** (383 before). Every run has more except run 2.
+  - "+X% breaking" with a pick icon shows everywhere a pet's bonus does.
+- **The Ice Comet replaces the Golden Glacier.**
+  - It lands in the plaza with a flash, a shockwave, snow and shards and a boom, then cracks apart after 60 s.
+  - Walk up and tap it once for **x2 breaking for 60 s**, once per comet. The server decides everything.
+  - It's a new Blender model with new sounds, all uploaded as the group and approved.
+  - Tested with 2 players: each got Comet Power once, and everything timed out cleanly.
+- **The HUD:**
+  - the crystal counter is bottom left;
+  - a bigger block bar sits at the top centre (level badge, crack-stage notches, the creature's silhouette), and it goes
+    gold with sparks during Comet Power;
+  - a bouncing "!" sits on REBIRTH when a rebirth is ready;
+  - the comet gets a full-screen announcement with GO! and a chip with its time left.
+- **Picture-first redesigns:**
+  - **Shatter Now:** a burst picture, a hot orange-red button, a Robux pill and the "EPIC inside!" tag.
+  - **Shop:** each card leads with its own icon and a big badge, with the sentence behind INFO.
+  - **Upgrades and Build:** a big picture and a big number on each card; locked items show a silhouette and the price.
+- **Fixes:**
+  - server messages never stack or draw over windows, and you're never told to follow the beam to your own block;
+  - the Rebirth window fits beside the menu;
+  - the Pets window shows a full row of pets on phones;
+  - reduced effects saves about 9% of triangles and 16% of draw calls across the ring at night.
+- **Checks:**
+  - all 27 specs pass (8,320 checks); one is the new `IceComet` spec;
+  - every reward kind works, including Shatter Now and Double Welcome Back;
+  - the gamepad and the tutorial spotlight still work;
+  - every changed screen was retaken at desktop, 844×390 and 667×375;
+  - every Studio test switch is cleared.
+
+**Save the place in Studio and keep a backup copy** (File > Save to File As...). This batch built new templates in the
 place (`ServerStorage.PlazaTemplates.IceComet` and `IceCometCrater`), and they live only in the place file.
 
 ## Questions for you
 
 1. **Bonuses that might fit the new goal better as breaking bonuses** (you asked for suggestions; all still pay crystals):
-   - **Creature Book page rewards** (+5% to +15% crystals): rescuing creatures is the goal now, so "fill a page, break faster"
-     fits best. My first pick.
+   - **Creature Book page rewards** (+5% to +15% crystals): rescuing creatures is the goal now, so "fill a page, break
+     faster" fits best. My first pick.
    - **Server Frost Rush** (x2 crystals for everyone, 15 minutes): as "x2 breaking for everyone" it would feel like a
      server-wide Comet Power. A good second.
    - Keep on crystals: Frost Cores (the rebirth economy is tuned on them), 2x Crystals (it says crystals), VIP and the
      crystal bundles.
+
    Changing either would need another simulation pass.
+2. **Run 2 has about 2 fewer rescues** than before when the first run found no Epic (34 against 36 on average). Every
+   other run has as many or more. Raising Rare from +20% to +25% evens run 2 out, but the first rebirth drops to 32:47,
+   just under your 33-minute floor. I suggest keeping +20%.
+3. **Fast tappers rebirth sooner:** 10 taps a second reaches the rebirth level at 22:42 (the doc used to say no sooner
+   than 24, but that was without the group bonus). I updated the doc to the new numbers. Should the cap or the tools be
+   tuned so fast tapping matters less?
+4. **Big banners still show over open windows** (a new layer, "Page complete!", the Book card after its 6 s wait). You
+   asked only about server messages, which now wait. Should big moments wait for windows too?
+5. **Where the comet lands:** it uses the old Golden Glacier spot (0, 0, -34) in the plaza, between the leaderboards, not
+   the exact centre, where the spawn and welcome sign are. Is that the place you want?
 
 ## What to check by hand
 
-- Save the place and keep a backup (see above).
-- **The comet sounds:** `CometBoom` (the landing) and `CometChime` (your tap) were *pending review* when uploaded. Until
-  Roblox approves them, both play silently. Listen once they're approved, or run
-  `python tools/upload_models.py --manifest store-assets/audio/upload_manifest.json --check`.
+- **Save the place and keep a backup** (see above).
 - **The golden bar in motion:** the shine, the shake on each tap, the jolt at a crack stage, the sparks and the end
   burst. Screenshots can only catch one frame of it.
+- **A real controller:** R2 next to a comet taps it (checked with a simulated R2). GO! and the comet chip are selectable,
+  but pressing A on them couldn't be tested from a script.
+- **A real phone:**
+  - the crystal counter sits above Roblox's thumbstick area (here a pretend screen stood in);
+  - reduced effects is noticeably smoother in a full server at night;
+  - other players' pets appear as they come within 60 studs.
+- **The comet's look** in your own Studio window: the glow in daylight (the modeller noted Neon cyan might wash out to
+  white), and the crater.
 
 ## Details
 
@@ -332,3 +376,90 @@ function that used it). It was caught by the retake and fixed.
 
 **Left alone:** big banners (a new layer, "Page complete!", the Book card after its 6 s wait) can still show over an open
 window. You asked only about server messages, so I didn't change how big moments behave.
+
+
+### Phase 5: the re-test
+
+**A fresh new player to the first rebirth** (StudioFreshSave and StudioIgnoreOwnedPasses; a bot taps 4 a second,
+follows the tutorial, buys the best payback, redeems the two codes, uses PLOT at minute 3; full log in
+`docs/playthrough_2026-11-28_breaking.txt`):
+
+| Milestone | Time |
+|---|---|
+| Tutorial done, first building, first pet equipped | 0.3 min |
+| Tool 3 / 4 / 5 / 6 | 1.6 / 3.8 / 6.7 / 10.1 min |
+| Layer 2 (Blue Ice) | 4.5 min |
+| First Rare (the first run's guaranteed one) | 5.2 min |
+| Tool 7 / 8 / 9 / 10 / 11 / 12 / 13 | 12.5 / 13.8 / 16.8 / 20.2 / 22.2 / 27.2 / 29.7 min |
+| Layer 3 (Ancient Ice) | 13.8 min |
+| **Rebirth level (31), first rebirth: +4 Frost Cores** | **35.9 min** (target 33–37; last night 29.2) |
+
+- **Rescues:** 30, against 30 in the simulation. Time between rescues: Layer 1 26 s, Layer 2 55 s, Layer 3 133 s
+  (longest 3.4 min), against 26 / 54 / 120 s in the simulation.
+- **Tools:** 12 in the run, one every 2.5 min on average.
+- **Where a new player could get stuck:** nowhere, by the bot's measure. It never waited more than 4 minutes for its next
+  purchase. The slowest stretch is Layer 3's last few blocks (2–3.4 min each), the intended pull to rebirth.
+- **Pets:** one pet is equipped all run (1 slot), the guaranteed Rare from level 11, so pets add +20% breaking for most
+  of the first run.
+
+**An Ice Comet with 2 players** (Test > Clients and Servers):
+
+- Both clients saw the comet and the announcement.
+- Each player's tap from 40 studs was refused. GO! put each 18 studs from the comet, and a tap from 10 studs gave x2
+  (59.3 s left). A second tap changed nothing. The server showed "damage: pets 1.000 x Comet Power 2.00" for each.
+- Each saw the other glowing.
+- After the comet's 60 s and the boost's 60 s, on both clients: the comet faded, the chip went, the gold bar's badge was
+  gone and so was the glow.
+- The server logged `IceCometSpawned` for both players, `IceCometTapped` for each, and "comet 1 faded; 2 player(s)
+  tapped it".
+
+**Every reward kind through the simulated receipt** (the real receipt handler), on a fresh save:
+
+- the four crystal bundles (3.96K, 15.8K, 95K, 380K);
+- Shatter Now (the block shattered);
+- the Server Frost Rush;
+- Mythic Block x3 (3 waiting; the duplicate receipt gave nothing), and the single Mythic Block (4 waiting; the next block
+  was a Mythic Block at level 60);
+- a gifted pass (Lucky Ice owned);
+- Double Welcome Back (paid the 79.2K once, with buildings for an offer; the duplicate gave nothing);
+- Auto Pick taps 2 a second, and with 50 own taps a second asked, the total stays at the 10-a-second cap.
+
+**Gamepad:**
+
+- Shop, Upgrades, Build, Pets and Rebirth each open with the selection inside the window. The Shop has 33 selectable
+  buttons (every buy and INFO), and Rebirth starts on its close button.
+- The comet chip is selectable, and a simulated R2 next to a comet tapped it.
+
+**Tutorial spotlight:** each of the steps (the block, BUILD, the Ice Pick Post's buy button in the redesigned Build
+window, PETS, EQUIP BEST in the redesigned Pets window) still lights the right thing, at desktop and 667×375.
+
+**Specs:** 27 of 27 pass (8,320 checks), including the new `tests/IceComet.spec.luau` (30 checks: one tap per player per
+comet, reach, the cooldown, GO!'s spot). Its rules live in `IceCometRules`, pulled out of the service so they can be
+tested.
+
+**Visual review retaken** (90 pictures, the UI ones at desktop, 844×390 and 667×375; all in `store-assets/visual-review/`):
+
+- **The HUD:** `ui/hud`, `hud_rebirth_ready`, `hud_plaza`, `hud_comet_power`.
+- **The comet's screen moments:** `ui/comet_announcement`, `comet_chip`, `comet_power_burst`.
+- **The comet in the world:** `world/ice_comet_landing`, `_standing`, `_fading`, and
+  `day-night/ice_comet_day`, `_pinkdusk`, `_night`.
+- **The redesigned screens:** `ui/shatter_offer_normal` and `_rare`, `ui/window_shop`, `window_upgrades`,
+  `window_build`, `window_pets`, `window_rebirth`, `window_rebirth_ready`, `ui/offline_earnings_popup`, `book/card`.
+- **The tutorial steps.**
+- **A note on the announcement shots:** they often show a Book card instead. The visual review's setup frees several
+  creatures first, and the announcement correctly waits for their cards. A separate check placed it (below).
+
+**Bugs found and fixed:**
+
+- **The announcement covered the menu at 667×375.** At narrow sizes the comet announcement drew over the menu column, so
+  it now moves beside the menu and shrinks to fit, like the big banners. Measured: its left edge is at 144 px, the menu's
+  right edge at 137.
+- **The shop icons belonged to your account.** The 15 images I first took from the products were owned by you, not the
+  group (`check_asset_ids.py` found them), so they're replaced by group uploads of the same files, all approved.
+
+**Asset check:** `python tools/check_asset_ids.py` now reports 295 ids in the configs: 294 group-owned and approved,
+0 problems, and 1 public library image skipped. The first run found the 15 account-owned shop icons above. The comet
+sounds and every new icon are approved.
+
+**Studio test switches:** all cleared (`StudioFreshSave`, `StudioIgnoreOwnedPasses`, `StudioScreenSize`,
+`StudioGamepad`, ...). The Workspace has no attributes left.

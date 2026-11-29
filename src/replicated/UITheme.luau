@@ -194,24 +194,24 @@ UITheme.Sheets = {
 	Groups = {},
 }
 
--- The Robux shop's pictures, keyed by product or pass key: each item's own icon (store-assets/icons/<Key>.png), the
--- image Roblox shows for the pass or product (tools/create_products.py sent it; its IconImageAssetId).
+-- The Robux shop's pictures, keyed by product or pass key: each item's own icon (store-assets/icons/<Key>.png, the same
+-- picture its pass or product shows on Roblox), uploaded as group 921449746 (store-assets/icons/upload_manifest.json).
 UITheme.ShopIcons = {
-	DoubleCrystals = "rbxassetid://73591329222821",
-	AutoPick = "rbxassetid://77935196279450",
-	VIP = "rbxassetid://121797111674986",
-	ExtraPetSlot = "rbxassetid://89484087664280",
-	PetSquad = "rbxassetid://115743707517403",
-	LuckyIce = "rbxassetid://111700987061022",
-	CrystalPouch = "rbxassetid://81610622520537",
-	CrystalSack = "rbxassetid://87986443733133",
-	CrystalChest = "rbxassetid://136914807832810",
-	GiantCrystalChest = "rbxassetid://89743235944125",
-	ShatterNow = "rbxassetid://83257206890985",
-	ServerFrostRush = "rbxassetid://96439325637902",
-	MythicBlock = "rbxassetid://100846026075747",
-	MythicBlock3 = "rbxassetid://87575391775387",
-	DoubleWelcomeBack = "rbxassetid://129180492192222",
+	DoubleCrystals = "rbxassetid://131705776991501",
+	AutoPick = "rbxassetid://128157320198351",
+	VIP = "rbxassetid://129017986101163",
+	ExtraPetSlot = "rbxassetid://93352202718913",
+	PetSquad = "rbxassetid://115580241616600",
+	LuckyIce = "rbxassetid://70865897346979",
+	CrystalPouch = "rbxassetid://120763290725450",
+	CrystalSack = "rbxassetid://115150153958563",
+	CrystalChest = "rbxassetid://127395572764298",
+	GiantCrystalChest = "rbxassetid://138790188579452",
+	ShatterNow = "rbxassetid://86229998669122",
+	ServerFrostRush = "rbxassetid://87495287679712",
+	MythicBlock = "rbxassetid://122006822904864",
+	MythicBlock3 = "rbxassetid://79500208881856",
+	DoubleWelcomeBack = "rbxassetid://71508070739548",
 }
 
 -- The showcase look (ShowcaseKit): window title, corner picture and close button sizes, in menu units.

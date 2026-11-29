@@ -21,12 +21,12 @@ local Workspace = game:GetService("Workspace")
 local GameConfig = require(ReplicatedStorage.GameConfig)
 local Analytics = require(script.Parent.Analytics)
 local Economy = require(script.Parent.Economy)
+local IceCometRules = require(script.Parent.IceCometRules)
 local PlazaService = require(script.Parent.PlazaService)
 
 local IceCometService = {}
 
 local SETTINGS = GameConfig.IceComet
-local TAP_COOLDOWN = 0.2 -- seconds between a player's CometTap requests (more are ignored)
 local state -- the Folder with the attributes
 local powers = {} -- [player] = os.clock() time their Comet Power ends
 local tapped = {} -- [player] = the comet Id they tapped
@@ -60,23 +60,7 @@ function IceCometService.ArrivalCFrame(): CFrame?
 	if not IceCometService.IsLanded() then
 		return nil
 	end
-	local spot = PlazaService.CometSpot
-	local towardCentre = Vector3.new(-spot.X, 0, -spot.Z)
-	local angle = math.atan2(towardCentre.Z, towardCentre.X) + random:NextNumber(-0.6, 0.6)
-	local at = spot + Vector3.new(math.cos(angle), 0, math.sin(angle)) * SETTINGS.ArriveDistance + Vector3.new(0, 3, 0)
-	return CFrame.lookAt(at, Vector3.new(spot.X, at.Y, spot.Z))
-end
-
--- Whether the player's character stands within reach of the comet (horizontally; the crater is shallow).
-local function inRange(player: Player): boolean
-	local character = player.Character
-	local root = character and character:FindFirstChild("HumanoidRootPart")
-	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	if not root or not humanoid or humanoid.Health <= 0 then
-		return false
-	end
-	local offset = (root :: BasePart).Position - PlazaService.CometSpot
-	return Vector3.new(offset.X, 0, offset.Z).Magnitude <= SETTINGS.Radius + SETTINGS.RangeSlack and math.abs(offset.Y) < 30
+	return IceCometRules.Arrival(PlazaService.CometSpot, random:NextNumber(-0.6, 0.6), SETTINGS)
 end
 
 local function givePower(player: Player)
@@ -91,11 +75,23 @@ end
 
 local function onTap(player: Player)
 	local now = os.clock()
-	if lastTap[player] and now - lastTap[player] < TAP_COOLDOWN then
-		return
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local ok = IceCometRules.CanTap({
+		now = now,
+		lastTapAt = lastTap[player],
+		landed = IceCometService.IsLanded(),
+		endsAt = endsAt,
+		cometId = cometId,
+		tappedId = tapped[player],
+		alive = root ~= nil and humanoid ~= nil and humanoid.Health > 0,
+		offset = if root then (root :: BasePart).Position - PlazaService.CometSpot else nil,
+	}, SETTINGS)
+	if not (lastTap[player] and now - lastTap[player] < IceCometRules.TapCooldown) then
+		lastTap[player] = now -- (a request inside the cooldown doesn't restart it)
 	end
-	lastTap[player] = now
-	if not IceCometService.IsLanded() or now >= endsAt or tapped[player] == cometId or not inRange(player) then
+	if not ok then
 		return
 	end
 	tapped[player] = cometId

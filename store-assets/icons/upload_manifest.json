@@ -1,0 +1,142 @@
+{
+ "assets": {
+  "AutoPick.png": {
+   "assetId": "128157320198351",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "1c74ac3116d2d6ae35691fd9911424c5cfd76c0992c55152982075fd18a2fcfb",
+   "updated": "2026-11-29T06:46:12+00:00"
+  },
+  "CrystalChest.png": {
+   "assetId": "127395572764298",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "ca6fa69600d790d6f3699572d4363cb094385d605c43ffbde0345eee61a11fcc",
+   "updated": "2026-11-29T06:46:14+00:00"
+  },
+  "CrystalPouch.png": {
+   "assetId": "120763290725450",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "a262a268d18c36dc0cb6f5b03db3dfea4a3e430fa8515657d069a64bdbc08918",
+   "updated": "2026-11-29T06:46:19+00:00"
+  },
+  "CrystalSack.png": {
+   "assetId": "115150153958563",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "5a6f6ed6e7be9938d4449099d82c262c9bdfded90d7eb0bf609507ae919f6d8e",
+   "updated": "2026-11-29T06:46:23+00:00"
+  },
+  "DoubleCrystals.png": {
+   "assetId": "131705776991501",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "556c9a66eb0fd0534ec17694bba8ed4d5a1ce21cb163909a403170bb11bda5a0",
+   "updated": "2026-11-29T06:46:25+00:00"
+  },
+  "DoubleWelcomeBack.png": {
+   "assetId": "71508070739548",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "83c16f0d612cddd1999186880bdb58b330eb58655b847b00e64cc475e360fc23",
+   "updated": "2026-11-29T06:46:27+00:00"
+  },
+  "ExtraPetSlot.png": {
+   "assetId": "93352202718913",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "4ae7d30525a71b9d0d002ed25d0b295340f75018689bec076e657eeaa78b553e",
+   "updated": "2026-11-29T06:46:32+00:00"
+  },
+  "GiantCrystalChest.png": {
+   "assetId": "138790188579452",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "0edfa0b789a91096fe25ecc3caa4ea60ce8d3fb48ddd795dea9158be0fc9a637",
+   "updated": "2026-11-29T06:46:34+00:00"
+  },
+  "LuckyIce.png": {
+   "assetId": "70865897346979",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "f3e4ef20a506d8de738336b87f6aee5825839e1e08494f9a784c12678b06b1e3",
+   "updated": "2026-11-29T06:46:36+00:00"
+  },
+  "MythicBlock.png": {
+   "assetId": "122006822904864",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "1c7ca20d6bcfc85c9a787058a1a2076a665124bf41f9c0d97f641d4bb4d12ffa",
+   "updated": "2026-11-29T06:46:41+00:00"
+  },
+  "MythicBlock3.png": {
+   "assetId": "79500208881856",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "ca6f4c6070d788b0cadf3293ceb5a4e383ce029180d107748bb4b25a57cfd173",
+   "updated": "2026-11-29T06:46:43+00:00"
+  },
+  "PetSquad.png": {
+   "assetId": "115580241616600",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "59c7b73e5319744adc420e8cb5e18feca4fa2daa824e5054ccb117de828a18a6",
+   "updated": "2026-11-29T06:46:48+00:00"
+  },
+  "ServerFrostRush.png": {
+   "assetId": "87495287679712",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "f5dedcbaf766d50a30cc46af11fc580edab5fc35dc178697a41538e27baed997",
+   "updated": "2026-11-29T06:46:50+00:00"
+  },
+  "ShatterNow.png": {
+   "assetId": "86229998669122",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "c75963dbf28f2cc7a96b01fa5fd6e956a186720d52a84ad96c539662cba7dd86",
+   "updated": "2026-11-29T06:46:52+00:00"
+  },
+  "VIP.png": {
+   "assetId": "129017986101163",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "53def1cc0934488a157abc7839e6b934da621ece869723a80199cf7015a6f879",
+   "updated": "2026-11-29T06:46:54+00:00"
+  }
+ },
+ "creator": {
+  "groupId": "921449746"
+ }
+}

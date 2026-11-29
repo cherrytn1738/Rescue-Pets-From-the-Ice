@@ -1,0 +1,113 @@
+Playthrough 2026-11-28 (batch, Phase 5: pets boost breaking): a fresh save with owned passes ignored (StudioFreshSave, StudioIgnoreOwnedPasses), 4 taps a second through TapBatch, follows the tutorial, buys the best payback (buildings, upgrades, tools; the income counts the damage and crystal multipliers), ICELAUNCH and THAWED, the PLOT button's remote from the plaza at minute 3, and rebirths through the remote at the rebirth level. Bot: tmp/play/autoplay4.luau (not committed).
+
+   0.0 min  start: fresh save true, ignore owned passes true, owns 2x false, tapping 4/s
+   0.0 min  tutorial step 1
+   0.0 min  snapshot: level 1, crystals 2.2, income 4/s (at 4 taps/s), 0 buildings, 0 pets, 0 equipped, tool 1
+   0.1 min  tutorial step 2
+   0.2 min  MILESTONE tool 2: Stone Hammer (level 1)
+   0.3 min  rescue 1: PuffinPal (Common) at level 1, 0.3 min since the last, NEW
+   0.3 min  MILESTONE first building: Heat Lamp
+   0.3 min  redeem ICELAUNCH: Code redeemed: 500 crystals!
+   0.3 min  first Heat Lamp
+   0.3 min  tutorial step 4
+   0.3 min  tutorial: equipped the first pet: Equipped!
+   0.3 min  tutorial step 5
+   0.3 min  redeem THAWED: Code redeemed: 250 crystals!
+   0.3 min  first Ice Pick Post
+   0.4 min  auto-equip check: 1 pets, 1 equipped
+   0.6 min  rescue 2: PuffinPal (Common) at level 2, 0.3 min since the last
+   0.6 min  auto-equip check: 2 pets, 1 equipped
+   0.9 min  first Chisel Mill
+   0.9 min  rescue 3: PuffinPal (Common) at level 3, 0.3 min since the last
+   1.0 min  auto-equip check: 3 pets, 1 equipped
+   1.3 min  rescue 4: FrostMouse (Common) at level 4, 0.3 min since the last, NEW
+   1.3 min  auto-equip check: 4 pets, 1 equipped
+   1.6 min  rescue 5: FrostMouse (Common) at level 5, 0.3 min since the last
+   1.6 min  MILESTONE tool 3: Copper Axe (level 6)
+   2.0 min  snapshot: level 6, crystals 1.67e+03, income 35/s (at 4 taps/s), 10 buildings, 5 pets, 1 equipped, tool 3
+   2.1 min  rescue 6: SnowBunny (Common) at level 6, 0.4 min since the last, NEW
+   2.1 min  upgrade Fast Sled 1
+   2.6 min  rescue 7: SnowyOwlet (Uncommon) at level 7, 0.6 min since the last, NEW
+   2.6 min  upgrade Heat Lamp upgrade 1
+   3.1 min  PLOT: standing in the plaza at 0, 3.59802508354187, 30
+   3.1 min  teleported (PLOT)
+   3.1 min  PLOT: after the button at 0, 3.348025321960449, 151 (plot 1)
+   3.2 min  rescue 8: FrostMouse (Common) at level 8, 0.5 min since the last
+   3.8 min  rescue 9: FrostMouse (Common) at level 9, 0.6 min since the last
+   3.8 min  MILESTONE tool 4: Iron Pick (level 10)
+   4.0 min  snapshot: level 10, crystals 4.48e+03, income 106/s (at 4 taps/s), 20 buildings, 9 pets, 1 equipped, tool 4
+   4.1 min  upgrade Bigger Burst 1
+   4.5 min  rescue 10: SnowBunny (Common) at level 10, 0.7 min since the last
+   4.5 min  upgrade Heat Lamp upgrade 2
+   4.5 min  MILESTONE layer 2: Blue Ice
+   5.2 min  rescue 11: GlacierOtter (Rare) at level 11, 0.7 min since the last, NEW
+   5.2 min  MILESTONE first Rare or better: Rare
+   5.4 min  first Ice Drill
+   5.7 min  upgrade Ice Pick Post upgrade 1
+   5.9 min  rescue 12: FrostMouse (Common) at level 12, 0.7 min since the last
+   6.0 min  snapshot: level 13, crystals 393, income 300/s (at 4 taps/s), 35 buildings, 12 pets, 1 equipped, tool 4
+   6.7 min  rescue 13: SnowyOwlet (Uncommon) at level 13, 0.8 min since the last
+   6.7 min  MILESTONE tool 5: Steel Sword (level 14)
+   6.7 min  upgrade Chisel Mill upgrade 1
+   7.3 min  upgrade Ice Pick Post upgrade 2
+   7.4 min  rescue 14: SealPup (Uncommon) at level 14, 0.7 min since the last, NEW
+   8.0 min  snapshot: level 15, crystals 5.24e+04, income 570/s (at 4 taps/s), 48 buildings, 14 pets, 1 equipped, tool 5
+   8.3 min  rescue 15: ArcticFoxKit (Uncommon) at level 15, 0.9 min since the last, NEW
+   8.3 min  upgrade Chisel Mill upgrade 2
+   8.6 min  upgrade Crystal Yield 1
+   9.1 min  rescue 16: SnowBunny (Common) at level 16, 0.8 min since the last
+  10.0 min  snapshot: level 17, crystals 3.2e+04, income 1.41e+03/s (at 4 taps/s), 65 buildings, 16 pets, 1 equipped, tool 5
+  10.1 min  rescue 17: PuffinPal (Common) at level 17, 0.9 min since the last
+  10.1 min  MILESTONE tool 6: Frost Spear (level 18)
+  10.8 min  first Wrecking Crane
+  11.2 min  rescue 18: FrostMouse (Common) at level 18, 1.1 min since the last
+  11.2 min  upgrade Fast Sled 2
+  12.0 min  upgrade Ice Drill upgrade 1
+  12.0 min  snapshot: level 19, crystals 6.83e+03, income 2.27e+03/s (at 4 taps/s), 66 buildings, 18 pets, 1 equipped, tool 6
+  12.5 min  rescue 19: PenguinChick (Common) at level 19, 1.3 min since the last, NEW
+  12.5 min  MILESTONE tool 7: Gold Hammer (level 20)
+  13.3 min  upgrade Frost Touch I
+  13.7 min  rescue 20: SnowBunny (Common) at level 20, 1.2 min since the last
+  13.8 min  MILESTONE tool 8: Crystal Axe (level 21)
+  13.8 min  MILESTONE layer 3: Ancient Ice
+  14.0 min  snapshot: level 21, crystals 2.43e+05, income 4.44e+03/s (at 4 taps/s), 75 buildings, 20 pets, 1 equipped, tool 8
+  14.1 min  upgrade Bigger Burst 2
+  15.2 min  rescue 21: FrostTurtle (Rare) at level 21, 1.4 min since the last, NEW
+  15.9 min  upgrade Ice Drill upgrade 2
+  16.0 min  snapshot: level 22, crystals 5.41e+04, income 6.43e+03/s (at 4 taps/s), 76 buildings, 21 pets, 1 equipped, tool 8
+  16.8 min  rescue 22: FrostMouse (Common) at level 22, 1.6 min since the last
+  16.8 min  MILESTONE tool 9: Ice Drill (level 23)
+  17.7 min  upgrade Heat Lamp upgrade 3
+  18.0 min  snapshot: level 23, crystals 1.88e+04, income 1.07e+04/s (at 4 taps/s), 98 buildings, 22 pets, 1 equipped, tool 9
+  18.3 min  rescue 23: SnowBunny (Common) at level 23, 1.5 min since the last
+  20.0 min  first Flamethrower Turret
+  20.0 min  snapshot: level 24, crystals 7.48e+04, income 1.36e+04/s (at 4 taps/s), 105 buildings, 23 pets, 1 equipped, tool 9
+  20.2 min  rescue 24: FrostTurtle (Rare) at level 24, 1.9 min since the last
+  20.2 min  MILESTONE tool 10: Diamond Sword (level 25)
+  21.1 min  upgrade Wrecking Crane upgrade 1
+  22.0 min  snapshot: level 25, crystals 1e+05, income 1.92e+04/s (at 4 taps/s), 108 buildings, 24 pets, 1 equipped, tool 10
+  22.2 min  rescue 25: SealPup (Uncommon) at level 25, 2.0 min since the last
+  22.2 min  MILESTONE tool 11: Flame Pick (level 26)
+  22.4 min  upgrade Crystal Yield 2
+  23.0 min  upgrade Ice Pick Post upgrade 3
+  23.9 min  upgrade Chisel Mill upgrade 3
+  24.1 min  snapshot: level 26, crystals 2.46e+04, income 2.81e+04/s (at 4 taps/s), 124 buildings, 25 pets, 1 equipped, tool 11
+  24.3 min  rescue 26: PenguinChick (Common) at level 26, 2.1 min since the last
+  26.1 min  snapshot: level 27, crystals 5.41e+06, income 2.82e+04/s (at 4 taps/s), 125 buildings, 26 pets, 1 equipped, tool 11
+  27.2 min  upgrade Wrecking Crane upgrade 2
+  27.2 min  rescue 27: SnowBunny (Common) at level 27, 2.9 min since the last
+  27.2 min  MILESTONE tool 12: Thunder Hammer (level 28)
+  28.1 min  snapshot: level 28, crystals 2.23e+05, income 4.79e+04/s (at 4 taps/s), 129 buildings, 27 pets, 1 equipped, tool 12
+  29.7 min  rescue 28: IceHedgehog (Uncommon) at level 28, 2.5 min since the last, NEW
+  29.7 min  MILESTONE tool 13: Aurora Blade (level 29)
+  30.1 min  snapshot: level 29, crystals 1.64e+06, income 6.24e+04/s (at 4 taps/s), 138 buildings, 28 pets, 1 equipped, tool 13
+  32.1 min  snapshot: level 29, crystals 9.4e+05, income 7.2e+04/s (at 4 taps/s), 150 buildings, 28 pets, 1 equipped, tool 13
+  32.5 min  rescue 29: SnowBunny (Common) at level 29, 2.8 min since the last
+  32.9 min  upgrade Ice Drill upgrade 3
+  34.1 min  snapshot: level 30, crystals 3.39e+06, income 8.58e+04/s (at 4 taps/s), 159 buildings, 29 pets, 1 equipped, tool 13
+  35.9 min  rescue 30: PuffinPal (Common) at level 30, 3.4 min since the last
+  35.9 min  MILESTONE rebirth ready (level 31, +4 Frost Cores): waiting for the Rebirth screen
+  36.0 min  MILESTONE layer 4: Crystal Ice
+  36.0 min  MILESTONE layer 1: Fresh Snow
+  36.0 min  rebirthed through the remote after 30 rescues: Reborn! +4 Frost Cores
+  36.0 min  finished

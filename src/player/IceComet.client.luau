@@ -128,13 +128,24 @@ local function announce(id: number)
 	group.Name = "Announcement"
 	group.BackgroundTransparency = 1
 	group.AnchorPoint = Vector2.new(0.5, 0.5)
-	group.Position = UDim2.fromScale(0.5, 0.4)
 	group.Size = UDim2.fromOffset(760, 330)
 	group.Active = false
 	group.Parent = root
 	local scale = Instance.new("UIScale")
 	scale.Parent = group
-	local fit = math.min(UIKit.MenuScale(), (UIKit.ScreenSize().X - 24) / 760, (UIKit.ScreenSize().Y * 0.8) / 330)
+	local screen = UIKit.ScreenSize()
+	local fit = math.min(UIKit.MenuScale(), (screen.X - 24) / 760, (screen.Y * 0.8) / 330)
+	-- (never over the HUD's menu column: on a narrow screen it moves into the space beside it and shrinks to fit)
+	local centreX = screen.X / 2
+	local column = player.PlayerGui:FindFirstChild("HUD") and player.PlayerGui.HUD:FindFirstChild("Menu", true)
+	if column and column:IsA("GuiObject") and column.AbsoluteSize.X > 0 and column.AbsolutePosition.X - root.AbsolutePosition.X < screen.X * 0.3 then
+		local left = column.AbsolutePosition.X + column.AbsoluteSize.X + 8 - root.AbsolutePosition.X
+		if centreX - 380 * fit < left then
+			fit = math.min(fit, (screen.X - left - 12) / 760)
+			centreX = left + (screen.X - left - 12) / 2
+		end
+	end
+	group.Position = UDim2.new(0, centreX, 0.4, 0)
 	local picture = ShowcaseKit.Picture(group, "Comet", "IceComet")
 	picture.Position, picture.Size = UDim2.fromOffset(110, 92), UDim2.fromOffset(190, 190)
 	picture.Rotation = -10
@@ -164,10 +175,10 @@ local function announce(id: number)
 		ScreenSparks.Burst(group, Vector2.new(480, 76), 26, { Colours = { CYAN, Color3.fromRGB(255, 230, 120), Color3.new(1, 1, 1) }, Distance = 260, Size = 26, Seconds = 0.9 })
 		local shakeUntil = os.clock() + 0.3
 		while os.clock() < shakeUntil do
-			group.Position = UDim2.new(0.5, math.random(-7, 7), 0.4, math.random(-5, 5))
+			group.Position = UDim2.new(0, centreX + math.random(-7, 7), 0.4, math.random(-5, 5))
 			task.wait()
 		end
-		group.Position = UDim2.fromScale(0.5, 0.4)
+		group.Position = UDim2.new(0, centreX, 0.4, 0)
 	end
 	-- hold, then shrink into the chip at the top
 	local holdUntil = os.clock() + HOLD_SECONDS

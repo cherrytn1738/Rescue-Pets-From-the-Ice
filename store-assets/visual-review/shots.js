@@ -2096,6 +2096,24 @@ window.SHOTS = [
  },
  {
   "category": "world",
+  "name": "ice_comet_fading",
+  "file": "world/ice_comet_fading.jpg",
+  "before": null
+ },
+ {
+  "category": "world",
+  "name": "ice_comet_landing",
+  "file": "world/ice_comet_landing.jpg",
+  "before": null
+ },
+ {
+  "category": "world",
+  "name": "ice_comet_standing",
+  "file": "world/ice_comet_standing.jpg",
+  "before": null
+ },
+ {
+  "category": "world",
   "name": "overview_plaza",
   "file": "world/overview_plaza.jpg",
   "before": "../visual-review-before/world/overview_plaza.jpg"
@@ -2225,6 +2243,24 @@ window.SHOTS = [
   "name": "across_the_ring_pinkdusk",
   "file": "day-night/across_the_ring_pinkdusk.jpg",
   "before": "../visual-review-before/day-night/across_the_ring_pinkdusk.jpg"
+ },
+ {
+  "category": "day-night",
+  "name": "ice_comet_day",
+  "file": "day-night/ice_comet_day.jpg",
+  "before": null
+ },
+ {
+  "category": "day-night",
+  "name": "ice_comet_night",
+  "file": "day-night/ice_comet_night.jpg",
+  "before": null
+ },
+ {
+  "category": "day-night",
+  "name": "ice_comet_pinkdusk",
+  "file": "day-night/ice_comet_pinkdusk.jpg",
+  "before": null
  },
  {
   "category": "day-night",
@@ -2386,55 +2422,55 @@ window.SHOTS = [
   "category": "ui",
   "name": "comet_announcement",
   "file": "ui/comet_announcement.jpg",
-  "before": null
+  "before": "../visual-review-before/ui/comet_announcement.jpg"
  },
  {
   "category": "ui",
   "name": "comet_announcement_667x375",
   "file": "ui/comet_announcement_667x375.jpg",
-  "before": null
+  "before": "../visual-review-before/ui/comet_announcement_667x375.jpg"
  },
  {
   "category": "ui",
   "name": "comet_announcement_844x390",
   "file": "ui/comet_announcement_844x390.jpg",
-  "before": null
+  "before": "../visual-review-before/ui/comet_announcement_844x390.jpg"
  },
  {
   "category": "ui",
   "name": "comet_chip",
   "file": "ui/comet_chip.jpg",
-  "before": null
+  "before": "../visual-review-before/ui/comet_chip.jpg"
  },
  {
   "category": "ui",
   "name": "comet_chip_667x375",
   "file": "ui/comet_chip_667x375.jpg",
-  "before": null
+  "before": "../visual-review-before/ui/comet_chip_667x375.jpg"
  },
  {
   "category": "ui",
   "name": "comet_chip_844x390",
   "file": "ui/comet_chip_844x390.jpg",
-  "before": null
+  "before": "../visual-review-before/ui/comet_chip_844x390.jpg"
  },
  {
   "category": "ui",
   "name": "comet_power_burst",
   "file": "ui/comet_power_burst.jpg",
-  "before": null
+  "before": "../visual-review-before/ui/comet_power_burst.jpg"
  },
  {
   "category": "ui",
   "name": "comet_power_burst_667x375",
   "file": "ui/comet_power_burst_667x375.jpg",
-  "before": null
+  "before": "../visual-review-before/ui/comet_power_burst_667x375.jpg"
  },
  {
   "category": "ui",
   "name": "comet_power_burst_844x390",
   "file": "ui/comet_power_burst_844x390.jpg",
-  "before": null
+  "before": "../visual-review-before/ui/comet_power_burst_844x390.jpg"
  },
  {
   "category": "ui",
@@ -2476,37 +2512,37 @@ window.SHOTS = [
   "category": "ui",
   "name": "hud_comet_power",
   "file": "ui/hud_comet_power.jpg",
-  "before": null
+  "before": "../visual-review-before/ui/hud_comet_power.jpg"
  },
  {
   "category": "ui",
   "name": "hud_comet_power_667x375",
   "file": "ui/hud_comet_power_667x375.jpg",
-  "before": null
+  "before": "../visual-review-before/ui/hud_comet_power_667x375.jpg"
  },
  {
   "category": "ui",
   "name": "hud_comet_power_844x390",
   "file": "ui/hud_comet_power_844x390.jpg",
-  "before": null
+  "before": "../visual-review-before/ui/hud_comet_power_844x390.jpg"
  },
  {
   "category": "ui",
   "name": "hud_plaza",
   "file": "ui/hud_plaza.jpg",
-  "before": null
+  "before": "../visual-review-before/ui/hud_plaza.jpg"
  },
  {
   "category": "ui",
   "name": "hud_plaza_667x375",
   "file": "ui/hud_plaza_667x375.jpg",
-  "before": null
+  "before": "../visual-review-before/ui/hud_plaza_667x375.jpg"
  },
  {
   "category": "ui",
   "name": "hud_plaza_844x390",
   "file": "ui/hud_plaza_844x390.jpg",
-  "before": null
+  "before": "../visual-review-before/ui/hud_plaza_844x390.jpg"
  },
  {
   "category": "ui",
@@ -2530,19 +2566,19 @@ window.SHOTS = [
   "category": "ui",
   "name": "hud_rebirth_ready",
   "file": "ui/hud_rebirth_ready.jpg",
-  "before": null
+  "before": "../visual-review-before/ui/hud_rebirth_ready.jpg"
  },
  {
   "category": "ui",
   "name": "hud_rebirth_ready_667x375",
   "file": "ui/hud_rebirth_ready_667x375.jpg",
-  "before": null
+  "before": "../visual-review-before/ui/hud_rebirth_ready_667x375.jpg"
  },
  {
   "category": "ui",
   "name": "hud_rebirth_ready_844x390",
   "file": "ui/hud_rebirth_ready_844x390.jpg",
-  "before": null
+  "before": "../visual-review-before/ui/hud_rebirth_ready_844x390.jpg"
  },
  {
   "category": "ui",

@@ -1180,10 +1180,13 @@ local function cometPower()
 		return me:GetAttribute("CometTapped") == id
 	end, 3)
 end
--- (the plaza: no rescues there, so no banner or Book card goes first)
+-- (no buildings and a deep block, so no rescue's banner or Book card goes first: the announcement waits for those)
 shot("ui/comet_announcement", function()
+	onlyBuildings({})
+	dbg("SetBlockLevel", { Level = 400 })
 	standAt(Vector3.new(30, 6, 40), Vector3.zero)
 	follow(Vector3.new(4, 7, 12), Vector3.new(0, 3, -16), 60)
+	task.wait(4) -- (any card already on its way finishes)
 	ensureComet(true)
 	return { Wait = 0.8 }
 end, PHONES)
