@@ -13,7 +13,7 @@ Branch `overnight-final` (from `main` at bb57c7a). Committed and pushed after ea
 | 1. Giant pets: camera and spacing | done (code); shots retaken with Parts 2-3 |
 | 2. Giant pets: look | done: rebuilt, uploaded in place, templates rebuilt (save the place), new portraits |
 | 3. Four new pets | done |
-| 4. Store icons | to do |
+| 4. Store icons | done: re-rendered, sent to Roblox, swapped in |
 | 5. Remove the VIP lounge | to do |
 | 6. Thumbnails | to do |
 | 7. Video helpers | to do |
@@ -105,3 +105,10 @@ Built with `tools/pets/build_pet.py` (the voxel skill's box rig, Idle, Hop and C
 **Pictures:** sheets `store-assets/creatures/<Id>/sheet.png`; beside the avatar `store-assets/visual-review/pets/with_avatar_<Id>.jpg` and the close-ups `pets/<Id>.jpg`; frozen in their first layer's ice `store-assets/visual-review/ice/frozen_<Id>.jpg`.
 
 **Also in this part (Part 1 follow-up):** in the scripted rescue and shatter shots (a camera looking at the block, not at you), a Titan stood in the foreground: the group turned with where the camera *looks*. It now turns with the direction from the camera to you, which is the same in normal play and right for any camera. Your own small pets also keep just clear of the camera's line to you (a V behind you), so a camera in front of you never has a pet between you. Rechecked: orbit 2 brief overlaps during a full 360 degree turn in one second, walks 0. All the ice, rescue, pets and book shots retaken (with 7 giants for the key ice and rescue views) and looked at: no camera inside a pet, no pet over the block or the avatar.
+
+### Part 4: store icons
+
+Re-rendered with the new giants (`python tools/icons/compose_icons.py --render LuckyIce MythicBlock MythicBlock3`): Lucky Ice now shows the Frost Wyrm (wings spread, its eyes glowing through the ice), Mythic Block the Glacier Titan, Mythic Block x3 the Kitsune, Phoenix and Titan. They still read at 64 px (`store-assets/icons/contact_sheet.png`).
+
+- **On Roblox:** Open Cloud can replace an existing item's icon (PATCH with the `imageFile` form field), so `tools/create_products.py` now has `--icons KEY ...` (it sends `store-assets/icons/<Key>.png` to the item and its gift twin). Dry run first, then the real run: all six accepted (Lucky Ice and its gift, Mythic Block and its gift, Mythic Block x3 and its gift); reading them back shows new icon images, updated 2026-11-29. Roblox moderates the new icons on its side: **check on the Creator Hub that they show (not "pending" or rejected).**
+- **In the game's shop:** the same three pictures uploaded as group images and swapped into `UITheme.ShopIcons`: Lucky Ice 88816695781186, Mythic Block 100064408369280, Mythic Block x3 98314914262610 (pending moderation when uploaded; checked in Part 8).

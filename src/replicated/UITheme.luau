@@ -209,15 +209,15 @@ UITheme.ShopIcons = {
 	VIP = "rbxassetid://129017986101163",
 	ExtraPetSlot = "rbxassetid://93352202718913",
 	PetSquad = "rbxassetid://115580241616600",
-	LuckyIce = "rbxassetid://70865897346979",
+	LuckyIce = "rbxassetid://88816695781186",
 	CrystalPouch = "rbxassetid://120763290725450",
 	CrystalSack = "rbxassetid://115150153958563",
 	CrystalChest = "rbxassetid://127395572764298",
 	GiantCrystalChest = "rbxassetid://138790188579452",
 	ShatterNow = "rbxassetid://86229998669122",
 	ServerFrostRush = "rbxassetid://87495287679712",
-	MythicBlock = "rbxassetid://122006822904864",
-	MythicBlock3 = "rbxassetid://79500208881856",
+	MythicBlock = "rbxassetid://100064408369280",
+	MythicBlock3 = "rbxassetid://98314914262610",
 	DoubleWelcomeBack = "rbxassetid://71508070739548",
 }
 
