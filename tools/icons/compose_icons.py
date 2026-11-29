@@ -137,10 +137,16 @@ def dilate(mask, r):
     return b.point(lambda v: min(255, v * 8))
 
 
-def outline_ring(mask, r):
+def crisp_dilate(mask, r):
+    """dilate() with a sharp (about 2 px at 1024) outer edge instead of a soft one"""
+    b = mask.filter(ImageFilter.GaussianBlur(max(r / 1.15, 0.5)))
+    return b.point(lambda v: max(0, min(255, (v - 26) * 40)))
+
+
+def outline_ring(mask, r, crisp=False):
     """the outline only (not under the subject, so see-through ice shows the background, not ink)"""
     inner = solid(mask).filter(ImageFilter.MinFilter(3))
-    return ImageChops.subtract(dilate(solid(mask), r), inner)
+    return ImageChops.subtract((crisp_dilate if crisp else dilate)(solid(mask), r), inner)
 
 
 def colour_layer(mask, colour, opacity=1.0):
@@ -608,6 +614,42 @@ UI_SPECS.update({
     'Tick': dict(card='Window', what='A chunky green tick', flat=True),
     'ArrowRight': dict(card='Window', what='A chunky white-blue arrow pointing right', flat=True),
 })
+# pet cards, the Ice Comet, the six ice layers (round badges, the level number over their lower part), Shatter Now,
+# the crystal counter and the empty state. behind: 2D extras drawn behind the subject (draw_impact, draw_comet_tail,
+# draw_lightning); fixed: keep the render's own framing (place()); shadow=False: no drop shadow
+CARDS.update({'Shatter': (245, 85, 45)})
+UI_SPECS.update({
+    'Breaking': dict(card='Pets', what='A steel ice pick striking down at an angle, a white-cyan impact star at its point, ice chips flying',
+                     glow=None, behind=['impact'], sparkles=0, inner_ring=14, box=(60, 70, 890, 800)),
+    'IceComet': dict(card='Window', what='A faceted icy-blue rock with white frost on top and glowing cyan-and-gold cracks, a cyan tail '
+                     'trailing to the upper right, sparkles', glow=(140, 230, 255), glow_radius=50, behind=['tail'], box=(60, 440, 580, 960),
+                     sparkles=3),
+})
+LAYER_LOOKS = {1: 'Fresh Snow: a packed white snow block with a soft drift heaped on top',
+               2: 'Blue Ice: a clear pale blue block with two white shine streaks',
+               3: 'Ancient Ice: a deep blue block with bubbles trapped near its surface',
+               4: 'Crystal Ice: a clear cyan block with faceted crystal clusters growing out of its top, a sparkle',
+               5: 'Primordial Ice: a dark teal block with glowing green-cyan veins',
+               6: 'Frozen Core: a black ice block lit from inside, glowing orange veins'}
+for _n, _what in LAYER_LOOKS.items():
+    UI_SPECS['Layer%d' % _n] = dict(card='Window', what='Ice layer %d, %s' % (_n, _what), glow=None, fixed=(1.0, 0, -26),
+                                    sparkles=0, glints=1 if _n == 4 else 0)
+UI_SPECS.update({
+    'ShatterBurst': dict(card='Shatter', what='An ice block bursting apart into chunks and shards, a jagged yellow-white lightning burst '
+                         'behind and through it', glow=None, behind=['lightning'], sparkles=0, box=(190, 190, 834, 834)),
+    'Crystal': dict(card='Window', what='One big faceted cyan crystal, standing up and a little tilted, its top facets bright',
+                    glow=(120, 230, 255), glow_radius=55, sparkles=2, glints=1, box=(150, 80, 874, 944)),
+    'EmptyBox': dict(card='Window', what='An open, empty wooden crate with snow on its rim, two snowflakes floating above it',
+                     glow=(225, 240, 255), sparkles=0),
+})
+# the 18 creature portraits (CreatureConfig order): each creature's own model in one pose and one camera, full colour,
+# no glow and no drop shadow (the game also tints them to a dark silhouette, so only a clean outline edge)
+CREATURES = ['SnowBunny', 'PenguinChick', 'FrostMouse', 'PuffinPal', 'ArcticFoxKit', 'SealPup', 'SnowyOwlet', 'IceHedgehog',
+             'PolarBearCub', 'GlacierOtter', 'FrostTurtle', 'MiniYeti', 'CrystalStag', 'IceWolfPup', 'FrostDragonHatchling',
+             'SnowPhoenix', 'AuroraFox', 'SpiritWhale']
+for _c in CREATURES:
+    UI_SPECS['Creature_' + _c] = dict(card='Pets', what='%s, its own model, three-quarter front view' % _c, glow=None, shadow=False,
+                                      crisp=True, sparkles=0)
 UI_ORDER = list(UI_SPECS)
 
 
@@ -635,6 +677,121 @@ def draw_streaks(canvas, union):
     m = ImageChops.subtract(m, dilate(solid(union), UI_RING - 4))
     canvas.alpha_composite(colour_layer(dilate(m, UI_RING * 0.6), INK))
     canvas.alpha_composite(colour_layer(m, (255, 255, 255)))
+
+
+def radial_fill(centre, r, stops):
+    """an RGBA canvas coloured by distance from centre: stops = [(distance as a share of r, colour), ...]"""
+    yy, xx = np.mgrid[0:S, 0:S].astype(np.float32)
+    d = np.sqrt((xx - centre[0]) ** 2 + (yy - centre[1]) ** 2) / r
+    out = np.zeros((S, S, 3), np.float32)
+    pos = [p for p, _ in stops]
+    for ch in range(3):
+        out[..., ch] = np.interp(d, pos, [c[ch] for _, c in stops])
+    return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), 'RGB').convert('RGBA')
+
+
+def draw_impact(canvas, centre, r, seed=3):
+    """the hit: a white-cyan star with eight sharp points (long and short in turn), a dark outline"""
+    rng = random.Random(seed)
+    cx, cy = centre
+    pts = []
+    for i in range(16):
+        a = -math.pi / 2 + i * math.pi / 8 + rng.uniform(-0.06, 0.06)
+        rr = r * (1.0 if i % 4 == 0 else 0.7) * rng.uniform(0.92, 1.05) if i % 2 == 0 else r * 0.34
+        pts.append((cx + math.cos(a) * rr, cy + math.sin(a) * rr))
+    m = Image.new('L', (S, S), 0)
+    ImageDraw.Draw(m).polygon(pts, fill=255)
+    ink_shape(canvas, m, radial_fill(centre, r, [(0, (255, 255, 255)), (0.35, (255, 255, 255)), (1.0, (120, 225, 255))]), ring=UI_RING - 4)
+
+
+def _bezier(p0, p1, p2, n=24):
+    return [((1 - t) ** 2 * p0[0] + 2 * (1 - t) * t * p1[0] + t * t * p2[0], (1 - t) ** 2 * p0[1] + 2 * (1 - t) * t * p1[1] + t * t * p2[1])
+            for t in (i / n for i in range(n + 1))]
+
+
+def _tail_shape(d, c, R, u, p, off, start, length, width, keep=0.45):
+    """one tapering tail: from `start` (x R along u) beside the centre c (off x R across, along p) out to `length`;
+    full width for about `keep` of the way, then curving in to a point"""
+    bx, by = c[0] + p[0] * off * R + u[0] * start * R, c[1] + p[1] * off * R + u[1] * start * R
+    w = width * R / 2
+    L = (length - start) * R
+    tip = (bx + u[0] * L, by + u[1] * L)
+    left, right = (bx + p[0] * w, by + p[1] * w), (bx - p[0] * w, by - p[1] * w)
+    ctrl_l = (left[0] + u[0] * L * keep, left[1] + u[1] * L * keep)
+    ctrl_r = (right[0] + u[0] * L * keep, right[1] + u[1] * L * keep)
+    back = [(bx - u[0] * w * math.cos(a) + p[0] * w * math.sin(a), by - u[1] * w * math.cos(a) + p[1] * w * math.sin(a))
+            for a in (math.radians(v) for v in range(-80, 81, 20))]       # a round back end
+    d.polygon(_bezier(left, ctrl_l, tip) + list(reversed(_bezier(right, ctrl_r, tip))) + back, fill=255)
+
+
+def draw_comet_tail(canvas, mask, direction=(1.0, -0.8)):
+    """the comet's tail behind the rock: one broad tapering swoosh toward the upper right with a paler inner streak,
+    and a thin streak each side; pale near the rock, deeper cyan at the tip, a dark outline and a soft cyan haze.
+    Returns its mask (so sparkles keep off it)."""
+    l, t, r, b = solid(mask).getbbox()
+    c = ((l + r) / 2, (t + b) / 2)
+    R = max(r - l, b - t) / 2
+    n = math.hypot(*direction)
+    u = (direction[0] / n, direction[1] / n)
+    p = (-u[1], u[0])
+    m = Image.new('L', (S, S), 0)
+    d = ImageDraw.Draw(m)
+    _tail_shape(d, c, R, u, p, 0.0, 0.0, 2.85, 1.5, keep=0.4)
+    for off in (0.62, -0.62):
+        _tail_shape(d, c, R, u, p, off, 0.0, 2.2, 0.62, keep=0.35)
+    m = m.filter(ImageFilter.GaussianBlur(1.2))
+    haze = dilate(m, 30).filter(ImageFilter.GaussianBlur(30))
+    canvas.alpha_composite(colour_layer(ImageChops.multiply(haze, edge_fade()), (120, 225, 255), 0.5))
+    yy, xx = np.mgrid[0:S, 0:S].astype(np.float32)
+    along = np.clip(((xx - c[0]) * u[0] + (yy - c[1]) * u[1]) / (2.85 * R), 0, 1)[..., None] ** 0.9
+    a, z = np.array((205, 245, 255), np.float32), np.array((40, 170, 250), np.float32)
+    fill = Image.fromarray((a * (1 - along) + z * along).astype(np.uint8), 'RGB').convert('RGBA')
+    ink_shape(canvas, m, fill, ring=UI_RING - 4)
+    core = Image.new('L', (S, S), 0)
+    _tail_shape(ImageDraw.Draw(core), c, R, u, p, 0.0, 0.0, 2.2, 0.7, keep=0.35)
+    core = core.filter(ImageFilter.GaussianBlur(10))
+    canvas.alpha_composite(colour_layer(ImageChops.multiply(core, m), (245, 253, 255), 0.85))
+    return m
+
+
+def draw_lightning(canvas, centre, r, seed=21):
+    """a jagged burst behind an exploding block: a lightning-edged star (white in the middle, yellow, orange at the
+    tips) with zig-zag bolts shooting out between the pieces, a dark outline"""
+    rng = random.Random(seed)
+    cx, cy = centre
+    pts = []
+    n = 13
+    for i in range(n):
+        a0 = -math.pi / 2 + i * math.tau / n + rng.uniform(-0.08, 0.08)
+        tip_r = r * (1.0 if i % 2 == 0 else 0.8) * rng.uniform(0.88, 1.05)
+        half = math.tau / n / 2
+        pts.append((cx + math.cos(a0 - half * 0.95) * r * 0.6, cy + math.sin(a0 - half * 0.95) * r * 0.6))
+        # a lightning notch on the way out to the point
+        k = rng.choice((-1, 1))
+        pts.append((cx + math.cos(a0 - half * 0.35 + k * 0.05) * tip_r * 0.78, cy + math.sin(a0 - half * 0.35 + k * 0.05) * tip_r * 0.78))
+        pts.append((cx + math.cos(a0 - half * 0.1) * tip_r * 0.7, cy + math.sin(a0 - half * 0.1) * tip_r * 0.7))
+        pts.append((cx + math.cos(a0) * tip_r, cy + math.sin(a0) * tip_r))
+    m = Image.new('L', (S, S), 0)
+    d = ImageDraw.Draw(m)
+    d.polygon(pts, fill=255)
+    for a_deg, length in ((-155, 1.12), (-28, 1.1), (62, 1.08), (138, 1.1)):       # zig-zag bolts beyond the burst
+        a = math.radians(a_deg)
+        ux, uy = math.cos(a), math.sin(a)
+        vx, vy = -uy, ux
+        steps = [(0.45, 0), (0.7, 0.11), (0.66, -0.06), (0.95, 0.07), (0.9, -0.05), (length, 0.0)]
+        poly_l, poly_r = [], []
+        for j, (s, side) in enumerate(steps):
+            w = r * 0.075 * (1 - j / (len(steps) - 1)) + 1.5
+            x, y = cx + ux * s * r + vx * side * r, cy + uy * s * r + vy * side * r
+            poly_l.append((x + vx * w, y + vy * w))
+            poly_r.append((x - vx * w, y - vy * w))
+        d.polygon(poly_l + list(reversed(poly_r)), fill=255)
+    m = m.filter(ImageFilter.GaussianBlur(1.2))
+    fill = radial_fill(centre, r, [(0, (255, 255, 255)), (0.45, (255, 255, 225)), (0.75, (255, 240, 90)), (1.0, (255, 205, 40)),
+                                   (1.4, (255, 175, 25))])
+    canvas.alpha_composite(colour_layer(ImageChops.multiply(dilate(m, 40).filter(ImageFilter.GaussianBlur(30)), edge_fade()),
+                                        (255, 235, 120), 0.6))
+    ink_shape(canvas, m, fill, ring=UI_RING - 4)
 
 
 def tier_badge(canvas, tier, r=182, colours=None):
@@ -668,7 +825,8 @@ def edge_fade(margin=70):
 def compose_ui(work, key):
     spec = UI_SPECS[key]
     meta, layers = load(os.path.join(work, 'ui'), key)
-    layers, xf, k = place(layers, spec.get('box', UI_BOX))
+    layers, xf, k = place(layers, spec.get('box', UI_BOX), fixed=spec.get('fixed'))
+    pts = {n: xf(p) for n, p in meta.get('points', {}).items()}
     canvas = Image.new('RGBA', (S, S), (0, 0, 0, 0))
     union = Image.new('L', (S, S), 0)
     for _, im in layers:
@@ -687,13 +845,25 @@ def compose_ui(work, key):
         blob = blob.filter(ImageFilter.GaussianBlur(90))
         colour = spec['colours'][0] if spec.get('colours') else PICK_TIERS[spec['tier']][1]
         canvas.alpha_composite(colour_layer(ImageChops.multiply(blob, edge_fade()), colour, 0.95))
-    shadow = dilate(solid(union), UI_RING).filter(ImageFilter.GaussianBlur(10))
-    moved = Image.new('L', (S, S), 0)
-    moved.paste(shadow, (0, 14))
-    canvas.alpha_composite(colour_layer(moved, (10, 10, 40), 0.35))
+    if spec.get('shadow', True):
+        shadow = dilate(solid(union), UI_RING).filter(ImageFilter.GaussianBlur(10))
+        moved = Image.new('L', (S, S), 0)
+        moved.paste(shadow, (0, 14))
+        canvas.alpha_composite(colour_layer(moved, (10, 10, 40), 0.35))
+    behind = spec.get('behind', ())
+    keep_clear = union          # where sparkles may not go
+    if 'impact' in behind:
+        tx, ty = pts['tip']
+        draw_impact(canvas, (tx + 30, ty + 30), 200)
+    if 'tail' in behind:
+        keep_clear = ImageChops.lighter(union, draw_comet_tail(canvas, union))
+    if 'lightning' in behind:
+        l, t, r, b = solid(union).getbbox()
+        draw_lightning(canvas, pts.get('centre', ((l + r) / 2, (t + b) / 2)), max(r - l, b - t) * 0.68)
     for i, (n, im) in enumerate(layers):
         if n not in spec.get('no_outline', ()):
-            canvas.alpha_composite(colour_layer(outline_ring(alpha_of(im), UI_RING if i == 0 else spec.get('inner_ring', UI_RING - 10)), INK))
+            canvas.alpha_composite(colour_layer(outline_ring(alpha_of(im), UI_RING if i == 0 else spec.get('inner_ring', UI_RING - 10),
+                                                             spec.get('crisp', False)), INK))
         canvas.alpha_composite(im)
     for x, y, rr in glint_spots(union, spec.get('glints', 0), sum(map(ord, key)) + 7):
         sparkle(canvas, x, y, rr * 1.3)
@@ -701,7 +871,7 @@ def compose_ui(work, key):
         l, t, r, b = solid(union).getbbox()
         for (fx, fy, rr, rot) in ((0.12, 0.2, 70, 0.2), (0.88, 0.62, 58, 0.5), (0.2, 0.85, 46, 0.1)):
             draw_snowflake(canvas, l + (r - l) * fx, t + (b - t) * fy, rr, rot, FROST)
-    for x, y, rr in free_spots(union, spec.get('sparkles', 0), sum(map(ord, key)), radius=0.44):
+    for x, y, rr in free_spots(keep_clear, spec.get('sparkles', 0), sum(map(ord, key)), radius=0.44):
         ui_sparkle(canvas, x, y, rr * 1.3)
     if spec.get('tier'):
         tier_badge(canvas, spec['tier'], colours=spec['colours'][1:] if spec.get('colours') else None)

@@ -1946,6 +1946,468 @@ def ui_WelcomeClock():
     render_layers(ui_out('WelcomeClock'), [('clock', clock), ('badge', badge)])
 
 
+# ---------------------------------------------------------------- pet cards, the Ice Comet, the six ice layers,
+# Shatter Now, the crystal counter, the empty state and the 18 creature portraits
+
+def veined_ice(name, deep, pale, vein, core=None, edge=0.3, top=0.5, cloud=0.2, emit=0.25, scale=2.6, width=0.07,
+               strength=3.5, warp=0.35, inner=None, rough=0.12, core_share=0.4):
+    """ice_gloss's colouring (deep facing the camera, pale at the edges and on top) with a network of glowing veins
+    over it (warped Voronoi cell edges): `vein` along them, an optional brighter `core` colour down their middle
+    (core_share of their width);
+    inner=(colour, amount) adds a light from inside, strongest at the middle of the object (its own coordinates
+    centred on the origin, about 1 across)"""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    N, L = nt.nodes, nt.links
+    P = next(n for n in N if n.type == 'BSDF_PRINCIPLED')
+    lw = N.new('ShaderNodeLayerWeight')
+    lw.inputs['Blend'].default_value = edge
+    geo = N.new('ShaderNodeNewGeometry')
+    sep = N.new('ShaderNodeSeparateXYZ')
+    L.new(geo.outputs['Normal'], sep.inputs[0])
+    up = _math(nt, 'MULTIPLY', _math(nt, 'SUBTRACT', sep.outputs['Z'], 0.4, clamp=True), top * 1.7, clamp=True)
+    tc = N.new('ShaderNodeTexCoord')
+    noise = N.new('ShaderNodeTexNoise')
+    noise.inputs['Scale'].default_value = 2.5
+    L.new(tc.outputs['Object'], noise.inputs['Vector'])
+    fog = _math(nt, 'MULTIPLY', _math(nt, 'SUBTRACT', noise.outputs['Fac'], 0.5, clamp=True), cloud * 4, clamp=True)
+    white = _math(nt, 'MAXIMUM', _math(nt, 'MAXIMUM', _math(nt, 'MULTIPLY', lw.outputs['Facing'], 0.9), up), fog)
+    base = N.new('ShaderNodeMix')
+    base.data_type = 'RGBA'
+    base.inputs[6].default_value = lin(deep)
+    base.inputs[7].default_value = lin(pale)
+    L.new(white, base.inputs['Factor'])
+    colour = base.outputs[2]
+    if inner:
+        dist = N.new('ShaderNodeVectorMath')
+        dist.operation = 'LENGTH'
+        L.new(tc.outputs['Object'], dist.inputs[0])
+        glow = _math(nt, 'MULTIPLY', _math(nt, 'SUBTRACT', 1.0, _math(nt, 'DIVIDE', dist.outputs['Value'], 0.75), clamp=True), inner[1], clamp=True)
+        im = N.new('ShaderNodeMix')
+        im.data_type = 'RGBA'
+        L.new(colour, im.inputs[6])
+        im.inputs[7].default_value = lin(inner[0])
+        L.new(glow, im.inputs['Factor'])
+        colour = im.outputs[2]
+    warp_tex = N.new('ShaderNodeTexNoise')
+    warp_tex.inputs['Scale'].default_value = 1.6
+    L.new(tc.outputs['Object'], warp_tex.inputs['Vector'])
+    sc = N.new('ShaderNodeVectorMath')
+    sc.operation = 'SCALE'
+    sc.inputs['Scale'].default_value = warp
+    L.new(warp_tex.outputs['Color'], sc.inputs[0])
+    vec = N.new('ShaderNodeVectorMath')
+    vec.operation = 'ADD'
+    L.new(tc.outputs['Object'], vec.inputs[0])
+    L.new(sc.outputs[0], vec.inputs[1])
+    vor = N.new('ShaderNodeTexVoronoi')
+    vor.feature = 'DISTANCE_TO_EDGE'
+    vor.inputs['Scale'].default_value = scale
+    L.new(vec.outputs[0], vor.inputs['Vector'])
+    v = _math(nt, 'SUBTRACT', 1.0, _math(nt, 'DIVIDE', vor.outputs['Distance'], width), clamp=True)
+    vein_col = N.new('ShaderNodeMix')
+    vein_col.data_type = 'RGBA'
+    vein_col.inputs[6].default_value = lin(vein)
+    vein_col.inputs[7].default_value = lin(core or vein)
+    L.new(_math(nt, 'SUBTRACT', 1.0, _math(nt, 'DIVIDE', vor.outputs['Distance'], width * core_share), clamp=True), vein_col.inputs['Factor'])
+    out = N.new('ShaderNodeMix')
+    out.data_type = 'RGBA'
+    L.new(colour, out.inputs[6])
+    L.new(vein_col.outputs[2], out.inputs[7])
+    L.new(v, out.inputs['Factor'])
+    L.new(out.outputs[2], P.inputs['Base Color'])
+    L.new(out.outputs[2], P.inputs['Emission Color'])
+    L.new(_math(nt, 'ADD', emit, _math(nt, 'MULTIPLY', v, strength - emit)), P.inputs['Emission Strength'])
+    P.inputs['Roughness'].default_value = rough
+    for k, val in (('Coat Weight', 1.0), ('Coat Roughness', 0.05), ('Specular IOR Level', 0.7)):
+        if k in P.inputs:
+            P.inputs[k].default_value = val
+    return m
+
+
+def snow_material(name, colour=(236, 243, 252), shade=(200, 220, 245), emit=0.2, top=None):
+    """matte packed snow: `colour`, turning a cooler `shade` towards its edges (fresnel), `top` on up-facing
+    faces (if given), a soft lumpy bump"""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    N, L = nt.nodes, nt.links
+    P = next(n for n in N if n.type == 'BSDF_PRINCIPLED')
+    lw = N.new('ShaderNodeLayerWeight')
+    lw.inputs['Blend'].default_value = 0.35
+    mix = N.new('ShaderNodeMix')
+    mix.data_type = 'RGBA'
+    mix.inputs[6].default_value = lin(colour)
+    mix.inputs[7].default_value = lin(shade)
+    L.new(lw.outputs['Facing'], mix.inputs['Factor'])
+    col = mix.outputs[2]
+    if top:
+        geo = N.new('ShaderNodeNewGeometry')
+        sep = N.new('ShaderNodeSeparateXYZ')
+        L.new(geo.outputs['Normal'], sep.inputs[0])
+        up = N.new('ShaderNodeMix')
+        up.data_type = 'RGBA'
+        L.new(col, up.inputs[6])
+        up.inputs[7].default_value = lin(top)
+        L.new(_math(nt, 'MULTIPLY', _math(nt, 'SUBTRACT', sep.outputs['Z'], 0.45, clamp=True), 2.5, clamp=True), up.inputs['Factor'])
+        col = up.outputs[2]
+    L.new(col, P.inputs['Base Color'])
+    L.new(col, P.inputs['Emission Color'])
+    P.inputs['Emission Strength'].default_value = emit
+    P.inputs['Roughness'].default_value = 0.85
+    tc = N.new('ShaderNodeTexCoord')
+    noise = N.new('ShaderNodeTexNoise')
+    noise.inputs['Scale'].default_value = 9.0
+    L.new(tc.outputs['Object'], noise.inputs['Vector'])
+    bump = N.new('ShaderNodeBump')
+    bump.inputs['Strength'].default_value = 0.25
+    L.new(noise.outputs['Fac'], bump.inputs['Height'])
+    L.new(bump.outputs['Normal'], P.inputs['Normal'])
+    if 'Coat Weight' in P.inputs:
+        P.inputs['Coat Weight'].default_value = 0.0
+    return m
+
+
+def round_block(name, size, mat, bevel=0.17, segments=4):
+    """a bevelled box centred on its own origin (its own coordinates run -size/2 .. size/2), standing on z = 0"""
+    sx, sy, sz = size
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Diagonal((sx, sy, sz, 1)))
+    ob = finish_mesh(name, bm, [mat], bevel=bevel, segments=segments)
+    ob.location = (0, 0, sz / 2)
+    bpy.context.view_layer.update()
+    return ob
+
+
+def blob(name, loc, radius, squash, mat, segments=20):
+    """a squashed sphere (a snow lump, a bubble): squash = (x, y, z) scale"""
+    bm = bmesh.new()
+    bmesh.ops.create_uvsphere(bm, u_segments=segments, v_segments=segments // 2, radius=radius)
+    ob = finish_mesh(name, bm, [mat])
+    ob.location, ob.scale = loc, squash
+    return ob
+
+
+def crystal_spike(name, loc, radius, length, rot_deg, mat, tip=1.5):
+    """a six-sided crystal point: a prism `length` long with a pyramid tip (tip x radius long), its foot at loc,
+    pointing up its own Z before rot (degrees)"""
+    bm = bmesh.new()
+    h = length - radius * tip
+    lo = [bm.verts.new((radius * math.cos(i * math.tau / 6), radius * math.sin(i * math.tau / 6), -0.3)) for i in range(6)]
+    hi = [bm.verts.new((radius * math.cos(i * math.tau / 6), radius * math.sin(i * math.tau / 6), h)) for i in range(6)]
+    apex = bm.verts.new((0, 0, length))
+    for i in range(6):
+        j = (i + 1) % 6
+        bm.faces.new((lo[i], lo[j], hi[j], hi[i]))
+        bm.faces.new((hi[i], hi[j], apex))
+    bm.faces.new(list(reversed(lo)))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    ob = finish_mesh(name, bm, [mat], smooth=False)
+    ob.location = loc
+    ob.rotation_euler = [math.radians(a) for a in rot_deg]
+    return ob
+
+
+def group_transform(objs, M):
+    bpy.context.view_layer.update()
+    for o in objs:
+        if o.parent is None:
+            o.matrix_world = M @ o.matrix_world
+    bpy.context.view_layer.update()
+
+
+def steel_pick():
+    """a chunky steel ice pick: a curved, double-pointed head along X (its points curving down) on a short thick
+    wooden handle running down -Z from the head's middle. Returns (objects, the -X point's tip)"""
+    steel = plastic('Steel', (128, 144, 172), 0.26, metal=0.6, emit=0.05)
+    collar = plastic('SteelDark', (74, 84, 108), 0.32, metal=0.5, emit=0.04)
+    wood = plastic('Handle', (178, 104, 52), 0.5, emit=0.05)
+    grip = plastic('Grip', (112, 60, 34), 0.6)
+    Lh, A, D, T = 1.2, 0.42, 0.08, 0.4
+    top, bot = [], []
+    n = 32
+    for i in range(n + 1):
+        t = -1 + 2 * i / n
+        yc = A * (1 - t * t) - D
+        th = T * max(0.0, 1 - abs(t) ** 3.5) ** 0.6           # about as thick all along, then sharp points
+        top.append((t * Lh, yc + th / 2))
+        bot.append((t * Lh, yc - th / 2))
+    outline = bot + list(reversed(top))[1:-1]
+    head = slab('PickHead', outline, 0.42, steel, round_edge=0.09, rot=(90, 0, 0))
+    collar_ob = boxes('Collar', [((0.5, 0.56, 0.66), (0, 0, 0.18), (0, 0, 0), 0)], [collar], bevel=0.07)
+    bm = bmesh.new()
+    cyl_into(bm, 0.15, 2.1, (0, 0, -1.03), segments=16)
+    handle = finish_mesh('Handle', bm, [wood], bevel=0.04)
+    bm = bmesh.new()
+    cyl_into(bm, 0.175, 0.6, (0, 0, -1.78), segments=16)
+    grip_ob = finish_mesh('Grip', bm, [grip], bevel=0.05)
+    return [head, collar_ob, handle, grip_ob], Vector((-Lh, 0, -D))
+
+
+def ui_Breaking():
+    """a steel ice pick swung down at an angle (the hands up right, the head down left), its lower point striking;
+    compose_ui draws the impact star at that point"""
+    objs, tip = steel_pick()
+    M = Matrix.Rotation(math.radians(-135), 4, 'Y')
+    group_transform(objs, M)
+    tip = M @ tip
+    ice = ice_gloss('Chip', deep=(110, 205, 255), pale=(240, 252, 255), emit=0.45, edge=0.4)
+    chips = []
+    for dx, dz, s, seed in ((0.62, 0.42, 0.4, 3), (-0.62, -0.05, 0.34, 7), (0.78, -0.12, 0.28, 11), (0.2, 0.82, 0.26, 17)):
+        chips.append(shard(tip + Vector((dx, -0.5, dz)), s, seed, ice, stretch=1.25))
+    camera(objs + chips, yaw=-10, pitch=8, lens=60, fill=0.9)
+    render_layers(ui_out('Breaking'), [('main', objs), ('chips', chips)], {'tip': tip})
+
+
+def ui_IceComet():
+    """a chunky faceted icy rock with glowing cyan-and-gold cracks; compose_ui adds the tail toward the upper right"""
+    rng = random.Random(14)
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1.0)
+    for v in bm.verts:
+        v.co *= 1 + rng.uniform(-0.13, 0.13)
+    mat = veined_ice('CometRock', deep=(45, 105, 215), pale=(170, 215, 255), vein=(40, 215, 255), core=(255, 175, 20),
+                     edge=0.25, top=0.0, cloud=0.25, emit=0.3, scale=1.15, width=0.12, strength=2.2, warp=0.5, core_share=0.55)
+    frost = snow_material('Frost', colour=(250, 253, 255), shade=(200, 228, 255), emit=0.3)
+    bm.normal_update()
+    for f in bm.faces:                  # frost on the facets that face up
+        f.material_index = 1 if f.normal.z > 0.78 else 0
+    rock = finish_mesh('Rock', bm, [mat, frost], smooth=False)
+    rock.scale = (1.12, 1.0, 0.92)
+    rock.rotation_euler = (0.12, 0.05, 0.5)
+    bpy.context.view_layer.update()
+    camera([rock], yaw=-10, pitch=14, lens=60, fill=0.9)
+    render_layers(ui_out('IceComet'), [('rock', [rock])])
+
+
+# the six ice layers: one block shape and one camera; the composer keeps the framing (fixed) so all six match
+LAYER_BLOCK = (1.12, 1.0, 1.0)
+LAYER_VIEW = dict(yaw=-26, pitch=24, lens=55, fill=0.8)
+
+
+def _layer_frame():
+    return bbox_points((-0.56, -0.5, 0.0), (0.56, 0.5, 1.2))
+
+
+def _layer_finish(n, objs, extra=()):
+    camera(objs, points=_layer_frame(), **LAYER_VIEW)
+    render_layers(ui_out('Layer%d' % n), [('block', objs)] + list(extra))
+
+
+def ui_Layer1():
+    """Fresh Snow: a packed snow block (white on top, cool blue-grey sides), a soft drift heaped on top"""
+    block = round_block('Block', LAYER_BLOCK, snow_material('Snow', colour=(196, 214, 240), shade=(150, 178, 225), emit=0.05,
+                                                          top=(248, 251, 255)), bevel=0.2, segments=5)
+    drift_mat = snow_material('Drift', colour=(225, 236, 252), shade=(175, 200, 240), emit=0.08, top=(255, 255, 255))
+    sx, sy, sz = LAYER_BLOCK
+    drifts = [blob('Drift', (x, y, sz + z), r, sq, drift_mat, 28) for x, y, z, r, sq in (
+        (-0.18, 0.12, 0.0, 0.34, (1.15, 1.1, 0.78)), (0.22, 0.06, -0.03, 0.27, (1.15, 1.15, 0.62)),
+        (-0.06, -0.2, -0.04, 0.25, (1.3, 1.0, 0.56)), (0.3, -0.27, -0.05, 0.15, (1.2, 1.1, 0.62)))]
+    _layer_finish(1, [block] + drifts)
+
+
+def ui_Layer2():
+    """Blue Ice: clear pale blue, with two white shine streaks across its front"""
+    block = round_block('Block', LAYER_BLOCK, ice_gloss('BlueIce', deep=(105, 170, 250), pale=(215, 236, 255), emit=0.4, edge=0.3,
+                                                        cloud=0.15), bevel=0.17)
+    shine = plastic('Shine', (255, 255, 255), 0.3, emit=1.0)
+    sx, sy, sz = LAYER_BLOCK
+    y = -sy / 2 - 0.012
+    streaks = boxes('Shine', [((0.13, 0.02, 0.62), (-0.2, y, sz * 0.58), (0, 42, 0), 0),
+                              ((0.06, 0.02, 0.4), (0.02, y, sz * 0.66), (0, 42, 0), 0)], [shine], bevel=0.02)
+    side = boxes('ShineSide', [((0.02, 0.1, 0.5), (-sx / 2 - 0.012, -0.05, sz * 0.58), (-42, 0, 0), 0)], [shine], bevel=0.008)
+    _layer_finish(2, [block, streaks, side])
+
+
+def ui_Layer3():
+    """Ancient Ice: deep blue with bubbles trapped near its surface"""
+    block = round_block('Block', LAYER_BLOCK, ice_gloss('AncientIce', deep=(30, 70, 185), pale=(95, 150, 240), emit=0.3, edge=0.3,
+                                                        cloud=0.2), bevel=0.17)
+    # a bubble: a flat lens, blue in the middle and white round its rim (fresnel), with a white glint up left
+    bub = ice_gloss('Bubble', deep=(70, 130, 235), pale=(255, 255, 255), emit=0.5, edge=0.75, top=0.0, cloud=0.0)
+    glint = plastic('Glint', (255, 255, 255), 0.3, emit=1.2)
+    sx, sy, sz = LAYER_BLOCK
+    bubbles = []
+    spots = {'-Y': [(-0.24, 0.32, 0.15), (0.2, 0.6, 0.11), (0.3, 0.2, 0.07), (-0.02, 0.1, 0.05), (-0.3, 0.74, 0.06),
+                    (0.0, 0.42, 0.04), (0.36, 0.8, 0.04)],
+             '-X': [(0.16, 0.36, 0.12), (-0.2, 0.66, 0.07), (-0.24, 0.2, 0.05), (0.3, 0.78, 0.04)],
+             '+Z': [(-0.22, 0.12, 0.1), (0.24, -0.2, 0.06), (0.2, 0.25, 0.04)]}
+    for face, pts in spots.items():
+        for u, v, r in pts:
+            if face == '-Y':
+                loc, sq, gl = (u * sx, -sy / 2 + r * 0.04, v * sz), (1, 0.28, 1), Vector((-0.4, -0.12, 0.4))
+            elif face == '-X':
+                loc, sq, gl = (-sx / 2 + r * 0.04, u * sy, v * sz), (0.28, 1, 1), Vector((-0.12, -0.4, 0.4))
+            else:
+                loc, sq, gl = (u * sx, v * sy, sz - r * 0.04), (1, 1, 0.28), Vector((-0.4, 0.4, 0.12))
+            bubbles.append(blob('Bubble', loc, r, sq, bub, 20))
+            if r >= 0.06:
+                bubbles.append(blob('Glint', Vector(loc) + gl * r, r * 0.22, (1, 1, 1), glint, 10))
+    _layer_finish(3, [block] + bubbles)
+
+
+def ui_Layer4():
+    """Crystal Ice: clear cyan with clusters of faceted crystals growing out of its top"""
+    block = round_block('Block', LAYER_BLOCK, ice_gloss('CrystalIce', deep=(0, 200, 220), pale=(185, 250, 250), emit=0.45, edge=0.3,
+                                                        cloud=0.12), bevel=0.17)
+    cm = ice_gloss('Crystals', deep=(20, 175, 235), pale=(235, 255, 255), emit=0.5, edge=0.25, top=0.7, cloud=0.0)
+    sx, sy, sz = LAYER_BLOCK
+    spikes = [crystal_spike('Spike', loc, r, ln, rot, cm) for loc, r, ln, rot in (
+        ((-0.22, 0.12, sz - 0.02), 0.13, 0.42, (-8, -14, 10)), ((-0.02, 0.2, sz - 0.02), 0.1, 0.32, (-14, 18, 30)),
+        ((-0.4, -0.06, sz - 0.02), 0.09, 0.3, (8, -34, 0)), ((-0.2, -0.14, sz - 0.02), 0.075, 0.24, (26, -6, 20)),
+        ((0.33, -0.2, sz - 0.02), 0.09, 0.28, (16, 22, 5)), ((0.42, 0.04, sz - 0.02), 0.07, 0.21, (-6, 30, 40)))]
+    _layer_finish(4, [block] + spikes)
+
+
+def ui_Layer5():
+    """Primordial Ice: dark teal with glowing green-cyan veins"""
+    mat = veined_ice('PrimordialIce', deep=(12, 78, 90), pale=(45, 140, 145), vein=(70, 255, 210), core=(215, 255, 240),
+                     edge=0.3, top=0.35, cloud=0.15, emit=0.25, scale=2.2, width=0.075, strength=4.0)
+    _layer_finish(5, [round_block('Block', LAYER_BLOCK, mat, bevel=0.17)])
+
+
+def ui_Layer6():
+    """Frozen Core: black ice lit from inside, glowing orange veins"""
+    mat = veined_ice('FrozenCore', deep=(12, 12, 22), pale=(48, 48, 72), vein=(255, 110, 20), core=(255, 230, 130),
+                     edge=0.3, top=0.25, cloud=0.05, emit=0.3, scale=2.2, width=0.08, strength=4.5, inner=((110, 30, 8), 0.55))
+    _layer_finish(6, [round_block('Block', LAYER_BLOCK, mat, bevel=0.17)])
+
+
+def exploded_block(size, cells, seed, spread, outer, inner, jitter=0.22, turn_deg=22, bevel=0.035):
+    """an ice block split into cells (nx, ny, nz) along a jittered grid, each piece pushed out from the middle and
+    turned a little: the block's own faces get `outer`, the fresh broken faces `inner`"""
+    rng = random.Random(seed)
+    half = Vector(size) / 2
+    nx, ny, nz = cells
+    grid = {}
+    for i in range(nx + 1):
+        for j in range(ny + 1):
+            for k in range(nz + 1):
+                p = Vector((-half.x + size[0] * i / nx, -half.y + size[1] * j / ny, -half.z + size[2] * k / nz))
+                for a, (idx, n) in enumerate(((i, nx), (j, ny), (k, nz))):
+                    if 0 < idx < n:
+                        p[a] += rng.uniform(-1, 1) * jitter * size[a] / n
+                grid[i, j, k] = p
+    pieces = []
+    for i in range(nx):
+        for j in range(ny):
+            for k in range(nz):
+                corners = [grid[i + a, j + b, k + c] for a in (0, 1) for b in (0, 1) for c in (0, 1)]
+                centre = sum(corners, Vector()) / 8
+                bm = bmesh.new()
+                for c in corners:
+                    bm.verts.new(c - centre)
+                bmesh.ops.convex_hull(bm, input=bm.verts)
+                bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(1), verts=bm.verts[:], edges=bm.edges[:])
+                bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+                for f in bm.faces:
+                    on_side = any(all(abs(abs(v.co[a] + centre[a]) - half[a]) < 1e-4 for v in f.verts) for a in range(3))
+                    f.material_index = 0 if on_side else 1
+                ob = finish_mesh('Chunk', bm, [outer, inner], bevel=bevel, smooth=False)
+                d = Vector(centre)
+                d.y *= 0.35             # apart mostly across the picture, so the burst behind shows between them
+                ob.location = centre + d.normalized() * spread * rng.uniform(0.75, 1.25)
+                ob.rotation_euler = [math.radians(rng.uniform(-turn_deg, turn_deg)) for _ in range(3)]
+                pieces.append(ob)
+    return pieces
+
+
+def ui_ShatterBurst():
+    """an ice block bursting apart: chunks and shards flying out (compose_ui draws the lightning burst behind)"""
+    outer = ice_gloss('BurstIce', deep=(60, 150, 245), pale=(200, 235, 255), emit=0.35, edge=0.28, top=0.35, cloud=0.15)
+    inner = plastic('BurstInside', (175, 232, 255), 0.2, emit=0.45, emit_colour=(150, 225, 255), coat=0.8)
+    pieces = exploded_block((1.5, 1.5, 1.5), (3, 2, 2), seed=5, spread=0.8, outer=outer, inner=inner, jitter=0.3, turn_deg=26)
+    rng = random.Random(8)
+    shards = []
+    for i in range(9):
+        a = math.radians(i * 40 + rng.uniform(-12, 12))
+        r = rng.uniform(1.55, 1.85)
+        shards.append(shard((math.cos(a) * r, rng.uniform(-0.6, 0.0), math.sin(a) * r * 0.95), rng.uniform(0.22, 0.32), 300 + i, outer,
+                            stretch=1.6))
+    objs = pieces + shards
+    group_transform(objs, Matrix.Translation((0, 0, 0.9)))
+    camera(objs, yaw=-16, pitch=14, lens=55, fill=0.9)
+    render_layers(ui_out('ShatterBurst'), [('main', objs)], {'centre': Vector((0, 0, 0.9))})
+
+
+def ui_Crystal():
+    """one big chunky faceted crystal, standing up and a little tilted, its upper facets catching the light"""
+    mat = ice_gloss('HeroCrystal', deep=(0, 165, 230), pale=(205, 252, 255), emit=0.3, edge=0.1, rough=0.08, top=1.0, cloud=0.0)
+    P = next(n for n in mat.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
+    P.inputs['Coat Weight'].default_value = 0.2         # less of the pale sky mirrored in the lower facets
+    bm = bmesh.new()
+    r, t1, t2 = 0.46, 0.26, -0.2
+    top = bm.verts.new((0, 0, 0.8))
+    bot = bm.verts.new((0, 0, -0.72))
+    r1 = [bm.verts.new((r * math.cos(i * math.tau / 6), r * math.sin(i * math.tau / 6), t1)) for i in range(6)]
+    r2 = [bm.verts.new((r * math.cos(i * math.tau / 6), r * math.sin(i * math.tau / 6), t2)) for i in range(6)]
+    for i in range(6):
+        j = (i + 1) % 6
+        bm.faces.new((top, r1[i], r1[j]))
+        bm.faces.new((r1[j], r1[i], r2[i], r2[j]))
+        bm.faces.new((bot, r2[j], r2[i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    gem_ob = finish_mesh('Crystal', bm, [mat], smooth=False)
+    gem_ob.rotation_euler = (math.radians(6), math.radians(-12), math.radians(18))
+    bpy.context.view_layer.update()
+    camera([gem_ob], yaw=-8, pitch=12, lens=60, fill=0.9)
+    render_layers(ui_out('Crystal'), [('main', [gem_ob])])
+
+
+def ui_EmptyBox():
+    """an open, empty wooden crate with snow on its rim and two snowflakes floating above it"""
+    wood, dark, inside = plastic('CrateWood', (200, 132, 70), 0.55, emit=0.06), plastic('CrateDark', (138, 82, 42), 0.6, emit=0.03), \
+        plastic('CrateInside', (122, 74, 40), 0.75)
+    snow = snow_material('RimSnow', colour=(225, 236, 252), shade=(170, 196, 238), emit=0.08, top=(255, 255, 255))
+    W, D, H, t = 1.9, 1.35, 0.95, 0.12
+    gap = 0.035
+    ph = (H - t - gap) / 2
+    parts = [((W - 0.1, D - 0.1, t), (0, 0, t / 2), (0, 0, 0), 2)]
+    for z in (t + ph / 2, t + gap + ph * 1.5):
+        for y in (-D / 2 + t / 2, D / 2 - t / 2):
+            parts.append(((W - 0.08, t, ph), (0, y, z), (0, 0, 0), 0))
+        for x in (-W / 2 + t / 2, W / 2 - t / 2):
+            parts.append(((t, D - 0.08, ph), (x, 0, z), (0, 0, 0), 0))
+    for x in (-W / 2 + 0.07, W / 2 - 0.07):              # corner posts
+        for y in (-D / 2 + 0.07, D / 2 - 0.07):
+            parts.append(((0.2, 0.2, H + 0.04), (x, y, (H + 0.04) / 2), (0, 0, 0), 1))
+    for y in (-D / 2 + 0.01, D / 2 - 0.01):              # a diagonal brace on the long sides
+        ang = math.degrees(math.atan2(H - 0.3, W - 0.45))
+        parts.append(((math.hypot(W - 0.45, H - 0.3), 0.07, 0.16), (0, y + (-0.03 if y < 0 else 0.03), H / 2), (0, -ang, 0), 1))
+    parts.append(((W - 0.32, D - 0.32, 0.02), (0, 0, t + 0.005), (0, 0, 0), 2))     # the dark floor inside
+    crate = boxes('Crate', parts, [wood, dark, inside], bevel=0.03)
+    lumps = [blob('Snow', loc, r, sq, snow, 20) for loc, r, sq in (
+        ((-0.55, -D / 2 + 0.06, H + 0.03), 0.2, (1.9, 0.8, 0.5)), ((-W / 2 + 0.07, -D / 2 + 0.07, H + 0.07), 0.15, (1.1, 1.1, 0.7)),
+        ((0.35, -D / 2 + 0.06, H + 0.02), 0.14, (1.6, 0.75, 0.45)), ((W / 2 - 0.07, D / 2 - 0.07, H + 0.06), 0.14, (1.1, 1.1, 0.7)),
+        ((-W / 2 + 0.06, 0.25, H + 0.03), 0.16, (0.8, 1.9, 0.5)))]
+    flake_mat = plastic('Flake', (235, 248, 255), 0.3, emit=0.35, emit_colour=(200, 235, 255))
+    flakes = [snowflake('Flake', 0.27, (0.42, -0.2, H + 0.78), flake_mat, thick=0.07, rot=(90, 0, 10)),
+              snowflake('FlakeSmall', 0.19, (-0.38, -0.1, H + 0.5), flake_mat, thick=0.06, rot=(90, 0, -15))]
+    for f in flakes:
+        f.visible_shadow = False        # no flake shadows on the crate
+    objs = [crate] + lumps
+    turn(objs, -22)
+    camera(objs + flakes, yaw=-6, pitch=30, lens=55, fill=0.92)
+    render_layers(ui_out('EmptyBox'), [('main', objs + flakes)])
+
+
+# the 18 creature portraits: one pose, one turn and one camera for all, so they fill the frame the same way
+CREATURE_IDS = ['SnowBunny', 'PenguinChick', 'FrostMouse', 'PuffinPal', 'ArcticFoxKit', 'SealPup', 'SnowyOwlet', 'IceHedgehog',
+                'PolarBearCub', 'GlacierOtter', 'FrostTurtle', 'MiniYeti', 'CrystalStag', 'IceWolfPup', 'FrostDragonHatchling',
+                'SnowPhoenix', 'AuroraFox', 'SpiritWhale']
+
+
+def _creature_icon(cid):
+    pet = add_pet(cid, (0, 0, 0), yaw=-30, size=1.0, clip='Idle', frame=0)
+    camera([pet], yaw=-4, pitch=12, lens=60, fill=0.92)
+    render_layers(ui_out('Creature_' + cid), [('main', [pet])])
+
+
+for _c in CREATURE_IDS:
+    globals()['ui_Creature_' + _c] = (lambda c: (lambda: _creature_icon(c)))(_c)
+
+
 UI_ICONS = {k[3:]: v for k, v in globals().items() if k.startswith('ui_') and k != 'ui_out' and k != 'ui_building' and callable(v)}
 
 if __name__ == '__main__':

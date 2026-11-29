@@ -46,6 +46,9 @@ MapConfig.PlazaModels = {
 	LeaderboardBoard = 105555700752777,
 	DailyChestStand = 125874282900680,
 	CodesKiosk = 99536553992465,
+	-- tools/blender/ice_comet.py: the Ice Comet (its six rock chunks and glowing core) and its crater, in one asset;
+	-- build_templates.luau splits them into PlazaTemplates.IceComet and PlazaTemplates.IceCometCrater
+	IceComet = 105490691103703,
 }
 MapConfig.TapSpot = { X = 0, Z = 24 } -- where a player arrives in their plot: in front of the ice
 -- The invisible ring round every ice block (IceBlocks): walls Gap studs out from each face, from the ground up to

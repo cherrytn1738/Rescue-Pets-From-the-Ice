@@ -96,11 +96,11 @@ return function(sources)
 
 	-- Rush shares -------------------------------------------------------------------------------------
 	check(#Rules.RushShares({}) == 0, "no rush: no share")
-	local one = Rules.RushShares({ { Source = "GoldenGlacier", Multiplier = 2 } })
-	check(#one == 1 and one[1].Source == "GoldenGlacier" and math.abs(one[1].Share - 0.5) < 1e-9, "a x2 rush made half of a grant")
-	local two = Rules.RushShares({ { Source = "GoldenGlacier", Multiplier = 2 }, { Source = "ServerFrostRush", Multiplier = 2 } })
+	local one = Rules.RushShares({ { Source = "IceComet", Multiplier = 2 } })
+	check(#one == 1 and one[1].Source == "IceComet" and math.abs(one[1].Share - 0.5) < 1e-9, "a x2 rush made half of a grant")
+	local two = Rules.RushShares({ { Source = "IceComet", Multiplier = 2 }, { Source = "ServerFrostRush", Multiplier = 2 } })
 	check(#two == 2 and math.abs(two[1].Share - 0.375) < 1e-9 and math.abs(two[2].Share - 0.375) < 1e-9, "two x2 rushes (x4): 3/4 of the grant, split evenly")
-	local mixed = Rules.RushShares({ { Source = "GoldenGlacier", Multiplier = 5 }, { Source = "ServerFrostRush", Multiplier = 2 } })
+	local mixed = Rules.RushShares({ { Source = "IceComet", Multiplier = 5 }, { Source = "ServerFrostRush", Multiplier = 2 } })
 	check(math.abs(mixed[1].Share + mixed[2].Share - 0.9) < 1e-9 and mixed[1].Share > mixed[2].Share, "x5 and x2 (x10): 90% of the grant, the bigger rush the bigger share")
 
 	-- The shipped progression, economy and custom definitions -----------------------------------------
@@ -374,10 +374,10 @@ return function(sources)
 	check(Analytics.FlushEconomy(dan) == 0 and take() == "", "a second flush has nothing to send")
 
 	-- Custom events
-	Analytics.Custom(dan, "GlacierWon", 5, "Place - Top")
-	Analytics.Custom(dan, "GlacierJoined")
+	Analytics.Custom(dan, "CometTapped", 2)
+	Analytics.Custom(dan, "CometSpawned", 3, "Plaza")
 	Analytics.Custom(dan, "NotAnEvent")
-	check(take() == "Dan custom GoldenGlacierWon 5 Place - Top | Dan custom GoldenGlacierJoined 1 -", "custom events by their config key; unknown keys send nothing")
+	check(take() == "Dan custom IceCometTapped 2 - | Dan custom IceCometSpawned 3 Plaza", "custom events by their config key; unknown keys send nothing")
 
 	-- The shipped funnel: the real config's first step (Joined) is logged as step 1.
 	services.ReplicatedStorage.AnalyticsConfig = Config

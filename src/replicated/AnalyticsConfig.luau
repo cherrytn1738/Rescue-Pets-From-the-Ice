@@ -78,8 +78,9 @@ AnalyticsConfig.Economy = {
 		AutoPick = { TransactionType = "Gameplay", Sku = "AutoPick", Batched = true },
 		Buildings = { TransactionType = "Gameplay", Sku = "Buildings", Batched = true },
 		Rescue = { TransactionType = "Gameplay", Sku = "Rescue", Batched = true },
-		-- the extra crystals a rush adds to taps, buildings and rescues (the part above x1)
-		GoldenGlacier = { TransactionType = "Gameplay", Sku = "GoldenGlacierRush", Batched = true },
+		-- the extra crystals a rush adds to taps, buildings and rescues (the part above x1): Comet Power's x2 breaking
+		-- drops twice the crystals, the Server Frost Rush pays x2 crystals
+		IceComet = { TransactionType = "Gameplay", Sku = "CometPower", Batched = true },
 		ServerFrostRush = { TransactionType = "IAP", Sku = "ServerFrostRush", Batched = true },
 		DailyChest = { TransactionType = "TimedReward", Sku = "DailyChest" },
 		Offline = { TransactionType = "TimedReward", Sku = "Offline" },
@@ -95,10 +96,8 @@ AnalyticsConfig.Economy = {
 
 -- Custom events (LogCustomEvent). NEVER rename one once live.
 AnalyticsConfig.Custom = {
-	GlacierJoined = "GoldenGlacierJoined", -- a player's first tap on a Golden Glacier (value 1)
-	GlacierWon = "GoldenGlacierWon", -- the glacier broke: each tapper's rush multiplier is the value;
-	-- CustomField01 "Place - Top" (most damage) or "Place - Helper"
-	GlacierEscaped = "GoldenGlacierEscaped", -- it melted away unbroken: value = players who tapped it
+	CometSpawned = "IceCometSpawned", -- an Ice Comet landed: logged for every player in the server, value = players here
+	CometTapped = "IceCometTapped", -- a player tapped it and got Comet Power: value = its breaking multiplier
 }
 
 -- The ShopVisit RemoteEvent (the Robux shop window says it opened, closed, or an INFO was tapped).

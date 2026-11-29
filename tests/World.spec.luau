@@ -272,9 +272,13 @@ return function(sources)
 	check(ring.Height >= MapConfig.Mound.Height + 1 + tallest + 10, "nobody jumps over the ring")
 	check(ring.Group ~= ring.DebrisGroup, "the ring and the flying pieces have their own collision groups")
 
-	local rush = GameConfig.GoldenGlacier
-	check(rush.MinSeconds == 300 and rush.MaxSeconds == 480, "a Golden Glacier every 5-8 minutes")
-	check(rush.RushMultiplier == 3 and rush.RushSeconds == 60 and rush.TopMultiplier == 5, "Frost Rush: x3 for 60 s, x5 for the top tapper")
+	local comet = GameConfig.IceComet
+	local cometText = sources["GAME_DESIGN.md"] or ""
+	check(comet.MinSeconds == 300 and comet.MaxSeconds == 480, "an Ice Comet every 5-8 minutes")
+	check(comet.StaySeconds == 60 and comet.PowerSeconds == 60 and comet.PowerMultiplier == 2, "it stays 60 s; Comet Power is x2 breaking for 60 s")
+	check(comet.Radius >= 10 and comet.Radius <= 14, "tap it from about 12 studs")
+	check(string.find(cometText, "Ice Comet", 1, true) ~= nil and string.find(cometText, "Golden Glacier", 1, true) == nil,
+		"the design doc tells of the Ice Comet, not the Golden Glacier")
 	check(GameConfig.Group.Bonus == 0.10 and GameConfig.Group.Id == 921449746, "the group reward: +10% for the game's group")
 	check(#modules.AnalyticsConfig.Onboarding == 7, "the onboarding funnel has the doc's seven steps")
 

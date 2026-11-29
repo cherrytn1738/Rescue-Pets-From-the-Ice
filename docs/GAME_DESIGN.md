@@ -6,6 +6,8 @@ Nov 21, 2026 · @Josh Lee
 
 Rescue Pets From the Ice is a Roblox clicker. A giant block of ice in your plot holds a frozen creature: you tap to crack the ice, collect the crystals that fly off, and free the creature, which becomes your pet.
 
+**The goal is breaking ice and rescuing as many creatures as possible.** Crystals are the means, not the goal: they buy the tools and machines that break the ice faster, and every pet you rescue makes you break faster still.
+
 |  |  |
 | --- | --- |
 | Genre | Simulator / clicker with idle income |
@@ -26,19 +28,19 @@ Three pillars decide every feature:
 
 The concept renders in this doc show the intended look: chunky voxel shapes, bright snow, see-through ice with a creature silhouette and a rarity glow, and a bold cartoon UI. They're built from simple 3D blocks to show layout, scale and mood, not final art.
 
-**Gameplay view.** A player at level 24 in Ancient Ice taps a block with a Legendary creature inside (amber glow, 68% cracked). Buildings ring the ice, three pets follow the player (a player with rebirths and a slot pass), and the HUD shows crystals per second, the layer, a Frost Rush timer and the Shatter Now offer.
+**Gameplay view.** A player at level 24 in Ancient Ice taps a block with a Legendary creature inside (amber glow, 68% cracked). Buildings ring the ice, three pets follow the player (a player with rebirths and a slot pass), and the HUD shows crystals per second, the layer, a Comet Power timer and the Shatter Now offer.
 
 [Concept image in the Claude doc: Gameplay view: a player taps a glowing block of Ancient Ice with a Legendary creature inside, surrounded by buildings, pets and the HUD\]
 
 ## Core loop
 
-Tapping the ice earns crystals, crystals build machines that crack it faster, and every block ends in a rescue whose pet multiplies every crystal after it, so the next machines come sooner.
+Break the ice, rescue the creature, break the next one faster. Every hit drops crystals, crystals build machines and tools that crack the ice faster, and every block ends in a rescue whose pet makes every hit after it stronger, so the next block breaks sooner (and faster breaking drops more crystals too).
 
 ```
 Core loop (diagram in the Claude doc):
 Tap the ice -> Crystals fly off (1 per damage) -> Build machines (and upgrades) -> Cracks faster (damage grows)
-Cracks faster -> HP reaches zero -> Creature freed (a pet + a new block) -> pet bonus multiplies every crystal -> Tap the ice
-Crystals -> at the rebirth cost -> Rebirth (+5% per Frost Core) -> restart stronger -> Tap the ice
+Cracks faster -> HP reaches zero -> Creature freed (a pet + a new block) -> pet bonus multiplies every hit (breaking) -> Tap the ice
+Crystals -> at the rebirth cost -> Rebirth (+5% crystals per Frost Core) -> restart stronger -> Tap the ice
 ```
 
 The short loop (tap, crystals, buildings) runs every few seconds; a rescue lands every 1–3 minutes, slowing to 4–6 minutes past level 30 so players feel the pull to rebirth; rebirth comes after about 30–40 minutes and restarts the run with a permanent bonus.
@@ -76,7 +78,7 @@ Each block has HP, a creature frozen inside, and five crack stages. When its HP 
 \text{BlockHP}(L) = 100 \times 1.5^{\,L-1}
 ```
 
-up to level 40. **Past level 40, each block has 1.22 times the HP of the one before** (instead of 1.5): late in the game a player's damage grows ever more slowly (Frost Cores multiply crystals, not damage), so with 1.5 all the way down, players who kept rebirthing stopped at about level 50 and never saw the Frozen Core. With it, the simulated player (4 taps a second) reaches the Frozen Core (level 51) in run 5 and level 60 in run 6; the first run is unchanged.
+up to level 40. **Past level 40, each block has 1.22 times the HP of the one before** (instead of 1.5): late in the game a player's damage grows ever more slowly (Frost Cores multiply crystals, not damage), so with 1.5 all the way down, players who kept rebirthing stopped at about level 50 and never saw the Frozen Core. With it, the simulated player (4 taps a second) reaches the Frozen Core (level 51) in run 4 or 5 and passes level 60 in run 6; the first run is unchanged.
 
 These are starting values. The economy simulation tunes them so a rescue comes every 1–3 minutes at the intended pace.
 
@@ -115,10 +117,14 @@ Auras follow the effect rules (your plot at full rate, others at half within 60 
 
 ## Economy
 
-Crystals come from damage: every point of damage on the ice drops one crystal, times the player's multipliers. Taps and buildings both deal damage, so both earn crystals.
+Crystals come from damage: every point of damage on the ice drops one crystal, times the player's crystal multipliers. Taps and buildings both deal damage, so both earn crystals. Pets (and Comet Power) multiply the damage itself, the breaking: the ice cracks faster, and the extra damage drops extra crystals.
 
 ```latex
-\text{Crystals/s} = (\text{tap damage} \times \text{taps/s} + \text{building damage/s}) \times \text{pet bonus} \times \text{upgrades} \times (1 + 0.05 \times \text{Frost Cores})
+\text{Damage/s} = (\text{tap damage} \times \text{taps/s} + \text{building damage/s}) \times \text{pet bonus} \times \text{Comet Power}
+```
+
+```latex
+\text{Crystals/s} = \text{Damage/s} \times \text{upgrades} \times (1 + 0.05 \times \text{Frost Cores}) \times \text{Creature Book} \times \text{passes and rushes}
 ```
 
 **Currencies.** Crystals are spent on buildings and upgrades. Frost Cores come from rebirths and give a permanent bonus. Robux buys passes and products.
@@ -146,7 +152,7 @@ Crystals come from damage: every point of damage on the ice drops one crystal, t
 - **Building upgrades:** double one building's damage and give it better parts. They unlock at 1, 10, 25, 50 and 100 owned.
 - **Ice upgrades:** a bigger crystal burst on each rescue, and a little more crystals per damage.
 
-All numbers are starting values. The economy simulation should hit these targets: the first rescue within 60 seconds, the first building within 30 seconds, the first rebirth after about 30–40 minutes (reaching Layer 4), a new tool about every 2–3 minutes in the first run, and taps a meaningful share of the damage all the way through. Faster tapping helps without breaking the run: the rebirth level at 33–37 minutes at 4 taps a second, about 28 minutes at 7, 28–30 with Auto Pick (4 + 2), and no sooner than 24 minutes at the 10-a-second cap (each the average of three runs). Players who keep rebirthing reach the Frozen Core (level 51) around run 4 or 5, and level 60 soon after.
+All numbers are starting values. The economy simulation should hit these targets: the first rescue within 60 seconds, the first building within 30 seconds, the first rebirth after about 30–40 minutes (reaching Layer 4), a new tool about every 2–3 minutes in the first run, and taps a meaningful share of the damage all the way through. Faster tapping helps without breaking the run: the rebirth level at 33–37 minutes at 4 taps a second, about 27 minutes at 7, 28–30 with Auto Pick (4 + 2), and about 23 minutes at the 10-a-second cap (each the average of three runs, counting the +10% group bonus most players have). Players who keep rebirthing reach the Frozen Core (level 51) around run 4 or 5, and level 60 soon after, with more rescues each run than when pets multiplied crystals (`docs/economy_sim_2026-11-28.txt`).
 
 ## Buildings in detail
 
@@ -287,23 +293,23 @@ Higher tiers don't just look different, they feel alive: each tier adds a layer 
 
 Upgrades are one-time purchases in the Upgrades panel. There are three kinds: the tools (tapping, with Frost Touch), building upgrades, and ice upgrades. About 65 in all at launch.
 
-**Tools** (tap power; each tier also changes the tool the player holds and how they swing it). 18 tools in five families that take turns, so each new tool feels different. Each tool unlocks at a block level in the current run (and is bought in order), so in the first run a new one comes along about every 2–3 minutes (13 of them by the rebirth) however fast the player taps; the deep tools (14–18) come in later runs: two in Layer 4, the top three in Layer 5 on the way into the Frozen Core. Damage, costs and levels come from the economy simulation (`tools/economy_sim.py`). At 4 taps a second, taps deal about 30% of the damage in Layer 1 and 15–20% after it (Frost Touch adds a few points from Layer 2); tapping faster helps, up to the server's 10 taps a second: the rebirth level comes at about 35 minutes at 4 taps a second, 30 with Auto Pick, 29 at 7 and 24.5 at 10.
+**Tools** (tap power; each tier also changes the tool the player holds and how they swing it). 18 tools in five families that take turns, so each new tool feels different. Each tool unlocks at a block level in the current run (and is bought in order), so in the first run a new one comes along about every 2–3 minutes (13 of them by the rebirth) however fast the player taps; the deep tools (14–18) come in later runs: two in Layer 4, the top three in Layer 5 on the way into the Frozen Core. Damage, costs and levels come from the economy simulation (`tools/economy_sim.py`). At 4 taps a second, taps deal about 30% of the damage in Layer 1 and 15–20% after it (Frost Touch adds a few points from Layer 2); tapping faster helps, up to the server's 10 taps a second: the rebirth level comes at about 33.5 minutes at 4 taps a second, 29 with Auto Pick, 27 at 7 and 22.5 at 10 (with the group bonus).
 
 | Tier | Tool | Family | Tap damage | Cost (crystals) | Unlocks | First bought (simulation, 4 taps/s) |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Wooden Pick | Pick | 1 | Start | – | – |
 | 2 | Stone Hammer | Hammer | 2 | 50 | – | 0:16 |
-| 3 | Copper Axe | Axe | 3 | 500 | Level 6 | 2:00 |
-| 4 | Iron Pick | Pick | 10 | 2,500 | Level 10 | 4:05 |
-| 5 | Steel Sword | Sword | 30 | 10,000 | Level 14 | 6:50 |
-| 6 | Frost Spear | Spear | 60 | 25,000 | Level 18 | 10:20 |
-| 7 | Gold Hammer | Hammer | 125 | 60,000 | Level 20 | 12:30 |
-| 8 | Crystal Axe | Axe | 250 | 125,000 | Level 21 | 13:50 |
-| 9 | Ice Drill | Spear | 400 | 200,000 | Level 23 | 16:40 |
-| 10 | Diamond Sword | Sword | 600 | 400,000 | Level 25 | 20:05 |
-| 11 | Flame Pick | Pick | 1,000 | 750,000 | Level 26 | 22:05 |
-| 12 | Thunder Hammer | Hammer | 1,500 | 1.25M | Level 28 | 26:40 |
-| 13 | Aurora Blade | Sword | 2,000 | 2M | Level 29 | 29:00 |
+| 3 | Copper Axe | Axe | 3 | 500 | Level 6 | 1:55 |
+| 4 | Iron Pick | Pick | 10 | 2,500 | Level 10 | 3:45 |
+| 5 | Steel Sword | Sword | 30 | 10,000 | Level 14 | 6:31 |
+| 6 | Frost Spear | Spear | 60 | 25,000 | Level 18 | 9:52 |
+| 7 | Gold Hammer | Hammer | 125 | 60,000 | Level 20 | 12:12 |
+| 8 | Crystal Axe | Axe | 250 | 125,000 | Level 21 | 13:24 |
+| 9 | Ice Drill | Spear | 400 | 200,000 | Level 23 | 16:19 |
+| 10 | Diamond Sword | Sword | 600 | 400,000 | Level 25 | 19:36 |
+| 11 | Flame Pick | Pick | 1,000 | 750,000 | Level 26 | 21:21 |
+| 12 | Thunder Hammer | Hammer | 1,500 | 1.25M | Level 28 | 25:35 |
+| 13 | Aurora Blade | Sword | 2,000 | 2M | Level 29 | 28:04 |
 | 14 | Lava Axe | Axe | 50,000 | 100M | Level 33 | Run 2 |
 | 15 | Starfall Spear | Spear | 250,000 | 2B | Level 37 | Run 4 |
 | 16 | Comet Hammer | Hammer | 1.5M | 20B | Level 41 | Run 4 |
@@ -350,16 +356,18 @@ Upgrades reset on rebirth. Costs are starting values for the economy simulation.
 
 ## Pets
 
-Every rescued creature becomes a pet. Equipped pets follow the player and add to their crystal bonus, so freeing creatures is both how you collect and how you get stronger.
+Every rescued creature becomes a pet. Equipped pets follow the player and add to their breaking bonus: every hit, from taps, Auto Pick and buildings, does that much more damage (and more damage drops more crystals). So freeing creatures is both how you collect and how you break faster. Wherever a pet's bonus shows (the Pets window, pet cards, the Book card, the equip message), it reads "+X% breaking" with a pick icon.
 
-| Rarity | Crystal bonus when equipped | Glow through the ice |
+| Rarity | Breaking bonus when equipped | Glow through the ice |
 | --- | --- | --- |
-| Common | +10% | None |
-| Uncommon | +25% | Soft green |
-| Rare | +50% | Soft blue |
-| Epic | +100% | Purple |
+| Common | +5% | None |
+| Uncommon | +12% | Soft green |
+| Rare | +20% | Soft blue |
+| Epic | +75% | Purple |
 | Legendary | +200% | Pulsing amber |
 | Mythic | +400% | Shifting rainbow |
+
+The bonuses were set with the economy simulation when pets moved from crystals to breaking: the early rarities (what a first run equips) are small, so the first rebirth stays at 33–37 minutes, while the deep-layer rarities stay big, so later runs go deeper and rescue more.
 
 The chance of each rarity depends on the layer (see Glacier depth).
 
@@ -491,7 +499,7 @@ Each plot is a 100 × 100 stud square of snow with the ice block in the middle, 
 
 **The map.**
 
-- **Plaza** in the centre: the spawn point, the Golden Glacier landing ring, three leaderboards, the codes board, the daily and group reward chests, and the VIP lounge behind a gate (built only once the VIP pass exists on Roblox, with a real id).
+- **Plaza** in the centre: the spawn point, the Ice Comet's landing spot (its crater appears when one lands), three leaderboards, the codes board, the daily and group reward chests, and the VIP lounge behind a gate (built only once the VIP pass exists on Roblox, with a real id).
 - **Plots:** eight plots in a ring around the plaza, each with its open front facing the centre, so players see other players' ice glowing as they walk around.
 - **Getting to your plot:** a glowing arrow and a short path lead from spawn to the player's plot; the PLOT button in the HUD menu teleports them back: the server checks they have a plot and a live character (at most once every 3 seconds), streams their plot in, and puts them on the tapping spot facing their ice block, with a poof of snow where they leave and arrive (none with reduced effects).
 - **Around the ring:** a snowy winter world with no visible grid: frozen ponds between the plots, snowy hills with clumps of snowy pines beyond them, big hazy mountains on the horizon and a sky that follows the day-night cycle. Nothing stands between the plaza and any plot's open front.
@@ -518,7 +526,7 @@ A Mythic Block bought with Robux counts as a Robux item: one already on the moun
 
 **Goal on the HUD:** from level 25 the HUD shows the rebirth goal under the crystal counter: "Rebirth at level 31: N to go", then a pulsing "REBIRTH READY: +N Frost Cores" with the cores a rebirth would give now.
 
-**When:** the Rebirth button lights up once the player reaches Layer 4 (Crystal Ice, level 31). Rebirthing sends them back to level 1, but Frost Cores multiply every crystal, so buildings come sooner and they pass their old depth quickly. (Pets and Frost Cores multiply crystals, not damage: see the formula in Economy.)
+**When:** the Rebirth button lights up once the player reaches Layer 4 (Crystal Ice, level 31). Rebirthing sends them back to level 1, but Frost Cores multiply every crystal, so buildings come sooner and they pass their old depth quickly. (Pets multiply damage, Frost Cores multiply crystals: see the formulas in Economy.)
 
 **Rebirth ranks open deeper layers:**
 
@@ -534,11 +542,11 @@ So rebirth isn't just starting over: it's how players reach places they couldn't
 
 ## Social and events
 
-Players share one world. Everyone can see each other's ice and what's glowing inside it, and server-wide golden blocks make players race each other.
+Players share one world. Everyone can see each other's ice and what's glowing inside it, and now and then an Ice Comet brings everyone to the plaza.
 
 - **Plots:** 8 plots per server around a central plaza. Your ice block, your buildings breaking it and the pets following you are visible to everyone who walks by.
 - **Rare rescues are events:** when a Legendary or Mythic block arrives, the whole server is told, and other players can come and watch it break: a tall beam in the rarity's colour stands over that plot until the creature is freed, and the server is told again when it is.
-- **Golden Glacier rush:** every 5–8 minutes a golden ice block crashes into the plaza with a countdown and a sound. Everyone who taps it before it breaks gets a Frost Rush (×3 crystals for 60 seconds). The player who dealt the most damage gets ×5. It looks like an ice block in gold: deep amber-gold glass with a shiny gold rim along every edge, a faceted gold crystal core turning inside round a hot light, sparkles, and cracks that spread in four stages (20, 40, 60 and 80% of its HP gone) while the core burns brighter. Within tap range, the taps and seconds left show on your HUD (a gold bar under the crystal counter), where players standing round it can't cover them; from further away a sign floats above it.
+- **Ice Comet:** every 5–8 minutes an Ice Comet lands in the plaza. No streak across the sky: it lands in a crater with a bright flash, a shockwave ring racing through the snow, a burst of snow and ice shards and a low boom. It is a glowing chunk of icy blue rock with a bright cyan-and-gold core, steaming and sparkling, in a scorched snow crater with crystal shards round the rim (a model in the buildings' toy style), with a soft light that shows at day, dusk and night. It stays for 60 seconds, then cracks apart and fades with sparkles. Any player who walks up to it (within about 12 studs) and taps it once gets **Comet Power: ×2 breaking (damage) for 60 seconds**, at most once per player per comet. There is no health to break, no top tapper, and nothing to win or lose. Tapping it plays a flash, a chime and sparks, and the player glows faintly cyan while Comet Power lasts. The server decides everything: who is in range, the once-per-comet rule, the boost and its timer (`GameConfig.IceComet`).
 - **Leaderboards:** carved ice-and-wood boards in the plaza (log posts with snow caps, an ice frame with icicles, a wooden header with a crown medallion; the plot parts' toy style) for all-time crystals, rebirths and creatures rescued.
 - **Daily reward and group reward:** a daily crystal chest (a carved wood-and-ice treasure chest of glowing crystals on a snowy plinth, next to the codes kiosk: a little log-and-roof stand in the same toy style) (5 minutes of your income, without rushes, like the crystal bundles), and +10% crystals for members of the group.
 - **Codes:** a launch code, a tutorial-completion code, and milestone codes for likes (1K, 5K, 10K, 25K, 50K and 100K likes, each paying 5 to 60 minutes of the player's own income; switched on when the game reaches the milestone).
@@ -570,8 +578,8 @@ Launch with 6 passes and 5 kinds of products. Prices were checked against 12 pop
 
 **Details settled when the items were built** (numbers in `MonetizationConfig`; placeholders to check before launch):
 
-- **Stacking:** every crystal bonus multiplies: pets × Creature Book × Crystal Yield × Frost Cores × 2x Crystals × VIP × group × Golden Glacier Frost Rush × Server Frost Rush.
-- **Crystal bundles** pay 10 minutes, 1 hour, 6 hours or 24 hours of "your income": the crystals per second the HUD shows, with the permanent bonuses (pets, Creature Book, Crystal Yield, Frost Cores, passes, group) but without rushes (Golden Glacier Frost Rush, Server Frost Rush). Taps count at your recent rate, but at least 4 a second, so opening the shop (which stops your tapping) or having no buildings still pays something. Bought crystals count toward the next rebirth's Frost Cores like any others.
+- **Stacking:** every breaking bonus multiplies the damage: pets × Comet Power. Every crystal bonus multiplies the crystals each point of damage drops: Creature Book × Crystal Yield × Frost Cores × 2x Crystals × VIP × group × Server Frost Rush. Faster breaking earns more crystals too.
+- **Crystal bundles** pay 10 minutes, 1 hour, 6 hours or 24 hours of "your income": the crystals per second the HUD shows, with the permanent bonuses (pets, Creature Book, Crystal Yield, Frost Cores, passes, group) but without rushes (Comet Power, Server Frost Rush). Taps count at your recent rate, but at least 4 a second, so opening the shop (which stops your tapping) or having no buildings still pays something. Bought crystals count toward the next rebirth's Frost Cores like any others.
 - **Daily chest:** 5 minutes of the same income (at least 100 crystals), so claiming it during a rush pays no more.
 - **Server Frost Rush:** buying another while one runs adds 15 minutes (it doesn't stack to ×4). It isn't saved, so it ends with the server.
 - **Mythic Block** odds: 50% Rare, 30% Epic, 15% Legendary, 5% Mythic, from the whole roster (so they hold on every layer). It waits in the save until the next block arrives. The 3-pack adds three waiting blocks, each rolled the same way.
@@ -582,7 +590,7 @@ Launch with 6 passes and 5 kinds of products. Prices were checked against 12 pop
 
 ## UI and controls
 
-Inside your plot, a tap anywhere on the screen swings your tool at the block, so phone players never have to aim. The swing is animated (other players see it) and depends on the tool's family (see Tools in "Upgrades in detail"): a quick wind-up, the torso twisting, a fast strike, a small recoil bounce, then a follow-through and recovery, with a camera nudge on the strike (not with reduced effects); the knees bend only while standing. The family's variants take turns. The tap's effects and sound fire on the click itself; tapping faster than a full swing plays the swing faster and cuts into the next one, never queueing swings. Outside your plot, taps only count on a golden block.
+Inside your plot, a tap anywhere on the screen swings your tool at the block, so phone players never have to aim. The swing is animated (other players see it) and depends on the tool's family (see Tools in "Upgrades in detail"): a quick wind-up, the torso twisting, a fast strike, a small recoil bounce, then a follow-through and recovery, with a camera nudge on the strike (not with reduced effects); the knees bend only while standing. The family's variants take turns. The tap's effects and sound fire on the click itself; tapping faster than a full swing plays the swing faster and cuts into the next one, never queueing swings. Outside your plot, a tap only counts on an Ice Comet you've walked up to (once per comet).
 
 | Device | Hit the ice |
 | --- | --- |
@@ -590,7 +598,7 @@ Inside your plot, a tap anywhere on the screen swings your tool at the block, so
 | PC | Click anywhere (Space jumps) |
 | Gamepad | R2 or A |
 
-Where you can tap (your plot, or next to a standing Golden Glacier), gamepad A taps instead of jumping; anywhere else it jumps as usual. On PC a click taps, so Space always jumps.
+Where you can tap (your plot, or next to an Ice Comet you haven't tapped yet), gamepad A taps instead of jumping; anywhere else it jumps as usual. On PC a click taps, so Space always jumps.
 
 **HUD.**
 
@@ -616,7 +624,7 @@ Every screen at launch, so the UI can be built from one list. All use the showca
 
 | Screen | Opens from | What's on it |
 | --- | --- | --- |
-| HUD | Always | Crystals and crystals/s (top), layer and level badge, side buttons (Build, Upgrades, Pets, Book, Rebirth, Plot, Shop, Codes), Frost Rush timer when active |
+| HUD | Always | Crystals and crystals/s (top), layer and level badge, side buttons (Build, Upgrades, Pets, Book, Rebirth, Plot, Shop, Codes), Comet Power and Server Frost Rush timers when active |
 | Ice block bar | In the HUD while in your own plot | HP bar (HP left / HP), crack %, block level and layer, the rarity once 40% cracked |
 | Build panel | Build button | Eight building cards (the building's icon, owned, price, damage/s, income share bar), buy ×1/×10/×100/Max, locked buildings as "???" with a dark icon |
 | Upgrades panel | Upgrades button | Grid of upgrade icons sorted by price, dimmed until affordable; Owned tab |
@@ -625,7 +633,7 @@ Every screen at launch, so the UI can be built from one list. All use the showca
 | Rescue reveal | Block shatters | Creature, name, rarity banner, "New!" badge, crystal burst total |
 | New layer banner | Every 10th level | Layer name and number, new ice preview, "Rarer creatures ahead" |
 | Rebirth | Rebirth button | Pictures more than words: a rebirth badge over the corner; Before → After cards for the crystal bonus from Frost Cores (+0% → +1,670%) and the Frost Cores this rebirth gives (+334), and a smaller one for the rank (badge and name → the next, with its next unlock as an icon and "at Rebirth 6"); one red line "Resets crystals, buildings, upgrades and level!" with an icon for each; a "Kept" row of icons with green ticks (pets, Book, Frost Cores, rank, Robux items); a level bar (Level 31 / 31) that fills up to the rebirth level; a big green REBIRTH button, greyed until the bar is full |
-| Robux shop | Shop button | Passes, crystal bundles, Shatter Now, Frost Rush, Mythic Block with an odds info button, gifting |
+| Robux shop | Shop button | Passes, crystal bundles, Shatter Now, Server Frost Rush, Mythic Block with an odds info button, gifting |
 | Welcome back | Joining after time away | A clock with a snowflake over the corner, a huge "Welcome Back!", one line ("Your buildings broke ice while you were away:"), a big crystal pile with slowly turning rays behind it, the amount in big gold numbers counting up (+1.2M CRYSTALS) and the time away under it; a rainbow x2 button with the doubled amount and a small Robux price badge (Double Welcome Back, 19), and a big green Claim! |
 | Codes | Codes board in the plaza | Code entry and result |
 | Settings | Gear button | Music, sound effects, reduced effects for low-end phones, auto-equip best pets, day/night cycle (on; off keeps the pink dusk) |
@@ -655,8 +663,8 @@ Sound and effects carry most of the "every tap feels good" pillar. Every sound c
 | Buy building / upgrade | A knock and a "ka-ching" / a rising sparkle; a soft "nope" when you can't | Station rises from the snow with a puff |
 | Buttons and windows | A soft pop; a swish up to open, down to close | – |
 | Rebirth | A big whoosh, then a chime | Screen frosts over and clears |
-| Golden Glacier | Alarm chime as the countdown starts, then a crash | Golden block falls into the plaza with a countdown |
-| Music | A light wintry loop in the plaza and a calm one in your plot, crossfading as you walk in or out (licensed tracks, still to pick); a faster track during Frost Rush (later) | – |
+| Ice Comet | A low boom as it lands (everyone); a bright chime when you tap it | A flash, a shockwave ring, snow and ice shards; on your tap a flash and sparks |
+| Music | A light wintry loop in the plaza and a calm one in your plot, crossfading as you walk in or out (licensed tracks, still to pick); a faster track during Comet Power (later) | – |
 
 Other players' plots are quiet: you hear only their Legendary and Mythic rescue jingles, quieter, within 60 studs. The Settings screen has separate Music and Sound effects volumes, saved with your progress.
 
@@ -676,9 +684,9 @@ The server owns every number. The client sends tap counts and requests, and only
 - **Offline earnings:** building income only, at 50%, capped at 2 hours away, shown on the Welcome Back screen. The crystals are paid when the player joins; the screen's x2 (Double Welcome Back, 19 Robux) pays the same amount once more while its offer is open (10 minutes), and Claim! closes it.
 - **Anti-cheat:** every RemoteEvent is rate-limited. The server computes all prices and checks every buy and equip. Auto Pick runs on the server, so autoclickers can never beat the 10-taps-a-second cap.
 - **Phones:** building animations, ice chips and crystal particles run on the client only. Each plot shows one model per building type with a count badge. Every building, tool and plot mesh uses RenderFidelity Automatic (Roblox's level of detail), not Precise.
-- **Streaming:** Workspace.StreamingEnabled is on, so distant plots stream out (target radius 240 studs, minimum 96, opportunistic stream-out). The plaza is a Persistent model (always loaded with its boards and chests); each station and the plot's own models are PersistentPerPlayer, always loaded for the plot's owner and streamed whole for everyone else. Plot models and their Block folders (the block's state) always reach every client, so ice blocks, beams, name tags and the Golden Glacier (drawn by the client) work at any distance.
+- **Streaming:** Workspace.StreamingEnabled is on, so distant plots stream out (target radius 240 studs, minimum 96, opportunistic stream-out). The plaza is a Persistent model (always loaded with its boards and chests); each station and the plot's own models are PersistentPerPlayer, always loaded for the plot's owner and streamed whole for everyone else. Plot models and their Block folders (the block's state) always reach every client, so ice blocks, beams, name tags and the Ice Comet (drawn by the client) work at any distance.
 - **Analytics funnels:** Joined, First tap, First building, First rescue, First pet equipped, Tutorial done, First rebirth, plus a shop funnel. Two progression funnels (each step once per player): layers reached (1-6) and rebirth ranks (1, 3, 6, 10).
-- **Analytics events:** the crystal economy (every source: taps, Auto Pick, buildings, rescues, the Golden Glacier's and the Server Frost Rush's share, the daily chest, offline earnings, codes, bundles; every sink: buildings, upgrades), sent in 5-minute batches per player; Golden Glacier joins, wins and escapes as custom events.
+- **Analytics events:** the crystal economy (every source: taps, Auto Pick, buildings, rescues, Comet Power's and the Server Frost Rush's share, the daily chest, offline earnings, codes, bundles; every sink: buildings, upgrades), sent in 5-minute batches per player; Ice Comet landings and taps as custom events (IceCometSpawned, IceCometTapped).
 - **Updates:** restarting servers for an update saves everyone and shows "Updating the game, back in a moment" while players move to a new server (a reserved holding server when servers are shut down instead). The developer can announce a message to one server or all of them from the admin window.
 
 ## Data and code structure
@@ -723,9 +731,9 @@ A plan for Claude Code: what is saved, where the numbers live, and how the clien
 | EquipPet, CombineGolden, DeletePet | Pet uids | Checks ownership and slots |
 | Rebirth | Nothing | Checks requirement, resets, grants Frost Cores |
 | RedeemCode | Code text | Server-only code table |
-| GoldenTap | Tap count | Only near the golden block |
+| CometTap | Nothing | Only next to a standing Ice Comet, once per player per comet: gives Comet Power |
 
-State flows back as player attributes (crystals, rate, block HP, rarity glow) and a few events (rescue reveal, new layer, golden block).
+State flows back as player attributes (crystals, rate, block HP, rarity glow) and a few events (rescue reveal, new layer, Ice Comet).
 
 ## Reuse, build plan and out of scope
 
@@ -736,7 +744,7 @@ About half of this game already exists in Steal Safari Pets, which is what makes
 | PlayerData | Saving, schema versions, Studio-safe stores |
 | Monetization config, receipts, gifts | All passes and products |
 | UIKit and UITheme | HUD, panels, shop |
-| Debug menu (F2) and admin window (F3) | Add crystals, force a rescue, set block level, pick the creature inside, spawn a golden block |
+| Debug menu (F2) and admin window (F3) | Add crystals, force a rescue, set block level, pick the creature inside, spawn an Ice Comet |
 | Egg hatch animation and voxel pipeline | The rescue moment, the creatures and buildings |
 | Offline earnings, codes, analytics funnels | Same systems, new values |
 | Group upload tool and launch skills | Assets and launch |
@@ -747,7 +755,7 @@ About half of this game already exists in Steal Safari Pets, which is what makes
 2. **Day 1:** greybox ice block with HP, tap batching, crystals, saving.
 3. **Day 2:** buildings, upgrades, the server tick, economy simulation.
 4. **Day 3:** the ice look (silhouette, glow, crack stages), the rescue moment, pets, equip slots, voxel models (overnight run).
-5. **Day 4:** glacier layers, the Creature Book, rebirth, golden block rush, monetization, tutorial, funnels.
+5. **Day 4:** glacier layers, the Creature Book, rebirth, the Ice Comet, monetization, tutorial, funnels.
 6. **Day 5:** polish, phone, gamepad and 2-player tests, bug bash.
 7. **Day 6:** icon, thumbnails, video, private test with friends.
 8. **Day 7:** launch, watch live servers, hotfix.

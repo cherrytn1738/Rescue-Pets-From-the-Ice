@@ -8,8 +8,9 @@ IceBlockService: each player's ice block (docs/GAME_DESIGN.md, "The ice block", 
    instead) and saved as CurrentBlock, so a rejoin finds the same block with the same HP left. The roll
    is final. On the first run (0 rebirths), the block for rescue CreatureConfig.FirstRunGuarantee.ByRescue
    holds at least a Rare if none has been rescued yet.
- - Damage(player, data, amount): taps and buildings hit the block; every point of damage pays one
-   crystal times the multiplier (Economy). Nothing is hit while the next block is still on its sled.
+ - Damage(player, data, amount): taps and buildings hit the block for `amount` times the damage multiplier
+   (Economy.DamageMultiplier: the pets' breaking bonus, Comet Power); every point of damage dealt pays one crystal
+   times the crystal multiplier (Economy.CrystalMultiplier). Nothing is hit while the next block is on its sled.
  - At 0 HP the creature is rescued (PetService.Rescue), a crystal fountain worth BurstSeconds of
    income is paid, the level goes up, and the next block arrives after the sled ride
    (EconomyRules.SledSeconds).
@@ -194,15 +195,20 @@ local function rescue(player: Player, data)
 	publish(player, data)
 end
 
--- Hits the player's block for `amount` damage and pays the crystals. Returns the damage dealt (0 when
--- there's no block on the mound). source: who hit it, for analytics ("Taps", "AutoPick", "Buildings").
+-- Hits the player's block for `amount` damage (before the damage multiplier) and pays the crystals. Returns the
+-- damage dealt (0 when there's no block on the mound). source: who hit it, for analytics ("Taps", "AutoPick",
+-- "Buildings").
 function IceBlockService.Damage(player: Player, data, amount: number, source: string?): number
 	local state = states[player]
 	local block = data.CurrentBlock
 	if not state or not block or state.arriveAt or type(amount) ~= "number" or amount ~= amount or amount <= 0 then
 		return 0
 	end
-	Economy.Grant(player, data, amount * Economy.Multiplier(player, data), source or "Taps")
+	amount *= Economy.DamageMultiplier(player, data)
+	if amount ~= amount or amount == math.huge then
+		return 0
+	end
+	Economy.Grant(player, data, amount * Economy.CrystalMultiplier(player, data), source or "Taps")
 	block.HpLeft = math.max(0, block.HpLeft - amount)
 	if block.HpLeft <= 0 then
 		rescue(player, data)

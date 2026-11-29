@@ -4,6 +4,8 @@
 -- The client only counts taps and sends the total every GameConfig.Taps.BatchSeconds (TapBatch);
 -- the server caps the rate, decides the damage and pays the crystals. TapFeedback shows the hit at once,
 -- and the ice pick in the player's hand (PickService) swings (PickSwing: three animated variants in turn).
+-- Outside your plot, a tap counts on a standing Ice Comet you've walked up to (GameConfig.IceComet.Radius): it asks
+-- once (CometTap) and CometView plays the hit; the server decides whether you get Comet Power.
 -- The backpack bar is hidden, so the pick can't be put away.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -15,18 +17,19 @@ local UserInputService = game:GetService("UserInputService")
 local GameConfig = require(ReplicatedStorage.GameConfig)
 local MapConfig = require(ReplicatedStorage.MapConfig)
 local UIKit = require(ReplicatedStorage.UIKit)
+local CometView = require(script.Parent.CometView)
 local PickSwing = require(script.Parent.PickSwing)
 local Spotlight = require(script.Parent.Spotlight)
 local TapFeedback = require(script.Parent.TapFeedback)
 
 local player = Players.LocalPlayer
 local remote = ReplicatedStorage:WaitForChild("TapBatch") :: RemoteEvent
-local goldenRemote = ReplicatedStorage:WaitForChild("GoldenTap") :: RemoteEvent
-local golden = workspace:WaitForChild("GoldenGlacier")
+local cometRemote = ReplicatedStorage:WaitForChild("CometTap") :: RemoteEvent
 local TAPS = GameConfig.Taps
 
 local pending = 0
-local goldenPending = 0
+local askedComet, askedAt = nil, 0 -- the comet this client last asked about, and when (one ask per comet; again after
+-- a second if the server didn't answer: a request can be dropped while the character is still walking in)
 -- The server's tap cap, mirrored here (TapService: MaxPerSecond, with BurstSeconds' worth in hand): a click past
 -- it still swings and chips the ice, but it isn't sent and shows no "+N" (the server would ignore it anyway).
 local tokens = TAPS.MaxPerSecond * TAPS.BurstSeconds
@@ -59,12 +62,15 @@ local function inOwnPlot(): boolean
 	return math.abs(localPos.X) <= half and math.abs(localPos.Z) <= half
 end
 
--- Outside your plot, taps only count on a standing Golden Glacier you're close to.
-local function nearGolden(): boolean
+-- Outside your plot, a tap counts on a standing Ice Comet you're close to and haven't tapped yet.
+local function nearComet(): boolean
+	local id, spot = CometView.Standing()
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-	local spot = golden:GetAttribute("Spot")
-	return root ~= nil and golden:GetAttribute("State") == "Active" and typeof(spot) == "Vector3"
-		and (root.Position - spot).Magnitude <= GameConfig.GoldenGlacier.Radius
+	if not id or typeof(spot) ~= "Vector3" or not root or player:GetAttribute("CometTapped") == id then
+		return false
+	end
+	local offset = (root :: BasePart).Position - spot
+	return Vector3.new(offset.X, 0, offset.Z).Magnitude <= GameConfig.IceComet.Radius
 end
 
 local TAP_INPUTS = {
@@ -74,7 +80,7 @@ local TAP_INPUTS = {
 local TAP_KEYS = {
 	[Enum.KeyCode.ButtonR2] = true,
 }
--- Gamepad A is also the jump button: where you can tap (your plot, or near a standing Golden Glacier) it
+-- Gamepad A is also the jump button: where you can tap (your plot, or next to an Ice Comet you haven't tapped) it
 -- taps INSTEAD of jumping (a high-priority action that sinks it); anywhere else it jumps as usual. On PC
 -- a click taps, so Space always jumps. (Phones keep their jump button.)
 local SINK_KEYS = { Enum.KeyCode.ButtonA }
@@ -83,24 +89,26 @@ local function tap(screenPosition: Vector2?)
 	if UIKit.AnyWindowOpen() or not Spotlight.AllowsTap(screenPosition) then
 		return -- (the tutorial's spotlight: only the lit block can be tapped)
 	end
-	local mine, onGolden = inOwnPlot(), false
+	local mine = inOwnPlot()
 	if not mine then
-		onGolden = nearGolden()
-		if not onGolden then
+		if not nearComet() then
 			return
 		end
+		swingPick()
+		local id = CometView.Standing()
+		if askedComet ~= id or os.clock() - askedAt > 1 then
+			askedComet, askedAt = id, os.clock()
+			cometRemote:FireServer()
+			CometView.Hit()
+		end
+		return
 	end
 	swingPick()
 	local counted = takeToken()
-	if mine then
-		if counted then
-			pending += 1
-		end
-		TapFeedback.Tap(screenPosition, counted)
-	elseif counted then
-		goldenPending += 1
-		TapFeedback.Float(screenPosition, "+1", Color3.fromRGB(255, 220, 100))
+	if counted then
+		pending += 1
 	end
+	TapFeedback.Tap(screenPosition, counted)
 end
 
 UserInputService.InputBegan:Connect(function(input, processed)
@@ -117,7 +125,7 @@ UserInputService.InputBegan:Connect(function(input, processed)
 end)
 
 local function tapsHere(): boolean
-	return not UIKit.AnyWindowOpen() and GuiService.SelectedObject == nil and (inOwnPlot() or nearGolden())
+	return not UIKit.AnyWindowOpen() and GuiService.SelectedObject == nil and (inOwnPlot() or nearComet())
 end
 ContextActionService:BindActionAtPriority("IceTapKeys", function(_, inputState)
 	if not tapsHere() then
@@ -136,11 +144,6 @@ task.spawn(function()
 			local count = pending
 			pending = 0
 			remote:FireServer(count)
-		end
-		if goldenPending > 0 then
-			local count = goldenPending
-			goldenPending = 0
-			goldenRemote:FireServer(count)
 		end
 	end
 end)

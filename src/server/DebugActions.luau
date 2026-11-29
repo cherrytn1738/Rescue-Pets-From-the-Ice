@@ -26,7 +26,7 @@ local Analytics = require(script.Parent.Analytics)
 local RewardService = require(script.Parent.RewardService)
 local SoftShutdown = require(script.Parent.SoftShutdown)
 local CodeService = require(script.Parent.CodeService)
-local GoldenGlacierService = require(script.Parent.GoldenGlacierService)
+local IceCometService = require(script.Parent.IceCometService)
 local IceBlockService = require(script.Parent.IceBlockService)
 local LightingService = require(script.Parent.LightingService)
 local LeaderboardService = require(script.Parent.LeaderboardService)
@@ -338,12 +338,21 @@ local ACTIONS = {
 		end,
 	},
 	{
-		Id = "SpawnGolden", Group = "Ice block", Label = "Drop a Golden Glacier in the plaza now", NoTarget = true,
+		Id = "SpawnComet", Group = "Ice block", Label = "Ice Comet: spawn a comet now", NoTarget = true,
 		Run = function()
-			if not GoldenGlacierService.SpawnNow() then
-				fail("A Golden Glacier is already falling or standing")
+			if not IceCometService.SpawnNow() then
+				fail("An Ice Comet is already standing in the plaza")
 			end
-			return "A Golden Glacier is on its way"
+			return "An Ice Comet is on its way"
+		end,
+	},
+	{
+		Id = "EndComet", Group = "Ice block", Label = "Ice Comet: make the standing comet fade now", NoTarget = true,
+		Run = function()
+			if not IceCometService.EndNow() then
+				fail("No Ice Comet is standing")
+			end
+			return "The Ice Comet cracks apart"
 		end,
 	},
 	{
@@ -614,7 +623,7 @@ local ACTIONS = {
 		end,
 	},
 	{
-		Id = "RobuxPerks", Group = "Robux", Label = "Show the target's Robux perks and every crystal multiplier",
+		Id = "RobuxPerks", Group = "Robux", Label = "Show the target's Robux perks and every damage and crystal multiplier",
 		Run = function(target)
 			local data = dataOf(target)
 			local owned = {}
@@ -623,12 +632,17 @@ local ACTIONS = {
 					table.insert(owned, pass.Key .. (if data.GiftedPasses[pass.Key] then " (gift)" else ""))
 				end
 			end
+			local saveCrystals = EconomyRules.CrystalMultiplier(data, 1)
+			local crystals = Economy.CrystalMultiplier(target, data)
+			local pets = EconomyRules.DamageMultiplier(data, 1)
+			local damage = Economy.DamageMultiplier(target, data)
 			return string.format(
-				"%s: passes [%s]; Mythic Blocks waiting %d; Auto Pick %d taps/s; Lucky %s | multipliers: save %.3f x passes %.2f x server rush %.2f x other extras (group, Frost Rush) %.3f = %.3f",
+				"%s: passes [%s]; Mythic Blocks waiting %d; Auto Pick %d taps/s; Lucky %s | damage: pets %.3f x Comet Power %.2f = %.3f | crystals per damage: save %.3f x passes %.2f x server rush %.2f x other extras (group) %.3f = %.3f",
 				target.Name, table.concat(owned, ", "), data.MythicBlocks, RobuxPerks.AutoTapsPerSecond(target), tostring(RobuxPerks.IsLucky(target)),
-				EconomyRules.Multiplier(data, 1), RobuxPerks.PassMultiplier(target), RobuxPerks.ServerRushMultiplier(),
-				Economy.ExtraMultiplier(target) / (RobuxPerks.PassMultiplier(target) * RobuxPerks.ServerRushMultiplier()),
-				Economy.Multiplier(target, data))
+				pets, damage / pets, damage,
+				saveCrystals, RobuxPerks.PassMultiplier(target), RobuxPerks.ServerRushMultiplier(),
+				crystals / saveCrystals / (RobuxPerks.PassMultiplier(target) * RobuxPerks.ServerRushMultiplier()),
+				crystals)
 		end,
 	},
 	{

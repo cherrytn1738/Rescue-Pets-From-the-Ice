@@ -27,6 +27,15 @@
    "sha256": "6774f7a6ddc4f8f15af7d0dd874daf48d78e82dde27e27a7ffdf1ad19b8d5330",
    "updated": "2026-11-25T21:55:57+00:00"
   },
+  "Breaking.png": {
+   "assetId": "129983799225819",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "07cb58424654ca72aa47a940b9f95c60d09f082e6da107482d27773a813c4ae3",
+   "updated": "2026-11-29T04:45:16+00:00"
+  },
   "Build.png": {
    "assetId": "85794462682522",
    "creator": {
@@ -117,6 +126,177 @@
    "sha256": "3bd405791ad5db46af0fa75c24203359bfcb1d9be4ea441ea36de96c56e20246",
    "updated": "2026-11-25T21:56:18+00:00"
   },
+  "Creature_ArcticFoxKit.png": {
+   "assetId": "107061271357059",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "1469a83a47c439701e4874dcef9d5c836e1be9bc6108438c1444a0c140808ffc",
+   "updated": "2026-11-29T04:45:19+00:00"
+  },
+  "Creature_AuroraFox.png": {
+   "assetId": "76790363248869",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "51b4826ab39623b4854ba699154bdd133633168deb26e3967805b15ee7f28362",
+   "updated": "2026-11-29T04:45:21+00:00"
+  },
+  "Creature_CrystalStag.png": {
+   "assetId": "126126755194258",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "f6ffc87075b8ad1cbc715158cef31a4bc6912f4ce2d337b71cb7c2dccc95bcde",
+   "updated": "2026-11-29T04:45:23+00:00"
+  },
+  "Creature_FrostDragonHatchling.png": {
+   "assetId": "123482899165563",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "8c23da58cdb58dcf9a50a68afdbff9110efd30986b1f48e40ebee3125a61623a",
+   "updated": "2026-11-29T04:45:25+00:00"
+  },
+  "Creature_FrostMouse.png": {
+   "assetId": "73484433232747",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "2165e4942aae2c5ca7459dac6927dcc3b793f497935faea0712e00176e47226d",
+   "updated": "2026-11-29T04:45:27+00:00"
+  },
+  "Creature_FrostTurtle.png": {
+   "assetId": "79860136169452",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "0b499cadc28e53529d0ea8738e53b23157d3852077e4f7897aca3d917083918d",
+   "updated": "2026-11-29T04:45:29+00:00"
+  },
+  "Creature_GlacierOtter.png": {
+   "assetId": "80243750904065",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "7824b53c05278d0a6d6a35054b09c39d573505ad1eeb631530673f1c4d2e7d51",
+   "updated": "2026-11-29T04:45:31+00:00"
+  },
+  "Creature_IceHedgehog.png": {
+   "assetId": "93587786886736",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "aad26625946c5ca4547614a46240033a4aa9a4cdb7851b81ab97d6de230efe05",
+   "updated": "2026-11-29T04:45:33+00:00"
+  },
+  "Creature_IceWolfPup.png": {
+   "assetId": "106162880755192",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "2a5af5a64e4163e4374726a0237310b54c0440da850d9bd23ad81ce908ccb596",
+   "updated": "2026-11-29T04:45:35+00:00"
+  },
+  "Creature_MiniYeti.png": {
+   "assetId": "126242471274640",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "35e1c5e554efce89de515efdcf1705924090ec727355b9b62ce87279ca838049",
+   "updated": "2026-11-29T04:45:37+00:00"
+  },
+  "Creature_PenguinChick.png": {
+   "assetId": "90638889892604",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "c1fae141f4db93031cdbf007c423d480d1c2a2c0cf217558bcba06e989267dbf",
+   "updated": "2026-11-29T04:45:40+00:00"
+  },
+  "Creature_PolarBearCub.png": {
+   "assetId": "119930659237069",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "f690a609e26c7ab3e2a5f2edde67757caf2e08ded20ac098d44787ccb526c623",
+   "updated": "2026-11-29T04:45:42+00:00"
+  },
+  "Creature_PuffinPal.png": {
+   "assetId": "127207300272430",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "f39eafcd079b331815c88ba13915b8a7cb163521602057744cd386e26f01b042",
+   "updated": "2026-11-29T04:45:44+00:00"
+  },
+  "Creature_SealPup.png": {
+   "assetId": "74768928835649",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "5c3d420ea3e4a3603ecdb458db292caa6522bf57333633fb2c0a759a1e0d11ed",
+   "updated": "2026-11-29T04:45:46+00:00"
+  },
+  "Creature_SnowBunny.png": {
+   "assetId": "102930186485736",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "f3851975b6718fbd97ff78171fc35e31281eb6637ada7dee51202632131203d0",
+   "updated": "2026-11-29T04:45:48+00:00"
+  },
+  "Creature_SnowPhoenix.png": {
+   "assetId": "118447816318414",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "5b19ad6ec49dba6895474a0b6a11a03ae990157292e4df26594d1df38ba259eb",
+   "updated": "2026-11-29T04:45:50+00:00"
+  },
+  "Creature_SnowyOwlet.png": {
+   "assetId": "102420112106000",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "6d769bc7b16553540685686878d61289a9267ae2731a8e07cad582130864ad06",
+   "updated": "2026-11-29T04:45:52+00:00"
+  },
+  "Creature_SpiritWhale.png": {
+   "assetId": "99354814371630",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "f059d3f76debf82c7761b8bcb3a201af29d9d92c2f04ae4d183720779e56cfef",
+   "updated": "2026-11-29T04:45:54+00:00"
+  },
+  "Crystal.png": {
+   "assetId": "77485753443409",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "d35cf331502ff44a5c83033ac69cfdaceb7b60487b4f460f225a0a8a52a549a2",
+   "updated": "2026-11-29T04:45:56+00:00"
+  },
   "CrystalPile.png": {
    "assetId": "71686926692598",
    "creator": {
@@ -134,6 +314,15 @@
    "moderationState": "Approved",
    "sha256": "0ecb7736cbc4c7da93f87e23ffa67c5316895444acec7828b26e1a3c2062df35",
    "updated": "2026-11-25T21:56:20+00:00"
+  },
+  "EmptyBox.png": {
+   "assetId": "76978877608183",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "2962dd9ace24f5f31ca72f490fffcce830b5731c4729f6a64cd04c5a59ac8bc9",
+   "updated": "2026-11-29T04:45:58+00:00"
   },
   "FastSled.png": {
    "assetId": "76695650631595",
@@ -179,6 +368,69 @@
    "moderationState": "Approved",
    "sha256": "65f65819c090f77ce7e53685571a33670e5452e1959a7e3b1492a652a76a0b7b",
    "updated": "2026-11-28T11:45:56+00:00"
+  },
+  "IceComet.png": {
+   "assetId": "103643763595843",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "e95cf7c754fb91e3f472e084abf430a99d32a7fc431f09d6bf54a70e328c714e",
+   "updated": "2026-11-29T04:46:01+00:00"
+  },
+  "Layer1.png": {
+   "assetId": "117766488844101",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "bd9b51cc85c5c7670ce834ea80dd605121e022672541af1e13ce7588a0add656",
+   "updated": "2026-11-29T04:46:03+00:00"
+  },
+  "Layer2.png": {
+   "assetId": "115808091275037",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "71974950b5f7a3a57eae42121307159a5fa35992ca204012964f01e411baf85b",
+   "updated": "2026-11-29T04:46:05+00:00"
+  },
+  "Layer3.png": {
+   "assetId": "130584089919657",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "2408f80f39a18603e36bcc602ecc75d8ff2482b51f4b351b2104e0a65e18cc7b",
+   "updated": "2026-11-29T04:46:07+00:00"
+  },
+  "Layer4.png": {
+   "assetId": "72987008847106",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "bc4678a72e7139b094a7eecc58ca7da9ca75143f125ae1807cac385d934d7894",
+   "updated": "2026-11-29T04:46:09+00:00"
+  },
+  "Layer5.png": {
+   "assetId": "104911213670161",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "5d5361ae51c996487a1a5cdbcbebe120b00258025e42714ac340c3cf90238765",
+   "updated": "2026-11-29T04:46:11+00:00"
+  },
+  "Layer6.png": {
+   "assetId": "81431209801071",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "118546e7e284ac61eb57df4945e06e45e1bbbc2aff84105d4d422a0f611299fa",
+   "updated": "2026-11-29T04:46:13+00:00"
   },
   "Pets.png": {
    "assetId": "119156189567977",
@@ -329,6 +581,15 @@
    "moderationState": "Approved",
    "sha256": "4f32a8b9a134f9ceb68f24fc696546a814a9296bddb4a66095afe1c8d4b0eddb",
    "updated": "2026-11-28T11:46:13+00:00"
+  },
+  "ShatterBurst.png": {
+   "assetId": "110610016188818",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "9afe54206211468bdf01822e82e594af6869387e36df851d7191c7a7c9e79b7b",
+   "updated": "2026-11-29T04:46:15+00:00"
   },
   "Shop.png": {
    "assetId": "120557887995853",

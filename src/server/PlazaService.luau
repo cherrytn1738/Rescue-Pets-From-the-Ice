@@ -3,11 +3,12 @@ PlazaService: the plaza in the middle of the plot ring (docs/GAME_DESIGN.md, "Pl
 Server only. Greybox, built at start in Workspace.Plaza:
  - a round snow plaza around the spawn point, and a snow path from the plaza to each plot's open front;
  - three leaderboard boards (LeaderboardService fills them), the codes board (opens the Codes window),
-   the daily chest and the group chest (RewardService), the Golden Glacier landing ring, and the VIP
-   lounge behind a gate (built only once the VIP pass in MonetizationConfig has a real Id: hidden until then);
+   the daily chest and the group chest (RewardService), and the VIP lounge behind a gate (built only once the VIP
+   pass in MonetizationConfig has a real Id: hidden until then); the Ice Comet lands at CometSpot (IceCometService);
  - the PLOT button's request (GoHome): sends the player to their plot's tapping spot (TeleportRules decides,
    PlotService moves them), at most every GameConfig.Teleport.CooldownSeconds, and tells nearby clients to poof the
-   snow where they left and arrived (GameEvent "Teleported").
+   snow where they left and arrived (GameEvent "Teleported"). GoHome "Comet" (GO! on the Ice Comet's announcement)
+   does the same to the spot beside the comet's crater that IceCometService picks (SetCometArrival), while one stands.
 Players spawn in the plaza (the place's SpawnLocation); a glowing guide line leads them home
 (PlotGuide.client).
 ]]
@@ -25,7 +26,12 @@ local TeleportRules = require(script.Parent.TeleportRules)
 
 local PlazaService = {}
 
-PlazaService.GoldenSpot = Vector3.new(0, MapConfig.Ground, -34)
+PlazaService.CometSpot = Vector3.new(0, MapConfig.Ground, -34) -- where the Ice Comet lands (the crater's centre)
+local cometArrival = nil -- function() -> CFrame? (IceCometService: where GO! puts you, nil when no comet stands)
+
+function PlazaService.SetCometArrival(callback)
+	cometArrival = callback
+end
 
 local VIP_PASS = "VIP" -- the pass that opens the lounge (MonetizationConfig.Passes Key)
 local SNOW = Color3.fromRGB(236, 244, 252)
@@ -215,11 +221,6 @@ function PlazaService.Start(boards)
 	local group = part(folder, "GroupChest", Vector3.new(6, 4, 4), spot(50, 22.5 + 45 * 2, 2), Color3.fromRGB(255, 205, 80), Enum.Material.Foil)
 	sign(group, "GROUP +10%")
 	prompt(group, "GroupPrompt", "Check", "Group reward")
-	-- the Golden Glacier landing ring
-	local ring = part(folder, "GoldenRing", Vector3.new(0.3, 30, 30), CFrame.new(PlazaService.GoldenSpot + Vector3.new(0, 0.3, 0)) * CFrame.Angles(0, 0, math.rad(90)),
-		Color3.fromRGB(255, 210, 80), Enum.Material.Neon, Enum.PartType.Cylinder)
-	ring.Transparency = 0.6
-	ring.CanCollide = false
 	-- the VIP lounge behind its gate: only once a VIP pass is in MonetizationConfig (Key "VIP"); until then
 	-- there is nothing to show, so the plaza has no lounge
 	-- (only once the VIP pass exists on Roblox: a real Id, in Studio too)
@@ -283,15 +284,19 @@ function PlazaService.Start(boards)
 	sign(welcome, "Rescue Pets From the Ice")
 
 	local gameEvent = ReplicatedStorage:WaitForChild("GameEvent") :: RemoteEvent
-	ReplicatedStorage:WaitForChild("GoHome").OnServerEvent:Connect(function(player)
+	ReplicatedStorage:WaitForChild("GoHome").OnServerEvent:Connect(function(player, destination)
+		if destination ~= nil and destination ~= "Comet" then
+			return
+		end
 		local character = player.Character
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 		local root = character and character:FindFirstChild("HumanoidRootPart")
 		local now = os.clock()
+		local arrival = if destination == "Comet" and cometArrival then cometArrival() else nil
 		local ok = TeleportRules.Check({
 			now = now,
 			lastAt = lastHome[player],
-			hasPlot = PlotService.IndexOf(player) ~= nil,
+			hasDestination = if destination == "Comet" then arrival ~= nil else PlotService.IndexOf(player) ~= nil,
 			alive = humanoid ~= nil and root ~= nil and humanoid.Health > 0,
 			jailed = PlayerEffects.Busy(player) == "jailed", -- (PLOT doesn't let a player out of the admin's jail early)
 		}, GameConfig.Teleport.CooldownSeconds)
@@ -300,7 +305,14 @@ function PlazaService.Start(boards)
 		end
 		lastHome[player] = now
 		local from = (root :: BasePart).Position
-		if PlotService.SendHome(player) and root and root.Parent then
+		local moved
+		if arrival then
+			(character :: Model):PivotTo(arrival) -- (the plaza is always loaded: it's a Persistent model)
+			moved = true
+		else
+			moved = PlotService.SendHome(player)
+		end
+		if moved and root and root.Parent then
 			gameEvent:FireAllClients("Teleported", { UserId = player.UserId, From = from, To = root.Position })
 		end
 	end)

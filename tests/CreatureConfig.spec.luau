@@ -23,12 +23,12 @@ return function(sources)
 	end
 
 	-- Rarities: bonus and glow.
-	local bonusRows = doc:Table({ "Rarity", "Crystal bonus when equipped" })
+	local bonusRows = doc:Table({ "Rarity", "Breaking bonus when equipped" })
 	check(#bonusRows == #CreatureConfig.Rarities, "six rarities")
 	for index, row in bonusRows do
 		local rarity = CreatureConfig.Rarities[index]
 		check(rarity.Id == row.Rarity, "rarity " .. index .. " is " .. row.Rarity)
-		check(math.abs(rarity.Bonus - DesignDoc.Number(row["Crystal bonus when equipped"]) / 100) < 1e-9, row.Rarity .. " bonus is " .. row["Crystal bonus when equipped"])
+		check(math.abs(rarity.Bonus - DesignDoc.Number(row["Breaking bonus when equipped"]) / 100) < 1e-9, row.Rarity .. " bonus is " .. row["Breaking bonus when equipped"])
 		check(string.lower(rarity.Glow) == string.lower(DesignDoc.IdOf(row["Glow through the ice"])), row.Rarity .. " glows " .. row["Glow through the ice"])
 	end
 	for _, row in doc:Table({ "Rarity", "Glow through the ice" }) do

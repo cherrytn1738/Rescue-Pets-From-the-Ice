@@ -2,12 +2,15 @@
 Economy: crystals on the server (docs/GAME_DESIGN.md, "Economy" and "Technical design"). Server only.
 
  - Grant(player, amount): adds crystals (and to this run's and all-time totals).
- - Multiplier(player): EconomyRules.Multiplier from the save, times the server-only extras (game
-   passes, Frost Rush, the group bonus): other systems register those with AddExtra.
+ - DamageMultiplier(player, data): EconomyRules.DamageMultiplier from the save (the pets' breaking bonus), times the
+   server-only damage extras (Comet Power): other systems register those with AddDamageExtra. IceBlockService applies
+   it to every hit (taps, Auto Pick, buildings).
+ - CrystalMultiplier(player, data): EconomyRules.CrystalMultiplier from the save (crystals per point of damage), times
+   the server-only crystal extras (game passes, the Server Frost Rush, the group bonus): AddExtra.
  - The server tick (GameConfig.TicksPerSecond): every building's damage goes into the player's block
    (IceBlockService.Damage, which pays the crystals), and the display attributes are refreshed:
-   Crystals, CrystalsPerSecond (building damage/s plus the player's recent tapping, times the
-   multiplier) and TapValue (the crystals one tap earns: TapValue()).
+   Crystals, CrystalsPerSecond (building damage/s plus the player's recent tapping, times both
+   multipliers) and TapValue (the crystals one tap earns: TapValue()).
  - Offline earnings: building income only, at OfflineEarningsRules.Settings (50%, 2 hours).
  - Tap rate: RecordTaps(player, taps) keeps the last few seconds of taps for crystals/s.
 ]]
@@ -25,7 +28,8 @@ local PlayerData = require(script.Parent.PlayerData)
 local Economy = {}
 
 local MAX_CRYSTALS = 1e300 -- PlayerData's MAX_AMOUNT
-local extras = {} -- { { callback = function(player) -> multiplier, temporary = boolean, source = string? } }
+local extras = {} -- crystals: { { callback = function(player) -> multiplier, temporary = boolean, source = string? } }
+local damageExtras = {} -- damage (breaking): the same
 local grantListeners = {}
 -- crystals from these sources are multiplied by the rushes running, so the rushes' share is reported
 -- under the rush's own source (analytics)
@@ -34,10 +38,16 @@ local tapLog = {} -- [player] = { { time, taps } }
 local tickListeners = {}
 
 -- A server-only crystal multiplier source: callback(player) -> number (1 = none). temporary: a rush
--- (the Golden Glacier's Frost Rush, the Server Frost Rush), left out of SteadyIncome. source: a rush's
--- name for analytics (the crystals it adds are reported as coming from it).
+-- (the Server Frost Rush), left out of SteadyIncome. source: a rush's name for analytics (the crystals
+-- it adds are reported as coming from it).
 function Economy.AddExtra(callback, temporary: boolean?, source: string?)
 	table.insert(extras, { callback = callback, temporary = temporary == true, source = source })
+end
+
+-- A server-only damage (breaking) multiplier source, the same way (Comet Power). Every hit does more damage, so it
+-- also drops more crystals: a temporary one's share of the crystals is reported under its source too.
+function Economy.AddDamageExtra(callback, temporary: boolean?, source: string?)
+	table.insert(damageExtras, { callback = callback, temporary = temporary == true, source = source })
 end
 
 -- callback(player, source, amount, balance, sku) after every Grant that names its source (analytics).
@@ -50,11 +60,13 @@ local function reportGrant(player: Player, source: string, amount: number, balan
 	local parts = { { Source = source, Amount = amount } }
 	if BOOSTED[source] then
 		local rushes = {}
-		for _, extra in extras do
-			if extra.temporary and extra.source then
-				local ok, value = pcall(extra.callback, player)
-				if ok and type(value) == "number" and value > 1 and value < math.huge then
-					table.insert(rushes, { Source = extra.source, Multiplier = value })
+		for _, list in { damageExtras, extras } do
+			for _, extra in list do
+				if extra.temporary and extra.source then
+					local ok, value = pcall(extra.callback, player)
+					if ok and type(value) == "number" and value > 1 and value < math.huge then
+						table.insert(rushes, { Source = extra.source, Multiplier = value })
+					end
 				end
 			end
 		end
@@ -73,9 +85,9 @@ local function reportGrant(player: Player, source: string, amount: number, balan
 	end
 end
 
-function Economy.ExtraMultiplier(player: Player, permanentOnly: boolean?): number
+local function extraMultiplier(list, player: Player, permanentOnly: boolean?): number
 	local total = 1
-	for _, extra in extras do
+	for _, extra in list do
 		if permanentOnly and extra.temporary then
 			continue
 		end
@@ -87,13 +99,23 @@ function Economy.ExtraMultiplier(player: Player, permanentOnly: boolean?): numbe
 	return total
 end
 
-function Economy.Multiplier(player: Player, data): number
-	return EconomyRules.Multiplier(data, Economy.ExtraMultiplier(player))
+-- Crystals per point of damage: book, Crystal Yield, Frost Cores, passes, group, the Server Frost Rush.
+function Economy.CrystalMultiplier(player: Player, data): number
+	return EconomyRules.CrystalMultiplier(data, extraMultiplier(extras, player))
 end
 
--- The multiplier without any rush running: pets, book, Crystal Yield, Frost Cores, passes, group.
-function Economy.PermanentMultiplier(player: Player, data): number
-	return EconomyRules.Multiplier(data, Economy.ExtraMultiplier(player, true))
+-- The damage of every hit: the pets' breaking bonus, Comet Power.
+function Economy.DamageMultiplier(player: Player, data): number
+	return EconomyRules.DamageMultiplier(data, extraMultiplier(damageExtras, player))
+end
+
+-- Both without any rush running (Comet Power, the Server Frost Rush): what "your income" counts.
+function Economy.PermanentCrystalMultiplier(player: Player, data): number
+	return EconomyRules.CrystalMultiplier(data, extraMultiplier(extras, player, true))
+end
+
+function Economy.PermanentDamageMultiplier(player: Player, data): number
+	return EconomyRules.DamageMultiplier(data, extraMultiplier(damageExtras, player, true))
 end
 
 -- Adds crystals to the live save. amount must be a real, non-negative number. source (optional): where
@@ -150,13 +172,13 @@ end
 -- What the HUD shows as crystals per second.
 function Economy.CrystalsPerSecond(player: Player, data): number
 	local damage = EconomyRules.TotalBuildingDps(data) + Economy.TapRate(player) * EconomyRules.TapDamage(data)
-	return damage * Economy.Multiplier(player, data)
+	return damage * Economy.DamageMultiplier(player, data) * Economy.CrystalMultiplier(player, data)
 end
 
 -- The crystals one tap earns right now: what IceBlockService.Damage pays for a tap (the tap's damage times
--- every multiplier, rushes included). Published as the TapValue attribute for the click's "+N" (TapFeedback).
+-- both multipliers, rushes included). Published as the TapValue attribute for the click's "+N" (TapFeedback).
 function Economy.TapValue(player: Player, data): number
-	return EconomyRules.TapDamage(data) * Economy.Multiplier(player, data)
+	return EconomyRules.TapDamage(data) * Economy.DamageMultiplier(player, data) * Economy.CrystalMultiplier(player, data)
 end
 
 -- "Your income" for crystal bundles and the daily chest: the HUD's crystals per second without rushes
@@ -166,7 +188,7 @@ end
 function Economy.SteadyIncome(player: Player, data): number
 	local taps = math.max(Economy.TapRate(player), MonetizationConfig.BundleTapsPerSecond)
 	local damage = EconomyRules.TotalBuildingDps(data) + taps * EconomyRules.TapDamage(data)
-	return damage * Economy.PermanentMultiplier(player, data)
+	return damage * Economy.PermanentDamageMultiplier(player, data) * Economy.PermanentCrystalMultiplier(player, data)
 end
 
 -- callback(player, data, dt) runs every tick for every ready player (IceBlockService applies the
@@ -196,9 +218,11 @@ function Economy.Start()
 	Players.PlayerRemoving:Connect(function(player)
 		tapLog[player] = nil
 	end)
-	-- Offline: building income only (taps don't earn while away), at the settings' rate and cap.
+	-- Offline: building income only (taps don't earn while away), at the settings' rate and cap. No rush counts (a
+	-- Server Frost Rush running when you join didn't run while you were away).
 	OfflineEarnings.SetEarner(function(player, data, secondsAway, settings)
-		local income = EconomyRules.TotalBuildingDps(data) * Economy.Multiplier(player, data)
+		local income = EconomyRules.TotalBuildingDps(data) * Economy.PermanentDamageMultiplier(player, data)
+			* Economy.PermanentCrystalMultiplier(player, data)
 		local amount = OfflineEarningsRules.Earnings(income, secondsAway, settings)
 		if amount > 0 then
 			Economy.Grant(player, data, amount, "Offline")

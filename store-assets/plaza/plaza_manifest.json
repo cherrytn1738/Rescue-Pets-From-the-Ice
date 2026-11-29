@@ -71,6 +71,147 @@
    "top": 6.61,
    "triangles": 8144
   },
+  "IceComet": {
+   "bounds": {
+    "x": [
+     -4.58,
+     4.36
+    ],
+    "y": [
+     -5.24,
+     4.26
+    ],
+    "z": [
+     -1.33,
+     9.33
+    ]
+   },
+   "centresRoblox": {
+    "IceCometChunkA": [
+     1.44,
+     4.5,
+     -2.82
+    ],
+    "IceCometChunkB": [
+     -2.06,
+     4.75,
+     -0.5
+    ],
+    "IceCometChunkC": [
+     2.05,
+     4.78,
+     1.31
+    ],
+    "IceCometChunkD": [
+     -1.42,
+     1.44,
+     -2.17
+    ],
+    "IceCometChunkE": [
+     -0.89,
+     2.32,
+     2.06
+    ],
+    "IceCometChunkF": [
+     2.3,
+     1.31,
+     -0.39
+    ],
+    "IceCometCoreGlow": [
+     0.11,
+     4.01,
+     -0.75
+    ],
+    "IceCometGoldGlow": [
+     0.01,
+     5.33,
+     -0.58
+    ]
+   },
+   "file": "IceComet.fbx",
+   "meshes": {
+    "IceCometChunkA": 360,
+    "IceCometChunkB": 316,
+    "IceCometChunkC": 404,
+    "IceCometChunkD": 480,
+    "IceCometChunkE": 432,
+    "IceCometChunkF": 376,
+    "IceCometCoreGlow": 748,
+    "IceCometGoldGlow": 216
+   },
+   "rock": {
+    "centreRoblox": [
+     0.11,
+     2.82,
+     -0.31
+    ],
+    "size": [
+     8.94,
+     8.3,
+     9.14
+    ],
+    "top": 6.97
+   },
+   "size": [
+    8.94,
+    10.66,
+    9.5
+   ],
+   "top": 9.33,
+   "triangles": 3332
+  },
+  "IceCometCrater": {
+   "bounds": {
+    "x": [
+     -12.87,
+     13.02
+    ],
+    "y": [
+     -12.77,
+     12.9
+    ],
+    "z": [
+     -0.2,
+     5.12
+    ]
+   },
+   "centresRoblox": {
+    "IceCometCraterScorch": [
+     -0.18,
+     0.66,
+     0.17
+    ],
+    "IceCometCraterSnow": [
+     -0.19,
+     0.95,
+     0.06
+    ],
+    "IceCometShards": [
+     -0.07,
+     2.41,
+     0.76
+    ],
+    "IceCometShardsGlow": [
+     -0.07,
+     3.7,
+     5.43
+    ]
+   },
+   "file": "IceComet.fbx",
+   "meshes": {
+    "IceCometCraterScorch": 2276,
+    "IceCometCraterSnow": 3112,
+    "IceCometShards": 560,
+    "IceCometShardsGlow": 96
+   },
+   "size": [
+    25.89,
+    5.32,
+    25.68
+   ],
+   "top": 5.12,
+   "triangles": 6044
+  },
   "LeaderboardBoard": {
    "bounds": {
     "x": [

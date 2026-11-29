@@ -18,6 +18,15 @@
    "sha256": "335d62622adb79b5479e9fd25a1448d9dc5b08979c5e3d75ad2c656731b5e98a",
    "updated": "2026-11-26T10:50:16+00:00"
   },
+  "IceComet.fbx": {
+   "assetId": "105490691103703",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "306cd4c6cb19dd8fdd7398f8ba4ca9ff8263b038ed0d3756ad7923c67ee87e27",
+   "updated": "2026-11-29T04:46:55+00:00"
+  },
   "LeaderboardBoard.fbx": {
    "assetId": "105555700752777",
    "creator": {

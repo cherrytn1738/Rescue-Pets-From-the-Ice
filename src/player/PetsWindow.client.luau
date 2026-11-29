@@ -72,8 +72,40 @@ slotLayout.FillDirection = Enum.FillDirection.Horizontal
 slotLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 slotLayout.Padding = UDim.new(0, 10)
 slotLayout.Parent = slotsRow
-summary = UIKit.Label(content, "Summary", "", 24, Colors.Gold)
-summary.TextXAlignment = Enum.TextXAlignment.Center
+-- the summary line: how many are equipped, the pick icon and their breaking bonus, how many pets
+summary = Instance.new("Frame")
+summary.Name = "Summary"
+summary.BackgroundTransparency = 1
+summary.Parent = content
+do
+	local layout = Instance.new("UIListLayout")
+	layout.FillDirection = Enum.FillDirection.Horizontal
+	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	layout.VerticalAlignment = Enum.VerticalAlignment.Center
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Padding = UDim.new(0, 8)
+	layout.Parent = summary
+	for order, part in { "Equipped", "Bonus", "Count" } do
+		if part == "Bonus" then
+			local row = ShowcaseKit.BreakingBonus(summary, "Bonus", 24, Colors.Gold)
+			row.AutomaticSize = Enum.AutomaticSize.X
+			row.Size = UDim2.fromOffset(0, 28)
+			row.LayoutOrder = order
+		else
+			local label = UIKit.Label(summary, part, "", 22, Colors.Muted)
+			label.AutomaticSize = Enum.AutomaticSize.X
+			label.Size = UDim2.fromOffset(0, 28)
+			label.TextTruncate = Enum.TextTruncate.None
+			label.LayoutOrder = order
+		end
+	end
+end
+local function setSummary(equipped: string, bonus: number, count: string)
+	(summary:FindFirstChild("Equipped") :: TextLabel).Text = equipped
+	local text = summary.Bonus:FindFirstChild("Text") :: TextLabel
+	text.Text = `+{math.floor(bonus * 100 + 0.5)}% breaking`;
+	(summary:FindFirstChild("Count") :: TextLabel).Text = count
+end
 grid, gridLayout = UIKit.Scroll(content, "Grid", "Grid")
 gridLayout.CellSize = UDim2.fromOffset(TILE, TILE + 36)
 actions = Instance.new("Frame")
@@ -179,7 +211,7 @@ local function refresh()
 			lock.ZIndex = 5
 		end
 	end
-	summary.Text = `{#data.Equipped}/{slots} equipped · pets give +{math.floor(EconomyRules.PetBonus(data) * 100 + 0.5)}% crystals · {#data.Pets}/{CreatureConfig.Pets.InventorySize} pets`
+	setSummary(`{#data.Equipped}/{slots} equipped ·`, EconomyRules.PetBonus(data), `· {#data.Pets}/{CreatureConfig.Pets.InventorySize} pets`)
 
 	-- the inventory grid, best first
 	local seen = {}
@@ -200,10 +232,14 @@ local function refresh()
 			name.TextScaled = true
 			name.TextXAlignment = Enum.TextXAlignment.Center
 			name.ZIndex = 6
-			local bonus = UIKit.Label(card, "Bonus", `+{math.floor(EconomyRules.PetBonusOf(pet) * 100 + 0.5)}%`, 18, IceLooks.RarityColors[creature.Rarity])
-			bonus.Position, bonus.Size = UDim2.new(0, 6, 1, -28), UDim2.new(1, -12, 0, 22)
-			bonus.TextXAlignment = Enum.TextXAlignment.Center
-			bonus.ZIndex = 6
+			local bonus, setBonus = ShowcaseKit.BreakingBonus(card, "Bonus", 18, IceLooks.RarityColors[creature.Rarity])
+			bonus.Position, bonus.Size = UDim2.new(0, 4, 1, -28), UDim2.new(1, -8, 0, 22)
+			setBonus(EconomyRules.PetBonusOf(pet))
+			for _, child in bonus:GetChildren() do
+				if child:IsA("GuiObject") then
+					child.ZIndex = 6
+				end
+			end
 			local tick = UIKit.Label(card, "Equipped", "✔", 30, Colors.Good)
 			tick.Position, tick.Size = UDim2.fromOffset(8, 4), UDim2.fromOffset(34, 34)
 			tick.ZIndex = 7

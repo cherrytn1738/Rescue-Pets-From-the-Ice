@@ -451,14 +451,29 @@ def heartbeat():
     return trim(reverb(out, 0.08, 0.7, 0.3))
 
 
-def golden_alarm():
-    """The Golden Glacier is coming: a bright three-note chime, twice, with a gold shimmer."""
-    rng = np.random.default_rng(1300)
-    notes = ["G5", "B5", "D6"]
-    once = arpeggio(notes, 0.09, bell, seconds=0.5, index=2.8)
-    out = mix((once, 0), (once * 0.85, 0.42), (bell(note("G6"), 0.9, index=2.0) * 0.5, 0.84),
-              (sparkle(rng, 0.9, 18, 3200, 8000, level=0.25), 0.8))
-    return trim(reverb(out, 0.25, 1.0, 0.9))
+def comet_boom():
+    """The Ice Comet lands: a deep, soft boom with a short rumble, a crunch of snow and ice, then an icy shimmer."""
+    rng = np.random.default_rng(1400)
+    t = t_axis(1.6)
+    rumble = lowpass(noise(rng, 1.6), 180, order=3) * decay(t, 1.1) * attack(t, 0.01) * 1.4
+    crunch_burst = band(noise(rng, 0.25), 500, 3500) * decay(t_axis(0.25), 0.18) * 0.45
+    shards = silence(1.2)
+    for _ in range(18):
+        at = 0.05 + 0.5 * rng.uniform(0, 1) ** 1.6
+        shards = place(shards, glass(rng.uniform(2200, 6500), rng.uniform(0.08, 0.3), rng, bright=0.7) * rng.uniform(0.12, 0.3), at)
+    out = mix((thump(1.1, 95, 28, 1.0), 0), (thump(0.5, 160, 60, 0.5), 0.0), (rumble, 0.02), (crunch_burst, 0.01),
+              (shards, 0.05), (sparkle(rng, 1.2, 20, 3000, 8000, level=0.18), 0.35))
+    return trim(reverb(out, 0.3, 1.2, 1.4))
+
+
+def comet_chime():
+    """Tapping the Ice Comet: a bright, satisfying crystal hit, a rising two-note chime and a burst of sparkle."""
+    rng = np.random.default_rng(1500)
+    hit = mix((glass(note("E6"), 0.35, rng, bright=1.1) * 0.6, 0), (crunch(rng, 0.04, 2500, 8000) * 0.5, 0))
+    chime = mix((bell(note("B5"), 0.8, index=2.4) * 0.55, 0.03), (bell(note("E6"), 1.2, index=2.0) * 0.6, 0.11),
+                (bell(note("B6"), 1.0, index=1.6) * 0.3, 0.11))
+    out = mix((hit, 0), (chime, 0), (sparkle(rng, 0.8, 26, 3500, 9000, level=0.3), 0.08), (thump(0.2, 140, 70, 0.35), 0))
+    return trim(reverb(out, 0.28, 1.0, 1.0))
 
 
 SOUNDS = {
@@ -479,7 +494,8 @@ SOUNDS = {
     "BookPage": book_page,
     "BookNew": book_new,
     "Heartbeat": heartbeat,
-    "GoldenAlarm": golden_alarm,
+    "CometBoom": comet_boom,
+    "CometChime": comet_chime,
 }
 
 

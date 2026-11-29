@@ -12,7 +12,7 @@ number and AnalyticsConfig's names.
 
 Also (AnalyticsConfig): the two progression funnels (layers reached, rebirth ranks; one funnel session
 per player, its id kept in the save), the crystal economy (every source and sink; steady flows are
-added up and sent every few minutes) and the Golden Glacier custom events.
+added up and sent every few minutes) and the Ice Comet custom events.
 
 Hooks: a "Joined" onboarding step (if AnalyticsConfig has one) is logged when the player's data loads;
 gameplay calls Analytics.Onboarding(player, key) for its other steps. RobuxShop calls RobuxPrompted and

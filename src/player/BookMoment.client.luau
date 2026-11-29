@@ -144,14 +144,23 @@ local function playCard(item)
 	UIKit.Corner(well, 12)
 	local view = PetViewport.new(well, creature.Id, if golden then "Golden" else "Normal")
 	local name = UIKit.Label(card, "Name", (if golden then "Golden " else "") .. creature.Name, 34)
-	name.Position, name.Size = UDim2.new(0, 12, 1, -98), UDim2.new(1, -24, 0, 40)
+	name.Position, name.Size = UDim2.new(0, 12, 1, -104), UDim2.new(1, -24, 0, 38)
 	name.TextXAlignment = Enum.TextXAlignment.Center
 	name.TextScaled = true
 	name.ZIndex = 6
-	local rarity = UIKit.Label(card, "Rarity", string.upper(creature.Rarity), 24, colour)
-	rarity.Position, rarity.Size = UDim2.new(0, 12, 1, -54), UDim2.new(1, -24, 0, 30)
+	local rarity = UIKit.Label(card, "Rarity", string.upper(creature.Rarity), 22, colour)
+	rarity.Position, rarity.Size = UDim2.new(0, 12, 1, -64), UDim2.new(1, -24, 0, 26)
 	rarity.TextXAlignment = Enum.TextXAlignment.Center
 	rarity.ZIndex = 6
+	-- what it gives when equipped: the pick and "+X% breaking"
+	local bonus, setBonus = ShowcaseKit.BreakingBonus(card, "Bonus", 22, Color3.fromRGB(255, 245, 190))
+	bonus.Position, bonus.Size = UDim2.new(0, 8, 1, -34), UDim2.new(1, -16, 0, 24)
+	setBonus(EconomyRules.PetBonusOf({ CreatureId = creature.Id, Golden = golden }))
+	for _, child in bonus:GetChildren() do
+		if child:IsA("GuiObject") then
+			child.ZIndex = 6
+		end
+	end
 	local sticker = ShowcaseKit.Sticker(card, "NEW!", if golden then "Gold" else "Locked")
 	sticker.Size = UDim2.fromOffset(120, 40)
 	sticker.Position = UDim2.new(1, 12, 0, 40) -- (on the picture's corner, clear of the header)

@@ -223,7 +223,7 @@ return function(sources)
 			table.insert(calls, { name = "SetTier", args = { player, tier } })
 			return tier >= 1 and tier <= 6
 		end },
-		GoldenGlacierService = { SpawnNow = record("SpawnNow") },
+		IceCometService = { SpawnNow = record("SpawnNow"), EndNow = record("EndNow") },
 		LeaderboardService = { Requests = { SetAsync = 6, GetSortedAsync = 3 } },
 		RewardService = { Today = function()
 			return 20000

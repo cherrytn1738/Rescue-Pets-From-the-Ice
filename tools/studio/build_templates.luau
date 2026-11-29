@@ -7,7 +7,8 @@ the templates live in the place file (ServerStorage), not in Git.
   ONLY = "IcePickPost"    one building (all five tiers and their upgrade sets)
   ONLY = "Tools"          the tools (every tier with an uploaded model)
   ONLY = "Plot"           the plot's own parts (MapConfig.PlotModels: the arch, the ice stage, the walls)
-  ONLY = "Plaza"          the plaza's parts (MapConfig.PlazaModels: the leaderboard board)
+  ONLY = "Plaza"          the plaza's parts (MapConfig.PlazaModels: the leaderboard board, the chest stand, the codes
+                          kiosk, the Ice Comet and its crater)
   ONLY = "Ice"            the ice block's kit (IceLooks.KitModelId: tools/blender/ice_block.py)
 
 Out:
@@ -400,11 +401,52 @@ if ONLY == "Plot" then
 	end
 	return table.concat(report, "\n")
 end
+-- The Ice Comet's asset holds two models: the comet (six rock chunks that fly apart, its glowing core) and its crater
+-- (the scorched floor, the snow lip, the rim shards). IceCometService copies both to ReplicatedStorage for the clients.
+local function splitComet()
+	local out = ServerStorage:FindFirstChild("PlazaTemplates")
+	local comet = out and out:FindFirstChild("IceComet")
+	if not comet then
+		return
+	end
+	local old = out:FindFirstChild("IceCometCrater")
+	if old then
+		old:Destroy()
+	end
+	local crater = Instance.new("Model")
+	crater.Name = "IceCometCrater"
+	local moved = 0
+	for _, p in comet:GetChildren() do
+		if string.match(p.Name, "^IceCometCrater") or string.match(p.Name, "^IceCometShards") then
+			p.Parent = crater
+			moved += 1
+		end
+	end
+	crater.WorldPivot = CFrame.identity
+	crater.Parent = out
+	-- the glowing parts: Neon in one clear colour each (the palette's colour washed out under Neon)
+	local glowColours = {
+		IceCometCoreGlow = Color3.fromRGB(110, 230, 255),
+		IceCometGoldGlow = Color3.fromRGB(255, 214, 64),
+		IceCometShardsGlow = Color3.fromRGB(127, 245, 255),
+	}
+	for _, m in { comet, crater } do
+		for _, p in m:GetChildren() do
+			if p:IsA("MeshPart") and glowColours[p.Name] then
+				p.TextureID = ""
+				p.Color = glowColours[p.Name]
+			end
+		end
+	end
+	say(string.format("PlazaTemplates.IceComet: %d meshes; PlazaTemplates.IceCometCrater: %d meshes", #comet:GetChildren(), moved))
+end
+
 if ONLY == "Plaza" then
 	for name, assetId in MapConfig.PlazaModels do
 		buildPlotPart(name, assetId, "PlazaTemplates") -- (tools/blender/plaza_boards.py: the same tenth scale)
 		task.wait()
 	end
+	splitComet()
 	return table.concat(report, "\n")
 end
 for _, building in BuildingConfig.Buildings do

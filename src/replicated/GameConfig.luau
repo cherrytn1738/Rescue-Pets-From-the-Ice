@@ -21,21 +21,22 @@ return {
 	-- The server tick: building damage, block HP and crystals, this many times a second.
 	TicksPerSecond = 4,
 
-	-- The Golden Glacier rush (docs/GAME_DESIGN.md, "Social and events"): every 5-8 minutes a golden
-	-- block falls into the plaza after a countdown. Everyone who taps it before it breaks gets a Frost
-	-- Rush (x3 crystals for 60 s); whoever tapped it most gets x5. Our starting values: its HP is
-	-- TapsPerPlayer taps for each player in the server, and it melts (no rush) if nobody breaks it in
-	-- ActiveSeconds. Taps count only within Radius studs of it.
-	GoldenGlacier = {
+	-- The Ice Comet (docs/GAME_DESIGN.md, "Social and events"): every MinSeconds-MaxSeconds an Ice Comet lands in the
+	-- plaza and stays StaySeconds, then cracks apart and fades (FadeSeconds, on the clients). Any player who walks
+	-- within Radius studs of it and taps it once gets Comet Power: x PowerMultiplier breaking (damage) for PowerSeconds,
+	-- at most once per player per comet. The server allows RangeSlack more studs than the client asks from (a moving
+	-- player's position lags a little). GO! on the landing announcement puts a player ArriveDistance studs from the
+	-- comet, beside its crater (the PLOT button's rules and cooldown).
+	IceComet = {
 		MinSeconds = 300,
 		MaxSeconds = 480,
-		CountdownSeconds = 10,
-		ActiveSeconds = 60,
-		TapsPerPlayer = 100,
-		RushSeconds = 60,
-		RushMultiplier = 3,
-		TopMultiplier = 5,
-		Radius = 40,
+		StaySeconds = 60,
+		FadeSeconds = 3,
+		PowerSeconds = 60,
+		PowerMultiplier = 2,
+		Radius = 12,
+		RangeSlack = 4,
+		ArriveDistance = 18,
 	},
 
 	-- The daily crystal chest: once a UTC day, IncomeSeconds of the player's crystals per second (at

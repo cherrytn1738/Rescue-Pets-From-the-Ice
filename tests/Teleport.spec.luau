@@ -1,5 +1,5 @@
--- Teleport spec: the PLOT button's request (TeleportRules, GameConfig.Teleport): a short cooldown, and nothing for a
--- player without a plot, without a live character, or jailed.
+-- Teleport spec: the PLOT button's and the Ice Comet's GO! request (TeleportRules, GameConfig.Teleport): a short
+-- cooldown, and nothing for a player with nowhere to go (no plot, no comet), without a live character, or jailed.
 return function(sources)
 	local passed = 0
 	local function check(condition, message)
@@ -16,7 +16,7 @@ return function(sources)
 
 	local cooldown = settings.CooldownSeconds
 	local function request(changes)
-		local r = { now = 100, lastAt = nil, hasPlot = true, alive = true, jailed = false }
+		local r = { now = 100, lastAt = nil, hasDestination = true, alive = true, jailed = false }
 		for k, v in changes or {} do
 			r[k] = v
 		end
@@ -26,8 +26,11 @@ return function(sources)
 	check(TeleportRules.Check(request({ lastAt = 100 - cooldown }), cooldown), "...again once the cooldown is over")
 	local ok, reason = TeleportRules.Check(request({ lastAt = 100 - cooldown + 0.5 }), cooldown)
 	check(not ok and reason == "cooldown", "not within the cooldown")
-	ok, reason = TeleportRules.Check(request({ hasPlot = false }), cooldown)
-	check(not ok and reason == "no plot", "not without a plot")
+	ok, reason = TeleportRules.Check(request({ hasDestination = false }), cooldown)
+	check(not ok and reason == "nowhere to go", "not without a plot (PLOT) or a comet standing (GO!)")
+	local comet = GameConfig.IceComet
+	check(comet.ArriveDistance > comet.Radius and comet.ArriveDistance <= comet.Radius + 10,
+		"GO! lands you beside the crater, a short walk from tapping range")
 	ok, reason = TeleportRules.Check(request({ alive = false }), cooldown)
 	check(not ok and reason == "no character", "not while dead or without a character")
 	ok, reason = TeleportRules.Check(request({ jailed = true }), cooldown)

@@ -151,6 +151,38 @@ UITheme.Icons = {
 	Sunburst = "rbxassetid://104345534581209",
 	Tick = "rbxassetid://90966859049520",
 	ArrowRight = "rbxassetid://70392401434581",
+	-- the breaking bonus (pets), the Ice Comet, the block bar's layer badges, Shatter Now, the crystal counter, empty lists
+	-- (tools/icons: compose_icons.py --ui --render ...)
+	Breaking = "rbxassetid://129983799225819",
+	IceComet = "rbxassetid://103643763595843",
+	Layer1 = "rbxassetid://117766488844101",
+	Layer2 = "rbxassetid://115808091275037",
+	Layer3 = "rbxassetid://130584089919657",
+	Layer4 = "rbxassetid://72987008847106",
+	Layer5 = "rbxassetid://104911213670161",
+	Layer6 = "rbxassetid://81431209801071",
+	ShatterBurst = "rbxassetid://110610016188818",
+	Crystal = "rbxassetid://77485753443409",
+	EmptyBox = "rbxassetid://76978877608183",
+	-- each creature in colour (the UI tints it dark for a silhouette: the block bar, Shatter Now)
+	Creature_SnowBunny = "rbxassetid://102930186485736",
+	Creature_PenguinChick = "rbxassetid://90638889892604",
+	Creature_FrostMouse = "rbxassetid://73484433232747",
+	Creature_PuffinPal = "rbxassetid://127207300272430",
+	Creature_ArcticFoxKit = "rbxassetid://107061271357059",
+	Creature_SealPup = "rbxassetid://74768928835649",
+	Creature_SnowyOwlet = "rbxassetid://102420112106000",
+	Creature_IceHedgehog = "rbxassetid://93587786886736",
+	Creature_PolarBearCub = "rbxassetid://119930659237069",
+	Creature_GlacierOtter = "rbxassetid://80243750904065",
+	Creature_FrostTurtle = "rbxassetid://79860136169452",
+	Creature_MiniYeti = "rbxassetid://126242471274640",
+	Creature_CrystalStag = "rbxassetid://126126755194258",
+	Creature_IceWolfPup = "rbxassetid://106162880755192",
+	Creature_FrostDragonHatchling = "rbxassetid://123482899165563",
+	Creature_SnowPhoenix = "rbxassetid://118447816318414",
+	Creature_AuroraFox = "rbxassetid://76790363248869",
+	Creature_SpiritWhale = "rbxassetid://99354814371630",
 }
 
 -- Picture sheets (ShowcaseKit.SheetPicture): images of Cell x Cell cells, PerRow to a row, in the

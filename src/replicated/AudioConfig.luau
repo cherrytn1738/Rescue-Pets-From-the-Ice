@@ -35,7 +35,8 @@ local Files = {
 	Crack3 = id(108098856889355),
 	Crack4 = id(76333914492141),
 	CrystalTick = id(139889104044428),
-	GoldenAlarm = id(78520467096529),
+	CometBoom = id(132584989953974),
+	CometChime = id(86941192793633),
 	GoldenSparkle = id(83955552934976),
 	Heartbeat = id(85965699278351),
 	Hover = id(78999419117044),
@@ -105,8 +106,8 @@ AudioConfig.Sfx = {
 	BookNew = { Id = Files.BookNew, Volume = 0.45 }, -- a new creature in the book
 	BookReveal = { Id = Files.BookNew, Volume = 0.35 }, -- its card fills in (Book window)
 	NewLayer = { Id = Files.Crack4, Volume = 0.55, Speed = 0.7 }, -- a deeper layer opened: a low rumble
-	GoldenCrash = { Id = Files.Shatter, Volume = 0.5, Speed = 0.85 }, -- the Golden Glacier lands
-	GoldenAlarm = { Id = Files.GoldenAlarm, Volume = 0.5 }, -- the Golden Glacier's countdown starts (everyone)
+	CometLand = { Id = Files.CometBoom, Volume = 0.6 }, -- the Ice Comet lands in the plaza: a low boom (everyone)
+	CometTap = { Id = Files.CometChime, Volume = 0.55 }, -- you tap the Ice Comet: a flash, this chime and sparks
 	Heartbeat = { Id = Files.Heartbeat, Volume = 0.35, Cooldown = 0.8 }, -- your block at 80%, every ~1.1 s
 }
 

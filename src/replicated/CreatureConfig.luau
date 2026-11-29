@@ -3,7 +3,7 @@ CreatureConfig: the rarities, the 18 launch creatures, pet rules and the Creatur
 (docs/GAME_DESIGN.md, "Pets", "Creature roster" and "The Creature Book"). Starting values for the
 economy simulation.
 
- * Rarities[n]: Id, Bonus (crystal bonus while equipped: 0.10 = +10%), Glow (seen through the ice;
+ * Rarities[n]: Id, Bonus (breaking bonus while equipped: every hit does that much more damage; 0.10 = +10%), Glow (seen through the ice;
    "None" = only a dark silhouette), Announce (the whole server is told when such a block arrives).
  * Creatures[n]: Id (saved: never rename one), Name, Rarity, FirstLayer (the first LayerConfig layer it
    appears in; it keeps appearing in every deeper layer), Look (the doc's description), ModelId (the
@@ -15,10 +15,10 @@ economy simulation.
 local CreatureConfig = {}
 
 CreatureConfig.Rarities = {
-	{ Id = "Common", Bonus = 0.10, Glow = "None", Announce = false },
-	{ Id = "Uncommon", Bonus = 0.25, Glow = "SoftGreen", Announce = false },
-	{ Id = "Rare", Bonus = 0.50, Glow = "SoftBlue", Announce = false },
-	{ Id = "Epic", Bonus = 1.00, Glow = "Purple", Announce = false },
+	{ Id = "Common", Bonus = 0.05, Glow = "None", Announce = false },
+	{ Id = "Uncommon", Bonus = 0.12, Glow = "SoftGreen", Announce = false },
+	{ Id = "Rare", Bonus = 0.20, Glow = "SoftBlue", Announce = false },
+	{ Id = "Epic", Bonus = 0.75, Glow = "Purple", Announce = false },
 	{ Id = "Legendary", Bonus = 2.00, Glow = "PulsingAmber", Announce = true },
 	{ Id = "Mythic", Bonus = 4.00, Glow = "ShiftingRainbow", Announce = true },
 }

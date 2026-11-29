@@ -99,13 +99,17 @@ return function(sources)
 		check(list[i - 1].Upgrade.Cost <= list[i].Upgrade.Cost, "the upgrade list is sorted by price")
 	end
 
-	-- Multipliers
-	check(near(R.Multiplier(save()), 1), "a new player's multiplier is 1")
-	check(near(R.Multiplier(save({ FrostCores = 4 })), 1.2), "each Frost Core adds 5%")
-	check(near(R.Multiplier(save({ Upgrades = { "CrystalYield1", "CrystalYield2" } })), 1.2), "Crystal Yield: +10% per tier")
+	-- Multipliers: pets boost breaking (damage); Frost Cores, Crystal Yield and the Book boost crystals per damage
+	check(near(R.CrystalMultiplier(save()), 1) and near(R.DamageMultiplier(save()), 1), "a new player's multipliers are 1")
+	check(near(R.CrystalMultiplier(save({ FrostCores = 4 })), 1.2), "each Frost Core adds 5% crystals")
+	check(near(R.DamageMultiplier(save({ FrostCores = 4 })), 1), "...not damage")
+	check(near(R.CrystalMultiplier(save({ Upgrades = { "CrystalYield1", "CrystalYield2" } })), 1.2), "Crystal Yield: +10% per tier")
 	local pets = save({ Pets = { { Uid = "a", CreatureId = "SnowBunny", Golden = false }, { Uid = "b", CreatureId = "PolarBearCub", Golden = true } }, Equipped = { "a", "b" } })
-	check(near(R.PetBonus(pets), 0.10 + 0.50 * 2), "equipped pets add their bonuses (Golden doubles)")
-	check(near(R.Multiplier(pets, 2), (1 + 1.1) * 2), "...and the server's extras multiply on top")
+	local common, rare = modules.CreatureConfig.GetRarity("Common").Bonus, modules.CreatureConfig.GetRarity("Rare").Bonus
+	check(near(R.PetBonus(pets), common + rare * 2), "equipped pets add their bonuses (Golden doubles)")
+	check(near(R.DamageMultiplier(pets, 2), (1 + common + rare * 2) * 2), "...they multiply damage, and the server's damage extras (Comet Power) on top")
+	check(near(R.CrystalMultiplier(pets), 1), "...and not crystals per damage (more damage drops more crystals)")
+	check(near(R.CrystalMultiplier(pets, 2), 2), "the server's crystal extras multiply crystals")
 	local book = save({ BookSeen = { SnowBunny = 1, PenguinChick = 2, FrostMouse = 1, PuffinPal = 1 } })
 	check(near(R.BookBonus(book), 0.05), "a full Common page gives +5%")
 	check(R.BurstSeconds(save()) == 30 and R.BurstSeconds(save({ Upgrades = { "BiggerBurst1" } })) == 45, "Bigger Burst: 30 -> 45 s")
@@ -225,15 +229,23 @@ return function(sources)
 	local Economy = econChunk()
 	local earner = { Name = "Earner", UserId = 6 }
 	local save = { Buildings = { IcePickPost = 10 }, Upgrades = {}, Pets = {}, Equipped = {}, BookSeen = {}, BookGolden = {}, FrostCores = 4 }
+	save.Pets = { { Uid = "p", CreatureId = "PolarBearCub", Golden = false } }
+	save.Equipped = { "p" }
 	Economy.AddExtra(function()
 		return 2 -- a pass
 	end)
 	Economy.AddExtra(function()
-		return 3 -- a rush
+		return 3 -- the Server Frost Rush
 	end, true)
-	local permanent = modules.EconomyRules.Multiplier(save, 2)
-	check(near(Economy.Multiplier(earner, save), modules.EconomyRules.Multiplier(save, 6)), "the HUD's multiplier counts the rush")
-	check(near(Economy.PermanentMultiplier(earner, save), permanent), "...the permanent one doesn't")
+	Economy.AddDamageExtra(function()
+		return 2 -- Comet Power
+	end, true, "IceComet")
+	local R2 = modules.EconomyRules
+	local permanent = R2.CrystalMultiplier(save, 2) * R2.DamageMultiplier(save)
+	check(near(Economy.CrystalMultiplier(earner, save), R2.CrystalMultiplier(save, 6)), "the crystal multiplier counts the rush")
+	check(near(Economy.DamageMultiplier(earner, save), R2.DamageMultiplier(save, 2)), "the damage multiplier counts Comet Power and the pets")
+	check(near(Economy.PermanentCrystalMultiplier(earner, save) * Economy.PermanentDamageMultiplier(earner, save), permanent),
+		"...the permanent ones count neither rush")
 	local idle = (modules.EconomyRules.TotalBuildingDps(save) + 4 * modules.EconomyRules.TapDamage(save)) * permanent
 	check(near(Economy.SteadyIncome(earner, save), idle), "not tapping (the shop is open): taps count at 4 a second, no rush")
 	Economy.RecordTaps(earner, 10 * modules.GameConfig.Taps.RateWindowSeconds)
@@ -242,8 +254,8 @@ return function(sources)
 	check(Economy.SteadyIncome(earner, save) < Economy.CrystalsPerSecond(earner, save), "...still below the HUD's rate while a rush runs")
 
 	-- The click's "+N" (TapValue, published for TapFeedback): what one tap pays, rushes and passes included
-	check(near(Economy.TapValue(earner, save), modules.EconomyRules.TapDamage(save) * Economy.Multiplier(earner, save)),
-		"TapValue is one tap's damage times the full multiplier (what IceBlockService.Damage pays per tap)")
+	check(near(Economy.TapValue(earner, save), modules.EconomyRules.TapDamage(save) * Economy.DamageMultiplier(earner, save) * Economy.CrystalMultiplier(earner, save)),
+		"TapValue is one tap's damage times both multipliers (what IceBlockService.Damage pays per tap)")
 	check(Economy.TapValue(earner, save) > modules.EconomyRules.TapDamage(save) * permanent, "...and counts the rush running")
 
 	return passed

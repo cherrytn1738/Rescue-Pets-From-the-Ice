@@ -947,7 +947,7 @@ shot("rescue/new_badge", function()
 	return { Wait = 1.6, Close = { closeOf("Book") }, After = 3 } -- (a new creature opens the Book a moment later)
 end)
 
--- World: the plot parts, the plaza, the Golden Glacier, the terrain and the overall views.
+-- World: the plot parts, the plaza, the Ice Comet, the terrain and the overall views.
 shot("world/plot_gate_and_name_boards", function()
 	staging.hud = false
 	hold(plotPoint(10, 92, 16), plotPoint(0, 50, 9), 55)
@@ -1006,23 +1006,54 @@ shot("world/home_beacon", function()
 	hold(Vector3.new(0, 18, 0) - (target - Vector3.new(0, 18, 0)).Unit * 20, target, 55)
 	return { Wait = 3 }
 end)
-for stage, hpShare in { 1, 0.7, 0.5, 0.3, 0.1 } do
-	shot(`world/golden_glacier_stage{stage - 1}`, function()
-		staging.hud = false
-		local state = workspace:FindFirstChild("GoldenGlacier")
-		if state and state:GetAttribute("State") == "Idle" then
-			dbg("SpawnGolden")
-		end
-		waitFor(function()
-			return state ~= nil and state:GetAttribute("State") == "Active"
-		end, 20)
-		-- (the helper sets the glacier's HP on the server: it reads GlacierHpShare from the shot)
-		local spot = state and state:GetAttribute("Spot") or Vector3.zero
-		standAt(spot + Vector3.new(0, 4, 30), spot)
-		hold(spot + Vector3.new(9, 9, 20), spot + Vector3.new(0, 5, 0), 50)
-		return { Wait = 1.5, GlacierHpShare = hpShare }
-	end)
+-- The Ice Comet (CometView): its landing (the flash and the shockwave), and it cracking apart and fading. The comet
+-- in its crater at day, dusk and night is in day-night/ice_comet_<look>.
+local function cometSpot(): Vector3
+	local state = workspace:FindFirstChild("IceComet")
+	return state and state:GetAttribute("Spot") or Vector3.new(0, 0, -34)
 end
+local function ensureComet(fresh: boolean?)
+	local state = workspace:WaitForChild("IceComet")
+	if fresh and state:GetAttribute("State") == "Landed" then
+		dbg("EndComet")
+		waitFor(function()
+			return state:GetAttribute("State") == "Idle"
+		end, 5)
+		task.wait(3.5) -- (its fade)
+	end
+	if state:GetAttribute("State") ~= "Landed" then
+		dbg("SpawnComet")
+	end
+	waitFor(function()
+		return state:GetAttribute("State") == "Landed"
+	end, 5)
+end
+shot("world/ice_comet_landing", function()
+	staging.hud = false
+	local spot = cometSpot()
+	standAt(spot + Vector3.new(6, 4, 44), spot)
+	hold(spot + Vector3.new(18, 16, 46), spot + Vector3.new(0, 3, 0), 60)
+	ensureComet(true)
+	return { Wait = 0.1 }
+end)
+shot("world/ice_comet_standing", function()
+	staging.hud = false
+	ensureComet()
+	local spot = cometSpot()
+	standAt(spot + Vector3.new(5, 4, 22), spot)
+	hold(spot + Vector3.new(13, 10, 27), spot + Vector3.new(0, 3, 0), 55)
+	return { Wait = 2 }
+end)
+shot("world/ice_comet_fading", function()
+	staging.hud = false
+	ensureComet()
+	local spot = cometSpot()
+	standAt(spot + Vector3.new(5, 4, 22), spot)
+	hold(spot + Vector3.new(13, 10, 27), spot + Vector3.new(0, 3, 0), 55)
+	task.wait(1)
+	dbg("EndComet")
+	return { Wait = 1.3 }
+end)
 shot("world/terrain_pines_sky", function()
 	staging.hud = false
 	hold(Vector3.new(120, 80, 260), Vector3.new(0, 20, 0), 70)
@@ -1080,6 +1111,15 @@ for _, look in require(ReplicatedStorage.LightingConfig).Cycle.Order do
 		follow(Vector3.new(4, 7, 12), Vector3.new(0, 3, -16), 60)
 		return { Wait = 3 }
 	end, { "844x390" })
+	shot(`day-night/ice_comet_{name}`, function()
+		setLook(look)
+		staging.hud = false
+		ensureComet()
+		local spot = cometSpot()
+		standAt(spot + Vector3.new(5, 4, 22), spot)
+		hold(spot + Vector3.new(14, 11, 30), spot + Vector3.new(0, 3, 0), 55)
+		return { Wait = 2.5 }
+	end)
 	shot(`day-night/plaza_{name}`, function()
 		setLook(look)
 		standAt(Vector3.new(0, 6, 30), Vector3.zero)
@@ -1169,19 +1209,6 @@ end, PHONES)
 shot("ui/shatter_offer_rare", function()
 	freshBlock(15, "AuroraFox")
 	uiCamera()
-	return { Wait = 1.5 }
-end, PHONES)
-shot("ui/golden_glacier_tap_bar", function()
-	local state = workspace:FindFirstChild("GoldenGlacier")
-	if state and state:GetAttribute("State") == "Idle" then
-		dbg("SpawnGolden")
-	end
-	waitFor(function()
-		return state ~= nil and state:GetAttribute("State") == "Active"
-	end, 20)
-	local spot = state and state:GetAttribute("Spot") or Vector3.zero
-	standAt(spot + Vector3.new(0, 4, 22), spot)
-	hold(spot + Vector3.new(5, 11, 40), spot + Vector3.new(0, 5, 0), 60)
 	return { Wait = 1.5 }
 end, PHONES)
 

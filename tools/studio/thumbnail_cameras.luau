@@ -9,7 +9,7 @@ Scenes (your own plot = PlotIndex):
                a Legendary in the block: debug "Pick the creature inside"; block level 400: debug SetBlockLevel)
   "Rescue"     your tapping spot looking at the ice (shatter a Mythic: debug "Pick the creature inside", then
                Shatter Now; the first moment is the shot)
-  "Glacier"    the plaza looking at the Golden Glacier's landing spot (debug "Spawn a Golden Glacier", players
+  "Comet"      the plaza looking at the Ice Comet's landing spot (debug "Ice Comet: spawn a comet now", players
                tapping it)
   "FreshPlot"  a new plot from beside the tapping spot (debug "Reset to a fresh save")
 ]]
@@ -25,7 +25,7 @@ local index = player:GetAttribute("PlotIndex") or 1
 local SCENES = {
 	MaxedPlot = { MapConfig.PlotPoint(index, -34, 40, 30), MapConfig.PlotPoint(index, 2, 0, 12), 55 },
 	Rescue = { MapConfig.PlotPoint(index, 0, 40, 14), MapConfig.PlotPoint(index, 0, 0, 10), 60 },
-	Glacier = { Vector3.new(-12, 10, -8), Vector3.new(0, 5, -34), 60 },
+	Comet = { Vector3.new(-12, 10, -8), Vector3.new(0, 4, -34), 60 },
 	FreshPlot = { MapConfig.PlotPoint(index, 10, 34, 9), MapConfig.PlotPoint(index, 0, 0, 7), 60 },
 }
 pcall(function()

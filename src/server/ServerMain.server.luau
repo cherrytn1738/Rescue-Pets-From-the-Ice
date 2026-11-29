@@ -18,8 +18,8 @@ local DebugService = require(script.Parent.DebugService)
 local Economy = require(script.Parent.Economy)
 local GamePasses = require(script.Parent.GamePasses)
 local GameConfig = require(game:GetService("ReplicatedStorage").GameConfig)
-local GoldenGlacierService = require(script.Parent.GoldenGlacierService)
 local IceBlockService = require(script.Parent.IceBlockService)
+local IceCometService = require(script.Parent.IceCometService)
 local LeaderboardService = require(script.Parent.LeaderboardService)
 local LightingService = require(script.Parent.LightingService)
 local OfflineEarnings = require(script.Parent.OfflineEarnings)
@@ -66,11 +66,11 @@ RankService.Start()
 TutorialService.Start()
 SettingsService.Start()
 
--- The map: the plaza (boards, chests, the codes board, the Golden Glacier ring), leaderboards, the rush,
--- the daily and group rewards (and the Crystals reward kind for codes).
+-- The map: the plaza (boards, chests, the codes board), leaderboards, the Ice Comet, the daily and group rewards
+-- (and the Crystals reward kind for codes).
 PlazaService.Start(GameConfig.Leaderboards.Boards)
 LeaderboardService.Start()
-GoldenGlacierService.Start()
+IceCometService.Start()
 RewardService.Start()
 RobuxPerks.Start() -- what each pass and product does (reward kinds, pass perks, Auto Pick, Server Frost Rush)
 LightingService.Start() -- the warm winter sunset (LightingConfig) and the lamps at the gates, boards and plaza

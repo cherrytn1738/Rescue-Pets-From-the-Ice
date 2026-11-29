@@ -66,7 +66,7 @@ function TapFeedback.TapValue(): number
 		return 1
 	end
 	local ok, estimate = pcall(function()
-		return EconomyRules.TapDamage(data) * EconomyRules.Multiplier(data)
+		return EconomyRules.TapDamage(data) * EconomyRules.DamageMultiplier(data) * EconomyRules.CrystalMultiplier(data)
 	end)
 	return if ok then estimate else 1
 end
@@ -414,7 +414,7 @@ local function blockOnScreen(index: number?): Vector2
 	return camera.ViewportSize / 2
 end
 
--- A number floating up from where you tapped (the Golden Glacier's taps).
+-- A number or word floating up from where you tapped.
 function TapFeedback.Float(screenPosition: Vector2?, text: string, color: Color3?)
 	local camera = workspace.CurrentCamera
 	local at = screenPosition or (camera.ViewportSize / 2)

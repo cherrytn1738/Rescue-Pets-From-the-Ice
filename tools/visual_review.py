@@ -192,9 +192,6 @@ def main():
                     result = parse_json(studio.luau(studio.shot_code(s["Name"], size), "Client", 180))
                     if not isinstance(result, dict) or result.get("Error"):
                         raise RuntimeError((result or {}).get("Error", "setup failed"))
-                    if result.get("GlacierHpShare") is not None:
-                        share = float(result["GlacierHpShare"])
-                        studio.luau(f'local g = workspace.GoldenGlacier g:SetAttribute("Hp", math.max(1, math.floor(g:GetAttribute("HpMax") * {share}))) return "ok"', "Server", 60)
                     for path in result.get("PreClose", []):
                         studio.click(path, 400)
                     for path in result.get("Clicks", []):

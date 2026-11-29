@@ -199,18 +199,18 @@ RunService.RenderStepped:Connect(function(dt)
 	else
 		shownHp = nil
 	end
-	-- the Frost Rush timers: your own (the Golden Glacier) and the Server Frost Rush (a Robux product)
+	-- the boost timers: your Comet Power (the Ice Comet) and the Server Frost Rush (a Robux product)
 	local now = Workspace:GetServerTimeNow()
 	local function clock(seconds: number): string
 		return `{math.floor(seconds // 60)}:{string.format("%02d", math.floor(seconds % 60))}`
 	end
-	local endsAt = localPlayer:GetAttribute("FrostRushEndsAt")
+	local endsAt = localPlayer:GetAttribute("CometPowerEndsAt")
 	local left = if type(endsAt) == "number" then endsAt - now else 0
 	local serverEndsAt = Workspace:GetAttribute("ServerRushEndsAt")
 	local serverLeft = if type(serverEndsAt) == "number" then serverEndsAt - now else 0
 	local parts = {}
 	if left > 0 then
-		table.insert(parts, `❄ FROST RUSH x{localPlayer:GetAttribute("FrostRushMultiplier") or 3}  {clock(left)}`)
+		table.insert(parts, `☄ COMET POWER x{localPlayer:GetAttribute("CometPowerMultiplier") or 2}  {clock(left)}`)
 	end
 	if serverLeft > 0 then
 		table.insert(parts, `❄ SERVER RUSH x{Workspace:GetAttribute("ServerRushMultiplier") or 2}  {clock(serverLeft)}`)

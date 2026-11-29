@@ -38,7 +38,7 @@ return function(sources)
 		modules[name] = chunk()
 		return modules[name]
 	end
-	for _, name in { "BuildingConfig", "CreatureConfig", "LayerConfig", "RebirthConfig", "UpgradeConfig", "NumberFormat", "EconomyRules", "BlockRules", "PetRules" } do
+	for _, name in { "GameConfig", "BuildingConfig", "CreatureConfig", "LayerConfig", "RebirthConfig", "UpgradeConfig", "NumberFormat", "EconomyRules", "BlockRules", "PetRules" } do
 		load(name)
 	end
 	local BuildingConfig, LayerConfig, RebirthConfig, UpgradeConfig = modules.BuildingConfig, modules.LayerConfig, modules.RebirthConfig, modules.UpgradeConfig
@@ -46,6 +46,16 @@ return function(sources)
 	local NumberFormat = modules.NumberFormat
 
 	local DT = 0.25
+	-- Most players are in the game's group (+10% crystals, GameConfig.Group), so the simulated player is too.
+	local GROUP = 1 + modules.GameConfig.Group.Bonus
+	-- The damage multiplier (equipped pets: breaking) and the crystal multiplier (Book, Crystal Yield, Frost Cores,
+	-- the group) for this save.
+	local function damageMult(data)
+		return if EconomyRules.DamageMultiplier then EconomyRules.DamageMultiplier(data) else 1
+	end
+	local function crystalMult(data)
+		return (if EconomyRules.CrystalMultiplier then EconomyRules.CrystalMultiplier(data) else EconomyRules.Multiplier(data)) * GROUP
+	end
 
 	local function newSave()
 		return {
@@ -69,8 +79,8 @@ return function(sources)
 	-- Steady-state crystals per second for this save at `taps` taps a second, counting the sled's dead
 	-- time and the rescue fountain.
 	local function income(data, taps)
-		local damage = EconomyRules.TapDamage(data) * taps + EconomyRules.TotalBuildingDps(data)
-		local mult = EconomyRules.Multiplier(data)
+		local damage = (EconomyRules.TapDamage(data) * taps + EconomyRules.TotalBuildingDps(data)) * damageMult(data)
+		local mult = crystalMult(data)
 		if damage <= 0 then
 			return 0
 		end
@@ -149,7 +159,7 @@ return function(sources)
 		local creature = BlockRules.RollCreature(layer.Number, rng:NextNumber(0, 100), rng:NextNumber())
 		local sledLeft = 0
 		local log = { firstBuilding = nil, firstRescue = nil, layers = {}, rescues = 0, levelAt = {}, coresAt = {},
-			tools = {}, share = {} }
+			tools = {}, share = {}, pace = {}, lastRescue = 0 }
 		local target = nil
 		local tapCarry = 0
 		local nextReview = 0
@@ -161,7 +171,13 @@ return function(sources)
 		local function rescue()
 			log.rescues += 1
 			log.firstRescue = log.firstRescue or t
-			local burst = EconomyRules.BurstSeconds(data) * (EconomyRules.TapDamage(data) * taps + EconomyRules.TotalBuildingDps(data)) * EconomyRules.Multiplier(data)
+			local burst = EconomyRules.BurstSeconds(data) * (EconomyRules.TapDamage(data) * taps + EconomyRules.TotalBuildingDps(data)) * damageMult(data) * crystalMult(data)
+			-- the time since the last rescue (the sled ride included), under the layer this block was in
+			local pace = log.pace[layer.Number] or { time = 0, count = 0 }
+			log.pace[layer.Number] = pace
+			pace.time += t - log.lastRescue
+			pace.count += 1
+			log.lastRescue = t
 			data.Crystals += burst
 			data.CrystalsThisRun += burst
 			data.BookSeen[creature.Id] = (data.BookSeen[creature.Id] or 0) + 1
@@ -198,7 +214,7 @@ return function(sources)
 			hp = LayerConfig.BlockHp(data.BlockLevel)
 			creature = BlockRules.RollCreature(layer.Number, rng:NextNumber(0, 100), rng:NextNumber())
 			if not scenario.minutes and data.BlockLevel >= RebirthConfig.RequiredLevel then
-				local damage = EconomyRules.TapDamage(data) * taps + EconomyRules.TotalBuildingDps(data)
+				local damage = (EconomyRules.TapDamage(data) * taps + EconomyRules.TotalBuildingDps(data)) * damageMult(data)
 				if hp / damage > REBIRTH_WHEN_BLOCK_OVER then
 					rebirthNow = true
 				end
@@ -216,14 +232,14 @@ return function(sources)
 				local toolDamage = UpgradeConfig.Tools[EconomyRules.ToolTier(data)].TapDamage
 				local tapDamage = EconomyRules.TapDamage(data)
 				local buildingDps = EconomyRules.TotalBuildingDps(data)
-				local damage = count * tapDamage + buildingDps * DT
+				local damage = (count * tapDamage + buildingDps * DT) * damageMult(data)
 				-- the share of damage from taps, per layer (at the steady tap rate, not the tap carry)
 				local share = log.share[layer.Number] or { tool = 0, taps = 0, total = 0 }
 				log.share[layer.Number] = share
 				share.tool += toolDamage * taps * DT
 				share.taps += tapDamage * taps * DT
 				share.total += (tapDamage * taps + buildingDps) * DT
-				local crystals = damage * EconomyRules.Multiplier(data)
+				local crystals = damage * crystalMult(data)
 				data.Crystals += crystals
 				data.CrystalsThisRun += crystals
 				hp -= damage
@@ -234,7 +250,7 @@ return function(sources)
 			if t >= nextSample then
 				nextSample += 60
 				table.insert(log.samples, { t = t, level = data.BlockLevel, buildingDps = EconomyRules.TotalBuildingDps(data),
-					tapDamage = EconomyRules.TapDamage(data), mult = EconomyRules.Multiplier(data), income = income(data, taps) })
+					tapDamage = EconomyRules.TapDamage(data), mult = damageMult(data) * crystalMult(data), income = income(data, taps) })
 			end
 			-- shopping: the plan is reviewed every few seconds (income changes with rescues and pets)
 			if t >= nextReview then
@@ -387,6 +403,7 @@ return function(sources)
 	local RUNS = if only == "first" then 0 else (tonumber(sources.SimRuns) or 10)
 	local summary = {}
 	local deepest = {}
+	local runLogs = {} -- [seed][run] = { rescues, pace = { [layer] = { time, count } }, length }
 	local runSeeds = if RUNS > 0 then SEEDS else 0
 	for seed = 1, runSeeds do
 		local data = newSave()
@@ -398,6 +415,8 @@ return function(sources)
 			local log = playRun(data, { name = "Normal", taps = 4 }, rng, clock)
 			local layer = LayerConfig.LayerForLevel(log.level, data.MaxLayerOpened)
 			table.insert(deepest[seed], `{log.level} ({log.length // 60}m)`)
+			runLogs[seed] = runLogs[seed] or {}
+			runLogs[seed][runNumber] = { rescues = log.rescues, pace = log.pace, length = log.length }
 			say(`-- run {runNumber}: Frost Cores {data.FrostCores}, pets +{math.floor(log.petBonus * 100)}%, {log.length // 60} min, deepest level {log.level} (L{layer.Number}), tool T{log.toolTier}, income {string.format("%.3g", log.income)}/s`)
 			if seed == 1 and (runNumber == 1 or runNumber == RUNS) then
 				local parts = {}
@@ -440,6 +459,38 @@ return function(sources)
 		say("== Deepest level each run (4 taps/s; the run's length) ==")
 		for seed = 1, SEEDS do
 			say(`seed {seed}: ` .. table.concat(deepest[seed], ", "))
+		end
+		say("== Rescues each run (4 taps/s; seeds 1 | 2 | 3, the average, and the average minutes per rescue) ==")
+		for runNumber = 1, RUNS do
+			local cells, total, minutes = {}, 0, 0
+			for seed = 1, SEEDS do
+				local entry = runLogs[seed] and runLogs[seed][runNumber]
+				table.insert(cells, if entry then tostring(entry.rescues) else "-")
+				total += if entry then entry.rescues else 0
+				minutes += if entry then entry.length / 60 else 0
+			end
+			say(string.format("run %-2d %s   average %.1f, one every %.2f min", runNumber, table.concat(cells, " | "), total / SEEDS, minutes / math.max(1, total)))
+		end
+		say("== Time between rescues by layer (4 taps/s, the sled ride included; the three seeds together) ==")
+		for _, span in { { "run 1", 1, 1 }, { "runs 2-3", 2, 3 }, { "runs 4+", 4, RUNS } } do
+			local parts = {}
+			for number = 1, #LayerConfig.Layers do
+				local time, count = 0, 0
+				for seed = 1, SEEDS do
+					for runNumber = span[2], math.min(span[3], RUNS) do
+						local entry = runLogs[seed] and runLogs[seed][runNumber]
+						local pace = entry and entry.pace[number]
+						if pace then
+							time += pace.time
+							count += pace.count
+						end
+					end
+				end
+				if count > 0 then
+					table.insert(parts, string.format("L%d %.0f s (%d)", number, time / count, count))
+				end
+			end
+			say(string.format("%-9s %s", span[1], table.concat(parts, ", ")))
 		end
 		say("== The tools: first bought (4 taps/s, seeds 1 | 2 | 3) ==")
 		for _, tool in UpgradeConfig.Tools do

@@ -12,7 +12,6 @@ Screenshots of everything, taken 2026-11-26 before the pass: `store-assets/visua
 
 Already known:
 - [ ] **VIP lounge:** still a plain fence, floor and sign (`PlazaService`, `VipLounge.client`). Not remodelled.
-- [ ] **Golden Glacier:** a flat box with a cardboard-looking wedge (`src/player/GoldenGlacier.client.luau`).
 - [ ] **Frozen Core glow:** a hard flat disc inside the black ice (`IceLooks`, `src/player/IceBlocks.luau`).
 - [ ] **DAILY CHEST label:** can sit behind the HUD's crystal counter (`PlazaService` `floatingLabel`, a BillboardGui).
 
@@ -150,16 +149,13 @@ Play solo in Studio (Test > Play). You'll be the developer, who owns every pass,
 - [ ] Checked
 - Notes:
 
-### 9. A Golden Glacier rush
-- **Set up:** F2 > Ice block > **Drop a Golden Glacier in the plaza now**. Walk to the plaza and tap it.
+### 9. An Ice Comet
+- **Set up:** F2 > Ice block > **Ice Comet: spawn a comet now**. Walk to the plaza (or press GO!) and tap it once.
 - **Look for:**
-  - the countdown;
-  - the landing;
-  - the gold block and its gem;
-  - the four crack stages;
-  - the tap bar on your HUD in range, and the sign above it from further away;
-  - the break, and the Frost Rush on your HUD.
-- **Known issue:** a flat box with a cardboard-looking wedge.
+  - the landing: the flash, the shockwave ring through the snow, snow and ice shards, the boom;
+  - the comet in its crater: the glowing core and seams, steam and sparkles, the light, at day, dusk and night;
+  - your tap: a flash, a chime and sparks; you glow faintly cyan while Comet Power lasts;
+  - after 60 s it cracks apart and fades with sparkles.
 - [ ] Checked
 - Notes:
 
@@ -300,7 +296,7 @@ Design text for every visual is in `docs/GAME_DESIGN.md`, in these sections: "Th
 | Rescue, layer, rush and notice banners | `RescueMoment.Start` uses:<br>Rescue: `Banners.Big(name, rarity, 2.8 s)`.<br>New layer: `Banners.Big` in (150,225,255), `Effects.Shake(1.1,1.2)`, `Effects.Dip(1.6,1.4)`.<br>Server Frost Rush: banner in (140,230,255).<br>Notice: toast (200,240,255).<br>Announce: toast in the rarity colour.<br>The rarity colours are `IceLooks.RarityColors` (also the Book's colours). | none | SYNC; SPECS `Pets` (each rarity needs a colour) |
 | Big banner / toast | `src/player/Banners.luau`: Screen "Banners" (order 30), Big at 0.34 screen height, 900x190, title 84, subtitle 40; `Toast` | none | SYNC |
 | Beam over another plot's Legendary/Mythic block | `src/player/RareWatch.client.luau` `SETTINGS` {Height 90, Width 6, MaxSeconds 180}, colour `IceLooks.RarityColors` (Mythic shifts through the rainbow) | none | SYNC |
-| Frost Rush / Server Frost Rush | **HUD text only** (A11 `FrostRush` label) plus banners and toasts. No world effect. The rush values live in `GameConfig.GoldenGlacier` (RushSeconds 60, x3, top tapper x5) and `MonetizationConfig` ServerFrostRush (x2, 900 s). | none | SYNC |
+| Frost Rush / Server Frost Rush | **HUD text only** (A11 `FrostRush` label) plus banners and toasts. No world effect. Comet Power's values live in `GameConfig.IceComet` (x2 breaking, 60 s) and the Server Frost Rush's in `MonetizationConfig` ServerFrostRush (x2 crystals, 900 s). | none | SYNC |
 | Rebirth flash | `src/player/RebirthWindow.client.luau`: "RebirthFrost" screen (frost (225,245,255), tweens 0.6 / 1.2 s) and `Banners.Big` in (190,150,255). The HUD REBIRTH button turns gold (255,220,90) when ready. | none | SYNC |
 | "While you were away" popup | `src/player/OfflineEarningsPopup.client.luau`: ShowcaseKit.Window 600x340, `COUNT_UP_SECONDS` 0.9. It asks for corner icon `Icons.OfflineEarnings`, which isn't in UITheme.Icons, so none shows. | none | SYNC |
 | Shatter Now offer | `src/player/ShatterOffer.client.luau`: right edge (1,-14 / 0.62), 210x74. `BIG_FROM` "Rare" or rarer gives a bigger Gold pulsing button; otherwise it's Neutral. | none | SYNC |
@@ -316,15 +312,15 @@ Design text for every visual is in `docs/GAME_DESIGN.md`, in these sections: "Th
 | Rainbow rank line (rebirth 10) | `src/player/RankTags.client.luau` (hue cycle 0.2/s, saturation 0.6) | none | SYNC |
 | Plot owner name on the gate boards | `PlotService.nameText` (SurfaceGui 40 px/stud, white, stroke (70,40,20)); placement in `MapConfig.Arch.Board` | The boards are meshes in PlotArch (A8) | SYNC |
 
-### Plot, plaza, Golden Glacier, world
+### Plot, plaza, Ice Comet, world
 
 | Visual | Controlled by | Source art | After a change |
 |---|---|---|---|
 | Plot parts: ice stage, ice-block walls, gate with name boards | `PlotService` (`buildPlot`, `look`, `dress`, `hide`, `streamLook`) shows `ServerStorage.PlotTemplates.*` over invisible collision Parts. Greybox colours: `SNOW`, `SNOW_SHADE`, `PAD`, `SIGN`. Sizes: `MapConfig.Mound`, `.Border`, `.Arch`. Ids: `MapConfig.PlotModels`. | `tools/blender/plot_parts.py` writes `store-assets/plot/<Model>.fbx`, `plot_manifest.json` and `render/` | 1. `blender -b --factory-startup --python tools/blender/plot_parts.py -- render`<br>2. UPLOAD-M `store-assets/plot/upload_manifest.json store-assets/plot/*.fbx` (same ids; a NEW model's id goes into `MapConfig.PlotModels` by hand)<br>3. TPL("Plot")<br>4. SAVE |
 | Rank-coloured trim on the plot | `RankService.border` colours meshes carrying the `RankColour` attribute: `DEFAULT_BORDER` (205,222,240), `RebirthConfig.ColourValues`, Rainbow = one hue per wall. `build_templates.luau` makes `...Trim` meshes untextured (`TRIM_COLOUR`). | Mesh names ending `Trim` in `plot_parts.py` | Colours: SYNC. Meshes: as the plot-parts row. |
 | Footpath, drifts, ice patches in plots | `MapConfig.PlotGround`: the Footpath {Width 12, FromZ 16, Color} is a Part made by PlotService; Drifts and IcePatches are terrain made by build_world | none | Footpath: SYNC. Drifts/patches: WORLD, then SAVE. |
-| Plaza: ground, paths, signs, leaderboards, chests, codes kiosk, golden landing ring, VIP lounge, welcome sign | `src/server/PlazaService.luau` `Start`.<br>Colours: `SNOW`, `PATH`. Text: `sign`, `floatingLabel`.<br>`board()`: SurfaceGui heading (255,220,90), rows at 38 px; `LeaderboardService` fills the rows.<br>`dressPart` puts the models on the invisible Parts. GoldenRing: Neon (255,210,80) at 0.6, at `PlazaService.GoldenSpot`.<br>VIP rails: gold (255,205,80), floor (80,50,120). `src/player/VipLounge.client.luau` only toggles the door.<br>Ids: `MapConfig.PlazaModels`. | `tools/blender/plaza_boards.py` (LeaderboardBoard) and `tools/blender/plaza_props.py` (DailyChestStand, CodesKiosk) write `store-assets/plaza/*.fbx` and `render/` | Models:<br>1. Run the Blender script<br>2. UPLOAD-M `store-assets/plaza/upload_manifest.json store-assets/plaza/*.fbx`<br>3. A new model's id goes into `MapConfig.PlazaModels` by hand<br>4. TPL("Plaza")<br>5. SAVE<br>Code edits: SYNC. |
-| Golden Glacier (falls into the plaza) | `src/player/GoldenGlacier.client.luau`: `SIZE` 11x13x11, `RIM` 0.55, `GOLD_GLASS` (235,135,0), `GOLD_RIM` (255,196,60), `GEM` (255,196,45), `CRACK` (255,250,225), `CRACKS_PER_STAGE`. The "TAP IT!" readout moves to the HUD within Radius+6. Timings and HP are in `GameConfig.GoldenGlacier`; the server side is `src/server/GoldenGlacierService.luau`. | none | SYNC |
+| Plaza: ground, paths, signs, leaderboards, chests, codes kiosk, VIP lounge, welcome sign | `src/server/PlazaService.luau` `Start`.<br>Colours: `SNOW`, `PATH`. Text: `sign`, `floatingLabel`.<br>`board()`: SurfaceGui heading (255,220,90), rows at 38 px; `LeaderboardService` fills the rows.<br>`dressPart` puts the models on the invisible Parts. The Ice Comet lands at `PlazaService.CometSpot`.<br>VIP rails: gold (255,205,80), floor (80,50,120). `src/player/VipLounge.client.luau` only toggles the door.<br>Ids: `MapConfig.PlazaModels`. | `tools/blender/plaza_boards.py` (LeaderboardBoard) and `tools/blender/plaza_props.py` (DailyChestStand, CodesKiosk) write `store-assets/plaza/*.fbx` and `render/` | Models:<br>1. Run the Blender script<br>2. UPLOAD-M `store-assets/plaza/upload_manifest.json store-assets/plaza/*.fbx`<br>3. A new model's id goes into `MapConfig.PlazaModels` by hand<br>4. TPL("Plaza")<br>5. SAVE<br>Code edits: SYNC. |
+| Ice Comet (lands in the plaza) | `src/player/CometView.luau`: `CYAN`, `GOLD`, `LIGHT` (the PointLight), the landing flash, shockwave rings, snow and shard burst, the steam and sparkles, the fade; the player glow (Highlight). Timings and range are in `GameConfig.IceComet`; the server side is `src/server/IceCometService.luau`. | `tools/blender/ice_comet.py` writes `store-assets/plaza/IceComet.fbx` and `render/` | Model: run the script, UPLOAD-M, TPL("Plaza"), SAVE. Code edits: SYNC. |
 | Terrain, ponds, hills, mountains | `tools/studio/build_world.luau`: terrain material colours (Snow (232,240,250), Ice, Glacier), `GROUND_HALF` 900, `CLEAR_RADIUS` 255, `SEED` | none | WORLD, then SAVE |
 | Snowy pines | `build_world.luau` `PINES` id (hard-coded 138595808045459) and `LOOKS` {Trunk, Needles, Snow} colours | `tools/blender/scenery_pines.py` writes `store-assets/scenery/Pines.fbx` | 1. Blender script<br>2. UPLOAD-M `store-assets/scenery/upload_manifest.json store-assets/scenery/Pines.fbx` (same id)<br>3. WORLD<br>4. SAVE |
 | Sky | `build_world.luau` `SKY` table (6 ids, hard-coded) | `python tools/make_skybox.py` (`ZENITH`, `MIDDLE`, `HORIZON`, clouds) writes `assets/textures/sky/Sky*.png` | 1. UPLOAD-P `assets/textures/sky/Sky*.png` (new ids; manifest `assets/textures/sky/upload_manifest.json`)<br>2. Paste the ids into `SKY`<br>3. WORLD<br>4. SAVE |
@@ -402,7 +398,8 @@ Open it with **F2** or the purple **DEBUG** button on the right edge. Everyone c
 | PickCreature | Ice block | Pick the creature inside (a new block rolls with it now) | Creature: choice of the 18 creatures ("Snow Bunny (Common)" ...), default Snow Bunny | |
 | GivePet | Ice block | Give a pet | Creature: 18 choices, Snow Bunny; Golden: On/Off, Off | Also marks BookSeen (and BookGolden when Golden) |
 | SetBlockHp | Ice block | Set the current block's HP left (crack stages: visual checks) | Percent: int 1–100, 50 | Fails while the sled is bringing the block |
-| SpawnGolden | Ice block | Drop a Golden Glacier in the plaza now | none | No target; fails if one is already falling or standing |
+| SpawnComet | Ice block | Ice Comet: spawn a comet now | none | No target; fails if one is already standing |
+| EndComet | Ice block | Ice Comet: make the standing comet fade now | none | No target; fails if none is standing |
 | AddFrostCores | Ice block | Add Frost Cores | Amount: int 1–1000, 5 | |
 | SetRebirths | Ice block | Set rebirths (rank, slots, layers) | Rebirths: int 0–100, 3 | Raises MaxLayerOpened |
 | PlaySound | Sound | Play a sound (on their client, full volume) | Sound: every `AudioConfig.Sfx` and `.Ui` key, sorted | |
@@ -432,7 +429,7 @@ Open it with **F2** or the purple **DEBUG** button on the right edge. Everyone c
 | SetWalkSpeed | Player | Set walk speed (until respawn) | Speed: int 1–200, 16 | |
 | Respawn | Player | Respawn | none | |
 
-Not in F2: buying pick or ice upgrades (use the Upgrades window after SetCrystals), starting a Frost Rush directly (break a Golden Glacier), toggling reduced effects (the Settings window) and the screen size (the client's `StudioScreenSize` attribute). Buildings at any count and upgrade level: **SetBuilding**. Crack stages: **SetBlockHp** (100, 79, 59, 39, 19 % for stages 0-4).
+Not in F2: buying pick or ice upgrades (use the Upgrades window after SetCrystals), giving Comet Power directly (spawn a comet and tap it), toggling reduced effects (the Settings window) and the screen size (the client's `StudioScreenSize` attribute). Buildings at any count and upgrade level: **SetBuilding**. Crack stages: **SetBlockHp** (100, 79, 59, 39, 19 % for stages 0-4).
 
 ### Recipes
 
@@ -475,12 +472,12 @@ Before owning a lot of DPS, run `SetBlockLevel` 400 (the AGENTS.md tip), or bloc
 - Others: `FillDummyPlots` (Studio) fills every **empty** plot with a dummy. Each dummy has 100 of every building and all upgrades (all Masterworks, so only Sun Mirror Tower shows unfaded) and a block at level 400, Layer 5, crack stage 2, holding the chosen creature. Use it for glow and silhouette comparisons. `ClearDummyPlots` frees them.
 - With streaming on, move the character near a plot before judging a far view.
 
-**Golden Glacier now.** Run `SpawnGolden`.
-1. A 10 s countdown runs while the block hangs over the plaza.
-2. It lands at `PlazaService.GoldenSpot` (0, 0, −34).
-3. Tap within 40 studs. It takes 100 taps per player in the server and melts after 60 s.
+**Ice Comet now.** Run `SpawnComet` (and `EndComet` to see it crack apart).
+1. It lands at once at `PlazaService.CometSpot` (0, 0, −34), with a flash and a boom.
+2. Tap it once from within 12 studs (`GameConfig.IceComet.Radius`): Comet Power, once per comet.
+3. It cracks apart and fades after 60 s.
 
-**Frost Rush (the player's own).** There's no direct action: break the Golden Glacier (`SpawnGolden`, then about 100 taps solo; Auto Pick doesn't count). Solo, you are the top tapper, so you get x5 for 60 s. It shows only as the HUD's "❄ FROST RUSH" line plus toasts.
+**Comet Power.** There's no direct action: spawn a comet (`SpawnComet`), walk up to it (or GO!) and tap it once: x2 breaking for 60 s, the golden block bar and a faint cyan glow on you.
 
 **Server Frost Rush.** Run `SimulateReceipt` with Product "Server Frost Rush" and GiftTo 0.
 - You get the "SERVER FROST RUSH!" banner and the HUD "❄ SERVER RUSH x2 15:00" line.

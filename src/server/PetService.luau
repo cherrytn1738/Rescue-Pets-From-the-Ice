@@ -22,6 +22,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CreatureConfig = require(ReplicatedStorage.CreatureConfig)
+local EconomyRules = require(ReplicatedStorage.EconomyRules)
 local MonetizationConfig = require(ReplicatedStorage.MonetizationConfig)
 local PetRules = require(ReplicatedStorage.PetRules)
 local GamePasses = require(script.Parent.GamePasses)
@@ -109,7 +110,8 @@ function PetService.Rescue(player: Player, data, creatureId: string)
 			-- (after the rescue banner)
 			task.delay(AUTO_EQUIP_NOTICE_DELAY, function()
 				if player.Parent then
-					ReplicatedStorage.GameEvent:FireClient(player, "Notice", { Text = `Auto-equipped your new {creature.Name}!` })
+					local bonus = math.floor(EconomyRules.PetBonusOf(pet) * 100 + 0.5)
+					ReplicatedStorage.GameEvent:FireClient(player, "Notice", { Text = `Auto-equipped your new {creature.Name}: ⛏ +{bonus}% breaking!` })
 				end
 			end)
 		end

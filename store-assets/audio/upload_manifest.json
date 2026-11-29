@@ -45,6 +45,24 @@
    "sha256": "61f9d393d31c2c9b57a3f590aead3c95d640726b056e914f7b79a0751b7bf823",
    "updated": "2026-11-25T11:47:05+00:00"
   },
+  "CometBoom.ogg": {
+   "assetId": "132584989953974",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Reviewing",
+   "sha256": "4755b45122300f30be085e9f998e818cbdb6afa0a58b941de22769919c7adfa7",
+   "updated": "2026-11-29T04:50:04+00:00"
+  },
+  "CometChime.ogg": {
+   "assetId": "86941192793633",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Reviewing",
+   "sha256": "02de4dafee71d280fb58ef56fe9eb857b6623bd7ba7a69126b6ff8c7bacc3e59",
+   "updated": "2026-11-29T04:50:06+00:00"
+  },
   "Crack1.ogg": {
    "assetId": "77419908506636",
    "creator": {

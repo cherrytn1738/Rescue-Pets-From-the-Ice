@@ -51,6 +51,18 @@ on a checkerboard.
 | `Sunburst.png` | Welcome Back screen, behind the crystal pile (tinted gold and turned slowly) | 512x512, 16 white rays, long and short in turn, fading out to the edges and a little at the centre; no outline (2D) |
 | `Tick.png` | Before/After and checklist ticks | A chunky green tick with a lighter top, thick dark outline (2D) |
 | `ArrowRight.png` | Between the "Before" and "After" cards | A chunky white to light blue arrow pointing right, thick dark outline (2D) |
+| `Breaking.png` | "+25% breaking" on pet cards and in the Pets window (22-40 px) | A chunky steel ice pick swung down at an angle (handle up right), its lower point striking a white-cyan impact star (2D), four ice chips flying |
+| `IceComet.png` | Ice Comet announcement (~120 px) and its small chip (~36 px) | A faceted icy-blue rock, white frost on its top facets, glowing cyan cracks with gold cores, a three-lobed cyan tail swooshing to the upper right (2D), sparkles |
+| `Layer1.png` | Ice layer badge (~56 px, the level number over its lower part): Fresh Snow | A packed snow block (white top, cool blue sides) with a lumpy drift heaped on top. Layer1-Layer6 share one block, one camera and one framing (centred, a little high) |
+| `Layer2.png` | Ice layer badge: Blue Ice | A clear pale blue block with two white shine streaks |
+| `Layer3.png` | Ice layer badge: Ancient Ice | A deep blue block with bubbles (white-rimmed, a glint each) trapped near its surface |
+| `Layer4.png` | Ice layer badge: Crystal Ice | A clear cyan block with faceted crystal clusters growing out of its top, a sparkle |
+| `Layer5.png` | Ice layer badge: Primordial Ice | A dark teal block with glowing green-cyan veins |
+| `Layer6.png` | Ice layer badge: Frozen Core | A black ice block lit from inside, glowing orange veins with yellow cores |
+| `ShatterBurst.png` | The "SHATTER NOW!" button, sticking out past its left edge (~130-160 px) | An ice block burst into twelve chunks and shards flying outward, a white flash between them and a jagged yellow lightning burst with zig-zag bolts behind (2D) |
+| `Crystal.png` | The crystal counter on the HUD (~70-90 px) | One big faceted cyan crystal, standing up and a little tilted, its top facets bright, a soft cyan glow, two sparkles |
+| `EmptyBox.png` | Empty states ("nothing yet", ~120 px) | An open, empty wooden crate (planks, corner posts, a diagonal brace) with snow on its rim and two snowflakes floating above it |
+| `Creature_<Id>.png` (18) | Creature portraits: the Pets window, the Book, cards; shown in colour and tinted to a dark silhouette (ImageColor3) | Each creature's own model (`store-assets/creatures/<Id>/<Id>.blend`, Idle pose), one turn and one camera for all 18 (a three-quarter front view, facing left), full colour, filling the frame the same way; no glow, no drop shadow and a crisp outline edge, so the tinted silhouette stays clean. Ids: SnowBunny, PenguinChick, FrostMouse, PuffinPal, ArcticFoxKit, SealPup, SnowyOwlet, IceHedgehog, PolarBearCub, GlacierOtter, FrostTurtle, MiniYeti, CrystalStag, IceWolfPup, FrostDragonHatchling, SnowPhoenix, AuroraFox, SpiritWhale |
 
 `Sunburst`, `Tick` and `ArrowRight` are drawn in Pillow (`UI_FLAT` in `compose_icons.py`, no Blender):
 `python tools/icons/compose_icons.py --ui Sunburst Tick ArrowRight`.

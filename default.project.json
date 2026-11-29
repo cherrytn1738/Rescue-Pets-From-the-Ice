@@ -44,7 +44,7 @@
       "GoHome": {
         "$className": "RemoteEvent"
       },
-      "GoldenTap": {
+      "CometTap": {
         "$className": "RemoteEvent"
       },
       "SaveSettings": {
