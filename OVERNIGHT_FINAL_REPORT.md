@@ -14,7 +14,7 @@ Branch `overnight-final` (from `main` at bb57c7a). Committed and pushed after ea
 | 2. Giant pets: look | done: rebuilt, uploaded in place, templates rebuilt (save the place), new portraits |
 | 3. Four new pets | done |
 | 4. Store icons | done: re-rendered, sent to Roblox, swapped in |
-| 5. Remove the VIP lounge | to do |
+| 5. Remove the VIP lounge | done (VIP text synced on Roblox) |
 | 6. Thumbnails | to do |
 | 7. Video helpers | to do |
 | 8. Final audit | to do |
@@ -112,3 +112,12 @@ Re-rendered with the new giants (`python tools/icons/compose_icons.py --render L
 
 - **On Roblox:** Open Cloud can replace an existing item's icon (PATCH with the `imageFile` form field), so `tools/create_products.py` now has `--icons KEY ...` (it sends `store-assets/icons/<Key>.png` to the item and its gift twin). Dry run first, then the real run: all six accepted (Lucky Ice and its gift, Mythic Block and its gift, Mythic Block x3 and its gift); reading them back shows new icon images, updated 2026-11-29. Roblox moderates the new icons on its side: **check on the Creator Hub that they show (not "pending" or rejected).**
 - **In the game's shop:** the same three pictures uploaded as group images and swapped into `UITheme.ShopIcons`: Lucky Ice 88816695781186, Mythic Block 100064408369280, Mythic Block x3 98314914262610 (pending moderation when uploaded; checked in Part 8).
+
+### Part 5: the VIP lounge removed
+
+- **Gone:** the lounge's floor, gold fence, sign and door (all built at start by `PlazaService`; nothing of it was saved in the place: a search of the whole place finds no "VIP" or "lounge" object), the door script `VipLounge.client`, the `Lounge` flag on the VIP pass, the lounge text everywhere (`MonetizationConfig` description, `RobuxPerks`, `docs/GAME_DESIGN.md` (map, pass table, notes), `docs/ROBUX_PRODUCTS.md`, `docs/LAUNCH_CHECKLIST.md`, `docs/VISUAL_PASS_GUIDE.md`, `AGENTS.md`, the Monetization spec).
+- **VIP keeps** +20% crystals and the gold name tag; its shop card and INFO now say "+20% crystals and a gold name tag."
+- **On Roblox:** `create_products.py --dry-run` showed exactly one change (the VIP pass's description), then the real run updated it and read it back: "+20% crystals and a gold name tag." The gift product's text was already right.
+- **The spot:** a snow garden: three snowy pines (the world's own scenery pines, scaled to 11-21 studs), four snow drifts and three ice-crystal clusters; nothing collides but the pines. Shot: `store-assets/visual-review/world/plaza_snow_garden.jpg` (the visual review's lounge shot became this one).
+- Specs 27/27.
+- Nothing to save for this part (the plaza is built at start), but save the place anyway for Parts 2 and 3.

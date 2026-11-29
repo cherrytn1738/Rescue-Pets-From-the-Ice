@@ -1113,9 +1113,9 @@ shot("world/plaza_codes_kiosk", function()
 	plazaShot("CodesBoard", 22, 8, 6)
 	return { Wait = 3 }
 end)
-shot("world/plaza_vip_lounge", function()
+shot("world/plaza_snow_garden", function() -- (where the VIP lounge stood until 2026-11-29)
 	staging.hud = false
-	plazaShot("VipFloor", 30, 14, 3)
+	plazaShot("Drift1", 30, 14, 3)
 	return { Wait = 3 }
 end)
 shot("world/home_beacon", function()

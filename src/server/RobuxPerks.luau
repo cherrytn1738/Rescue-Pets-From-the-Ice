@@ -15,7 +15,7 @@ Pass perks (GamePasses.Owns, so a bought, gifted or Studio-given pass all count)
  * CrystalMultiplier (2x Crystals, VIP) through Economy.AddExtra; Lucky (Lucky Ice) through
    IceBlockService.AddLuck; AutoTapsPerSecond (Auto Pick): every tick, the server taps for the player while
    they're in their own plot (TapService.AutoTaps, inside the same 10-a-second cap). The VIP name tag is
-   RankService's, the lounge door PlazaService's and VipLounge.client's; pet slots PetService's.
+   RankService's; pet slots PetService's.
 The Server Frost Rush is on Workspace attributes ServerRushEndsAt (server clock), ServerRushMultiplier and
 ServerRushBy (the HUD shows it).
 ]]

@@ -530,7 +530,7 @@ Each plot is a 100 × 100 stud square of snow with the ice block in the middle, 
 
 **The map.**
 
-- **Plaza** in the centre: the spawn point, the Ice Comet's landing spot (its crater appears when one lands), three leaderboards, the codes board, the daily and group reward chests, and the VIP lounge behind a gate (built only once the VIP pass exists on Roblox, with a real id).
+- **Plaza** in the centre: the spawn point, the Ice Comet's landing spot (its crater appears when one lands), three leaderboards, the codes board, the daily and group reward chests, and a snow garden of pines, drifts and ice crystals.
 - **Plots:** eight plots in a ring around the plaza, each with its open front facing the centre, so players see other players' ice glowing as they walk around.
 - **Getting to your plot:** a glowing arrow and a short path lead from spawn to the player's plot; the PLOT button in the HUD menu teleports them back: the server checks they have a plot and a live character (at most once every 3 seconds), streams their plot in, and puts them on the tapping spot facing their ice block, with a poof of snow where they leave and arrive (none with reduced effects).
 - **Around the ring:** a snowy winter world with no visible grid: frozen ponds between the plots, snowy hills with clumps of snowy pines beyond them, big hazy mountains on the horizon and a sky that follows the day-night cycle. Nothing stands between the plaza and any plot's open front.
@@ -591,7 +591,7 @@ Launch with 6 passes and 5 kinds of products. Prices were checked against 12 pop
 | --- | --- | --- | --- |
 | 2x Crystals | Pass | 349 | Doubles all crystals, forever |
 | Auto Pick | Pass | 199 | The server taps 2 times a second for you while you're in your plot |
-| VIP | Pass | 299 | +20% crystals, a gold name tag, a VIP lounge in the plaza |
+| VIP | Pass | 299 | +20% crystals and a gold name tag |
 | Extra Pet Slot | Pass | 399 | One more pet follows you |
 | Pet Squad | Pass | 699 | Two more pets follow you (with Extra Pet Slot, +3 in all) |
 | Lucky Ice | Pass | 349 | Doubles the chance of Legendary and Mythic blocks |
@@ -615,7 +615,7 @@ Launch with 6 passes and 5 kinds of products. Prices were checked against 12 pop
 - **Server Frost Rush:** buying another while one runs adds 15 minutes (it doesn't stack to ×4). It isn't saved, so it ends with the server.
 - **Mythic Block** odds: 50% Rare, 30% Epic, 15% Legendary, 5% Mythic, from the whole roster (so they hold on every layer). It waits in the save until the next block arrives. The 3-pack adds three waiting blocks, each rolled the same way.
 - **Gifts** of a pass are saved in the recipient's data (Roblox only records passes bought by the player themselves); a pass the recipient already owns can't be gifted.
-- **VIP lounge:** a door between the sign posts lets VIP owners in; everyone else is told where to get VIP.
+- **No VIP lounge:** the plaza had one until 2026-11-29; it was removed (its spot is a snow garden), and VIP keeps +20% crystals and the gold name tag.
 
 **Pet slots are the priciest passes on purpose.** Every equipped pet adds its full bonus, so a second pet early on is the biggest boost in the game. Without passes, players earn slots through rebirths (3, 6 and 10); the passes let paying players skip ahead. The Pets panel shows locked slots with "Rebirth 3" or the pass price on them, and both passes can be gifted.
 
