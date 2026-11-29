@@ -11,7 +11,7 @@ Branch `overnight-final` (from `main` at bb57c7a). Committed and pushed after ea
 | Part | State |
 |---|---|
 | 1. Giant pets: camera and spacing | done (code); shots retaken with Parts 2-3 |
-| 2. Giant pets: look | in progress (background) |
+| 2. Giant pets: look | done: rebuilt, uploaded in place, templates rebuilt (save the place), new portraits |
 | 3. Four new pets | in progress (background) |
 | 4. Store icons | to do |
 | 5. Remove the VIP lounge | to do |
@@ -50,3 +50,24 @@ Branch `overnight-final` (from `main` at bb57c7a). Committed and pushed after ea
 | Rescue of a Mythic: frames with the creature near the camera | 181 | 0 |
 
 The first versions of the test found many overlaps: pets gliding across the owner while the formation re-laid itself out, the "at the block" mode flickering because the tapping spot sat right on its threshold, and zoom moving pets. All three are fixed above.
+
+### Part 2: giant pets, the look
+
+Rebuilt all four with the same pipeline (`tools/pets/mythic/`, the voxel skill's brick style), uploaded in place as group 921449746 (same ModelIds, all 8 FBX approved), `write_pet_templates.py`, then `build_pet_templates.luau` in Studio: every template placed within 0.000 studs. **The templates live in the place file: save the place.**
+
+| Creature | Triangles, normal (before) | Far | What changed |
+|---|---|---|---|
+| Frost Wyrm | 13,752 (13.2k) | 3,410 | Rears upright: raised chest and neck, the head held high; a bulkier chest of layered gold plates; a flat-faced skull with big glowing eyes in dark sockets, gold brows, horns and teeth; clawed arms held in front, heavy hind legs, thicker raised wings, glowing spine crystals. |
+| Blizzard Phoenix | 8,152 (7.4k) | 1,864 | A full round body with real depth from the side, a scalloped white breast with a glowing flame emblem; a bigger head with large glowing eyes, a gold beak and a tall five-plume crest; thicker wing feathers; a bolder tail of seven thick plumes. |
+| Aurora Kitsune | 10,480 (10.6k) | 2,360 | White fur instead of grey, much longer legs, aurora markings (a back band, cheek marks, leg rings, the lowest glowing), big glowing eyes and a glowing crest; the nine tails rise from the rump, arch up and back and splay so each ends on its own glowing white tip, each in its own band of aurora colours. |
+| Glacier Titan | 14,624 (15.5k) | 3,434 | No longer three pillars: a broad barrel chest with the glowing core and glowing cracks, a blocky head above the shoulders with slanted glowing eyes in dark sockets, an angry brow and an open roaring mouth with white fangs on a heavy jaw; arms clearly thinner than the body with knuckled fists; glowing crystal points on the shoulders and crown. |
+
+All four: darker undersides on every overhang (`mythiclib.finish(under=)`), more glowing points. Together 47.0k triangles against 46.7k before (the Wyrm and Phoenix a little over their old counts, the Titan and Kitsune under); the biggest single mesh is 4.4k. No bones were added or renamed, so `PetMotion` is unchanged.
+
+**Pictures** (old against new: `store-assets/creatures/<Id>/compare.png`, the old sheet and views in `before/`):
+- five views: `store-assets/creatures/<Id>/sheet.png`; Blender face close-up: `face.png`
+- in game, beside the avatar and a Snow Bunny: `store-assets/visual-review/pets/giants_front.jpg`
+- in-game face close-ups: `store-assets/visual-review/pets/face_<Id>.jpg` (each giant built standing still in the plaza)
+- new portraits (Pets window, Book, rescue banner), uploaded as new group images and swapped into `UITheme`: Wyrm 103526085013586, Phoenix 122997637342935, Kitsune 93096058801402, Titan 101741029818041 (pending moderation when uploaded; checked again in Part 8).
+
+**To look at by eye:** the Kitsune's legs are long and thin, and its tails read as a fan from straight behind; judge whether it now feels white enough in game (`giants_front.jpg`, right).

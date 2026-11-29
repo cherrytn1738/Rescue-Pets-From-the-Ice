@@ -29,6 +29,7 @@ local CreatureConfig = require(ReplicatedStorage.CreatureConfig)
 local SwingConfig = require(ReplicatedStorage.SwingConfig)
 local UpgradeConfig = require(ReplicatedStorage.UpgradeConfig)
 local MapConfig = require(ReplicatedStorage.MapConfig)
+local PetLooks = require(ReplicatedStorage.Pets.PetLooks)
 
 local me = Players.LocalPlayer
 local camera = workspace.CurrentCamera
@@ -944,11 +945,62 @@ shot("pets/giants", function()
 		end
 	end
 	equipOnly(uids)
-	standAt(Vector3.new(0, 6, 40), Vector3.new(0, 6, 0)) -- (the open plaza)
+	standAt(Vector3.new(0, 6, 40), Vector3.new(0, 6, 80)) -- (the open plaza, facing away from its sign)
 	task.wait(4)
 	follow(Vector3.new(-24, 20, -26), Vector3.new(0, 2, 9), 50)
 	return { Wait = 2 }
 end)
+-- The giants from the front (their faces), beside the avatar and a Common pet, then a close-up of each giant's face.
+local GIANTS = { "FrostDragonHatchling", "SnowPhoenix", "AuroraFox", "SpiritWhale" }
+local function equipGiants()
+	local uids = {}
+	for _, id in { "SnowBunny", "FrostDragonHatchling", "SnowPhoenix", "AuroraFox", "SpiritWhale" } do
+		local pet = petOf(id, false)
+		if pet then
+			table.insert(uids, pet.Uid)
+		end
+	end
+	equipOnly(uids)
+end
+shot("pets/giants_front", function()
+	equipGiants()
+	standAt(Vector3.new(0, 6, 40), Vector3.new(0, 6, 80)) -- (the open plaza, facing away from its sign)
+	task.wait(4)
+	follow(Vector3.new(-10, 7, -30), Vector3.new(0, 4, 4), 50)
+	return { Wait = 3 }
+end)
+for _, id in GIANTS do
+	shot(`pets/face_{id}`, function()
+		-- the giant on its own, standing still in the open plaza (a follower would turn away with the camera)
+		equipOnly({})
+		standAt(Vector3.new(0, 6, 40), Vector3.new(0, 6, 80))
+		local fx = workspace:FindFirstChild("ClientEffects")
+		local old = fx and fx:FindFirstChild("FaceShotPet")
+		if old then
+			old:Destroy()
+		end
+		local spot = CFrame.lookAt(Vector3.new(14, 2.2, 62), Vector3.new(0, 2.2, 40))
+		local model = PetLooks.Build(id, spot, "Normal")
+		if not model then
+			return { Wait = 1 }
+		end
+		model.Name = "FaceShotPet"
+		model.Parent = fx or workspace
+		local size = model:GetExtentsSize().Y
+		if model:GetAttribute("Flying") then
+			model:PivotTo(spot * CFrame.new(0, size * 0.22 + 1, 0))
+		end
+		task.wait(2)
+		local head = model:FindFirstChild("B_head")
+		local at = (if head then head.Position else model:GetPivot().Position + Vector3.new(0, size * 0.75, 0)) + Vector3.new(0, size * 0.02, 0)
+		local pivot = model:GetPivot()
+		hold(at + pivot.LookVector * size * 1.05 + Vector3.new(0, size * 0.1, 0) + pivot.RightVector * size * 0.35, at, 26)
+		task.delay(8, function()
+			model:Destroy()
+		end)
+		return { Wait = 1.5 }
+	end)
+end
 shot("pets/aurora_trail", function()
 	for _, creature in CreatureConfig.Creatures do
 		if creature.Rarity == "Mythic" then

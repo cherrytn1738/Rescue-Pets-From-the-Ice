@@ -183,10 +183,10 @@ UITheme.Icons = {
 	Creature_MiniYeti = "rbxassetid://126242471274640",
 	Creature_CrystalStag = "rbxassetid://126126755194258",
 	Creature_IceWolfPup = "rbxassetid://106162880755192",
-	Creature_FrostDragonHatchling = "rbxassetid://95923795811613",
-	Creature_SnowPhoenix = "rbxassetid://94630450355781",
-	Creature_AuroraFox = "rbxassetid://123461944258186",
-	Creature_SpiritWhale = "rbxassetid://102388016241111",
+	Creature_FrostDragonHatchling = "rbxassetid://103526085013586",
+	Creature_SnowPhoenix = "rbxassetid://122997637342935",
+	Creature_AuroraFox = "rbxassetid://93096058801402",
+	Creature_SpiritWhale = "rbxassetid://101741029818041",
 }
 
 -- Picture sheets (ShowcaseKit.SheetPicture): images of Cell x Cell cells, PerRow to a row, in the
