@@ -6,15 +6,17 @@ Every step you do by hand to launch Rescue Pets From the Ice, in order. Tick eac
 
 - [x] Merge the `overnight-launch-prep` branch into `main` (done in the launch fix pass). Pull, and make sure `rojo serve` is running and the Studio plugin is connected.
 - [ ] Save the place in Studio and keep a backup copy of the `.rbxl` (File > Save to File As...). The building, pick, plot and plaza templates, the world and the streaming settings live only in the place file.
-- [ ] Run every spec: `python tools/run_specs.py` (Studio open in Edit mode). All 21 must pass.
+- [ ] Merge the `overnight-retest` branch into `main` (2026-11-28: the new Rebirth and Welcome Back screens, Double Welcome Back, Unified Lighting, fixes from the re-test; `OVERNIGHT_RETEST_REPORT.md`).
+- [ ] Run every spec: `python tools/run_specs.py` (Studio open in Edit mode). All 26 must pass.
 - [x] Merge the `overnight-final` branch into `main` (merged 2026-11-26: soft shutdown, announcements, analytics, the visual review tools).
-- [ ] Workspace attributes: none of the Studio test switches may be set (`StudioFreshSave`, `StudioUseLiveSaves`, `StudioTimeAway`, `StudioPaidRandomRestricted`, `StudioIgnoreOwnedPasses`); on the client switches `StudioScreenSize`, `StudioGamepad` are never saved. Check Workspace > Attributes is empty of them.
+- [ ] Workspace attributes: none of the Studio test switches may be set (`StudioFreshSave`, `StudioUseLiveSaves`, `StudioTimeAway`, `StudioPaidRandomRestricted`, `StudioIgnoreOwnedPasses`), nor the day-night debug ones (`DayCycleLook`, a `DayCycleSpeed` other than 1: they are set by the server at start, never saved on purpose); the client switches `StudioScreenSize`, `StudioGamepad` are never saved. Check Workspace > Attributes is empty of them.
 - [ ] `ProximityPromptService.Enabled` is ticked (it is saved with the place; the UI kit turns it off while a window is open in Edit mode).
 
-## 2. Robux items (all 28 created)
+## 2. Robux items (all 29 created)
 
-- [x] All 28 items (6 passes, 8 products, 14 "Gift: <name>" products) were created on sale through Open Cloud by `python tools/create_products.py` on 2026-11-26 (the Giant Crystal Chest and the Mythic Block x3 later the same day), with the icons from `store-assets/icons/`. Their ids are in `src/replicated/MonetizationConfig.luau`, `docs/ROBUX_PRODUCTS.md` and `store-assets/icons/products_manifest.json`.
-- [x] Studio Play: `[PriceCheck] 28 items checked, 0 problems, 0 hidden`.
+- [x] All 29 items (6 passes, 9 products, 14 "Gift: <name>" products) were created on sale through Open Cloud by `python tools/create_products.py` on 2026-11-26 (the Giant Crystal Chest and the Mythic Block x3 later the same day; Double Welcome Back, 19, on 2026-11-28, with no gift twin), with the icons from `store-assets/icons/`. Their ids are in `src/replicated/MonetizationConfig.luau`, `docs/ROBUX_PRODUCTS.md` and `store-assets/icons/products_manifest.json`.
+- [x] Studio Play: `[PriceCheck] 29 items checked, 0 problems, 0 hidden`.
+- [ ] Double Welcome Back is sold only on the Welcome Back screen (not in the shop): check it once in a live server after being away (the x2 button with its 19 Robux badge, then Claim!).
 - [ ] Look at each item on the Creator Hub (Monetization > Passes / Developer Products): name, description, price, icon and On Sale as you want them. The script is safe to re-run; it never makes duplicates.
 - [ ] The VIP lounge is built only once the VIP pass has a real id (it now has): check it once in Play.
 - [x] Prices set from the research in `OVERNIGHT_FINAL_REPORT.md` (Phase 4), on Roblox through `tools/create_products.py` (2x Crystals 349, Auto Pick 199, Extra Pet Slot 399, Pet Squad 699, Crystal Sack 99, Shatter Now 29, gift twins the same). To change a price later: edit the table in `docs/ROBUX_PRODUCTS.md` and `ExpectedPrice` in `MonetizationConfig.luau`, run `python tools/create_products.py --dry-run`, then without `--dry-run`, then Play and check PriceCheck shows 0 problems.
@@ -23,11 +25,11 @@ Every step you do by hand to launch Rescue Pets From the Ice, in order. Tick eac
 ## 3. Who can use the developer tools
 
 - [ ] `src/server/DebugConfig.luau`: `AllowedUserIds` is **empty** (the F2 debug menu gives crystals, passes and receipts; in a live game nobody should have it).
-- [ ] `src/server/AdminConfig.luau`: `AllowedUserIds` is **only `11704150663`** (you).
+- [ ] `src/server/AdminConfig.luau`: `AllowedUserIds` is **only `11704150663`** (you). (Both lists checked on 2026-11-28.)
 
 ## 4. The place
 
-- [ ] Lighting > Technology is **Future** (Properties; the tools can't read it).
+- [x] Lighting uses Unified Lighting: **LightingStyle Realistic**, PrioritizeLightingQuality off (Technology no longer exists). Both are in `LightingConfig.Style`, which every server applies at start, so there is nothing to check by hand.
 - [ ] Workspace > StreamingEnabled is ticked, StreamingTargetRadius 240, StreamingMinRadius 96, StreamOutBehavior Opportunistic (set in the launch fix pass; saved with the place).
 - [ ] Every template MeshPart is RenderFidelity Automatic: if you rebuild templates, `tools/studio/build_templates.luau` already sets it.
 - [ ] Music: in the Toolbox (Creator Store > Audio, licensed tracks from Roblox, APM or ProSoundEffects), pick two loops and paste their ids into `AudioConfig.Music` with the source and licence beside each:
@@ -35,8 +37,8 @@ Every step you do by hand to launch Rescue Pets From the Ice, in order. Tick eac
   - Plot: a calm, cosy loop, about 80-95 BPM (soft piano, music box or mallets, no vocals).
   Play once and walk in and out of your plot: the music crossfades. An empty id simply plays nothing.
 - [ ] Every audio file is approved: `python tools/upload_models.py --check --manifest store-assets/audio/upload_manifest.json`.
-- [ ] Every asset id the game uses is the group's and approved: `python tools/check_asset_ids.py` (on 2026-11-26: 160 ids, all group-owned and approved; it reads the configs and asks Open Cloud about each id).
-- [ ] Every UI icon is approved: `python tools/upload_models.py --check --manifest store-assets/ui-icons/upload_manifest.json` (27 images, all approved on 2026-11-25), and the leaderboard model: `--manifest store-assets/plaza/upload_manifest.json` (approved at upload).
+- [ ] Every asset id the game uses is the group's and approved: `python tools/check_asset_ids.py` (on 2026-11-28: 249 ids, 248 group-owned and approved plus 1 public library image; it reads the configs, now including IceLooks, LightingConfig and SwingConfig, and asks Open Cloud about each id).
+- [ ] Every UI icon is approved: `python tools/upload_models.py --check --manifest store-assets/ui-icons/upload_manifest.json` (62 images, all approved on 2026-11-28, the Rebirth and Welcome Back screens' 17 included), and the leaderboard model: `--manifest store-assets/plaza/upload_manifest.json` (approved at upload).
 
 ## 5. Codes
 
@@ -66,8 +68,8 @@ Every step you do by hand to launch Rescue Pets From the Ice, in order. Tick eac
 
 Your own account counts as owning every pass (you made them), so test the pass with a second account or a friend.
 
-- [ ] A **pass** (cheapest: Auto Pick, 149): buy it from the shop in the live game. It works at once (no rejoin): Auto Pick taps for you in your plot. Output in the Developer Console (F9 > Server): `[Purchase] <name> bought the Auto Pick pass`.
-- [ ] A **product** (cheapest: Shatter Now, 25): buy it with a block on your mound. The block shatters; the server log shows `[Purchase] <name> Shatter Now (<id>): PurchaseGranted, gave ...`.
+- [ ] A **pass** (cheapest: Auto Pick, 199): buy it from the shop in the live game. It works at once (no rejoin): Auto Pick taps for you in your plot. Output in the Developer Console (F9 > Server): `[Purchase] <name> bought the Auto Pick pass`.
+- [ ] A **product** (cheapest in the shop: Shatter Now or the Crystal Pouch, 29): buy it with a block on your mound. The block shatters; the server log shows `[Purchase] <name> Shatter Now (<id>): PurchaseGranted, gave ...`.
 - [ ] Rejoin: the product's crystals or rescue are still there; the pass still works.
 
 ## 9. The first hour live
@@ -78,6 +80,7 @@ Your own account counts as owning every pass (you made them), so test the pass w
   - DataStore warnings (throttling, failed saves). A failed load kicks the player with a message instead of overwriting their save.
 - [ ] **Creator Hub > Analytics:** concurrent players, average session length (target 10-20 min), the onboarding funnel (Joined -> First tap -> First building -> First rescue -> First pet equipped -> Tutorial done -> First rebirth): a big drop at one step is where players get lost. The shop funnel: opened -> viewed -> prompted -> purchased.
 - [ ] **Server memory and performance** (Developer Console > Memory / Server Stats): 8 maxed plots is the heaviest case.
+- [ ] **A full server on a phone:** up to 56 pets follow their players (about 200 parts each, animated by PetFollow). In Studio that cost about 1.4 ms a frame on a desktop (`OVERNIGHT_RETEST_REPORT.md`, Phase 6); check frame time on a mid-range phone in a busy server.
 - [ ] Join a live server yourself on a phone: the HUD, a window, tapping, buying.
 - [ ] **Updates (soft shutdown):** publishing alone leaves running servers on the old version until they empty. To move everyone: Creator Hub > the game > **Configurations > Server management** > select the place > **Restart Servers**, with **"Restart only servers with outdated versions"** ticked (optionally "Delay server restart", 1-60 min). Players see an "update coming" warning (with a delay), then "Updating the game, back in a moment"; every save is written first and Roblox moves them to a new server. "Shut Down All Servers" also brings them back, through a temporary reserved server. Check it the first time on a server you're in.
 - [ ] **Announcements:** F3 (admin window, you only) > Server > **Announce** (this server) or **AnnounceAll** (every server). Messages go through Roblox's text filter. Use it for "update in 5 minutes", events and likes codes.

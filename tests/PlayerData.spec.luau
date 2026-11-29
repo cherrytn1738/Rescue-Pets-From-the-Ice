@@ -69,6 +69,7 @@ return function(sources)
 	local AnalyticsRules = loadShared("AnalyticsRules")
 	testReplicated.MonetizationRules = MonetizationRules
 	testReplicated.AnalyticsRules = AnalyticsRules
+	testReplicated.WelcomeBackRules = loadShared("WelcomeBackRules")
 	-- The game's real configs (the save checks ids against them).
 	for _, name in { "LayerConfig", "CreatureConfig", "BuildingConfig", "UpgradeConfig" } do
 		testReplicated[name] = loadShared(name)
@@ -679,6 +680,31 @@ return function(sources)
 		"gifted passes: unreadable entries are dropped; a pass no longer sold is kept")
 	leave(cleaned)
 
+	-- The Welcome Back screen's x2 offer (WelcomeBack = { Amount, At, Prompted? }): saved and loaded as it is; an
+	-- unreadable one is simply no offer (it can only ever pay a receipt for a purchase made on it).
+	local returning = join(126)
+	check(PlayerData.Get(returning).WelcomeBack == nil, "a new player has no welcome-back offer")
+	PlayerData.Edit(returning).WelcomeBack = { Amount = 1234.5, At = math.floor(now), Prompted = math.floor(now) }
+	leave(returning)
+	check(record(126).WelcomeBack.Amount == 1234.5 and record(126).WelcomeBack.Prompted == math.floor(now), "a prompted offer is saved")
+	returning = join(126)
+	local offer = PlayerData.Get(returning).WelcomeBack
+	check(offer and offer.Amount == 1234.5 and offer.At == math.floor(now) and offer.Prompted == math.floor(now), "...and loads again, amount and times exact")
+	check(PlayerData.ResetToNew(returning) and PlayerData.Get(returning).WelcomeBack ~= nil,
+		"a debug reset keeps an offer whose purchase may be on its way (prompted, recent)")
+	PlayerData.Edit(returning).WelcomeBack = { Amount = 50, At = math.floor(now) }
+	check(PlayerData.ResetToNew(returning) and PlayerData.Get(returning).WelcomeBack == nil, "...but drops one that was never prompted")
+	leave(returning)
+	for userId, broken in {
+		[127] = { Amount = "lots", At = 5 }, [128] = { Amount = 0 / 0, At = 5 }, [129] = { Amount = 10, At = -3 },
+		[130] = { Amount = 10, At = 5, Prompted = 1.5 }, [131] = "an offer", [132] = { Amount = math.huge, At = 5 },
+	} do
+		put(userId, { SchemaVersion = 1, WelcomeBack = broken })
+		local player = join(userId)
+		check(PlayerData.IsReady(player) and PlayerData.Get(player).WelcomeBack == nil, `an unreadable welcome-back offer loads as no offer ({userId})`)
+		leave(player)
+	end
+
 	-- Studio uses its own stores; live saves only on purpose.
 	inStudio = true
 	local tester = join(11)
@@ -706,6 +732,20 @@ return function(sources)
 	local tooRich = join(150)
 	check(not PlayerData.IsReady(tooRich) and record(150).Crystals == 1e301, "crystals past the cap fail closed, untouched")
 	leave(tooRich)
+	-- every newer setting: a switch that isn't false stays on, a volume that isn't a number is full, any other is 0-1
+	put(154, { SchemaVersion = 1, Settings = { Music = 0 / 0, Sounds = -3, ReducedEffects = "yes", AutoEquip = 0, DayNight = "off" } })
+	local oddSettings = join(154)
+	local s = PlayerData.Get(oddSettings).Settings
+	check(PlayerData.IsReady(oddSettings) and s.Music == 1 and s.Sounds == 0 and s.ReducedEffects == false and s.AutoEquip == true and s.DayNight == true,
+		"unreadable settings: NaN volume full, a negative one 0, a switch that isn't a boolean back to its default")
+	leave(oddSettings)
+	put(155, { SchemaVersion = 1, Settings = { Music = math.huge, Sounds = 0.5, ReducedEffects = true, AutoEquip = false, DayNight = false } })
+	local offSettings = join(155)
+	s = PlayerData.Get(offSettings).Settings
+	check(s.Music == 1 and s.Sounds == 0.5 and s.ReducedEffects and s.AutoEquip == false and s.DayNight == false,
+		"settings turned off stay off (auto-equip, the day-night cycle); an infinite volume is full")
+	leave(offSettings)
+	check(record(155).Settings.DayNight == false and record(155).Settings.AutoEquip == false, "...and are saved that way")
 	put(151, { SchemaVersion = 1, CurrentBlock = { CreatureId = "SnowBunny", HpLeft = "lots" }, Settings = "loud" })
 	local oddBlock = join(151)
 	data = PlayerData.Get(oddBlock)
