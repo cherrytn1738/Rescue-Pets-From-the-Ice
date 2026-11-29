@@ -10,7 +10,7 @@ Without any template the player simply holds nothing (the game still plays: taps
 
 The tool is only a look: tapping stays in TapInput.client (TapBatch), which also plays the swing on each tap
 (PickSwing). The Tool's attributes say which it is: Tier, Family, Skin. SetTier is the debug menu's "Set tool
-tier". The Creature Book's Golden page (all 18 Golden) gives the golden skin: whatever tool you hold, in gold
+tier". The Creature Book's Golden page (all 22 Golden) gives the golden skin: whatever tool you hold, in gold
 (attribute Skin "Golden").
 ]]
 local Players = game:GetService("Players")

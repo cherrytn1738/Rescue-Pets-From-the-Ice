@@ -2,6 +2,7 @@
 
     python tools/create_products.py --dry-run     # read everything, list what exists, show what it would create or change
     python tools/create_products.py               # create what's missing, fix prices and descriptions, then write the ids into the game
+    python tools/create_products.py --icons LuckyIce MythicBlock   # also send these items' icons again (and their gift twins')
 
 What it creates (universe 10778596196, owned by group 921449746):
   * each game pass in docs/ROBUX_PRODUCTS.md ("Game passes" table) as a game pass;
@@ -21,7 +22,8 @@ gets the doc's, through PATCH on the game pass or developer product (multipart f
 GIFT_DESCRIPTION). At the end it reads every item back and prints the price and description Roblox shows. To change a
 price: edit the doc's table and ExpectedPrice; to change a description, the doc's table; run with --dry-run, then
 without. Ids
-are kept in store-assets/icons/products_manifest.json. After a successful run it writes every Id and GiftId
+are kept in store-assets/icons/products_manifest.json. Icons: an item that exists keeps its icon unless it is named
+after --icons, which sends store-assets/icons/<Key>.png to it and to its gift twin (PATCH, form field "imageFile"). After a successful run it writes every Id and GiftId
 into MonetizationConfig.luau and the doc's Items tables.
 
 The API key comes from the ROBLOX_API_KEY environment variable (game-pass and developer-product read and
@@ -182,6 +184,7 @@ def write_back(manifest):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--dry-run", action="store_true", help="read and list only; create nothing, write nothing")
+    parser.add_argument("--icons", nargs="*", default=[], metavar="KEY", help="send these items' icons again (and their gift twins')")
     args = parser.parse_args()
 
     items = read_items()
@@ -210,6 +213,13 @@ def main():
                 what = "game pass" if is_pass else "developer product"
                 if existing:
                     entry[field] = existing["id"]
+                    if item["key"] in args.icons:
+                        path = (PASSES if is_pass else PRODUCTS) + f"/{existing['id']}"
+                        if args.dry_run:
+                            print(f"  would send the icon {os.path.basename(item['icon'])} to {what} {name} (id {existing['id']})")
+                        else:
+                            call("PATCH", path, {}, {"imageFile": item["icon"]})
+                            print(f"  ICON     {what:17} {name:28} id {existing['id']}: {os.path.basename(item['icon'])} sent")
                     changes = {}
                     if existing["price"] != item["price"]:
                         changes["price"] = str(item["price"])

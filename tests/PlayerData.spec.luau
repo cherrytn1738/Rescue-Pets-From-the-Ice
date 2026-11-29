@@ -875,6 +875,25 @@ return function(sources)
 	check(onA.KickReason ~= nil, "...and its next autosave tick stops the session (the player is told and kicked)")
 	check(record(140).Codes[2] == "SERVERB" and record(140).Session.Id ~= heldBy, "...and the record stays server B's")
 
+	-- BeforeClose: the last word before the final save (the debug menu's Video section puts its changes back).
+	local closing = {}
+	PlayerData.BeforeClose(function(player, live)
+		table.insert(closing, player.UserId)
+		if player.UserId == 177 then
+			table.clear(live.Codes)
+			table.insert(live.Codes, "PUTBACK")
+		end
+	end)
+	PlayerData.BeforeClose(function()
+		error("a broken listener")
+	end)
+	local video = join(177)
+	table.insert(PlayerData.Edit(video).Codes, "VIDEOONLY")
+	leave(video)
+	check(table.find(closing, 177) ~= nil and record(177).Codes[1] == "PUTBACK" and #record(177).Codes == 1,
+		"BeforeClose runs before the final save, and what it changes is what's saved")
+	check(record(177).Session == nil, "...a failing listener doesn't stop the save or the release")
+
 	-- Shutdown saves everyone still here and releases their leases.
 	local stayer = join(12)
 	table.insert(PlayerData.Edit(stayer).Codes, "STAYER")

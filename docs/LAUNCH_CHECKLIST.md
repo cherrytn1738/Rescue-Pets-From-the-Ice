@@ -6,8 +6,8 @@ Every step you do by hand to launch Rescue Pets From the Ice, in order. Tick eac
 
 - [x] Merge the `overnight-launch-prep` branch into `main` (done in the launch fix pass). Pull, and make sure `rojo serve` is running and the Studio plugin is connected.
 - [ ] Save the place in Studio and keep a backup copy of the `.rbxl` (File > Save to File As...). The building, pick, plot and plaza templates, the world and the streaming settings live only in the place file.
-- [ ] Merge the `overnight-retest` branch into `main` (2026-11-28: the new Rebirth and Welcome Back screens, Double Welcome Back, Unified Lighting, fixes from the re-test; `OVERNIGHT_RETEST_REPORT.md`).
-- [ ] Run every spec: `python tools/run_specs.py` (Studio open in Edit mode). All 26 must pass.
+- [ ] The overnight runs are merged into `main` (the last one, `overnight-final`, on 2026-11-29: giant pets beside you, the rebuilt giants, four new pets, the VIP lounge removed, new thumbnails and store icons, the Video helpers; `OVERNIGHT_FINAL_REPORT.md`).
+- [ ] Run every spec: `python tools/run_specs.py` (Studio open in Edit mode). All 28 must pass.
 - [x] Merge the `overnight-final` branch into `main` (merged 2026-11-26: soft shutdown, announcements, analytics, the visual review tools).
 - [ ] Workspace attributes: none of the Studio test switches may be set (`StudioFreshSave`, `StudioUseLiveSaves`, `StudioTimeAway`, `StudioPaidRandomRestricted`, `StudioIgnoreOwnedPasses`), nor the day-night debug ones (`DayCycleLook`, a `DayCycleSpeed` other than 1: they are set by the server at start, never saved on purpose); the client switches `StudioScreenSize`, `StudioGamepad` are never saved. Check Workspace > Attributes is empty of them.
 - [ ] `ProximityPromptService.Enabled` is ticked (it is saved with the place; the UI kit turns it off while a window is open in Edit mode).
@@ -18,7 +18,7 @@ Every step you do by hand to launch Rescue Pets From the Ice, in order. Tick eac
 - [x] Studio Play: `[PriceCheck] 29 items checked, 0 problems, 0 hidden`.
 - [ ] Double Welcome Back is sold only on the Welcome Back screen (not in the shop): check it once in a live server after being away (the x2 button with its 19 Robux badge, then Claim!).
 - [ ] Look at each item on the Creator Hub (Monetization > Passes / Developer Products): name, description, price, icon and On Sale as you want them. The script is safe to re-run; it never makes duplicates.
-- [ ] The VIP lounge is built only once the VIP pass has a real id (it now has): check it once in Play.
+- [ ] VIP gives +20% crystals and the gold name tag (the VIP lounge was removed on 2026-11-29): check both once in Play.
 - [x] Prices set from the research in `OVERNIGHT_FINAL_REPORT.md` (Phase 4), on Roblox through `tools/create_products.py` (2x Crystals 349, Auto Pick 199, Extra Pet Slot 399, Pet Squad 699, Crystal Sack 99, Shatter Now 29, gift twins the same). To change a price later: edit the table in `docs/ROBUX_PRODUCTS.md` and `ExpectedPrice` in `MonetizationConfig.luau`, run `python tools/create_products.py --dry-run`, then without `--dry-run`, then Play and check PriceCheck shows 0 problems.
 - [ ] Studio note: your account owns every pass, so a solo Play is not a normal player. Turn on F2 > Testing switches > "Ignore owned passes" (`StudioIgnoreOwnedPasses`) to play without them, or use a test player (Test > Clients and Servers). Remove the attribute before saving the place.
 

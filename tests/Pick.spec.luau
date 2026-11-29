@@ -216,7 +216,7 @@ return function(sources)
 		"...the Starbreaker (held as the nearest sword for now) is in hand at once, and the save is published and marked")
 	check(PickService.SetTier(player, 1) and #dataOf[player].Upgrades == 1 and owned.FrostTouch1 and heldTier(character) == 1, "SetTier 1: back to the Wooden Pick")
 	check(not PickService.SetTier(player, 0) and not PickService.SetTier(player, 19) and not PickService.SetTier(player, 2.5) and not PickService.SetTier(player, "3"), "SetTier refuses tiers that don't exist")
-	-- The Creature Book's Golden page (all 18 Golden) gives the golden skin, on whatever tool is held.
+	-- The Creature Book's Golden page (all 22 Golden) gives the golden skin, on whatever tool is held.
 	local golden = {}
 	for _, creature in modules.CreatureConfig.Creatures do
 		golden[creature.Id] = true

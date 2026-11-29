@@ -275,8 +275,10 @@ class Creature:
         return cell
 
     # ---- finishing ----
-    def finish(self, top_light=(.80, 1.12), seam=.62, highlight=None):
-        """Seams where plates meet, light from above, then every solid brick snaps to the palette."""
+    def finish(self, top_light=(.80, 1.12), seam=.62, highlight=None, under=None):
+        """Seams where plates meet, light from above, then every solid brick snaps to the palette. highlight: a
+        brighter top on every ledge (nothing above); under: a darker brick under every overhang (nothing below), so
+        the shapes read with strong light and shadow."""
         solid = self.kind == 1
         dark = np.zeros(self.n, bool)
         for ax in range(3):
@@ -293,6 +295,9 @@ class Creature:
         if highlight:
             above = np.roll(self.kind, -1, axis=1) == 0
             self.col[solid & above & ~self.keep] *= highlight
+        if under:
+            below = np.roll(self.kind, 1, axis=1) == 0
+            self.col[solid & below & ~self.keep] *= under
         self.col = np.clip(self.col, 0, 1)
         pal = np.array(self.palette)
         cs = self.col[solid]
@@ -381,6 +386,7 @@ class Creature:
             solid = mine & (self.kind == 1)
             if solid.any():
                 quads = self._faces(solid, ids_solid, bi)
+            if solid.any() and quads:
                 cols = [self.palette[q[1]] for q in quads]
                 ob = make_mesh(bname, quads, cols, to_blender, mat_brick, res=self.res)
                 greys = [np.full(3, np.clip(.32 + .85 * lum(c), 0, 1), np.float32) for c in cols]
@@ -395,6 +401,8 @@ class Creature:
                     continue
                 ids = np.where(gm, 0, -1)
                 quads = self._faces(gm, ids, bi)
+                if not quads:  # (glow bricks buried inside the part: nothing shows)
+                    continue
                 ob = make_mesh("%s__Glow_%s" % (bname, key), quads, [np.ones(3, np.float32)] * len(quads), to_blender, mat_glow[key], uv=False)
                 objs.append(ob)
                 tris_n += 2 * len(quads)
@@ -441,6 +449,8 @@ def _export_far(self, target, size_b, to_blender, to_roblox, mat_brick, out_dir)
         if not mine.any():
             continue
         quads = self._faces(mine, ids, bi)
+        if not quads:
+            continue
         ob = make_mesh(bname + "__Far", quads, [colours[q[1]] for q in quads], to_blender, mat_brick, uv=False, res=self.res)
         objs.append(ob)
         c = centre_of(ob)
@@ -556,7 +566,7 @@ def materials(cr):
         c = (*lin(cr.glow_rgb[k]), 1)
         b2.inputs["Base Color"].default_value = c
         b2.inputs["Emission Color"].default_value = c
-        b2.inputs["Emission Strength"].default_value = 3.0
+        b2.inputs["Emission Strength"].default_value = 1.5  # (strong enough to glow, weak enough to keep its colour)
         g.diffuse_color = c
         glows[k] = g
     return brick("Brick"), brick("BrickGold"), glows
@@ -667,4 +677,31 @@ def render_views(cr, objs, out_dir, views=(("front", 0, 6), ("three_quarter", 35
         sc.render.filepath = p
         bpy.ops.render.render(write_still=True)
         files.append(p)
+    # the face close-up (face.png): the head's parts from the front three-quarter, on a sky background
+    fb = getattr(cr, "face_bones", ("head", "jaw"))
+    fo = [o for o in objs if o.name.split("__")[0] in fb]
+    if fo:
+        av.hide_render = True
+        fp = np.concatenate([np.array([v.co[:] for v in o.data.vertices]) for o in fo])
+        fc = (fp.max(0) + fp.min(0)) / 2
+        fr = np.linalg.norm(fp.max(0) - fp.min(0)) / 2
+        az, el = getattr(cr, "face_view", (30, 12))
+        dv = Vector((math.cos(math.radians(el)) * math.sin(math.radians(az)), -math.cos(math.radians(el)) * math.cos(math.radians(az)), math.sin(math.radians(el))))
+        target = Vector(fc)
+        cam.location = target + dv * (fr / math.tan(math.radians(18 * 36 / cam.data.lens)) * .78)
+        cam.rotation_euler = (target - cam.location).to_track_quat("-Z", "Y").to_euler()
+        fpath = os.path.join(out_dir, "face.png")
+        sc.render.filepath = fpath
+        bpy.ops.render.render(write_still=True)
+        # onto a pale winter sky (the sheet's background)
+        img = bpy.data.images.load(fpath, check_existing=False)
+        w, h = img.size
+        px = np.array(img.pixels[:], np.float32).reshape(h, w, 4)
+        t = np.linspace(1, 0, h)[:, None]  # (pixel rows run bottom to top)
+        sky = np.stack([(150 + 70 * t) / 255 + 0 * px[..., 0], (185 + 50 * t) / 255 + 0 * px[..., 0], (230 + 20 * t) / 255 + 0 * px[..., 0]], -1)
+        a = px[..., 3:4]
+        px[..., :3] = px[..., :3] * a + sky * (1 - a)
+        px[..., 3] = 1
+        img.pixels = px.ravel()
+        img.save()
     print("RENDERED", len(files))

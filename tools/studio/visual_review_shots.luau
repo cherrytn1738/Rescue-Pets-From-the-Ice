@@ -29,6 +29,7 @@ local CreatureConfig = require(ReplicatedStorage.CreatureConfig)
 local SwingConfig = require(ReplicatedStorage.SwingConfig)
 local UpgradeConfig = require(ReplicatedStorage.UpgradeConfig)
 local MapConfig = require(ReplicatedStorage.MapConfig)
+local PetLooks = require(ReplicatedStorage.Pets.PetLooks)
 
 local me = Players.LocalPlayer
 local camera = workspace.CurrentCamera
@@ -918,6 +919,26 @@ for _, creature in CreatureConfig.Creatures do
 		end)
 	end
 end
+-- The four creatures added on 2026-11-29: each following beside the avatar, and each frozen in its first layer's ice.
+local NEW_PETS = { NarwhalCalf = 15, SnowLeopardCub = 25, MammothCalf = 25, FrostGriffin = 35 } -- (a level in its first layer)
+for id, level in NEW_PETS do
+	shot(`pets/with_avatar_{id}`, function()
+		local pet = petOf(id, false)
+		if pet then
+			equipOnly({ pet.Uid })
+		end
+		standAt(plotPoint(0, 30, 4), plotPoint(0, 60, 4))
+		follow(Vector3.new(0, 6, 16), Vector3.new(0, 1.5, -2), 45)
+		task.wait(1.5)
+		follow(Vector3.new(5, 6.5, 17), Vector3.new(-0.5, 0.5, 2), 38)
+		return { Wait = 2 }
+	end)
+	shot(`ice/frozen_{id}`, function()
+		freshBlock(level, id)
+		blockShot(true)
+		return { Wait = 1.5 }
+	end)
+end
 for count = 1, 7 do
 	shot(`pets/slots_{count}`, function()
 		local uids = {}
@@ -944,11 +965,62 @@ shot("pets/giants", function()
 		end
 	end
 	equipOnly(uids)
-	standAt(Vector3.new(0, 6, 40), Vector3.new(0, 6, 0)) -- (the open plaza)
+	standAt(Vector3.new(0, 6, 40), Vector3.new(0, 6, 80)) -- (the open plaza, facing away from its sign)
 	task.wait(4)
 	follow(Vector3.new(-24, 20, -26), Vector3.new(0, 2, 9), 50)
 	return { Wait = 2 }
 end)
+-- The giants from the front (their faces), beside the avatar and a Common pet, then a close-up of each giant's face.
+local GIANTS = { "FrostDragonHatchling", "SnowPhoenix", "AuroraFox", "SpiritWhale" }
+local function equipGiants()
+	local uids = {}
+	for _, id in { "SnowBunny", "FrostDragonHatchling", "SnowPhoenix", "AuroraFox", "SpiritWhale" } do
+		local pet = petOf(id, false)
+		if pet then
+			table.insert(uids, pet.Uid)
+		end
+	end
+	equipOnly(uids)
+end
+shot("pets/giants_front", function()
+	equipGiants()
+	standAt(Vector3.new(0, 6, 40), Vector3.new(0, 6, 80)) -- (the open plaza, facing away from its sign)
+	task.wait(4)
+	follow(Vector3.new(-10, 7, -30), Vector3.new(0, 4, 4), 50)
+	return { Wait = 3 }
+end)
+for _, id in GIANTS do
+	shot(`pets/face_{id}`, function()
+		-- the giant on its own, standing still in the open plaza (a follower would turn away with the camera)
+		equipOnly({})
+		standAt(Vector3.new(0, 6, 40), Vector3.new(0, 6, 80))
+		local fx = workspace:FindFirstChild("ClientEffects")
+		local old = fx and fx:FindFirstChild("FaceShotPet")
+		if old then
+			old:Destroy()
+		end
+		local spot = CFrame.lookAt(Vector3.new(14, 2.2, 62), Vector3.new(0, 2.2, 40))
+		local model = PetLooks.Build(id, spot, "Normal")
+		if not model then
+			return { Wait = 1 }
+		end
+		model.Name = "FaceShotPet"
+		model.Parent = fx or workspace
+		local size = model:GetExtentsSize().Y
+		if model:GetAttribute("Flying") then
+			model:PivotTo(spot * CFrame.new(0, size * 0.22 + 1, 0))
+		end
+		task.wait(2)
+		local head = model:FindFirstChild("B_head")
+		local at = (if head then head.Position else model:GetPivot().Position + Vector3.new(0, size * 0.75, 0)) + Vector3.new(0, size * 0.02, 0)
+		local pivot = model:GetPivot()
+		hold(at + pivot.LookVector * size * 1.05 + Vector3.new(0, size * 0.1, 0) + pivot.RightVector * size * 0.35, at, 26)
+		task.delay(8, function()
+			model:Destroy()
+		end)
+		return { Wait = 1.5 }
+	end)
+end
 shot("pets/aurora_trail", function()
 	for _, creature in CreatureConfig.Creatures do
 		if creature.Rarity == "Mythic" then
@@ -1041,9 +1113,9 @@ shot("world/plaza_codes_kiosk", function()
 	plazaShot("CodesBoard", 22, 8, 6)
 	return { Wait = 3 }
 end)
-shot("world/plaza_vip_lounge", function()
+shot("world/plaza_snow_garden", function() -- (where the VIP lounge stood until 2026-11-29)
 	staging.hud = false
-	plazaShot("VipFloor", 30, 14, 3)
+	plazaShot("Drift1", 30, 14, 3)
 	return { Wait = 3 }
 end)
 shot("world/home_beacon", function()
@@ -1627,6 +1699,20 @@ shot("book/window_new", function()
 	return { Clicks = { menu("Book") }, Wait = 1.6, Close = { closeOf("Book") } }
 end, PHONES)
 
+-- The Rare and Epic pages (five creatures each since 2026-11-29): do they still fit, on a PC and a phone?
+for _, page in { "Rare", "Epic" } do
+	shot(`book/page_{page}`, function()
+		for _, creature in CreatureConfig.Creatures do
+			if creature.Rarity == page and creature.FirstLayer <= 3 then
+				petOf(creature.Id, false) -- (some found, some still silhouettes)
+			end
+		end
+		bookCamera()
+		task.wait(1)
+		return { Clicks = { menu("Book"), guiPath(`BookWindow.Root.Panel.Box.Content.Tabs.{page}Tab`) }, Wait = 1.2, Close = { closeOf("Book") } }
+	end, PHONES)
+end
+
 -- Effects: tapping, crystals flying, the rushes, reduced effects on and off.
 shot("effects/tap_feedback", function()
 	freshBlock(400, "SnowBunny")
@@ -1692,6 +1778,119 @@ for _, reduced in { false, true } do
 		return { Wait = 3 }
 	end)
 end
+
+-- Thumbnails for the game page (store-assets/launch/): real gameplay at 1920x1080, nothing on screen but the game (and
+-- the rescue's own banner), bright and readable small. Roblox's rules: real gameplay only, no fake claims or prices.
+-- (every pet the thumbnails use, given up front with the banners hidden, so no Book moment lands in a picture)
+local THUMB_PETS = { "FrostDragonHatchling", "SnowPhoenix", "AuroraFox", "SpiritWhale", "NarwhalCalf", "SnowLeopardCub", "MammothCalf", "FrostGriffin" }
+local function thumbPets()
+	staging.banners = false
+	for _, id in THUMB_PETS do
+		petOf(id, false)
+	end
+	task.wait(6) -- (the Book cards and page flourishes play out unseen)
+end
+local function autoEquip(on: boolean)
+	local settings = progress().Settings or {}
+	ReplicatedStorage.SaveSettings:FireServer({ Music = settings.Music or 1, Sounds = settings.Sounds or 1,
+		ReducedEffects = settings.ReducedEffects == true, AutoEquip = on, DayNight = settings.DayNight ~= false })
+	task.wait(0.6)
+end
+local function equipFor(ids: { string })
+	local uids = {}
+	for _, id in ids do
+		local pet = petOf(id, false)
+		if pet then
+			table.insert(uids, pet.Uid)
+		end
+	end
+	equipOnly(uids)
+end
+-- (little or no text: the stations' floating name tags and Masterwork plates out of sight, on this client only)
+local function hideWorldText()
+	for _, folder in { workspace:FindFirstChild("Plots") } do
+		for _, d in folder:GetDescendants() do
+			if d:IsA("BillboardGui") then
+				d.MaxDistance = 0.01
+			end
+		end
+	end
+end
+-- (a maxed plot breaks a weak block the moment it arrives: a deep, tough block first, so no rescue banner pops up)
+local function steadyBlock(creatureId: string)
+	freshBlock(400, creatureId)
+end
+shot("thumbnails/giants_at_the_ice", function()
+	staging.hud = false
+	thumbPets()
+	setLook("PinkDusk")
+	onlyBuildings({})
+	equipFor({ "FrostDragonHatchling", "SnowPhoenix", "AuroraFox", "SpiritWhale" })
+	freshBlock(LAYER_LEVELS[5], "AuroraFox")
+	home()
+	task.wait(1)
+	follow(Vector3.new(-3, 9, 21), Vector3.new(0, 3, -10), 58)
+	task.wait(4)
+	return { Wait = 1, TapWhileShooting = true }
+end)
+shot("thumbnails/rescue_moment", function()
+	staging.hud = false
+	thumbPets()
+	autoEquip(false) -- (the rescue would equip the giants: this one shows the two new Rare pets beside you)
+	staging.banners = true -- (the rescue's banner is part of the moment)
+	setLook("PinkDusk")
+	onlyBuildings({ IcePickPost = true, HeatLamp = true }) -- (some income, so the banner's crystals aren't 0)
+	dbg("SetBuilding", { Building = "IcePickPost", Count = 10, Upgrades = 0 })
+	dbg("SetBuilding", { Building = "HeatLamp", Count = 10, Upgrades = 0 })
+	equipFor({ "NarwhalCalf", "SnowLeopardCub" })
+	freshBlock(LAYER_LEVELS[4], "SpiritWhale") -- (Crystal Ice: bright shards)
+	home()
+	hideWorldText()
+	task.wait(1)
+	follow(Vector3.new(-3, 12, 21), Vector3.new(0, 8, -14), 60)
+	task.wait(3)
+	dbg("ForceRescue")
+	task.delay(5, autoEquip, true)
+	return { Wait = 0.9 }
+end)
+shot("thumbnails/busy_plot", function()
+	staging.hud = false
+	thumbPets()
+	setLook("Day")
+	steadyBlock("FrostDragonHatchling")
+	for _, building in BuildingConfig.Buildings do
+		dbg("SetBuilding", { Building = building.Id, Count = 100, Upgrades = 5 })
+	end
+	dbg("SetToolTier", { Tier = 14 })
+	equipFor({ "FrostDragonHatchling", "AuroraFox", "MammothCalf", "FrostGriffin" })
+	home()
+	task.wait(2)
+	hideWorldText()
+	hold(plotPoint(-18, 44, 26), plotPoint(0, 2, 6), 62)
+	task.wait(3)
+	hideWorldText()
+	return { Wait = 1, TapWhileShooting = true }
+end)
+shot("thumbnails/ice_comet", function()
+	staging.hud = false
+	thumbPets()
+	setLook("PinkDusk")
+	steadyBlock("SnowBunny")
+	equipFor({ "AuroraFox", "FrostDragonHatchling" })
+	ensureComet()
+	local spot = cometSpot()
+	release()
+	local r = root()
+	if r then
+		r.CFrame = CFrame.lookAt(spot + Vector3.new(-6, 4, 34), spot + Vector3.new(0, 4, 0))
+		local humanoid = me.Character and me.Character:FindFirstChildOfClass("Humanoid")
+		if humanoid then
+			humanoid:MoveTo(spot + Vector3.new(-2, 0, 12)) -- (running to the comet)
+		end
+	end
+	hold(spot + Vector3.new(16, 9, 36), spot + Vector3.new(-1, 4, 2), 55)
+	return { Wait = 1.4 }
+end)
 
 -- Running --------------------------------------------------------------------------------------------
 

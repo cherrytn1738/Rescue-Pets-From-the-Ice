@@ -1,452 +1,191 @@
-# Overnight final run (2026-11-26)
+# Overnight final run (2026-11-29)
 
-Branch `overnight-final` (from `main` at fca7285). Pushed after every phase; not merged.
+Branch `overnight-final` (from `main` at bb57c7a), committed and pushed after each part, then **merged into `main` and pushed** (every spec passed: 28/28). The previous overnight-final report (2026-11-26) is in git history.
 
-## Summary
+## Look at these first
 
-All six phases are done on `overnight-final`, pushed after each phase and not merged. All 21 specs pass (5,151 checks). Every Studio test switch is cleared.
+1. `store-assets/launch/thumb_1_giants_at_the_ice.png`: the thumbnail I'd pick first (all four, and their phone previews, in `store-assets/launch/phone/phone_previews.png`).
+2. `store-assets/visual-review/pets/giants_front.jpg`: the rebuilt giants in game, beside the avatar and a Snow Bunny; then `pets/face_<Id>.jpg` and `store-assets/creatures/<Id>/compare.png` (before above after).
+3. `store-assets/visual-review/ice/tapping_layer5.jpg`, `ice/layer5_Mythic.jpg` and `rescue/Mythic.jpg`: the camera views that had the camera inside the Kitsune's tail, now with 7 giants equipped standing at your sides.
+4. `store-assets/creatures/RosterSheet.png`: all 22 creatures, with the four new ones; their frozen silhouettes in `store-assets/visual-review/ice/frozen_<Id>.jpg`.
+5. `store-assets/visual-review/book/page_Epic.jpg` (and `_844x390`, `_667x375`): five creatures on one row.
+6. `store-assets/icons/LuckyIce.png`, `MythicBlock.png`, `MythicBlock3.png`: the new store icons (already on the Roblox items).
+7. `store-assets/visual-review/world/plaza_snow_garden.jpg`: where the VIP lounge stood.
 
-- **Phase 1, play-throughs:**
-  - A fresh test player reached the first rebirth at **43.1 minutes** (+4 Frost Cores), against 34.5 last time. That's mostly luck: no Rare pet until level 24. All 7 onboarding steps logged.
-  - The returning-player checks all pass: offline earnings after 2 and 24 hours (capped), the daily chest across a day change, THAWED and ICELAUNCH once each, rejoining mid-block.
-  - Every reward kind answered `PurchaseGranted` through the simulated receipt.
-  - **Found:** a player who skips the tutorial's "equip your pet" step never gets auto-equip (question 1), and the welcome-back popup understates the offline cap (question 3).
-- **Phase 2, stability:**
-  - 66 minutes with 3 bots playing everything: **no script errors, no leaks**. The client growth is the pets, which is expected.
-  - DataStore use for a full 8-player server is about 10% of Roblox's allowance for saves and about 30% for leaderboard writes. Measured with new request counters.
-- **Phase 3, live ops:**
-  - **Soft shutdown:** use Restart Servers on the Creator Hub. Everyone's save is written, players see "Updating the game, back in a moment" and come straight back on a new server; there's a warning first if you delay the restart.
-  - **Announcements:** your admin window has Announce (this server) and AnnounceAll (every server).
-  - **Analytics:** two new progression funnels (layers reached, rebirth ranks), crystal economy events for every source and sink, and Golden Glacier events. What each answers is in the Phase 3 table.
-- **Phase 4, prices:** compared with 12 popular simulators. Six proposals (question 4); nothing changed.
-- **Phase 5, audit:**
-  - The allowlists are right, no switches are set, and a clean Play has no game errors or warnings.
-  - PriceCheck: 24 items, 0 problems. All 160 asset ids are group-owned and approved, and the ShatterOffer error hasn't come back.
-  - One Studio warning about asset 203785492 has an unknown source (nothing in the place uses it).
-- **Phase 6, visual pass:**
-  - **318 screenshots** in `store-assets/visual-review/` (models, ice, pets, world, every window and tab at desktop and both phone sizes, effects).
-  - `python tools/visual_review.py` retakes them all in about 25 minutes, or one category or shot.
-  - A gallery page with before/after (`store-assets/visual-review/index.html`).
-  - `docs/VISUAL_PASS_GUIDE.md`: 13 known issues, a 14-stop route with F2 steps, and the map of where every visual lives.
+## Status
 
-**Please save the place in Studio and keep a backup copy** (File > Save to File As). Tonight changed nothing in the place itself (no templates or world). But it's the only copy of the templates, the world, the streaming settings and Lighting, and I cleared the Workspace test attributes, which is a change to the open place.
-
-## Questions for you
-
-1. **Auto-equip and the tutorial:** auto-equip waits for the tutorial, and the tutorial waits for the player to equip their first pet by hand. A player who skips that step never has a pet equipped (my first bot had 4 pets and 0 equipped after 13 minutes). Should auto-equip start anyway after the third rescue, or should the tutorial equip the first pet itself?
-2. **First-run luck:** the first rebirth took 43 minutes tonight against 34.5 last time, mostly because no Rare came until level 24. Make the first block of layer 2 (or the 10th rescue) a guaranteed Rare? Or wait for the live "First rebirth" funnel step first?
-3. **Welcome-back popup text:** it says "You earn for up to 1h while you're away", but the rule is half your building income for up to 2 hours away. Change it to "You earn half your building income for up to 2 hours away"?
-4. **Prices** (Phase 4, nothing changed): 2x Crystals 249 > 349, Auto Pick 149 > 199, Extra Pet Slot 449 > 399, Pet Squad 899 > 699, Crystal Sack 149 > 99, Shatter Now 25 > 29. Which do you want? And should a 24-hour crystal pack (~999-1,199) and a Mythic Block 3-pack (~499) be added?
-5. **Pets window on phones:** with 50 pets it holds 50 live 3D previews. Use pictures instead, or build previews only when they scroll into view? (A visual-pass topic.)
-6. **Studio Play as you:** your account owns every pass now, so a solo Play isn't a normal player. Add a Studio switch (like `StudioIgnorePasses`) so you can play as a non-owner without Test > Clients and Servers?
-
-## Phase status
-
-| Phase | State |
+| Part | State |
 |---|---|
-| 1. Regression play-throughs | Done |
-| 2. Long-run stability | Done: 66 min with 3 bots; no errors, no leaks; DataStore use measured |
-| 3. Live-ops readiness | Done: soft shutdown, announcements, analytics (specs and Studio checks) |
-| 4. Price research | Done (report only; nothing changed) |
-| 5. Final pre-publish audit | Done |
-| 6. Visual pass prep | Done: 318 screenshots, the retake tool, the gallery, the guide |
+| 1. Giant pets: camera and spacing | done (code); shots retaken with Parts 2-3 |
+| 2. Giant pets: look | done: rebuilt, uploaded in place, templates rebuilt (save the place), new portraits |
+| 3. Four new pets | done |
+| 4. Store icons | done: re-rendered, sent to Roblox, swapped in |
+| 5. Remove the VIP lounge | done (VIP text synced on Roblox) |
+| 6. Thumbnails | done: 4 new, the old 5 removed |
+| 7. Video helpers | done |
+| 8. Final audit | done: 28/28 specs, gamepad 0 problems, no script errors, one phone fix |
 
-## Visual changes made
+## Calls I made
 
-**None to anything that existed.** Two new UI pieces for tonight's features, built from the UI kit (`ShowcaseKit.Panel`, `UIKit` labels) in `src/player/ServerNotices.client.luau`:
-- the full-screen "Updating the game, back in a moment!" screen;
-- the server message panel ("update coming" warnings and admin announcements).
+- **The Woolly Mammoth Calf vs the design doc.** The doc said "no dinosaurs or prehistoric beasts"; you asked for a Woolly Mammoth Calf by name, so I built it and added one line to the doc: the calf is the one exception, a baby snow animal rather than a fossil monster. Say if you'd rather swap it for something else (its saved id is `MammothCalf`).
+- **Its saved id differs from its name** (`MammothCalf`, not `WoollyMammothCalf`), as you gave it. The doc's table of saved ids now lists it, so the spec still ties names to ids.
+- **Book rewards unchanged.** The Rare page now takes 1.6 hours on average instead of 1.5, the Epic page 2.8 instead of 1.9 (about when the Legendary page completes, 2.9). The first rebirth doesn't change (no Rare or Epic page completes in the first run). The rewards still come in order of effort, so I didn't retune them; if you want the Epic page to feel worth its longer hunt, +12% would be the smallest change.
+- **The giants' group follows your camera, not your facing** (Part 1). In normal play the camera looks at you, so the giants stand at your sides; when you turn the camera fully round they glide round you to stay at the sides. While you stand at your block they still turn with the camera (the alternative, staying put facing the block, let them block the view whenever you turned the camera).
 
-One bug fix in that new code: the update screen's title was cut off ("Updating the game,...") because its label had no fixed width to fit. It now fits on one line.
+## For you to do by hand
 
-## Decisions I made
+- **Save the place in Studio and back it up** (File > Save, then File > Save to File As... a dated `.rbxl`). `ServerStorage.PetTemplates` holds the four rebuilt giants and lives only in the place file; without it they fall back to their old part-built models.
+- **Creator Hub:** check the three new store icons show on Lucky Ice, Mythic Block and Mythic Block x3 (and their gift products), and that the VIP pass reads "+20% crystals and a gold name tag."
+- **Thumbnails:** upload your picks from `store-assets/launch/` (I'd lead with `thumb_1_giants_at_the_ice.png`).
+- **Decide:** keep the Woolly Mammoth Calf (an exception to "no prehistoric beasts")? Retune the Epic page reward (+10% now; +12% if you want it to feel worth its longer hunt)?
+- **Look at in game:** the Aurora Kitsune's white and its long legs; the giants gliding round you when you swing the camera fully round (they keep to your sides); the Video section's camera moves while recording.
 
-- **Playthrough bot:** it follows the tutorial (equips its first pet at step 4) and then relies on auto-equip, instead of equipping by hand after every rescue as last time. A sensible player follows the arrow; the old bot's manual equip hid the auto-equip question below.
-- **Studio test players for balance runs:** your account owns every pass now that the ids are real.
-- **New debug actions** (F2), so tests and the visual pass can set things up exactly:
-  - "Set one building's count and upgrades" (tiers and Masterwork);
-  - "Set the current block's HP left" (crack stages);
-  - "Daily chest: last opened yesterday";
-  - "Analytics: send the target's batched crystal events now";
-  - "Soft shutdown: show everyone the update screen" and "the 'update coming' warning".
+## Log
 
-  Each has spec checks.
-- **New tool:** `tools/check_asset_ids.py`. It checks every asset id in the configs against Open Cloud (owner and moderation); `upload_models.py --check` only re-checks assets that weren't approved yet.
-- **DataStore counters:** `PlayerData.RequestCount()`, `LeaderboardService.Requests` and the debug action "Server: DataStore requests so far". Studio's budget numbers keep refilling, so they can't show usage; counting our own requests can.
-- **Screenshots are taken as you, in a solo Play:** the debug menu needs it, and Play is simplest for the helper. For the shots, the helper turns your Auto Pick off for the session (it would break blocks mid-shot), hides the HUD for model shots, and marks every creature seen so the Book doesn't pop open.
-- **"Update coming" preview:** the debug preview of a scheduled restart no longer schedules its one-minute follow-up (a preview shouldn't leave a second message behind).
-- **Two progression funnels instead of one:** layers and ranks don't come in a fixed order, and a funnel step completes every step before it. "First rebirth" and "rank 1" are the same step.
-- **Robux purchases in analytics:** crystal bundles are economy "IAP" sources. Sales and revenue of every pass and product are already on Roblox's Monetization pages, so no custom event duplicates them.
-- **Soft shutdown works with Roblox's own reconnect:** "Restart Servers" (the normal way to update) moves players itself, so the game only saves and shows the screen. The reserved-server hop is used only for "Shut Down All Servers", which would otherwise just disconnect everyone.
+### Part 1: giant pets, camera and spacing
 
-## Phase 1: regression play-throughs
+**The cause.** Pets followed in an arc *behind* their owner, which is exactly where the camera sits. A 10-studs-tall giant behind you put its tail bricks round the camera (ice/layer5_Mythic) or filled the screen (rescue/Mythic). The spacing used each pet's width times 0.42, so a wide Wyrm and a Titan could overlap (pets/giants).
 
-### A fresh player to the first rebirth
+**What changed.**
+- **Where the giants go:** Legendary and Mythic pets now follow off to the sides and slightly ahead (75 degrees from straight ahead first, then 90, 60, 105, 45, 120, 135), never closer than their own size plus 1.5 studs to the camera's line to you or to your ice block. Smaller pets keep their arc behind.
+- **Your own pets turn with your camera**, so the giants stay at the sides of what you see however you turn it (the group only turns once the camera is 30 degrees off, then smoothly at 120 degrees a second). Other players' pets turn with their owner, or towards their own ice block while they're at it.
+- **The group moves as one:** it trails its owner a little and turns rigidly, so two pets never cross each other.
+- **Real footprints:** each pet is a circle round its pivot that holds every part at any turn (wings and tails included, plus 4% for flapping). No two circles overlap. Measured reach: Kitsune 6.9 studs, Titan 7.5, Wyrm 9.9, Phoenix 7.3 (before Part 2's rebuild).
+- **A stable layout:** a pet keeps its spot until something takes it (an ice block coming near), then moves to the nearest free spot; one pet at a time may glide to a free spot nearer you on its own side when nothing is in the way. The layout ignores zoom, so zooming never moves a pet.
+- **Fading (new `PetFade`, every frame, tested against each part's box):** any part of a pet within 4 studs of the camera hides the whole pet; a pet across the camera's line to your head, your middle, your ice block's middle or its top, or behind an open window, fades to 75% see-through (fast to fade, gentle to come back). The same module runs for the rescued creature (it now runs to your side, not onto you) and the creature frozen in your block (the near-camera rule only).
+- **New check tool:** `tools/studio/pet_layout_check.luau` (camera orbit at 16 angles and 3 zooms plus a fast full turn; walks round the block with a fixed or a following camera).
 
-A scripted new player played a fresh save as a Studio test player (Test > Clients and Servers), so it owned no passes. It:
-- tapped 4 a second through the real tap remote;
-- followed the tutorial (it equips its first pet when step 4 asks);
-- bought whatever paid back fastest;
-- redeemed ICELAUNCH and THAWED;
-- relied on auto-equip after the tutorial;
-- rebirthed as soon as it could.
+**Results with 7 giants equipped (2 Kitsunes, 2 Titans, 2 Wyrms, a Phoenix), standing at the plot:**
 
-The log is `docs/playthrough_2026-11-26.txt`.
-
-| Milestone | Tonight | Last time (2026-11-25) |
+| Test | Samples | Problems |
 |---|---|---|
-| First building / first rescue / tutorial done (THAWED) | 0.5 min | 0.4 min |
-| Layer 2 (Blue Ice) | 5.1 min | 4.4 min |
-| First Rare or better | **24.8 min** (Frost Turtle) | 5.9 min |
-| Layer 3 (Ancient Ice) | 16.4 min | 13.7 min |
-| First rebirth (level 31) | **43.1 min, +4 Frost Cores** | 34.5 min, +5 |
-| Onboarding funnel | all 7 steps, in order | all 7 |
+| Camera orbit, 16 angles x 3 zooms (first person, 12.5, 30 studs) + a fast full turn, mid-move | 69 | 0 |
+| Walking round the block, 16 sides, camera turn fixed | 163 | 0 |
+| Walking round the block, camera behind | 163 | 1 (a Phoenix one frame late to hide) |
+| Rescue of a Mythic: frames with the creature near the camera | 181 | 0 |
 
-**Why it was slower:** mostly luck. No Rare came until level 24, against level 13 last time. Players have one equip slot before rebirth ranks, so the equipped pet's bonus is a big share of income. At equal building counts, income was 4-25% lower than last time, and the gap closed once the Rare arrived.
-- Rescue gaps at levels 21-30: 1.9-3.7 min, against 1.3-3.0 last time.
-- I found no code change that slows the first run: the economy numbers are untouched, and auto-equip equips what EquipBest did.
+The first versions of the test found many overlaps: pets gliding across the owner while the formation re-laid itself out, the "at the block" mode flickering because the tapping spot sat right on its threshold, and zoom moving pets. All three are fixed above.
 
-**What this means:** a near-perfect player takes 34-43 minutes depending on pet luck; real players will be slower. Two proposals (questions below, nothing changed):
-- a guaranteed Rare early, for example the first block of layer 2, to cut the luck;
-- watching the live "First rebirth" funnel step before touching balance.
+### Part 2: giant pets, the look
 
-**Found:**
-1. **Auto-equip never starts for a player who skips the tutorial's "Equip your new pet" step.**
-   - Auto-equip waits for the tutorial (your decision), and the tutorial waits for a manual equip.
-   - My first attempt tonight didn't equip by hand: after 13 minutes it had 4 pets and **0 equipped**, so the whole pet bonus was missing.
-   - A real player follows the arrow, but one who closes everything and just taps would play without pets. A question below.
-2. **Studio Play as you is no longer a normal player.** Since the passes have real ids, your account owns every pass, so a solo Play has 2x Crystals, VIP, Auto Pick, Lucky Ice and the slot passes. The first attempt tonight ran as you by mistake (layer 2 at 1.6 min) and was thrown away. For balance checks use Test > Clients and Servers (test players own nothing). This is noted in the visual pass guide too.
-3. **Analytics, as a bonus check:** the new progression funnels (layers 1-4, then rank 1 at the rebirth) and the crystal economy events (codes, upgrades, buildings, rescues, taps) logged as designed. No errors or warnings in Output on the server or the client.
+Rebuilt all four with the same pipeline (`tools/pets/mythic/`, the voxel skill's brick style), uploaded in place as group 921449746 (same ModelIds, all 8 FBX approved), `write_pet_templates.py`, then `build_pet_templates.luau` in Studio: every template placed within 0.000 studs. **The templates live in the place file: save the place.**
 
-### A returning player
+| Creature | Triangles, normal (before) | Far | What changed |
+|---|---|---|---|
+| Frost Wyrm | 13,752 (13.2k) | 3,410 | Rears upright: raised chest and neck, the head held high; a bulkier chest of layered gold plates; a flat-faced skull with big glowing eyes in dark sockets, gold brows, horns and teeth; clawed arms held in front, heavy hind legs, thicker raised wings, glowing spine crystals. |
+| Blizzard Phoenix | 8,152 (7.4k) | 1,864 | A full round body with real depth from the side, a scalloped white breast with a glowing flame emblem; a bigger head with large glowing eyes, a gold beak and a tall five-plume crest; thicker wing feathers; a bolder tail of seven thick plumes. |
+| Aurora Kitsune | 10,480 (10.6k) | 2,360 | White fur instead of grey, much longer legs, aurora markings (a back band, cheek marks, leg rings, the lowest glowing), big glowing eyes and a glowing crest; the nine tails rise from the rump, arch up and back and splay so each ends on its own glowing white tip, each in its own band of aurora colours. |
+| Glacier Titan | 14,624 (15.5k) | 3,434 | No longer three pillars: a broad barrel chest with the glowing core and glowing cracks, a blocky head above the shoulders with slanted glowing eyes in dark sockets, an angry brow and an open roaring mouth with white fangs on a heavy jaw; arms clearly thinner than the body with knuckled fists; glowing crystal points on the shoulders and crown. |
 
-Studio test player, Studio save (no fresh save):
-- **Session A:** set block level 25, bought 10 Heat Lamps and 10 Chisel Mills (90 crystals/s from buildings), and tapped the block a little. Left with the Seal Pup's block partly broken.
-- **Session B:** StudioTimeAway = 2 hours.
-- **Session C:** StudioTimeAway = 24 hours.
+All four: darker undersides on every overhang (`mythiclib.finish(under=)`), more glowing points. Together 47.0k triangles against 46.7k before (the Wyrm and Phoenix a little over their old counts, the Titan and Kitsune under); the biggest single mesh is 4.4k. No bones were added or renamed, so `PetMotion` is unchanged.
+
+**Pictures** (old against new: `store-assets/creatures/<Id>/compare.png`, the old sheet and views in `before/`):
+- five views: `store-assets/creatures/<Id>/sheet.png`; Blender face close-up: `face.png`
+- in game, beside the avatar and a Snow Bunny: `store-assets/visual-review/pets/giants_front.jpg`
+- in-game face close-ups: `store-assets/visual-review/pets/face_<Id>.jpg` (each giant built standing still in the plaza)
+- new portraits (Pets window, Book, rescue banner), uploaded as new group images and swapped into `UITheme`: Wyrm 103526085013586, Phoenix 122997637342935, Kitsune 93096058801402, Titan 101741029818041 (pending moderation when uploaded; checked again in Part 8).
+
+**To look at by eye:** the Kitsune's legs are long and thin, and its tails read as a fan from straight behind; judge whether it now feels white enough in game (`giants_front.jpg`, right).
+
+### Part 3: four new pets
+
+| Pet | Rarity | First layer | Build (studs, boxes) | Signature |
+|---|---|---|---|---|
+| Narwhal Calf (`NarwhalCalf`) | Rare | Blue Ice (2) | 1.8 x 2.3 x 3.0, 93 boxes | a seven-band spiral ice horn, speckled back, floats with a swim wave |
+| Snow Leopard Cub (`SnowLeopardCub`) | Rare | Ancient Ice (3) | 2.2 x 1.6 x 3.0, 129 boxes | rosettes, aqua eyes, a huge tail curling over like a "?" |
+| Woolly Mammoth Calf (`MammothCalf`) | Epic | Ancient Ice (3) | 2.7 x 1.9 x 3.0, 114 boxes | shaggy ginger coat, curled trunk, two icy tusks, a glowing snowflake on its forehead |
+| Frost Griffin (`FrostGriffin`) | Epic | Crystal Ice (4) | 2.5 x 2.7 x 3.0, 138 boxes | a snowy-owl front with big golden owl eyes, a lion-cub back with a tufted tail, raised wings ending in glowing ice crystals |
+
+Built with `tools/pets/build_pet.py` (the voxel skill's box rig, Idle, Hop and Cheer clips), 4-7 review rounds each against the best existing Rare and Epic pets. The game scales them to their rarity's size (Rare 4.05 studs, Epic 5.1). Golden versions come from the same model.
+
+**Added everywhere a creature shows:** `CreatureConfig` (22 creatures; the Book's Rare and Epic pages 5 each, Golden 22), the frozen silhouette (automatic), the Book, the Pets window, the "Added to the Book" card and the rescue banner (portraits rendered and uploaded as group images: Narwhal 82749618085157, Leopard 86545607158128, Mammoth 102226424675487, Griffin 80810444317747), the roster sheet (`store-assets/creatures/RosterSheet.png`, now all 22, the giants from their portraits). `docs/GAME_DESIGN.md` (roster, pool line, Book table, counts), `AGENTS.md`, the specs (27/27 pass, 8,375 checks).
+
+**Chances:** each layer's rarity chances are unchanged; a block rolls its rarity, then one of that rarity's creatures found in that layer, each equally likely, so the new pets share their rarity's chance. The doc's pool line now says so.
+
+**The Book:** a page of five didn't fit one row (the fifth wrapped to a second row that needed scrolling). The cards now narrow to fit five on a row when the window allows (`BookWindow`: 150-200 wide). Checked on PC and both phone sizes: `store-assets/visual-review/book/page_Rare*.jpg`, `page_Epic*.jpg` (on phones the cards' name lines sit below the fold and scroll, as on every page before).
+
+**Economy (python tools/economy_sim.py, which now also reports when each Book page completes; full output `docs/economy_sim_2026-11-29.txt`):**
+
+| Page | Before (3 creatures) | After (5 creatures) |
+|---|---|---|
+| Rare | 1.5 h (runs 3-4) | 1.6 h (run 4) |
+| Epic | 1.9 h (runs 2-5) | 2.8 h (runs 5-7) |
+| First rebirth | 34-43 min | unchanged |
+
+**Pictures:** sheets `store-assets/creatures/<Id>/sheet.png`; beside the avatar `store-assets/visual-review/pets/with_avatar_<Id>.jpg` and the close-ups `pets/<Id>.jpg`; frozen in their first layer's ice `store-assets/visual-review/ice/frozen_<Id>.jpg`.
+
+**Also in this part (Part 1 follow-up):** in the scripted rescue and shatter shots (a camera looking at the block, not at you), a Titan stood in the foreground: the group turned with where the camera *looks*. It now turns with the direction from the camera to you, which is the same in normal play and right for any camera. Your own small pets also keep just clear of the camera's line to you (a V behind you), so a camera in front of you never has a pet between you. Rechecked: orbit 2 brief overlaps during a full 360 degree turn in one second, walks 0. All the ice, rescue, pets and book shots retaken (with 7 giants for the key ice and rescue views) and looked at: no camera inside a pet, no pet over the block or the avatar.
+
+### Part 4: store icons
+
+Re-rendered with the new giants (`python tools/icons/compose_icons.py --render LuckyIce MythicBlock MythicBlock3`): Lucky Ice now shows the Frost Wyrm (wings spread, its eyes glowing through the ice), Mythic Block the Glacier Titan, Mythic Block x3 the Kitsune, Phoenix and Titan. They still read at 64 px (`store-assets/icons/contact_sheet.png`).
+
+- **On Roblox:** Open Cloud can replace an existing item's icon (PATCH with the `imageFile` form field), so `tools/create_products.py` now has `--icons KEY ...` (it sends `store-assets/icons/<Key>.png` to the item and its gift twin). Dry run first, then the real run: all six accepted (Lucky Ice and its gift, Mythic Block and its gift, Mythic Block x3 and its gift); reading them back shows new icon images, updated 2026-11-29. Roblox moderates the new icons on its side: **check on the Creator Hub that they show (not "pending" or rejected).**
+- **In the game's shop:** the same three pictures uploaded as group images and swapped into `UITheme.ShopIcons`: Lucky Ice 88816695781186, Mythic Block 100064408369280, Mythic Block x3 98314914262610 (pending moderation when uploaded; checked in Part 8).
+
+### Part 5: the VIP lounge removed
+
+- **Gone:** the lounge's floor, gold fence, sign and door (all built at start by `PlazaService`; nothing of it was saved in the place: a search of the whole place finds no "VIP" or "lounge" object), the door script `VipLounge.client`, the `Lounge` flag on the VIP pass, the lounge text everywhere (`MonetizationConfig` description, `RobuxPerks`, `docs/GAME_DESIGN.md` (map, pass table, notes), `docs/ROBUX_PRODUCTS.md`, `docs/LAUNCH_CHECKLIST.md`, `docs/VISUAL_PASS_GUIDE.md`, `AGENTS.md`, the Monetization spec).
+- **VIP keeps** +20% crystals and the gold name tag; its shop card and INFO now say "+20% crystals and a gold name tag."
+- **On Roblox:** `create_products.py --dry-run` showed exactly one change (the VIP pass's description), then the real run updated it and read it back: "+20% crystals and a gold name tag." The gift product's text was already right.
+- **The spot:** a snow garden: three snowy pines (the world's own scenery pines, scaled to 11-21 studs), four snow drifts and three ice-crystal clusters; nothing collides but the pines. Shot: `store-assets/visual-review/world/plaza_snow_garden.jpg` (the visual review's lounge shot became this one).
+- Specs 27/27.
+- Nothing to save for this part (the plaza is built at start), but save the place anyway for Parts 2 and 3.
+
+### Part 7: video helpers
+
+A **Video** section in the F2 debug menu (Studio only; every action refuses outside Studio):
+
+| Button | What it does |
+|---|---|
+| Hide or show the whole HUD | every game screen and Roblox's own (chat, player list) hide, and stay hidden as banners or toasts appear; the DEBUG button hides too, but F2 still opens the menu |
+| Spawn an Ice Comet now | as the Ice Comet's own debug button |
+| Put a Legendary or Mythic block on the plot | one of that rarity's creatures at random, on a new block now |
+| Equip all four giants | the Wyrm, Phoenix, Kitsune and Titan (added if you don't own them, without a Book moment), with the two pet-slot passes for the session if your slots are short |
+| Start a rescue at the plot's block | breaks it now |
+| Day-night look | pink dusk, day or night, for everyone |
+| A smooth camera move | a slow orbit round your plot (24 s), a push-in on your ice block (8 s), a fly-over of the plaza (14 s), or any length you type; it eases in and out and holds its last frame until Stop |
+
+**Everything resets when you leave Play.** The first Video action that changes your save (the giants, a block, a rescue) keeps a copy of its gameplay (crystals, pets, equipped, the Book, the block, the level...), and a new `PlayerData.BeforeClose` hook puts it back right before the final save (Robux receipts and gift bookkeeping are never undone). Tested live on the Studio store: a Video rescue took the save to level 47; after Stop and a new Play it was back at 46 with one pet equipped as before. The HUD, the camera, the look and the session passes never outlive a Play anyway.
+
+Specs: `tests/Video.spec.luau` (the camera paths: smooth, above the ground, never on their target, the orbit closes; VideoService: the giants, the blocks, the copy and the put-back, the HUD and camera events; 1,943 checks), the Video actions in `tests/Debug.spec.luau`, and `BeforeClose` in `tests/PlayerData.spec.luau`.
+
+### Part 6: thumbnails
+
+Four new 1920x1080 thumbnails from real gameplay in `store-assets/launch/` (the five old ones, with the old HUD and the Golden Glacier, are removed; they're in git history). Nothing on screen but the game: no HUD, no name tags or station plates, no prices or claims; the only text is the rescue's own banner in #4 and the world's own signs. A phone-size preview of each is in `store-assets/launch/phone/` (`phone_previews.png` shows all four at about the size a game tile has on a phone).
+
+| Pick | File | What it shows | Why |
+|---|---|---|---|
+| **1st** | `thumb_1_giants_at_the_ice.png` | A player tapping a glowing Mythic block (the Aurora Kitsune's silhouette inside) with the Glacier Titan and the Frost Wyrm at their sides, pink dusk | The game's promise in one picture: giant pets and the creature in the ice. It reads best small: two big glowing faces and a bright block on a warm sky. |
+| 2nd | `thumb_2_busy_plot.png` | A maxed plot by day: the stations around a Legendary block, the giants and the new pets, the player | Bright and busy, shows the progression (buildings, a Legendary block, a pet squad); good second slide. |
+| 3rd | `thumb_3_ice_comet.png` | Three players running to the Ice Comet in its crater, their pets with them, pink dusk | The social event; taken in a real 3-player test (each player a Studio test client). The players are small at phone size. |
+| 4th | `thumb_4_rescue_moment.png` | The Glacier Titan bursting out of bright Crystal Ice shards with its rescue banner | The payoff moment, but the banner's text is unreadable at phone size, so it's the weakest small. |
+
+Retake them any time with `python tools/visual_review.py thumbnails` (solo Play; the comet one is a solo version there, `thumbnails/ice_comet`). The three-player comet picture was made by hand with a 3-player test: the comet spawned from the Video section, each test client placed and started on one server signal, captured from Player1's window.
+
+**For you:** upload your picks on the Creator Hub (Places > Start place > Thumbnails).
+
+### Part 8: final audit
 
 | Check | Result |
 |---|---|
-| Offline earnings after 2 h | **324,000 crystals** = 90/s x 3,600 s (50% of 2 h), popup shown, not capped (exactly at the cap) |
-| Offline earnings after 24 h | **324,000, Capped = true**; the popup says "You were away for 1d. You earned: +324K crystals" |
-| Rejoining mid-block | The same Seal Pup, its HP kept (lower by the buildings' damage since the last save) |
-| Daily chest | First open **+28.2K** (300 s of steady income = 94/s x 300); again the same day: "Already opened today. Come back in 11h 8m." (nothing given); after the day change (new debug action "Daily chest: last opened yesterday"): **+28.2K** again |
-| THAWED | First: "Code redeemed: 250 crystals!"; again: "You already redeemed that code." (nothing given) |
-| ICELAUNCH | First: "Code redeemed: 500 crystals!"; again: "You already redeemed that code." |
+| Every spec (`python tools/run_specs.py`) | **28/28 pass, 10,358 checks** (new: `Video`; more checks in `Debug`, `PlayerData`, `Pets`, `CreatureConfig`, `Monetization`) |
+| Gamepad (`tools/gamepad_audit.py`), 1920x1080 and 1366x768 | **0 screens with problems** at both: HUD, Build, Upgrades, Pets, Book, Rebirth, Shop, Codes, Settings, Welcome Back, Debug (97 controls, with the Video section) and Admin; B closes each |
+| Output, solo Play | no script errors or warnings from the game |
+| Output, 2-player test (server and both clients, both players with the four giants, tapping, a rescue each) | no script errors or warnings from the game |
+| Asset ids (`tools/check_asset_ids.py`) | 304 ids: 303 group-owned and approved, 1 public library image; 0 problems |
+| Tonight's uploads | 8 giant FBX, 8 portraits, 3 shop icons: all approved |
+| Every window at 844x390 and 667x375 (`python tools/visual_review.py ui`, 127 pictures) | all fit, **after one fix:** Settings laid its rows out at fixed heights, so when the screen's top bar is taller (87 px in Studio's simulator tonight) its three buttons were cut off at 667x375. Its rows now close up to fit the height the window gets (`SettingsWindow`), checked again. |
 
-**Found:**
-1. **The welcome-back popup says "You earn for up to 1h while you're away."** The real rule is half your building income for up to 2 hours away (3,600 s of income at 50%), as the design doc says. So the line reads as if the cap were 1 hour away. A text fix is proposed in the questions; I didn't change it.
-2. **The daily chest's prompt is switched off while the welcome-back popup is open.** That is by design (prompts are off while any window is open). A returning player has to close the popup first, which is natural, but it's why my first scripted try failed.
+The only line in Output is Studio's own "ContentId rbxassetid://203785492 ... Asset type does not match", already noted on 2026-11-26: nothing in the place or the code uses that id.
 
-### Every reward kind through the simulated receipt (after tonight's changes)
+**Studio is left:** in Edit, the device simulator on PS5 with Fit to Window, every test switch cleared (Workspace has no attributes), nothing from testing in the Workspace (Camera, Terrain, SpawnLocation, Scenery), `ServerStorage.PetTemplates` with the four rebuilt giants, ProximityPromptService on. The temporary "keep the display awake" process I ran for the screenshots is stopped.
 
-As Player1 in a 3-player session, through the real receipt handler (F2 > Robux > Simulate a receipt):
-
-| Item | Result |
-|---|---|
-| Crystal Pouch / Sack / Chest | PurchaseGranted: 2.4K / 14.4K / 86.4K crystals. A new player's steady income is 4/s x 600 / 3,600 / 21,600 s. |
-| Shatter Now | PurchaseGranted: the Common block shattered |
-| Server Frost Rush | PurchaseGranted: x2 for everyone for 15 minutes |
-| Mythic Block | PurchaseGranted: waits for the next block |
-| Lucky Ice pass as a gift to Player2 | PurchaseGranted, and Player2's `Owns_LuckyIce` turned false to true |
-| Crystal Sack as a gift to Player2 | PurchaseGranted: 14.4K to Player2 |
-| The same receipt again | "already granted, nothing given" |
-
-The analytics IAP events showed for each bundle, including the gift to Player2.
-
-## Phase 2: long-run stability
-
-**The test:** a 3-player Studio session (a server and 3 clients) for **66 minutes**. Every player was a bot on a fresh save (`tmp/play/bot_mp.luau`). Each bot:
-- tapped 4 a second;
-- bought the best payback;
-- rebirthed whenever it could (and jumped to the rebirth level with the debug menu every 9 minutes, to repeat rebirths);
-- ran to every Golden Glacier and tapped it;
-- deleted pets below Rare when its inventory reached 35;
-- walked to another plot every 4-5 minutes (streaming in and out).
-
-On top of that, every 6 minutes each client opened and closed a window (Build, Upgrades, Pets, Book, Rebirth, Shop, Codes in turn), and the session had a Server Frost Rush, every simulated purchase, admin announcements and the update-screen previews.
-
-Totals per bot:
-- 11-14 rebirths;
-- 9 Golden Glaciers;
-- about 13,700 taps and about 3,000 purchases;
-- 11 plot visits;
-- 13-49 pet clean-ups.
-
-**What was logged:** every 3 minutes, from the server and each client:
-- memory (total, Lua heap);
-- Instances in Workspace and in each PlayerGui;
-- Sounds;
-- remote calls;
-- DataStore budgets;
-- every 9 minutes, error lines in each Output.
-
-| Minute | Server memory / Workspace instances | Player1 memory / Workspace / PlayerGui | Player2 | Player3 |
-|---|---|---|---|---|
-| 0 | 1,986 MB / 2,085 | 2,001 MB / 2,971 / 2,508 | 2,075 / 2,986 / 1,680 | 1,942 / 2,949 / 1,680 |
-| 16 | 2,056 / 2,657 | 2,111 / 4,787 / 2,333 | 2,177 / 4,581 / 2,445 | 2,058 / 4,584 / 2,445 |
-| 32 | 2,063 / 2,530 | 2,122 / 5,199 / 2,445 | 2,195 / 5,197 / 2,445 | 2,074 / 5,202 / 2,333 |
-| 48 | 2,074 / 2,642 | 2,134 / 6,200 / 2,962 | 2,208 / 6,216 / 2,968 | 2,081 / 6,577 / 2,333 |
-| 65 | 2,083 / 2,493 | 2,143 / 6,250 / 3,387 | 2,231 / 6,549 / 12,087 | 2,107 / 6,439 / 10,673 |
-
-(Memory figures are whole Studio processes, Studio itself included. Each process is about 2 GB before the game does anything.)
-
-**What it shows:**
-- **Script errors:** 0, on the server and on every client, at every check (8 checks x 4).
-- **Server:** its Workspace stayed between 1,900 and 2,800 instances the whole hour, rising and falling with rebirths and streaming. Its memory rose 0.6 MB a minute after the first 9 minutes (asset loading as plots grow; nothing in the scripts kept growing).
-- **Clients, memory:** memory rose about 1 MB a minute after warm-up, while the Lua heap stayed flat (513-566 MB, Studio's plugins included).
-- **Clients, Workspace growth (2.6K to 6.5K) is the pets, not a leak:**
-  - `Workspace.ClientEffects` holds every player's equipped pets as voxel models, 200-280 Instances each.
-  - Pet slots grow with rebirth ranks (4 at rank 10) and the pets get rarer, so models get bigger.
-  - The loose effect parts there (ice chips, crystals) come and go (2-52 at a time; `Debris` removes them).
-- **PlayerGui:** 1.7K-3.5K. It jumps to 10-12K when the **Pets window** opens with a full inventory: every pet card is a ViewportFrame holding a full voxel model.
-  - It's bounded: one per pet owned (50 at most), and a deleted pet's card is removed.
-  - Reopening the Pets and Book windows twice changed nothing.
-- **Sounds:** 77 the whole hour.
-- **Remote traffic, client to server, over the hour:**
-  - TapBatch 41,105 (3.5 a second per player);
-  - GoldenTap 3,744;
-  - GoHome 60;
-  - ShopVisit 4.
-
-  Server to client: GameEvent 2,800-3,700 per player (about 0.8 a second).
-
-**Leaks found: none.**
-- No count kept rising across the hour once pets and assets were accounted for.
-- I also checked every per-player table on the server: each is cleared when the player leaves. The two exceptions are harmless:
-  - the leaderboard's name cache (one short name per player seen, kept on purpose for the boards);
-  - a debug table that only fills in Studio.
-- Clients: pets, plots and Pets-window cards are all removed with their owner, plot or pet.
-
-Since nothing needed fixing, the "after" numbers are the same run. Instead I added two DataStore request counters (`PlayerData.RequestCount`, `LeaderboardService.Requests`, debug action "Server: DataStore requests so far") and ran a 21-minute follow-up on Studio saves to measure real request rates (below).
-
-**For phones (not a leak, a proposal):** the Pets window with 50 pets holds 50 live 3D previews (about 12K Instances). On a low-end phone, opening it may hitch. Possible fixes: static pictures of each creature, or build a card's preview only when it scrolls into view. This is a visual-pass topic, so it's listed in the guide.
-
-### DataStore use for a full 8-player server
-
-**Measured:** a 21-minute follow-up with 3 bots on normal Studio saves, so the leaderboards were written too. The new counters reported, over 23.6 minutes:
-- **UpdateAsync** (loads and saves): 234, which is **3.3 a minute per player**. These bots buy something every second, so nearly every 15-second window has an important save; that is close to the maximum of 4 a minute.
-- **Leaderboard SetAsync:** 87 (1.2 a minute per player: 3 boards every 2 minutes).
-- **GetSortedAsync:** 42 (1.8 a minute, the same for any player count).
-
-Roblox's request limits (docs page "Data store error codes and limits", updated 2026-11-24) now apply to the whole experience and grow with the number of players. So the honest comparison is per player:
-
-| Request | This game, busiest case (per player per minute) | Roblox's allowance (per player per minute, plus a fixed base) | Share used | A full 8-player server |
-|---|---|---|---|---|
-| UpdateAsync: saves, loads, gifts (StandardRead + StandardWrite) | at most 4 (the 15-second gap), measured 3.3 | 40 (base 60) | about 10% | 26-32 of 380 a minute |
-| Leaderboard SetAsync (OrderedWrite) | 1.5 (3 boards every 2 minutes) | 5 (base 30) | about 30% | about 12 of 70 |
-| GetSortedAsync (OrderedList) | 1.5 per server (3 boards every 2 minutes), not per player | 2 (base 5) | under 10% | 1.5 of 21 |
-
-**Per key:**
-- A save is at most about 20 KB (50 pets, 50 receipts, 200 codes, 100 gift ids); at 4 writes a minute that is under 100 KB a minute, against a 4 MB a minute limit per key.
-- A player's save is written at most once every 15 seconds; each leaderboard entry every 2 minutes.
-- At shutdown all 8 saves go out at once, inside BindToClose's 30 seconds.
-
-**Headroom:** plenty. The tightest is the leaderboard writes at about 30% of their allowance, and they're fixed by the 2-minute refresh. No change needed. (The Studio budget numbers in the log just keep climbing, because Studio refills them without the live cap; they say nothing about usage, hence the counters.)
-
-## Phase 3: live-ops readiness
-
-### Soft shutdown: how to push an update
-
-Roblox now moves players itself when you restart servers, so the soft shutdown works with Roblox rather than against it:
-
-1. Publish the place in Studio (File > Publish to Roblox). **Publishing alone does nothing to running servers**: they keep the old version until they empty.
-2. On the Creator Hub, go to the game > **Configurations > Server management** > select the place > **Restart Servers**. Tick **"Restart only servers with outdated versions"**. Optionally tick "Delay server restart" (1-60 minutes).
-3. What players see:
-   - **With a delay:** a panel at once, "UPDATE COMING: This server restarts for an update in N minutes. Your progress is saved, and you'll come straight back.", and again at one minute. Every save is marked important.
-   - **At the restart:** "Updating the game, back in a moment!" over the whole screen. Every save is written and released, then Roblox teleports everyone on the server to one new server running the new version.
-4. **"Shut Down All Servers"** (the other Hub button) would normally just disconnect everyone. The game catches it: same screen, same saves, then everyone is teleported together to a temporary reserved server (the holding server). That server runs no gameplay and loads no saves. It sends them straight back to a new public server about 5 seconds later.
-5. Roblox's own maintenance restarts are treated like your restarts (screen and saves; Roblox moves players).
-
-**Tested:**
-- **SoftShutdown spec (28 checks, live path with fakes):**
-  - each close reason's plan;
-  - saves are written BEFORE anyone is teleported;
-  - everyone goes together to one reserved server of this place;
-  - a failing teleport is retried 3 times;
-  - the scheduled-restart warnings at the start and at one minute;
-  - the holding server sends each arrival back after 5 s, including a late arrival.
-- **Studio, in a 3-player session:**
-  - The admin window's **Announce** (as Player1) showed "Double crystals weekend starts now!" on all three screens.
-  - **AnnounceAll** answered "Studio: shown in this server only (never published to live servers)".
-  - A message with a line break was refused.
-  - The debug action "show everyone the update screen" put "Updating the game, back in a moment!" over every client's screen for 10 s and then removed it.
-  - "The 'update coming' warning" showed "This server restarts for an update in 5 minutes..." on every client, and the server logged `[SoftShutdown] restart scheduled (DeveloperUpdate) in 300 s`.
-
-**Can't be tested in Studio:**
-- Real teleports and a real Hub restart.
-- The close path itself: when Studio stops a test, its players have already left before the close runs, so the soft shutdown has no one to move (its plan is "None"); the spec covers it with players present.
-
- The first time you restart servers after launch, watch one server: you should see the screen, then land on a new server with your progress.
-
-### Admin announcements (F3, you only)
-
-Two new commands in the admin window's Server section:
-- **Announce**: a message panel for everyone in this server.
-- **AnnounceAll**: the same in every server, through MessagingService.
-
-How they work:
-- Both ask "Sure?" first.
-- Messages are up to 150 characters of letters, digits, punctuation and spaces.
-- Every message goes through Roblox's text filter first; a message the filter can't check is never shown.
-- From Studio, AnnounceAll shows the message only in the test server and never publishes, so a test can't reach live servers.
-- Access: live, `AdminConfig.AllowedUserIds` is still only you (11704150663); `DebugConfig.AllowedUserIds` is still empty.
-
-### Analytics: what you'll see in Creator Analytics
-
-Charts fill in about 24 hours after the first events. Nothing is sent from Studio: Studio prints `[Analytics]` lines instead. Batched crystal events appear every 5 minutes, or at once with the debug action "Analytics: send the target's batched crystal events now".
-
-| Where on the Creator Hub | What | The question it answers |
-|---|---|---|
-| Analytics > **Funnels** > Onboarding (existing) | Joined > First tap > First building > First rescue > First pet equipped > Tutorial done > First rebirth | Where do new players drop off in their first session? |
-| Funnels > **RobuxShop** (existing) | Opened shop > Viewed item > Prompt shown > Purchased | Do players who open the shop look at items, and do the prompts convert? |
-| Funnels > **LayersReached** (new) | Layer 1 Fresh Snow > Layer 2 Blue Ice > Layer 3 Ancient Ice > Layer 4 Crystal Ice > Layer 5 Primordial Ice > Layer 6 Frozen Core | How deep do players get? Which layer is the wall where they stop? |
-| Funnels > **RebirthRanks** (new) | Rank 1 Ice Breaker (first rebirth) > Rank 3 Glacier Diver > Rank 6 Core Keeper > Rank 10 Glacier Legend | Do players keep rebirthing after the first time? How many reach the late ranks that open layer 6 and the extra pet slots? |
-| Analytics > **Economy** (new; currency "Crystals") | Sources by item: Taps, AutoPick, Buildings, Rescue, GoldenGlacierRush, ServerFrostRush, DailyChest, Offline, each code, each bundle (CrystalPouch / Sack / Chest). Sinks by item: each building id and each upgrade id. Transaction types: Gameplay, IAP, TimedReward, Code, Shop | Where do crystals come from at each stage? How much do Golden Glacier rushes and the Server Frost Rush really add? Is Auto Pick a big share? What do players spend on: which buildings and upgrades are popular and which are ignored? Are wallets piling up unspent (average balance)? |
-| Analytics > **Custom events** (new) | GoldenGlacierJoined (count), GoldenGlacierWon (value = the rush multiplier, field Place - Top / Place - Helper), GoldenGlacierEscaped (value = how many tapped it) | Do players go to the Golden Glacier? How often is it broken, and how often does it melt away? |
-| Monetization > Developer Products / Passes (built in by Roblox) | Sales and revenue per item | What sells? (No custom event duplicates this. The economy's IAP sources show what crystal bundles gave in crystals.) |
-
-**How each part works:**
-- **One-time funnels:** the progression funnels log each step once per player, ever. Each player's funnel session is a random id kept in the save, never the user id.
-- **Two funnels instead of one:** layers and ranks don't come in a fixed order (layer 5 can come before or after rank 3), and in a Roblox funnel a later step counts as completing every step before it.
-- **"First rebirth" and "rank 1":** these are the same moment (Ice Breaker is rank 1), so they are one step.
-- **Rush share:** a grant made during a rush is split. The part the rush added goes to GoldenGlacierRush or ServerFrostRush, and the rest to its own source. So the rushes' real contribution shows as its own line.
-- **Batching:** steady flows (taps, buildings, rescues, rush shares, building purchases) are added up per player and sent every 5 minutes, when the player leaves and at shutdown. One-off flows (daily chest, codes, offline, bundles, upgrades) are sent at once, with the balance after them.
-- **Rate budget:** about 1-3 events a minute per player, far under Roblox's 120 + 20 x players a minute.
-- **Debug crystals:** crystals from the debug menu are never sent.
-- **Specs:** the Analytics spec grew from 39 checks to 120. The PlayerData spec now covers the saved progression counts and session id.
-
-## Phase 4: price research (report only; nothing changed)
-
-Prices come from Roblox's public pass and developer-product lists for 12 games, fetched without logging in on 2026-11-26. The product lists still mark old items as for sale, so I used items updated in 2025-26 and marked older ones.
-
-**Games** (players online when fetched):
-- Pet Simulator 99 (PS99, ~100k)
-- Bee Swarm Simulator (BSS, ~47k)
-- Tap Simulator REBORN (TSR, ~43k)
-- Bubble Gum Simulator INFINITY (BGSI, ~8k). Its passes are currently "[50% OFF]", so the full price is double.
-- Rebirth Champions: Ultimate (RCU, ~5.7k)
-- Muscle Legends (ML, ~2.7k)
-- Arm Wrestle Simulator (AWS, ~1.4k)
-- Race Clicker (RC, ~0.7k)
-- Pet Simulator X (PSX, legacy)
-- Strongman Simulator (SS)
-- Clicker Simulator! (CS, a small 2026 game)
-- Mining Simulator 2 (MS2)
-
-PS99, BSS, TSR and BGSI have the most players, so they count most.
-
-| Item type | Ours | What others charge | Median |
-|---|---|---|---|
-| 2x currency pass | 2x Crystals 249 | ML 249, RC 250, MS2 349, BGSI 399, RCU 399, SS 599 | 374 |
-| Auto-tap pass | Auto Pick 149 | Two groups: SS 29, AWS 29, RCU 79, or PS99 350, RC 399, ML 499 | 214 |
-| VIP pass | VIP 299 | AWS 219, BGSI 299, PSX/RC 300, MS2 349, PS99 400, RCU/SS 599 | 325 |
-| Pet equip slots | +1 for 449, +2 for 899 | SS +1 399 / +2 899, ML +2 499 / +3 799, RC +2 700, TSR +1 249 / +3 749, RCU +2 199 / +3 399, CS +2 149 / +5 399, BGSI +3 299, MS2 +4 999 | ~250 per slot; ours is the highest at ~450 |
-| Luck pass | Lucky Ice 349 | Entry tier: PS99 275, RC 250, TSR 249, CS 199, RCU 199, PSX 300, BGSI 399, MS2 499. Second tier: 399-800 | 262 for the entry tier |
-| Currency packs | 29 / 149 / 499 (scale with income) | ML 14-2,199 (6 tiers), RC 45-2,250 (6), AWS 19-799 (6), SS 49/129/199, BGSI 19/174/319 | small ~22, medium 99-199, top 319-2,250 |
-| Instant skip | Shatter Now 25 | RC 29, BGSI 29, PS99 79, TSR 49-299 (by length), ML 99, SS 99 | 39 for the cheapest skip in each game |
-| Server-wide boost | Server Frost Rush 99 (x2, 15 min) | CS 79 / 199 / 499, AWS 79 / 395 / 949, SS 699-999 (1 h) | 79 for the cheapest in each game |
-| Paid random roll | Mythic Block 199 | PS99 90, ML 99, CS 199, AWS 259, RCU 299, RC 399, TSR 399 (x1 eggs); x3 packs cost 2-3x, x10 packs 7.5-9x | ~259 |
-
-**Proposed changes** (none made):
-
-| Item | Now | Proposed | Why |
-|---|---|---|---|
-| 2x Crystals | 249 | **349** | The genre median is 374. It's our strongest pass, yet it costs less than VIP (+20%). |
-| Auto Pick | 149 | **199** | Cheap next to PS99 (350) and RC (399). Stays mid-priced because buildings do most of the damage later on. |
-| VIP | 299 | keep | On the median. |
-| Extra Pet Slot | 449 | **399** | The highest price per slot found. Matches SS's +1. Our players start with only 1 equip slot (2-4 come from rebirth ranks), so one more slot is worth more here than in games that start with 3 or more; that argues against going below 399. |
-| Pet Squad | 899 | **699** | Should be cheaper per slot than the single slot (350 against 399). RC's +2 costs 700. |
-| Lucky Ice | 349 | keep | Between the entry luck tier (262) and the super tier (650-800). |
-| Crystal Pouch | 29 | keep | Impulse tier. |
-| Crystal Sack | 149 | **99** | At 149, an hour is only ~15% better value per minute than the Pouch. At 99 it's a clear step up, at a common price. |
-| Crystal Chest | 499 | keep | Best value. Consider a 24-hour pack at ~999-1,199 as a top tier. |
-| Shatter Now | 25 | **29** | 29 is the usual floor for a repeat skip. Later, the price could scale with block level. |
-| Server Frost Rush | 99 | keep | In the entry band. Per minute it's cheaper than SS's 1-hour shared boosts. |
-| Mythic Block | 199 | keep | Below the median, which is fair since it rolls ordinary creatures. Consider a 3-pack at ~499. |
-
-**Where our shop is unusual for the genre:**
-- Pet slots are expensive, and the 2-slot pass has no bulk discount.
-- The 2x pass is cheap.
-- The packs scale with income, which is rare and good: they never go stale.
-- There are only 3 pack tiers, and no starter pack.
-
-**Common patterns:**
-- **Prices end in 9.** 81% of the 1,518 items for sale end in 9. The most common prices are 799, 399, 299, 199, 79, 599, 249, 149, 99 and 999.
-- **Gift prices:** gifts cost the same as the item everywhere gifting exists, as ours do.
-- **Luck ladders:** Lucky, then Super, then Hunter (for example TSR 249 / 799 / 1,999). The expensive top makes the middle look reasonable.
-- **Bundles:** they show the saving (TSR's Pet Bundle: 1,349 against 1,426 bought separately).
-- **Starter packs:** one per player (PS99 79 / 399 / 799, TSR 9-99).
-- **Price testing:** PS99 sells the same offer at 9 / 29 / 49 / 99.
-
-**How to change a price:** set the price on the Creator Hub, then change `ExpectedPrice` in `MonetizationConfig.luau` and the price in `docs/ROBUX_PRODUCTS.md`. Start a Play and check that PriceCheck shows 0 problems.
-
-**Gaps in the data:**
-- The lists show what is for sale, not what each game's shop actually displays, and they don't give boost durations.
-- Fandom wikis refused automated fetches.
-- The PSX server-boost reading is from memory.
-- Prices are what a logged-out request saw; sales or regional pricing could change them.
-
-## Phase 5: final pre-publish audit
-
-| Check | Result |
-|---|---|
-| `DebugConfig.AllowedUserIds` | **Empty** (only a commented example). The Debug spec checks it. |
-| `AdminConfig.AllowedUserIds` | **Only 11704150663** (you). The Admin spec checks it. |
-| Studio test switches | **None set.** Workspace has no attributes left; `ProximityPromptService.Enabled` is on; streaming is on (240 / 96). |
-| A fresh Play's Output | **No script errors and no warnings from the game.** Three kinds of other lines (below). |
-| PriceCheck | `[PriceCheck] 24 items checked, 0 problems, 0 hidden (no id yet)` |
-| Every asset id in the configs | `python tools/check_asset_ids.py` (new tool; it asks Open Cloud about each id): **160 ids, all owned by group 921449746 and approved**. The Robux icon in `UITheme.Assets` is Roblox's public library image, on purpose. `upload_models.py --check` also found nothing pending. |
-| The ShatterOffer join error from the last pass | **Gone.** It wasn't in any Output tonight: the 43-minute playthrough, the returning-player sessions, the 66-minute and 21-minute 3-player runs, the clean Play. |
-| `docs/LAUNCH_CHECKLIST.md` | Updated: merge this branch, prices (Phase 4), playing as a test player, `check_asset_ids.py`, the update/soft-shutdown steps, announcements, the new analytics, the hotfix plan. |
-| Specs | 21 of 21 pass. |
-
-**Output lines that aren't the game's errors:**
-- `ContentId: rbxassetid://203785492 failed due to: Asset type does not match requested type` (3 times, at start). Nothing in the place or the scripts refers to this id: I searched every Instance property in every service and the whole repo. It appears on the server before any player loads, with blank test avatars too, so it most likely comes from Studio or one of Roblox's own scripts. **I couldn't remove it.** Check whether it shows in a live server's F9 console; if it does, tell me and I'll dig further.
-- `Assistant plugin version changed ...`: Studio's own MCP plugin (only in Studio).
-- The game's own Studio-only info lines (`[PlayerData] LOADED`, `[Analytics] ...`, `[Offline] ...`, `[HUD] ready`, `[Client] started`): these print only in Studio.
-
-## Phase 6: ready for your visual pass
-
-Nothing visual was changed in this phase; it only captures and organizes.
-
-### The screenshots
-
-`store-assets/visual-review/`: 318 JPGs (quality 90) in 8 folders:
-
-| Folder | What | Pictures |
-|---|---|---|
-| `buildings/` | All 8 buildings at T1-T5, at 100 owned with U1-U4, Masterwork (wide and close), the fence ring, all eight at Masterwork, the rise and "evolved" moments | 92 |
-| `picks/` | Tiers 1-6 in the hand, the golden skin | 7 |
-| `ice/` | Every layer 1-6 with every rarity inside, crack stages 0-4, the shatter, the sled arriving, a Mythic Block | 44 |
-| `pets/` | All 18 creatures following you, and each Golden version; 1 to 7 equipped; the aurora trail | 44 |
-| `rescue/` | The banner and confetti for each rarity, the NEW badge, the server announcement | 8 |
-| `world/` | Gate and name boards, walls, the ice stage, the rank-colour trim at 1/2/3/6/10 rebirths, the plaza (all three boards, daily chest, codes kiosk, VIP lounge), the home beacon, the Golden Glacier at crack stages 0-4, terrain/pines/sky, the plaza, the ring, the tapping spot | 25 |
-| `ui/` | The HUD (and with the rebirth goal), every window and every tab (Build, Upgrades, Pets, Book, Rebirth, Shop, Codes, Settings), the welcome-back popup, the Shatter Now button (normal and gold), the Golden Glacier tap bar, a toast, the Server Frost Rush banner, the update screen, the server message, the rebirth frost-over, the tutorial pointer. Each at desktop, 844x390 and 667x375 | 93 (21 shots at 3 sizes, plus every tab) |
-| `effects/` | Tap feedback, crystals flying, the Server Frost Rush, a maxed plot with reduced effects off and on | 5 |
-
-- **Size and sharpness:** Studio's viewport here is 1565x646, so a desktop shot is captured at 1148x646 and scaled to 1920x1080, which is a little soft. On a bigger monitor the helper captures more pixels automatically. Phone shots are captured at their real size.
-- **Who plays:** the shots are taken in a solo Play as you. So your name appears on the plot sign, the boards and some toasts, and you own every pass. That's fine for a review set; don't use these as store pictures.
-- **Not in the set:**
-  - Roblox's purchase prompt: Studio's test prompt doesn't show in a screen capture.
-  - The rare-block beam: it needs a second player.
-  - Building effects in motion: the shots are stills.
-
-  These are by-hand stops in the guide's route.
-
-### Retaking them
-
-- `python tools/visual_review.py` retakes everything (about 25 minutes); `python tools/visual_review.py buildings` retakes one category; `--only ice/crack_stage2` one shot. The steps are in `docs/VISUAL_PASS_GUIDE.md`.
-- The shots are defined in `tools/studio/visual_review_shots.luau`. Each sets the game up through the F2 debug actions, holds the camera and hides the HUD for model shots.
-- The first time a retake replaces a picture, the old one goes to `store-assets/visual-review-before/`, and the gallery (`store-assets/visual-review/index.html`, opens from disk) shows before and after side by side.
-- The set you have now is the "before".
-
-### The guide
-
-`docs/VISUAL_PASS_GUIDE.md`:
-- **Known visual issues:** your four, plus 9 more I noticed tonight in the shots and the code. Each says which file controls it.
-- **The route:** 14 stops in order, each with the F2 steps to set it up, what to look for, a checkbox and space for notes.
-- **The map:** which script, config, Blender script, template or theme token controls each model, screen and effect, and what to re-run after a change (upload as the group, swap the id, rebuild the template, save the place).
-- **The F2 table:** every debug action with its inputs, and recipes.
-
-New debug actions that make the pass easier: "Set one building's count and upgrades" and "Set the current block's HP left" (above).
+**Still left before launch** (`docs/LAUNCH_CHECKLIST.md` has every step):
+1. Save the place and keep a backup copy.
+2. Music: pick two licensed loops and paste their ids into `AudioConfig.Music` (empty: nothing plays).
+3. On the Creator Hub: the icon and thumbnails, the description with the launch code, the maturity questionnaire, the devices and genre, server size 8.
+4. Publish to Roblox (Rojo connected), then make the game public.
+5. In a live server: buy a pass and a product once, rejoin, and watch the Developer Console for errors.
+6. Join on a real phone: a full server's 56 pets (giants included) for frame rate, and the HUD, a window and tapping by touch.
+7. Polish noticed tonight, not blocking: the "Layer N" banner can draw over an open window (seen once over the Book); the rescue banner already waits for windows, the layer banner doesn't.

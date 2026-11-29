@@ -73,31 +73,34 @@
    "updated": "2026-11-29T06:46:34+00:00"
   },
   "LuckyIce.png": {
-   "assetId": "70865897346979",
+   "assetId": "88816695781186",
    "creator": {
     "groupId": "921449746"
    },
    "moderationState": "Approved",
-   "sha256": "f3e4ef20a506d8de738336b87f6aee5825839e1e08494f9a784c12678b06b1e3",
-   "updated": "2026-11-29T06:46:36+00:00"
+   "previousAssetId": "70865897346979",
+   "sha256": "efa56136cbd03bd92a88e268728f77ae08121997a0c9d8a0f102e5c575eb6fe6",
+   "updated": "2026-11-29T16:18:31+00:00"
   },
   "MythicBlock.png": {
-   "assetId": "122006822904864",
+   "assetId": "100064408369280",
    "creator": {
     "groupId": "921449746"
    },
    "moderationState": "Approved",
-   "sha256": "1c7ca20d6bcfc85c9a787058a1a2076a665124bf41f9c0d97f641d4bb4d12ffa",
-   "updated": "2026-11-29T06:46:41+00:00"
+   "previousAssetId": "122006822904864",
+   "sha256": "ba983464e3a59d7a0339a0f4c61d95994ec408a339bef40e2b071b267d79b0e3",
+   "updated": "2026-11-29T16:18:33+00:00"
   },
   "MythicBlock3.png": {
-   "assetId": "79500208881856",
+   "assetId": "98314914262610",
    "creator": {
     "groupId": "921449746"
    },
    "moderationState": "Approved",
-   "sha256": "ca6f4c6070d788b0cadf3293ceb5a4e383ce029180d107748bb4b25a57cfd173",
-   "updated": "2026-11-29T06:46:43+00:00"
+   "previousAssetId": "79500208881856",
+   "sha256": "2320f692c23960800951b173b9a462027d536ce091054a2dd421352548ab56b6",
+   "updated": "2026-11-29T16:18:35+00:00"
   },
   "PetSquad.png": {
    "assetId": "115580241616600",

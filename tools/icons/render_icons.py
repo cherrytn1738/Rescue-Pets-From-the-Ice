@@ -48,7 +48,7 @@ NAMES = argv[2:]
 CHEER = {'ArcticFoxKit': 18, 'AuroraFox': 15, 'CrystalStag': 16, 'FrostDragonHatchling': 20, 'FrostMouse': 19,
          'FrostTurtle': 16, 'GlacierOtter': 10, 'IceHedgehog': 18, 'IceWolfPup': 16, 'MiniYeti': 17, 'PenguinChick': 17,
          'PolarBearCub': 17, 'PuffinPal': 17, 'SealPup': 13, 'SnowBunny': 21, 'SnowPhoenix': 19, 'SnowyOwlet': 18,
-         'SpiritWhale': 14}
+         'SpiritWhale': 14, 'NarwhalCalf': 24, 'SnowLeopardCub': 17, 'MammothCalf': 18, 'FrostGriffin': 18}
 CRYSTAL = (120, 230, 255)          # the in-game crystal colour
 GOLD = (255, 196, 60)
 
@@ -2392,10 +2392,10 @@ def ui_EmptyBox():
     render_layers(ui_out('EmptyBox'), [('main', objs + flakes)])
 
 
-# the 18 creature portraits: one pose, one turn and one camera for all, so they fill the frame the same way
+# the 22 creature portraits: one pose, one turn and one camera for all, so they fill the frame the same way
 CREATURE_IDS = ['SnowBunny', 'PenguinChick', 'FrostMouse', 'PuffinPal', 'ArcticFoxKit', 'SealPup', 'SnowyOwlet', 'IceHedgehog',
-                'PolarBearCub', 'GlacierOtter', 'FrostTurtle', 'MiniYeti', 'CrystalStag', 'IceWolfPup', 'FrostDragonHatchling',
-                'SnowPhoenix', 'AuroraFox', 'SpiritWhale']
+                'PolarBearCub', 'GlacierOtter', 'NarwhalCalf', 'FrostTurtle', 'SnowLeopardCub', 'MiniYeti', 'CrystalStag',
+                'MammothCalf', 'IceWolfPup', 'FrostGriffin', 'FrostDragonHatchling', 'SnowPhoenix', 'AuroraFox', 'SpiritWhale']
 
 
 def _creature_icon(cid):

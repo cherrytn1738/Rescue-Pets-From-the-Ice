@@ -7,6 +7,7 @@ pet (PetService); this is the show. New layers get their banner and the ground s
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
 
 local CreatureConfig = require(ReplicatedStorage.CreatureConfig)
 local EconomyRules = require(ReplicatedStorage.EconomyRules)
@@ -18,6 +19,7 @@ local Banners = require(script.Parent.Banners)
 local ClientState = require(script.Parent.ClientState)
 local Effects = require(script.Parent.Effects)
 local IceBlocks = require(script.Parent.IceBlocks)
+local PetFade = require(script.Parent.PetFade)
 
 local RescueMoment = {}
 
@@ -46,7 +48,10 @@ local function play(creatureId: string, view)
 	if not model then
 		return
 	end
-	local petHeight = model:GetExtentsSize().Y
+	local extents = model:GetExtentsSize()
+	local petHeight = extents.Y
+	-- (a pet wider than a few studs stops beside you: half its width and a bit)
+	local beside = if math.max(extents.X, extents.Z) > 4 then math.max(extents.X, extents.Z) / 2 + 2.5 else 0
 	local baseScale = model:GetScale() -- (its follow size; ScaleTo is absolute: a big pet is built already scaled)
 	local bigScale = baseScale * (view.block.Size.Y * IceLooks.SilhouetteShare) / math.max(petHeight, 0.5)
 	model:ScaleTo(bigScale)
@@ -74,6 +79,8 @@ local function play(creatureId: string, view)
 	end
 
 	local t0 = os.clock()
+	local parts = PetFade.Parts(model)
+	local fade, shown = 0, nil
 	local connection
 	connection = RunService.RenderStepped:Connect(function(dt)
 		local t = os.clock() - t0
@@ -84,6 +91,12 @@ local function play(creatureId: string, view)
 		if animator then
 			pcall(animator.Step, animator, dt)
 		end
+		-- never in your face: gone near the camera, see-through across your view of you (PetFade)
+		PetFade.Frame(Workspace.CurrentCamera)
+		local centre, radius = PetFade.Sphere(model)
+		local want = PetFade.Want(parts, centre, radius, "NotIce")
+		fade = if want >= 1 then 1 else fade + (want - fade) * math.min(1, dt * (if want > fade then 40 else 8))
+		shown = PetFade.Set(parts, fade, shown)
 		if t < 1.1 then
 			-- shake off the frost, then shrink to pet size
 			local shrink = math.clamp((t - 0.35) / 0.6, 0, 1)
@@ -104,6 +117,13 @@ local function play(creatureId: string, view)
 			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 			local target = if root then root.Position - Vector3.new(0, 2.9, 0) else start.Position
 			local here = model:GetPivot().Position
+			if root and beside > 0 then
+				-- a big pet runs to your side (the side it's already on, seen from your camera), never onto you
+				local right = Workspace.CurrentCamera.CFrame.RightVector
+				right = Vector3.new(right.X, 0, right.Z).Unit
+				local side = if (here - root.Position):Dot(right) < 0 then -1 else 1
+				target += right * side * beside
+			end
 			local toward = target - here
 			local flat = Vector3.new(toward.X, 0, toward.Z)
 			local step = math.min(flat.Magnitude, 26 * dt)

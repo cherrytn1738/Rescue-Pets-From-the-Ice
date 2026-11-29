@@ -252,8 +252,8 @@ Every building has a detail level from 0 to 10, and every point adds something v
 
 **Living with giant pets.**
 
-- Pets follow in an arc behind the player, bigger ones further back and spaced by size so none overlap. They never stand on or in an ice block, and nothing about a pet collides, so a pet never pushes or traps anyone.
-- A pet between your camera and your ice block, or behind an open window, fades to mostly see-through.
+- Legendary and Mythic pets follow off to the sides of the player and slightly ahead, never across the camera's view of the player or of their ice block; your own turn with your camera, so they stay at the sides however you turn it. Smaller pets follow in an arc behind. Each pet is spaced by its real footprint (wings and tails included), so none overlap, and the group moves and turns as one. They never stand on or in an ice block, and nothing about a pet collides, so a pet never pushes or traps anyone.
+- Every frame, any pet within a few studs of the camera disappears completely, and a pet between your camera and you or your ice block, or behind an open window, fades to mostly see-through. The same goes for the creature in your rescue moment (it runs to your side, not onto you) and the creature frozen in your ice block.
 - The flying and floating ones (Frost Wyrm, Blizzard Phoenix, Aurora Kitsune) hover above the snow and gently flap or drift; the Glacier Titan stomps, with a small snow puff on each step (effects on only). Each has its own idle animation.
 - Rarity effects on the pet: Legendary pets glow a soft amber with drifting embers; Mythic pets have a slowly shifting rainbow aura and leave sparkles behind them. Reduced effects drops the particles.
 - Other players' giant pets lower their detail beyond about 80 studs (no effects or animation, only their eyes glowing), and the reduced-effects rules still apply.
@@ -388,7 +388,7 @@ The bonuses were set with the economy simulation when pets moved from crystals t
 
 The chance of each rarity depends on the layer (see Glacier depth).
 
-- **Pool:** 18 creatures at launch in one pool (4 Common, 4 Uncommon, 3 Rare, 3 Epic, 2 Legendary, 2 Mythic). New creatures arrive in updates.
+- **Pool:** 22 creatures at launch in one pool (4 Common, 4 Uncommon, 5 Rare, 5 Epic, 2 Legendary, 2 Mythic). A block first rolls its rarity (the layer's chances above), then one of that rarity's creatures found in the layer, each as likely as the others, so a rarity's new creatures share its chance. New creatures arrive in updates.
 - **Equip slots:** 1 at the start, so only one pet follows the player and picking it is a real choice. Rebirth ranks add more (a 2nd slot at rebirth 3, a 3rd at rebirth 6, a 4th at rebirth 10), and two Robux passes add up to 3 more, for a maximum of 7. Equipped bonuses add together.
 - **Inventory:** 50 pets, with an Equip Best button, a lock (a locked pet can't be deleted or combined away) and a delete button. With no pet picked, the delete button offers "Delete all below <rarity>": every pet of a lower rarity that isn't locked, equipped or Golden, after a confirmation.
 - **Auto-equip:** after a rescue the best pets are equipped automatically (on by default, off in Settings), once the tutorial is done (its "Equip your new pet" step still teaches equipping by hand) or from the player's 3rd rescue, even with the tutorial unfinished, so nobody plays with no pet. A toast says when the new pet is the one equipped.
@@ -398,7 +398,7 @@ The chance of each rarity depends on the layer (see Glacier depth).
 
 ## Creature roster
 
-Eighteen creatures at launch: cute and fantasy snow animals, and no dinosaurs or prehistoric beasts, so the game reads differently from other frozen-creature games. Each creature first appears in a set layer and keeps appearing in every layer below the floor.
+Twenty-two creatures at launch: cute and fantasy snow animals, and no dinosaurs or prehistoric beasts (the one exception, the Woolly Mammoth Calf, is a baby snow animal, not a fossil monster), so the game reads differently from other frozen-creature games. Each creature first appears in a set layer and keeps appearing in every layer below the floor.
 
 | Creature | Rarity | First found in | Look |
 | --- | --- | --- | --- |
@@ -412,17 +412,21 @@ Eighteen creatures at launch: cute and fantasy snow animals, and no dinosaurs or
 | Ice Hedgehog | Uncommon | Fresh Snow | Hedgehog whose spikes are icicles |
 | Polar Bear Cub | Rare | Blue Ice | Chubby cub wearing a scarf |
 | Glacier Otter | Rare | Blue Ice | Otter floating on its back, holding a snowflake |
+| Narwhal Calf | Rare | Blue Ice | Round baby narwhal with a swirly ice horn that floats along |
 | Frost Turtle | Rare | Ancient Ice | Turtle with a shell of ice crystals |
+| Snow Leopard Cub | Rare | Ancient Ice | Fluffy spotted cub with a big curly tail |
 | Mini Yeti | Epic | Ancient Ice | Small shaggy yeti with a big grin |
 | Crystal Stag | Epic | Ancient Ice | Fawn with glowing crystal antlers |
+| Woolly Mammoth Calf | Epic | Ancient Ice | Shaggy baby mammoth with icy tusks and a snowflake mark on its forehead |
 | Ice Wolf Pup | Epic | Crystal Ice | Silver wolf pup with glowing blue eyes |
+| Frost Griffin | Epic | Crystal Ice | Half snowy owl, half lion cub, with crystal-tipped wings |
 | Frost Wyrm | Legendary | Crystal Ice | Full-grown armoured ice dragon with huge crystal-membrane wings, frost horns and glowing blue eyes |
 | Blizzard Phoenix | Legendary | Primordial Ice | Huge bird of icy flame with spread wings of layered feathers and a long blazing tail |
 | Aurora Kitsune | Mythic | Primordial Ice | Nine-tailed spirit fox, each tail rippling with northern-lights colours, a glowing crest |
 | Glacier Titan | Mythic | Primordial Ice | Towering ice golem with crystal shoulders, a glowing core and heavy fists |
 
-- **Models:** 18 stud-voxel pets. The 14 smaller ones are built from parts; the four Legendary and Mythic ones are mystical creatures at the scale and detail of a top simulator's thumbnail (many small shaded blocks, layered parts, highlights and glowing details), each one light mesh model. Golden versions reuse each model in gold, so no extra models.
-- **Renamed creatures keep their saved ids:**
+- **Models:** 22 stud-voxel pets. The 18 smaller ones are built from parts; the four Legendary and Mythic ones are mystical creatures at the scale and detail of a top simulator's thumbnail (many small shaded blocks, layered parts, highlights and glowing details), each one light mesh model. Golden versions reuse each model in gold, so no extra models.
+- **Saved ids that differ from the name** (renamed creatures keep theirs):
 
 | Creature | Saved id |
 | --- | --- |
@@ -430,6 +434,7 @@ Eighteen creatures at launch: cute and fantasy snow animals, and no dinosaurs or
 | Blizzard Phoenix | SnowPhoenix |
 | Aurora Kitsune | AuroraFox |
 | Glacier Titan | SpiritWhale |
+| Woolly Mammoth Calf | MammothCalf |
 
 - **Silhouettes** use the same model, coloured one dark shade, inside the ice.
 - **Updates** add creatures per layer, and new layers bring their own.
@@ -448,11 +453,11 @@ The Creature Book is the long-term goal: every creature in the game, shown as a 
 | --- | --- |
 | Common (4) | +3% breaking |
 | Uncommon (4) | +3% breaking |
-| Rare (3) | +10% breaking |
-| Epic (3) | +10% breaking and a frosty name-tag border |
+| Rare (5) | +10% breaking |
+| Epic (5) | +10% breaking and a frosty name-tag border |
 | Legendary (2) | +15% breaking and a golden name-tag border |
 | Mythic (2) | An aurora trail behind the player |
-| Golden (all 18) | The title "Ice Keeper" and a golden skin for whatever tool the player holds |
+| Golden (all 22) | The title "Ice Keeper" and a golden skin for whatever tool the player holds |
 
 Completion shows as a percentage on the book button, and the leaderboards in the plaza include creatures rescued.
 
@@ -525,7 +530,7 @@ Each plot is a 100 × 100 stud square of snow with the ice block in the middle, 
 
 **The map.**
 
-- **Plaza** in the centre: the spawn point, the Ice Comet's landing spot (its crater appears when one lands), three leaderboards, the codes board, the daily and group reward chests, and the VIP lounge behind a gate (built only once the VIP pass exists on Roblox, with a real id).
+- **Plaza** in the centre: the spawn point, the Ice Comet's landing spot (its crater appears when one lands), three leaderboards, the codes board, the daily and group reward chests, and a snow garden of pines, drifts and ice crystals.
 - **Plots:** eight plots in a ring around the plaza, each with its open front facing the centre, so players see other players' ice glowing as they walk around.
 - **Getting to your plot:** a glowing arrow and a short path lead from spawn to the player's plot; the PLOT button in the HUD menu teleports them back: the server checks they have a plot and a live character (at most once every 3 seconds), streams their plot in, and puts them on the tapping spot facing their ice block, with a poof of snow where they leave and arrive (none with reduced effects).
 - **Around the ring:** a snowy winter world with no visible grid: frozen ponds between the plots, snowy hills with clumps of snowy pines beyond them, big hazy mountains on the horizon and a sky that follows the day-night cycle. Nothing stands between the plaza and any plot's open front.
@@ -586,7 +591,7 @@ Launch with 6 passes and 5 kinds of products. Prices were checked against 12 pop
 | --- | --- | --- | --- |
 | 2x Crystals | Pass | 349 | Doubles all crystals, forever |
 | Auto Pick | Pass | 199 | The server taps 2 times a second for you while you're in your plot |
-| VIP | Pass | 299 | +20% crystals, a gold name tag, a VIP lounge in the plaza |
+| VIP | Pass | 299 | +20% crystals and a gold name tag |
 | Extra Pet Slot | Pass | 399 | One more pet follows you |
 | Pet Squad | Pass | 699 | Two more pets follow you (with Extra Pet Slot, +3 in all) |
 | Lucky Ice | Pass | 349 | Doubles the chance of Legendary and Mythic blocks |
@@ -610,7 +615,7 @@ Launch with 6 passes and 5 kinds of products. Prices were checked against 12 pop
 - **Server Frost Rush:** buying another while one runs adds 15 minutes (it doesn't stack to ×4). It isn't saved, so it ends with the server.
 - **Mythic Block** odds: 50% Rare, 30% Epic, 15% Legendary, 5% Mythic, from the whole roster (so they hold on every layer). It waits in the save until the next block arrives. The 3-pack adds three waiting blocks, each rolled the same way.
 - **Gifts** of a pass are saved in the recipient's data (Roblox only records passes bought by the player themselves); a pass the recipient already owns can't be gifted.
-- **VIP lounge:** a door between the sign posts lets VIP owners in; everyone else is told where to get VIP.
+- **No VIP lounge:** the plaza had one until 2026-11-29; it was removed (its spot is a snow garden), and VIP keeps +20% crystals and the gold name tag.
 
 **Pet slots are the priciest passes on purpose.** Every equipped pet adds its full bonus, so a second pet early on is the biggest boost in the game. Without passes, players earn slots through rebirths (3, 6 and 10); the passes let paying players skip ahead. The Pets panel shows locked slots with "Rebirth 3" or the pass price on them, and both passes can be gifted.
 
@@ -748,7 +753,7 @@ A plan for Claude Code: what is saved, where the numbers live, and how the clien
 **Config modules** (all numbers live here, never in gameplay code):
 
 - `LayerConfig`: layers, level ranges, ice look ids, rarity odds.
-- `CreatureConfig`: the 18 creatures, rarity, first layer, model ids.
+- `CreatureConfig`: the 22 creatures, rarity, first layer, model ids.
 - `BuildingConfig`: base cost, damage/s, pad, the five station models, upgrade parts.
 - `UpgradeConfig`: every upgrade, cost, effect, unlock rule.
 - `RebirthConfig`: Frost Core formula, rank titles and colours, which layer each rank opens.
@@ -797,6 +802,6 @@ About half of this game already exists in Steal Safari Pets, which is what makes
 
 **Open questions:**
 
-- Names and looks for the 18 launch creatures.
+- Names and looks for the 22 launch creatures.
 - Whether the silhouette shows the exact creature or only a rough shape until 40%.
 - Whether phones can handle see-through ice, lights and buildings animating in 8 plots at once.

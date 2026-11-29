@@ -1,5 +1,5 @@
 --[[
-CreatureConfig: the rarities, the 18 launch creatures, pet rules and the Creature Book
+CreatureConfig: the rarities, the 22 launch creatures, pet rules and the Creature Book
 (docs/GAME_DESIGN.md, "Pets", "Creature roster" and "The Creature Book"). Starting values for the
 economy simulation.
 
@@ -37,10 +37,14 @@ CreatureConfig.Creatures = {
 	{ Id = "IceHedgehog", Name = "Ice Hedgehog", Rarity = "Uncommon", FirstLayer = 1, Look = "Hedgehog whose spikes are icicles", ModelId = nil },
 	{ Id = "PolarBearCub", Name = "Polar Bear Cub", Rarity = "Rare", FirstLayer = 2, Look = "Chubby cub wearing a scarf", ModelId = nil },
 	{ Id = "GlacierOtter", Name = "Glacier Otter", Rarity = "Rare", FirstLayer = 2, Look = "Otter floating on its back, holding a snowflake", ModelId = nil },
+	{ Id = "NarwhalCalf", Name = "Narwhal Calf", Rarity = "Rare", FirstLayer = 2, Look = "Round baby narwhal with a swirly ice horn that floats along", ModelId = nil },
 	{ Id = "FrostTurtle", Name = "Frost Turtle", Rarity = "Rare", FirstLayer = 3, Look = "Turtle with a shell of ice crystals", ModelId = nil },
+	{ Id = "SnowLeopardCub", Name = "Snow Leopard Cub", Rarity = "Rare", FirstLayer = 3, Look = "Fluffy spotted cub with a big curly tail", ModelId = nil },
 	{ Id = "MiniYeti", Name = "Mini Yeti", Rarity = "Epic", FirstLayer = 3, Look = "Small shaggy yeti with a big grin", ModelId = nil },
 	{ Id = "CrystalStag", Name = "Crystal Stag", Rarity = "Epic", FirstLayer = 3, Look = "Fawn with glowing crystal antlers", ModelId = nil },
+	{ Id = "MammothCalf", Name = "Woolly Mammoth Calf", Rarity = "Epic", FirstLayer = 3, Look = "Shaggy baby mammoth with icy tusks and a snowflake mark on its forehead", ModelId = nil },
 	{ Id = "IceWolfPup", Name = "Ice Wolf Pup", Rarity = "Epic", FirstLayer = 4, Look = "Silver wolf pup with glowing blue eyes", ModelId = nil },
+	{ Id = "FrostGriffin", Name = "Frost Griffin", Rarity = "Epic", FirstLayer = 4, Look = "Half snowy owl, half lion cub, with crystal-tipped wings", ModelId = nil },
 	{ Id = "FrostDragonHatchling", Name = "Frost Wyrm", Rarity = "Legendary", FirstLayer = 4, Look = "Full-grown armoured ice dragon with huge crystal-membrane wings, frost horns and glowing blue eyes", ModelId = 136220296425996 },
 	{ Id = "SnowPhoenix", Name = "Blizzard Phoenix", Rarity = "Legendary", FirstLayer = 5, Look = "Huge bird of icy flame with spread wings of layered feathers and a long blazing tail", ModelId = 94357158214399 },
 	{ Id = "AuroraFox", Name = "Aurora Kitsune", Rarity = "Mythic", FirstLayer = 5, Look = "Nine-tailed spirit fox, each tail rippling with northern-lights colours, a glowing crest", ModelId = 133656640115741 },
@@ -69,11 +73,11 @@ CreatureConfig.FirstRunGuarantee = {
 CreatureConfig.Book = {
 	{ Page = "Common", Count = 4, BreakingBonus = 0.03 },
 	{ Page = "Uncommon", Count = 4, BreakingBonus = 0.03 },
-	{ Page = "Rare", Count = 3, BreakingBonus = 0.10 },
-	{ Page = "Epic", Count = 3, BreakingBonus = 0.10, NameTagBorder = "Frosty" },
+	{ Page = "Rare", Count = 5, BreakingBonus = 0.10 },
+	{ Page = "Epic", Count = 5, BreakingBonus = 0.10, NameTagBorder = "Frosty" },
 	{ Page = "Legendary", Count = 2, BreakingBonus = 0.15, NameTagBorder = "Golden" },
 	{ Page = "Mythic", Count = 2, Trail = "Aurora" },
-	{ Page = "Golden", Count = 18, Title = "Ice Keeper", PickSkin = "Golden" }, -- a Golden version of every creature
+	{ Page = "Golden", Count = 22, Title = "Ice Keeper", PickSkin = "Golden" }, -- a Golden version of every creature
 }
 
 -- A Book page's reward in words ("+5% breaking", "+10% breaking and a frosty name-tag border").

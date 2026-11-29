@@ -1340,6 +1340,30 @@ window.SHOTS = [
  },
  {
   "category": "ice",
+  "name": "frozen_FrostGriffin",
+  "file": "ice/frozen_FrostGriffin.jpg",
+  "before": "../visual-review-before/ice/frozen_FrostGriffin.jpg"
+ },
+ {
+  "category": "ice",
+  "name": "frozen_MammothCalf",
+  "file": "ice/frozen_MammothCalf.jpg",
+  "before": "../visual-review-before/ice/frozen_MammothCalf.jpg"
+ },
+ {
+  "category": "ice",
+  "name": "frozen_NarwhalCalf",
+  "file": "ice/frozen_NarwhalCalf.jpg",
+  "before": "../visual-review-before/ice/frozen_NarwhalCalf.jpg"
+ },
+ {
+  "category": "ice",
+  "name": "frozen_SnowLeopardCub",
+  "file": "ice/frozen_SnowLeopardCub.jpg",
+  "before": "../visual-review-before/ice/frozen_SnowLeopardCub.jpg"
+ },
+ {
+  "category": "ice",
   "name": "layer1_Common",
   "file": "ice/layer1_Common.jpg",
   "before": "../visual-review-before/ice/layer1_Common.jpg"
@@ -1796,6 +1820,18 @@ window.SHOTS = [
  },
  {
   "category": "pets",
+  "name": "FrostGriffin",
+  "file": "pets/FrostGriffin.jpg",
+  "before": null
+ },
+ {
+  "category": "pets",
+  "name": "FrostGriffin_golden",
+  "file": "pets/FrostGriffin_golden.jpg",
+  "before": null
+ },
+ {
+  "category": "pets",
   "name": "FrostMouse",
   "file": "pets/FrostMouse.jpg",
   "before": "../visual-review-before/pets/FrostMouse.jpg"
@@ -1856,6 +1892,18 @@ window.SHOTS = [
  },
  {
   "category": "pets",
+  "name": "MammothCalf",
+  "file": "pets/MammothCalf.jpg",
+  "before": null
+ },
+ {
+  "category": "pets",
+  "name": "MammothCalf_golden",
+  "file": "pets/MammothCalf_golden.jpg",
+  "before": null
+ },
+ {
+  "category": "pets",
   "name": "MiniYeti",
   "file": "pets/MiniYeti.jpg",
   "before": "../visual-review-before/pets/MiniYeti.jpg"
@@ -1865,6 +1913,18 @@ window.SHOTS = [
   "name": "MiniYeti_golden",
   "file": "pets/MiniYeti_golden.jpg",
   "before": "../visual-review-before/pets/MiniYeti_golden.jpg"
+ },
+ {
+  "category": "pets",
+  "name": "NarwhalCalf",
+  "file": "pets/NarwhalCalf.jpg",
+  "before": null
+ },
+ {
+  "category": "pets",
+  "name": "NarwhalCalf_golden",
+  "file": "pets/NarwhalCalf_golden.jpg",
+  "before": null
  },
  {
   "category": "pets",
@@ -1928,6 +1988,18 @@ window.SHOTS = [
  },
  {
   "category": "pets",
+  "name": "SnowLeopardCub",
+  "file": "pets/SnowLeopardCub.jpg",
+  "before": null
+ },
+ {
+  "category": "pets",
+  "name": "SnowLeopardCub_golden",
+  "file": "pets/SnowLeopardCub_golden.jpg",
+  "before": null
+ },
+ {
+  "category": "pets",
   "name": "SnowPhoenix",
   "file": "pets/SnowPhoenix.jpg",
   "before": "../visual-review-before/pets/SnowPhoenix.jpg"
@@ -1970,9 +2042,39 @@ window.SHOTS = [
  },
  {
   "category": "pets",
+  "name": "face_AuroraFox",
+  "file": "pets/face_AuroraFox.jpg",
+  "before": "../visual-review-before/pets/face_AuroraFox.jpg"
+ },
+ {
+  "category": "pets",
+  "name": "face_FrostDragonHatchling",
+  "file": "pets/face_FrostDragonHatchling.jpg",
+  "before": "../visual-review-before/pets/face_FrostDragonHatchling.jpg"
+ },
+ {
+  "category": "pets",
+  "name": "face_SnowPhoenix",
+  "file": "pets/face_SnowPhoenix.jpg",
+  "before": "../visual-review-before/pets/face_SnowPhoenix.jpg"
+ },
+ {
+  "category": "pets",
+  "name": "face_SpiritWhale",
+  "file": "pets/face_SpiritWhale.jpg",
+  "before": "../visual-review-before/pets/face_SpiritWhale.jpg"
+ },
+ {
+  "category": "pets",
   "name": "giants",
   "file": "pets/giants.jpg",
   "before": "../visual-review-before/pets/giants.jpg"
+ },
+ {
+  "category": "pets",
+  "name": "giants_front",
+  "file": "pets/giants_front.jpg",
+  "before": "../visual-review-before/pets/giants_front.jpg"
  },
  {
   "category": "pets",
@@ -2015,6 +2117,30 @@ window.SHOTS = [
   "name": "slots_7",
   "file": "pets/slots_7.jpg",
   "before": "../visual-review-before/pets/slots_7.jpg"
+ },
+ {
+  "category": "pets",
+  "name": "with_avatar_FrostGriffin",
+  "file": "pets/with_avatar_FrostGriffin.jpg",
+  "before": "../visual-review-before/pets/with_avatar_FrostGriffin.jpg"
+ },
+ {
+  "category": "pets",
+  "name": "with_avatar_MammothCalf",
+  "file": "pets/with_avatar_MammothCalf.jpg",
+  "before": "../visual-review-before/pets/with_avatar_MammothCalf.jpg"
+ },
+ {
+  "category": "pets",
+  "name": "with_avatar_NarwhalCalf",
+  "file": "pets/with_avatar_NarwhalCalf.jpg",
+  "before": "../visual-review-before/pets/with_avatar_NarwhalCalf.jpg"
+ },
+ {
+  "category": "pets",
+  "name": "with_avatar_SnowLeopardCub",
+  "file": "pets/with_avatar_SnowLeopardCub.jpg",
+  "before": "../visual-review-before/pets/with_avatar_SnowLeopardCub.jpg"
  },
  {
   "category": "rescue",
@@ -2171,6 +2297,12 @@ window.SHOTS = [
   "name": "plaza_leaderboards",
   "file": "world/plaza_leaderboards.jpg",
   "before": "../visual-review-before/world/plaza_leaderboards.jpg"
+ },
+ {
+  "category": "world",
+  "name": "plaza_snow_garden",
+  "file": "world/plaza_snow_garden.jpg",
+  "before": "../visual-review-before/world/plaza_snow_garden.jpg"
  },
  {
   "category": "world",
@@ -3554,6 +3686,42 @@ window.SHOTS = [
  },
  {
   "category": "book",
+  "name": "page_Epic",
+  "file": "book/page_Epic.jpg",
+  "before": "../visual-review-before/book/page_Epic.jpg"
+ },
+ {
+  "category": "book",
+  "name": "page_Epic_667x375",
+  "file": "book/page_Epic_667x375.jpg",
+  "before": "../visual-review-before/book/page_Epic_667x375.jpg"
+ },
+ {
+  "category": "book",
+  "name": "page_Epic_844x390",
+  "file": "book/page_Epic_844x390.jpg",
+  "before": "../visual-review-before/book/page_Epic_844x390.jpg"
+ },
+ {
+  "category": "book",
+  "name": "page_Rare",
+  "file": "book/page_Rare.jpg",
+  "before": "../visual-review-before/book/page_Rare.jpg"
+ },
+ {
+  "category": "book",
+  "name": "page_Rare_667x375",
+  "file": "book/page_Rare_667x375.jpg",
+  "before": "../visual-review-before/book/page_Rare_667x375.jpg"
+ },
+ {
+  "category": "book",
+  "name": "page_Rare_844x390",
+  "file": "book/page_Rare_844x390.jpg",
+  "before": "../visual-review-before/book/page_Rare_844x390.jpg"
+ },
+ {
+  "category": "book",
   "name": "page_complete",
   "file": "book/page_complete.jpg",
   "before": "../visual-review-before/book/page_complete.jpg"
@@ -3629,5 +3797,35 @@ window.SHOTS = [
   "name": "tap_feedback",
   "file": "effects/tap_feedback.jpg",
   "before": "../visual-review-before/effects/tap_feedback.jpg"
+ },
+ {
+  "category": "thumbnails",
+  "name": "busy_plot",
+  "file": "thumbnails/busy_plot.jpg",
+  "before": "../visual-review-before/thumbnails/busy_plot.jpg"
+ },
+ {
+  "category": "thumbnails",
+  "name": "giants_at_the_ice",
+  "file": "thumbnails/giants_at_the_ice.jpg",
+  "before": "../visual-review-before/thumbnails/giants_at_the_ice.jpg"
+ },
+ {
+  "category": "thumbnails",
+  "name": "ice_comet",
+  "file": "thumbnails/ice_comet.jpg",
+  "before": "../visual-review-before/thumbnails/ice_comet.jpg"
+ },
+ {
+  "category": "thumbnails",
+  "name": "ice_comet_players",
+  "file": "thumbnails/ice_comet_players.jpg",
+  "before": null
+ },
+ {
+  "category": "thumbnails",
+  "name": "rescue_moment",
+  "file": "thumbnails/rescue_moment.jpg",
+  "before": "../visual-review-before/thumbnails/rescue_moment.jpg"
  }
 ];

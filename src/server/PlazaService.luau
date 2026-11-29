@@ -3,8 +3,8 @@ PlazaService: the plaza in the middle of the plot ring (docs/GAME_DESIGN.md, "Pl
 Server only. Greybox, built at start in Workspace.Plaza:
  - a round snow plaza around the spawn point, and a snow path from the plaza to each plot's open front;
  - three leaderboard boards (LeaderboardService fills them), the codes board (opens the Codes window),
-   the daily chest and the group chest (RewardService), and the VIP lounge behind a gate (built only once the VIP
-   pass in MonetizationConfig has a real Id: hidden until then); the Ice Comet lands at CometSpot (IceCometService);
+   the daily chest and the group chest (RewardService), and a snow garden of pines, drifts and ice crystals; the Ice
+   Comet lands at CometSpot (IceCometService);
  - the PLOT button's request (GoHome): sends the player to their plot's tapping spot (TeleportRules decides,
    PlotService moves them), at most every GameConfig.Teleport.CooldownSeconds, and tells nearby clients to poof the
    snow where they left and arrived (GameEvent "Teleported"). GoHome "Comet" (GO! on the Ice Comet's announcement)
@@ -19,7 +19,6 @@ local Workspace = game:GetService("Workspace")
 
 local GameConfig = require(ReplicatedStorage.GameConfig)
 local MapConfig = require(ReplicatedStorage.MapConfig)
-local MonetizationConfig = require(ReplicatedStorage.MonetizationConfig)
 local PlayerEffects = require(script.Parent.PlayerEffects)
 local PlotService = require(script.Parent.PlotService)
 local TeleportRules = require(script.Parent.TeleportRules)
@@ -33,7 +32,6 @@ function PlazaService.SetCometArrival(callback)
 	cometArrival = callback
 end
 
-local VIP_PASS = "VIP" -- the pass that opens the lounge (MonetizationConfig.Passes Key)
 local SNOW = Color3.fromRGB(236, 244, 252)
 local PATH = Color3.fromRGB(205, 225, 245)
 local folder
@@ -118,6 +116,60 @@ local function floatingLabel(target: BasePart, text: string, height: number)
 	label.TextStrokeTransparency = 0
 	label.Text = text
 	label.Parent = gui
+end
+
+-- A small snow garden standing on `at` (facing the plaza's centre): a few snowy pines cloned from the world's
+-- scenery (Workspace.Scenery.Pines, tools/studio/build_world.luau; none if the place has none), snow drifts and ice
+-- crystal clusters. Scenery only: the drifts and crystals don't collide, so nobody gets stuck.
+local function snowGarden(at: CFrame)
+	local garden = Instance.new("Model")
+	garden.Name = "SnowGarden"
+	garden.Parent = folder
+	local scenery = Workspace:FindFirstChild("Scenery")
+	local pines = scenery and scenery:FindFirstChild("Pines")
+	local tall = pines and pines:FindFirstChild("PineTall")
+	local short = pines and pines:FindFirstChild("PineShort")
+	-- (the scenery pines are built for the hills, 20-50 studs tall: each copy is scaled to its height here)
+	for _, tree in {
+		{ tall, Vector3.new(-4, 0, 9), 21, 20 },
+		{ short, Vector3.new(5, 0, 10), 14, 140 },
+		{ short, Vector3.new(10, 0, 4), 11, 260 },
+	} do
+		local template = tree[1]
+		if template and template:IsA("Model") then
+			local copy = template:Clone()
+			local _, size = copy:GetBoundingBox()
+			copy:ScaleTo(copy:GetScale() * tree[3] / math.max(size.Y, 1))
+			copy:PivotTo(at * CFrame.new(tree[2] - Vector3.new(0, 0.4, 0)) * CFrame.Angles(0, math.rad(tree[4]), 0))
+			copy.Parent = garden
+		end
+	end
+	-- drifts: squashed snow domes (a Ball part stays round, so a sphere mesh stretched to each size)
+	for index, drift in {
+		{ Vector3.new(12, 3.2, 8), Vector3.new(-3, 0, 6) },
+		{ Vector3.new(9, 2.6, 7), Vector3.new(5, 0, 5) },
+		{ Vector3.new(7, 2.2, 5), Vector3.new(-9, 0, 2) },
+		{ Vector3.new(10, 2.8, 6), Vector3.new(1, 0, 12) },
+	} do
+		local mound = part(garden, "Drift" .. index, drift[1], at * CFrame.new(drift[2]), SNOW, Enum.Material.Snow)
+		mound.CanCollide = false
+		local mesh = Instance.new("SpecialMesh")
+		mesh.MeshType = Enum.MeshType.Sphere
+		mesh.Parent = mound
+	end
+	local ice = Color3.fromRGB(165, 220, 255)
+	for cluster, centre in { Vector3.new(-3, 0, 2.5), Vector3.new(6, 0, 6.5), Vector3.new(-8, 0, 7) } do
+		for k, shard in {
+			{ Vector3.new(1.3, 4.6, 1.3), Vector3.new(0, 2, 0), 0, 8 },
+			{ Vector3.new(1, 3.2, 1), Vector3.new(1, 1.3, 0.3), 35, -22 },
+			{ Vector3.new(0.9, 2.6, 0.9), Vector3.new(-0.9, 1.1, 0.4), -40, 25 },
+		} do
+			local crystal = part(garden, "Crystal" .. cluster .. k, shard[1],
+				at * CFrame.new(centre + shard[2]) * CFrame.Angles(0, math.rad(shard[3] + cluster * 40), math.rad(shard[4])), ice, Enum.Material.Glass)
+			crystal.Transparency = 0.1
+			crystal.CanCollide = false
+		end
+	end
 end
 
 -- A leaderboard: the carved ice-and-wood board (ServerStorage.PlazaTemplates.LeaderboardBoard, built by
@@ -221,64 +273,9 @@ function PlazaService.Start(boards)
 	local group = part(folder, "GroupChest", Vector3.new(6, 4, 4), spot(50, 22.5 + 45 * 2, 2), Color3.fromRGB(255, 205, 80), Enum.Material.Foil)
 	sign(group, "GROUP +10%")
 	prompt(group, "GroupPrompt", "Check", "Group reward")
-	-- the VIP lounge behind its gate: only once a VIP pass is in MonetizationConfig (Key "VIP"); until then
-	-- there is nothing to show, so the plaza has no lounge
-	-- (only once the VIP pass exists on Roblox: a real Id, in Studio too)
-	if MonetizationConfig.IsLive(MonetizationConfig.GetPass(VIP_PASS)) then
-		local lounge = spot(62, 22.5 + 45 * 7, 0)
-		-- (its top sits 0.15 above the plaza disc's: at the same height the two surfaces flickered)
-		part(folder, "VipFloor", Vector3.new(18, 0.6, 14), lounge * CFrame.new(0, 0.45, 4), Color3.fromRGB(80, 50, 120), Enum.Material.Fabric)
-		-- a gold rail fence round the floor, closed at the front, with the sign over the gate (a ForceField wall
-		-- here only shimmered and read as something broken; a solid one was a big flat slab beside a plot's path)
-		local gold = Color3.fromRGB(255, 205, 80)
-		local gate = Instance.new("Model")
-		gate.Name = "VipGate"
-		gate.Parent = folder
-		local posted = {} -- one post per corner (two identical posts in one spot flickered)
-		local function rails(name: string, from: Vector3, to: Vector3)
-			local length = (to - from).Magnitude
-			local along = CFrame.lookAt((from + to) / 2, to)
-			for _, y in { 1.6, 3.2 } do
-				part(gate, name .. "Rail", Vector3.new(0.4, 0.4, length), lounge * along * CFrame.new(0, y, 0), gold, Enum.Material.SmoothPlastic)
-			end
-			for _, at in { from, to } do
-				local key = tostring(at)
-				if not posted[key] then
-					posted[key] = true
-					part(gate, name .. "Post", Vector3.new(0.8, 4.2, 0.8), lounge * CFrame.new(at + Vector3.new(0, 2.1, 0)), gold, Enum.Material.SmoothPlastic)
-				end
-			end
-		end
-		rails("FrontLeft", Vector3.new(-9, 0, -3), Vector3.new(-3, 0, -3))
-		rails("FrontRight", Vector3.new(3, 0, -3), Vector3.new(9, 0, -3))
-		rails("Left", Vector3.new(-9, 0, -3), Vector3.new(-9, 0, 11))
-		rails("Right", Vector3.new(9, 0, -3), Vector3.new(9, 0, 11))
-		rails("Back", Vector3.new(-9, 0, 11), Vector3.new(9, 0, 11))
-		for _, x in { -3, 3 } do
-			part(gate, "SignPost", Vector3.new(0.5, 6.5, 0.5), lounge * CFrame.new(x, 3.25, -3), gold, Enum.Material.SmoothPlastic)
-		end
-		-- Invisible walls, too high to jump, all round; the door between the sign posts lets VIP owners
-		-- through (VipLounge.client turns its collision off for them: your own character's physics is your
-		-- client's, and the lounge gives no gameplay advantage, so a client-side door is enough).
-		for _, wall in {
-			{ "WallFront", Vector3.new(6, 12, 1), Vector3.new(-6, 6, -3) },
-			{ "WallFront", Vector3.new(6, 12, 1), Vector3.new(6, 6, -3) },
-			{ "WallLeft", Vector3.new(1, 12, 14), Vector3.new(-9, 6, 4) },
-			{ "WallRight", Vector3.new(1, 12, 14), Vector3.new(9, 6, 4) },
-			{ "WallBack", Vector3.new(18, 12, 1), Vector3.new(0, 6, 11) },
-		} do
-			local blocker = part(gate, wall[1], wall[2], lounge * CFrame.new(wall[3]), gold, Enum.Material.SmoothPlastic)
-			blocker.Transparency = 1
-		end
-		local door = part(gate, "VipDoor", Vector3.new(6, 12, 0.6), lounge * CFrame.new(0, 6, -3), gold, Enum.Material.SmoothPlastic)
-		door.Transparency = 1
-		local glow = part(gate, "VipDoorGlow", Vector3.new(5.6, 5, 0.2), lounge * CFrame.new(0, 2.5, -3), gold, Enum.Material.Neon)
-		glow.Transparency = 0.75
-		glow.CanCollide = false
-		door:SetAttribute("Pass", VIP_PASS)
-		local board = part(gate, "Sign", Vector3.new(9, 2, 0.4), lounge * CFrame.new(0, 6.2, -3), Color3.fromRGB(80, 50, 120), Enum.Material.SmoothPlastic)
-		sign(board, "VIP LOUNGE")
-	end
+	-- a snow garden where the plaza's last gap between paths is (the VIP lounge stood here until 2026-11-29): snowy
+	-- pines from the world's scenery, drifts and ice crystals, so the spot doesn't look empty
+	snowGarden(spot(62, 22.5 + 45 * 7, 0))
 	-- a welcome sign over the spawn
 	local welcome = part(folder, "Welcome", Vector3.new(20, 6, 1), spot(24, 0, 10), Color3.fromRGB(40, 90, 150), Enum.Material.SmoothPlastic)
 	sign(welcome, "Rescue Pets From the Ice")

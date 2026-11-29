@@ -136,14 +136,14 @@
    "updated": "2026-11-29T04:45:19+00:00"
   },
   "Creature_AuroraFox.png": {
-   "assetId": "123461944258186",
+   "assetId": "93096058801402",
    "creator": {
     "groupId": "921449746"
    },
    "moderationState": "Approved",
-   "previousAssetId": "76790363248869",
-   "sha256": "d36b410a61d33ad348aaf67a64cd3c60c3f9fc4d005f0352b938165c1ed67783",
-   "updated": "2026-11-29T13:34:10+00:00"
+   "previousAssetId": "123461944258186",
+   "sha256": "8db32183d701333a7459f27c96fd8528e8afa03b1013d456d2f2f404af12c738",
+   "updated": "2026-11-29T15:23:16+00:00"
   },
   "Creature_CrystalStag.png": {
    "assetId": "126126755194258",
@@ -155,14 +155,23 @@
    "updated": "2026-11-29T04:45:23+00:00"
   },
   "Creature_FrostDragonHatchling.png": {
-   "assetId": "95923795811613",
+   "assetId": "103526085013586",
    "creator": {
     "groupId": "921449746"
    },
    "moderationState": "Approved",
-   "previousAssetId": "123482899165563",
-   "sha256": "e45a91c4267d46a2814c21f5f6d77df974a93084f783bd2e78105c4d43fcfba4",
-   "updated": "2026-11-29T13:34:12+00:00"
+   "previousAssetId": "95923795811613",
+   "sha256": "56d9db3e440518954e2889a68323120b4eb9d72252bc7edfcbd531c9eb5f42af",
+   "updated": "2026-11-29T15:23:18+00:00"
+  },
+  "Creature_FrostGriffin.png": {
+   "assetId": "80810444317747",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "94598f5b01fe845fc9e534efa88fb768e0aef565bcc479f361c517c83c25233e",
+   "updated": "2026-11-29T15:35:35+00:00"
   },
   "Creature_FrostMouse.png": {
    "assetId": "73484433232747",
@@ -209,6 +218,15 @@
    "sha256": "2a5af5a64e4163e4374726a0237310b54c0440da850d9bd23ad81ce908ccb596",
    "updated": "2026-11-29T04:45:35+00:00"
   },
+  "Creature_MammothCalf.png": {
+   "assetId": "102226424675487",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "5b828f4b12b806bc014e93affa8968ac0378e032b808fee3bfed6c8e97a9ba8a",
+   "updated": "2026-11-29T15:35:37+00:00"
+  },
   "Creature_MiniYeti.png": {
    "assetId": "126242471274640",
    "creator": {
@@ -217,6 +235,15 @@
    "moderationState": "Approved",
    "sha256": "35e1c5e554efce89de515efdcf1705924090ec727355b9b62ce87279ca838049",
    "updated": "2026-11-29T04:45:37+00:00"
+  },
+  "Creature_NarwhalCalf.png": {
+   "assetId": "82749618085157",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "cd97222ca54e672bc9b25e01e778a856634473717570c4718a3304dc154f75e1",
+   "updated": "2026-11-29T15:35:39+00:00"
   },
   "Creature_PenguinChick.png": {
    "assetId": "90638889892604",
@@ -263,15 +290,24 @@
    "sha256": "f3851975b6718fbd97ff78171fc35e31281eb6637ada7dee51202632131203d0",
    "updated": "2026-11-29T04:45:48+00:00"
   },
-  "Creature_SnowPhoenix.png": {
-   "assetId": "94630450355781",
+  "Creature_SnowLeopardCub.png": {
+   "assetId": "86545607158128",
    "creator": {
     "groupId": "921449746"
    },
    "moderationState": "Approved",
-   "previousAssetId": "118447816318414",
-   "sha256": "c7f7a32d75874a5a215230f3f8b2b5ba23edab431c7f0e06ecc4b396265058f4",
-   "updated": "2026-11-29T13:34:15+00:00"
+   "sha256": "3c3b7928145f03fcbdbb96599f803f2c6866d58b0ba73cec880574f6aa9b9fc6",
+   "updated": "2026-11-29T15:35:41+00:00"
+  },
+  "Creature_SnowPhoenix.png": {
+   "assetId": "122997637342935",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "previousAssetId": "94630450355781",
+   "sha256": "9770f02c6108493268c21d24bc7154e7f9751d9fe8391c12d5abdac8963d3e51",
+   "updated": "2026-11-29T15:23:20+00:00"
   },
   "Creature_SnowyOwlet.png": {
    "assetId": "102420112106000",
@@ -283,14 +319,14 @@
    "updated": "2026-11-29T04:45:52+00:00"
   },
   "Creature_SpiritWhale.png": {
-   "assetId": "102388016241111",
+   "assetId": "101741029818041",
    "creator": {
     "groupId": "921449746"
    },
    "moderationState": "Approved",
-   "previousAssetId": "99354814371630",
-   "sha256": "22090f9efaeb07e150af4324d07ecfe7525f2108f048a933acda65b298cf4dda",
-   "updated": "2026-11-29T13:34:17+00:00"
+   "previousAssetId": "102388016241111",
+   "sha256": "2b358e92493b91abe081d29f84a88208d3b0c5abc15154729abec6d5c99c9d7d",
+   "updated": "2026-11-29T15:23:22+00:00"
   },
   "Crystal.png": {
    "assetId": "77485753443409",

@@ -8,7 +8,7 @@ no extra models:
               the eyes keep their colour and glowing parts stay Neon.
 
 Two kinds of pet:
-  part-built  the 14 smaller creatures: <Id>Data / <Id>Clips modules (ReplicatedStorage.Pets.Models, PetBuild).
+  part-built  the 18 smaller creatures: <Id>Data / <Id>Clips modules (ReplicatedStorage.Pets.Models, PetBuild).
               Every part is named by its palette key, so a look is a pass over the parts.
   mesh        the big Legendary and Mythic pets: a template (ReplicatedStorage.PetTemplates.<Id>, copied there by
               PetService from ServerStorage; tools/studio/build_pet_templates.luau). Each moving part has a

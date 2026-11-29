@@ -11,7 +11,7 @@ Screenshots of everything, taken 2026-11-26 before the pass: `store-assets/visua
 ## Known visual issues
 
 Already known:
-- [ ] **VIP lounge:** still a plain fence, floor and sign (`PlazaService`, `VipLounge.client`). Not remodelled.
+- [ ] **Snow garden** (where the VIP lounge stood until 2026-11-29): pines, drifts and ice crystals (`PlazaService` `snowGarden`).
 - [ ] **Frozen Core glow:** a hard flat disc inside the black ice (`IceLooks`, `src/player/IceBlocks.luau`).
 - [ ] **DAILY CHEST label:** can sit behind the HUD's crystal counter (`PlazaService` `floatingLabel`, a BillboardGui).
 
@@ -134,7 +134,7 @@ Play solo in Studio (Test > Play). You'll be the developer, who owns every pass,
   - seen and unseen silhouettes;
   - the page rewards.
 - **Rewards:**
-  - all 18 Golden gives the golden pick skin (F2 > Ice block > Respawn to see it);
+  - all 22 Golden gives the golden pick skin (F2 > Ice block > Respawn to see it);
   - both Mythics give the aurora trail (walk to see it).
 - [ ] Checked
 - Notes:
@@ -172,10 +172,9 @@ Play solo in Studio (Test > Play). You'll be the developer, who owns every pass,
 - [ ] Checked
 - Notes:
 
-### 11. The VIP lounge
-- **Set up:** walk to the lounge in the plaza. You own VIP as the developer; a test player doesn't, and gets a toast at the door.
-- **Look for:** the fence, floor, sign and gold door.
-- **Known issue:** still the plain fence, floor and sign.
+### 11. The snow garden (where the VIP lounge was)
+- **Set up:** walk to the plaza's edge between the Codes kiosk and the plots' paths (`world/plaza_snow_garden`).
+- **Look for:** snowy pines, drifts and ice crystals filling the spot, nothing floating, no path blocked.
 - [ ] Checked
 - Notes:
 
@@ -319,13 +318,13 @@ Design text for every visual is in `docs/GAME_DESIGN.md`, in these sections: "Th
 | Plot parts: ice stage, ice-block walls, gate with name boards | `PlotService` (`buildPlot`, `look`, `dress`, `hide`, `streamLook`) shows `ServerStorage.PlotTemplates.*` over invisible collision Parts. Greybox colours: `SNOW`, `SNOW_SHADE`, `PAD`, `SIGN`. Sizes: `MapConfig.Mound`, `.Border`, `.Arch`. Ids: `MapConfig.PlotModels`. | `tools/blender/plot_parts.py` writes `store-assets/plot/<Model>.fbx`, `plot_manifest.json` and `render/` | 1. `blender -b --factory-startup --python tools/blender/plot_parts.py -- render`<br>2. UPLOAD-M `store-assets/plot/upload_manifest.json store-assets/plot/*.fbx` (same ids; a NEW model's id goes into `MapConfig.PlotModels` by hand)<br>3. TPL("Plot")<br>4. SAVE |
 | Rank-coloured trim on the plot | `RankService.border` colours meshes carrying the `RankColour` attribute: `DEFAULT_BORDER` (205,222,240), `RebirthConfig.ColourValues`, Rainbow = one hue per wall. `build_templates.luau` makes `...Trim` meshes untextured (`TRIM_COLOUR`). | Mesh names ending `Trim` in `plot_parts.py` | Colours: SYNC. Meshes: as the plot-parts row. |
 | Footpath, drifts, ice patches in plots | `MapConfig.PlotGround`: the Footpath {Width 12, FromZ 16, Color} is a Part made by PlotService; Drifts and IcePatches are terrain made by build_world | none | Footpath: SYNC. Drifts/patches: WORLD, then SAVE. |
-| Plaza: ground, paths, signs, leaderboards, chests, codes kiosk, VIP lounge, welcome sign | `src/server/PlazaService.luau` `Start`.<br>Colours: `SNOW`, `PATH`. Text: `sign`, `floatingLabel`.<br>`board()`: SurfaceGui heading (255,220,90), rows at 38 px; `LeaderboardService` fills the rows.<br>`dressPart` puts the models on the invisible Parts. The Ice Comet lands at `PlazaService.CometSpot`.<br>VIP rails: gold (255,205,80), floor (80,50,120). `src/player/VipLounge.client.luau` only toggles the door.<br>Ids: `MapConfig.PlazaModels`. | `tools/blender/plaza_boards.py` (LeaderboardBoard) and `tools/blender/plaza_props.py` (DailyChestStand, CodesKiosk) write `store-assets/plaza/*.fbx` and `render/` | Models:<br>1. Run the Blender script<br>2. UPLOAD-M `store-assets/plaza/upload_manifest.json store-assets/plaza/*.fbx`<br>3. A new model's id goes into `MapConfig.PlazaModels` by hand<br>4. TPL("Plaza")<br>5. SAVE<br>Code edits: SYNC. |
+| Plaza: ground, paths, signs, leaderboards, chests, codes kiosk, snow garden, welcome sign | `src/server/PlazaService.luau` `Start`.<br>Colours: `SNOW`, `PATH`. Text: `sign`, `floatingLabel`.<br>`board()`: SurfaceGui heading (255,220,90), rows at 38 px; `LeaderboardService` fills the rows.<br>`dressPart` puts the models on the invisible Parts. The Ice Comet lands at `PlazaService.CometSpot`.<br>VIP rails: gold (255,205,80), floor (80,50,120). `src/player/VipLounge.client.luau` only toggles the door.<br>Ids: `MapConfig.PlazaModels`. | `tools/blender/plaza_boards.py` (LeaderboardBoard) and `tools/blender/plaza_props.py` (DailyChestStand, CodesKiosk) write `store-assets/plaza/*.fbx` and `render/` | Models:<br>1. Run the Blender script<br>2. UPLOAD-M `store-assets/plaza/upload_manifest.json store-assets/plaza/*.fbx`<br>3. A new model's id goes into `MapConfig.PlazaModels` by hand<br>4. TPL("Plaza")<br>5. SAVE<br>Code edits: SYNC. |
 | Ice Comet (lands in the plaza) | `src/player/CometView.luau`: `CYAN`, `GOLD`, `LIGHT` (the PointLight), the landing flash, shockwave rings, snow and shard burst, the steam and sparkles, the fade; the player glow (Highlight). Timings and range are in `GameConfig.IceComet`; the server side is `src/server/IceCometService.luau`. | `tools/blender/ice_comet.py` writes `store-assets/plaza/IceComet.fbx` and `render/` | Model: run the script, UPLOAD-M, TPL("Plaza"), SAVE. Code edits: SYNC. |
 | Terrain, ponds, hills, mountains | `tools/studio/build_world.luau`: terrain material colours (Snow (232,240,250), Ice, Glacier), `GROUND_HALF` 900, `CLEAR_RADIUS` 255, `SEED` | none | WORLD, then SAVE |
 | Snowy pines | `build_world.luau` `PINES` id (hard-coded 138595808045459) and `LOOKS` {Trunk, Needles, Snow} colours | `tools/blender/scenery_pines.py` writes `store-assets/scenery/Pines.fbx` | 1. Blender script<br>2. UPLOAD-M `store-assets/scenery/upload_manifest.json store-assets/scenery/Pines.fbx` (same id)<br>3. WORLD<br>4. SAVE |
 | Sky | `build_world.luau` `SKY` table (6 ids, hard-coded) | `python tools/make_skybox.py` (`ZENITH`, `MIDDLE`, `HORIZON`, clouds) writes `assets/textures/sky/Sky*.png` | 1. UPLOAD-P `assets/textures/sky/Sky*.png` (new ids; manifest `assets/textures/sky/upload_manifest.json`)<br>2. Paste the ids into `SKY`<br>3. WORLD<br>4. SAVE |
 | Lighting (the day-night cycle) | `src/replicated/LightingConfig.luau` (the looks `Day`, `PinkDusk`, `Night`: the Lighting service, Atmosphere, Bloom, ColorCorrection, SunRays, the skybox, lamps and aurora on or off; the cycle's lengths and fade; the aurora; the lamps). Each client applies the look (`DayNight.client`); `tools/studio/lighting.luau` applies the pink dusk in Edit. Judge in Play with F2 "Day-night: set the look" / "fast cycle", or `python tools/visual_review.py day-night` (each view in each look, `store-assets/visual-review/day-night/`; the older `lighting/` pairs are the earlier passes' record). Skies and the aurora texture: `python tools/make_skybox.py`, then upload as the group and paste the ids. Unified Lighting: `LightingConfig.Style` (`LightingStyle` Realistic, `PrioritizeLightingQuality` off). | none | Edit the config; run `tools/studio/lighting.luau` in Edit, then SAVE |
-| Thumbnails | `store-assets/launch/thumb_*.png`; camera spots in `tools/studio/thumbnail_cameras.luau` | | Upload by hand on the Creator Hub |
+| Thumbnails | `store-assets/launch/thumb_<n>_*.png` (1920x1080, numbered in the order to pick them; phone-size previews in `store-assets/launch/phone/`); retaken with `python tools/visual_review.py thumbnails` (the "thumbnails" shots in `tools/studio/visual_review_shots.luau`); the Ice Comet one with three players comes from a 3-player test (see `OVERNIGHT_FINAL_REPORT.md`, Part 6) | | Upload by hand on the Creator Hub |
 
 ### UI theme and kit (every screen is built from these)
 
@@ -395,7 +394,7 @@ Open it with **F2** or the purple **DEBUG** button on the right edge. Everyone c
 | SetBuilding | Save | Set one building's count and upgrades (tiers, Masterwork: visual checks) | Building: the 8 buildings; Count: int 0–1000, 100 (tiers at 1, 10, 25, 50, 100); Upgrades: int 0–5, 0 (5 at 100 owned = Masterwork) | Redraws the plot at once |
 | SetToolTier | Save | Set the tool tier (owns exactly the tools up to it) | Tier: int 1–18 | |
 | ForceRescue | Ice block | Force a rescue (break the current block now) | none | Fails while the sled is bringing the block |
-| PickCreature | Ice block | Pick the creature inside (a new block rolls with it now) | Creature: choice of the 18 creatures ("Snow Bunny (Common)" ...), default Snow Bunny | |
+| PickCreature | Ice block | Pick the creature inside (a new block rolls with it now) | Creature: choice of the 22 creatures ("Snow Bunny (Common)" ...), default Snow Bunny | |
 | GivePet | Ice block | Give a pet | Creature: 18 choices, Snow Bunny; Golden: On/Off, Off | Also marks BookSeen (and BookGolden when Golden) |
 | SetBlockHp | Ice block | Set the current block's HP left (crack stages: visual checks) | Percent: int 1–100, 50 | Fails while the sled is bringing the block |
 | SpawnComet | Ice block | Ice Comet: spawn a comet now | none | No target; fails if one is already standing |
@@ -486,7 +485,7 @@ Before owning a lot of DPS, run `SetBlockLevel` 400 (the AGENTS.md tip), or bloc
 **Other Robux visuals.**
 - `SimulateReceipt` "Shatter Now" breaks the block with a full rescue moment.
 - `SimulateReceipt` "Mythic Block" changes the *next* block: `ForceRescue` the current one, then wait for the sled. A `PickCreature` override takes precedence over it.
-- `GivePass` VIP gives the gold name tag and opens the lounge door. The developer account owns every pass, so use `RemovePass` to see the plain look.
+- `GivePass` VIP gives the gold name tag. The developer account owns every pass, so use `RemovePass` to see the plain look.
 - The Shatter Now offer button turns big and gold when `PickCreature` puts a Rare or better creature inside.
 
 **Rescue moment per rarity.** Run `PickCreature`, then `ForceRescue`. The banner and confetti are in the rarity colour. A first rescue adds "NEW!" and the book opens on its page. Use `ResetSave` to see "first" again.
@@ -501,7 +500,7 @@ To fill the follow arc: `SetRebirths` 10 (4 slots), then `GivePass` ExtraPetSlot
 
 **Aurora trail.** `GivePet` Aurora Kitsune (AuroraFox) and Glacier Titan (SpiritWhale) (Golden is not needed). That completes the Book's Mythic page, and the trail appears at once (GivePet triggers `RankService.Refresh`).
 
-**Golden pick, Ice Keeper title, tag borders.** `GivePet` with Golden On for all 18 creatures (18 runs; the inventory holds 50). PickService swaps in the gold pick within 1 s. The same pages also give the Frosty and Golden tag borders and the "Ice Keeper" title.
+**Golden pick, Ice Keeper title, tag borders.** `GivePet` with Golden On for all 22 creatures (22 runs; the inventory holds 50). PickService swaps in the gold pick within 1 s. The same pages also give the Frosty and Golden tag borders and the "Ice Keeper" title.
 
 **Rebirth ranks.** `SetRebirths` N:
 - 1: Ice Breaker, light blue
