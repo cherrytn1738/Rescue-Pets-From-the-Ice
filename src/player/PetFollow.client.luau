@@ -251,11 +251,12 @@ end
 -- footprint: wings and tails included), and no two circles overlap.
 --  - Legendary and Mythic pets go off to the sides, slightly ahead, never across the line from the camera to you or to
 --    your ice block (other players' pets: never across the line through them front to back).
---  - The smaller pets go on an arc behind.
+--  - The smaller pets go on an arc behind (your own: either side of the camera's line to you, not on it).
 --  - Nobody stands on or in an ice block (each block nearby is a circle out to its ring).
 local OWNER_RADIUS = 1.5
 local GAP = 0.75 -- studs between two pets
 local LINE_CLEARANCE = 1.5 -- studs between a giant and a line of sight
+local SMALL_CLEARANCE = 0.4 -- ...and a smaller pet (your own: they sit in a V behind you, the middle left clear)
 local CAMERA_BACK = 40 -- studs: the camera's view of you is kept clear this far back
 local GIANT_ANGLES = { 75, 90, 60, 105, 45, 120, 135 } -- degrees from straight ahead, the first free one wins
 
@@ -282,16 +283,15 @@ local function spotIsFree(x: number, z: number, r: number, placed, context, gian
 			return false
 		end
 	end
-	if giant then
-		if context.lines then
-			for _, line in context.lines do
-				if distanceToSegment(x, z, line[1], line[2], line[3], line[4]) < r + LINE_CLEARANCE then
-					return false
-				end
+	if context.lines then -- (your own pets: the giants well clear of the camera's lines, the small ones just clear)
+		local clearance = if giant then LINE_CLEARANCE else SMALL_CLEARANCE
+		for _, line in context.lines do
+			if distanceToSegment(x, z, line[1], line[2], line[3], line[4]) < r + clearance then
+				return false
 			end
-		elseif math.abs(x) < r + LINE_CLEARANCE then
-			return false
 		end
+	elseif giant and math.abs(x) < r + LINE_CLEARANCE then
+		return false
 	end
 	return true
 end
@@ -533,8 +533,8 @@ end
 
 -- ---------------------------------------------------------------- the owner's frame
 
--- The layout turns with the camera for your own pets (so the giants stay at the sides of what you see, however you
--- turn it) and for everyone else's with the owner (at their ice block: towards it, as their camera most likely is); it
+-- The layout turns with the camera for your own pets (it faces the way from the camera to you, so the giants stay at
+-- the sides of what you see, however you turn it) and for everyone else's with the owner (at their ice block: towards it, as their camera most likely is); it
 -- turns only once it's more than TURN_AFTER off, then smoothly, so the pets don't swing round with every little move.
 local TURN_AFTER = math.rad(30)
 local TURN_SPEED = math.rad(120) -- per second
@@ -573,7 +573,7 @@ end
 
 -- What the layout keeps clear of, in the owner's frame: every ice block nearby, and (your own pets) the camera's lines
 -- to you and to your ice block.
-local function layoutContext(frame: CFrame, isMine: boolean)
+local function layoutContext(frame: CFrame, isMine: boolean, camera: Camera)
 	local context = { obstacles = {}, lines = nil }
 	local origin = frame.Position
 	for _, b in blocks do
@@ -583,12 +583,14 @@ local function layoutContext(frame: CFrame, isMine: boolean)
 		end
 	end
 	if isMine then
-		-- the camera's view, as the frame sees it: from straight behind (the frame turns after the camera), as far back as
-		-- the camera can zoom, so zooming never moves a pet
-		context.lines = { { 0, CAMERA_BACK, 0, 0 } }
+		-- the camera's view, as the frame sees it: from straight behind (the frame turns after the camera), at least
+		-- CAMERA_BACK long, so zooming in and out of the usual range never moves a pet
+		local eye = camera.CFrame.Position
+		local back = math.max(CAMERA_BACK, Vector3.new(eye.X - origin.X, 0, eye.Z - origin.Z).Magnitude)
+		context.lines = { { 0, back, 0, 0 } }
 		if myBlock and (myBlock.Position - origin).Magnitude < BLOCK_LINE then
 			local b = frame:PointToObjectSpace(myBlock.Position)
-			table.insert(context.lines, { 0, CAMERA_BACK, b.X, b.Z })
+			table.insert(context.lines, { 0, back, b.X, b.Z })
 		end
 	end
 	return context
@@ -640,7 +642,15 @@ RunService.RenderStepped:Connect(function(dt)
 			atBlock = toBlock.Magnitude < half + (if state.atBlock then LEAVE_BLOCK else AT_BLOCK)
 		end
 		state.atBlock = atBlock
-		local wantYaw = if isMine then yawOf(camera.CFrame.LookVector) elseif atBlock then yawOf(toBlock :: Vector3) else yawOf(flatLook)
+		local wantYaw
+		if isMine then
+			-- (from the camera to you: the same as the way it looks in play, and right for a camera looking past you; in
+			-- first person, the way it looks)
+			local fromCamera = root.Position - camera.CFrame.Position
+			wantYaw = if Vector3.new(fromCamera.X, 0, fromCamera.Z).Magnitude > 2 then yawOf(fromCamera) else yawOf(camera.CFrame.LookVector)
+		else
+			wantYaw = if atBlock then yawOf(toBlock :: Vector3) else yawOf(flatLook)
+		end
 		turnFrame(state, wantYaw, dt)
 		state.wantYaw = wantYaw or state.wantYaw
 		local origin = state.origin or root.Position
@@ -656,7 +666,7 @@ RunService.RenderStepped:Connect(function(dt)
 			state.layoutAt = now
 			-- (laid out for where the group is turning to, so a turn and a move happen together)
 			local yaw = if state.turning then state.wantYaw else state.yaw
-			layout(state, layoutContext(CFrame.new(root.Position) * CFrame.Angles(0, yaw or 0, 0), isMine))
+			layout(state, layoutContext(CFrame.new(root.Position) * CFrame.Angles(0, yaw or 0, 0), isMine, camera))
 		end
 		local facingSpot = (frame * CFrame.new(0, 0, 8)).Position -- (behind the owner: towards your camera)
 		for _, uid in state.order do

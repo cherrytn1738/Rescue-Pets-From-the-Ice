@@ -74,21 +74,21 @@ return function(sources)
 	local data = { Pets = {}, Equipped = {}, BookSeen = {}, BookGolden = {}, Upgrades = {}, Buildings = {}, FrostCores = 0 }
 	check(R.BookCompletion(data) == 0, "an empty book is 0% complete")
 	local pages = R.BookPages(data)
-	check(#pages == 7 and pages[7].Page == "Golden" and pages[7].Count == 18, "seven pages: six rarities and Golden (all 18)")
+	check(#pages == 7 and pages[7].Page == "Golden" and pages[7].Count == 22, "seven pages: six rarities and Golden (all 22)")
 	for _, creature in CreatureConfig.Creatures do
 		if creature.Rarity == "Rare" then
 			data.BookSeen[creature.Id] = 1
 		end
 	end
 	check(math.abs(R.BookBonus(data) - 0.10) < 1e-9, "a complete Rare page gives +10%")
-	check(math.abs(R.BookCompletion(data) - 3 / 36) < 1e-9, "the book's completion counts every entry on every page (3 of 36)")
+	check(math.abs(R.BookCompletion(data) - 5 / 44) < 1e-9, "the book's completion counts every entry on every page (5 of 44)")
 	check(CreatureConfig.BookRewardText(pages[3].Reward) == "+10% breaking", "a page's reward in words: +10% breaking")
 	check(CreatureConfig.BookRewardText(pages[4].Reward) == "+10% breaking and a frosty name-tag border", "...and a border as well")
 	for _, creature in CreatureConfig.Creatures do
 		data.BookGolden[creature.Id] = true
 	end
 	check(R.BookPages(data)[7].Complete, "every Golden version completes the Golden page")
-	check(math.abs(R.BookCompletion(data) - 21 / 36) < 1e-9, "...and the Golden entries count towards the book's %")
+	check(math.abs(R.BookCompletion(data) - 27 / 44) < 1e-9, "...and the Golden entries count towards the book's %")
 	check(R.BookPages(data)[7].Reward.Title == "Ice Keeper", "...whose reward is the Ice Keeper title")
 
 	-- Ice looks: every layer and every glowing rarity has a look

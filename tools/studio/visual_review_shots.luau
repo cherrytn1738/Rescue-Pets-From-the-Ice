@@ -919,6 +919,26 @@ for _, creature in CreatureConfig.Creatures do
 		end)
 	end
 end
+-- The four creatures added on 2026-11-29: each following beside the avatar, and each frozen in its first layer's ice.
+local NEW_PETS = { NarwhalCalf = 15, SnowLeopardCub = 25, MammothCalf = 25, FrostGriffin = 35 } -- (a level in its first layer)
+for id, level in NEW_PETS do
+	shot(`pets/with_avatar_{id}`, function()
+		local pet = petOf(id, false)
+		if pet then
+			equipOnly({ pet.Uid })
+		end
+		standAt(plotPoint(0, 30, 4), plotPoint(0, 60, 4))
+		follow(Vector3.new(0, 6, 16), Vector3.new(0, 1.5, -2), 45)
+		task.wait(1.5)
+		follow(Vector3.new(5, 6.5, 17), Vector3.new(-0.5, 0.5, 2), 38)
+		return { Wait = 2 }
+	end)
+	shot(`ice/frozen_{id}`, function()
+		freshBlock(level, id)
+		blockShot(true)
+		return { Wait = 1.5 }
+	end)
+end
 for count = 1, 7 do
 	shot(`pets/slots_{count}`, function()
 		local uids = {}
@@ -1678,6 +1698,20 @@ shot("book/window_new", function()
 	task.wait(3)
 	return { Clicks = { menu("Book") }, Wait = 1.6, Close = { closeOf("Book") } }
 end, PHONES)
+
+-- The Rare and Epic pages (five creatures each since 2026-11-29): do they still fit, on a PC and a phone?
+for _, page in { "Rare", "Epic" } do
+	shot(`book/page_{page}`, function()
+		for _, creature in CreatureConfig.Creatures do
+			if creature.Rarity == page and creature.FirstLayer <= 3 then
+				petOf(creature.Id, false) -- (some found, some still silhouettes)
+			end
+		end
+		bookCamera()
+		task.wait(1)
+		return { Clicks = { menu("Book"), guiPath(`BookWindow.Root.Panel.Box.Content.Tabs.{page}Tab`) }, Wait = 1.2, Close = { closeOf("Book") } }
+	end, PHONES)
+end
 
 -- Effects: tapping, crystals flying, the rushes, reduced effects on and off.
 shot("effects/tap_feedback", function()

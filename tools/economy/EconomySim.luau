@@ -181,6 +181,23 @@ return function(sources)
 			data.Crystals += burst
 			data.CrystalsThisRun += burst
 			data.BookSeen[creature.Id] = (data.BookSeen[creature.Id] or 0) + 1
+			-- a Book page completed: when (this run's minute and the total time played)
+			if clock.pages then
+				for _, page in CreatureConfig.Book do
+					if not clock.pages[page.Page] and CreatureConfig.GetRarity(page.Page) then
+						local done = true
+						for _, c in CreatureConfig.Creatures do
+							if c.Rarity == page.Page and not data.BookSeen[c.Id] then
+								done = false
+								break
+							end
+						end
+						if done then
+							clock.pages[page.Page] = { run = clock.run or 1, t = t, total = (clock.elapsed or 0) + t }
+						end
+					end
+				end
+			end
 			if #data.Pets < CreatureConfig.Pets.InventorySize then
 				table.insert(data.Pets, { Uid = tostring(clock.uid), CreatureId = creature.Id, Golden = false })
 				clock.uid += 1
@@ -404,15 +421,19 @@ return function(sources)
 	local summary = {}
 	local deepest = {}
 	local runLogs = {} -- [seed][run] = { rescues, pace = { [layer] = { time, count } }, length }
+	local bookPages = {} -- [seed][page] = { run, t (in that run), total (seconds played) }
 	local runSeeds = if RUNS > 0 then SEEDS else 0
 	for seed = 1, runSeeds do
 		local data = newSave()
 		local rng = seedRng(seed)
-		local clock = { uid = 1 }
+		local clock = { uid = 1, pages = {}, elapsed = 0, run = 1 }
+		bookPages[seed] = clock.pages
 		deepest[seed] = {}
 		say(`== Normal (4 taps/s), seed {seed}, run after run ==`)
 		for runNumber = 1, RUNS do
+			clock.run = runNumber
 			local log = playRun(data, { name = "Normal", taps = 4 }, rng, clock)
+			clock.elapsed += log.length
 			local layer = LayerConfig.LayerForLevel(log.level, data.MaxLayerOpened)
 			table.insert(deepest[seed], `{log.level} ({log.length // 60}m)`)
 			runLogs[seed] = runLogs[seed] or {}
@@ -491,6 +512,21 @@ return function(sources)
 				end
 			end
 			say(string.format("%-9s %s", span[1], table.concat(parts, ", ")))
+		end
+		say("== Book pages completed (4 taps/s, seeds 1 | 2 | 3: the run, the minute in it, the hours played in all) ==")
+		for _, page in CreatureConfig.Book do
+			if CreatureConfig.GetRarity(page.Page) then
+				local cells, total, n = {}, 0, 0
+				for seed = 1, SEEDS do
+					local cell = bookPages[seed] and bookPages[seed][page.Page]
+					table.insert(cells, if cell then string.format("run %d %s (%.1f h)", cell.run, mmss(cell.t), cell.total / 3600) else "not in " .. RUNS .. " runs")
+					if cell then
+						total += cell.total
+						n += 1
+					end
+				end
+				say(string.format("%-10s (%d) %s   average %s", page.Page, page.Count, table.concat(cells, " | "), if n == SEEDS then string.format("%.1f h", total / n / 3600) else "-"))
+			end
 		end
 		say("== The tools: first bought (4 taps/s, seeds 1 | 2 | 3) ==")
 		for _, tool in UpgradeConfig.Tools do

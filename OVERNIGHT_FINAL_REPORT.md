@@ -12,7 +12,7 @@ Branch `overnight-final` (from `main` at bb57c7a). Committed and pushed after ea
 |---|---|
 | 1. Giant pets: camera and spacing | done (code); shots retaken with Parts 2-3 |
 | 2. Giant pets: look | done: rebuilt, uploaded in place, templates rebuilt (save the place), new portraits |
-| 3. Four new pets | in progress (background) |
+| 3. Four new pets | done |
 | 4. Store icons | to do |
 | 5. Remove the VIP lounge | to do |
 | 6. Thumbnails | to do |
@@ -20,6 +20,11 @@ Branch `overnight-final` (from `main` at bb57c7a). Committed and pushed after ea
 | 8. Final audit | to do |
 
 ## Calls I made
+
+- **The Woolly Mammoth Calf vs the design doc.** The doc said "no dinosaurs or prehistoric beasts"; you asked for a Woolly Mammoth Calf by name, so I built it and added one line to the doc: the calf is the one exception, a baby snow animal rather than a fossil monster. Say if you'd rather swap it for something else (its saved id is `MammothCalf`).
+- **Its saved id differs from its name** (`MammothCalf`, not `WoollyMammothCalf`), as you gave it. The doc's table of saved ids now lists it, so the spec still ties names to ids.
+- **Book rewards unchanged.** The Rare page now takes 1.6 hours on average instead of 1.5, the Epic page 2.8 instead of 1.9 (about when the Legendary page completes, 2.9). The first rebirth doesn't change (no Rare or Epic page completes in the first run). The rewards still come in order of effort, so I didn't retune them; if you want the Epic page to feel worth its longer hunt, +12% would be the smallest change.
+- **The giants' group follows your camera, not your facing** (Part 1). In normal play the camera looks at you, so the giants stand at your sides; when you turn the camera fully round they glide round you to stay at the sides. While you stand at your block they still turn with the camera (the alternative, staying put facing the block, let them block the view whenever you turned the camera).
 
 ## For you to do by hand
 
@@ -71,3 +76,32 @@ All four: darker undersides on every overhang (`mythiclib.finish(under=)`), more
 - new portraits (Pets window, Book, rescue banner), uploaded as new group images and swapped into `UITheme`: Wyrm 103526085013586, Phoenix 122997637342935, Kitsune 93096058801402, Titan 101741029818041 (pending moderation when uploaded; checked again in Part 8).
 
 **To look at by eye:** the Kitsune's legs are long and thin, and its tails read as a fan from straight behind; judge whether it now feels white enough in game (`giants_front.jpg`, right).
+
+### Part 3: four new pets
+
+| Pet | Rarity | First layer | Build (studs, boxes) | Signature |
+|---|---|---|---|---|
+| Narwhal Calf (`NarwhalCalf`) | Rare | Blue Ice (2) | 1.8 x 2.3 x 3.0, 93 boxes | a seven-band spiral ice horn, speckled back, floats with a swim wave |
+| Snow Leopard Cub (`SnowLeopardCub`) | Rare | Ancient Ice (3) | 2.2 x 1.6 x 3.0, 129 boxes | rosettes, aqua eyes, a huge tail curling over like a "?" |
+| Woolly Mammoth Calf (`MammothCalf`) | Epic | Ancient Ice (3) | 2.7 x 1.9 x 3.0, 114 boxes | shaggy ginger coat, curled trunk, two icy tusks, a glowing snowflake on its forehead |
+| Frost Griffin (`FrostGriffin`) | Epic | Crystal Ice (4) | 2.5 x 2.7 x 3.0, 138 boxes | a snowy-owl front with big golden owl eyes, a lion-cub back with a tufted tail, raised wings ending in glowing ice crystals |
+
+Built with `tools/pets/build_pet.py` (the voxel skill's box rig, Idle, Hop and Cheer clips), 4-7 review rounds each against the best existing Rare and Epic pets. The game scales them to their rarity's size (Rare 4.05 studs, Epic 5.1). Golden versions come from the same model.
+
+**Added everywhere a creature shows:** `CreatureConfig` (22 creatures; the Book's Rare and Epic pages 5 each, Golden 22), the frozen silhouette (automatic), the Book, the Pets window, the "Added to the Book" card and the rescue banner (portraits rendered and uploaded as group images: Narwhal 82749618085157, Leopard 86545607158128, Mammoth 102226424675487, Griffin 80810444317747), the roster sheet (`store-assets/creatures/RosterSheet.png`, now all 22, the giants from their portraits). `docs/GAME_DESIGN.md` (roster, pool line, Book table, counts), `AGENTS.md`, the specs (27/27 pass, 8,375 checks).
+
+**Chances:** each layer's rarity chances are unchanged; a block rolls its rarity, then one of that rarity's creatures found in that layer, each equally likely, so the new pets share their rarity's chance. The doc's pool line now says so.
+
+**The Book:** a page of five didn't fit one row (the fifth wrapped to a second row that needed scrolling). The cards now narrow to fit five on a row when the window allows (`BookWindow`: 150-200 wide). Checked on PC and both phone sizes: `store-assets/visual-review/book/page_Rare*.jpg`, `page_Epic*.jpg` (on phones the cards' name lines sit below the fold and scroll, as on every page before).
+
+**Economy (python tools/economy_sim.py, which now also reports when each Book page completes; full output `docs/economy_sim_2026-11-29.txt`):**
+
+| Page | Before (3 creatures) | After (5 creatures) |
+|---|---|---|
+| Rare | 1.5 h (runs 3-4) | 1.6 h (run 4) |
+| Epic | 1.9 h (runs 2-5) | 2.8 h (runs 5-7) |
+| First rebirth | 34-43 min | unchanged |
+
+**Pictures:** sheets `store-assets/creatures/<Id>/sheet.png`; beside the avatar `store-assets/visual-review/pets/with_avatar_<Id>.jpg` and the close-ups `pets/<Id>.jpg`; frozen in their first layer's ice `store-assets/visual-review/ice/frozen_<Id>.jpg`.
+
+**Also in this part (Part 1 follow-up):** in the scripted rescue and shatter shots (a camera looking at the block, not at you), a Titan stood in the foreground: the group turned with where the camera *looks*. It now turns with the direction from the camera to you, which is the same in normal play and right for any camera. Your own small pets also keep just clear of the camera's line to you (a V behind you), so a camera in front of you never has a pet between you. Rechecked: orbit 2 brief overlaps during a full 360 degree turn in one second, walks 0. All the ice, rescue, pets and book shots retaken (with 7 giants for the key ice and rescue views) and looked at: no camera inside a pet, no pet over the block or the avatar.

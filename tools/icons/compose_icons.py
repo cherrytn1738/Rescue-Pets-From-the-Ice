@@ -642,11 +642,11 @@ UI_SPECS.update({
     'EmptyBox': dict(card='Window', what='An open, empty wooden crate with snow on its rim, two snowflakes floating above it',
                      glow=(225, 240, 255), sparkles=0),
 })
-# the 18 creature portraits (CreatureConfig order): each creature's own model in one pose and one camera, full colour,
+# the 22 creature portraits (CreatureConfig order): each creature's own model in one pose and one camera, full colour,
 # no glow and no drop shadow (the game also tints them to a dark silhouette, so only a clean outline edge)
 CREATURES = ['SnowBunny', 'PenguinChick', 'FrostMouse', 'PuffinPal', 'ArcticFoxKit', 'SealPup', 'SnowyOwlet', 'IceHedgehog',
-             'PolarBearCub', 'GlacierOtter', 'FrostTurtle', 'MiniYeti', 'CrystalStag', 'IceWolfPup', 'FrostDragonHatchling',
-             'SnowPhoenix', 'AuroraFox', 'SpiritWhale']
+             'PolarBearCub', 'GlacierOtter', 'NarwhalCalf', 'FrostTurtle', 'SnowLeopardCub', 'MiniYeti', 'CrystalStag',
+             'MammothCalf', 'IceWolfPup', 'FrostGriffin', 'FrostDragonHatchling', 'SnowPhoenix', 'AuroraFox', 'SpiritWhale']
 for _c in CREATURES:
     UI_SPECS['Creature_' + _c] = dict(card='Pets', what='%s, its own model, three-quarter front view' % _c, glow=None, shadow=False,
                                       crisp=True, sparkles=0)

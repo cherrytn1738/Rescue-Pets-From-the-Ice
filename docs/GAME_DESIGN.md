@@ -388,7 +388,7 @@ The bonuses were set with the economy simulation when pets moved from crystals t
 
 The chance of each rarity depends on the layer (see Glacier depth).
 
-- **Pool:** 18 creatures at launch in one pool (4 Common, 4 Uncommon, 3 Rare, 3 Epic, 2 Legendary, 2 Mythic). New creatures arrive in updates.
+- **Pool:** 22 creatures at launch in one pool (4 Common, 4 Uncommon, 5 Rare, 5 Epic, 2 Legendary, 2 Mythic). A block first rolls its rarity (the layer's chances above), then one of that rarity's creatures found in the layer, each as likely as the others, so a rarity's new creatures share its chance. New creatures arrive in updates.
 - **Equip slots:** 1 at the start, so only one pet follows the player and picking it is a real choice. Rebirth ranks add more (a 2nd slot at rebirth 3, a 3rd at rebirth 6, a 4th at rebirth 10), and two Robux passes add up to 3 more, for a maximum of 7. Equipped bonuses add together.
 - **Inventory:** 50 pets, with an Equip Best button, a lock (a locked pet can't be deleted or combined away) and a delete button. With no pet picked, the delete button offers "Delete all below <rarity>": every pet of a lower rarity that isn't locked, equipped or Golden, after a confirmation.
 - **Auto-equip:** after a rescue the best pets are equipped automatically (on by default, off in Settings), once the tutorial is done (its "Equip your new pet" step still teaches equipping by hand) or from the player's 3rd rescue, even with the tutorial unfinished, so nobody plays with no pet. A toast says when the new pet is the one equipped.
@@ -398,7 +398,7 @@ The chance of each rarity depends on the layer (see Glacier depth).
 
 ## Creature roster
 
-Eighteen creatures at launch: cute and fantasy snow animals, and no dinosaurs or prehistoric beasts, so the game reads differently from other frozen-creature games. Each creature first appears in a set layer and keeps appearing in every layer below the floor.
+Twenty-two creatures at launch: cute and fantasy snow animals, and no dinosaurs or prehistoric beasts (the one exception, the Woolly Mammoth Calf, is a baby snow animal, not a fossil monster), so the game reads differently from other frozen-creature games. Each creature first appears in a set layer and keeps appearing in every layer below the floor.
 
 | Creature | Rarity | First found in | Look |
 | --- | --- | --- | --- |
@@ -412,17 +412,21 @@ Eighteen creatures at launch: cute and fantasy snow animals, and no dinosaurs or
 | Ice Hedgehog | Uncommon | Fresh Snow | Hedgehog whose spikes are icicles |
 | Polar Bear Cub | Rare | Blue Ice | Chubby cub wearing a scarf |
 | Glacier Otter | Rare | Blue Ice | Otter floating on its back, holding a snowflake |
+| Narwhal Calf | Rare | Blue Ice | Round baby narwhal with a swirly ice horn that floats along |
 | Frost Turtle | Rare | Ancient Ice | Turtle with a shell of ice crystals |
+| Snow Leopard Cub | Rare | Ancient Ice | Fluffy spotted cub with a big curly tail |
 | Mini Yeti | Epic | Ancient Ice | Small shaggy yeti with a big grin |
 | Crystal Stag | Epic | Ancient Ice | Fawn with glowing crystal antlers |
+| Woolly Mammoth Calf | Epic | Ancient Ice | Shaggy baby mammoth with icy tusks and a snowflake mark on its forehead |
 | Ice Wolf Pup | Epic | Crystal Ice | Silver wolf pup with glowing blue eyes |
+| Frost Griffin | Epic | Crystal Ice | Half snowy owl, half lion cub, with crystal-tipped wings |
 | Frost Wyrm | Legendary | Crystal Ice | Full-grown armoured ice dragon with huge crystal-membrane wings, frost horns and glowing blue eyes |
 | Blizzard Phoenix | Legendary | Primordial Ice | Huge bird of icy flame with spread wings of layered feathers and a long blazing tail |
 | Aurora Kitsune | Mythic | Primordial Ice | Nine-tailed spirit fox, each tail rippling with northern-lights colours, a glowing crest |
 | Glacier Titan | Mythic | Primordial Ice | Towering ice golem with crystal shoulders, a glowing core and heavy fists |
 
-- **Models:** 18 stud-voxel pets. The 14 smaller ones are built from parts; the four Legendary and Mythic ones are mystical creatures at the scale and detail of a top simulator's thumbnail (many small shaded blocks, layered parts, highlights and glowing details), each one light mesh model. Golden versions reuse each model in gold, so no extra models.
-- **Renamed creatures keep their saved ids:**
+- **Models:** 22 stud-voxel pets. The 18 smaller ones are built from parts; the four Legendary and Mythic ones are mystical creatures at the scale and detail of a top simulator's thumbnail (many small shaded blocks, layered parts, highlights and glowing details), each one light mesh model. Golden versions reuse each model in gold, so no extra models.
+- **Saved ids that differ from the name** (renamed creatures keep theirs):
 
 | Creature | Saved id |
 | --- | --- |
@@ -430,6 +434,7 @@ Eighteen creatures at launch: cute and fantasy snow animals, and no dinosaurs or
 | Blizzard Phoenix | SnowPhoenix |
 | Aurora Kitsune | AuroraFox |
 | Glacier Titan | SpiritWhale |
+| Woolly Mammoth Calf | MammothCalf |
 
 - **Silhouettes** use the same model, coloured one dark shade, inside the ice.
 - **Updates** add creatures per layer, and new layers bring their own.
@@ -448,11 +453,11 @@ The Creature Book is the long-term goal: every creature in the game, shown as a 
 | --- | --- |
 | Common (4) | +3% breaking |
 | Uncommon (4) | +3% breaking |
-| Rare (3) | +10% breaking |
-| Epic (3) | +10% breaking and a frosty name-tag border |
+| Rare (5) | +10% breaking |
+| Epic (5) | +10% breaking and a frosty name-tag border |
 | Legendary (2) | +15% breaking and a golden name-tag border |
 | Mythic (2) | An aurora trail behind the player |
-| Golden (all 18) | The title "Ice Keeper" and a golden skin for whatever tool the player holds |
+| Golden (all 22) | The title "Ice Keeper" and a golden skin for whatever tool the player holds |
 
 Completion shows as a percentage on the book button, and the leaderboards in the plaza include creatures rescued.
 
@@ -748,7 +753,7 @@ A plan for Claude Code: what is saved, where the numbers live, and how the clien
 **Config modules** (all numbers live here, never in gameplay code):
 
 - `LayerConfig`: layers, level ranges, ice look ids, rarity odds.
-- `CreatureConfig`: the 18 creatures, rarity, first layer, model ids.
+- `CreatureConfig`: the 22 creatures, rarity, first layer, model ids.
 - `BuildingConfig`: base cost, damage/s, pad, the five station models, upgrade parts.
 - `UpgradeConfig`: every upgrade, cost, effect, unlock rule.
 - `RebirthConfig`: Frost Core formula, rank titles and colours, which layer each rank opens.
@@ -797,6 +802,6 @@ About half of this game already exists in Steal Safari Pets, which is what makes
 
 **Open questions:**
 
-- Names and looks for the 18 launch creatures.
+- Names and looks for the 22 launch creatures.
 - Whether the silhouette shows the exact creature or only a rough shape until 40%.
 - Whether phones can handle see-through ice, lights and buildings animating in 8 plots at once.

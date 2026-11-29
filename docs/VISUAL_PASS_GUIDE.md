@@ -134,7 +134,7 @@ Play solo in Studio (Test > Play). You'll be the developer, who owns every pass,
   - seen and unseen silhouettes;
   - the page rewards.
 - **Rewards:**
-  - all 18 Golden gives the golden pick skin (F2 > Ice block > Respawn to see it);
+  - all 22 Golden gives the golden pick skin (F2 > Ice block > Respawn to see it);
   - both Mythics give the aurora trail (walk to see it).
 - [ ] Checked
 - Notes:
@@ -395,7 +395,7 @@ Open it with **F2** or the purple **DEBUG** button on the right edge. Everyone c
 | SetBuilding | Save | Set one building's count and upgrades (tiers, Masterwork: visual checks) | Building: the 8 buildings; Count: int 0–1000, 100 (tiers at 1, 10, 25, 50, 100); Upgrades: int 0–5, 0 (5 at 100 owned = Masterwork) | Redraws the plot at once |
 | SetToolTier | Save | Set the tool tier (owns exactly the tools up to it) | Tier: int 1–18 | |
 | ForceRescue | Ice block | Force a rescue (break the current block now) | none | Fails while the sled is bringing the block |
-| PickCreature | Ice block | Pick the creature inside (a new block rolls with it now) | Creature: choice of the 18 creatures ("Snow Bunny (Common)" ...), default Snow Bunny | |
+| PickCreature | Ice block | Pick the creature inside (a new block rolls with it now) | Creature: choice of the 22 creatures ("Snow Bunny (Common)" ...), default Snow Bunny | |
 | GivePet | Ice block | Give a pet | Creature: 18 choices, Snow Bunny; Golden: On/Off, Off | Also marks BookSeen (and BookGolden when Golden) |
 | SetBlockHp | Ice block | Set the current block's HP left (crack stages: visual checks) | Percent: int 1–100, 50 | Fails while the sled is bringing the block |
 | SpawnComet | Ice block | Ice Comet: spawn a comet now | none | No target; fails if one is already standing |
@@ -501,7 +501,7 @@ To fill the follow arc: `SetRebirths` 10 (4 slots), then `GivePass` ExtraPetSlot
 
 **Aurora trail.** `GivePet` Aurora Kitsune (AuroraFox) and Glacier Titan (SpiritWhale) (Golden is not needed). That completes the Book's Mythic page, and the trail appears at once (GivePet triggers `RankService.Refresh`).
 
-**Golden pick, Ice Keeper title, tag borders.** `GivePet` with Golden On for all 18 creatures (18 runs; the inventory holds 50). PickService swaps in the gold pick within 1 s. The same pages also give the Frosty and Golden tag borders and the "Ice Keeper" title.
+**Golden pick, Ice Keeper title, tag borders.** `GivePet` with Golden On for all 22 creatures (22 runs; the inventory holds 50). PickService swaps in the gold pick within 1 s. The same pages also give the Frosty and Golden tag borders and the "Ice Keeper" title.
 
 **Rebirth ranks.** `SetRebirths` N:
 - 1: Ice Breaker, light blue

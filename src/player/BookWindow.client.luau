@@ -12,6 +12,7 @@ local EconomyRules = require(ReplicatedStorage.EconomyRules)
 local IceLooks = require(ReplicatedStorage.IceLooks)
 local LayerConfig = require(ReplicatedStorage.LayerConfig)
 local ShowcaseKit = require(ReplicatedStorage.ShowcaseKit)
+local UITheme = require(ReplicatedStorage.UITheme)
 local UIKit = require(ReplicatedStorage.UIKit)
 local ClientState = require(script.Parent.ClientState)
 local PetViewport = require(script.Parent.PetViewport)
@@ -19,7 +20,10 @@ local PetViewport = require(script.Parent.PetViewport)
 local remote = ReplicatedStorage:WaitForChild("PetRequest") :: RemoteFunction
 local Colors = UIKit.Colors
 
-local TILE = 200
+local TILE = 200 -- a card's width at most; narrower so a page of five fits on one row when the window allows
+local MIN_TILE = 150
+local PER_ROW = 5 -- (the Rare and Epic pages have five creatures)
+local tileSize = TILE
 local TAB_WIDTH, TAB_GAP = 150, 8
 -- On the smallest phones the full names don't fit: the tabs shrink and take these short names (the
 -- header line under them still names the page in full).
@@ -57,6 +61,8 @@ local window = ShowcaseKit.Window("BookWindow", "Creature Book", {
 		header.Position, header.Size = UDim2.fromOffset(0, 62), UDim2.fromOffset(width, 30)
 		rewardLine.Position, rewardLine.Size = UDim2.fromOffset(0, 94), UDim2.fromOffset(width, 28)
 		grid.Position, grid.Size = UDim2.fromOffset(0, 128), UDim2.fromOffset(width, height - 128)
+		tileSize = math.clamp(math.floor((width - 24 - (PER_ROW - 1) * UITheme.Sizes.Gap) / PER_ROW), MIN_TILE, TILE)
+		gridLayout.CellSize = UDim2.fromOffset(tileSize, tileSize + 60)
 	end,
 })
 local content = window.content
@@ -72,7 +78,7 @@ header.TextXAlignment = Enum.TextXAlignment.Center
 rewardLine = UIKit.Label(content, "Reward", "", 22, Colors.Muted)
 rewardLine.TextXAlignment = Enum.TextXAlignment.Center
 grid, gridLayout = UIKit.Scroll(content, "Grid", "Grid")
-gridLayout.CellSize = UDim2.fromOffset(TILE, TILE + 60)
+gridLayout.CellSize = UDim2.fromOffset(tileSize, tileSize + 60)
 
 local rewardText = CreatureConfig.BookRewardText
 local completion = EconomyRules.BookCompletion
@@ -115,7 +121,7 @@ function render()
 		card.LayoutOrder = order
 		local holder = Instance.new("Frame")
 		holder.BackgroundTransparency = 1
-		holder.Position, holder.Size = UDim2.fromOffset(10, 6), UDim2.new(1, -20, 0, TILE - 34)
+		holder.Position, holder.Size = UDim2.fromOffset(10, 6), UDim2.new(1, -20, 1, -94) -- (the card is its width + 60 tall)
 		holder.ZIndex = 4
 		holder.Parent = card
 		local look = if not found then "Silhouette" elseif golden then "Golden" else "Normal"

@@ -164,6 +164,15 @@
    "sha256": "56d9db3e440518954e2889a68323120b4eb9d72252bc7edfcbd531c9eb5f42af",
    "updated": "2026-11-29T15:23:18+00:00"
   },
+  "Creature_FrostGriffin.png": {
+   "assetId": "80810444317747",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Reviewing",
+   "sha256": "94598f5b01fe845fc9e534efa88fb768e0aef565bcc479f361c517c83c25233e",
+   "updated": "2026-11-29T15:35:35+00:00"
+  },
   "Creature_FrostMouse.png": {
    "assetId": "73484433232747",
    "creator": {
@@ -209,6 +218,15 @@
    "sha256": "2a5af5a64e4163e4374726a0237310b54c0440da850d9bd23ad81ce908ccb596",
    "updated": "2026-11-29T04:45:35+00:00"
   },
+  "Creature_MammothCalf.png": {
+   "assetId": "102226424675487",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Reviewing",
+   "sha256": "5b828f4b12b806bc014e93affa8968ac0378e032b808fee3bfed6c8e97a9ba8a",
+   "updated": "2026-11-29T15:35:37+00:00"
+  },
   "Creature_MiniYeti.png": {
    "assetId": "126242471274640",
    "creator": {
@@ -217,6 +235,15 @@
    "moderationState": "Approved",
    "sha256": "35e1c5e554efce89de515efdcf1705924090ec727355b9b62ce87279ca838049",
    "updated": "2026-11-29T04:45:37+00:00"
+  },
+  "Creature_NarwhalCalf.png": {
+   "assetId": "82749618085157",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Reviewing",
+   "sha256": "cd97222ca54e672bc9b25e01e778a856634473717570c4718a3304dc154f75e1",
+   "updated": "2026-11-29T15:35:39+00:00"
   },
   "Creature_PenguinChick.png": {
    "assetId": "90638889892604",
@@ -262,6 +289,15 @@
    "moderationState": "Approved",
    "sha256": "f3851975b6718fbd97ff78171fc35e31281eb6637ada7dee51202632131203d0",
    "updated": "2026-11-29T04:45:48+00:00"
+  },
+  "Creature_SnowLeopardCub.png": {
+   "assetId": "86545607158128",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Reviewing",
+   "sha256": "3c3b7928145f03fcbdbb96599f803f2c6866d58b0ba73cec880574f6aa9b9fc6",
+   "updated": "2026-11-29T15:35:41+00:00"
   },
   "Creature_SnowPhoenix.png": {
    "assetId": "122997637342935",

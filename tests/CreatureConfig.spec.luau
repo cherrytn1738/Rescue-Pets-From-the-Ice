@@ -58,7 +58,7 @@ return function(sources)
 		savedId[row.Creature] = row["Saved id"]
 	end
 	local roster = doc:Table({ "Creature", "Rarity", "First found in", "Look" })
-	check(#roster == 18 and #CreatureConfig.Creatures == 18, "18 creatures")
+	check(#roster == 22 and #CreatureConfig.Creatures == 22, "22 creatures")
 	local ids = {}
 	for index, row in roster do
 		local creature = CreatureConfig.Creatures[index]
