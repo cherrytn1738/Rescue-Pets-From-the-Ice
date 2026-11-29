@@ -1970,6 +1970,12 @@ window.SHOTS = [
  },
  {
   "category": "pets",
+  "name": "giants",
+  "file": "pets/giants.jpg",
+  "before": "../visual-review-before/pets/giants.jpg"
+ },
+ {
+  "category": "pets",
   "name": "slots_1",
   "file": "pets/slots_1.jpg",
   "before": "../visual-review-before/pets/slots_1.jpg"

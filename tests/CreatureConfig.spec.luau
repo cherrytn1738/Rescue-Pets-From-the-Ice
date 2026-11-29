@@ -38,13 +38,31 @@ return function(sources)
 		end
 	end
 
-	-- The roster.
+	-- Pet sizes by rarity (x the base size, 3 studs).
+	local sizeRows = doc:Table({ "Rarity", "Pet size" })
+	check(#sizeRows == #CreatureConfig.Rarities, "a pet size for every rarity")
+	for _, row in sizeRows do
+		local rarity = CreatureConfig.GetRarity(row.Rarity)
+		local scale = tonumber(string.match(row["Pet size"], "x([%d%.]+)"))
+		check(rarity and scale and math.abs(rarity.PetScale - scale) < 1e-9, row.Rarity .. " pets are x" .. tostring(scale))
+	end
+	check(CreatureConfig.Pets.BaseSize == tonumber(string.match(sizeRows[1]["Pet size"], "%((%d+) studs%)")), "a Common pet is " .. sizeRows[1]["Pet size"])
+	for _, creature in CreatureConfig.Creatures do
+		local rarity = CreatureConfig.GetRarity(creature.Rarity)
+		check(math.abs(CreatureConfig.PetSize(creature.Id) - CreatureConfig.Pets.BaseSize * rarity.PetScale) < 1e-9, creature.Id .. "'s size follows its rarity")
+	end
+
+	-- The roster (a renamed creature keeps its saved id: the doc's "Saved id" table).
+	local savedId = {}
+	for _, row in doc:Table({ "Creature", "Saved id" }) do
+		savedId[row.Creature] = row["Saved id"]
+	end
 	local roster = doc:Table({ "Creature", "Rarity", "First found in", "Look" })
 	check(#roster == 18 and #CreatureConfig.Creatures == 18, "18 creatures")
 	local ids = {}
 	for index, row in roster do
 		local creature = CreatureConfig.Creatures[index]
-		check(creature.Name == row.Creature and creature.Id == DesignDoc.IdOf(row.Creature), "creature " .. index .. " is " .. row.Creature)
+		check(creature.Name == row.Creature and creature.Id == (savedId[row.Creature] or DesignDoc.IdOf(row.Creature)), "creature " .. index .. " is " .. row.Creature)
 		check(creature.Rarity == row.Rarity, row.Creature .. " is " .. row.Rarity)
 		check(creature.FirstLayer == layerNumberNamed(row["First found in"]), row.Creature .. " is first found in " .. row["First found in"])
 		check(creature.Look == row.Look, row.Creature .. "'s look matches the doc")

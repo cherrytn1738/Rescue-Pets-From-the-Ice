@@ -20,6 +20,7 @@ Server only.
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
 
 local CreatureConfig = require(ReplicatedStorage.CreatureConfig)
 local EconomyRules = require(ReplicatedStorage.EconomyRules)
@@ -351,6 +352,14 @@ function PetService.Handle(player: Player, action, argument)
 end
 
 function PetService.Start()
+	-- the big Legendary and Mythic pets (ServerStorage.PetTemplates, tools/studio/build_pet_templates.luau) go where
+	-- every client can clone them (PetLooks)
+	local templates = ServerStorage:FindFirstChild("PetTemplates")
+	if templates and not ReplicatedStorage:FindFirstChild("PetTemplates") then
+		templates:Clone().Parent = ReplicatedStorage
+	elseif not templates then
+		warn("[Pets] ServerStorage.PetTemplates is missing: the big pets fall back to their part-built models")
+	end
 	local remote = ReplicatedStorage:WaitForChild("PetRequest") :: RemoteFunction
 	remote.OnServerInvoke = PetService.Handle
 	PlayerData.OnLoaded(function(player, data)

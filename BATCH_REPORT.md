@@ -664,3 +664,98 @@ moved the whole bar, ends included.
   come off the fill's end, inside the bar.
 - Whether the cracks read well at each stage and the numbers stay easy to read.
 - **Save the place in Studio and keep a backup copy.**
+
+## Mythical top pets: enormous Legendary and Mythic creatures
+
+(The brief ended at "4. Update"; I took it as: update the design doc, AGENTS.md and the specs, retake the shots, run
+every spec, commit and push.) Your reference pictures weren't in `references/`, so I worked from your descriptions.
+
+**The four new designs** (the saved ids are unchanged; the icons, the Book and every window use the new names):
+
+| Creature | Saved id | Rarity | Look | Triangles (far) |
+|---|---|---|---|---|
+| Frost Wyrm | FrostDragonHatchling | Legendary | armoured ice dragon: deep blue scales under silver plates with gold trim, a pale segmented belly, crystal-membrane wings on dark finger veins with a glowing frost edge, frost horns, crystal spikes down its spine and tail, tucked claws, glowing blue eyes, frost in its jaws | 13.2k (3.1k) |
+| Blizzard Phoenix | SnowPhoenix | Legendary | bird of icy flame: three layered rows of feathers per wing, each white at its base burning out to blue with a glowing tip, a long blazing five-plume tail, a flame crest, a gold beak, glowing eyes | 7.4k (1.7k) |
+| Aurora Kitsune | AuroraFox | Mythic | white spirit fox with indigo markings, nine tails fanned behind it, each white at the root running through the northern lights' colours (every tail in its own order) to a glowing tip, a glowing crest and leg markings | 10.6k (2.4k) |
+| Glacier Titan | SpiritWhale | Mythic | ice golem: plated ice in several tones, boulder shoulders bursting with faceted crystals, a crystal ridge down its back, huge knuckled fists, a heavy brow over glowing eyes, a roaring jaw with ice teeth, a glowing crystal core in its chest with glowing cracks | 15.5k (3.9k) |
+
+- **How they're made:** the lihfolk-stud-voxel skill's brick style, at pet scale (`tools/pets/mythic/`). Each one is
+  sculpted from blended shapes on a brick grid, then painted in plates of several shades with dark seams, frost on
+  the ledges and glowing details. Every brick belongs to one moving part (10 to 24 parts).
+- **One light model each**, uploaded as group 921449746 (all approved):
+  - per moving part, one vertex-coloured mesh with the game's stud overlay;
+  - a grey twin per part for the Golden look (tinted gold) and the silhouette in the ice (tinted dark);
+  - Neon meshes for the glowing bricks;
+  - a far version per part on bricks 2.2× bigger.
+- **Before building, I tested** that Roblox renders vertex colours on imported MeshParts, that `Color` multiplies them,
+  and that the stud overlay works over them as a SurfaceAppearance (it does). `TextureID` doesn't work for the studs.
+- **Templates:** `ServerStorage.PetTemplates` (built by `tools/studio/build_pet_templates.luau`; every mesh landed
+  within 0.000 studs of its planned spot). The server copies them to the clients at start.
+- **Icons:** the four creature portraits were re-rendered from the new models and uploaded (new ids, approved).
+
+**Sizes by rarity** (`CreatureConfig`, the design doc's new table, checked by the spec): Common ×1 (3 studs),
+Uncommon ×1.15, Rare ×1.35, Epic ×1.7, Legendary ×2.8 (8.4 studs), Mythic ×3.5 (10.5 studs). Golden versions keep
+their size. The part-built pets are now built at their rarity's size too.
+
+**Living with giant pets** (`PetFollow`, `PetMotion`):
+
+- **Spacing:** pets are placed behind the owner smallest first, each at the first free spot of a widening arc, so none
+  overlap. A spot near any ice block is moved out past the block's ring. Nothing collides, can be clicked or touched,
+  so a pet can't push or trap anyone.
+- **Fading:** a pet round the camera, between the camera and your ice block, or behind an open window fades to 75%
+  see-through. Measured:
+  - the Titan behind the player at the tapping spot faded to 0.74;
+  - with the Pets window open, every pet behind it faded to 0.74.
+- **Movement:**
+  - the Wyrm and the Phoenix hover, bob and flap (faster while moving), with the tail swaying;
+  - the Kitsune floats, drifts, paddles and ripples its nine tails one after another;
+  - the Titan breathes and stomps while walking, with a snow puff on each step (effects on only);
+  - each has a Cheer (a roar, a big flap or a tail fan) when you free a creature.
+- **Rarity effects:**
+  - Legendary: a soft amber light and drifting embers;
+  - Mythic: a slowly shifting rainbow aura and sparkles that trail more while moving;
+  - reduced effects turned all of them off (checked).
+- **Other players' big pets beyond 80 studs** show their far version with no effects, animation or glow except the
+  eyes. The reduced-effects rules (others' pets only within 60 studs) still apply.
+
+**Performance** (this PC, 56 animated giants on screen at once, 14 of each, the worst case; it held 60 fps
+throughout):
+
+| | Triangles | Draw calls | Render CPU / GPU |
+|---|---|---|---|
+| Plaza alone | 217k | 280 | 5.5 / 2.4 ms |
+| 56 giants, full detail | 847k | 375 | 9.6 / 6.6 ms |
+| 56 giants, far version | 368k | 339 | 9.5 / 5.1 ms (and in the game far ones don't animate) |
+
+A realistic server (a few giants among 56 pets, most beyond 80 studs) costs far less. The draw calls stay low
+because identical meshes batch.
+
+**Checks**
+
+- **Specs:** 27 of 27 pass (8,349 checks). The CreatureConfig spec now reads the pet-size table and the
+  renamed-creatures table ("saved id").
+- **Shots:**
+  - `pets/giants` (new: all four with two small pets);
+  - `pets/<Id>` and `pets/<Id>_golden` for the four giants, plus `pets/SnowBunny`, `pets/MiniYeti` and
+    `pets/slots_7`;
+  - `rescue/Legendary` and `rescue/Mythic`;
+  - `ice/layer5_Legendary` and `ice/layer5_Mythic`;
+  - `ui/window_pets` and `ui/window_book` (with their tabs) at desktop, 844×390 and 667×375;
+  - the preview renders are in `store-assets/creatures/<Id>/sheet.png`.
+- **Studio:** the simulator is back on PS5, Fit to Window. Every test switch is cleared, and nothing test-made is
+  left in the Workspace.
+
+**What to check by hand**
+
+- **Their look in a normal game,** especially the Kitsune's tails (they read as a fan) and the Titan's eyes.
+- **Following:**
+  - walk round with all four equipped;
+  - tap at your block (the one behind you should fade);
+  - open a window over them.
+- **The Titan stomping** (the snow puff) and the flyers flapping while you run.
+- **A second player's giants** from more than 80 studs away (the far version).
+- **Still to do: store icons.** Lucky Ice and Mythic Block are rendered from the old Frost Dragon Hatchling and Spirit
+  Whale models. They need a re-render (`python tools/icons/compose_icons.py --render LuckyIce MythicBlock`) and a new
+  upload to the Creator Hub products.
+- **Save the place in Studio and keep a backup copy:** the new `ServerStorage.PetTemplates` live only in the place
+  file. If it isn't saved, the four fall back to their old models.

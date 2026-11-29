@@ -3,14 +3,18 @@
 -- One Part per box (studs on all 6 faces, Neon for glow colors), welded with a Weld to an invisible "bone part".
 -- Bone parts are chained with Motor6D (folder Joints); ModelAnimator writes Motor6D.Transform (+ optional scale).
 -- Usage: local build = require(ModelBuild); local model = build(require(SharkData), CFrame.new(0, 0, 0), "Shark"); model.Parent = workspace
+-- scale (optional): every size and offset times this (a pet's rarity size, PetLooks); kept as the model's PetScale
+-- attribute so PetAnimator moves the root that much further.
 local STUD_FACES = { "TopSurface", "BottomSurface", "FrontSurface", "BackSurface", "LeftSurface", "RightSurface" }
 local DEFAULT_GLOW = { EY = true, IC = true, GL = true, GO = true, GP = true }
 local DEFAULT_NOSTUD = { EY = true, IR = true, WH = true, SH = true, PU = true } -- eyes are never studded
 
-return function(data, place: CFrame, name: string?, glow: { [string]: boolean }?)
+return function(data, place: CFrame, name: string?, glow: { [string]: boolean }?, scale: number?)
 	glow = glow or data.Glow or DEFAULT_GLOW -- studlib exports data.Glow
+	local s = scale or 1
 	local model = Instance.new("Model")
 	model.Name = name or "Pet"
+	model:SetAttribute("PetScale", s)
 
 	local root = Instance.new("Part")
 	root.Name = "Root"
@@ -28,7 +32,7 @@ return function(data, place: CFrame, name: string?, glow: { [string]: boolean }?
 
 	local bones, heads = {}, {}
 	for _, b in data.Bones do -- parents always come before their children
-		local boneName, parentName, pos = b[1], b[2], b[3]
+		local boneName, parentName, pos = b[1], b[2], b[3] * s
 		heads[boneName] = pos
 		local p = Instance.new("Part")
 		p.Name = "B_" .. boneName
@@ -52,6 +56,7 @@ return function(data, place: CFrame, name: string?, glow: { [string]: boolean }?
 
 	for _, bx in data.Boxes do
 		local bone, k, size, pos, xv, yv, zv = table.unpack(bx)
+		size, pos = size * s, pos * s
 		local cf = CFrame.fromMatrix(pos, xv, yv, zv)
 		local shape = bx[8] -- nil = box, "Wedge" = WedgePart, "Cyl" = cylinder (axis = local X)
 		local p = Instance.new(shape == "Wedge" and "WedgePart" or "Part")

@@ -239,7 +239,24 @@ Every building has a detail level from 0 to 10, and every point adds something v
 | Lava Pump | Reinforced hoses | Warning lamps | Pumping pistons | Lava splashes | Lava fountain with glowing rocks |
 | Sun Mirror Tower | Polished mirror | Beacon on top | Mirrors that turn to track the sun | Brighter beam with heat glow | Rainbow beam |
 
-**Pet size.** Following pets are about 3 studs tall (about half an avatar), and Legendary and Mythic pets are 20% bigger. Inside the ice the creature is shown much larger, filling about 60% of the block's height, and it shrinks to follow size with a pop as it runs to the player.
+**Pet size.** A following pet's size (its height, or its length for a long one) grows with its rarity, so the rarest pets are enormous: a Common pet is 3 studs (about half an avatar), and Legendary and Mythic pets tower over the player. Golden versions keep their size. Inside the ice the creature is shown filling about 60% of the block's height, and it pops to its follow size as it runs to the player.
+
+| Rarity | Pet size |
+| --- | --- |
+| Common | x1 (3 studs) |
+| Uncommon | x1.15 |
+| Rare | x1.35 |
+| Epic | x1.7 |
+| Legendary | x2.8 |
+| Mythic | x3.5 |
+
+**Living with giant pets.**
+
+- Pets follow in an arc behind the player, bigger ones further back and spaced by size so none overlap. They never stand on or in an ice block, and nothing about a pet collides, so a pet never pushes or traps anyone.
+- A pet between your camera and your ice block, or behind an open window, fades to mostly see-through.
+- The flying and floating ones (Frost Wyrm, Blizzard Phoenix, Aurora Kitsune) hover above the snow and gently flap or drift; the Glacier Titan stomps, with a small snow puff on each step (effects on only). Each has its own idle animation.
+- Rarity effects on the pet: Legendary pets glow a soft amber with drifting embers; Mythic pets have a slowly shifting rainbow aura and leave sparkles behind them. Reduced effects drops the particles.
+- Other players' giant pets lower their detail beyond about 80 studs (no effects or animation, only their eyes glowing), and the reduced-effects rules still apply.
 
 **Masterwork.** At detail 10 a building becomes a Masterwork: a soft sparkle aura, an idle animation between hits, a name plate with the player's name, and a star on its Build card. A Masterwork also deals +10% damage (a starting value for the economy simulation), so maxing a building is worth chasing.
 
@@ -399,12 +416,21 @@ Eighteen creatures at launch: cute and fantasy snow animals, and no dinosaurs or
 | Mini Yeti | Epic | Ancient Ice | Small shaggy yeti with a big grin |
 | Crystal Stag | Epic | Ancient Ice | Fawn with glowing crystal antlers |
 | Ice Wolf Pup | Epic | Crystal Ice | Silver wolf pup with glowing blue eyes |
-| Frost Dragon Hatchling | Legendary | Crystal Ice | Baby dragon, pale blue scales, frosty breath |
-| Snow Phoenix | Legendary | Primordial Ice | White bird with icy flame feathers |
-| Aurora Fox | Mythic | Primordial Ice | Fox whose tail ripples with northern lights |
-| Spirit Whale | Mythic | Primordial Ice | Small floating whale made of aurora light |
+| Frost Wyrm | Legendary | Crystal Ice | Full-grown armoured ice dragon with huge crystal-membrane wings, frost horns and glowing blue eyes |
+| Blizzard Phoenix | Legendary | Primordial Ice | Huge bird of icy flame with spread wings of layered feathers and a long blazing tail |
+| Aurora Kitsune | Mythic | Primordial Ice | Nine-tailed spirit fox, each tail rippling with northern-lights colours, a glowing crest |
+| Glacier Titan | Mythic | Primordial Ice | Towering ice golem with crystal shoulders, a glowing core and heavy fists |
 
-- **Models:** 18 voxel pets from the existing pipeline. Golden versions reuse each model with a gold material, so no extra models.
+- **Models:** 18 stud-voxel pets. The 14 smaller ones are built from parts; the four Legendary and Mythic ones are mystical creatures at the scale and detail of a top simulator's thumbnail (many small shaded blocks, layered parts, highlights and glowing details), each one light mesh model. Golden versions reuse each model in gold, so no extra models.
+- **Renamed creatures keep their saved ids:**
+
+| Creature | Saved id |
+| --- | --- |
+| Frost Wyrm | FrostDragonHatchling |
+| Blizzard Phoenix | SnowPhoenix |
+| Aurora Kitsune | AuroraFox |
+| Glacier Titan | SpiritWhale |
+
 - **Silhouettes** use the same model, coloured one dark shade, inside the ice.
 - **Updates** add creatures per layer, and new layers bring their own.
 

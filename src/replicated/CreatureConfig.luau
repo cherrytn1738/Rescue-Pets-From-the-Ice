@@ -4,10 +4,13 @@ CreatureConfig: the rarities, the 18 launch creatures, pet rules and the Creatur
 economy simulation.
 
  * Rarities[n]: Id, Bonus (breaking bonus while equipped: every hit does that much more damage; 0.10 = +10%), Glow (seen through the ice;
-   "None" = only a dark silhouette), Announce (the whole server is told when such a block arrives).
+   "None" = only a dark silhouette), Announce (the whole server is told when such a block arrives), PetScale (a
+   following pet's size: Pets.BaseSize times this; a Golden pet keeps its size).
  * Creatures[n]: Id (saved: never rename one), Name, Rarity, FirstLayer (the first LayerConfig layer it
-   appears in; it keeps appearing in every deeper layer), Look (the doc's description), ModelId (the
-   voxel pet model, nil until it is built and uploaded as group 921449746).
+   appears in; it keeps appearing in every deeper layer), Look (the doc's description), ModelId (the big
+   Legendary and Mythic pets: their voxel mesh, uploaded as group 921449746 and built into
+   ServerStorage.PetTemplates by tools/studio/build_pet_templates.luau; nil = a part-built pet from
+   ReplicatedStorage.Pets.Models).
  * Book: the Creature Book's page rewards. Pages are kept through rebirths.
  * FirstRunGuarantee: the first run's guaranteed Rare (or better).
  * Checked against the design doc by tests/CreatureConfig.spec.luau.
@@ -15,12 +18,12 @@ economy simulation.
 local CreatureConfig = {}
 
 CreatureConfig.Rarities = {
-	{ Id = "Common", Bonus = 0.05, Glow = "None", Announce = false },
-	{ Id = "Uncommon", Bonus = 0.12, Glow = "SoftGreen", Announce = false },
-	{ Id = "Rare", Bonus = 0.20, Glow = "SoftBlue", Announce = false },
-	{ Id = "Epic", Bonus = 0.75, Glow = "Purple", Announce = false },
-	{ Id = "Legendary", Bonus = 2.00, Glow = "PulsingAmber", Announce = true },
-	{ Id = "Mythic", Bonus = 4.00, Glow = "ShiftingRainbow", Announce = true },
+	{ Id = "Common", Bonus = 0.05, Glow = "None", Announce = false, PetScale = 1 },
+	{ Id = "Uncommon", Bonus = 0.12, Glow = "SoftGreen", Announce = false, PetScale = 1.15 },
+	{ Id = "Rare", Bonus = 0.20, Glow = "SoftBlue", Announce = false, PetScale = 1.35 },
+	{ Id = "Epic", Bonus = 0.75, Glow = "Purple", Announce = false, PetScale = 1.7 },
+	{ Id = "Legendary", Bonus = 2.00, Glow = "PulsingAmber", Announce = true, PetScale = 2.8 },
+	{ Id = "Mythic", Bonus = 4.00, Glow = "ShiftingRainbow", Announce = true, PetScale = 3.5 },
 }
 
 CreatureConfig.Creatures = {
@@ -38,13 +41,14 @@ CreatureConfig.Creatures = {
 	{ Id = "MiniYeti", Name = "Mini Yeti", Rarity = "Epic", FirstLayer = 3, Look = "Small shaggy yeti with a big grin", ModelId = nil },
 	{ Id = "CrystalStag", Name = "Crystal Stag", Rarity = "Epic", FirstLayer = 3, Look = "Fawn with glowing crystal antlers", ModelId = nil },
 	{ Id = "IceWolfPup", Name = "Ice Wolf Pup", Rarity = "Epic", FirstLayer = 4, Look = "Silver wolf pup with glowing blue eyes", ModelId = nil },
-	{ Id = "FrostDragonHatchling", Name = "Frost Dragon Hatchling", Rarity = "Legendary", FirstLayer = 4, Look = "Baby dragon, pale blue scales, frosty breath", ModelId = nil },
-	{ Id = "SnowPhoenix", Name = "Snow Phoenix", Rarity = "Legendary", FirstLayer = 5, Look = "White bird with icy flame feathers", ModelId = nil },
-	{ Id = "AuroraFox", Name = "Aurora Fox", Rarity = "Mythic", FirstLayer = 5, Look = "Fox whose tail ripples with northern lights", ModelId = nil },
-	{ Id = "SpiritWhale", Name = "Spirit Whale", Rarity = "Mythic", FirstLayer = 5, Look = "Small floating whale made of aurora light", ModelId = nil },
+	{ Id = "FrostDragonHatchling", Name = "Frost Wyrm", Rarity = "Legendary", FirstLayer = 4, Look = "Full-grown armoured ice dragon with huge crystal-membrane wings, frost horns and glowing blue eyes", ModelId = 136220296425996 },
+	{ Id = "SnowPhoenix", Name = "Blizzard Phoenix", Rarity = "Legendary", FirstLayer = 5, Look = "Huge bird of icy flame with spread wings of layered feathers and a long blazing tail", ModelId = 94357158214399 },
+	{ Id = "AuroraFox", Name = "Aurora Kitsune", Rarity = "Mythic", FirstLayer = 5, Look = "Nine-tailed spirit fox, each tail rippling with northern-lights colours, a glowing crest", ModelId = 133656640115741 },
+	{ Id = "SpiritWhale", Name = "Glacier Titan", Rarity = "Mythic", FirstLayer = 5, Look = "Towering ice golem with crystal shoulders, a glowing core and heavy fists", ModelId = 120536117504752 },
 }
 
 CreatureConfig.Pets = {
+	BaseSize = 3, -- studs: a following Common pet's height (or length); every rarity scales it by its PetScale
 	InventorySize = 50,
 	BaseEquipSlots = 1, -- more from rebirth ranks (RebirthConfig) and two passes
 	MaxEquipSlots = 7,
@@ -107,6 +111,13 @@ end
 
 function CreatureConfig.GetRarity(id: string)
 	return rarityById[id]
+end
+
+-- A following pet's size in studs (its height, or its length for a long one): BaseSize x its rarity's PetScale.
+function CreatureConfig.PetSize(id: string): number
+	local creature = byId[id]
+	local rarity = creature and rarityById[creature.Rarity]
+	return CreatureConfig.Pets.BaseSize * (rarity and rarity.PetScale or 1)
 end
 
 -- The creatures a block in layer `layerNumber` can hold: every creature whose first layer is at or

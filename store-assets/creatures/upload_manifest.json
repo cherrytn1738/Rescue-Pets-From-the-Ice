@@ -1,0 +1,79 @@
+{
+ "assets": {
+  "AuroraFox/fbx/AuroraFox.fbx": {
+   "assetId": "133656640115741",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "a910984beba32c972cfaacb78124561a00e619019b24ca6f877422bf0abd976d",
+   "updated": "2026-11-29T13:46:51+00:00"
+  },
+  "AuroraFox/fbx/AuroraFox_Far.fbx": {
+   "assetId": "118256669988770",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "88dc0c4e24faed8184d2e186491a4232ef63c890939c636ca553af2e33014303",
+   "updated": "2026-11-29T13:46:59+00:00"
+  },
+  "FrostDragonHatchling/fbx/FrostDragonHatchling.fbx": {
+   "assetId": "136220296425996",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "ff1edd9d3c49dc7e8e32d859bd78c9678c0d5f1dac0a764a80acd5372ed45a5c",
+   "updated": "2026-11-29T13:47:21+00:00"
+  },
+  "FrostDragonHatchling/fbx/FrostDragonHatchling_Far.fbx": {
+   "assetId": "127174635927086",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "9652234da07051002a152d2073de4bdf1fa0bb4e760f32d6829ef4903aa0356a",
+   "updated": "2026-11-29T13:47:35+00:00"
+  },
+  "SnowPhoenix/fbx/SnowPhoenix.fbx": {
+   "assetId": "94357158214399",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "a8323a8d82cfa56d093b42eb7fa157147d33be84b0d71b1ee96aa317fce72536",
+   "updated": "2026-11-29T13:47:43+00:00"
+  },
+  "SnowPhoenix/fbx/SnowPhoenix_Far.fbx": {
+   "assetId": "130814451765436",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "85149f0185daa9e58d4a8289ba49ca3cdb6a84d01d8c2f8980a3bf6ca5937c80",
+   "updated": "2026-11-29T13:48:04+00:00"
+  },
+  "SpiritWhale/fbx/SpiritWhale.fbx": {
+   "assetId": "120536117504752",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "a1938c12dfbdfb2ba610cbec4da0900fa31e0e8307b02723a9c10cf987eb7282",
+   "updated": "2026-11-29T13:48:18+00:00"
+  },
+  "SpiritWhale/fbx/SpiritWhale_Far.fbx": {
+   "assetId": "92322398766226",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "4f2efe61c1ef3c06dd9e2c53f063b045de740fd6cc87e85d54f6f7d32db8cc96",
+   "updated": "2026-11-29T13:48:25+00:00"
+  }
+ },
+ "creator": {
+  "groupId": "921449746"
+ }
+}

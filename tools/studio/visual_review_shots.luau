@@ -934,6 +934,21 @@ for count = 1, 7 do
 		return { Wait = 3 }
 	end)
 end
+-- The giants: the four Legendary and Mythic pets following together with two small ones (sizes by rarity, spacing).
+shot("pets/giants", function()
+	local uids = {}
+	for _, id in { "SnowBunny", "MiniYeti", "AuroraFox", "SpiritWhale", "FrostDragonHatchling", "SnowPhoenix" } do
+		local pet = petOf(id, false)
+		if pet then
+			table.insert(uids, pet.Uid)
+		end
+	end
+	equipOnly(uids)
+	standAt(Vector3.new(0, 6, 40), Vector3.new(0, 6, 0)) -- (the open plaza)
+	task.wait(4)
+	follow(Vector3.new(-24, 20, -26), Vector3.new(0, 2, 9), 50)
+	return { Wait = 2 }
+end)
 shot("pets/aurora_trail", function()
 	for _, creature in CreatureConfig.Creatures do
 		if creature.Rarity == "Mythic" then

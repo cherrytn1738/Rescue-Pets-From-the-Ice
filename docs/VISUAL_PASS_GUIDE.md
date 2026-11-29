@@ -102,7 +102,7 @@ Play solo in Studio (Test > Play). You'll be the developer, who owns every pass,
 - Notes:
 
 ### 5. A rescue of each rarity
-- **Set up:** F2 > Ice block > **Pick the creature inside**, choosing one of each rarity (Snow Bunny Common, Arctic Fox Kit Uncommon, Polar Bear Cub Rare, Mini Yeti Epic, Frost Dragon Hatchling Legendary, Aurora Fox Mythic). Then F2 > Ice block > **Force a rescue**.
+- **Set up:** F2 > Ice block > **Pick the creature inside**, choosing one of each rarity (Snow Bunny Common, Arctic Fox Kit Uncommon, Polar Bear Cub Rare, Mini Yeti Epic, Frost Wyrm Legendary, Aurora Kitsune Mythic). Then F2 > Ice block > **Force a rescue**.
 - **Look for:**
   - the glow colour in the ice before the break;
   - the shatter;
@@ -499,7 +499,7 @@ Golden pets show gold cards in the Pets and Book windows and follow you in gold.
 
 To fill the follow arc: `SetRebirths` 10 (4 slots), then `GivePass` ExtraPetSlot (+1) and PetSquad (+2) for 7 slots. Then `GivePet` x7 and Equip Best.
 
-**Aurora trail.** `GivePet` Aurora Fox and Spirit Whale (Golden is not needed). That completes the Book's Mythic page, and the trail appears at once (GivePet triggers `RankService.Refresh`).
+**Aurora trail.** `GivePet` Aurora Kitsune (AuroraFox) and Glacier Titan (SpiritWhale) (Golden is not needed). That completes the Book's Mythic page, and the trail appears at once (GivePet triggers `RankService.Refresh`).
 
 **Golden pick, Ice Keeper title, tag borders.** `GivePet` with Golden On for all 18 creatures (18 runs; the inventory holds 50). PickService swaps in the gold pick within 1 s. The same pages also give the Frosty and Golden tag borders and the "Ice Keeper" title.
 

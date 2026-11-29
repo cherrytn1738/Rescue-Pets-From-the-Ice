@@ -35,7 +35,7 @@ function Animator.new(model: Model, data, clips)
 				pose[bone] = CFrame.new(0, 0, 0, v[o + 1], v[o + 2], v[o + 3], v[o + 4])
 			end
 			local r = n * 4
-			pose[self.Order[1]] = CFrame.new(v[r + 1], v[r + 2], v[r + 3]) * pose[self.Order[1]] -- root carries translation
+			pose[self.Order[1]] = CFrame.new(Vector3.new(v[r + 1], v[r + 2], v[r + 3]) * (model:GetAttribute("PetScale") or 1)) * pose[self.Order[1]] -- root carries translation
 			if sc then
 				scale = {}
 				for b, bone in self.Order do

@@ -12,7 +12,6 @@ local CreatureConfig = require(ReplicatedStorage.CreatureConfig)
 local EconomyRules = require(ReplicatedStorage.EconomyRules)
 local IceLooks = require(ReplicatedStorage.IceLooks)
 local NumberFormat = require(ReplicatedStorage.NumberFormat)
-local PetAnimator = require(ReplicatedStorage.Pets.PetAnimator)
 local PetLooks = require(ReplicatedStorage.Pets.PetLooks)
 local UIKit = require(ReplicatedStorage.UIKit)
 local Banners = require(script.Parent.Banners)
@@ -39,7 +38,6 @@ end
 
 local function play(creatureId: string, view)
 	local data = PetLooks.Data(creatureId)
-	local clips = PetLooks.Clips(creatureId)
 	if not data then
 		return
 	end
@@ -49,10 +47,11 @@ local function play(creatureId: string, view)
 		return
 	end
 	local petHeight = model:GetExtentsSize().Y
-	local bigScale = (view.block.Size.Y * IceLooks.SilhouetteShare) / math.max(petHeight, 0.5)
+	local baseScale = model:GetScale() -- (its follow size; ScaleTo is absolute: a big pet is built already scaled)
+	local bigScale = baseScale * (view.block.Size.Y * IceLooks.SilhouetteShare) / math.max(petHeight, 0.5)
 	model:ScaleTo(bigScale)
 	model.Parent = Effects.Folder()
-	local animator = clips and PetAnimator.new(model, data, clips)
+	local animator = PetLooks.Animator(model, creatureId) -- (clips, or a big pet's motion)
 	if animator then
 		animator:Play("Cheer", true, 0.1)
 	end
@@ -88,7 +87,7 @@ local function play(creatureId: string, view)
 		if t < 1.1 then
 			-- shake off the frost, then shrink to pet size
 			local shrink = math.clamp((t - 0.35) / 0.6, 0, 1)
-			local scale = bigScale + (1 - bigScale) * (1 - (1 - shrink) ^ 2)
+			local scale = bigScale + (baseScale - bigScale) * (1 - (1 - shrink) ^ 2)
 			if math.abs(model:GetScale() - scale) > 1e-3 then
 				model:ScaleTo(scale)
 			end
@@ -96,10 +95,10 @@ local function play(creatureId: string, view)
 			model:PivotTo(start * shiver)
 		elseif t < 3.0 then
 			-- run to the player
-			if model:GetScale() ~= 1 then
-				model:ScaleTo(1)
+			if model:GetScale() ~= baseScale then
+				model:ScaleTo(baseScale)
 			end
-			if animator and animator.Name ~= "Hop" then
+			if animator and (animator.Name or animator.Clip) ~= "Hop" then
 				animator:Play("Hop", true, 0.15)
 			end
 			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")

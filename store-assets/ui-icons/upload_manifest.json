@@ -136,13 +136,14 @@
    "updated": "2026-11-29T04:45:19+00:00"
   },
   "Creature_AuroraFox.png": {
-   "assetId": "76790363248869",
+   "assetId": "123461944258186",
    "creator": {
     "groupId": "921449746"
    },
    "moderationState": "Approved",
-   "sha256": "51b4826ab39623b4854ba699154bdd133633168deb26e3967805b15ee7f28362",
-   "updated": "2026-11-29T04:45:21+00:00"
+   "previousAssetId": "76790363248869",
+   "sha256": "d36b410a61d33ad348aaf67a64cd3c60c3f9fc4d005f0352b938165c1ed67783",
+   "updated": "2026-11-29T13:34:10+00:00"
   },
   "Creature_CrystalStag.png": {
    "assetId": "126126755194258",
@@ -154,13 +155,14 @@
    "updated": "2026-11-29T04:45:23+00:00"
   },
   "Creature_FrostDragonHatchling.png": {
-   "assetId": "123482899165563",
+   "assetId": "95923795811613",
    "creator": {
     "groupId": "921449746"
    },
    "moderationState": "Approved",
-   "sha256": "8c23da58cdb58dcf9a50a68afdbff9110efd30986b1f48e40ebee3125a61623a",
-   "updated": "2026-11-29T04:45:25+00:00"
+   "previousAssetId": "123482899165563",
+   "sha256": "e45a91c4267d46a2814c21f5f6d77df974a93084f783bd2e78105c4d43fcfba4",
+   "updated": "2026-11-29T13:34:12+00:00"
   },
   "Creature_FrostMouse.png": {
    "assetId": "73484433232747",
@@ -262,13 +264,14 @@
    "updated": "2026-11-29T04:45:48+00:00"
   },
   "Creature_SnowPhoenix.png": {
-   "assetId": "118447816318414",
+   "assetId": "94630450355781",
    "creator": {
     "groupId": "921449746"
    },
    "moderationState": "Approved",
-   "sha256": "5b19ad6ec49dba6895474a0b6a11a03ae990157292e4df26594d1df38ba259eb",
-   "updated": "2026-11-29T04:45:50+00:00"
+   "previousAssetId": "118447816318414",
+   "sha256": "c7f7a32d75874a5a215230f3f8b2b5ba23edab431c7f0e06ecc4b396265058f4",
+   "updated": "2026-11-29T13:34:15+00:00"
   },
   "Creature_SnowyOwlet.png": {
    "assetId": "102420112106000",
@@ -280,13 +283,14 @@
    "updated": "2026-11-29T04:45:52+00:00"
   },
   "Creature_SpiritWhale.png": {
-   "assetId": "99354814371630",
+   "assetId": "102388016241111",
    "creator": {
     "groupId": "921449746"
    },
    "moderationState": "Approved",
-   "sha256": "f059d3f76debf82c7761b8bcb3a201af29d9d92c2f04ae4d183720779e56cfef",
-   "updated": "2026-11-29T04:45:54+00:00"
+   "previousAssetId": "99354814371630",
+   "sha256": "22090f9efaeb07e150af4324d07ecfe7525f2108f048a933acda65b298cf4dda",
+   "updated": "2026-11-29T13:34:17+00:00"
   },
   "Crystal.png": {
    "assetId": "77485753443409",

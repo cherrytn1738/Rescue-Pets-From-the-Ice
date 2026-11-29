@@ -309,7 +309,7 @@ local function buildSilhouette(view, creatureId: string, height: number)
 	end
 	local petHeight = model:GetExtentsSize().Y
 	local scale = (height * IceLooks.SilhouetteShare) / math.max(petHeight, 0.5)
-	model:ScaleTo(scale)
+	model:ScaleTo(model:GetScale() * scale) -- (ScaleTo is absolute: a big pet is built already scaled)
 	for _, part in model:GetDescendants() do
 		if part:IsA("BasePart") then
 			part.CanCollide, part.CanQuery, part.CanTouch = false, false, false
