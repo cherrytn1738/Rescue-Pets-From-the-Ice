@@ -1779,6 +1779,119 @@ for _, reduced in { false, true } do
 	end)
 end
 
+-- Thumbnails for the game page (store-assets/launch/): real gameplay at 1920x1080, nothing on screen but the game (and
+-- the rescue's own banner), bright and readable small. Roblox's rules: real gameplay only, no fake claims or prices.
+-- (every pet the thumbnails use, given up front with the banners hidden, so no Book moment lands in a picture)
+local THUMB_PETS = { "FrostDragonHatchling", "SnowPhoenix", "AuroraFox", "SpiritWhale", "NarwhalCalf", "SnowLeopardCub", "MammothCalf", "FrostGriffin" }
+local function thumbPets()
+	staging.banners = false
+	for _, id in THUMB_PETS do
+		petOf(id, false)
+	end
+	task.wait(6) -- (the Book cards and page flourishes play out unseen)
+end
+local function autoEquip(on: boolean)
+	local settings = progress().Settings or {}
+	ReplicatedStorage.SaveSettings:FireServer({ Music = settings.Music or 1, Sounds = settings.Sounds or 1,
+		ReducedEffects = settings.ReducedEffects == true, AutoEquip = on, DayNight = settings.DayNight ~= false })
+	task.wait(0.6)
+end
+local function equipFor(ids: { string })
+	local uids = {}
+	for _, id in ids do
+		local pet = petOf(id, false)
+		if pet then
+			table.insert(uids, pet.Uid)
+		end
+	end
+	equipOnly(uids)
+end
+-- (little or no text: the stations' floating name tags and Masterwork plates out of sight, on this client only)
+local function hideWorldText()
+	for _, folder in { workspace:FindFirstChild("Plots") } do
+		for _, d in folder:GetDescendants() do
+			if d:IsA("BillboardGui") then
+				d.MaxDistance = 0.01
+			end
+		end
+	end
+end
+-- (a maxed plot breaks a weak block the moment it arrives: a deep, tough block first, so no rescue banner pops up)
+local function steadyBlock(creatureId: string)
+	freshBlock(400, creatureId)
+end
+shot("thumbnails/giants_at_the_ice", function()
+	staging.hud = false
+	thumbPets()
+	setLook("PinkDusk")
+	onlyBuildings({})
+	equipFor({ "FrostDragonHatchling", "SnowPhoenix", "AuroraFox", "SpiritWhale" })
+	freshBlock(LAYER_LEVELS[5], "AuroraFox")
+	home()
+	task.wait(1)
+	follow(Vector3.new(-3, 9, 21), Vector3.new(0, 3, -10), 58)
+	task.wait(4)
+	return { Wait = 1, TapWhileShooting = true }
+end)
+shot("thumbnails/rescue_moment", function()
+	staging.hud = false
+	thumbPets()
+	autoEquip(false) -- (the rescue would equip the giants: this one shows the two new Rare pets beside you)
+	staging.banners = true -- (the rescue's banner is part of the moment)
+	setLook("PinkDusk")
+	onlyBuildings({ IcePickPost = true, HeatLamp = true }) -- (some income, so the banner's crystals aren't 0)
+	dbg("SetBuilding", { Building = "IcePickPost", Count = 10, Upgrades = 0 })
+	dbg("SetBuilding", { Building = "HeatLamp", Count = 10, Upgrades = 0 })
+	equipFor({ "NarwhalCalf", "SnowLeopardCub" })
+	freshBlock(LAYER_LEVELS[4], "SpiritWhale") -- (Crystal Ice: bright shards)
+	home()
+	hideWorldText()
+	task.wait(1)
+	follow(Vector3.new(-3, 12, 21), Vector3.new(0, 8, -14), 60)
+	task.wait(3)
+	dbg("ForceRescue")
+	task.delay(5, autoEquip, true)
+	return { Wait = 0.9 }
+end)
+shot("thumbnails/busy_plot", function()
+	staging.hud = false
+	thumbPets()
+	setLook("Day")
+	steadyBlock("FrostDragonHatchling")
+	for _, building in BuildingConfig.Buildings do
+		dbg("SetBuilding", { Building = building.Id, Count = 100, Upgrades = 5 })
+	end
+	dbg("SetToolTier", { Tier = 14 })
+	equipFor({ "FrostDragonHatchling", "AuroraFox", "MammothCalf", "FrostGriffin" })
+	home()
+	task.wait(2)
+	hideWorldText()
+	hold(plotPoint(-18, 44, 26), plotPoint(0, 2, 6), 62)
+	task.wait(3)
+	hideWorldText()
+	return { Wait = 1, TapWhileShooting = true }
+end)
+shot("thumbnails/ice_comet", function()
+	staging.hud = false
+	thumbPets()
+	setLook("PinkDusk")
+	steadyBlock("SnowBunny")
+	equipFor({ "AuroraFox", "FrostDragonHatchling" })
+	ensureComet()
+	local spot = cometSpot()
+	release()
+	local r = root()
+	if r then
+		r.CFrame = CFrame.lookAt(spot + Vector3.new(-6, 4, 34), spot + Vector3.new(0, 4, 0))
+		local humanoid = me.Character and me.Character:FindFirstChildOfClass("Humanoid")
+		if humanoid then
+			humanoid:MoveTo(spot + Vector3.new(-2, 0, 12)) -- (running to the comet)
+		end
+	end
+	hold(spot + Vector3.new(16, 9, 36), spot + Vector3.new(-1, 4, 2), 55)
+	return { Wait = 1.4 }
+end)
+
 -- Running --------------------------------------------------------------------------------------------
 
 if SHOT == "?list" then

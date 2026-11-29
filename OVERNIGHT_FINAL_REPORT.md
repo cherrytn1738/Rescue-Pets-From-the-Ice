@@ -15,7 +15,7 @@ Branch `overnight-final` (from `main` at bb57c7a). Committed and pushed after ea
 | 3. Four new pets | done |
 | 4. Store icons | done: re-rendered, sent to Roblox, swapped in |
 | 5. Remove the VIP lounge | done (VIP text synced on Roblox) |
-| 6. Thumbnails | to do |
+| 6. Thumbnails | done: 4 new, the old 5 removed |
 | 7. Video helpers | done |
 | 8. Final audit | to do |
 
@@ -139,3 +139,18 @@ A **Video** section in the F2 debug menu (Studio only; every action refuses outs
 **Everything resets when you leave Play.** The first Video action that changes your save (the giants, a block, a rescue) keeps a copy of its gameplay (crystals, pets, equipped, the Book, the block, the level...), and a new `PlayerData.BeforeClose` hook puts it back right before the final save (Robux receipts and gift bookkeeping are never undone). Tested live on the Studio store: a Video rescue took the save to level 47; after Stop and a new Play it was back at 46 with one pet equipped as before. The HUD, the camera, the look and the session passes never outlive a Play anyway.
 
 Specs: `tests/Video.spec.luau` (the camera paths: smooth, above the ground, never on their target, the orbit closes; VideoService: the giants, the blocks, the copy and the put-back, the HUD and camera events; 1,943 checks), the Video actions in `tests/Debug.spec.luau`, and `BeforeClose` in `tests/PlayerData.spec.luau`.
+
+### Part 6: thumbnails
+
+Four new 1920x1080 thumbnails from real gameplay in `store-assets/launch/` (the five old ones, with the old HUD and the Golden Glacier, are removed; they're in git history). Nothing on screen but the game: no HUD, no name tags or station plates, no prices or claims; the only text is the rescue's own banner in #4 and the world's own signs. A phone-size preview of each is in `store-assets/launch/phone/` (`phone_previews.png` shows all four at about the size a game tile has on a phone).
+
+| Pick | File | What it shows | Why |
+|---|---|---|---|
+| **1st** | `thumb_1_giants_at_the_ice.png` | A player tapping a glowing Mythic block (the Aurora Kitsune's silhouette inside) with the Glacier Titan and the Frost Wyrm at their sides, pink dusk | The game's promise in one picture: giant pets and the creature in the ice. It reads best small: two big glowing faces and a bright block on a warm sky. |
+| 2nd | `thumb_2_busy_plot.png` | A maxed plot by day: the stations around a Legendary block, the giants and the new pets, the player | Bright and busy, shows the progression (buildings, a Legendary block, a pet squad); good second slide. |
+| 3rd | `thumb_3_ice_comet.png` | Three players running to the Ice Comet in its crater, their pets with them, pink dusk | The social event; taken in a real 3-player test (each player a Studio test client). The players are small at phone size. |
+| 4th | `thumb_4_rescue_moment.png` | The Glacier Titan bursting out of bright Crystal Ice shards with its rescue banner | The payoff moment, but the banner's text is unreadable at phone size, so it's the weakest small. |
+
+Retake them any time with `python tools/visual_review.py thumbnails` (solo Play; the comet one is a solo version there, `thumbnails/ice_comet`). The three-player comet picture was made by hand with a 3-player test: the comet spawned from the Video section, each test client placed and started on one server signal, captured from Player1's window.
+
+**For you:** upload your picks on the Creator Hub (Places > Start place > Thumbnails).
