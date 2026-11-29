@@ -1,6 +1,6 @@
 # Overnight final run (2026-11-29)
 
-Branch `overnight-final` (from `main` at bb57c7a). Committed and pushed after each part. The previous overnight-final report (2026-11-26) is in git history.
+Branch `overnight-final` (from `main` at bb57c7a), committed and pushed after each part, then **merged into `main` and pushed** (every spec passed: 28/28). The previous overnight-final report (2026-11-26) is in git history.
 
 ## Look at these first
 
