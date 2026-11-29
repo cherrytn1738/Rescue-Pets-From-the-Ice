@@ -110,6 +110,15 @@ return function(sources)
 	check(near(R.DamageMultiplier(pets, 2), (1 + common + rare * 2) * 2), "...they multiply damage, and the server's damage extras (Comet Power) on top")
 	check(near(R.CrystalMultiplier(pets), 1), "...and not crystals per damage (more damage drops more crystals)")
 	check(near(R.CrystalMultiplier(pets, 2), 2), "the server's crystal extras multiply crystals")
+	-- the big number on each upgrade card (picture-first)
+	check(R.Badge(UpgradeConfig.Get("Tool5")) == "30/tap", "a tool's card says its damage per tap")
+	check(R.Badge(UpgradeConfig.Get("IcePickPostUpgrade1")) == "x2", "a building upgrade says x2")
+	check(R.Badge(UpgradeConfig.Get("CrystalYield1")) == "+10%" and R.Badge(UpgradeConfig.Get("FastSled1")) == "-1 s"
+		and R.Badge(UpgradeConfig.Get("BiggerBurst1")) == "45 s" and R.Badge(UpgradeConfig.Get("FrostTouch1")) == "+1%",
+		"the ice upgrades and Frost Touch say their number")
+	for _, upgrade in UpgradeConfig.Upgrades do
+		check(R.Badge(upgrade) ~= "", "every upgrade has a big number: " .. upgrade.Id)
+	end
 	local book = save({ BookSeen = { SnowBunny = 1, PenguinChick = 2, FrostMouse = 1, PuffinPal = 1 } })
 	check(near(R.BookBonus(book), 0.05), "a full Common page gives +5%")
 	check(R.BurstSeconds(save()) == 30 and R.BurstSeconds(save({ Upgrades = { "BiggerBurst1" } })) == 45, "Bigger Burst: 30 -> 45 s")

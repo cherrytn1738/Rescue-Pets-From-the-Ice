@@ -329,6 +329,31 @@ function EconomyRules.UpgradeList(data)
 	return list
 end
 
+-- The big number on an upgrade's card (picture-first: the picture and this): "30/tap", "x2", "+10%", "-1 s", "45 s".
+function EconomyRules.Badge(upgrade): string
+	if upgrade.Kind == "Tool" then
+		return `{NumberFormat.Short(UpgradeConfig.Tools[upgrade.Tier].TapDamage)}/tap`
+	elseif upgrade.Kind == "FrostTouch" then
+		for _, touch in UpgradeConfig.FrostTouch do
+			if touch.Id == upgrade.Id then
+				return `+{math.floor(touch.TapShareOfBuildingDps * 100 + 0.5)}%`
+			end
+		end
+	elseif upgrade.Kind == "Building" then
+		return `x{UpgradeConfig.BuildingUpgrades.DamageMultiplier}`
+	elseif upgrade.Kind == "Ice" then
+		local ice = iceUpgrade(upgrade.Upgrade)
+		if ice.BurstSeconds then
+			return `{ice.BurstSeconds[upgrade.Tier + 1]} s`
+		elseif ice.YieldPerTier then
+			return `+{math.floor(ice.YieldPerTier * 100 + 0.5)}%`
+		elseif ice.SecondsSoonerPerTier then
+			return `-{ice.SecondsSoonerPerTier} s`
+		end
+	end
+	return ""
+end
+
 -- One line saying what an upgrade does, for the Upgrades panel.
 function EconomyRules.Describe(upgrade): string
 	if upgrade.Kind == "Tool" then

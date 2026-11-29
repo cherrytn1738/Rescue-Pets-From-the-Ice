@@ -8,8 +8,8 @@ Work on `main`, a commit and a push after every phase (never forced).
 |---|---|---|
 | 0. Merge `overnight-retest` into `main` | Done | `8bf2a75` (a normal merge, no fast-forward) |
 | 1. Break ice and collect pets; the Ice Comet | Done | `ebf2a31` |
-| 2. HUD rework and the comet's moments | Done | see git log |
-| 3. Picture-first redesigns | To do | |
+| 2. HUD rework and the comet's moments | Done | `471e15d` |
+| 3. Picture-first redesigns | Done | see git log |
 | 4. Fixes and phone savings | To do | |
 | 5. Re-test | To do | |
 
@@ -223,3 +223,56 @@ minutes, if the player walks over.
   - no errors in Output.
 - **Bug found and fixed:** at 667×375 the comet announcement drew over an "Added to the Book" card that arrived just
   after it. The Book card now waits for the comet.
+
+
+### Phase 3: the picture-first redesigns
+
+**What changed**
+
+- **Shatter Now:**
+  - the `ShatterBurst` picture (an ice block bursting apart with a lightning burst) sticks out past the button's left
+    edge;
+  - "SHATTER NOW!" in big chunky white letters, two lines, with a thick dark outline and a 4° tilt, on a new hot
+    orange-red button kind (`UITheme.Buttons.Shatter`) with a gold rim;
+  - the price is a green Robux pill on the top-right corner;
+  - for Rare and better, it's 1.25x bigger with a tag in the rarity's colour under it ("MYTHIC inside!" and the
+    creature's silhouette, from the new `Creature_<Id>` icons);
+  - a shine sweeps across it every 3.2 s, and it wiggles ±2.2° (±0.6° with reduced effects) and pulses when big.
+- **The Shop:**
+  - each card leads with the item's own icon. These are the approved product icons already on Roblox: their
+    `IconImageAssetId`s are now in `UITheme.ShopIcons`, so nothing was uploaded again.
+  - a big gold badge from `MonetizationConfig.Shop.Badges`: x2, +2 taps/s, +20%, +1 slot, +2 slots, LUCK x2, 10 min,
+    1 h, 6 h, 24 h, BREAK!, x2 everyone, 1 block, 3 blocks;
+  - every card has an INFO button with its sentence, plus the odds for the paid random items;
+  - prices stay on the big green button;
+  - on short screens, the name and the badge share the top line.
+- **Upgrades:**
+  - each tile is a big picture (104 px), a big gold number from the new `EconomyRules.Badge` (30/tap, x2, +10%, -1 s,
+    45 s, +1%), the name small under it, and the price on its button;
+  - later tools are silhouettes with their price, where they used to say "???" and "Tool 15 of 18";
+  - Owned shows the `EmptyBox` crate and "Nothing yet" when empty;
+  - on a short window (under 420 units: the landscape phones) the tiles go compact, so a whole row shows with its buttons.
+    This is one of your Phase 4 items, done here.
+- **Build:**
+  - each card leads with a bigger building picture, the name, the number owned big ("x12"), and the pick icon with
+    "8/s each";
+  - the share bar, the pips and the price button stay;
+  - a locked building shows only its dark silhouette and its price, where it used to say "???" and "Keep earning
+    crystals to find out...".
+
+**Decisions**
+
+- **Auto Pick's badge** is "+2 taps/s", not "AUTO", which its icon already says.
+- **Building cards keep the detail pips and the share bar:** they are pictures, not sentences. The "N more to
+  Masterwork" caption stays short.
+
+**Checks**
+
+- All 26 specs pass. New checks:
+  - every pass and product has a shop picture and a badge;
+  - every upgrade has a big number.
+- Visual review at the three sizes: `ui/shatter_offer_normal` and `_rare`, `ui/window_shop` (and its tab),
+  `ui/window_upgrades` (and its Tools and Owned tabs), and `ui/window_build` with its four amount tabs.
+- **Bugs found and fixed:**
+  - the Robux pill covered "SHATTER", so the words now break into two lines clear of it;
+  - at 667×375, "Nothing yet" overlapped the bottom line, and the Tools tab's buttons fell below the fold.

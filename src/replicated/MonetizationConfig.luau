@@ -128,6 +128,23 @@ MonetizationConfig.Shop = {
 		{ Id = "Passes", Name = "PASSES" },
 		{ Id = "Products", Name = "ITEMS" },
 	},
+	-- Each card's big badge (picture-first: the item's icon and this; its sentence is behind INFO).
+	Badges = {
+		DoubleCrystals = "x2",
+		AutoPick = "+2 taps/s",
+		VIP = "+20%",
+		ExtraPetSlot = "+1 slot",
+		PetSquad = "+2 slots",
+		LuckyIce = "LUCK x2",
+		CrystalPouch = "10 min",
+		CrystalSack = "1 h",
+		CrystalChest = "6 h",
+		GiantCrystalChest = "24 h",
+		ShatterNow = "BREAK!",
+		ServerFrostRush = "x2 everyone",
+		MythicBlock = "1 block",
+		MythicBlock3 = "3 blocks",
+	},
 }
 
 -- Lookups --------------------------------------------------------------------------------------

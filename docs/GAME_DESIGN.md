@@ -468,7 +468,7 @@ Once a player owns the next building up, the older station shrinks and blends in
 
 The ice block shows how far you have come, buildings show what is earning for you now, and the tool and pets are what you show off while walking around.
 
-**Menus.** Each building card in the Build panel shows a 3D preview, the number owned, the price, damage per second and a bar for its share of income. Locked buildings show as dark silhouettes marked "???" until the player is close to affording them. Upgrades are a grid of square icons sorted by price, dimmed until affordable. Buying flashes the card and puffs the station in the world at the same moment.
+**Menus.** Picture-first: big pictures and big numbers, few short lines. Each building card in the Build panel leads with the building's picture, its name, the number owned in big numbers ("×12"), the breaking it does each (a pick icon and "8/s each"), a bar for its share of income, its detail pips and the price on the buy button. Locked buildings show only a dark silhouette and the price until the player is close to affording them. Upgrades are a grid of square tiles sorted by price, dimmed until affordable, each a big picture and a big number ("30/tap", "×2", "+10%", "−1 s", "45 s") with the name small under it and the price on its button; later tools show as silhouettes with their price, and the Owned tab shows an empty crate ("Nothing yet") before the first purchase. On a short screen the tiles get compact so a whole row and its buttons show. Buying flashes the card and puffs the station in the world at the same moment.
 
 ## Plot and map layout
 
@@ -573,7 +573,7 @@ Launch with 6 passes and 5 kinds of products. Prices were checked against 12 pop
 
 - **Gifts:** every pass and product can be bought as a gift for another player, at the same price, except Double Welcome Back (the offer is the buyer's own).
 - **Mythic Block (and its 3-pack) is a paid random item:** show its odds behind an info button and check PolicyService on the server, as in Steal Safari Pets.
-- **Shatter Now sells best on a glowing block:** show its button bigger when a Rare or better creature is inside.
+- **Shatter Now sells best on a glowing block:** its button is a picture of an ice block cracking apart with a lightning burst, sticking out past the button's left edge; "SHATTER NOW!" in big chunky white letters with a thick dark outline and a slight tilt, on a hot orange-red button with a gold rim; the price as a green Robux pill on its corner. A shine sweeps across it every few seconds and it wiggles gently (less with reduced effects). When a Rare or better creature is inside it's bigger, with a tag in the rarity's colour under it ("EPIC inside!") and the creature's silhouette.
 - **Crystal bundles scale with income,** so they stay worth buying at every stage.
 
 **Details settled when the items were built** (numbers in `MonetizationConfig`; placeholders to check before launch):
@@ -630,14 +630,14 @@ Every screen at launch, so the UI can be built from one list. All use the showca
 | HUD | Always | Crystal counter (bottom left: a big crystal, the amount, +N/s), side buttons (Build, Upgrades, Pets, Book, Rebirth with a "!" when a rebirth is ready, Plot, Shop, Codes), chips for the Ice Comet, Comet Power and the Server Frost Rush |
 | Ice block bar | Top centre of the HUD while in your own plot | A round level badge with the layer's icon, the HP left inside the bar with notches at the four crack stages, the creature's silhouette framed in its rarity colour once 40% cracked; gold, bigger and sparking during Comet Power with a "×2" badge and the seconds left |
 | Ice Comet announcement | A comet lands | Cyan edge flash, "ICE COMET!", the comet's picture, "Tap it once for ×2 breaking!", a big green GO!; then a chip with the time left |
-| Build panel | Build button | Eight building cards (the building's icon, owned, price, damage/s, income share bar), buy ×1/×10/×100/Max, locked buildings as "???" with a dark icon |
-| Upgrades panel | Upgrades button | Grid of upgrade icons sorted by price, dimmed until affordable; Owned tab |
+| Build panel | Build button | Eight building cards, picture first (the building's picture, its name, "×12" owned, a pick and "8/s each", income share bar, detail pips, the price on the buy button), buy ×1/×10/×100/Max, locked buildings as a dark silhouette and the price |
+| Upgrades panel | Upgrades button | Grid of upgrade tiles sorted by price, dimmed until affordable: a big picture, a big number, the name small, the price on the button; a Tools tab (later tools as silhouettes with their price); an Owned tab ("Nothing yet" crate when empty) |
 | Pets panel | Pets button | Inventory grid, equipped slots on top, Equip Best, lock, delete, Delete all below <rarity>, combine 5 into Golden |
 | Creature Book | Book button | Pages by rarity, silhouettes, rescue counts, page rewards, completion % |
 | Rescue reveal | Block shatters | Creature, name, rarity banner, "New!" badge, crystal burst total |
 | New layer banner | Every 10th level | Layer name and number, new ice preview, "Rarer creatures ahead" |
 | Rebirth | Rebirth button | Pictures more than words: a rebirth badge over the corner; Before → After cards for the crystal bonus from Frost Cores (+0% → +1,670%) and the Frost Cores this rebirth gives (+334), and a smaller one for the rank (badge and name → the next, with its next unlock as an icon and "at Rebirth 6"); one red line "Resets crystals, buildings, upgrades and level!" with an icon for each; a "Kept" row of icons with green ticks (pets, Book, Frost Cores, rank, Robux items); a level bar (Level 31 / 31) that fills up to the rebirth level; a big green REBIRTH button, greyed until the bar is full |
-| Robux shop | Shop button | Passes, crystal bundles, Shatter Now, Server Frost Rush, Mythic Block with an odds info button, gifting |
+| Robux shop | Shop button | Passes, crystal bundles, Shatter Now, Server Frost Rush, Mythic Block; each card leads with the item's own icon and a big badge ("×2", "+1 slot", "×2 everyone", "24 h"), its sentence (and a paid random item's odds) behind INFO, a big clear price; gifting |
 | Welcome back | Joining after time away | A clock with a snowflake over the corner, a huge "Welcome Back!", one line ("Your buildings broke ice while you were away:"), a big crystal pile with slowly turning rays behind it, the amount in big gold numbers counting up (+1.2M CRYSTALS) and the time away under it; a rainbow x2 button with the doubled amount and a small Robux price badge (Double Welcome Back, 19), and a big green Claim! |
 | Codes | Codes board in the plaza | Code entry and result |
 | Settings | Gear button | Music, sound effects, reduced effects for low-end phones, auto-equip best pets, day/night cycle (on; off keeps the pink dusk) |

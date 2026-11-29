@@ -1,7 +1,8 @@
 -- The Build panel (docs/GAME_DESIGN.md, "Screens" and "How buildings, upgrades and pets look"):
--- eight building cards with the number owned, the price, damage per second, a bar for its share of
--- building income and the detail pips (0-10); buy x1, x10, x100 or Max. Locked buildings show as "???"
--- until the player is close to affording them; the best building the player can afford now glows gold.
+-- eight building cards, picture first: a big picture of the building, its name, the number owned big ("x12"), the
+-- breaking it does each (the pick icon and "8/s each"), a bar for its share of building income, the detail pips (0-10)
+-- and the price on its buy button; buy x1, x10, x100 or Max. A locked building shows only its dark silhouette and its
+-- price until the player is close to affording it; the best building the player can afford now glows gold.
 -- Prices come from EconomyRules on the server's display copies; the server checks every purchase
 -- (BuyBuilding). Each card shows the building's icon (UITheme.Icons "Building_<Id>", rendered from its
 -- tier-1 model). The bottom line shows your crystals (the HUD counter hides while a window is open),
@@ -19,7 +20,7 @@ local remote = ReplicatedStorage:WaitForChild("BuyBuilding") :: RemoteFunction
 local Colors = UIKit.Colors
 
 local ROW_HEIGHT = 128
-local ICON = 104 -- the building icon at the card's left (when the picture is uploaded)
+local ICON = 120 -- the building's picture at the card's left (poking a little over its top)
 local MESSAGE_SECONDS = 3
 local REVEAL_SHARE = 0.25 -- a locked building shows once the player has this share of its price
 local AMOUNTS = { { Id = "1", Name = "x1" }, { Id = "10", Name = "x10" }, { Id = "100", Name = "x100" }, { Id = "Max", Name = "MAX" } }
@@ -74,8 +75,11 @@ for order, building in BuildingConfig.Buildings do
 	local card = ShowcaseKit.Card(list, building.Id, "Blue")
 	card.LayoutOrder = order
 	card.Size = UDim2.new(1, -6, 0, ROW_HEIGHT)
-	local title = UIKit.Label(card, "Name", building.Name, 34)
-	local detail = UIKit.Label(card, "Detail", "", 20, Colors.Muted)
+	local title = UIKit.Label(card, "Name", building.Name, 30)
+	local ownedLabel = UIKit.Label(card, "Owned", "", 44, Colors.Gold)
+	ownedLabel.Outline.Thickness = 5
+	local detail = ShowcaseKit.BreakingBonus(card, "Detail", 24, Colors.Muted)
+	local detailText = detail:FindFirstChild("Text") :: TextLabel
 	local pipLabel = UIKit.Label(card, "Pips", "", 18, Colors.Gold)
 	local bar, setBar = UIKit.ProgressBar(card, "Share")
 	local buy = UIKit.Button(card, "BuyButton", "", "Buy", 26)
@@ -89,22 +93,28 @@ for order, building in BuildingConfig.Buildings do
 		icon.ScaleType = Enum.ScaleType.Fit
 		icon.Parent = card
 	end
-	for _, item in { title, detail, pipLabel, bar, buy, icon } do
+	for _, item in { title, ownedLabel, pipLabel, bar, buy, icon } do
 		item.ZIndex = 5
+	end
+	for _, item in detail:GetChildren() do
+		if item:IsA("GuiObject") then
+			item.ZIndex = 5
+		end
 	end
 
 	local row = {}
-	local compact = false -- a narrow card (phones): the detail line leaves out how the building breaks the ice
+	local compact = false -- a narrow card (phones): shorter captions on the pips and the share bar
 	function row.layout(width: number)
 		local right = 210
 		local left = if icon then ICON + 22 else 18
 		compact = width - right - left - 22 < 520
 		if icon then
-			icon.Position, icon.Size = UDim2.fromOffset(12, (ROW_HEIGHT - ICON) / 2), UDim2.fromOffset(ICON, ICON)
+			icon.Position, icon.Size = UDim2.fromOffset(4, (ROW_HEIGHT - ICON) / 2 - 8), UDim2.fromOffset(ICON, ICON)
 		end
-		title.Position, title.Size = UDim2.fromOffset(left, 10), UDim2.fromOffset(width * 0.5 - left + 18, 40)
-		detail.Position, detail.Size = UDim2.fromOffset(left, 52), UDim2.fromOffset(width - right - left - 22, 26)
-		pipLabel.Position, pipLabel.Size = UDim2.fromOffset(left, 84), UDim2.fromOffset(width * 0.5 - left + 8, 26)
+		title.Position, title.Size = UDim2.fromOffset(left, 8), UDim2.fromOffset(width - right - left - 22, 36)
+		ownedLabel.Position, ownedLabel.Size = UDim2.fromOffset(left, 42), UDim2.fromOffset(120, 44)
+		detail.Position, detail.Size = UDim2.fromOffset(left + 124, 50), UDim2.fromOffset(math.max(120, width - right - left - 150), 30)
+		pipLabel.Position, pipLabel.Size = UDim2.fromOffset(left, 90), UDim2.fromOffset(width * 0.5 - left + 8, 26)
 		bar.Position, bar.Size = UDim2.fromOffset(width * 0.5, 86), UDim2.fromOffset(math.max(80, width * 0.5 - right - 10), 26)
 		buy.Position, buy.Size = UDim2.fromOffset(width - right + 6, 18), UDim2.fromOffset(right - 16, ROW_HEIGHT - 36)
 	end
@@ -115,15 +125,15 @@ for order, building in BuildingConfig.Buildings do
 		local dps = EconomyRules.BuildingDps(data, building.Id)
 		local each = building.DamagePerSecond * (2 ^ EconomyRules.BuildingUpgradeCount(data, building.Id))
 		local level = EconomyRules.DetailLevel(data, building.Id)
-		title.Text = if show then building.Name else "???"
+		-- a locked building: only its dark silhouette and its price
+		title.Text = if show then building.Name else ""
 		if icon then
-			-- (a locked building's icon is a dark silhouette, like its "???")
 			icon.ImageColor3 = if show then Color3.new(1, 1, 1) else Color3.new(0, 0, 0)
 			icon.ImageTransparency = if show then 0 else 0.35
 		end
-		detail.Text = if show
-			then `Owned {owned} · {NumberFormat.Rate(each)} dmg/s each` .. (if compact then "" else ` · {building.Breaks}`)
-			else "Keep earning crystals to find out..."
+		ownedLabel.Text = if show then `x{owned}` else ""
+		detail.Visible = show
+		detailText.Text = `{NumberFormat.Rate(each)}/s each` -- (the pick icon: the breaking it does)
 		local toGo = BuildingConfig.MaxDetailLevel - level
 		pipLabel.Text = if not show then ""
 			elseif toGo <= 0 then pips(level) .. "  MASTERWORK"

@@ -57,6 +57,7 @@ UITheme.Buttons = {
 	Gold = { rgb(255, 226, 100), rgb(230, 160, 30) }, -- owned / maxed
 	Close = { rgb(255, 76, 96), rgb(215, 20, 50) }, -- the window close button
 	Frost = { rgb(230, 244, 255), rgb(150, 190, 225) }, -- quiet HUD buttons (settings)
+	Shatter = { rgb(255, 128, 64), rgb(222, 38, 32) }, -- Shatter Now: hot orange-red (with a gold rim)
 }
 
 -- Colour card palettes (the Robux shop and other colour cards): face gradient, lighter inner rim,
@@ -193,9 +194,25 @@ UITheme.Sheets = {
 	Groups = {},
 }
 
--- The Robux shop's pictures, keyed by product or pass key (and ShopBasket, the shop window's corner
--- picture). Empty until this game's products exist.
-UITheme.ShopIcons = {}
+-- The Robux shop's pictures, keyed by product or pass key: each item's own icon (store-assets/icons/<Key>.png), the
+-- image Roblox shows for the pass or product (tools/create_products.py sent it; its IconImageAssetId).
+UITheme.ShopIcons = {
+	DoubleCrystals = "rbxassetid://73591329222821",
+	AutoPick = "rbxassetid://77935196279450",
+	VIP = "rbxassetid://121797111674986",
+	ExtraPetSlot = "rbxassetid://89484087664280",
+	PetSquad = "rbxassetid://115743707517403",
+	LuckyIce = "rbxassetid://111700987061022",
+	CrystalPouch = "rbxassetid://81610622520537",
+	CrystalSack = "rbxassetid://87986443733133",
+	CrystalChest = "rbxassetid://136914807832810",
+	GiantCrystalChest = "rbxassetid://89743235944125",
+	ShatterNow = "rbxassetid://83257206890985",
+	ServerFrostRush = "rbxassetid://96439325637902",
+	MythicBlock = "rbxassetid://100846026075747",
+	MythicBlock3 = "rbxassetid://87575391775387",
+	DoubleWelcomeBack = "rbxassetid://129180492192222",
+}
 
 -- The showcase look (ShowcaseKit): window title, corner picture and close button sizes, in menu units.
 UITheme.Showcase = { TitleSize = 92, TitleRise = 50, TitleOutline = 8, CornerIcon = 170, CloseSize = 78, SectionSize = 44, CardTitle = 38 }

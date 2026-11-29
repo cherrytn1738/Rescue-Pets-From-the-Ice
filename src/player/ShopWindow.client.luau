@@ -1,11 +1,12 @@
 -- The Robux shop, opened from the SHOP button, in the showcase look (ShowcaseKit): one scrolling page
 -- of sections (MonetizationConfig.Shop.Tabs: "~ Passes ~", then the products' tabs), each a set of
--- colour cards: the item's picture (its config Icon, if it has one), its name and a green buy button
--- with Roblox's live price. The buttons along the top jump to a section (and light up as the page
+-- colour cards, picture first: the item's own icon (UITheme.ShopIcons), its name, a big badge saying what it
+-- does (MonetizationConfig.Shop.Badges: "x2", "+1 slot", "24 h"), an INFO button with its sentence (and, for a
+-- paid random item, every chance) and a big green buy button with Roblox's live price. The buttons along the top jump to a section (and light up as the page
 -- scrolls past it). The GIFT toggle picks another player in the server, and every item (passes too,
 -- through each pass's gift product) is then bought for them. With nothing in MonetizationConfig the page
 -- says so.
--- Paid random items get an "i INFO" button that shows their description and every chance (the
+-- Every card's "i INFO" button shows its description; a paid random item's also shows every chance (the
 -- config's Odds) before purchase, as Roblox requires. No crossed-out prices.
 --
 -- The window only asks: a buy button sends an intent on PurchaseRequest (the item's key, and who it
@@ -213,9 +214,11 @@ local function showInfo(entry)
 		table.insert(lines, entry.Description)
 		table.insert(lines, "")
 	end
-	table.insert(lines, "Chances:")
-	for _, odd in entry.Odds or {} do
-		table.insert(lines, `{odd.Name}: {string.format("%.2f", odd.Chance * 100)}%`)
+	if entry.Odds then
+		table.insert(lines, "Chances:")
+		for _, odd in entry.Odds do
+			table.insert(lines, `{odd.Name}: {string.format("%.2f", odd.Chance * 100)}%`)
+		end
 	end
 	infoText.Text = table.concat(lines, "\n")
 	infoPanel.Visible = true
@@ -251,46 +254,54 @@ local function send(action: string, key: string, recipient: number?)
 	end
 end
 
--- One colour card at (x, y) in the page: picture, name, a line of detail, INFO for paid random
--- items, and the buy button.
+-- One colour card at (x, y) in the page, picture first: the item's icon (poking over the top), its name, a big badge
+-- saying what it does, INFO (its sentence, and the chances of a paid random item), and the buy button.
 local function card(entry, isPass: boolean, x: number, y: number, width: number, height: number)
 	local paletteName = if isPass then PASS_PALETTE else PRODUCT_PALETTE
 	local box = ShowcaseKit.Card(list, entry.Key, paletteName)
 	box.Position, box.Size = UDim2.fromOffset(x, y), UDim2.fromOffset(width, height)
 
 	local textX = 16
-	if type(entry.Icon) == "string" and entry.Icon ~= "" then
-		local pictureSize = math.floor(math.min(height + 24, width * 0.38))
-		local picture = ShowcaseKit.CardPicture(box, entry.Icon)
-		picture.Position, picture.Size = UDim2.fromOffset(-6, -22), UDim2.fromOffset(pictureSize, pictureSize)
+	local image = UIKit.Theme.ShopIcons[entry.Key] or entry.Icon
+	if type(image) == "string" and image ~= "" then
+		local pictureSize = math.floor(math.min(height + 30, width * 0.4))
+		local picture = ShowcaseKit.CardPicture(box, image)
+		picture.Position, picture.Size = UDim2.fromOffset(-8, -24), UDim2.fromOffset(pictureSize, pictureSize)
 		picture.Rotation = -6
+		UIKit.Corner(picture, math.floor(pictureSize * 0.18))
 		textX = pictureSize - 2
 	end
 	local textWidth = width - textX - 14
 	local title = ShowcaseKit.CardTitle(box, entry.Name, paletteName)
-	local withLine = entry.Description ~= nil and not compact
-	title.Position, title.Size = UDim2.fromOffset(textX, 8), UDim2.fromOffset(textWidth, if withLine then 50 else height - 82)
-	if withLine then
-		local line = ShowcaseKit.CardText(box, entry.Description)
-		line.Position, line.Size = UDim2.fromOffset(textX, 58), UDim2.fromOffset(textWidth, 40)
-		line.TextScaled = true
-		local limit = Instance.new("UITextSizeConstraint")
-		limit.MinTextSize, limit.MaxTextSize = 11, 18
-		limit.Parent = line
+	local badgeText = MonetizationConfig.Shop.Badges[entry.Key]
+	local badge = UIKit.Label(box, "Badge", badgeText or "", 60, UIKit.Colors.Gold)
+	badge.TextXAlignment = Enum.TextXAlignment.Left
+	badge.TextScaled = true
+	badge.Rotation = -3
+	badge.ZIndex = 6
+	badge.Outline.Thickness = 5
+	local badgeLimit = Instance.new("UITextSizeConstraint")
+	badgeLimit.MinTextSize, badgeLimit.MaxTextSize = 14, 60
+	badgeLimit.Parent = badge
+	badge.Visible = badgeText ~= nil
+	if compact then
+		-- a short card: the name and the badge share the top line
+		title.Position, title.Size = UDim2.fromOffset(textX, 6), UDim2.fromOffset(math.floor(textWidth * 0.52), 46)
+		badge.Position, badge.Size = UDim2.fromOffset(textX + math.floor(textWidth * 0.55), 2), UDim2.fromOffset(math.floor(textWidth * 0.45), 52)
+	else
+		title.Position, title.Size = UDim2.fromOffset(textX, 8), UDim2.fromOffset(textWidth, 34)
+		badge.Position, badge.Size = UDim2.fromOffset(textX + 2, 42), UDim2.fromOffset(textWidth - 4, height - 42 - 74)
 	end
 
 	-- the bottom row: [INFO] [ price ]
 	local rowY = height - 12 - 54
-	local buyX = textX
-	if MonetizationConfig.IsPaidRandom(entry) then
-		local info = ShowcaseKit.InfoButton(box)
-		info.Position, info.Size = UDim2.fromOffset(textX, rowY + 4), UDim2.fromOffset(108, 48)
-		info.ZIndex = 6
-		info.Activated:Connect(function()
-			showInfo(entry)
-		end)
-		buyX = textX + 118
-	end
+	local info = ShowcaseKit.InfoButton(box)
+	info.Position, info.Size = UDim2.fromOffset(textX, rowY + 4), UDim2.fromOffset(108, 48)
+	info.ZIndex = 6
+	info.Activated:Connect(function()
+		showInfo(entry)
+	end)
+	local buyX = textX + 118
 	local button, setPrice = ShowcaseKit.BuyButton(box)
 	button.Position, button.Size = UDim2.fromOffset(buyX, rowY), UDim2.fromOffset(width - buyX - 14, 56)
 	button.ZIndex = 6

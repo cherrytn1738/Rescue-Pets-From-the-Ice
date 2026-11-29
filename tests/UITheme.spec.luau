@@ -84,7 +84,8 @@ return function(sources)
 
 	-- No old asset ids --------------------------------------------------------------------------------
 	-- The only images allowed in the UI files are the public library ones in UITheme.Assets; the
-	-- game's own pictures: Icons (uploaded), Sheets and ShopIcons (still empty). The sounds are the game's own (SoundRules spec).
+	-- game's own pictures: Icons (uploaded), ShopIcons (each pass's and product's own icon) and Sheets (still empty). The
+	-- sounds are the game's own (SoundRules spec).
 	local allowed = {}
 	for _, id in UITheme.Assets do
 		allowed[id] = true
@@ -103,7 +104,21 @@ return function(sources)
 		check(UITheme.Icons["Tool" .. tier] ~= nil, "an icon for tool " .. tier)
 	end
 	check(UITheme.Icons.Pick1 == nil, "the retired ice picks' icons are gone")
-	check(next(UITheme.ShopIcons) == nil, "no shop pictures yet")
+	-- the shop: every pass and product has its own picture and (unless hidden from the shop) a big badge
+	local Monetization = assert(loadstring(sources.MonetizationConfig, "MonetizationConfig"))()
+	for _, list in { Monetization.Passes, Monetization.Products } do
+		for _, entry in list do
+			local id = UITheme.ShopIcons[entry.Key]
+			check(type(id) == "string" and string.match(id, "^rbxassetid://%d+$") ~= nil, "a shop picture for " .. entry.Key)
+			allowed[id] = true
+			if not entry.ShopHidden then
+				check(type(Monetization.Shop.Badges[entry.Key]) == "string", "a shop badge for " .. entry.Key)
+			end
+		end
+	end
+	for key in UITheme.ShopIcons do
+		check(Monetization.GetPass(key) ~= nil or Monetization.GetProduct(key) ~= nil, "shop picture " .. key .. " is for a real item")
+	end
 	check(next(UITheme.Sheets.Groups) == nil, "no picture sheets yet")
 	check(AudioConfig.Ui.Click ~= nil and AudioConfig.Sfx.Tap ~= nil, "the game's own sounds")
 	check(AudioConfig.DefaultVolumes.SfxVolume > 0 and AudioConfig.DefaultVolumes.MusicVolume > 0, "default volumes")

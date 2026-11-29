@@ -1,11 +1,13 @@
 -- The Upgrades panel (docs/GAME_DESIGN.md, "Screens" and "Upgrades in detail"): a grid of square
 -- upgrade tiles sorted by price, dimmed until affordable, with an Owned tab. The list is the next tier
 -- of each upgrade line (EconomyRules.UpgradeList); the server checks every unlock rule and price
--- (BuyUpgrade). Each tile shows its icon (UITheme.Icons, rendered from the game's models: the tool,
--- the building with an up-arrow badge, Frost Touch, the ice upgrades); without the picture, its kind's
--- emoji. The bottom line shows your crystals, or for a few seconds the answer to a purchase.
+-- (BuyUpgrade). Picture-first: each tile leads with a big icon (UITheme.Icons, rendered from the game's models: the
+-- tool, the building with an up-arrow badge, Frost Touch, the ice upgrades; without the picture, its kind's emoji) and a
+-- big number (EconomyRules.Badge: "30/tap", "x2", "+10%", "-1 s"), its name small under it, and the price on its button.
+-- The bottom line shows your crystals, or for a few seconds the answer to a purchase.
 -- The Tools tab shows all 18 tools in order: the ones you own this run (the one in your hand says HOLDING), the next one
--- (its price, or the block level it waits for, and a buy button), and dark silhouettes of the later ones.
+-- (its price, or the block level it waits for, and a buy button), and dark silhouettes of the later ones with their
+-- price. The Owned tab shows an empty crate ("Nothing yet") until something is bought this run.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local EconomyRules = require(ReplicatedStorage.EconomyRules)
@@ -19,6 +21,7 @@ local remote = ReplicatedStorage:WaitForChild("BuyUpgrade") :: RemoteFunction
 local Colors = UIKit.Colors
 
 local TILE = 196
+local SHORT = 420 -- a window shorter than this (a landscape phone): compact tiles, so a whole row shows with its buttons
 local KIND_LOOK = {
 	Tool = { Emoji = "⛏️", Palette = "Teal" },
 	FrostTouch = { Emoji = "❄️", Palette = "Aurora" },
@@ -42,7 +45,9 @@ local function iconFor(upgrade): (string, boolean)
 end
 
 local view = "Shop"
-local tabs, grid, gridLayout, feedback
+local tabs, grid, gridLayout, feedback, empty, emptyPicture, emptyText
+local compact = false
+local placeTile
 local tiles = {}
 local busy = false
 
@@ -53,6 +58,20 @@ local window = ShowcaseKit.Window("UpgradesWindow", "Upgrades", {
 		tabs.frame.Position, tabs.frame.Size = UDim2.fromOffset(0, 0), UDim2.fromOffset(width, 56)
 		feedback.Position, feedback.Size = UDim2.fromOffset(0, height - 30), UDim2.fromOffset(width, 28)
 		grid.Position, grid.Size = UDim2.fromOffset(0, 64), UDim2.fromOffset(width, height - 100)
+		-- the empty crate fits what's left above the bottom line
+		local room = height - 110
+		local picture = math.clamp(room - 56, 60, 170)
+		empty.Position, empty.Size = UDim2.fromOffset(0, 70), UDim2.fromOffset(width, room)
+		emptyPicture.Position, emptyPicture.Size = UDim2.new(0.5, 0, 0, picture / 2 + 2), UDim2.fromOffset(picture, picture)
+		emptyText.Position, emptyText.Size = UDim2.fromOffset(0, picture + 6), UDim2.new(1, 0, 0, 40)
+		local short = height < SHORT
+		if short ~= compact then
+			compact = short
+			gridLayout.CellSize = UDim2.fromOffset(TILE, if compact then 168 else TILE + 30)
+			for _, tile in tiles do
+				placeTile(tile)
+			end
+		end
 	end,
 })
 local content = window.content
@@ -67,6 +86,15 @@ feedback = UIKit.Label(content, "Feedback", "", 22, Colors.Gold)
 feedback.TextXAlignment = Enum.TextXAlignment.Center
 grid, gridLayout = UIKit.Scroll(content, "Grid", "Grid")
 gridLayout.CellSize = UDim2.fromOffset(TILE, TILE + 30)
+-- the Owned tab with nothing bought yet: an empty crate
+empty = Instance.new("Frame")
+empty.Name = "Empty"
+empty.BackgroundTransparency = 1
+empty.Visible = false
+empty.Parent = content
+emptyPicture = ShowcaseKit.Picture(empty, "Picture", "EmptyBox")
+emptyText = UIKit.Label(empty, "Text", "Nothing yet", 34, Colors.Muted)
+emptyText.TextXAlignment = Enum.TextXAlignment.Center
 
 local function buy(upgradeId: string)
 	if busy then
@@ -98,6 +126,19 @@ local function buy(upgradeId: string)
 	end
 end
 
+-- Where a tile's parts go: the big picture, the big number, the name, the button (compact on a short window).
+function placeTile(tile)
+	local icon = tile.icon
+	if icon:IsA("ImageLabel") then
+		icon.Position, icon.Size = UDim2.new(0.5, 0, 0, if compact then -4 else -6), UDim2.fromOffset(if compact then 74 else 104, if compact then 74 else 104)
+	else
+		icon.Position, icon.Size = UDim2.fromOffset(0, 6), UDim2.new(1, 0, 0, if compact then 58 else 80)
+	end
+	tile.effect.Position, tile.effect.Size = UDim2.fromOffset(8, if compact then 66 else 96), UDim2.new(1, -16, 0, if compact then 34 else 44)
+	tile.name.Position, tile.name.Size = UDim2.fromOffset(8, if compact then 98 else 138), UDim2.new(1, -16, 0, if compact then 20 else 24)
+	tile.button.Position, tile.button.Size = UDim2.new(0, 10, 1, if compact then -50 else -62), UDim2.new(1, -20, 0, if compact then 42 else 52)
+end
+
 -- A tile (key: its own name in the grid; the Tools tab keeps its own tiles, "Tools/Tool<n>").
 local function tileFor(upgrade, key: string?)
 	key = key or upgrade.Id
@@ -117,7 +158,7 @@ local function tileFor(upgrade, key: string?)
 		icon.Image = image
 		icon.ScaleType = Enum.ScaleType.Fit
 		icon.AnchorPoint = Vector2.new(0.5, 0)
-		icon.Position, icon.Size = UDim2.new(0.5, 0, 0, 4), UDim2.fromOffset(62, 62)
+		icon.Position, icon.Size = UDim2.new(0.5, 0, 0, -6), UDim2.fromOffset(104, 104)
 		icon.Parent = card
 		local badgeImage = badged and UIKit.IconImage("UpgradeBadge")
 		if badgeImage then
@@ -132,18 +173,23 @@ local function tileFor(upgrade, key: string?)
 			badge.Parent = icon
 		end
 	else
-		icon = UIKit.Label(card, "Icon", look.Emoji, 52)
-		icon.Position, icon.Size = UDim2.fromOffset(0, 8), UDim2.new(1, 0, 0, 56)
+		icon = UIKit.Label(card, "Icon", look.Emoji, 64)
+		icon.Position, icon.Size = UDim2.fromOffset(0, 8), UDim2.new(1, 0, 0, 80)
 		icon.TextXAlignment = Enum.TextXAlignment.Center
 	end
-	local name = UIKit.Label(card, "Name", upgrade.Name, 22, nil, true)
-	name.Position, name.Size = UDim2.fromOffset(8, 64), UDim2.new(1, -16, 0, 50)
-	name.TextXAlignment = Enum.TextXAlignment.Center
-	name.TextScaled = true
-	local effect = UIKit.Label(card, "Effect", EconomyRules.Describe(upgrade), 16, Colors.Muted, true)
-	effect.Position, effect.Size = UDim2.fromOffset(8, 114), UDim2.new(1, -16, 0, 40)
+	-- the big number, then the name small
+	local effect = UIKit.Label(card, "Effect", EconomyRules.Badge(upgrade), 44, Colors.Gold)
+	effect.Position, effect.Size = UDim2.fromOffset(8, 96), UDim2.new(1, -16, 0, 44)
 	effect.TextXAlignment = Enum.TextXAlignment.Center
 	effect.TextScaled = true
+	effect.Outline.Thickness = 5
+	local effectLimit = Instance.new("UITextSizeConstraint")
+	effectLimit.MaxTextSize = 44
+	effectLimit.Parent = effect
+	local name = UIKit.Label(card, "Name", upgrade.Name, 20, Colors.Muted, false)
+	name.Position, name.Size = UDim2.fromOffset(8, 138), UDim2.new(1, -16, 0, 24)
+	name.TextXAlignment = Enum.TextXAlignment.Center
+	name.TextScaled = true
 	local button = UIKit.Button(card, "BuyButton", "", "Buy", 22)
 	button.Position, button.Size = UDim2.new(0, 10, 1, -62), UDim2.new(1, -20, 0, 52)
 	for _, item in { icon, name, effect, button } do
@@ -156,6 +202,7 @@ local function tileFor(upgrade, key: string?)
 	end)
 	tile = { card = card, button = button, palette = look.Palette, icon = icon, name = name, effect = effect, upgrade = upgrade }
 	tiles[key] = tile
+	placeTile(tile)
 	return tile
 end
 
@@ -168,8 +215,9 @@ local function showTools(data)
 		tile.card.Visible = true
 		tile.card.LayoutOrder = tier
 		local later = tier > holding + 1
-		tile.name.Text = if later then "???" else info.Name
-		tile.effect.Text = if later then `Tool {tier} of {#UpgradeConfig.Tools}` else EconomyRules.Describe(upgrade)
+		-- a later tool: its silhouette and its price only
+		tile.name.Text = if later then "" else info.Name
+		tile.effect.Text = if later then "" else EconomyRules.Badge(upgrade)
 		if tile.icon:IsA("ImageLabel") then
 			ShowcaseKit.SetSilhouette(tile.icon, later)
 		else
@@ -188,7 +236,7 @@ local function showTools(data)
 			UIKit.SetButton(tile.button, caption, if affordable then "Buy" else "Done", affordable)
 			ShowcaseKit.SetCardPalette(tile.card, if affordable then tile.palette else "Locked")
 		else
-			UIKit.SetButton(tile.button, "LOCKED", "Done", false)
+			UIKit.SetButton(tile.button, "💎 " .. NumberFormat.Short(upgrade.Cost), "Done", false)
 			ShowcaseKit.SetCardPalette(tile.card, "Locked")
 		end
 	end
@@ -206,6 +254,7 @@ function refresh()
 	for _, tile in tiles do
 		tile.card.Visible = false
 	end
+	empty.Visible = view == "Owned" and #data.Upgrades == 0
 	if view == "Tools" then
 		showTools(data)
 		return
