@@ -463,3 +463,63 @@ sounds and every new icon are approved.
 
 **Studio test switches:** all cleared (`StudioFreshSave`, `StudioIgnoreOwnedPasses`, `StudioScreenSize`,
 `StudioGamepad`, ...). The Workspace has no attributes left.
+
+## Follow-up batch: a calmer Shatter Now, a chipping bar, PLOT at the bottom, your answers
+
+**What changed**
+
+- **Shatter Now** no longer wiggles, bounces or pulses. The shine sweeps across it once every 8 seconds (it was 3.2). Its
+  look is unchanged: the picture, the outlined words, orange-red with a gold rim, the Robux pill and the rarity tag.
+- **The block bar chips.**
+  - On each of your taps, up to 3 tiny ice flakes chip off the end of the fill and fall away in 0.35 s, and the fill's
+    edge glints white.
+  - The flakes come from a pool of 10, so at most 10 show at once.
+  - A normal tap no longer shakes the bar. Comet Power keeps its gold look, shaking and sparks.
+  - Reduced effects keeps the glint and drops the flakes.
+  - Measured with a simulated gamepad R2: up to 6 flakes on screen at once, the glint showed, and the bar moved 0 px.
+- **PLOT is one big button at the bottom middle** (the igloo and "PLOT"), clear of the counter, Shatter Now, the
+  thumbstick, the jump button, the chips and the banners at all three sizes.
+  - The left menu now has 7 buttons with no gap where PLOT was.
+  - Roblox's backpack bar was already hidden (`TapInput.client`, `SetCoreGuiEnabled(Backpack, false)`).
+  - The tutorial's dimming covers it like the other buttons, and it's a selectable button for the gamepad.
+- **Your answers:**
+  - **a. Book page rewards are breaking bonuses now**, with the Server Frost Rush staying on crystals.
+    - The Book window, "Page complete!" and the design doc now say "+X% breaking". The code moved them from
+      `EconomyRules.CrystalMultiplier` to `DamageMultiplier`, and the config field is now `BreakingBonus`.
+    - **Numbers changed:** with the same percentages the first rebirth fell to 32:59, just under 33. As you asked, I
+      adjusted the Book pages, not the pets: **Common and Uncommon are now +3%**; Rare 10%, Epic 10% and Legendary 15%
+      are unchanged.
+  - **b.** Rare stays at +20%. **c.** Fast tapping stays as it is. **e.** The comet's spot is unchanged.
+  - **d. The rescue banner:**
+    - it's smaller (about 3/4) and shows the creature's picture;
+    - it leads with the breaking bonus ("Seal Pup rescued! +12% breaking"), with the rarity and crystals as a smaller
+      second line;
+    - it never draws over an open window: it waits, and after 4 s becomes a toast that shows once the window closes;
+    - `Banners.Big` has a new options table: `Small`, `Image`, `WaitForWindows`.
+- **The economy simulation after (a)** (with the group bonus):
+  - **first rebirth 33:21 at 4 taps a second** (the seeds give 34:21, 30:04 and 35:37);
+  - Layer 6 first reached in run 4;
+  - rescues per run 31, 37, 39, 54, 60, 65, 67, 68, which is **421 in 8 runs** (403 before). Run 2's dip is gone (37,
+    where it was 34);
+  - other speeds: Auto Pick 28:41, 7 taps a second 26:54, 10 a second 22:33;
+  - full output in `docs/economy_sim_2026-11-28.txt`.
+
+**Checks**
+
+- **Specs:** 27 of 27 pass (8,321 checks).
+- **Retaken:** `ui/hud`, `ui/hud_chip` (new, mid-chip), `ui/hud_comet_power`, `ui/shatter_offer_normal` and `_rare`,
+  `ui/plot_teleport` (the PLOT button and the left menu are in all of these), `ui/window_book`, `book/page_complete`,
+  `rescue/Common`, `rescue/Legendary`, `rescue/new_badge` and the tutorial steps, each at desktop, 844×390 and 667×375
+  where it has those sizes.
+- **Studio:** Studio was in Play mode when I started (your test, probably), so I ended it to run the simulation. Every
+  Studio test switch is cleared.
+
+**What to check by hand**
+
+- **The chipping in motion:** flakes and the glint as you tap. They're tiny and quick, so pictures hardly show them.
+- **Shatter Now:** whether it now feels calm enough.
+- **PLOT on a real phone:** clear of the thumbstick and the jump button, and easy to hit with a thumb.
+- **A real controller:** that the D-pad moves from the menu down to PLOT, and that A presses it.
+- **The rescue banner:** open a window and break a block from Auto Pick or buildings. It should wait, or become a short
+  message.
+- **Save the place in Studio and keep a backup copy.**

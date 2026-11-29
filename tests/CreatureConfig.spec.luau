@@ -93,8 +93,8 @@ return function(sources)
 		local name, count = string.match(row["Page completed"], "^(%a+) %(%D*(%d+)%)$")
 		check(page.Page == name and page.Count == tonumber(count), "page " .. index .. " is " .. name .. " (" .. count .. ")")
 		local reward = row["Permanent reward"]
-		local bonus = string.match(reward, "%+(%d+)%% crystals")
-		check(page.CrystalBonus == (if bonus then tonumber(bonus) / 100 else nil), name .. " page bonus: " .. reward)
+		local bonus = string.match(reward, "%+(%d+)%% breaking")
+		check(page.BreakingBonus == (if bonus then tonumber(bonus) / 100 else nil), name .. " page bonus: " .. reward)
 		if string.find(reward, "frosty name-tag border", 1, true) then
 			check(page.NameTagBorder == "Frosty", name .. " page: frosty border")
 		elseif string.find(reward, "golden name-tag border", 1, true) then

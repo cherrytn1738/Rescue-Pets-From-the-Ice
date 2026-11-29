@@ -1,5 +1,5 @@
 -- The HUD (docs/GAME_DESIGN.md, "UI and controls"): the menu buttons down the left edge (BUILD, UPGRADES, PETS, BOOK,
--- REBIRTH, PLOT, SHOP, CODES), the settings gear, the crystal counter in the bottom-left corner, your ice block's bar at
+-- REBIRTH, SHOP, CODES), the big PLOT button at the bottom middle, the settings gear, the crystal counter in the bottom-left corner, your ice block's bar at
 -- the top centre (BlockBar), and a row of chips under it (Chips: the Ice Comet's, IceComet.client; boosts running).
 --
 --   Menu (left edge): a grid of big square buttons, two to a row. Each window finds its button by name
@@ -35,6 +35,7 @@ local TOP_ROOM = 20 -- the top row's pictures poke above the grid
 local COLUMNS = 2
 local COUNTER = Vector2.new(400, 104) -- the crystal counter, in HUD units
 local THUMBSTICK = 0.36 -- touch screens: the bottom share of the screen kept for the thumbstick (at most 170 px)
+local PLOT = 124 -- the PLOT button at the bottom middle, in HUD units (between the thumbstick and the jump button on phones)
 -- Each button: its name (the window looks for <Name>Button), its picture (a UITheme.Icons key; the
 -- word alone until the icon is uploaded), its caption and its card palette.
 local MENU = {
@@ -43,7 +44,6 @@ local MENU = {
 	{ Name = "Pets", Icon = "Pets", Text = "PETS", Palette = "Pink" },
 	{ Name = "Book", Icon = "Book", Text = "BOOK", Palette = "Teal" },
 	{ Name = "Rebirth", Icon = "Rebirth", Text = "REBIRTH", Palette = "Purple" },
-	{ Name = "Plot", Icon = "Home", Text = "PLOT", Palette = "Ice" }, -- (teleports you to your plot: the server decides)
 	{ Name = "Shop", Icon = "Shop", Text = "SHOP", Palette = "Glacier" },
 	{ Name = "Codes", Icon = "Codes", Text = "CODES", Palette = "Slate" },
 }
@@ -110,6 +110,20 @@ bubbleGlow.Position = UDim2.fromScale(0.5, 0.5)
 bubbleGlow.Size = UDim2.fromScale(2.2, 2.2)
 bubbleGlow.ZIndex = 19
 bubbleGlow.Parent = bubble
+
+-- PLOT (bottom middle): one big button with the igloo, on its own so it's easy to find and reach with a thumb. (Roblox's
+-- backpack bar, which would sit there, is hidden: TapInput.client; the tool is given by script.)
+local plotHolder = Instance.new("Frame")
+plotHolder.Name = "PlotHolder"
+plotHolder.BackgroundTransparency = 1
+plotHolder.AnchorPoint = Vector2.new(0.5, 1)
+plotHolder.Position = UDim2.new(0.5, 0, 1, -10)
+plotHolder.Size = UDim2.fromOffset(PLOT, PLOT)
+plotHolder.Parent = root
+local plotScale = Instance.new("UIScale")
+plotScale.Parent = plotHolder
+local plotButton = ShowcaseKit.HudButton(plotHolder, "PlotButton", Icons.Home, "PLOT", "Ice")
+plotButton.Size = UDim2.fromScale(1, 1)
 
 -- The crystal counter (bottom left) ------------------------------------------------------------------
 
@@ -193,7 +207,7 @@ end
 -- cooldown and that you have a plot and a live character, streams the plot in and moves you (PlazaService); the snow
 -- poofs where you leave and arrive (TeleportPoof.client).
 local goHome = ReplicatedStorage:WaitForChild("GoHome") :: RemoteEvent
-grid:WaitForChild("PlotButton").Activated:Connect(function()
+plotButton.Activated:Connect(function()
 	goHome:FireServer()
 end)
 
@@ -201,6 +215,7 @@ local shown = nil
 RunService.RenderStepped:Connect(function(dt)
 	local windowOpen = UIKit.AnyWindowOpen()
 	counter.Visible = not windowOpen
+	plotHolder.Visible = not windowOpen
 	-- the crystals: count toward the target; a spend (target below) drops at once
 	local target = localPlayer:GetAttribute("Crystals")
 	if type(target) == "number" then
@@ -287,6 +302,7 @@ local function layout()
 	counterScale.Scale = scale
 	gearScale.Scale = scale
 	chipsScale.Scale = scale
+	plotScale.Scale = scale
 	bar:SetScale(scale)
 	local touch = (UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled) or UIKit.IsPretendScreen()
 	local screen = UIKit.ScreenSize()

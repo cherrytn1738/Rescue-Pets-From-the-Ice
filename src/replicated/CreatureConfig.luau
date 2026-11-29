@@ -61,22 +61,22 @@ CreatureConfig.FirstRunGuarantee = {
 	ByRescue = 12,
 }
 
--- Creature Book page rewards (permanent). CrystalBonus 0.05 = +5% crystals.
+-- Creature Book page rewards (permanent). BreakingBonus 0.05 = +5% breaking (every hit does 5% more damage).
 CreatureConfig.Book = {
-	{ Page = "Common", Count = 4, CrystalBonus = 0.05 },
-	{ Page = "Uncommon", Count = 4, CrystalBonus = 0.05 },
-	{ Page = "Rare", Count = 3, CrystalBonus = 0.10 },
-	{ Page = "Epic", Count = 3, CrystalBonus = 0.10, NameTagBorder = "Frosty" },
-	{ Page = "Legendary", Count = 2, CrystalBonus = 0.15, NameTagBorder = "Golden" },
+	{ Page = "Common", Count = 4, BreakingBonus = 0.03 },
+	{ Page = "Uncommon", Count = 4, BreakingBonus = 0.03 },
+	{ Page = "Rare", Count = 3, BreakingBonus = 0.10 },
+	{ Page = "Epic", Count = 3, BreakingBonus = 0.10, NameTagBorder = "Frosty" },
+	{ Page = "Legendary", Count = 2, BreakingBonus = 0.15, NameTagBorder = "Golden" },
 	{ Page = "Mythic", Count = 2, Trail = "Aurora" },
 	{ Page = "Golden", Count = 18, Title = "Ice Keeper", PickSkin = "Golden" }, -- a Golden version of every creature
 }
 
--- A Book page's reward in words ("+5% crystals", "+10% crystals and a frosty name-tag border").
+-- A Book page's reward in words ("+5% breaking", "+10% breaking and a frosty name-tag border").
 function CreatureConfig.BookRewardText(page): string
 	local parts = {}
-	if page.CrystalBonus then
-		table.insert(parts, `+{math.floor(page.CrystalBonus * 100 + 0.5)}% crystals`)
+	if page.BreakingBonus then
+		table.insert(parts, `+{math.floor(page.BreakingBonus * 100 + 0.5)}% breaking`)
 	end
 	if page.NameTagBorder then
 		table.insert(parts, `a {string.lower(page.NameTagBorder)} name-tag border`)

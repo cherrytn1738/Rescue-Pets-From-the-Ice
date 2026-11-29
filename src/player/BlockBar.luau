@@ -4,6 +4,9 @@ places it and feeds it every frame). Sizes and colours: UITheme.BlockBar.
  - A round badge on its left end with the layer's icon and the block level; the bar shows the HP left (in short form,
    inside it) with notches at the four crack stages (20/40/60/80% damage); on its right end a small picture of the
    creature inside, a dark silhouette, framed in its rarity colour once the rarity shows (40% cracked).
+ - On each of your taps a few tiny ice flakes chip off the end of the fill and fall away with a quick fade, and the
+   fill's edge glints white (no shake on a normal tap). The flakes come from a small pool (FLAKES at most on screen), so
+   fast tapping stays cheap; reduced effects keeps the glint and drops the flakes.
  - During Comet Power it turns gold: it grows, a shine sweeps across it, it shakes a little on every hit and jolts at
    each crack stage, sparks and embers fly off its edges, its gold outline pulses, the fill flashes on each hit, and a
    "x2" badge with flames and the seconds left sits on its end. When the boost runs out: a burst of light and it shrinks
@@ -27,6 +30,10 @@ local LOOK = UITheme.BlockBar
 local Colors = UITheme.Colors
 local FLAME = IceLooks.Textures.Flame
 local SILHOUETTE = Color3.fromRGB(16, 30, 56)
+local FLAKES = 10 -- the pool: at most this many ice flakes on screen at once
+local FLAKES_PER_HIT = 3
+local FLAKE_LIFE = 0.35 -- seconds a flake falls and fades
+local FLAKE_COLOUR = Color3.fromRGB(225, 246, 255)
 
 local BlockBar = {}
 BlockBar.__index = BlockBar
@@ -242,6 +249,33 @@ function BlockBar.new(parent: Instance)
 	self.baseScale = 1
 	self.powerScale = 1
 	self.sparkCarry = 0
+	-- the chipping: a glint at the fill's edge, and a pool of tiny flakes (in the body: the track clips)
+	local glint = Instance.new("Frame")
+	glint.Name = "Glint"
+	glint.BackgroundColor3 = Color3.new(1, 1, 1)
+	glint.BackgroundTransparency = 1
+	glint.BorderSizePixel = 0
+	glint.AnchorPoint = Vector2.new(1, 0)
+	glint.Size = UDim2.new(0, 14, 1, 0)
+	glint.ZIndex = 4
+	glint.Parent = track
+	local glintFade = Instance.new("UIGradient")
+	glintFade.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.8, 0), NumberSequenceKeypoint.new(1, 0.3) })
+	glintFade.Parent = glint
+	self.glint = glint
+	self.share = 1
+	self.flakes = {}
+	for index = 1, FLAKES do
+		local flake = Instance.new("Frame")
+		flake.Name = "Flake" .. index
+		flake.BackgroundColor3 = FLAKE_COLOUR
+		flake.BorderSizePixel = 0
+		flake.AnchorPoint = Vector2.new(0.5, 0.5)
+		flake.Visible = false
+		flake.ZIndex = 7
+		flake.Parent = body
+		table.insert(self.flakes, { frame = flake, life = 0, velocity = Vector2.zero, spin = 0 })
+	end
 	self.shineAt = 0
 	return self
 end
@@ -255,10 +289,35 @@ function BlockBar:Kick(px: number)
 	self.shake = math.max(self.shake, px)
 end
 
--- One of your taps landed (TapFeedback.Tapped): during Comet Power a little shake, the fill flashes, a few sparks.
+-- One of your taps landed (TapFeedback.Tapped): the fill's edge glints and a few flakes chip off it (pooled; none with
+-- reduced effects); during Comet Power also a little shake, the fill flashes, a few sparks.
 function BlockBar:Hit(reduced: boolean)
-	if not self.gold or not self.frame.Visible then
+	if not self.frame.Visible then
 		return
+	end
+	self.glint.BackgroundTransparency = 0.15
+	if not reduced then
+		local edge = self.trackOrigin + Vector2.new(self.trackSize.X * self.share, 0)
+		local spawned = 0
+		for _, flake in self.flakes do
+			if flake.life <= 0 then
+				local size = 4 + math.random() * 4
+				flake.frame.Size = UDim2.fromOffset(size, size)
+				flake.at = edge + Vector2.new(-2, self.trackSize.Y * (0.2 + math.random() * 0.6))
+				flake.velocity = Vector2.new(20 + math.random() * 50, -30 - math.random() * 40)
+				flake.spin = (math.random() - 0.5) * 900
+				flake.frame.Rotation = math.random(0, 90)
+				flake.life = FLAKE_LIFE
+				flake.frame.Visible = true
+				spawned += 1
+				if spawned >= FLAKES_PER_HIT then
+					break
+				end
+			end
+		end
+	end
+	if not self.gold then
+		return -- (no shake on a normal tap)
 	end
 	self:Kick(LOOK.HitShake * (if reduced then LOOK.ReducedShake else 1))
 	self.flash.BackgroundTransparency = 0.45
@@ -335,6 +394,24 @@ function BlockBar:Update(dt: number, info)
 	self.shownHp = if self.shownHp and self.shownHp <= hpMax then self.shownHp + (hp - self.shownHp) * math.min(1, dt * 10) else hp
 	local share = if hpMax > 0 then math.clamp(self.shownHp / hpMax, 0, 1) else 0
 	self.fill.Size = UDim2.fromScale(math.max(share, 0.001), 1)
+	self.share = share
+	self.glint.Position = UDim2.fromScale(math.max(share, 0.02), 0)
+	if self.glint.BackgroundTransparency < 1 then
+		self.glint.BackgroundTransparency = math.min(1, self.glint.BackgroundTransparency + dt * 6)
+	end
+	for _, flake in self.flakes do
+		if flake.life > 0 then
+			flake.life -= dt
+			flake.velocity += Vector2.new(0, 260 * dt) -- (they fall away)
+			flake.at += flake.velocity * dt
+			flake.frame.Position = UDim2.fromOffset(flake.at.X, flake.at.Y)
+			flake.frame.Rotation += flake.spin * dt
+			flake.frame.BackgroundTransparency = 1 - math.max(0, flake.life / FLAKE_LIFE)
+			if flake.life <= 0 then
+				flake.frame.Visible = false
+			end
+		end
+	end
 	self.fill.Visible = share > 0.002
 	self.hpLabel.Text = `{NumberFormat.Short(math.max(0, self.shownHp))} / {NumberFormat.Short(hpMax)}`
 	self.level.Text = tostring(info.level)

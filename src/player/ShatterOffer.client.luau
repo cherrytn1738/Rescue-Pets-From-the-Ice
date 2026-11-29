@@ -3,8 +3,8 @@
 -- burst (ShatterBurst) sticking out past its left edge, "SHATTER NOW!" in big chunky white letters (a thick dark outline,
 -- a slight tilt) on a hot orange-red button with a gold rim, and the price as a green Robux pill on its corner. When a
 -- Rare or better creature is inside (the glowing blocks are when it sells), it's bigger and a tag in the rarity's colour
--- hangs under it ("EPIC inside!" with the creature's silhouette). A shine sweeps across it every few seconds and it
--- wiggles gently (less with reduced effects). Pressing it asks the server to buy the ShatterNow product
+-- hangs under it ("EPIC inside!" with the creature's silhouette). A shine sweeps across it once every 8 seconds; it
+-- never wiggles, bounces or pulses. Pressing it asks the server to buy the ShatterNow product
 -- (PurchaseRequest); the server checks everything and the receipt breaks the block. Hidden in a live game until the
 -- product has a real id.
 local Players = game:GetService("Players")
@@ -26,7 +26,7 @@ local PRODUCT = MonetizationConfig.GetProduct("ShatterNow")
 local BIG_FROM = "Rare" -- this rarity and rarer: the big offer with its tag
 local BIG_SCALE = 1.25
 local GOLD_RIM = Color3.fromRGB(255, 214, 70)
-local SHINE_EVERY = 3.2 -- seconds between shines
+local SHINE_EVERY = 8 -- seconds between shines (calm: no wiggle, no pulse)
 local player = Players.LocalPlayer
 local remote = ReplicatedStorage:WaitForChild("PurchaseRequest") :: RemoteFunction
 
@@ -186,13 +186,9 @@ RunService.RenderStepped:Connect(function()
 			silhouette.ImageColor3 = Color3.fromRGB(14, 22, 40)
 		end
 	end
-	-- the shine now and then, a gentle wiggle (less with reduced effects), a soft pulse when big
-	local now = os.clock()
-	local reduced = Effects.Reduced()
-	local sweep = (now % SHINE_EVERY) / 0.7
+	-- the shine once every SHINE_EVERY seconds; nothing else moves
+	local sweep = (os.clock() % SHINE_EVERY) / 0.8
 	shine.Visible = sweep <= 1
 	shine.Position = UDim2.fromScale(-0.3 + math.min(sweep, 1) * 1.6, 0.5)
-	holder.Rotation = math.sin(now * 2.6) * (if reduced then 0.6 else 2.2)
-	local pulse = if big and not reduced then 1 + 0.035 * math.sin(now * 4) else 1
-	scale.Scale = UIKit.HudScale() * (if big then BIG_SCALE else 1) * pulse
+	scale.Scale = UIKit.HudScale() * (if big then BIG_SCALE else 1)
 end)

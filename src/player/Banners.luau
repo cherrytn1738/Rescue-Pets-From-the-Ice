@@ -1,8 +1,11 @@
 --[[
 Banners (client): the big moments on screen, in the house style (UIKit labels).
-  Banners.Big(title, subtitle, color, seconds?, decorate?)   a big centre banner (rarity reveal, new layer, new tool),
-                                                  one at a time; decorate(frame) adds something to it while it shows
-                                                  (the new tool turning) and returns its clean-up
+  Banners.Big(title, subtitle, color, seconds?, decorate?, options?)   a big centre banner (rarity reveal, new layer, new
+                                                  tool), one at a time; decorate(frame) adds something to it while it
+                                                  shows (the new tool turning) and returns its clean-up. options:
+                                                  Small (about 3/4 the size), Image (a picture at its left: the rescued
+                                                  creature), WaitForWindows (never over an open window: it waits, and
+                                                  after WINDOW_WAIT seconds becomes a toast instead, ToastText)
   Banners.Toast(text, color?)                     a short line at the top (announcements, notices)
   Banners.Hold() / Banners.Release()              another big moment is on screen (the Book card): banners and
                                                   toasts wait until it's released
@@ -34,6 +37,8 @@ local toastHolds = 0
 local waitingToasts = {} -- toasts that arrived while something big (or a window) was on screen: { text, color, at }
 local onScreen = {} -- [text] = true while that toast shows
 local TOAST_EXPIRES = 30 -- seconds a waiting toast is kept
+local WINDOW_WAIT = 4 -- seconds a WaitForWindows banner waits for a window to close before it becomes a toast
+local SMALL = 0.74 -- a Small banner's size
 local showToast
 
 local bigFrame = Instance.new("Frame")
@@ -50,6 +55,14 @@ local title = UIKit.Label(bigFrame, "Title", "", 84)
 title.Size = UDim2.new(1, 0, 0, 100)
 title.TextXAlignment = Enum.TextXAlignment.Center
 title.TextScaled = true
+local picture = Instance.new("ImageLabel") -- (an Image banner's picture, at its left)
+picture.Name = "Picture"
+picture.BackgroundTransparency = 1
+picture.ScaleType = Enum.ScaleType.Fit
+picture.AnchorPoint = Vector2.new(0, 0.5)
+picture.Position, picture.Size = UDim2.new(0, 0, 0.5, 0), UDim2.fromOffset(180, 180)
+picture.Visible = false
+picture.Parent = bigFrame
 local subtitle = UIKit.Label(bigFrame, "Subtitle", "", 40)
 subtitle.Position = UDim2.fromOffset(0, 104)
 subtitle.Size = UDim2.new(1, 0, 0, 56)
@@ -81,8 +94,35 @@ local function nextBig()
 		return
 	end
 	showing = true
+	local options = item.options or {}
+	if options.WaitForWindows and UIKit.AnyWindowOpen() then
+		-- never over an open window: wait for it to close, or say it in a toast if it stays open
+		task.spawn(function()
+			local waitedUntil = os.clock() + WINDOW_WAIT
+			while UIKit.AnyWindowOpen() and os.clock() < waitedUntil do
+				task.wait(0.2)
+			end
+			if UIKit.AnyWindowOpen() then
+				showing = false
+				table.insert(waitingToasts, { text = options.ToastText or item.title, color = item.color, at = os.clock() })
+				nextBig()
+			else
+				item.options = table.clone(options)
+				item.options.WaitForWindows = false
+				table.insert(queue, 1, item)
+				nextBig()
+			end
+		end)
+		return
+	end
 	title.Text, subtitle.Text = item.title, item.subtitle or ""
 	title.TextColor3 = item.color or Color3.new(1, 1, 1)
+	-- an Image banner: the picture at the left, the words beside it
+	picture.Visible = options.Image ~= nil
+	picture.Image = options.Image or ""
+	local textLeft = if options.Image then 190 else 0
+	title.Position, title.Size = UDim2.fromOffset(textLeft, 0), UDim2.new(1, -textLeft, 0, 100)
+	subtitle.Position, subtitle.Size = UDim2.fromOffset(textLeft, 104), UDim2.new(1, -textLeft, 0, if options.Small then 46 else 56)
 	bigFrame.Visible = true
 	local cleanUp = nil
 	if item.decorate then
@@ -93,7 +133,7 @@ local function nextBig()
 	-- space beside it and shrinks to fit there)
 	local screen = UIKit.ScreenSize()
 	local full = bigFrame.Size.X.Offset
-	local menu = math.min(UIKit.MenuScale(), (screen.X - 24) / full)
+	local menu = math.min(UIKit.MenuScale() * (if options.Small then SMALL else 1), (screen.X - 24) / full)
 	local left = 12
 	local hud = Players.LocalPlayer.PlayerGui:FindFirstChild("HUD")
 	local column = hud and hud:FindFirstChild("Menu", true)
@@ -121,8 +161,8 @@ local function nextBig()
 	end)
 end
 
-function Banners.Big(titleText: string, subtitleText: string?, color: Color3?, seconds: number?, decorate: ((Frame) -> (() -> ())?)?)
-	table.insert(queue, { title = titleText, subtitle = subtitleText, color = color, seconds = seconds, decorate = decorate })
+function Banners.Big(titleText: string, subtitleText: string?, color: Color3?, seconds: number?, decorate: ((Frame) -> (() -> ())?)?, options)
+	table.insert(queue, { title = titleText, subtitle = subtitleText, color = color, seconds = seconds, decorate = decorate, options = options })
 	if not showing then
 		nextBig()
 	end

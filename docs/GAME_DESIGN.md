@@ -113,18 +113,18 @@ Auras follow the effect rules (your plot at full rate, others at half within 60 
 
 **Every hit.** The block squashes about 3% and springs back (a new tap restarts it, never stacking), a small white glint flashes where the tool strikes, and ice chips, crystal bits and the tool's sparks burst out of the exact spot the player clicked or touched (where that ray meets the block, out along the face and towards the camera; a tap that misses the block uses the nearest point of the face towards the camera, a gamepad the middle of that face), and a crunch plays. Its pitch rises slightly during fast tapping streaks. Where the player clicked or touched, a small white flash with a few short white streaks bursts out (about 0.25 s), and "+N" pops up 30-70 px away at a random angle: the crystals that tap earned (the server's figure, so it matches the counter), in the chunky UI font, white with a dark outline and short numbers (+6, +1.2K), popping in with a little jiggle, then floating up and fading in about 0.7 s. With a gamepad it shows at the ice block. Auto Pick's taps don't show it, and reduced effects keeps the number but drops the streaks.
 
-**The rescue moment.** The block breaks into its own pre-cut pieces, which burst out and fade (a rare block also bursts in its aura's colour), with a crystal fountain worth about 30 seconds of the player's income. The creature shakes off the frost, a banner shows its rarity, and it runs to the player. A new, slightly bigger block then slides into the plot on a sled from the glacier.
+**The rescue moment.** The block breaks into its own pre-cut pieces, which burst out and fade (a rare block also bursts in its aura's colour), with a crystal fountain worth about 30 seconds of the player's income. The creature shakes off the frost, a banner shows it, and it runs to the player. The banner is a modest one with the creature's picture and leads with what it gives: "Snow Bunny rescued! +5% breaking", with its rarity and the crystals as a smaller second line. It never draws over an open window: it waits for the window to close, or after a few seconds becomes a short message instead. A new, slightly bigger block then slides into the plot on a sled from the glacier.
 
 ## Economy
 
 Crystals come from damage: every point of damage on the ice drops one crystal, times the player's crystal multipliers. Taps and buildings both deal damage, so both earn crystals. Pets (and Comet Power) multiply the damage itself, the breaking: the ice cracks faster, and the extra damage drops extra crystals.
 
 ```latex
-\text{Damage/s} = (\text{tap damage} \times \text{taps/s} + \text{building damage/s}) \times \text{pet bonus} \times \text{Comet Power}
+\text{Damage/s} = (\text{tap damage} \times \text{taps/s} + \text{building damage/s}) \times \text{pet bonus} \times \text{Creature Book} \times \text{Comet Power}
 ```
 
 ```latex
-\text{Crystals/s} = \text{Damage/s} \times \text{upgrades} \times (1 + 0.05 \times \text{Frost Cores}) \times \text{Creature Book} \times \text{passes and rushes}
+\text{Crystals/s} = \text{Damage/s} \times \text{upgrades} \times (1 + 0.05 \times \text{Frost Cores}) \times \text{passes and rushes}
 ```
 
 **Currencies.** Crystals are spent on buildings and upgrades. Frost Cores come from rebirths and give a permanent bonus. Robux buys passes and products.
@@ -410,7 +410,7 @@ Eighteen creatures at launch: cute and fantasy snow animals, and no dinosaurs or
 
 ## The Creature Book
 
-The Creature Book is the long-term goal: every creature in the game, shown as a dark silhouette until the player rescues one. It is kept through rebirths and gives permanent rewards for filling it.
+The Creature Book is the long-term goal: every creature in the game, shown as a dark silhouette until the player rescues one. It is kept through rebirths and gives permanent rewards for filling it. Like pets, its page bonuses are breaking bonuses: every hit does that much more damage (and so drops more crystals). The Common and Uncommon pages give +3%, set with the economy simulation so the first rebirth stays at 33–37 minutes.
 
 [Concept image in the Claude doc: Creature Book: a completed Common page and an Uncommon page with two creatures found, one marked New, and two silhouettes\]
 
@@ -420,11 +420,11 @@ The Creature Book is the long-term goal: every creature in the game, shown as a 
 
 | Page completed | Permanent reward |
 | --- | --- |
-| Common (4) | +5% crystals |
-| Uncommon (4) | +5% crystals |
-| Rare (3) | +10% crystals |
-| Epic (3) | +10% crystals and a frosty name-tag border |
-| Legendary (2) | +15% crystals and a golden name-tag border |
+| Common (4) | +3% breaking |
+| Uncommon (4) | +3% breaking |
+| Rare (3) | +10% breaking |
+| Epic (3) | +10% breaking and a frosty name-tag border |
+| Legendary (2) | +15% breaking and a golden name-tag border |
 | Mythic (2) | An aurora trail behind the player |
 | Golden (all 18) | The title "Ice Keeper" and a golden skin for whatever tool the player holds |
 
@@ -573,12 +573,12 @@ Launch with 6 passes and 5 kinds of products. Prices were checked against 12 pop
 
 - **Gifts:** every pass and product can be bought as a gift for another player, at the same price, except Double Welcome Back (the offer is the buyer's own).
 - **Mythic Block (and its 3-pack) is a paid random item:** show its odds behind an info button and check PolicyService on the server, as in Steal Safari Pets.
-- **Shatter Now sells best on a glowing block:** its button is a picture of an ice block cracking apart with a lightning burst, sticking out past the button's left edge; "SHATTER NOW!" in big chunky white letters with a thick dark outline and a slight tilt, on a hot orange-red button with a gold rim; the price as a green Robux pill on its corner. A shine sweeps across it every few seconds and it wiggles gently (less with reduced effects). When a Rare or better creature is inside it's bigger, with a tag in the rarity's colour under it ("EPIC inside!") and the creature's silhouette.
+- **Shatter Now sells best on a glowing block:** its button is a picture of an ice block cracking apart with a lightning burst, sticking out past the button's left edge; "SHATTER NOW!" in big chunky white letters with a thick dark outline and a slight tilt, on a hot orange-red button with a gold rim; the price as a green Robux pill on its corner. A shine sweeps across it once every 8 seconds; it never wiggles, bounces or pulses. When a Rare or better creature is inside it's bigger, with a tag in the rarity's colour under it ("EPIC inside!") and the creature's silhouette.
 - **Crystal bundles scale with income,** so they stay worth buying at every stage.
 
 **Details settled when the items were built** (numbers in `MonetizationConfig`; placeholders to check before launch):
 
-- **Stacking:** every breaking bonus multiplies the damage: pets × Comet Power. Every crystal bonus multiplies the crystals each point of damage drops: Creature Book × Crystal Yield × Frost Cores × 2x Crystals × VIP × group × Server Frost Rush. Faster breaking earns more crystals too.
+- **Stacking:** every breaking bonus multiplies the damage: pets × Creature Book × Comet Power. Every crystal bonus multiplies the crystals each point of damage drops: Crystal Yield × Frost Cores × 2x Crystals × VIP × group × Server Frost Rush. Faster breaking earns more crystals too.
 - **Crystal bundles** pay 10 minutes, 1 hour, 6 hours or 24 hours of "your income": the crystals per second the HUD shows, with the permanent bonuses (pets, Creature Book, Crystal Yield, Frost Cores, passes, group) but without rushes (Comet Power, Server Frost Rush). Taps count at your recent rate, but at least 4 a second, so opening the shop (which stops your tapping) or having no buildings still pays something. Bought crystals count toward the next rebirth's Frost Cores like any others.
 - **Daily chest:** 5 minutes of the same income (at least 100 crystals), so claiming it during a rush pays no more.
 - **Server Frost Rush:** buying another while one runs adds 15 minutes (it doesn't stack to ×4). It isn't saved, so it ends with the server.
@@ -603,11 +603,12 @@ Where you can tap (your plot, or next to an Ice Comet you haven't tapped yet), g
 **HUD.**
 
 - **Crystal counter, bottom left:** a big crystal icon with the amount in big numbers and "+N/s" smaller under it, counting up smoothly. It never covers the left-edge menu (on a short screen it sits beside it), and on touch screens it sits just above the thumbstick area. It hides while a window is open (the Build and Upgrades windows show your crystals on their bottom line instead).
-- **Your ice block's bar, top centre** (while you're in your own plot), just under Roblox's top bar: a round badge on its left end with the layer's icon and the block level; the HP left in short form inside the bar, with notches at the four crack stages; a small picture of the creature inside on its right end, a dark silhouette framed in its rarity colour once the rarity shows (40% cracked). Nothing floats above the block, so the ice stays in clear view.
+- **Your ice block's bar, top centre** (while you're in your own plot), just under Roblox's top bar: a round badge on its left end with the layer's icon and the block level; the HP left in short form inside the bar, with notches at the four crack stages; a small picture of the creature inside on its right end, a dark silhouette framed in its rarity colour once the rarity shows (40% cracked). On each of your taps a few tiny ice flakes chip off the end of the fill and fall away with a quick fade, and the fill's edge glints white; it never shakes on a normal tap (reduced effects keeps the glint, no flakes). Nothing floats above the block, so the ice stays in clear view.
 - **During Comet Power** the bar grows and turns gold, with a shine sweeping across it; it shakes a little on every tap and jolts harder at each crack stage, sparks and embers fly off its edges, its glowing gold outline pulses and the fill flashes brighter on each tap. A "×2" badge with flames and the seconds left sits on its end. When the boost runs out, a burst of light and the bar shrinks back to normal. The numbers stay readable through the shaking; reduced effects tones the shaking down and drops the sparks.
 - **Chips** under the bar (at the top when it's hidden): the Ice Comet's time left, Comet Power while you're away from your plot, and a Server Frost Rush running.
 - **Ice Comet announcement**, when a comet lands: a full-screen moment that doesn't block play. The screen's edges flash cyan and a big "ICE COMET!" slams in with a small shake and sparkles, with the comet's picture and "Tap it once for ×2 breaking!". A big green **GO!** teleports you beside the crater (the PLOT button's server rules: the server checks and picks the spot, with the same short cooldown); it's hidden if you're already in the plaza. After a few seconds the title shrinks into a chip at the top showing the comet's time left (tap it to GO!), until you tap the comet or it fades. Your tap brings a quick "COMET POWER ×2!" burst, then the golden bar. It takes its turn with the rescue banner and the Book card (never on top of them). Reduced effects keeps the words and drops the flash and the sparkles.
-- **Left side:** Build, Upgrades, Pets, Rebirth and Shop buttons.
+- **Left side:** Build, Upgrades, Pets, Book, Rebirth, Shop and Codes buttons.
+- **Bottom middle:** one big PLOT button with the igloo (it takes you home to your plot), clear of the counter, the thumbstick and the jump button. Roblox's backpack bar is hidden (the tool is given by the game).
 - **Build panel:** buy ×1, ×10, ×100 or Max. The next affordable building glows.
 - **Phones:** nothing near the jump button or the bottom edge.
 
@@ -627,14 +628,14 @@ Every screen at launch, so the UI can be built from one list. All use the showca
 
 | Screen | Opens from | What's on it |
 | --- | --- | --- |
-| HUD | Always | Crystal counter (bottom left: a big crystal, the amount, +N/s), side buttons (Build, Upgrades, Pets, Book, Rebirth with a "!" when a rebirth is ready, Plot, Shop, Codes), chips for the Ice Comet, Comet Power and the Server Frost Rush |
+| HUD | Always | Crystal counter (bottom left: a big crystal, the amount, +N/s), side buttons (Build, Upgrades, Pets, Book, Rebirth with a "!" when a rebirth is ready, Shop, Codes), a big PLOT button at the bottom middle, chips for the Ice Comet, Comet Power and the Server Frost Rush |
 | Ice block bar | Top centre of the HUD while in your own plot | A round level badge with the layer's icon, the HP left inside the bar with notches at the four crack stages, the creature's silhouette framed in its rarity colour once 40% cracked; gold, bigger and sparking during Comet Power with a "×2" badge and the seconds left |
 | Ice Comet announcement | A comet lands | Cyan edge flash, "ICE COMET!", the comet's picture, "Tap it once for ×2 breaking!", a big green GO!; then a chip with the time left |
 | Build panel | Build button | Eight building cards, picture first (the building's picture, its name, "×12" owned, a pick and "8/s each", income share bar, detail pips, the price on the buy button), buy ×1/×10/×100/Max, locked buildings as a dark silhouette and the price |
 | Upgrades panel | Upgrades button | Grid of upgrade tiles sorted by price, dimmed until affordable: a big picture, a big number, the name small, the price on the button; a Tools tab (later tools as silhouettes with their price); an Owned tab ("Nothing yet" crate when empty) |
 | Pets panel | Pets button | Inventory grid, equipped slots on top, Equip Best, lock, delete, Delete all below <rarity>, combine 5 into Golden; on a landscape phone smaller slots with the summary beside them, smaller cards and buttons, so at least one full row of pets shows |
 | Creature Book | Book button | Pages by rarity, silhouettes, rescue counts, page rewards, completion % |
-| Rescue reveal | Block shatters | Creature, name, rarity banner, "New!" badge, crystal burst total |
+| Rescue reveal | Block shatters | A smaller banner: the creature's picture, "Name rescued! +X% breaking", then the rarity, "New!" and the crystal burst total; waits for an open window (or becomes a short message) |
 | New layer banner | Every 10th level | Layer name and number, new ice preview, "Rarer creatures ahead" |
 | Rebirth | Rebirth button | Beside the menu (it never covers the menu buttons). Pictures more than words: a rebirth badge over the corner; Before → After cards for the crystal bonus from Frost Cores (+0% → +1,670%) and the Frost Cores this rebirth gives (+334), and a smaller one for the rank (badge and name → the next, with its next unlock as an icon and "at Rebirth 6"); one red line "Resets crystals, buildings, upgrades and level!" with an icon for each; a "Kept" row of icons with green ticks (pets, Book, Frost Cores, rank, Robux items); a level bar (Level 31 / 31) that fills up to the rebirth level; a big green REBIRTH button, greyed until the bar is full |
 | Robux shop | Shop button | Passes, crystal bundles, Shatter Now, Server Frost Rush, Mythic Block; each card leads with the item's own icon and a big badge ("×2", "+1 slot", "×2 everyone", "24 h"), its sentence (and a paid random item's odds) behind INFO, a big clear price; gifting |

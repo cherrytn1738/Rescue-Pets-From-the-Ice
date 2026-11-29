@@ -9,10 +9,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local CreatureConfig = require(ReplicatedStorage.CreatureConfig)
+local EconomyRules = require(ReplicatedStorage.EconomyRules)
 local IceLooks = require(ReplicatedStorage.IceLooks)
 local NumberFormat = require(ReplicatedStorage.NumberFormat)
 local PetAnimator = require(ReplicatedStorage.Pets.PetAnimator)
 local PetLooks = require(ReplicatedStorage.Pets.PetLooks)
+local UIKit = require(ReplicatedStorage.UIKit)
 local Banners = require(script.Parent.Banners)
 local ClientState = require(script.Parent.ClientState)
 local Effects = require(script.Parent.Effects)
@@ -126,12 +128,21 @@ function RescueMoment.Start()
 		if not creature then
 			return
 		end
+		-- the rescue banner: smaller, the creature's picture, the breaking bonus first and the crystals as a smaller second
+		-- line; never over an open window (it waits, or becomes a toast)
 		local color = IceLooks.RarityColors[creature.Rarity]
+		local bonus = math.floor(EconomyRules.PetBonusOf({ CreatureId = creature.Id }) * 100 + 0.5)
 		local subtitle = `{string.upper(creature.Rarity)}  ·  +{NumberFormat.Short(payload.Burst or 0)} crystals`
 		if payload.First then
 			subtitle = "NEW!  " .. subtitle
 		end
-		Banners.Big(creature.Name .. " rescued!", subtitle, color, 2.8)
+		local headline = `{creature.Name} rescued! +{bonus}% breaking`
+		Banners.Big(headline, subtitle, color, 2.8, nil, {
+			Small = true,
+			Image = UIKit.IconImage("Creature_" .. creature.Id),
+			WaitForWindows = true,
+			ToastText = headline,
+		})
 		if payload.InventoryFull then
 			Banners.Toast("Your pet inventory is full (50). Delete some pets to keep new ones.", Color3.fromRGB(255, 120, 120))
 		end

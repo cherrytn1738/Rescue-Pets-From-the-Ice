@@ -268,6 +268,9 @@ local function guiPath(relative: string): string
 	return `game.Players.{me.Name}.PlayerGui.{relative}`
 end
 local function menu(name: string): string
+	if name == "Plot" then
+		return guiPath("HUD.Root.PlotHolder.PlotButton") -- (the big button at the bottom middle)
+	end
 	return guiPath(`HUD.Root.Menu.Grid.{name}Button`)
 end
 local function closeOf(window: string): string
@@ -1156,6 +1159,25 @@ shot("ui/hud_rebirth_ready", function()
 	home()
 	uiCamera()
 	return { Wait = 2 }
+end, PHONES)
+-- Mid-chip: real clicks on your block, so ice flakes chip off the end of the bar's fill and its edge glints.
+shot("ui/hud_chip", function()
+	dbg("SetBlockLevel", { Level = 40 }) -- (a big block, so the taps don't break it, half broken: the fill's edge in view)
+	task.wait(3.5)
+	dbg("SetBlockHp", { Percent = 55 })
+	home()
+	uiCamera()
+	task.wait(1.5)
+	local view = workspace.ClientIce:FindFirstChild("IceView" .. plotIndex())
+	local block = view and view:FindFirstChild("IceBlock")
+	local taps = {}
+	if block then
+		for i = 1, 8 do
+			local point = camera:WorldToScreenPoint(block.Position + Vector3.new((i % 3 - 1) * 1.5, (i % 2) * 2, 0))
+			table.insert(taps, { math.floor(point.X), math.floor(point.Y) })
+		end
+	end
+	return { TapAt = taps, Wait = 0.5 }
 end, PHONES)
 -- In the plaza: no block bar, the crystal counter bottom left.
 shot("ui/hud_plaza", function()

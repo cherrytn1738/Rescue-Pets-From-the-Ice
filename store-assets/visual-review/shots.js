@@ -2510,6 +2510,24 @@ window.SHOTS = [
  },
  {
   "category": "ui",
+  "name": "hud_chip",
+  "file": "ui/hud_chip.jpg",
+  "before": "../visual-review-before/ui/hud_chip.jpg"
+ },
+ {
+  "category": "ui",
+  "name": "hud_chip_667x375",
+  "file": "ui/hud_chip_667x375.jpg",
+  "before": "../visual-review-before/ui/hud_chip_667x375.jpg"
+ },
+ {
+  "category": "ui",
+  "name": "hud_chip_844x390",
+  "file": "ui/hud_chip_844x390.jpg",
+  "before": "../visual-review-before/ui/hud_chip_844x390.jpg"
+ },
+ {
+  "category": "ui",
   "name": "hud_comet_power",
   "file": "ui/hud_comet_power.jpg",
   "before": "../visual-review-before/ui/hud_comet_power.jpg"

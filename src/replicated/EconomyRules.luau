@@ -6,11 +6,11 @@ from the config modules (docs/GAME_DESIGN.md, "Economy", "Upgrades in detail", "
     Damage/s   = (tap damage x taps/s + building damage/s) x DamageMultiplier
     Crystals/s = Damage/s x CrystalMultiplier          (every point of damage drops crystals)
 
-DamageMultiplier(data, extra) = pet bonus x extra        (breaking)
+DamageMultiplier(data, extra) = pet bonus x Creature Book bonus x extra        (breaking)
   pet bonus      1 + the bonuses of the equipped pets (a Golden pet's bonus is doubled)
+  book bonus     1 + the breaking bonus of every completed Creature Book page
   extra          what only the server knows: Comet Power (1 when omitted)
-CrystalMultiplier(data, extra) = Creature Book bonus x Crystal Yield x Frost Cores x extra
-  book bonus     1 + the crystal bonus of every completed Creature Book page
+CrystalMultiplier(data, extra) = Crystal Yield x Frost Cores x extra
   Crystal Yield  1 + 10% per tier owned
   Frost Cores    1 + 5% per core
   extra          what only the server knows: passes, Server Frost Rush, the group bonus (1 when omitted)
@@ -209,21 +209,21 @@ function EconomyRules.BookCompletion(data): number
 	return if total > 0 then found / total else 0
 end
 
--- The Creature Book's permanent crystal bonus (0.05 = +5%).
+-- The Creature Book's permanent breaking bonus (0.05 = +5%).
 function EconomyRules.BookBonus(data): number
 	local bonus = 0
 	for _, page in EconomyRules.BookPages(data) do
 		if page.Complete then
-			bonus += page.Reward.CrystalBonus or 0
+			bonus += page.Reward.BreakingBonus or 0
 		end
 	end
 	return bonus
 end
 
--- Every damage multiplier the save decides (the equipped pets' breaking bonus), times `extra` (Comet Power: server
--- only). Taps, Auto Pick and buildings all hit the ice this much harder.
+-- Every damage multiplier the save decides (the equipped pets' and the Creature Book's breaking bonuses), times
+-- `extra` (Comet Power: server only). Taps, Auto Pick and buildings all hit the ice this much harder.
 function EconomyRules.DamageMultiplier(data, extra: number?): number
-	return (1 + EconomyRules.PetBonus(data)) * (extra or 1)
+	return (1 + EconomyRules.PetBonus(data)) * (1 + EconomyRules.BookBonus(data)) * (extra or 1)
 end
 
 -- Every crystal multiplier the save decides (crystals per point of damage), times `extra` (passes, Server Frost
@@ -231,7 +231,7 @@ end
 function EconomyRules.CrystalMultiplier(data, extra: number?): number
 	local yield = 1 + iceUpgrade("CrystalYield").YieldPerTier * EconomyRules.IceTier(data, "CrystalYield")
 	local cores = 1 + RebirthConfig.FrostCoreBonus * data.FrostCores
-	return (1 + EconomyRules.BookBonus(data)) * yield * cores * (extra or 1)
+	return yield * cores * (extra or 1)
 end
 
 -- The rescue fountain: how many seconds of income it is worth (Bigger Burst).

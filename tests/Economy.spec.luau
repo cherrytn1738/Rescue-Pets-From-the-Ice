@@ -99,7 +99,7 @@ return function(sources)
 		check(list[i - 1].Upgrade.Cost <= list[i].Upgrade.Cost, "the upgrade list is sorted by price")
 	end
 
-	-- Multipliers: pets boost breaking (damage); Frost Cores, Crystal Yield and the Book boost crystals per damage
+	-- Multipliers: pets and the Book boost breaking (damage); Frost Cores and Crystal Yield boost crystals per damage
 	check(near(R.CrystalMultiplier(save()), 1) and near(R.DamageMultiplier(save()), 1), "a new player's multipliers are 1")
 	check(near(R.CrystalMultiplier(save({ FrostCores = 4 })), 1.2), "each Frost Core adds 5% crystals")
 	check(near(R.DamageMultiplier(save({ FrostCores = 4 })), 1), "...not damage")
@@ -120,7 +120,8 @@ return function(sources)
 		check(R.Badge(upgrade) ~= "", "every upgrade has a big number: " .. upgrade.Id)
 	end
 	local book = save({ BookSeen = { SnowBunny = 1, PenguinChick = 2, FrostMouse = 1, PuffinPal = 1 } })
-	check(near(R.BookBonus(book), 0.05), "a full Common page gives +5%")
+	check(near(R.BookBonus(book), 0.03), "a full Common page gives +3%")
+	check(near(R.DamageMultiplier(book), 1.03) and near(R.CrystalMultiplier(book), 1), "...breaking, not crystals")
 	check(R.BurstSeconds(save()) == 30 and R.BurstSeconds(save({ Upgrades = { "BiggerBurst1" } })) == 45, "Bigger Burst: 30 -> 45 s")
 	check(R.SledSeconds(save()) == LayerConfig.Block.ArriveSeconds and R.SledSeconds(save({ Upgrades = { "FastSled1", "FastSled2" } })) == LayerConfig.Block.ArriveSeconds - 2, "Fast Sled: 1 s sooner per tier")
 	for _, upgrade in UpgradeConfig.Upgrades do
