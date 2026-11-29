@@ -41,6 +41,7 @@ local PetLooks = require(ReplicatedStorage.Pets.PetLooks)
 local SoundRules = require(ReplicatedStorage.SoundRules)
 local Effects = require(script.Parent.Effects)
 local IceBlockLook = require(script.Parent.IceBlockLook)
+local PetFade = require(script.Parent.PetFade)
 
 local IceBlocks = {}
 
@@ -317,7 +318,7 @@ local function buildSilhouette(view, creatureId: string, height: number)
 		end
 	end
 	model.Parent = view.folder
-	view.silhouette = { model = model, data = data, creatureId = creatureId, eyes = false }
+	view.silhouette = { model = model, data = data, creatureId = creatureId, eyes = false, parts = PetFade.Parts(model), shown = nil }
 end
 
 local function makeView(plot: Model)
@@ -602,6 +603,9 @@ local function update(view, dt: number)
 		local wiggle = if stage >= 4 then CFrame.Angles(0, math.rad(math.sin(now * 9) * 8), math.rad(math.sin(now * 13) * 5)) else CFrame.identity
 		local lift = if view.look then height * IceLooks.New.CreatureLift else 0.2
 		sil.model:PivotTo(view.base * sledOffset * CFrame.new(0, lift, 0) * wiggle * (if present then CFrame.identity else CFrame.new(0, -500, 0)))
+		-- a camera pushed into the ice never sits inside the creature: it disappears near the camera (PetFade)
+		local centre, radius = PetFade.Sphere(sil.model)
+		sil.shown = PetFade.Set(sil.parts, PetFade.Want(sil.parts, centre, radius, "Near"), sil.shown)
 		local eyesOn = present and stage >= 3 and (now % 3.2) > 0.18
 		if eyesOn ~= sil.eyes and not view.look then -- (the look's eyes glow and blink from the start)
 			sil.eyes = eyesOn
@@ -672,6 +676,7 @@ function IceBlocks.Start()
 		add(plot)
 	end
 	RunService.RenderStepped:Connect(function(dt)
+		PetFade.Frame(Workspace.CurrentCamera)
 		for _, view in views do
 			local ok, err = pcall(update, view, dt)
 			if not ok then

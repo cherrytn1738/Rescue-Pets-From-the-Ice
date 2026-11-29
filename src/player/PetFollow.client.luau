@@ -1,15 +1,15 @@
--- Pets following their owners (docs/GAME_DESIGN.md, "Pets" and "How buildings, upgrades and pets look"): every
--- client draws every player's equipped pets from their EquippedPets attribute (PetService), built at their rarity's
--- size (PetLooks; Golden ones in gold, the same size). Display only: nothing collides, so a pet never pushes or traps
--- anyone.
---  - Where: an arc behind the owner, bigger pets further back and spaced by size so none overlap; never on or in an
---    ice block (a pet whose spot falls near a block is moved out past the block's ring); the flying and floating
---    ones (the Frost Wyrm, Blizzard Phoenix and Aurora Kitsune) hover above the snow.
+-- Pets following their owners (docs/GAME_DESIGN.md, "Pets" and "Living with giant pets"): every client draws every
+-- player's equipped pets from their EquippedPets attribute (PetService), built at their rarity's size (PetLooks; Golden
+-- ones in gold, the same size). Display only: nothing collides, so a pet never pushes or traps anyone.
+--  - Where (layout): the Legendary and Mythic pets off to the sides and slightly ahead, never across the camera's view
+--    of you or your ice block (your own pets turn with your camera; other players' with them); the smaller ones on an
+--    arc behind. Each pet is spaced by its real footprint (wings and tails included) so none overlap, and none stands
+--    on or in an ice block. The flying and floating ones (the Frost Wyrm, Blizzard Phoenix and Aurora Kitsune) hover.
 --  - Moving: part-built pets play Idle standing and Hop moving (their clips); the big pets move by PetMotion (flap,
 --    drift, the Glacier Titan's stomps with a small snow puff on each step, effects on only). Your own pets also hop
---    when you tap and cheer when you free a creature.
---  - Seeing past them: a pet between your camera and your ice block, round the camera, or behind an open window,
---    fades to mostly see-through (LocalTransparencyModifier).
+--    when you tap and cheer when you free a creature. Standing, the giants turn three quarters to your camera.
+--  - Seeing past them (PetFade, every frame): a pet near the camera disappears; one across your view of you or your
+--    ice block, or behind an open window, fades to mostly see-through.
 --  - Rarity: Legendary pets glow a soft amber with drifting embers; Mythic pets have a slowly shifting rainbow aura
 --    and leave sparkles behind them. Reduced effects drops the particles (and the glow light).
 --  - Phones: pets further than ANIMATE_DISTANCE from the camera follow but don't animate; other players' big pets
@@ -26,16 +26,15 @@ local Workspace = game:GetService("Workspace")
 local CreatureConfig = require(ReplicatedStorage.CreatureConfig)
 local EffectsConfig = require(ReplicatedStorage.EffectsConfig)
 local PetLooks = require(ReplicatedStorage.Pets.PetLooks)
-local UIKit = require(ReplicatedStorage.UIKit)
 local ClientState = require(script.Parent:WaitForChild("ClientState"))
 local Effects = require(script.Parent:WaitForChild("Effects"))
+local PetFade = require(script.Parent:WaitForChild("PetFade"))
 
 local localPlayer = Players.LocalPlayer
 local owners = {} -- [player] = { pets = { [uid] = pet }, key = json, order = { uid }, layout = { [uid] = offset } }
 local ANIMATE_DISTANCE = 100 -- pets further than this from the camera aren't animated
 local FAR_DETAIL = 80 -- other players' big pets further than this: no effects, no animation, only the eyes glow
 local REDUCED_NEAR = 60 -- reduced effects: other players' pets show only within this many studs of you
-local FADED = 0.75 -- how see-through a pet in the way gets
 local BLOCK_CLEARANCE = 1.5 -- studs between a pet and an ice block's ring
 local TEX = EffectsConfig.Textures
 
@@ -152,6 +151,32 @@ local function clear(state)
 	table.clear(state.pets)
 end
 
+-- How far the pet reaches from its pivot across the ground (at any turn), and its lowest and highest points above the
+-- pivot, from its parts' boxes (wings and tails included; a little extra for flapping and swishing).
+local CORNERS = {
+	Vector3.new(1, 1, 1), Vector3.new(1, 1, -1), Vector3.new(1, -1, 1), Vector3.new(1, -1, -1),
+	Vector3.new(-1, 1, 1), Vector3.new(-1, 1, -1), Vector3.new(-1, -1, 1), Vector3.new(-1, -1, -1),
+}
+local function footprint(model: Model): (number, number, number)
+	local pivot = model:GetPivot()
+	local reach, low, high = 0.5, math.huge, -math.huge
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") and (part.Transparency < 1 or part:GetAttribute("Set") == "Far") then
+			local half = part.Size / 2
+			for _, corner in CORNERS do
+				local p = pivot:PointToObjectSpace(part.CFrame * (half * corner))
+				reach = math.max(reach, math.sqrt(p.X * p.X + p.Z * p.Z))
+				low, high = math.min(low, p.Y), math.max(high, p.Y)
+			end
+		end
+	end
+	if low > high then
+		low, high = 0, 1
+	end
+	local extra = (high - low) * 0.04
+	return reach + extra, low - extra, high + extra
+end
+
 local function newPet(owner: Player, entry)
 	local root = owner.Character and owner.Character:FindFirstChild("HumanoidRootPart")
 	local start = if root then root.CFrame * CFrame.new(0, -2.8, 6) else CFrame.new(0, -500, 0)
@@ -166,14 +191,18 @@ local function newPet(owner: Player, entry)
 		end
 	end
 	model.Parent = Effects.Folder()
-	local extents = model:GetExtentsSize()
+	local creature = CreatureConfig.Get(entry.CreatureId)
+	local reach, low, high = footprint(model)
 	local pet = {
 		model = model,
 		creatureId = entry.CreatureId,
 		size = CreatureConfig.PetSize(entry.CreatureId),
-		radius = math.max(extents.X, extents.Z) * 0.42, -- (its footprint: wide wings count a little less)
+		radius = reach, -- its footprint round its pivot, at any turn: wings and tails included
+		sphereY = (low + high) / 2, -- a sphere round all of it (PetFade's quick test), from its pivot
+		sphereRadius = math.sqrt(reach * reach + ((high - low) / 2) ^ 2),
 		flying = model:GetAttribute("Flying") == true,
 		big = model:GetAttribute("MeshPet") == true,
+		giant = creature ~= nil and (creature.Rarity == "Legendary" or creature.Rarity == "Mythic"),
 		animator = PetLooks.Animator(model, entry.CreatureId),
 		clip = "Idle",
 		oneShotUntil = 0,
@@ -209,53 +238,174 @@ local function newPet(owner: Player, entry)
 			end
 		end
 	end
-	local creature = CreatureConfig.Get(entry.CreatureId)
-	if creature and (creature.Rarity == "Legendary" or creature.Rarity == "Mythic") then
-		addEffects(pet, creature.Rarity)
+	if pet.giant then
+		addEffects(pet, (creature :: any).Rarity)
 	end
 	return pet
 end
 
--- Where each pet goes behind its owner (in the owner's space: +z is behind), worked out when the pets change:
--- smallest first, each at the first free spot of an arc that widens and steps back.
-local function layout(state)
-	local list = {}
-	for _, uid in state.order do
-		if state.pets[uid] then
-			table.insert(list, state.pets[uid])
+-- ---------------------------------------------------------------- where each pet goes
+
+-- The layout works in its owner's frame: the owner at the origin, +z behind (towards the camera for your own pets),
+-- x to the side, in studs on the ground. Every pet is a circle round its pivot big enough for it at any turn (its
+-- footprint: wings and tails included), and no two circles overlap.
+--  - Legendary and Mythic pets go off to the sides, slightly ahead, never across the line from the camera to you or to
+--    your ice block (other players' pets: never across the line through them front to back).
+--  - The smaller pets go on an arc behind.
+--  - Nobody stands on or in an ice block (each block nearby is a circle out to its ring).
+local OWNER_RADIUS = 1.5
+local GAP = 0.75 -- studs between two pets
+local LINE_CLEARANCE = 1.5 -- studs between a giant and a line of sight
+local CAMERA_BACK = 40 -- studs: the camera's view of you is kept clear this far back
+local GIANT_ANGLES = { 75, 90, 60, 105, 45, 120, 135 } -- degrees from straight ahead, the first free one wins
+
+local function distanceToSegment(px: number, pz: number, ax: number, az: number, bx: number, bz: number): number
+	local dx, dz = bx - ax, bz - az
+	local len2 = dx * dx + dz * dz
+	local t = if len2 > 1e-6 then math.clamp(((px - ax) * dx + (pz - az) * dz) / len2, 0, 1) else 0
+	local cx, cz = ax + dx * t - px, az + dz * t - pz
+	return math.sqrt(cx * cx + cz * cz)
+end
+
+-- context: { obstacles = { {x, z, r} } (ice blocks), lines = { {ax, az, bx, bz} } (your own pets: the
+-- camera's lines to you and your ice) or nil (other players' pets: the line through them front to back) }
+local function spotIsFree(x: number, z: number, r: number, placed, context, giant: boolean): boolean
+	for _, other in placed do
+		local dx, dz = x - other[1], z - other[2]
+		if dx * dx + dz * dz < (r + other[3] + GAP) ^ 2 then
+			return false
 		end
 	end
-	table.sort(list, function(a, b)
-		return a.radius < b.radius
-	end)
-	local placed = {}
-	for _, pet in list do
-		local r = pet.radius
-		local spot
-		for ring = 0, 8 do
-			local distance = 3 + r + ring * 2.5
-			for k = 0, 14 do
-				local angle = math.rad(math.ceil(k / 2) * 11 * (if k % 2 == 0 then 1 else -1))
-				local p = Vector3.new(math.sin(angle) * distance, 0, math.cos(angle) * distance)
-				local free = true
-				for _, other in placed do
-					if (p - other.p).Magnitude < r + other.r + 0.6 then
-						free = false
-						break
-					end
-				end
-				if free then
-					spot = p
-					break
+	for _, o in context.obstacles do
+		local dx, dz = x - o[1], z - o[2]
+		if dx * dx + dz * dz < (r + o[3]) ^ 2 then
+			return false
+		end
+	end
+	if giant then
+		if context.lines then
+			for _, line in context.lines do
+				if distanceToSegment(x, z, line[1], line[2], line[3], line[4]) < r + LINE_CLEARANCE then
+					return false
 				end
 			end
-			if spot then
-				break
+		elseif math.abs(x) < r + LINE_CLEARANCE then
+			return false
+		end
+	end
+	return true
+end
+
+-- Every spot a pet may take, best first (giants: off to the sides, slightly ahead; the rest: an arc behind).
+local function candidates(pet, preferSide: number)
+	local list = {}
+	local r = pet.radius
+	if pet.giant then
+		for ring = 0, 40 do
+			local distance = OWNER_RADIUS + GAP + r + ring * 1.25
+			for _, degrees in GIANT_ANGLES do
+				local a = math.rad(degrees)
+				for _, side in { preferSide, -preferSide } do
+					table.insert(list, Vector3.new(side * math.sin(a) * distance, 0, -math.cos(a) * distance))
+				end
 			end
 		end
-		spot = spot or Vector3.new(0, 0, 3 + r + 20)
-		table.insert(placed, { p = spot, r = r })
-		pet.offset = spot
+	else
+		for ring = 0, 30 do
+			local distance = 3 + r + ring * 1.25
+			for k = 0, 16 do
+				local a = math.rad(math.ceil(k / 2) * 11 * (if k % 2 == 0 then 1 else -1))
+				table.insert(list, Vector3.new(math.sin(a) * distance, 0, math.cos(a) * distance))
+			end
+		end
+	end
+	return list
+end
+
+-- Would a pet gliding from a to b pass through another pet (or its owner)?
+local function pathIsClear(a: Vector3, b: Vector3, r: number, others): boolean
+	for _, o in others do
+		if distanceToSegment(o[1], o[2], a.X, a.Z, b.X, b.Z) < r + o[3] then
+			return false
+		end
+	end
+	return true
+end
+
+-- A free spot for a pet: the best one (from scratch), or the free one nearest where it is now (it had to move).
+local function findSpot(pet, placed, context, preferSide: number, near: Vector3?): Vector3?
+	local best, bestDistance = nil, math.huge
+	for _, spot in candidates(pet, preferSide) do
+		if spotIsFree(spot.X, spot.Z, pet.radius, placed, context, pet.giant) then
+			if not near then
+				return spot
+			end
+			local d = (spot - near).Magnitude
+			if d < bestDistance then
+				best, bestDistance = spot, d
+			end
+		end
+	end
+	return best
+end
+
+-- Lays the pets out. From scratch when the pets change (state.fresh); otherwise a pet keeps its spot while it's still
+-- free and only a pet whose spot is now taken (an ice block came near) moves, to the nearest free spot, so the group
+-- doesn't shuffle. Then one pet at a time may glide to a free spot on its own side clearly closer in, when nothing is
+-- in its way, so the group closes up again once the way is clear.
+local function layout(state, context)
+	local fresh = state.fresh
+	state.fresh = false
+	local giants, small = {}, {}
+	for _, uid in state.order do
+		local pet = state.pets[uid]
+		if pet then
+			table.insert(if pet.giant then giants else small, pet)
+		end
+	end
+	local bySize = function(a, b)
+		return a.radius < b.radius
+	end
+	table.sort(giants, bySize)
+	table.sort(small, bySize)
+	local all = table.clone(giants)
+	table.move(small, 1, #small, #all + 1, all)
+	local placed = { { 0, 0, OWNER_RADIUS } }
+	local left = 0
+	for _, pet in all do
+		local keep = not fresh and pet.offset and spotIsFree(pet.offset.X, pet.offset.Z, pet.radius, placed, context, pet.giant)
+		if not keep then
+			local side = if pet.offset and not fresh then (if pet.offset.X < 0 then -1 else 1) elseif left <= 0 then -1 else 1
+			pet.offset = findSpot(pet, placed, context, side, if fresh then nil else pet.offset)
+				or Vector3.new(side * (OWNER_RADIUS + pet.radius + 50 + #placed * 20), 0, 0)
+		end
+		if pet.giant then
+			left += if pet.offset.X < 0 then 1 else -1
+		end
+		table.insert(placed, { pet.offset.X, pet.offset.Z, pet.radius })
+	end
+	if fresh then
+		return
+	end
+	-- closing up: the first pet with a free spot on its side at least 3 studs nearer, and a clear way there, moves
+	for index, pet in all do
+		local others = { { 0, 0, OWNER_RADIUS } }
+		for k, other in all do
+			if k ~= index then
+				table.insert(others, { other.offset.X, other.offset.Z, other.radius })
+			end
+		end
+		local side = if pet.offset.X < 0 then -1 else 1
+		for _, spot in candidates(pet, side) do
+			if spot.Magnitude >= pet.offset.Magnitude - 3 then
+				break -- (candidates come nearest first)
+			end
+			if (spot.X < 0) == (side < 0) and spotIsFree(spot.X, spot.Z, pet.radius, others, context, pet.giant)
+				and pathIsClear(pet.offset, spot, pet.radius, others) then
+				pet.offset = spot
+				return
+			end
+		end
 	end
 end
 
@@ -291,7 +441,8 @@ local function refresh(owner: Player)
 			state.pets[uid] = nil
 		end
 	end
-	layout(state)
+	state.layoutAt = -10 -- (laid out again from scratch on the next frame)
+	state.fresh = true
 end
 
 local function watch(owner: Player)
@@ -342,13 +493,14 @@ end)
 -- ---------------------------------------------------------------- what pets must keep clear of
 
 -- The ice blocks (each client draws them: ClientIce.IceView<plot>.IceBlock), refreshed now and then.
-local blocks, blocksAt, myBlock = {}, -10, nil
+local blocks, blocksAt, myBlock, blockOfPlot = {}, -10, nil, {}
 local function refreshBlocks(now: number)
 	if now - blocksAt < 2 then
 		return
 	end
 	blocksAt = now
 	table.clear(blocks)
+	table.clear(blockOfPlot)
 	myBlock = nil
 	local folder = Workspace:FindFirstChild("ClientIce")
 	local mine = localPlayer:GetAttribute("PlotIndex")
@@ -357,6 +509,7 @@ local function refreshBlocks(now: number)
 		if block and block:IsA("BasePart") then
 			-- (the ring round the ice stands 4 studs out from each face: MapConfig.BlockRing)
 			table.insert(blocks, { centre = block.Position, reach = math.max(block.Size.X, block.Size.Z) * 0.72 + 4 })
+			blockOfPlot[string.sub(view.Name, 8)] = block
 			if view.Name == "IceView" .. tostring(mine) then
 				myBlock = block
 			end
@@ -364,7 +517,7 @@ local function refreshBlocks(now: number)
 	end
 end
 
--- A target spot moved out of any ice block's reach (a big pet never stands on or in the ice).
+-- A target spot moved out of any ice block's reach (a safety net between layouts: a pet never stands on or in the ice).
 local function clearOfBlocks(target: Vector3, radius: number): Vector3
 	for _, b in blocks do
 		local flat = Vector3.new(target.X - b.centre.X, 0, target.Z - b.centre.Z)
@@ -378,65 +531,67 @@ local function clearOfBlocks(target: Vector3, radius: number): Vector3
 	return target
 end
 
--- The open windows' rectangles on screen (a pet behind one fades).
-local windowRects, windowsAt = {}, -10
-local function refreshWindows(now: number)
-	if now - windowsAt < 0.25 then
+-- ---------------------------------------------------------------- the owner's frame
+
+-- The layout turns with the camera for your own pets (so the giants stay at the sides of what you see, however you
+-- turn it) and for everyone else's with the owner (at their ice block: towards it, as their camera most likely is); it
+-- turns only once it's more than TURN_AFTER off, then smoothly, so the pets don't swing round with every little move.
+local TURN_AFTER = math.rad(30)
+local TURN_SPEED = math.rad(120) -- per second
+local FOLLOW_RATE = 6 -- how quickly the group catches up with its owner (the whole group moves together)
+local SPOT_RATE = 4 -- how quickly a pet glides to a new spot in the group
+local RELAYOUT = 0.3 -- seconds between layouts (at once when the pets change)
+local BLOCK_LINE = 45 -- your ice block within this many studs: keep the giants off the camera's view of it too
+local AT_BLOCK = 30 -- studs out from the ice block's side: another player is at their block (their group faces it)
+local LEAVE_BLOCK = 36 -- (and leaves it only beyond this, so it doesn't flicker between the two)
+
+local function yawOf(v: Vector3): number?
+	if v.X * v.X + v.Z * v.Z < 1e-4 then
+		return nil
+	end
+	return math.atan2(-v.X, -v.Z)
+end
+
+local function wrap(a: number): number
+	return (a + math.pi) % (2 * math.pi) - math.pi
+end
+
+local function turnFrame(state, want: number?, dt: number)
+	if not want then
 		return
 	end
-	windowsAt = now
-	table.clear(windowRects)
-	if not UIKit.AnyWindowOpen() then
+	if not state.yaw then
+		state.yaw = want
 		return
 	end
-	for _, gui in localPlayer.PlayerGui:GetChildren() do
-		if gui:IsA("ScreenGui") and gui.Enabled and string.sub(gui.Name, -6) == "Window" then
-			local root = gui:FindFirstChild("Root")
-			local panel = root and root:FindFirstChild("Panel")
-			if panel and panel:IsA("GuiObject") and panel.Visible then
-				table.insert(windowRects, { panel.AbsolutePosition, panel.AbsolutePosition + panel.AbsoluteSize })
-			end
-		end
+	local diff = wrap(want - state.yaw)
+	if state.turning or math.abs(diff) > TURN_AFTER then
+		state.turning = math.abs(diff) > math.rad(3)
+		state.yaw = wrap(state.yaw + math.clamp(diff, -TURN_SPEED * dt, TURN_SPEED * dt))
 	end
 end
 
--- Should this pet fade: between the camera and your ice block, or behind an open window?
-local function inTheWay(camera: Camera, centre: Vector3, radius: number): boolean
-	local eye = camera.CFrame.Position
-	if (centre - eye).Magnitude < radius * 1.15 then
-		return true -- (the camera is inside it)
-	end
-	if myBlock then
-		local to = myBlock.Position - eye
-		local t = math.clamp((centre - eye):Dot(to) / math.max(to:Dot(to), 1e-6), 0, 1)
-		if t > 0.05 and t < 0.95 and (eye + to * t - centre).Magnitude < radius * 0.85 then
-			return true
+-- What the layout keeps clear of, in the owner's frame: every ice block nearby, and (your own pets) the camera's lines
+-- to you and to your ice block.
+local function layoutContext(frame: CFrame, isMine: boolean)
+	local context = { obstacles = {}, lines = nil }
+	local origin = frame.Position
+	for _, b in blocks do
+		local p = frame:PointToObjectSpace(Vector3.new(b.centre.X, origin.Y, b.centre.Z))
+		if p.Magnitude < b.reach + 80 then
+			table.insert(context.obstacles, { p.X, p.Z, b.reach + BLOCK_CLEARANCE })
 		end
 	end
-	if #windowRects > 0 then
-		local point, onScreen = camera:WorldToViewportPoint(centre)
-		if onScreen then
-			local inset = game:GetService("GuiService"):GetGuiInset()
-			local screen = Vector2.new(point.X, point.Y) - inset
-			local reach = radius / math.max(point.Z, 0.1) * camera.ViewportSize.Y / (2 * math.tan(math.rad(camera.FieldOfView) / 2))
-			for _, rect in windowRects do
-				if screen.X + reach > rect[1].X and screen.X - reach < rect[2].X and screen.Y + reach > rect[1].Y and screen.Y - reach < rect[2].Y then
-					return true
-				end
-			end
+	if isMine then
+		-- the camera's view, as the frame sees it: from straight behind (the frame turns after the camera), as far back as
+		-- the camera can zoom, so zooming never moves a pet
+		context.lines = { { 0, CAMERA_BACK, 0, 0 } }
+		if myBlock and (myBlock.Position - origin).Magnitude < BLOCK_LINE then
+			local b = frame:PointToObjectSpace(myBlock.Position)
+			table.insert(context.lines, { 0, CAMERA_BACK, b.X, b.Z })
 		end
 	end
-	return false
-end
-
-local function setFade(pet, fade: number)
-	if math.abs((pet.shownFade or 0) - fade) < 0.02 then
-		return
-	end
-	pet.shownFade = fade
-	for _, part in pet.parts do
-		part.LocalTransparencyModifier = fade
-	end
+	return context
 end
 
 -- ---------------------------------------------------------------- every frame
@@ -448,7 +603,7 @@ RunService.RenderStepped:Connect(function(dt)
 	local myCharacter = localPlayer.Character
 	local myRoot = myCharacter and myCharacter:FindFirstChild("HumanoidRootPart")
 	refreshBlocks(now)
-	refreshWindows(now)
+	PetFade.Frame(camera)
 	for owner, state in owners do
 		local character = owner.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
@@ -468,36 +623,64 @@ RunService.RenderStepped:Connect(function(dt)
 		if hidden then
 			continue
 		end
+		local isMine = owner == localPlayer
 		local ownerDistance = (root.Position - camera.CFrame.Position).Magnitude
 		local moving = root.AssemblyLinearVelocity.Magnitude > 2
-		local ground = root.Position.Y - humanoid.HipHeight - root.Size.Y / 2
 		local flatLook = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
 		if flatLook.Magnitude < 1e-3 then
 			flatLook = Vector3.zAxis
 		end
-		local facing = CFrame.lookAt(root.Position, root.Position + flatLook)
+		flatLook = flatLook.Unit
+		-- the group: its middle trails the owner a little, and it turns as one (so no two pets ever cross)
+		local ownBlock = blockOfPlot[tostring(owner:GetAttribute("PlotIndex"))]
+		local toBlock = if ownBlock then Vector3.new(ownBlock.Position.X - root.Position.X, 0, ownBlock.Position.Z - root.Position.Z) else nil
+		local atBlock = false
+		if toBlock then
+			local half = math.max(ownBlock.Size.X, ownBlock.Size.Z) / 2
+			atBlock = toBlock.Magnitude < half + (if state.atBlock then LEAVE_BLOCK else AT_BLOCK)
+		end
+		state.atBlock = atBlock
+		local wantYaw = if isMine then yawOf(camera.CFrame.LookVector) elseif atBlock then yawOf(toBlock :: Vector3) else yawOf(flatLook)
+		turnFrame(state, wantYaw, dt)
+		state.wantYaw = wantYaw or state.wantYaw
+		local origin = state.origin or root.Position
+		if (root.Position - origin).Magnitude > 60 then
+			origin = root.Position -- teleported owner: catch up at once
+		else
+			origin = origin:Lerp(root.Position, math.min(1, dt * FOLLOW_RATE))
+		end
+		state.origin = origin
+		local ground = origin.Y - humanoid.HipHeight - root.Size.Y / 2
+		local frame = CFrame.new(origin) * CFrame.Angles(0, state.yaw or 0, 0)
+		if now - (state.layoutAt or -10) > RELAYOUT then
+			state.layoutAt = now
+			-- (laid out for where the group is turning to, so a turn and a move happen together)
+			local yaw = if state.turning then state.wantYaw else state.yaw
+			layout(state, layoutContext(CFrame.new(root.Position) * CFrame.Angles(0, yaw or 0, 0), isMine))
+		end
+		local facingSpot = (frame * CFrame.new(0, 0, 8)).Position -- (behind the owner: towards your camera)
 		for _, uid in state.order do
 			local pet = state.pets[uid]
 			if not pet then
 				continue
 			end
-			-- its spot behind the owner, kept clear of the ice; flyers hover
-			local target = (facing * CFrame.new(pet.offset or Vector3.new(0, 0, 6))).Position
-			target = clearOfBlocks(target, pet.radius)
+			-- its spot (the giants at the sides, the rest behind), gliding there in the group; clear of the ice; flyers
+			-- hover
+			local goal = pet.offset or Vector3.new(0, 0, 6)
+			pet.spot = if pet.spot then pet.spot:Lerp(goal, math.min(1, dt * SPOT_RATE)) else goal
+			local target = clearOfBlocks((frame * CFrame.new(pet.spot)).Position, pet.radius)
 			local hover = if pet.flying then pet.size * 0.22 + 1 else 0
-			target = Vector3.new(target.X, ground + hover, target.Z)
-			local here = pet.at.Position
-			local nextPos = here:Lerp(target, math.min(1, dt * (if pet.big then 5 else 8)))
-			if (target - here).Magnitude > 60 then
-				nextPos = target -- teleported owner: catch up at once
-			end
-			local lookAt = if moving then target + flatLook * 4 else root.Position
+			local nextPos = Vector3.new(target.X, ground + hover, target.Z)
+			-- facing: moving, the way the owner goes; standing, the small pets look at the owner and the giants turn
+			-- three quarters towards the camera's side, so you see their faces
+			local lookAt = if moving then nextPos + flatLook * 4 elseif pet.giant then facingSpot else root.Position
 			lookAt = Vector3.new(lookAt.X, nextPos.Y, lookAt.Z)
-			pet.at = if (lookAt - nextPos).Magnitude > 0.1 then CFrame.lookAt(nextPos, lookAt) else CFrame.new(nextPos) * pet.at.Rotation
+			local turned = if (lookAt - nextPos).Magnitude > 0.1 then CFrame.lookAt(nextPos, lookAt).Rotation else pet.at.Rotation
+			pet.at = CFrame.new(nextPos) * pet.at.Rotation:Lerp(turned, math.min(1, dt * 6))
 			pet.model:PivotTo(pet.at)
 			-- detail by distance (other players' big pets drop theirs far away)
 			local distance = (nextPos - camera.CFrame.Position).Magnitude
-			local farDetail = pet.big and owner ~= localPlayer and distance > FAR_DETAIL
+			local farDetail = pet.big and not isMine and distance > FAR_DETAIL
 			pet.near = not farDetail and distance < FAR_DETAIL
 			if pet.farDetail ~= farDetail then
 				pet.farDetail = farDetail
@@ -514,18 +697,21 @@ RunService.RenderStepped:Connect(function(dt)
 				end
 			end
 			updateEffects(pet, not reduced and not farDetail, moving, now)
-			-- in the way: fade
-			local centre = nextPos + Vector3.new(0, pet.size * 0.45, 0)
-			local want = if inTheWay(camera, centre, math.max(pet.radius, pet.size * 0.5)) then FADED else 0
-			pet.fade += (want - pet.fade) * math.min(1, dt * 8)
-			setFade(pet, pet.fade)
+			-- in the way: gone near the camera, see-through across your view of you or your ice, or behind a window
+			local want = PetFade.Want(pet.parts, nextPos + Vector3.new(0, pet.sphereY, 0), pet.sphereRadius)
+			if want >= 1 then
+				pet.fade = 1
+			else -- (quick to fade out of your way, gentler coming back)
+				pet.fade += (want - pet.fade) * math.min(1, dt * (if want > pet.fade then 40 else 8))
+			end
+			pet.shownFade = PetFade.Set(pet.parts, pet.fade, pet.shownFade)
 			-- animation
 			if pet.animator and not farDetail and ownerDistance < ANIMATE_DISTANCE then
 				if os.clock() >= pet.oneShotUntil then
-					local want = if moving then "Hop" else "Idle"
-					if pet.clip ~= want then
-						pet.animator:Play(want, true, 0.2)
-						pet.clip = want
+					local clip = if moving then "Hop" else "Idle"
+					if pet.clip ~= clip then
+						pet.animator:Play(clip, true, 0.2)
+						pet.clip = clip
 					end
 				end
 				pcall(pet.animator.Step, pet.animator, dt)
