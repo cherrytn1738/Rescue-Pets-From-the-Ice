@@ -219,6 +219,28 @@ UITheme.Scale = { Baseline = Vector2.new(1050, 620), Min = 0.52, Max = 1.18, Men
 UITheme.Motion = { Hover = 1.05, Press = 0.94, HoverTime = 0.08, PressTime = 0.05, ReleaseTime = 0.12, OpenTime = 0.22, CloseTime = 0.12 }
 
 UITheme.Blur = { Menu = 8 } -- while a window is open
+
+-- The block bar at the top centre of the HUD (HUD.client, BlockBar), in HUD units: the bar's Width and Height, the
+-- level Badge (a circle on its left end, coloured by the layer: LayerColours), the creature Icon (a circle on its right
+-- end), the normal Fill and, during Comet Power, the Gold look: the bar grows to PowerScale, a shine sweeps across it
+-- every ShineSeconds, it shakes HitShake px on a hit and StageShake px at a crack stage (ReducedShake times that with
+-- reduced effects), sparks fly off its edges (SparksPerSecond, none with reduced effects).
+UITheme.BlockBar = {
+	Width = 600,
+	Height = 56,
+	Badge = 92,
+	Icon = 74,
+	Fill = { rgb(150, 235, 255), rgb(40, 140, 230) },
+	Track = rgb(14, 28, 50),
+	LayerColours = { rgb(205, 225, 245), rgb(110, 190, 255), rgb(50, 95, 200), rgb(90, 230, 240), rgb(30, 120, 120), rgb(60, 40, 50) },
+	Gold = { Fill = { rgb(255, 236, 120), rgb(255, 150, 30) }, Outline = rgb(255, 205, 60), Glow = rgb(255, 240, 170) },
+	PowerScale = 1.15,
+	ShineSeconds = 1.6,
+	HitShake = 2.5,
+	StageShake = 8,
+	ReducedShake = 0.3,
+	SparksPerSecond = 9,
+}
 -- The "Added to the Book" card (BookMoment.client): Size px (menu units), at most ScreenShare of the screen's height;
 -- it pops in (PopSeconds), the NEW! sticker stamps (StampSeconds), it holds (HoldSeconds; a tap skips), flies into the
 -- BOOK button (FlySeconds, shrinking to EndScale) and the % counts up (CountSeconds). Sparkles per stamp (none with

@@ -444,7 +444,14 @@ local streak, lastTapAt = 0, 0
 local tapSounds = SoundRules.TapLimiter(AudioConfig.Rules.Tap)
 -- Your tap on your own block. screenPosition: where you clicked or touched (nil: a gamepad button). counted: false
 -- for a click past the tap cap (TapInput): the chips and the sound, but no burst or "+N", since it earns nothing.
+-- Fires on every tap of yours that counts (the block bar shakes and flashes on it during Comet Power).
+local tapped = Instance.new("BindableEvent")
+TapFeedback.Tapped = tapped.Event
+
 function TapFeedback.Tap(screenPosition: Vector2?, counted: boolean?)
+	if counted ~= false then
+		tapped:Fire()
+	end
 	local index = player:GetAttribute("PlotIndex")
 	local view = type(index) == "number" and IceBlocks.View(index) or nil
 	if type(index) == "number" then

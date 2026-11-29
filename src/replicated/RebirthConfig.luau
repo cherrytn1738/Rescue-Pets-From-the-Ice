@@ -14,7 +14,6 @@ Starting values for the economy simulation.
 local RebirthConfig = {}
 
 RebirthConfig.RequiredLevel = 31
-RebirthConfig.GoalFromLevel = 25 -- the HUD shows the rebirth goal from this block level
 RebirthConfig.FrostCoreBonus = 0.05
 RebirthConfig.CrystalsPerCoreUnit = 1_000_000
 
@@ -60,10 +59,10 @@ function RebirthConfig.FrostCoresFor(crystalsThisRun: number): number
 	return cores
 end
 
--- The HUD's rebirth goal (docs/GAME_DESIGN.md, "Rebirth"): nil below GoalFromLevel; otherwise
--- { Ready, LevelsLeft, Cores } (the Frost Cores a rebirth would give now).
+-- The rebirth goal (docs/GAME_DESIGN.md, "Rebirth"; the HUD's "!" bubble on REBIRTH when Ready): nil for a level
+-- that isn't a number; otherwise { Ready, LevelsLeft, Cores } (the Frost Cores a rebirth would give now).
 function RebirthConfig.Goal(level: number, crystalsThisRun: number)
-	if type(level) ~= "number" or level < RebirthConfig.GoalFromLevel then
+	if type(level) ~= "number" then
 		return nil
 	end
 	return {

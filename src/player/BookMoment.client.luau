@@ -280,11 +280,11 @@ local running = false
 local known = nil -- what the last copy of the save had: { seen, golden, complete, found }
 
 local function waitForRoom()
-	-- after the rescue banner (and any other big banner), and once no window is open (each at most a few seconds:
-	-- the toasts are waiting too)
+	-- after the rescue banner (and any other big banner or held moment: the Ice Comet's announcement), and once no
+	-- window is open (each at most a few seconds: the toasts are waiting too)
 	task.wait(LOOK.AfterRescueSeconds)
 	local waited = 0
-	while Banners.Busy() and waited < 8 do
+	while not Banners.Free() and waited < 8 do
 		waited += task.wait(0.1)
 	end
 	waited = 0

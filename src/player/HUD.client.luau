@@ -1,25 +1,40 @@
--- The HUD: the menu buttons down the left edge (BUILD, UPGRADES, PETS, BOOK, REBIRTH, PLOT, SHOP, CODES), the settings gear and the crystal counter.
+-- The HUD (docs/GAME_DESIGN.md, "UI and controls"): the menu buttons down the left edge (BUILD, UPGRADES, PETS, BOOK,
+-- REBIRTH, PLOT, SHOP, CODES), the settings gear, the crystal counter in the bottom-left corner, your ice block's bar at
+-- the top centre (BlockBar), and a row of chips under it (Chips: the Ice Comet's, IceComet.client; boosts running).
 --
---   Menu (left edge): a grid of big square buttons, two to a row: SHOP (the Robux shop) and CODES.
---     Each window finds its button by name (UIKit.MenuButton("Shop") finds "ShopButton") and opens
---     itself. A new window adds one entry to MENU. On touch screens (and Studio's pretend phone screen,
---     StudioScreenSize) the menu sits at the top left, clear of the thumbstick and the jump button.
---   Gamepad: D-pad left selects the first button; from there the D-pad reaches every button (UIKit's
---     selection rim).
---
--- Counters (the game's currency and the like) come with the gameplay; they show display copies the
--- server publishes as player attributes, never values the client decides.
+--   Menu (left edge): a grid of big square buttons, two to a row. Each window finds its button by name
+--     (UIKit.MenuButton("Shop") finds "ShopButton") and opens itself. On touch screens (and Studio's pretend phone
+--     screen, StudioScreenSize) the menu sits at the top left, clear of the thumbstick and the jump button. When a
+--     rebirth is ready, a glowing "!" bubble bounces on REBIRTH.
+--   Crystal counter (bottom left): a big crystal, the amount, "+N/s" under it, counting smoothly toward the server's
+--     display copies (the Crystals and CrystalsPerSecond attributes). Never over the menu; on touch screens it sits
+--     above the thumbstick. Hidden while a window is open.
+--   Block bar (top centre, under Roblox's top bar): only while you're in your own plot.
+--   Gamepad: D-pad left selects the first button; from there the D-pad reaches every button (UIKit's selection rim).
+-- Everything shown is a display copy the server publishes as attributes, never a value the client decides.
 local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
 
+local LayerConfig = require(ReplicatedStorage.LayerConfig)
+local MapConfig = require(ReplicatedStorage.MapConfig)
+local NumberFormat = require(ReplicatedStorage.NumberFormat)
+local RebirthConfig = require(ReplicatedStorage.RebirthConfig)
 local ShowcaseKit = require(ReplicatedStorage.ShowcaseKit)
 local UIKit = require(ReplicatedStorage.UIKit)
+local BlockBar = require(script.Parent:WaitForChild("BlockBar"))
+local ClientState = require(script.Parent:WaitForChild("ClientState"))
+local Effects = require(script.Parent:WaitForChild("Effects"))
 
 local BUTTON = 104 -- the grid's squares, in HUD units
 local GAP = 14 -- (room for the pictures poking out of each button's top)
 local TOP_ROOM = 20 -- the top row's pictures poke above the grid
 local COLUMNS = 2
+local COUNTER = Vector2.new(400, 104) -- the crystal counter, in HUD units
+local THUMBSTICK = 0.36 -- touch screens: the bottom share of the screen kept for the thumbstick (at most 170 px)
 -- Each button: its name (the window looks for <Name>Button), its picture (a UITheme.Icons key; the
 -- word alone until the icon is uploaded), its caption and its card palette.
 local MENU = {
@@ -33,6 +48,7 @@ local MENU = {
 	{ Name = "Codes", Icon = "Codes", Text = "CODES", Palette = "Slate" },
 }
 local Icons = UIKit.Theme.Icons
+local localPlayer = Players.LocalPlayer
 
 local _, root = UIKit.Screen("HUD", 5)
 
@@ -66,85 +82,90 @@ for order, def in MENU do
 	button.LayoutOrder = order
 end
 
--- The crystal counter (top centre): crystals and crystals per second, counting smoothly toward the
--- server's display copies (the Crystals and CrystalsPerSecond attributes, ~4 updates a second).
-local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
-local NumberFormat = require(ReplicatedStorage.NumberFormat)
-local localPlayer = Players.LocalPlayer
+-- REBIRTH's "!" bubble: a glowing gold circle, gently bouncing, while a rebirth is ready.
+local rebirthButton = grid:WaitForChild("RebirthButton")
+local bubble = Instance.new("Frame")
+bubble.Name = "ReadyBubble"
+bubble.AnchorPoint = Vector2.new(0.5, 0.5)
+bubble.BackgroundColor3 = Color3.new(1, 1, 1)
+bubble.Size = UDim2.fromOffset(46, 46)
+bubble.Position = UDim2.new(1, -6, 0, 8)
+bubble.ZIndex = 20
+bubble.Visible = false
+bubble.Parent = rebirthButton
+UIKit.Corner(bubble, 23)
+local bubbleRim = UIKit.Stroke(bubble, UIKit.Colors.Outline, 4)
+UIKit.Gradient(bubble, Color3.fromRGB(255, 240, 140), Color3.fromRGB(255, 150, 40))
+local bubbleText = UIKit.Label(bubble, "Mark", "!", 36)
+bubbleText.Size = UDim2.fromScale(1, 1)
+bubbleText.TextXAlignment = Enum.TextXAlignment.Center
+bubbleText.ZIndex = 21
+local bubbleGlow = Instance.new("ImageLabel")
+bubbleGlow.Name = "Glow"
+bubbleGlow.BackgroundTransparency = 1
+bubbleGlow.Image = require(ReplicatedStorage.IceLooks).Textures.Glow or ""
+bubbleGlow.ImageColor3 = Color3.fromRGB(255, 220, 110)
+bubbleGlow.AnchorPoint = Vector2.new(0.5, 0.5)
+bubbleGlow.Position = UDim2.fromScale(0.5, 0.5)
+bubbleGlow.Size = UDim2.fromScale(2.2, 2.2)
+bubbleGlow.ZIndex = 19
+bubbleGlow.Parent = bubble
+
+-- The crystal counter (bottom left) ------------------------------------------------------------------
 
 local counter = Instance.new("Frame")
 counter.Name = "Counter"
 counter.BackgroundTransparency = 1
-counter.AnchorPoint = Vector2.new(0.5, 0)
-counter.Position = UDim2.new(0.5, 0, 0, 6)
-counter.Size = UDim2.fromOffset(420, 104)
+counter.AnchorPoint = Vector2.new(0, 1)
+counter.Size = UDim2.fromOffset(COUNTER.X, COUNTER.Y)
 counter.Parent = root
 local counterScale = Instance.new("UIScale")
 counterScale.Parent = counter
-local crystalsLabel = UIKit.Label(counter, "Crystals", "0", 56)
-crystalsLabel.Size = UDim2.new(1, 0, 0, 62)
-crystalsLabel.TextXAlignment = Enum.TextXAlignment.Center
+local crystalIcon = ShowcaseKit.Picture(counter, "Icon", "Crystal")
+crystalIcon.AnchorPoint = Vector2.new(0, 0.5)
+crystalIcon.Position = UDim2.new(0, -4, 0.5, 0)
+crystalIcon.Size = UDim2.fromOffset(104, 104)
+local crystalsLabel = UIKit.Label(counter, "Crystals", "0", 58)
+crystalsLabel.Position, crystalsLabel.Size = UDim2.fromOffset(100, 0), UDim2.new(1, -100, 0, 64)
+crystalsLabel.TextTruncate = Enum.TextTruncate.None
 local rateLabel = UIKit.Label(counter, "Rate", "+0/s", 30, UIKit.Colors.Gold)
-rateLabel.Position = UDim2.fromOffset(0, 62)
-rateLabel.Size = UDim2.new(1, 0, 0, 34)
-rateLabel.TextXAlignment = Enum.TextXAlignment.Center
+rateLabel.Position, rateLabel.Size = UDim2.fromOffset(104, 64), UDim2.new(1, -104, 0, 34)
+rateLabel.TextTruncate = Enum.TextTruncate.None
 
--- The level and layer badge, and the Frost Rush timer while one runs.
-local badge = UIKit.Label(counter, "Badge", "", 24, UIKit.Colors.Muted)
-badge.Position = UDim2.fromOffset(0, 96)
-badge.Size = UDim2.new(1, 0, 0, 28)
-badge.TextXAlignment = Enum.TextXAlignment.Center
-badge.RichText = true -- (the rarity, once revealed, in its own colour)
-badge.TextScaled = true -- (one line: a long layer name and a rarity shrink to fit)
-local badgeLimit = Instance.new("UITextSizeConstraint")
-badgeLimit.MaxTextSize = 24
-badgeLimit.Parent = badge
--- Your ice block's HP while you're in your own plot: HP left / HP, and the crack %. (It used to float above
--- the block, where it covered the ice and this counter.)
-local iceBar, setIceBar = UIKit.ProgressBar(counter, "IceBar")
-iceBar.AnchorPoint = Vector2.new(0.5, 0)
-iceBar.Position = UDim2.new(0.5, 0, 0, 128)
-iceBar.Size = UDim2.fromOffset(340, 28)
-iceBar.Visible = false
-local rush = UIKit.Label(counter, "FrostRush", "", 28, Color3.fromRGB(140, 230, 255))
-rush.Position = UDim2.fromOffset(0, 124)
-rush.Size = UDim2.new(1, 0, 0, 32)
-rush.TextXAlignment = Enum.TextXAlignment.Center
-rush.TextScaled = true -- (both rushes at once fit on one line)
-local rushLimit = Instance.new("UITextSizeConstraint")
-rushLimit.MaxTextSize = 28
-rushLimit.Parent = rush
--- The rebirth goal (from RebirthConfig.GoalFromLevel): how many levels to go, then "REBIRTH READY".
-local goal = UIKit.Label(counter, "RebirthGoal", "", 26, Color3.fromRGB(205, 160, 255))
-goal.Size = UDim2.new(1, 0, 0, 30)
-goal.TextXAlignment = Enum.TextXAlignment.Center
-goal.TextScaled = true
-local goalLimit = Instance.new("UITextSizeConstraint")
-goalLimit.MaxTextSize = 26
-goalLimit.Parent = goal
-goal.Visible = false
-counter.Size = UDim2.fromOffset(420, 230)
-local RebirthConfig = require(ReplicatedStorage.RebirthConfig)
-local ClientState = require(script.Parent.ClientState)
-local BlockRules = require(ReplicatedStorage.BlockRules)
-local IceLooks = require(ReplicatedStorage.IceLooks)
-local LayerConfig = require(ReplicatedStorage.LayerConfig)
-local MapConfig = require(ReplicatedStorage.MapConfig)
-local Workspace = game:GetService("Workspace")
+-- The block bar (top centre) and the chips under it -----------------------------------------------------
 
--- Is your character in your own plot (as the server counts it: PlotService.InOwnPlot)?
-local function inOwnPlot(index: number?): boolean
-	local root = localPlayer.Character and localPlayer.Character:FindFirstChild("HumanoidRootPart")
-	if type(index) ~= "number" or not root then
-		return false
-	end
-	local at = MapConfig.PlotCFrame(index):PointToObjectSpace(root.Position)
-	local half = MapConfig.PlotSize / 2 + MapConfig.TapMargin
-	return math.abs(at.X) <= half and math.abs(at.Z) <= half and at.Y > -10 and at.Y < 60
-end
+local bar = BlockBar.new(root)
+bar.frame.Position = UDim2.new(0.5, 0, 0, 6)
+local TapFeedback = require(script.Parent:WaitForChild("TapFeedback"))
+TapFeedback.Tapped:Connect(function()
+	bar:Hit(Effects.Reduced())
+end)
 
--- The settings gear, top right of the counter.
+local chips = Instance.new("Frame")
+chips.Name = "Chips"
+chips.BackgroundTransparency = 1
+chips.AnchorPoint = Vector2.new(0.5, 0)
+chips.Size = UDim2.fromOffset(900, 50)
+chips.Parent = root
+local chipsScale = Instance.new("UIScale")
+chipsScale.Parent = chips
+local chipsLayout = Instance.new("UIListLayout")
+chipsLayout.FillDirection = Enum.FillDirection.Horizontal
+chipsLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+chipsLayout.SortOrder = Enum.SortOrder.LayoutOrder
+chipsLayout.Padding = UDim.new(0, 10)
+chipsLayout.Parent = chips
+-- the boosts running: Comet Power (shown here only while the block bar isn't: the bar wears it) and the Server Frost Rush
+local cometPowerChip, setCometPowerChip = ShowcaseKit.Chip(chips, "CometPowerChip", "IceComet", "", Color3.fromRGB(255, 220, 110))
+cometPowerChip.LayoutOrder = 2
+cometPowerChip.Visible = false
+cometPowerChip.Active = false
+local serverRushChip, setServerRushChip = ShowcaseKit.Chip(chips, "ServerRushChip", "Crystal", "", Color3.fromRGB(150, 230, 255))
+serverRushChip.LayoutOrder = 3
+serverRushChip.Visible = false
+serverRushChip.Active = false
+
+-- The settings gear, top right.
 local gear = UIKit.Button(root, "SettingsButton", "⚙", "Frost", 34)
 gear.AnchorPoint = Vector2.new(1, 0)
 gear.Position = UDim2.new(1, -12, 0, 6)
@@ -152,102 +173,124 @@ gear.Size = UDim2.fromOffset(58, 58)
 local gearScale = Instance.new("UIScale")
 gearScale.Parent = gear
 
+-- Is your character in your own plot (as the server counts it: PlotService.InOwnPlot)?
+local function inOwnPlot(index: number?): boolean
+	local character = localPlayer.Character
+	local hrp = character and character:FindFirstChild("HumanoidRootPart")
+	if type(index) ~= "number" or not hrp then
+		return false
+	end
+	local at = MapConfig.PlotCFrame(index):PointToObjectSpace((hrp :: BasePart).Position)
+	local half = MapConfig.PlotSize / 2 + MapConfig.TapMargin
+	return math.abs(at.X) <= half and math.abs(at.Z) <= half and at.Y > -10 and at.Y < 60
+end
+
+local function clock(seconds: number): string
+	return `{math.floor(seconds // 60)}:{string.format("%02d", math.floor(seconds % 60))}`
+end
+
 -- PLOT: teleports you to your plot's tapping spot, facing your ice. The client only asks (GoHome); the server checks the
 -- cooldown and that you have a plot and a live character, streams the plot in and moves you (PlazaService); the snow
 -- poofs where you leave and arrive (TeleportPoof.client).
 local goHome = ReplicatedStorage:WaitForChild("GoHome") :: RemoteEvent
-
-local shown = nil
-local shownHp = nil
-RunService.RenderStepped:Connect(function(dt)
-	-- (hidden while a window is open: it sat in the gap behind the window's title)
-	counter.Visible = not UIKit.AnyWindowOpen()
-	local target = localPlayer:GetAttribute("Crystals")
-	if type(target) ~= "number" then
-		return
-	end
-	local rate = localPlayer:GetAttribute("CrystalsPerSecond") or 0
-	-- count toward the target; a spend (target below) drops at once
-	if not shown or target < shown then
-		shown = target
-	else
-		shown = math.min(target, shown + math.max((target - shown) * math.min(1, dt * 8), rate * dt))
-	end
-	crystalsLabel.Text = "💎 " .. NumberFormat.Short(shown)
-	rateLabel.Text = "+" .. NumberFormat.Rate(rate) .. "/s"
-	local level = localPlayer:GetAttribute("BlockLevel") or 1
-	local index = localPlayer:GetAttribute("PlotIndex")
-	local plot = index and Workspace:FindFirstChild("Plots") and Workspace.Plots:FindFirstChild("Plot" .. index)
-	local block = plot and plot:FindFirstChild("Block")
-	local layer = LayerConfig.Get(block and block:GetAttribute("Layer") or 1)
-	local hp, hpMax = block and block:GetAttribute("Hp"), block and block:GetAttribute("HpMax")
-	local present = block ~= nil and block:GetAttribute("Present") == true and type(hp) == "number" and type(hpMax) == "number" and hpMax > 0
-	-- the rarity once the ice is 40% cracked (crack stage 2), as the block's overhead showed it
-	local rarity = block and block:GetAttribute("Rarity")
-	local stage = block and block:GetAttribute("Stage") or 0
-	local rarityText = ""
-	if present and stage >= 2 and type(rarity) == "string" then
-		local colour = IceLooks.RarityColors[rarity] or Color3.new(1, 1, 1)
-		rarityText = ` · <font color="#{colour:ToHex()}">{string.upper(rarity)}</font>`
-	end
-	badge.Text = `Level {level} · {layer and layer.Name or ""}{rarityText}`
-	iceBar.Visible = present and inOwnPlot(index)
-	if present then
-		shownHp = if shownHp and shownHp <= hpMax then shownHp + (hp - shownHp) * math.min(1, dt * 10) else hp
-		local share = BlockRules.DamageShare(shownHp, hpMax)
-		setIceBar(1 - share, `{NumberFormat.Short(math.max(0, shownHp))} / {NumberFormat.Short(hpMax)} · {math.floor(share * 100)}% cracked`)
-	else
-		shownHp = nil
-	end
-	-- the boost timers: your Comet Power (the Ice Comet) and the Server Frost Rush (a Robux product)
-	local now = Workspace:GetServerTimeNow()
-	local function clock(seconds: number): string
-		return `{math.floor(seconds // 60)}:{string.format("%02d", math.floor(seconds % 60))}`
-	end
-	local endsAt = localPlayer:GetAttribute("CometPowerEndsAt")
-	local left = if type(endsAt) == "number" then endsAt - now else 0
-	local serverEndsAt = Workspace:GetAttribute("ServerRushEndsAt")
-	local serverLeft = if type(serverEndsAt) == "number" then serverEndsAt - now else 0
-	local parts = {}
-	if left > 0 then
-		table.insert(parts, `☄ COMET POWER x{localPlayer:GetAttribute("CometPowerMultiplier") or 2}  {clock(left)}`)
-	end
-	if serverLeft > 0 then
-		table.insert(parts, `❄ SERVER RUSH x{Workspace:GetAttribute("ServerRushMultiplier") or 2}  {clock(serverLeft)}`)
-	end
-	rush.Position = UDim2.fromOffset(0, if iceBar.Visible then 160 else 124)
-	rush.Visible = #parts > 0
-	rush.Text = table.concat(parts, "   ")
-	-- the rebirth goal, under whatever else shows
-	local data = ClientState.Data()
-	local aim = data and RebirthConfig.Goal(level, data.CrystalsThisRun)
-	goal.Visible = aim ~= nil
-	if aim then
-		local below = if rush.Visible then rush.Position.Y.Offset + 34 elseif iceBar.Visible then 160 else 124
-		goal.Position = UDim2.fromOffset(0, below)
-		if aim.Ready then
-			goal.Text = `⭐ REBIRTH READY: +{aim.Cores} Frost Core{if aim.Cores == 1 then "" else "s"}`
-			goal.TextColor3 = Color3.fromRGB(255, 215, 90):Lerp(Color3.fromRGB(215, 165, 255), 0.5 + 0.5 * math.sin(os.clock() * 4))
-		else
-			goal.Text = `🎯 Rebirth at level {RebirthConfig.RequiredLevel}: {aim.LevelsLeft} to go`
-			goal.TextColor3 = Color3.fromRGB(205, 160, 255)
-		end
-	end
-end)
-
 grid:WaitForChild("PlotButton").Activated:Connect(function()
 	goHome:FireServer()
 end)
 
+local shown = nil
+RunService.RenderStepped:Connect(function(dt)
+	local windowOpen = UIKit.AnyWindowOpen()
+	counter.Visible = not windowOpen
+	-- the crystals: count toward the target; a spend (target below) drops at once
+	local target = localPlayer:GetAttribute("Crystals")
+	if type(target) == "number" then
+		local rate = localPlayer:GetAttribute("CrystalsPerSecond") or 0
+		if not shown or target < shown then
+			shown = target
+		else
+			shown = math.min(target, shown + math.max((target - shown) * math.min(1, dt * 8), rate * dt))
+		end
+		crystalsLabel.Text = NumberFormat.Short(shown)
+		rateLabel.Text = "+" .. NumberFormat.Rate(rate) .. "/s"
+	end
+
+	-- your block's bar
+	local index = localPlayer:GetAttribute("PlotIndex")
+	local plots = Workspace:FindFirstChild("Plots")
+	local plot = index and plots and plots:FindFirstChild("Plot" .. index)
+	local block = plot and plot:FindFirstChild("Block")
+	local hp, hpMax = block and block:GetAttribute("Hp"), block and block:GetAttribute("HpMax")
+	local present = block ~= nil and block:GetAttribute("Present") == true and type(hp) == "number" and type(hpMax) == "number" and hpMax > 0
+	local now = Workspace:GetServerTimeNow()
+	local powerEnds = localPlayer:GetAttribute("CometPowerEndsAt")
+	local powerLeft = if type(powerEnds) == "number" then math.max(0, powerEnds - now) else 0
+	local showBar = present and not windowOpen and inOwnPlot(index)
+	local layer = block and block:GetAttribute("Layer") or 1
+	bar:Update(dt, {
+		visible = showBar,
+		level = block and block:GetAttribute("Level") or localPlayer:GetAttribute("BlockLevel") or 1,
+		layer = if LayerConfig.Get(layer) then layer else 1,
+		hp = hp or 0,
+		hpMax = hpMax or 1,
+		stage = block and block:GetAttribute("Stage") or 0,
+		rarity = block and block:GetAttribute("Rarity"),
+		creatureId = block and block:GetAttribute("CreatureId"),
+		powerLeft = powerLeft,
+		multiplier = localPlayer:GetAttribute("CometPowerMultiplier") or 2,
+		reduced = Effects.Reduced(),
+	})
+
+	-- the chips row: under the bar when it shows, else at the top
+	local barBottom = if showBar then 6 + bar.frame.AbsoluteSize.Y + 8 else 8
+	chips.Position = UDim2.new(0.5, 0, 0, barBottom)
+	chips.Visible = not windowOpen
+	cometPowerChip.Visible = powerLeft > 0 and not showBar
+	if cometPowerChip.Visible then
+		setCometPowerChip(`COMET POWER x{localPlayer:GetAttribute("CometPowerMultiplier") or 2}  {clock(powerLeft)}`)
+	end
+	local serverEndsAt = Workspace:GetAttribute("ServerRushEndsAt")
+	local serverLeft = if type(serverEndsAt) == "number" then serverEndsAt - now else 0
+	serverRushChip.Visible = serverLeft > 0
+	if serverRushChip.Visible then
+		setServerRushChip(`SERVER RUSH x{Workspace:GetAttribute("ServerRushMultiplier") or 2} crystals  {clock(serverLeft)}`)
+	end
+
+	-- REBIRTH's "!" bubble
+	local data = ClientState.Data()
+	local aim = data and RebirthConfig.Goal(data.BlockLevel or localPlayer:GetAttribute("BlockLevel") or 1, data.CrystalsThisRun)
+	local ready = aim ~= nil and aim.Ready
+	bubble.Visible = ready
+	if ready then
+		local t = os.clock()
+		bubble.Position = UDim2.new(1, -6, 0, 8 - math.abs(math.sin(t * 3)) * 8)
+		bubble.Rotation = math.sin(t * 3) * 6
+		bubbleGlow.ImageTransparency = 0.35 + 0.25 * math.sin(t * 5)
+		bubbleRim.Thickness = 4
+	end
+end)
+
 -- Layout ------------------------------------------------------------------------------------------
+
+-- Where the menu sits, in the HUD's own pixels: { left, top, right, bottom }.
+local function menuRect(scale: number, touch: boolean, screen: Vector2)
+	local width, height = gridWidth * scale, (TOP_ROOM + gridHeight) * scale
+	if touch then
+		return { 12, 6, 12 + width, 6 + height }
+	end
+	local centre = screen.Y * 0.46
+	return { 14, centre - height / 2, 14 + width, centre + height / 2 }
+end
 
 local function layout()
 	local scale = UIKit.HudScale()
 	menuScale.Scale = scale
 	counterScale.Scale = scale
 	gearScale.Scale = scale
-	local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
-	if touch or UIKit.IsPretendScreen() then
+	chipsScale.Scale = scale
+	bar:SetScale(scale)
+	local touch = (UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled) or UIKit.IsPretendScreen()
+	local screen = UIKit.ScreenSize()
+	if touch then
 		-- Touch: the top left, clear of the thumbstick (bottom left) and the jump button (bottom right).
 		menu.AnchorPoint = Vector2.new(0, 0)
 		menu.Position = UDim2.fromOffset(12, 6)
@@ -255,6 +298,15 @@ local function layout()
 		menu.AnchorPoint = Vector2.new(0, 0.5)
 		menu.Position = UDim2.new(0, 14, 0.46, 0)
 	end
+	-- the counter: the bottom-left corner (above the thumbstick on touch screens), never over the menu
+	local width, height = COUNTER.X * scale, COUNTER.Y * scale
+	local bottom = if touch then screen.Y - math.min(screen.Y * THUMBSTICK, 170) else screen.Y - 12
+	local left = 14
+	local m = menuRect(scale, touch, screen)
+	if left < m[3] and left + width > m[1] and bottom - height < m[4] and bottom > m[2] then
+		left = m[3] + 12 -- (beside the menu's column)
+	end
+	counter.Position = UDim2.fromOffset(left, bottom)
 end
 UIKit.OnScreenChanged(layout)
 layout()

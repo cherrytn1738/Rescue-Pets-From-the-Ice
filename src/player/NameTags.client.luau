@@ -24,7 +24,7 @@ local function clearArea(): (Vector2, Vector2)
 	local low = Vector2.new(viewport.X / 2 - half, 0)
 	local high = Vector2.new(viewport.X / 2 + half, viewport.Y * SETTINGS.TopCentre.Y)
 	local hud = player.PlayerGui:FindFirstChild("HUD")
-	local counter = hud and hud:FindFirstChild("Counter", true)
+	local counter = hud and hud:FindFirstChild("BlockBar", true) -- (your block's bar, at the top centre)
 	if counter and counter:IsA("GuiObject") and counter.Visible then
 		local inset = if hud.IgnoreGuiInset then Vector2.zero else GuiService:GetGuiInset()
 		local topLeft = counter.AbsolutePosition + inset

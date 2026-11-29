@@ -1150,11 +1150,69 @@ shot("ui/hud", function()
 	uiCamera()
 	return { Wait = 2 }
 end, PHONES)
-shot("ui/hud_rebirth_goal", function()
-	dbg("SetBlockLevel", { Level = 27 })
+-- (the "!" bubble on REBIRTH once a rebirth is ready)
+shot("ui/hud_rebirth_ready", function()
+	dbg("SetBlockLevel", { Level = 31 })
 	home()
 	uiCamera()
 	return { Wait = 2 }
+end, PHONES)
+-- In the plaza: no block bar, the crystal counter bottom left.
+shot("ui/hud_plaza", function()
+	standAt(Vector3.new(0, 6, 30), Vector3.zero)
+	follow(Vector3.new(4, 7, 12), Vector3.new(0, 3, -16), 60)
+	return { Wait = 2 }
+end, PHONES)
+-- The Ice Comet on the screen (IceComet.client): the announcement as it lands, its chip at the top, the burst when your
+-- tap gives you Comet Power, and the golden block bar while it lasts.
+local function cometPower()
+	local now = workspace:GetServerTimeNow()
+	if (me:GetAttribute("CometPowerEndsAt") or 0) - now > 25 then
+		return
+	end
+	ensureComet(true)
+	local spot = cometSpot()
+	standAt(spot + Vector3.new(0, 4, 10), spot)
+	task.wait(0.5)
+	ReplicatedStorage.CometTap:FireServer()
+	local id = workspace.IceComet:GetAttribute("Id")
+	waitFor(function()
+		return me:GetAttribute("CometTapped") == id
+	end, 3)
+end
+-- (the plaza: no rescues there, so no banner or Book card goes first)
+shot("ui/comet_announcement", function()
+	standAt(Vector3.new(30, 6, 40), Vector3.zero)
+	follow(Vector3.new(4, 7, 12), Vector3.new(0, 3, -16), 60)
+	ensureComet(true)
+	return { Wait = 0.8 }
+end, PHONES)
+shot("ui/comet_chip", function()
+	home()
+	uiCamera()
+	ensureComet(true)
+	waitFor(function()
+		local chip = me.PlayerGui.HUD.Root.Chips:FindFirstChild("CometChip")
+		return chip ~= nil and chip.Visible
+	end, 20)
+	return { Wait = 1 }
+end, PHONES)
+shot("ui/comet_power_burst", function()
+	ensureComet(true)
+	local spot = cometSpot()
+	standAt(spot + Vector3.new(0, 4, 10), spot)
+	follow(Vector3.new(4, 7, 14), Vector3.new(0, 3, -16), 60)
+	task.wait(0.5)
+	ReplicatedStorage.CometTap:FireServer()
+	return { Wait = 0.45 }
+end, PHONES)
+shot("ui/hud_comet_power", function()
+	cometPower()
+	dbg("SetBuilding", { Building = "IceDrill", Count = 50, Upgrades = 3 })
+	dbg("SetBlockLevel", { Level = 26 })
+	home()
+	uiCamera()
+	return { Wait = 3 }
 end, PHONES)
 for _, window in WINDOWS do
 	shot(`ui/window_{string.lower(window)}`, function()

@@ -9,6 +9,8 @@ Banners (client): the big moments on screen, in the house style (UIKit labels).
   Banners.HoldToasts() / Banners.ReleaseToasts()  only the toasts wait (the Book card waiting for the rescue
                                                   banner to finish: the order is banner, card, toasts)
   Banners.Busy()                                  a big banner is showing or waiting
+  Banners.Free()                                  nothing big on screen: no banner showing or waiting, nothing held
+                                                  (the Ice Comet's announcement waits for it, then holds the rest)
 One thing at a time, so each is readable: a toast that arrives while a big banner (or a held moment) is on screen
 waits for it to finish (a Legendary rescue's banner and the server's "X freed a Legendary" toast used to overlap).
 ]]
@@ -119,6 +121,10 @@ end
 
 function Banners.Busy(): boolean
 	return showing or #queue > 0
+end
+
+function Banners.Free(): boolean
+	return not showing and #queue == 0 and holds == 0
 end
 
 function Banners.Hold()

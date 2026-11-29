@@ -420,6 +420,45 @@ function ShowcaseKit.BreakingBonus(parent: Instance, name: string, height: numbe
 	end
 end
 
+-- A small chip on the HUD (the Ice Comet's time left, a boost running): a dark rounded pill with a picture and a short
+-- line, sized to its text. Returns the chip and set(text). (It's a TextButton, so a tap on it can do something.)
+function ShowcaseKit.Chip(parent: Instance, name: string, iconKey: string?, text: string, color: Color3?): (TextButton, (string) -> ())
+	local chip = Instance.new("TextButton")
+	chip.Name = name
+	chip.Text = ""
+	chip.AutoButtonColor = false
+	chip.BackgroundColor3 = Color3.fromRGB(12, 28, 52)
+	chip.BackgroundTransparency = 0.15
+	chip.AutomaticSize = Enum.AutomaticSize.X
+	chip.Size = UDim2.fromOffset(0, 46)
+	chip.Parent = parent
+	UIKit.Corner(chip, 23)
+	UIKit.Stroke(chip, color or Colors.Outline, 3)
+	local padding = Instance.new("UIPadding")
+	padding.PaddingLeft, padding.PaddingRight = UDim.new(0, 6), UDim.new(0, 16)
+	padding.Parent = chip
+	local layout = Instance.new("UIListLayout")
+	layout.FillDirection = Enum.FillDirection.Horizontal
+	layout.VerticalAlignment = Enum.VerticalAlignment.Center
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Padding = UDim.new(0, 6)
+	layout.Parent = chip
+	if iconKey then
+		local icon = ShowcaseKit.Picture(chip, "Icon", iconKey)
+		icon.AnchorPoint = Vector2.zero
+		icon.Size = UDim2.fromOffset(42, 42)
+		icon.LayoutOrder = 1
+	end
+	local label = UIKit.Label(chip, "Text", text, 26, color)
+	label.AutomaticSize = Enum.AutomaticSize.X
+	label.Size = UDim2.fromOffset(0, 40)
+	label.TextTruncate = Enum.TextTruncate.None
+	label.LayoutOrder = 2
+	return chip, function(value: string)
+		label.Text = value
+	end
+end
+
 -- The HUD's buttons ---------------------------------------------------------------------------------
 
 function ShowcaseKit.HudButton(parent: Instance, name: string, image: string?, text: string, paletteName: string): TextButton

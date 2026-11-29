@@ -7,8 +7,8 @@ Work on `main`, a commit and a push after every phase (never forced).
 | Phase | Status | Commit |
 |---|---|---|
 | 0. Merge `overnight-retest` into `main` | Done | `8bf2a75` (a normal merge, no fast-forward) |
-| 1. Break ice and collect pets; the Ice Comet | Done | see git log |
-| 2. HUD rework and the comet's moments | To do | |
+| 1. Break ice and collect pets; the Ice Comet | Done | `ebf2a31` |
+| 2. HUD rework and the comet's moments | Done | see git log |
 | 3. Picture-first redesigns | To do | |
 | 4. Fixes and phone savings | To do | |
 | 5. Re-test | To do | |
@@ -30,6 +30,11 @@ place (`ServerStorage.PlazaTemplates.IceComet` and `IceCometCrater`), and they l
 ## What to check by hand
 
 - Save the place and keep a backup (see above).
+- **The comet sounds:** `CometBoom` (the landing) and `CometChime` (your tap) were *pending review* when uploaded. Until
+  Roblox approves them, both play silently. Listen once they're approved, or run
+  `python tools/upload_models.py --manifest store-assets/audio/upload_manifest.json --check`.
+- **The golden bar in motion:** the shine, the shake on each tap, the jolt at a crack stage, the sparks and the end
+  burst. Screenshots can only catch one frame of it.
 
 ## Details
 
@@ -155,3 +160,66 @@ minutes, if the player walks over.
   - the comet, the crater and the player glow showed;
   - the debug readout said "damage: pets 1.000 x Comet Power 2.00 = 2.000";
   - Output had no errors.
+
+
+### Phase 2: the HUD rework and the comet's moments
+
+**What changed**
+
+- **The crystal counter** is in the bottom-left corner now: a big crystal icon (`Crystal`), the amount in big numbers,
+  "+N/s" under it.
+  - It never covers the menu: when the menu's column reaches that low, it moves beside the column.
+  - On touch screens it sits above the thumbstick area (the bottom 36% of the screen, at most 170 px).
+  - It still hides while a window is open.
+  - Nothing flew to the old counter, so nothing needed retargeting.
+- **The block bar** is at the top centre, just under Roblox's top bar, about twice as tall and 1.8 times as wide as
+  before (`BlockBar`, sizes and colours in `UITheme.BlockBar`).
+  - A round badge on its left end shows the layer's icon (`Layer1`–`Layer6`) and the level number.
+  - The HP left shows in short form inside the bar, with notches at the four crack stages.
+  - The creature's picture sits on its right end as a dark silhouette. It gets a rarity-coloured frame once 40% is
+    cracked, the existing reveal rule.
+  - It shows only in your own plot, as before.
+  - The "Level · Layer" and "REBIRTH READY" lines are gone (`RebirthConfig.GoalFromLevel` with them). A glowing,
+    bouncing "!" bubble sits on REBIRTH while a rebirth is ready.
+- **The bar during Comet Power:**
+  - it grows (x1.15) and turns gold, a shine sweeps across it every 1.6 s, and its gold outline pulses;
+  - it shakes 2.5 px on each of your taps and jolts 8 px at each crack stage, and the fill flashes on each tap;
+  - sparks and embers fly off its edges (9 a second, more on taps and stages);
+  - a "×2" pill with a crown of flames and the seconds left sits on its end;
+  - when the boost ends, a burst of light, and it shrinks back;
+  - reduced effects: 30% of the shake, no sparks.
+- **The Ice Comet announcement** (`IceComet.client`):
+  - The screen's edges flash cyan, then "ICE COMET!" slams in with a small shake and sparkles, with the `IceComet`
+    picture and "Tap it once for x2 breaking!".
+  - A big green GO! teleports you through `GoHome "Comet"`, under the PLOT button's server rules and shared 3 s
+    cooldown. The server picks a spot 18 studs from the comet, on the plaza side. GO! is hidden if you're already in the
+    plaza.
+  - After 3.6 s it shrinks into a chip in the new `Chips` row: "ICE COMET 0:54 GO!". Tapping the chip does GO!. The chip
+    goes when you tap the comet or it fades.
+  - Your tap plays a "COMET POWER x2!" burst through the banner queue, then the golden bar takes over.
+  - It waits for `Banners.Free()` (no banner showing or queued, nothing held), then holds the queue while it shows. The
+    Book card now waits for `Banners.Free()` too, so neither draws over the other.
+  - Reduced effects: no edge flash, no sparkles.
+- **Chips under the bar** (`ShowcaseKit.Chip`): the comet's time left; Comet Power while you're away from your plot (in
+  your plot the bar wears it); the Server Frost Rush.
+
+**Decisions**
+
+- **The bar's shake follows your taps, not every hit.** Your counted taps (`TapFeedback.Tapped`) shake it and flash the
+  fill. Building ticks land 4 times a second, so shaking on those would never stop.
+- **"Desktop" shots use the touch layout.** The visual review's desktop size is a pretend screen, so its menu sits top
+  left and the counter beside it. A real desktop window puts the counter in the bottom-left corner (checked at
+  1565×646).
+- **Name tags now keep clear of the bar** (`NameTags.client`), where they used to keep clear of the old counter.
+
+**Checks**
+
+- All 26 specs pass.
+- In Play:
+  - the HUD in your plot, the announcement, the chip, GO! (landed 18 studs from the comet), the tap, the burst and the
+    golden bar all work at desktop, 844×390 and 667×375 (visual review: `ui/hud`, `hud_rebirth_ready`, `hud_plaza`,
+    `comet_announcement`, `comet_chip`, `comet_power_burst`, `hud_comet_power`);
+  - the bar clears the menu at 667×375;
+  - no errors in Output.
+- **Bug found and fixed:** at 667×375 the comet announcement drew over an "Added to the Book" card that arrived just
+  after it. The Book card now waits for the comet.

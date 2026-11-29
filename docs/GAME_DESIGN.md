@@ -493,9 +493,9 @@ Each plot is a 100 × 100 stud square of snow with the ice block in the middle, 
 - **Tapping spot:** the open area in front of the ice, where the player usually stands with their pets.
 - **Border:** a low wall of rounded ice blocks with snow on top, open at the front; its base trim (and the gate's) shows the player's rebirth colour.
 - **Entrance gate:** a carved ice gate over the open front: chunky ice pillars with snow caps, a frosted lintel with icicles and a snowflake medallion, its beam 20 studs up so the ice stays in view beneath it from the plaza and the path.
-- **Name boards:** the owner's name, always shown, on two wooden boards standing on the front walls beside the gate (low and to the side, so from the plaza they never sit behind the HUD's crystal counter).
+- **Name boards:** the owner's name, always shown, on two wooden boards standing on the front walls beside the gate (low and to the side, so from the plaza they never sit behind the HUD's block bar at the top).
 - **Ground:** snow terrain with a few low drifts against the walls, flat ice patches, and a trodden footpath from the open front to the ice, all clear of the pads.
-- **Building badges:** small, and shown only near the building or while the player is in (or looking at) their own plot; never over the HUD's crystal counter at the top centre.
+- **Building badges:** small, and shown only near the building or while the player is in (or looking at) their own plot; never over the HUD's block bar at the top centre.
 
 **The map.**
 
@@ -524,7 +524,7 @@ A rebirth resets the run in exchange for Frost Cores, which add 5% crystals each
 
 A Mythic Block bought with Robux counts as a Robux item: one already on the mound stays there through a rebirth (with level 1's HP), and any still waiting keep waiting. An ordinary block is rolled again.
 
-**Goal on the HUD:** from level 25 the HUD shows the rebirth goal under the crystal counter: "Rebirth at level 31: N to go", then a pulsing "REBIRTH READY: +N Frost Cores" with the cores a rebirth would give now.
+**Goal on the HUD:** the block bar's level badge shows how deep you are; once a rebirth is ready (level 31), a glowing, gently bouncing "!" bubble sits on the REBIRTH menu button. The Rebirth window shows the rest (the level bar, the Frost Cores it gives).
 
 **When:** the Rebirth button lights up once the player reaches Layer 4 (Crystal Ice, level 31). Rebirthing sends them back to level 1, but Frost Cores multiply every crystal, so buildings come sooner and they pass their old depth quickly. (Pets multiply damage, Frost Cores multiply crystals: see the formulas in Economy.)
 
@@ -602,8 +602,11 @@ Where you can tap (your plot, or next to an Ice Comet you haven't tapped yet), g
 
 **HUD.**
 
-- **Top:** crystals and crystals per second, counting up smoothly. It hides while a window is open (the Build and Upgrades windows show your crystals on their bottom line instead).
-- **Your ice block** (while you're in your own plot): under the crystal counter, the level and layer line (with the rarity once the ice is 40% cracked) and an HP bar, "HP left / HP · crack %", in the same short numbers as the crystals. Nothing floats above the block, so the ice stays in clear view.
+- **Crystal counter, bottom left:** a big crystal icon with the amount in big numbers and "+N/s" smaller under it, counting up smoothly. It never covers the left-edge menu (on a short screen it sits beside it), and on touch screens it sits just above the thumbstick area. It hides while a window is open (the Build and Upgrades windows show your crystals on their bottom line instead).
+- **Your ice block's bar, top centre** (while you're in your own plot), just under Roblox's top bar: a round badge on its left end with the layer's icon and the block level; the HP left in short form inside the bar, with notches at the four crack stages; a small picture of the creature inside on its right end, a dark silhouette framed in its rarity colour once the rarity shows (40% cracked). Nothing floats above the block, so the ice stays in clear view.
+- **During Comet Power** the bar grows and turns gold, with a shine sweeping across it; it shakes a little on every tap and jolts harder at each crack stage, sparks and embers fly off its edges, its glowing gold outline pulses and the fill flashes brighter on each tap. A "×2" badge with flames and the seconds left sits on its end. When the boost runs out, a burst of light and the bar shrinks back to normal. The numbers stay readable through the shaking; reduced effects tones the shaking down and drops the sparks.
+- **Chips** under the bar (at the top when it's hidden): the Ice Comet's time left, Comet Power while you're away from your plot, and a Server Frost Rush running.
+- **Ice Comet announcement**, when a comet lands: a full-screen moment that doesn't block play. The screen's edges flash cyan and a big "ICE COMET!" slams in with a small shake and sparkles, with the comet's picture and "Tap it once for ×2 breaking!". A big green **GO!** teleports you beside the crater (the PLOT button's server rules: the server checks and picks the spot, with the same short cooldown); it's hidden if you're already in the plaza. After a few seconds the title shrinks into a chip at the top showing the comet's time left (tap it to GO!), until you tap the comet or it fades. Your tap brings a quick "COMET POWER ×2!" burst, then the golden bar. It takes its turn with the rescue banner and the Book card (never on top of them). Reduced effects keeps the words and drops the flash and the sparkles.
 - **Left side:** Build, Upgrades, Pets, Rebirth and Shop buttons.
 - **Build panel:** buy ×1, ×10, ×100 or Max. The next affordable building glows.
 - **Phones:** nothing near the jump button or the bottom edge.
@@ -624,8 +627,9 @@ Every screen at launch, so the UI can be built from one list. All use the showca
 
 | Screen | Opens from | What's on it |
 | --- | --- | --- |
-| HUD | Always | Crystals and crystals/s (top), layer and level badge, side buttons (Build, Upgrades, Pets, Book, Rebirth, Plot, Shop, Codes), Comet Power and Server Frost Rush timers when active |
-| Ice block bar | In the HUD while in your own plot | HP bar (HP left / HP), crack %, block level and layer, the rarity once 40% cracked |
+| HUD | Always | Crystal counter (bottom left: a big crystal, the amount, +N/s), side buttons (Build, Upgrades, Pets, Book, Rebirth with a "!" when a rebirth is ready, Plot, Shop, Codes), chips for the Ice Comet, Comet Power and the Server Frost Rush |
+| Ice block bar | Top centre of the HUD while in your own plot | A round level badge with the layer's icon, the HP left inside the bar with notches at the four crack stages, the creature's silhouette framed in its rarity colour once 40% cracked; gold, bigger and sparking during Comet Power with a "×2" badge and the seconds left |
+| Ice Comet announcement | A comet lands | Cyan edge flash, "ICE COMET!", the comet's picture, "Tap it once for ×2 breaking!", a big green GO!; then a chip with the time left |
 | Build panel | Build button | Eight building cards (the building's icon, owned, price, damage/s, income share bar), buy ×1/×10/×100/Max, locked buildings as "???" with a dark icon |
 | Upgrades panel | Upgrades button | Grid of upgrade icons sorted by price, dimmed until affordable; Owned tab |
 | Pets panel | Pets button | Inventory grid, equipped slots on top, Equip Best, lock, delete, Delete all below <rarity>, combine 5 into Golden |
