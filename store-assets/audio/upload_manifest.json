@@ -50,7 +50,7 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "sha256": "4755b45122300f30be085e9f998e818cbdb6afa0a58b941de22769919c7adfa7",
    "updated": "2026-11-29T04:50:04+00:00"
   },
@@ -59,7 +59,7 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "sha256": "02de4dafee71d280fb58ef56fe9eb857b6623bd7ba7a69126b6ff8c7bacc3e59",
    "updated": "2026-11-29T04:50:06+00:00"
   },
@@ -140,7 +140,7 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "sha256": "042bfa8b7137be32e30a75ba894f9c0a4cc895ad26e7db04eb50a5d4a4cc5d3a",
    "updated": "2026-11-27T10:00:28+00:00"
   },
