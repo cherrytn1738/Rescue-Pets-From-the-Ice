@@ -5,8 +5,8 @@ Play as the developer: the debug menu works and every pass is owned).
 
 Normally run by `python tools/visual_review.py` (it substitutes SHOT and SIZE, clicks what a shot
 asks for, takes the screenshot, crops it and saves it as JPG). By hand, in the command bar on the
-CLIENT: set SHOT to a shot name (e.g. "buildings/HeatLamp_T3") and SIZE to "desktop", "844x390" or
-"667x375", run it, then look or take a screenshot. SHOT = "?list" returns every shot (JSON);
+CLIENT: set SHOT to a shot name (e.g. "buildings/HeatLamp_T3") and SIZE to "desktop", "844x390",
+"667x375" (phones), or "1920x1080", "1366x768" (the gamepad shots: a PC monitor), run it, then look or take a screenshot. SHOT = "?list" returns every shot (JSON);
 "?prepare:<category>" sets up a category's starting state; "?cleanup" gives the camera and UI back.
 
 Each shot: Name ("<category>/<file name>"), Sizes (default desktop only), Run(ctx) which sets the scene
@@ -86,23 +86,34 @@ end
 
 local function regionSize(): Vector2
 	local vp = camera.ViewportSize
-	if SIZE == "844x390" then
-		return Vector2.new(844, 390)
-	elseif SIZE == "667x375" then
-		return Vector2.new(667, 375)
+	local w, h = string.match(SIZE, "^(%d+)x(%d+)$")
+	if w then
+		return Vector2.new(tonumber(w), tonumber(h)) -- (a phone, or a PC monitor for the gamepad shots: needs a viewport
+		-- at least this big, e.g. Studio's Device Simulator on HD 1080, Fit to Window)
 	end
 	return Vector2.new(math.floor(vp.Y * 16 / 9), vp.Y)
 end
 
 -- Hides name tags, the debug and admin buttons, the Studio screen edge (and the tutorial, the HUD
 -- when asked) every frame, so nothing new sneaks back in.
-local staging = { hud = true, tutorial = false, banners = true }
+local staging = { hud = true, tutorial = false, banners = true, tools = false }
+local stageNumber = nil -- (this run's staging step; an older run's step lets go once the number moves on: a render
+-- step can only be unbound by the script that bound it, and every run of this file is its own script)
 local function stage()
 	workspace:SetAttribute("StudioScreenSize", regionSize())
-	pcall(function()
-		RunService:UnbindFromRenderStep("VisualReviewStage")
-	end)
-	RunService:BindToRenderStep("VisualReviewStage", Enum.RenderPriority.Last.Value, function()
+	if stageNumber then
+		pcall(function()
+			RunService:UnbindFromRenderStep("VisualReviewStage" .. stageNumber)
+		end)
+	end
+	stageNumber = (workspace:GetAttribute("VisualReviewStaging") or 0) + 1
+	workspace:SetAttribute("VisualReviewStaging", stageNumber)
+	local mine = stageNumber
+	RunService:BindToRenderStep("VisualReviewStage" .. mine, Enum.RenderPriority.Last.Value, function()
+		if workspace:GetAttribute("VisualReviewStaging") ~= mine then
+			RunService:UnbindFromRenderStep("VisualReviewStage" .. mine)
+			return
+		end
 		for _, player in Players:GetPlayers() do
 			local character = player.Character
 			if character then
@@ -117,7 +128,7 @@ local function stage()
 			if gui:IsA("ScreenGui") then
 				local name = gui.Name
 				if string.find(name, "Debug") or string.find(name, "Admin") then
-					gui.Enabled = false
+					gui.Enabled = staging.tools
 				elseif string.find(name, "Tutorial") then
 					gui.Enabled = staging.tutorial
 				elseif not staging.hud and (name ~= "Banners" or not staging.banners) then
@@ -140,12 +151,28 @@ local function stage()
 end
 
 -- Holds the camera at `from` looking at `at`, turned so `at` sits in the middle of the shot's region.
+-- Each hold gets a number (the client's Workspace attribute VisualReviewCameraHold). Every run of this file is its own
+-- script, and RunService only unbinds a render step from the script that bound it, so an old hold unbinds itself once
+-- the number moves on (a new hold, freeCamera, ?cleanup).
+local function newHold(): () -> boolean
+	local number = (workspace:GetAttribute("VisualReviewCameraHold") or 0) + 1
+	workspace:SetAttribute("VisualReviewCameraHold", number)
+	return function()
+		if workspace:GetAttribute("VisualReviewCameraHold") == number then
+			return true
+		end
+		RunService:UnbindFromRenderStep("VisualReviewCamera" .. number)
+		return false
+	end
+end
+
 local function hold(from: Vector3, at: Vector3, fov: number?)
 	fov = fov or 55
-	pcall(function()
-		RunService:UnbindFromRenderStep("VisualReviewCamera")
-	end)
-	RunService:BindToRenderStep("VisualReviewCamera", Enum.RenderPriority.Last.Value, function()
+	local current = newHold()
+	RunService:BindToRenderStep("VisualReviewCamera" .. workspace:GetAttribute("VisualReviewCameraHold"), Enum.RenderPriority.Last.Value, function()
+		if not current() then
+			return
+		end
 		local vp = camera.ViewportSize
 		local region = regionSize()
 		local focal = (vp.Y / 2) / math.tan(math.rad(fov) / 2)
@@ -160,10 +187,11 @@ end
 -- Follows the character: offset in the root's space, looking at a point in the root's space.
 local function follow(offset: Vector3, lookOffset: Vector3, fov: number?)
 	fov = fov or 50
-	pcall(function()
-		RunService:UnbindFromRenderStep("VisualReviewCamera")
-	end)
-	RunService:BindToRenderStep("VisualReviewCamera", Enum.RenderPriority.Last.Value, function()
+	local current = newHold()
+	RunService:BindToRenderStep("VisualReviewCamera" .. workspace:GetAttribute("VisualReviewCameraHold"), Enum.RenderPriority.Last.Value, function()
+		if not current() then
+			return
+		end
 		local r = root()
 		if not r then
 			return
@@ -181,10 +209,11 @@ local function follow(offset: Vector3, lookOffset: Vector3, fov: number?)
 end
 
 local function freeCamera()
-	pcall(function()
-		RunService:UnbindFromRenderStep("VisualReviewCamera")
-	end)
+	newHold() -- (the old hold lets go)
 	camera.CameraType = Enum.CameraType.Custom
+	task.delay(0.3, function() -- (MCP puts the CameraType back when the script ends: again just after)
+		camera.CameraType = Enum.CameraType.Custom
+	end)
 end
 
 -- Stands the character somewhere, facing a point (it stays: the character is anchored by the root).
@@ -1328,6 +1357,91 @@ shot("ui/rebirth_frost_over", function()
 	return { Wait = 0.6 }
 end, PHONES)
 
+-- Gamepad (StudioGamepad on: UIKit treats input as a controller's; the PC layout at a PC monitor's sizes): the gold
+-- selection rim on what A would press. Every window opens with its first control selected; the HUD with PLOT, Shatter
+-- Now and the comet's GO! selected; the debug window; and a TV (StudioTenFoot: the bigger ten-foot scale).
+local GAMEPAD = { "1920x1080", "1366x768" }
+local function selectGui(relative: string)
+	local node: Instance? = me.PlayerGui
+	for name in string.gmatch(relative, "[^%.]+") do
+		node = node and node:FindFirstChild(name)
+	end
+	game:GetService("GuiService").SelectedObject = node :: GuiObject?
+	return node
+end
+shot("gamepad/hud_plot", function()
+	home()
+	uiCamera()
+	task.wait(1)
+	selectGui("HUD.Root.PlotHolder.PlotButton")
+	return { Wait = 1.2 }
+end, GAMEPAD)
+for _, window in WINDOWS do
+	shot(`gamepad/window_{string.lower(window)}`, function()
+		home()
+		uiCamera()
+		return { Clicks = { menu(window) }, Close = { closeOf(window) }, Wait = 1.5, Tabs = if window == "Upgrades" then window else nil }
+	end, GAMEPAD)
+end
+shot("gamepad/window_settings", function()
+	home()
+	uiCamera()
+	return { Clicks = { guiPath("HUD.Root.SettingsButton") }, Close = { closeOf("Settings") }, Wait = 1.5 }
+end, GAMEPAD)
+shot("gamepad/welcome_back", function()
+	home()
+	uiCamera()
+	dbg("SetBlockLevel", { Level = 400 })
+	dbg("SetBuilding", { Building = "HeatLamp", Count = 25, Upgrades = 2 })
+	task.wait(3)
+	dbg("OfflineEarningsNow", { Seconds = 5400 })
+	return { Wait = 1.8, Close = { closeOf("OfflineEarnings") } }
+end, GAMEPAD)
+shot("gamepad/shatter_now", function()
+	freshBlock(15, "SnowBunny")
+	uiCamera()
+	task.wait(3) -- (the new-layer banner passes first)
+	selectGui("ShatterOffer.Root.Offer.ShatterNowButton")
+	return { Wait = 1 }
+end, GAMEPAD)
+shot("gamepad/comet_go", function()
+	onlyBuildings({})
+	dbg("SetBlockLevel", { Level = 400 })
+	home()
+	uiCamera()
+	task.wait(4) -- (any card already on its way finishes)
+	ensureComet(true)
+	waitFor(function()
+		local go = me.PlayerGui:FindFirstChild("GoButton", true)
+		return go ~= nil and go.Visible and go.AbsoluteSize.X > 0
+	end, 8)
+	local go = me.PlayerGui:FindFirstChild("GoButton", true)
+	game:GetService("GuiService").SelectedObject = go
+	return { Wait = 0.5 }
+end, GAMEPAD)
+shot("gamepad/debug_window", function()
+	staging.tools = true
+	stage()
+	home()
+	uiCamera()
+	return { Clicks = { guiPath("DebugMenu.DebugButton") }, Close = { guiPath("DebugMenu.Panel.Close") }, Wait = 1 }
+end, { "1920x1080" }) -- (the debug window places itself on the real viewport, not a pretend screen)
+-- A TV across the room (a console): the HUD and a window at the ten-foot scale, still fitting the screen.
+shot("gamepad/tv_hud", function()
+	workspace:SetAttribute("StudioTenFoot", true)
+	home()
+	uiCamera()
+	task.wait(1)
+	selectGui("HUD.Root.Menu.Grid.BuildButton")
+	return { Wait = 1.2 }
+end, { "1920x1080" })
+shot("gamepad/tv_window_shop", function()
+	workspace:SetAttribute("StudioTenFoot", true)
+	home()
+	uiCamera()
+	return { Clicks = { menu("Shop") }, Close = { closeOf("Shop") }, Wait = 1.5 }
+end, { "1920x1080" })
+
 -- The tutorial's spotlight (a fresh save): the screen dark but for the cut-out, the step's words beside it.
 -- Step 1 keeps the old shot's name (the gallery compares it with the old pointing finger).
 local function tutorialAt(step: number)
@@ -1590,14 +1704,19 @@ elseif SHOT == "?cleanup" then
 	dbg("SetDayLook", { Look = "Cycle" }) -- (the day-night shots force a look)
 	dbg("ClearDummyPlots") -- (the plaza shots fill the free plots)
 	setReduced(false) -- (the effects shots turn it on)
-	for _, name in { "VisualReviewCamera", "VisualReviewStage" } do
-		pcall(function()
-			RunService:UnbindFromRenderStep(name)
-		end)
-	end
+	workspace:SetAttribute("VisualReviewCameraHold", nil) -- (every camera hold lets go)
+	workspace:SetAttribute("VisualReviewStaging", nil) -- (and the staging step)
 	release()
+	-- (MCP's execute_luau puts the camera's CameraType back as it was when the script started, once the script ends:
+	-- set it again just after)
 	camera.CameraType = Enum.CameraType.Custom
+	task.delay(0.3, function()
+		camera.CameraType = Enum.CameraType.Custom
+	end)
 	workspace:SetAttribute("StudioScreenSize", nil)
+	workspace:SetAttribute("StudioGamepad", nil)
+	workspace:SetAttribute("StudioTenFoot", nil)
+	game:GetService("GuiService").SelectedObject = nil
 	for _, gui in me.PlayerGui:GetChildren() do
 		if gui:IsA("ScreenGui") and (gui:GetAttribute("VisualReviewHidden") or gui.Name == "HUD" or string.find(gui.Name, "Debug") or string.find(gui.Name, "Admin") or string.find(gui.Name, "Tutorial")) then
 			gui.Enabled = true
@@ -1613,6 +1732,9 @@ for _, entry in SHOTS do
 		local category = string.split(SHOT, "/")[1]
 		staging.hud = not (category == "buildings" or category == "tools" or category == "ice" or category == "pets" or category == "world" or category == "day-night")
 		staging.tutorial = false
+		staging.tools = false
+		workspace:SetAttribute("StudioGamepad", if category == "gamepad" then true else nil)
+		workspace:SetAttribute("StudioTenFoot", nil)
 		-- the big moments only where they're the subject (building moments, rescues, UI, effects)
 		staging.banners = not (category == "tools" or category == "ice" or category == "pets" or category == "world" or category == "day-night")
 		stage()

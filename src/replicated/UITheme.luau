@@ -134,6 +134,9 @@ UITheme.Icons = {
 	CrystalYield = "rbxassetid://87468174560263",
 	FastSled = "rbxassetid://76695650631595",
 	UpgradeBadge = "rbxassetid://99395304409533",
+	-- the gamepad selection rim (UIKit.SelectionRim): a white rounded ring, 64 px, 6 px thick, 16 px corners
+	-- (store-assets/ui-icons/SelectionRing.png)
+	SelectionRing = "rbxassetid://115434156904091",
 	-- the Rebirth and Welcome Back screens (tools/icons: compose_icons.py --ui ...)
 	RebirthBadge = "rbxassetid://107294862129002",
 	FrostCore = "rbxassetid://137088251726546",
@@ -231,7 +234,18 @@ UITheme.Sizes = {
 
 -- Responsive scale: min(screen / Baseline) clamped to [Min, Max], times Menu, never below MenuFloor
 -- (menus stay big and tappable on phones). The HUD uses Hud x the menu scale.
-UITheme.Scale = { Baseline = Vector2.new(1050, 620), Min = 0.52, Max = 1.18, Menu = 0.95, MenuFloor = 0.75, Hud = 0.75 }
+-- TenFoot: a TV across the room (a console) draws the menus and the HUD this much bigger; a gamepad on a PC monitor
+-- doesn't (UIKit.IsTenFoot).
+-- The gamepad selection rim (UIKit.SelectionRim): the ring picture tinted gold, Outset px outside the control.
+UITheme.SelectionRim = {
+	Image = UITheme.Icons.SelectionRing or "",
+	Colour = rgb(255, 214, 70),
+	SliceCenter = Rect.new(16, 16, 48, 48),
+	SliceScale = 1,
+	Outset = 6,
+}
+
+UITheme.Scale = { Baseline = Vector2.new(1050, 620), Min = 0.52, Max = 1.18, Menu = 0.95, MenuFloor = 0.75, Hud = 0.75, TenFoot = 1.2 }
 
 UITheme.Motion = { Hover = 1.05, Press = 0.94, HoverTime = 0.08, PressTime = 0.05, ReleaseTime = 0.12, OpenTime = 0.22, CloseTime = 0.12 }
 

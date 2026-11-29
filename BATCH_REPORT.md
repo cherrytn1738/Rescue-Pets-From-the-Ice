@@ -523,3 +523,88 @@ sounds and every new icon are approved.
 - **The rescue banner:** open a window and break a block from Auto Pick or buildings. It should wait, or become a short
   message.
 - **Save the place in Studio and keep a backup copy.**
+
+## Two fixes: the bar chips at its edge, and the gamepad
+
+**The cause of the zoomed-in screen.** It wasn't the game. Studio's Device Simulator was set to **PS5** with the
+scaling **"Scale to Physical Size"**, which draws a 1080p TV at its physical size on your monitor: far bigger than
+Studio's viewport, so it showed a scrolled-in corner with scrollbars, and windows looked cut off. The game draws the
+whole 1080p screen correctly (Studio's own capture of the same moment shows all of it). The game's UI scale never
+depended on the gamepad, and the camera's default distance (12.5 studs) and zoom limits were already the mouse's. I
+set the simulator's scaling to **Fit to Window** (Studio's Device Simulator bar, or `StudioDeviceSimulatorService`).
+
+One real difference I found on a real controller: **Roblox's camera cycles 20 → 10 → first person when you click the
+right stick (R3)**, which is easy to do by accident while turning the camera and looks exactly like a sudden zoom-in.
+
+**What changed**
+
+- **The block bar chips at its edge.** The flakes came off the badge because the bar's track starts underneath the
+  badge: as a block nears breaking, the fill's end sat under the badge, and new flakes could flash for one frame at
+  their old spot. Now:
+  - the empty bar ends at the badge's right edge (the crack-stage notches moved to match), so the edge is always in
+    view;
+  - on each hit a small chunk of the fill breaks off that edge and tumbles down with a few tiny flakes, the edge turns
+    jagged and cracked (bites cut into the fill's end, two hairline cracks) and glints, then settles in about 0.2 s;
+  - every piece is placed the moment it spawns; the badge and its icon stay still; pools: 3 chunks, 10 flakes;
+  - reduced effects keeps the jagged edge and the glint, without the chunk or flakes; Comet Power keeps its gold look
+    and shaking (the chunk turns gold too).
+- **Gamepad:**
+  - **UI scale:** a gamepad on a PC monitor uses the desktop scale. Only a TV across the room
+    (`GuiService:IsTenFootInterface()`, a console) scales menus and the HUD up, by 1.2 (`UITheme.Scale.TenFoot`); every
+    window still fits the screen. New Studio switch `StudioTenFoot` to test it.
+  - **Camera:** R3 steps between 12.5, 20 and 30 studs and never goes into first person (`PlotCamera.client`). The
+    default distance and limits are untouched, so they match the mouse.
+  - **Lists:** a scroll list with buttons in it is no longer selectable itself (`UIKit.Scroll`). It was catching the
+    D-pad over its own buttons, so most of Build's, Upgrades' Tools, the Shop's and the Pets window's buttons couldn't
+    be reached. A list of pictures without buttons stays selectable, for the right stick.
+  - **The debug and admin windows** now work with a gamepad: opening selects the target button, the selection stays
+    inside, and B closes the picker, then the window.
+  - With a pretend screen size and `StudioGamepad`, the HUD keeps the PC layout (`UIKit.TouchLayout`), so gamepad shots
+    show what a controller player on a PC sees.
+- **New tool:** `python tools/gamepad_audit.py` opens every screen the way a controller does (A, Return in the test),
+  walks the selection round it with the D-pad's moves and lists anything it can't reach, then closes it with B.
+- **The gold selection rim never showed** (found while checking the shots). Roblox draws a control's selection image
+  but not the children inside it, and the kit's rim was a `UIStroke` inside a Frame, so a controller player saw no
+  highlight on any of the game's buttons. It's now one picture: a white rounded ring (`store-assets/ui-icons/
+  SelectionRing.png`, uploaded as the group, **approved**, `UITheme.Icons.SelectionRing`), 9-sliced and tinted gold
+  (`UITheme.SelectionRim`). Without the picture it falls back to a light gold tint.
+- **The visual review tool** now leaves the camera free afterwards. Two causes: a render step can only be unbound by
+  the script run that bound it, and MCP's `execute_luau` puts the camera type back when a script ends (both in
+  AGENTS.md). New sizes for the gamepad shots: 1920x1080 and 1366x768.
+
+**Checks**
+
+- **Gamepad reach** (`tools/gamepad_audit.py`, every control a screen shows, every tab, opened with A and closed
+  with B):
+  - all 12 screens pass at **1920×1080** and at **1366×768**: the HUD (with PLOT, Shatter Now, the comet chip, the
+    gear), Build, Upgrades (all 3 tabs, Tools included), Pets, Book (7 tabs), Rebirth, Shop (2 tabs), Codes,
+    Settings, Welcome Back, and the debug and admin windows;
+  - on **Studio's Xbox device** (a ten-foot screen, Fit to Window): HUD, Upgrades, Pets, Shop, Book and Rebirth
+    pass, and the Shop fits at the bigger TV scale.
+- **The chipping**, measured while tapping with simulated R2: chunks start within 5 px of the fill's edge, at most
+  2 chunks and 6 flakes at once, no flake ever over the badge, the badge moved 0 px, and the jagged edge and the
+  glint showed on each tap.
+- **The camera:** R3 goes 12.5 → 20 → 30 → 12.5 studs, and the zoom limits stay 0.5–128.
+- **Specs:** 27 of 27 pass (8,323 checks).
+- **Retaken:**
+  - `ui/hud_chip` at desktop, 844×390 and 667×375;
+  - new **`gamepad/`** shots at 1920×1080 and 1366×768: `hud_plot`, every window (`window_build`, `_upgrades` with its
+    Tools and Owned tabs, `_pets`, `_book`, `_rebirth`, `_shop`, `_codes`, `_settings`), `welcome_back`,
+    `shatter_now` and `comet_go`, each with the gold rim on what A would press;
+  - `debug_window` (1920×1080 only: the debug window places itself on the real viewport, not a pretend screen);
+  - `tv_hud` and `tv_window_shop` (the TV scale).
+- **Studio:** Studio was in Play on the PS5 device when I started (your test), so I ended it. The simulator is back
+  on **PS5, now Fit to Window**. Every Studio test switch is cleared.
+
+**What to check with your real controller**
+
+- **Zoomed-in look:** in the Device Simulator bar, keep the scaling on **Fit to Window** (or set the device back to
+  none to play in the plain viewport).
+- **The gold rim** moves with the D-pad on every screen. On **Shatter Now** it sits around a button that already has a
+  gold rim: check it reads as selected.
+- **Reaching things:** D-pad left picks the menu, down from CODES goes to PLOT, A opens a window and lands on its first
+  tab, the list scrolls as you go down, and B closes it and returns to the button.
+- **The right stick:** click it to step the camera 12.5 → 20 → 30 studs. It should never go into first person.
+- **The comet's GO!** and **Welcome Back's x2 / Claim!** with A.
+- **The chipping:** the bar's end chipping as you tap, with the badge still.
+- **Save the place in Studio and keep a backup copy.**

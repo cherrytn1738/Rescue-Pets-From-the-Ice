@@ -3217,6 +3217,192 @@ window.SHOTS = [
   "before": "../visual-review-before/ui/window_upgrades_tab3_owned_844x390.jpg"
  },
  {
+  "category": "gamepad",
+  "name": "comet_go_1366x768",
+  "file": "gamepad/comet_go_1366x768.jpg",
+  "before": null
+ },
+ {
+  "category": "gamepad",
+  "name": "comet_go_1920x1080",
+  "file": "gamepad/comet_go_1920x1080.jpg",
+  "before": null
+ },
+ {
+  "category": "gamepad",
+  "name": "debug_window_1920x1080",
+  "file": "gamepad/debug_window_1920x1080.jpg",
+  "before": null
+ },
+ {
+  "category": "gamepad",
+  "name": "hud_plot_1366x768",
+  "file": "gamepad/hud_plot_1366x768.jpg",
+  "before": null
+ },
+ {
+  "category": "gamepad",
+  "name": "hud_plot_1920x1080",
+  "file": "gamepad/hud_plot_1920x1080.jpg",
+  "before": "../visual-review-before/gamepad/hud_plot_1920x1080.jpg"
+ },
+ {
+  "category": "gamepad",
+  "name": "shatter_now_1366x768",
+  "file": "gamepad/shatter_now_1366x768.jpg",
+  "before": null
+ },
+ {
+  "category": "gamepad",
+  "name": "shatter_now_1920x1080",
+  "file": "gamepad/shatter_now_1920x1080.jpg",
+  "before": null
+ },
+ {
+  "category": "gamepad",
+  "name": "tv_hud_1920x1080",
+  "file": "gamepad/tv_hud_1920x1080.jpg",
+  "before": null
+ },
+ {
+  "category": "gamepad",
+  "name": "tv_window_shop_1920x1080",
+  "file": "gamepad/tv_window_shop_1920x1080.jpg",
+  "before": null
+ },
+ {
+  "category": "gamepad",
+  "name": "welcome_back_1366x768",
+  "file": "gamepad/welcome_back_1366x768.jpg",
+  "before": null
+ },
+ {
+  "category": "gamepad",
+  "name": "welcome_back_1920x1080",
+  "file": "gamepad/welcome_back_1920x1080.jpg",
+  "before": null
+ },
+ {
+  "category": "gamepad",
+  "name": "window_book_1366x768",
+  "file": "gamepad/window_book_1366x768.jpg",
+  "before": null
+ },
+ {
+  "category": "gamepad",
+  "name": "window_book_1920x1080",
+  "file": "gamepad/window_book_1920x1080.jpg",
+  "before": null
+ },
+ {
+  "category": "gamepad",
+  "name": "window_build_1366x768",
+  "file": "gamepad/window_build_1366x768.jpg",
+  "before": null
+ },
+ {
+  "category": "gamepad",
+  "name": "window_build_1920x1080",
+  "file": "gamepad/window_build_1920x1080.jpg",
+  "before": null
+ },
+ {
+  "category": "gamepad",
+  "name": "window_codes_1366x768",
+  "file": "gamepad/window_codes_1366x768.jpg",
+  "before": null
+ },
+ {
+  "category": "gamepad",
+  "name": "window_codes_1920x1080",
+  "file": "gamepad/window_codes_1920x1080.jpg",
+  "before": null
+ },
+ {
+  "category": "gamepad",
+  "name": "window_pets_1366x768",
+  "file": "gamepad/window_pets_1366x768.jpg",
+  "before": null
+ },
+ {
+  "category": "gamepad",
+  "name": "window_pets_1920x1080",
+  "file": "gamepad/window_pets_1920x1080.jpg",
+  "before": null
+ },
+ {
+  "category": "gamepad",
+  "name": "window_rebirth_1366x768",
+  "file": "gamepad/window_rebirth_1366x768.jpg",
+  "before": null
+ },
+ {
+  "category": "gamepad",
+  "name": "window_rebirth_1920x1080",
+  "file": "gamepad/window_rebirth_1920x1080.jpg",
+  "before": null
+ },
+ {
+  "category": "gamepad",
+  "name": "window_settings_1366x768",
+  "file": "gamepad/window_settings_1366x768.jpg",
+  "before": null
+ },
+ {
+  "category": "gamepad",
+  "name": "window_settings_1920x1080",
+  "file": "gamepad/window_settings_1920x1080.jpg",
+  "before": null
+ },
+ {
+  "category": "gamepad",
+  "name": "window_shop_1366x768",
+  "file": "gamepad/window_shop_1366x768.jpg",
+  "before": null
+ },
+ {
+  "category": "gamepad",
+  "name": "window_shop_1920x1080",
+  "file": "gamepad/window_shop_1920x1080.jpg",
+  "before": null
+ },
+ {
+  "category": "gamepad",
+  "name": "window_upgrades_1366x768",
+  "file": "gamepad/window_upgrades_1366x768.jpg",
+  "before": null
+ },
+ {
+  "category": "gamepad",
+  "name": "window_upgrades_1920x1080",
+  "file": "gamepad/window_upgrades_1920x1080.jpg",
+  "before": null
+ },
+ {
+  "category": "gamepad",
+  "name": "window_upgrades_tab2_tools_1366x768",
+  "file": "gamepad/window_upgrades_tab2_tools_1366x768.jpg",
+  "before": null
+ },
+ {
+  "category": "gamepad",
+  "name": "window_upgrades_tab2_tools_1920x1080",
+  "file": "gamepad/window_upgrades_tab2_tools_1920x1080.jpg",
+  "before": null
+ },
+ {
+  "category": "gamepad",
+  "name": "window_upgrades_tab3_owned_1366x768",
+  "file": "gamepad/window_upgrades_tab3_owned_1366x768.jpg",
+  "before": null
+ },
+ {
+  "category": "gamepad",
+  "name": "window_upgrades_tab3_owned_1920x1080",
+  "file": "gamepad/window_upgrades_tab3_owned_1920x1080.jpg",
+  "before": null
+ },
+ {
   "category": "screens-redesign",
   "name": "rebirth_667x375_1_before",
   "file": "screens-redesign/rebirth_667x375_1_before.jpg",

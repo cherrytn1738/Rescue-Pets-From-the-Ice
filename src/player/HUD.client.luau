@@ -304,7 +304,7 @@ local function layout()
 	chipsScale.Scale = scale
 	plotScale.Scale = scale
 	bar:SetScale(scale)
-	local touch = (UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled) or UIKit.IsPretendScreen()
+	local touch = UIKit.TouchLayout()
 	local screen = UIKit.ScreenSize()
 	if touch then
 		-- Touch: the top left, clear of the thumbstick (bottom left) and the jump button (bottom right).

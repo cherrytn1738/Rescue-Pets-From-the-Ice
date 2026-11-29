@@ -12,7 +12,8 @@ front (screen captures need it; a sleeping display makes them time out), and a s
 Play). The shots are defined in tools/studio/visual_review_shots.luau; this script runs each shot's
 setup on the client, clicks what it asks for, waits, captures the viewport, crops the shot's region and
 saves it as JPG (quality 90): desktop shots at 1920x1080, phone shots at their own size (844x390,
-667x375), named <category>/<name>[_<size>].jpg. A shot may ask for real mouse clicks at screen points first (TapAt: the
+667x375), the gamepad shots at a PC monitor's (1920x1080, 1366x768: set Studio's Device Simulator to HD 1080, Fit to
+Window, so the viewport is big enough), named <category>/<name>[_<size>].jpg. A shot may ask for real mouse clicks at screen points first (TapAt: the
 click burst on the ice).
 
 Before / after: the first time a run replaces a picture, the old one is kept in
@@ -31,7 +32,7 @@ from run_specs import StudioMcp  # noqa: E402
 SHOTS_LUAU = os.path.join(HERE, "studio", "visual_review_shots.luau")
 OUT = os.path.join(REPO, "store-assets", "visual-review")
 BEFORE = os.path.join(REPO, "store-assets", "visual-review-before")
-CATEGORY_ORDER = ["buildings", "tools", "tools-samples", "ice", "ice-options", "pets", "rescue", "world", "day-night", "lighting", "ui", "screens-redesign", "book", "effects"]
+CATEGORY_ORDER = ["buildings", "tools", "tools-samples", "ice", "ice-options", "pets", "rescue", "world", "day-night", "lighting", "ui", "gamepad", "screens-redesign", "book", "effects"]
 
 
 
@@ -151,7 +152,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("categories", nargs="*", help="categories to take (default: all)")
     parser.add_argument("--only", action="append", default=[], help="one shot by name (repeatable)")
-    parser.add_argument("--size", action="append", default=[], help="only these sizes (desktop, 844x390, 667x375)")
+    parser.add_argument("--size", action="append", default=[], help="only these sizes (desktop, 844x390, 667x375, 1920x1080, 1366x768)")
     parser.add_argument("--list", action="store_true")
     parser.add_argument("--index", action="store_true", help="only rebuild shots.js for index.html")
     parser.add_argument("--studio", help="the Studio id (default: the one in Play)")

@@ -61,19 +61,29 @@ function UIKit.UsingGamepad(): boolean
 end
 
 -- The gamepad selection's look: a thick gold rim a little outside the selected control (Roblox
--- draws a copy of this over whatever is selected).
-local selectionRim = Instance.new("Frame")
-selectionRim.Name = "SelectionRim"
-selectionRim.BackgroundTransparency = 1
-selectionRim.Position, selectionRim.Size = UDim2.fromOffset(-6, -6), UDim2.new(1, 12, 1, 12)
-do
-	local stroke = Instance.new("UIStroke")
-	stroke.Color, stroke.Thickness = UITheme.Colors.Selected, 5
-	stroke.Parent = selectionRim
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 12)
-	corner.Parent = selectionRim
+-- draws a copy of this over whatever is selected). Roblox draws only the selection object itself, never its children
+-- (a UIStroke or UICorner inside it doesn't show), so the rim is one picture: a white rounded ring (UITheme.Icons
+-- .SelectionRing), 9-sliced and tinted gold. Without the picture: a light gold tint over the control.
+local RIM = UITheme.SelectionRim
+local selectionRim: GuiObject
+if RIM.Image ~= "" then
+	local ring = Instance.new("ImageLabel")
+	ring.BackgroundTransparency = 1
+	ring.Image = RIM.Image
+	ring.ImageColor3 = RIM.Colour
+	ring.ScaleType = Enum.ScaleType.Slice
+	ring.SliceCenter = RIM.SliceCenter
+	ring.SliceScale = RIM.SliceScale
+	selectionRim = ring
+else
+	local tint = Instance.new("Frame")
+	tint.BackgroundColor3 = RIM.Colour
+	tint.BackgroundTransparency = 0.6
+	tint.BorderSizePixel = 0
+	selectionRim = tint
 end
+selectionRim.Name = "SelectionRim"
+selectionRim.Position, selectionRim.Size = UDim2.fromOffset(-RIM.Outset, -RIM.Outset), UDim2.new(1, RIM.Outset * 2, 1, RIM.Outset * 2)
 UIKit.SelectionRim = selectionRim
 
 -- Gives any control the gold selection rim and makes it selectable.
@@ -221,9 +231,31 @@ function UIKit.Scroll(parent: Instance, name: string, kind: string?): (Scrolling
 	end
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = scroll
-	-- A gamepad can select the list itself and scroll it with the right thumbstick (a list of
-	-- pictures with no buttons is then still reachable).
+	-- Gamepad: a list with buttons in it isn't selectable itself (the D-pad goes to its buttons, and the list scrolls to
+	-- the selected one; a selectable list over its own buttons catches the D-pad and they can't be reached). A list of
+	-- pictures with no buttons is selectable, so the right thumbstick can scroll it.
 	UIKit.MarkSelectable(scroll)
+	local checking = false
+	local function hasButtons(): boolean
+		for _, item in scroll:GetDescendants() do
+			if item:IsA("GuiButton") or item:IsA("TextBox") then
+				return true
+			end
+		end
+		return false
+	end
+	local function recheck()
+		if checking then
+			return
+		end
+		checking = true
+		task.defer(function()
+			checking = false
+			scroll.Selectable = not hasButtons()
+		end)
+	end
+	scroll.DescendantAdded:Connect(recheck)
+	scroll.DescendantRemoving:Connect(recheck)
 	local padding = Instance.new("UIPadding")
 	padding.PaddingTop, padding.PaddingBottom = UDim.new(0, 10), UDim.new(0, 10)
 	padding.PaddingLeft, padding.PaddingRight = UDim.new(0, 10), UDim.new(0, 16)
@@ -625,12 +657,32 @@ function UIKit.IsPretendScreen(): boolean
 	return RunService:IsStudio() and typeof(Workspace:GetAttribute("StudioScreenSize")) == "Vector2"
 end
 
--- The menu scale: min(screen / baseline) clamped, times the menu factor, never below the floor.
+-- A TV across the room (a console: GuiService:IsTenFootInterface(); Studio: the StudioTenFoot switch). Only then is the
+-- UI scaled up (UITheme.Scale.TenFoot). A gamepad on a PC monitor is NOT one: its UI is the desktop's.
+function UIKit.IsTenFoot(): boolean
+	if RunService:IsStudio() and Workspace:GetAttribute("StudioTenFoot") == true then
+		return true
+	end
+	return GuiService:IsTenFootInterface()
+end
+
+-- The touch layout (the menu at the top left, the counter above the thumbstick): a touch screen without a keyboard, or
+-- Studio's pretend screen (phone checks) unless StudioGamepad says it's a gamepad test.
+function UIKit.TouchLayout(): boolean
+	if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
+		return true
+	end
+	return UIKit.IsPretendScreen() and Workspace:GetAttribute("StudioGamepad") ~= true
+end
+
+-- The menu scale: min(screen / baseline) clamped, times the menu factor, never below the floor; a bit bigger on a TV
+-- (IsTenFoot). Windows never grow past the screen whatever the scale (UIKit.Window's layout).
 function UIKit.MenuScale(): number
 	local s = UITheme.Scale
 	local viewport = UIKit.Viewport()
 	local fit = math.clamp(math.min(viewport.X / s.Baseline.X, viewport.Y / s.Baseline.Y), s.Min, s.Max)
-	return math.max(s.MenuFloor, fit * s.Menu)
+	local tv = if UIKit.IsTenFoot() then s.TenFoot else 1
+	return math.max(s.MenuFloor, fit * s.Menu * tv)
 end
 
 -- The HUD's scale: a bit smaller than menus.
@@ -664,6 +716,8 @@ local function watchScreen()
 		fire()
 	end)
 	Workspace:GetAttributeChangedSignal("StudioScreenSize"):Connect(fire)
+	Workspace:GetAttributeChangedSignal("StudioTenFoot"):Connect(fire)
+	Workspace:GetAttributeChangedSignal("StudioGamepad"):Connect(fire)
 end
 if RunService:IsClient() then
 	watchScreen()

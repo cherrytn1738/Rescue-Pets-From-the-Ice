@@ -4,9 +4,12 @@ places it and feeds it every frame). Sizes and colours: UITheme.BlockBar.
  - A round badge on its left end with the layer's icon and the block level; the bar shows the HP left (in short form,
    inside it) with notches at the four crack stages (20/40/60/80% damage); on its right end a small picture of the
    creature inside, a dark silhouette, framed in its rarity colour once the rarity shows (40% cracked).
- - On each of your taps a few tiny ice flakes chip off the end of the fill and fall away with a quick fade, and the
-   fill's edge glints white (no shake on a normal tap). The flakes come from a small pool (FLAKES at most on screen), so
-   fast tapping stays cheap; reduced effects keeps the glint and drops the flakes.
+ - On each of your taps the end of the fill chips: a small chunk of it breaks off the edge where it meets the empty part
+   and tumbles down with a few tiny flakes, and the edge turns jagged and cracked for a moment and glints white, then
+   settles (no shake on a normal tap). The badge stays still. The fill's empty end is the badge's right edge (the track
+   tucks under the badge), so the edge is always in view. Chunks and flakes come from small pools (CHUNKS and FLAKES at
+   most on screen), so fast tapping stays cheap; reduced effects keeps the jagged edge and the glint and drops the
+   chunk and the flakes.
  - During Comet Power it turns gold: it grows, a shine sweeps across it, it shakes a little on every hit and jolts at
    each crack stage, sparks and embers fly off its edges, its gold outline pulses, the fill flashes on each hit, and a
    "x2" badge with flames and the seconds left sits on its end. When the boost runs out: a burst of light and it shrinks
@@ -34,6 +37,10 @@ local FLAKES = 10 -- the pool: at most this many ice flakes on screen at once
 local FLAKES_PER_HIT = 3
 local FLAKE_LIFE = 0.35 -- seconds a flake falls and fades
 local FLAKE_COLOUR = Color3.fromRGB(225, 246, 255)
+local CHUNKS = 3 -- the pool of chunks breaking off the fill's end
+local CHUNK_LIFE = 0.42
+local JAG_TIME = 0.22 -- seconds the fill's end looks jagged and cracked after a hit
+local GRAVITY = 420 -- px/s², the chunk and the flakes falling
 
 local BlockBar = {}
 BlockBar.__index = BlockBar
@@ -78,6 +85,10 @@ function BlockBar.new(parent: Instance)
 	track.Size = UDim2.fromOffset(width - left - right, height)
 	self.trackOrigin = Vector2.new(left, (badgeSize - height) / 2) -- (sparks fly from its edges, in the body: the track clips)
 	self.trackSize = Vector2.new(width - left - right, height)
+	-- the track's left end tucks under the badge: the fill's empty end is the badge's right edge, so its end (where it
+	-- chips) is always in view
+	local hidden = badgeSize - left + 2
+	self.hidden, self.span = hidden, self.trackSize.X - hidden
 	track.ClipsDescendants = true
 	track.Parent = body
 	UIKit.Corner(track, height / 2)
@@ -126,7 +137,7 @@ function BlockBar.new(parent: Instance)
 		notch.BackgroundTransparency = 0.15
 		notch.BorderSizePixel = 0
 		notch.AnchorPoint = Vector2.new(0.5, 0)
-		notch.Position = UDim2.new(at, 0, 0, 0)
+		notch.Position = UDim2.fromOffset(self.hidden + at * self.span, 0)
 		notch.Size = UDim2.new(0, 5, 1, 0)
 		notch.ZIndex = 4
 		notch.Parent = track
@@ -263,6 +274,56 @@ function BlockBar.new(parent: Instance)
 	glintFade.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.8, 0), NumberSequenceKeypoint.new(1, 0.3) })
 	glintFade.Parent = glint
 	self.glint = glint
+	-- the jagged, cracked end: bites of the empty track's colour cut into the fill's end, and hairline cracks running back
+	-- into it (moved to the edge and re-cut on every hit)
+	local jag = Instance.new("Frame")
+	jag.Name = "Jag"
+	jag.BackgroundTransparency = 1
+	jag.AnchorPoint = Vector2.new(0.5, 0)
+	jag.Size = UDim2.new(0, 40, 1, 0)
+	jag.Visible = false
+	jag.ZIndex = 4
+	jag.Parent = track
+	self.jag, self.bites, self.cracks, self.jagLeft = jag, {}, {}, 0
+	for index = 1, 3 do
+		local bite = Instance.new("Frame")
+		bite.Name = "Bite" .. index
+		bite.BackgroundColor3 = LOOK.Track
+		bite.BorderSizePixel = 0
+		bite.AnchorPoint = Vector2.new(0.5, 0.5)
+		bite.Rotation = 45
+		bite.ZIndex = 4
+		bite.Parent = jag
+		table.insert(self.bites, bite)
+	end
+	for index = 1, 2 do
+		local crack = Instance.new("Frame")
+		crack.Name = "Crack" .. index
+		crack.BackgroundColor3 = Colors.Outline
+		crack.BorderSizePixel = 0
+		crack.AnchorPoint = Vector2.new(1, 0.5)
+		crack.ZIndex = 4
+		crack.Parent = jag
+		table.insert(self.cracks, crack)
+	end
+	-- the chunks that break off the end (in the body: the track clips)
+	self.chunks = {}
+	for index = 1, CHUNKS do
+		local chunk = Instance.new("Frame")
+		chunk.Name = "Chunk" .. index
+		chunk.BackgroundColor3 = Color3.new(1, 1, 1)
+		chunk.BorderSizePixel = 0
+		chunk.AnchorPoint = Vector2.new(0.5, 0.5)
+		chunk.Visible = false
+		chunk.ZIndex = 7
+		chunk.Parent = body
+		UIKit.Corner(chunk, 2)
+		local rim = Instance.new("UIStroke")
+		rim.Color, rim.Thickness = Colors.Outline, 2
+		rim.Parent = chunk
+		local face = gradient(chunk, LOOK.Fill)
+		table.insert(self.chunks, { frame = chunk, rim = rim, face = face, life = 0, velocity = Vector2.zero, spin = 0, at = Vector2.zero })
+	end
 	self.share = 1
 	self.flakes = {}
 	for index = 1, FLAKES do
@@ -296,18 +357,41 @@ function BlockBar:Hit(reduced: boolean)
 		return
 	end
 	self.glint.BackgroundTransparency = 0.15
+	self:Jag()
 	if not reduced then
-		local edge = self.trackOrigin + Vector2.new(self.trackSize.X * self.share, 0)
+		local edgeX = self.trackOrigin.X + self:EdgeOffset()
+		local height = self.trackSize.Y
+		-- one chunk off the end of the fill: up and out, then down
+		for _, chunk in self.chunks do
+			if chunk.life <= 0 then
+				local size = 11 + math.random() * 5
+				chunk.frame.Size = UDim2.fromOffset(size, size * (0.75 + math.random() * 0.3))
+				chunk.at = Vector2.new(edgeX - size * 0.4, self.trackOrigin.Y + height * (0.3 + math.random() * 0.4))
+				chunk.velocity = Vector2.new(55 + math.random() * 55, -95 - math.random() * 45)
+				chunk.spin = (math.random() - 0.3) * 600
+				chunk.frame.Rotation = math.random(-20, 20)
+				local colours = if self.gold then LOOK.Gold.Fill else LOOK.Fill
+				chunk.face.Color = ColorSequence.new(colours[1], colours[2])
+				chunk.life = CHUNK_LIFE
+				chunk.frame.Position = UDim2.fromOffset(chunk.at.X, chunk.at.Y)
+				chunk.frame.BackgroundTransparency, chunk.rim.Transparency = 0, 0
+				chunk.frame.Visible = true
+				break
+			end
+		end
+		-- and a few tiny flakes from the same spot
 		local spawned = 0
 		for _, flake in self.flakes do
 			if flake.life <= 0 then
-				local size = 4 + math.random() * 4
+				local size = 3 + math.random() * 3
 				flake.frame.Size = UDim2.fromOffset(size, size)
-				flake.at = edge + Vector2.new(-2, self.trackSize.Y * (0.2 + math.random() * 0.6))
-				flake.velocity = Vector2.new(20 + math.random() * 50, -30 - math.random() * 40)
+				flake.at = Vector2.new(edgeX - 2, self.trackOrigin.Y + height * (0.25 + math.random() * 0.5))
+				flake.velocity = Vector2.new(15 + math.random() * 60, -40 - math.random() * 60)
 				flake.spin = (math.random() - 0.5) * 900
 				flake.frame.Rotation = math.random(0, 90)
 				flake.life = FLAKE_LIFE
+				flake.frame.Position = UDim2.fromOffset(flake.at.X, flake.at.Y)
+				flake.frame.BackgroundTransparency = 0
 				flake.frame.Visible = true
 				spawned += 1
 				if spawned >= FLAKES_PER_HIT then
@@ -324,6 +408,29 @@ function BlockBar:Hit(reduced: boolean)
 	if not reduced then
 		ScreenSparks.Edge(self.body, self.trackSize, 3, { Origin = self.trackOrigin, Distance = 50, Size = 14 })
 	end
+end
+
+-- Where the fill ends, in px from the track's left (never under the badge).
+function BlockBar:EdgeOffset(): number
+	return self.hidden + self.share * self.span
+end
+
+-- The fill's end turns jagged and cracked for JAG_TIME: new bites and cracks each hit.
+function BlockBar:Jag()
+	local height = self.trackSize.Y
+	for index, bite in self.bites do
+		local size = 9 + math.random() * 6
+		bite.Size = UDim2.fromOffset(size, size)
+		bite.Position = UDim2.new(0.5, math.random(-1, 3), 0, height * (index - 0.5) / #self.bites + math.random(-5, 5))
+	end
+	for index, crack in self.cracks do
+		local length = 12 + math.random() * 10
+		crack.Size = UDim2.fromOffset(length, 2)
+		crack.Position = UDim2.new(0.5, -2, 0, height * (if index == 1 then 0.35 else 0.68) + math.random(-4, 4))
+		crack.Rotation = (if index == 1 then -1 else 1) * (15 + math.random() * 20)
+	end
+	self.jagLeft = JAG_TIME
+	self.jag.Visible = true
 end
 
 -- Gold on or off (Comet Power): grow and turn gold, or burst with light and shrink back.
@@ -393,16 +500,46 @@ function BlockBar:Update(dt: number, info)
 	-- the numbers
 	self.shownHp = if self.shownHp and self.shownHp <= hpMax then self.shownHp + (hp - self.shownHp) * math.min(1, dt * 10) else hp
 	local share = if hpMax > 0 then math.clamp(self.shownHp / hpMax, 0, 1) else 0
-	self.fill.Size = UDim2.fromScale(math.max(share, 0.001), 1)
 	self.share = share
-	self.glint.Position = UDim2.fromScale(math.max(share, 0.02), 0)
+	local edge = self:EdgeOffset()
+	self.fill.Size = UDim2.new(0, edge, 1, 0)
+	self.glint.Position = UDim2.fromOffset(edge, 0)
 	if self.glint.BackgroundTransparency < 1 then
 		self.glint.BackgroundTransparency = math.min(1, self.glint.BackgroundTransparency + dt * 6)
+	end
+	-- the jagged end: at the edge, fading back to a clean end
+	if self.jagLeft > 0 then
+		self.jagLeft -= dt
+		local fade = 1 - math.max(0, self.jagLeft / JAG_TIME)
+		self.jag.Position = UDim2.fromOffset(edge, 0)
+		for _, bite in self.bites do
+			bite.BackgroundTransparency = fade
+		end
+		for _, crack in self.cracks do
+			crack.BackgroundTransparency = 0.25 + fade * 0.75
+		end
+		if self.jagLeft <= 0 then
+			self.jag.Visible = false
+		end
+	end
+	for _, chunk in self.chunks do
+		if chunk.life > 0 then
+			chunk.life -= dt
+			chunk.velocity += Vector2.new(0, GRAVITY * dt)
+			chunk.at += chunk.velocity * dt
+			chunk.frame.Position = UDim2.fromOffset(chunk.at.X, chunk.at.Y)
+			chunk.frame.Rotation += chunk.spin * dt
+			local fade = math.clamp(1 - chunk.life / (CHUNK_LIFE * 0.5), 0, 1) -- (solid for the first half)
+			chunk.frame.BackgroundTransparency, chunk.rim.Transparency = fade, fade
+			if chunk.life <= 0 then
+				chunk.frame.Visible = false
+			end
+		end
 	end
 	for _, flake in self.flakes do
 		if flake.life > 0 then
 			flake.life -= dt
-			flake.velocity += Vector2.new(0, 260 * dt) -- (they fall away)
+			flake.velocity += Vector2.new(0, GRAVITY * dt) -- (they fall away)
 			flake.at += flake.velocity * dt
 			flake.frame.Position = UDim2.fromOffset(flake.at.X, flake.at.Y)
 			flake.frame.Rotation += flake.spin * dt
@@ -412,7 +549,7 @@ function BlockBar:Update(dt: number, info)
 			end
 		end
 	end
-	self.fill.Visible = share > 0.002
+	self.fill.Visible = true
 	self.hpLabel.Text = `{NumberFormat.Short(math.max(0, self.shownHp))} / {NumberFormat.Short(hpMax)}`
 	self.level.Text = tostring(info.level)
 	local layer = math.clamp(info.layer or 1, 1, #LOOK.LayerColours)

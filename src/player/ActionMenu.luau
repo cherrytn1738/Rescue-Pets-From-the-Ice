@@ -12,10 +12,15 @@
 -- }) -> { gui, Destroy() }
 -- The remote answers ("Catalog") with the action list, and ("Run", { Action, Target, Args,
 -- Confirmed }) with { ok, message }.
+-- Gamepad: opening selects the target button and the selection stays inside the window; B closes the picker, then the
+-- window, and gives the selection back to the edge button.
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
+
+local UIKit = require(ReplicatedStorage.UIKit)
 
 local localPlayer = Players.LocalPlayer
 
@@ -119,6 +124,11 @@ function ActionMenu.Build(options)
 	panel.Visible = false
 	panel.Parent = gui
 	corner(panel, 10)
+	panel.SelectionGroup = true
+	panel.SelectionBehaviorUp = Enum.SelectionBehavior.Stop
+	panel.SelectionBehaviorDown = Enum.SelectionBehavior.Stop
+	panel.SelectionBehaviorLeft = Enum.SelectionBehavior.Stop
+	panel.SelectionBehaviorRight = Enum.SelectionBehavior.Stop
 
 	local title = text("TextLabel", { Text = options.title, TextSize = 20, Position = UDim2.fromOffset(10, 6), Size = UDim2.new(1, -60, 0, 28), Parent = panel })
 	title.Name = "Title"
@@ -143,6 +153,7 @@ function ActionMenu.Build(options)
 	list.BackgroundTransparency = 1
 	list.BorderSizePixel = 0
 	list.ScrollBarThickness = 6
+	list.Selectable = false -- (a gamepad selects the cards' buttons, not the list)
 	list.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	list.CanvasSize = UDim2.new()
 	list.Parent = panel
@@ -172,6 +183,7 @@ function ActionMenu.Build(options)
 	pickerList.BackgroundTransparency = 1
 	pickerList.BorderSizePixel = 0
 	pickerList.ScrollBarThickness = 6
+	pickerList.Selectable = false
 	pickerList.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	pickerList.CanvasSize = UDim2.new()
 	pickerList.ZIndex = 5
@@ -181,7 +193,12 @@ function ActionMenu.Build(options)
 	pickerLayout.Parent = pickerList
 
 	local function closePicker()
+		local wasOpen = picker.Visible
 		picker.Visible = false
+		local selected = GuiService.SelectedObject
+		if wasOpen and selected and selected:IsDescendantOf(picker) then
+			GuiService.SelectedObject = targetButton -- (gamepad: back to what opened it)
+		end
 	end
 	pickerCancel.Activated:Connect(closePicker)
 
@@ -204,6 +221,10 @@ function ActionMenu.Build(options)
 		end
 		pickerList.CanvasPosition = Vector2.zero
 		picker.Visible = true
+		if UIKit.UsingGamepad() then
+			local first = pickerList:FindFirstChildWhichIsA("GuiButton")
+			GuiService.SelectedObject = first or pickerCancel
+		end
 	end
 
 	-- Target -------------------------------------------------------------------------------------
@@ -391,8 +412,17 @@ function ActionMenu.Build(options)
 		end
 		layout()
 		closePicker()
+		local selected = GuiService.SelectedObject
 		panel.Visible = open
 		placeEdgeButtons()
+		if open then
+			list.CanvasPosition = Vector2.zero -- (opens at the top of the list)
+		end
+		if open and UIKit.UsingGamepad() then
+			GuiService.SelectedObject = targetButton
+		elseif not open and selected and selected:IsDescendantOf(panel) then
+			GuiService.SelectedObject = if UIKit.UsingGamepad() and toggleButton.Visible then toggleButton else nil
+		end
 	end
 
 	toggleButton.Activated:Connect(function()
@@ -402,6 +432,15 @@ function ActionMenu.Build(options)
 		setOpen(false)
 	end)
 	local connections = {}
+	table.insert(connections, UserInputService.InputBegan:Connect(function(input)
+		if input.KeyCode == Enum.KeyCode.ButtonB and panel.Visible then
+			if picker.Visible then
+				closePicker()
+			else
+				setOpen(false)
+			end
+		end
+	end))
 	if TOGGLE_KEY then
 		table.insert(connections, UserInputService.InputBegan:Connect(function(input)
 			if input.KeyCode == TOGGLE_KEY then

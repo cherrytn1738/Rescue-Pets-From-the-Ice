@@ -144,6 +144,7 @@ giftRow.BackgroundTransparency = 1
 giftRow.BorderSizePixel = 0
 giftRow.ScrollBarThickness = 4
 giftRow.ScrollingDirection = Enum.ScrollingDirection.X
+giftRow.Selectable = false -- (a gamepad selects the players' buttons, not the row)
 giftRow.AutomaticCanvasSize = Enum.AutomaticSize.X
 giftRow.CanvasSize = UDim2.new()
 giftRow.Visible = false
