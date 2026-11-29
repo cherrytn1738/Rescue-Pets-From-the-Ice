@@ -140,7 +140,7 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "previousAssetId": "123461944258186",
    "sha256": "8db32183d701333a7459f27c96fd8528e8afa03b1013d456d2f2f404af12c738",
    "updated": "2026-11-29T15:23:16+00:00"
@@ -159,7 +159,7 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "previousAssetId": "95923795811613",
    "sha256": "56d9db3e440518954e2889a68323120b4eb9d72252bc7edfcbd531c9eb5f42af",
    "updated": "2026-11-29T15:23:18+00:00"
@@ -169,7 +169,7 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "sha256": "94598f5b01fe845fc9e534efa88fb768e0aef565bcc479f361c517c83c25233e",
    "updated": "2026-11-29T15:35:35+00:00"
   },
@@ -223,7 +223,7 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "sha256": "5b828f4b12b806bc014e93affa8968ac0378e032b808fee3bfed6c8e97a9ba8a",
    "updated": "2026-11-29T15:35:37+00:00"
   },
@@ -241,7 +241,7 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "sha256": "cd97222ca54e672bc9b25e01e778a856634473717570c4718a3304dc154f75e1",
    "updated": "2026-11-29T15:35:39+00:00"
   },
@@ -295,7 +295,7 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "sha256": "3c3b7928145f03fcbdbb96599f803f2c6866d58b0ba73cec880574f6aa9b9fc6",
    "updated": "2026-11-29T15:35:41+00:00"
   },
@@ -304,7 +304,7 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "previousAssetId": "94630450355781",
    "sha256": "9770f02c6108493268c21d24bc7154e7f9751d9fe8391c12d5abdac8963d3e51",
    "updated": "2026-11-29T15:23:20+00:00"
@@ -323,7 +323,7 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "previousAssetId": "102388016241111",
    "sha256": "2b358e92493b91abe081d29f84a88208d3b0c5abc15154729abec6d5c99c9d7d",
    "updated": "2026-11-29T15:23:22+00:00"

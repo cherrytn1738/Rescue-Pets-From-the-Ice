@@ -33,18 +33,23 @@ end
 local window = ShowcaseKit.Window("SettingsWindow", "Settings", {
 	width = 640,
 	height = 420,
-	onLayout = function(width)
-		musicLabel.Position, musicLabel.Size = UDim2.fromOffset(0, 0), UDim2.fromOffset(width, 32)
-		musicSlider.Position, musicSlider.Size = UDim2.fromOffset(20, 40), UDim2.fromOffset(width - 40, 34)
-		soundLabel.Position, soundLabel.Size = UDim2.fromOffset(0, 96), UDim2.fromOffset(width, 32)
-		soundSlider.Position, soundSlider.Size = UDim2.fromOffset(20, 136), UDim2.fromOffset(width - 40, 34)
+	onLayout = function(width, height)
+		-- (the rows need 300 units; on a short screen, where the window gets less, they close up to fit)
+		local k = math.clamp((height or 300) / 300, 0.6, 1)
+		local function y(value: number): number
+			return math.floor(value * k)
+		end
+		musicLabel.Position, musicLabel.Size = UDim2.fromOffset(0, 0), UDim2.fromOffset(width, y(32))
+		musicSlider.Position, musicSlider.Size = UDim2.fromOffset(20, y(40)), UDim2.fromOffset(width - 40, 34)
+		soundLabel.Position, soundLabel.Size = UDim2.fromOffset(0, y(96)), UDim2.fromOffset(width, y(32))
+		soundSlider.Position, soundSlider.Size = UDim2.fromOffset(20, y(136)), UDim2.fromOffset(width - 40, 34)
 		-- the three switches side by side (a fourth row didn't fit the small phone screens)
 		local third = width / 3
 		local button = math.min(180, third - 16)
 		for column, pair in { { effectsLabel, effectsButton }, { autoLabel, autoButton }, { cycleLabel, cycleButton } } do
 			local left = third * (column - 1)
-			pair[1].Position, pair[1].Size = UDim2.fromOffset(left + 4, 196), UDim2.fromOffset(third - 8, 32)
-			pair[2].Position, pair[2].Size = UDim2.fromOffset(left + third / 2 - button / 2, 236), UDim2.fromOffset(button, 64)
+			pair[1].Position, pair[1].Size = UDim2.fromOffset(left + 4, y(196)), UDim2.fromOffset(third - 8, y(32))
+			pair[2].Position, pair[2].Size = UDim2.fromOffset(left + third / 2 - button / 2, y(236)), UDim2.fromOffset(button, y(64))
 		end
 	end,
 })

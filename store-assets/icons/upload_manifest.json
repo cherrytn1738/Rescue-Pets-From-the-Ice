@@ -77,7 +77,7 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "previousAssetId": "70865897346979",
    "sha256": "efa56136cbd03bd92a88e268728f77ae08121997a0c9d8a0f102e5c575eb6fe6",
    "updated": "2026-11-29T16:18:31+00:00"
@@ -87,7 +87,7 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "previousAssetId": "122006822904864",
    "sha256": "ba983464e3a59d7a0339a0f4c61d95994ec408a339bef40e2b071b267d79b0e3",
    "updated": "2026-11-29T16:18:33+00:00"
@@ -97,7 +97,7 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "previousAssetId": "79500208881856",
    "sha256": "2320f692c23960800951b173b9a462027d536ce091054a2dd421352548ab56b6",
    "updated": "2026-11-29T16:18:35+00:00"

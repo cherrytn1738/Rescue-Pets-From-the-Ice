@@ -2300,6 +2300,12 @@ window.SHOTS = [
  },
  {
   "category": "world",
+  "name": "plaza_snow_garden",
+  "file": "world/plaza_snow_garden.jpg",
+  "before": "../visual-review-before/world/plaza_snow_garden.jpg"
+ },
+ {
+  "category": "world",
   "name": "plaza_vip_lounge",
   "file": "world/plaza_vip_lounge.jpg",
   "before": "../visual-review-before/world/plaza_vip_lounge.jpg"
@@ -3791,5 +3797,35 @@ window.SHOTS = [
   "name": "tap_feedback",
   "file": "effects/tap_feedback.jpg",
   "before": "../visual-review-before/effects/tap_feedback.jpg"
+ },
+ {
+  "category": "thumbnails",
+  "name": "busy_plot",
+  "file": "thumbnails/busy_plot.jpg",
+  "before": "../visual-review-before/thumbnails/busy_plot.jpg"
+ },
+ {
+  "category": "thumbnails",
+  "name": "giants_at_the_ice",
+  "file": "thumbnails/giants_at_the_ice.jpg",
+  "before": "../visual-review-before/thumbnails/giants_at_the_ice.jpg"
+ },
+ {
+  "category": "thumbnails",
+  "name": "ice_comet",
+  "file": "thumbnails/ice_comet.jpg",
+  "before": "../visual-review-before/thumbnails/ice_comet.jpg"
+ },
+ {
+  "category": "thumbnails",
+  "name": "ice_comet_players",
+  "file": "thumbnails/ice_comet_players.jpg",
+  "before": null
+ },
+ {
+  "category": "thumbnails",
+  "name": "rescue_moment",
+  "file": "thumbnails/rescue_moment.jpg",
+  "before": "../visual-review-before/thumbnails/rescue_moment.jpg"
  }
 ];

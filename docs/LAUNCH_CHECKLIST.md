@@ -6,8 +6,8 @@ Every step you do by hand to launch Rescue Pets From the Ice, in order. Tick eac
 
 - [x] Merge the `overnight-launch-prep` branch into `main` (done in the launch fix pass). Pull, and make sure `rojo serve` is running and the Studio plugin is connected.
 - [ ] Save the place in Studio and keep a backup copy of the `.rbxl` (File > Save to File As...). The building, pick, plot and plaza templates, the world and the streaming settings live only in the place file.
-- [ ] Merge the `overnight-retest` branch into `main` (2026-11-28: the new Rebirth and Welcome Back screens, Double Welcome Back, Unified Lighting, fixes from the re-test; `OVERNIGHT_RETEST_REPORT.md`).
-- [ ] Run every spec: `python tools/run_specs.py` (Studio open in Edit mode). All 26 must pass.
+- [ ] The overnight runs are merged into `main` (the last one, `overnight-final`, on 2026-11-29: giant pets beside you, the rebuilt giants, four new pets, the VIP lounge removed, new thumbnails and store icons, the Video helpers; `OVERNIGHT_FINAL_REPORT.md`).
+- [ ] Run every spec: `python tools/run_specs.py` (Studio open in Edit mode). All 28 must pass.
 - [x] Merge the `overnight-final` branch into `main` (merged 2026-11-26: soft shutdown, announcements, analytics, the visual review tools).
 - [ ] Workspace attributes: none of the Studio test switches may be set (`StudioFreshSave`, `StudioUseLiveSaves`, `StudioTimeAway`, `StudioPaidRandomRestricted`, `StudioIgnoreOwnedPasses`), nor the day-night debug ones (`DayCycleLook`, a `DayCycleSpeed` other than 1: they are set by the server at start, never saved on purpose); the client switches `StudioScreenSize`, `StudioGamepad` are never saved. Check Workspace > Attributes is empty of them.
 - [ ] `ProximityPromptService.Enabled` is ticked (it is saved with the place; the UI kit turns it off while a window is open in Edit mode).

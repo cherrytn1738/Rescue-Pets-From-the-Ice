@@ -4,7 +4,13 @@ Branch `overnight-final` (from `main` at bb57c7a). Committed and pushed after ea
 
 ## Look at these first
 
-(filled in as the parts finish)
+1. `store-assets/launch/thumb_1_giants_at_the_ice.png`: the thumbnail I'd pick first (all four, and their phone previews, in `store-assets/launch/phone/phone_previews.png`).
+2. `store-assets/visual-review/pets/giants_front.jpg`: the rebuilt giants in game, beside the avatar and a Snow Bunny; then `pets/face_<Id>.jpg` and `store-assets/creatures/<Id>/compare.png` (before above after).
+3. `store-assets/visual-review/ice/tapping_layer5.jpg`, `ice/layer5_Mythic.jpg` and `rescue/Mythic.jpg`: the camera views that had the camera inside the Kitsune's tail, now with 7 giants equipped standing at your sides.
+4. `store-assets/creatures/RosterSheet.png`: all 22 creatures, with the four new ones; their frozen silhouettes in `store-assets/visual-review/ice/frozen_<Id>.jpg`.
+5. `store-assets/visual-review/book/page_Epic.jpg` (and `_844x390`, `_667x375`): five creatures on one row.
+6. `store-assets/icons/LuckyIce.png`, `MythicBlock.png`, `MythicBlock3.png`: the new store icons (already on the Roblox items).
+7. `store-assets/visual-review/world/plaza_snow_garden.jpg`: where the VIP lounge stood.
 
 ## Status
 
@@ -17,7 +23,7 @@ Branch `overnight-final` (from `main` at bb57c7a). Committed and pushed after ea
 | 5. Remove the VIP lounge | done (VIP text synced on Roblox) |
 | 6. Thumbnails | done: 4 new, the old 5 removed |
 | 7. Video helpers | done |
-| 8. Final audit | to do |
+| 8. Final audit | done: 28/28 specs, gamepad 0 problems, no script errors, one phone fix |
 
 ## Calls I made
 
@@ -28,7 +34,11 @@ Branch `overnight-final` (from `main` at bb57c7a). Committed and pushed after ea
 
 ## For you to do by hand
 
-- **Save the place in Studio and back it up** (the pet templates and the plaza live only in the place file).
+- **Save the place in Studio and back it up** (File > Save, then File > Save to File As... a dated `.rbxl`). `ServerStorage.PetTemplates` holds the four rebuilt giants and lives only in the place file; without it they fall back to their old part-built models.
+- **Creator Hub:** check the three new store icons show on Lucky Ice, Mythic Block and Mythic Block x3 (and their gift products), and that the VIP pass reads "+20% crystals and a gold name tag."
+- **Thumbnails:** upload your picks from `store-assets/launch/` (I'd lead with `thumb_1_giants_at_the_ice.png`).
+- **Decide:** keep the Woolly Mammoth Calf (an exception to "no prehistoric beasts")? Retune the Epic page reward (+10% now; +12% if you want it to feel worth its longer hunt)?
+- **Look at in game:** the Aurora Kitsune's white and its long legs; the giants gliding round you when you swing the camera fully round (they keep to your sides); the Video section's camera moves while recording.
 
 ## Log
 
@@ -154,3 +164,28 @@ Four new 1920x1080 thumbnails from real gameplay in `store-assets/launch/` (the 
 Retake them any time with `python tools/visual_review.py thumbnails` (solo Play; the comet one is a solo version there, `thumbnails/ice_comet`). The three-player comet picture was made by hand with a 3-player test: the comet spawned from the Video section, each test client placed and started on one server signal, captured from Player1's window.
 
 **For you:** upload your picks on the Creator Hub (Places > Start place > Thumbnails).
+
+### Part 8: final audit
+
+| Check | Result |
+|---|---|
+| Every spec (`python tools/run_specs.py`) | **28/28 pass, 10,358 checks** (new: `Video`; more checks in `Debug`, `PlayerData`, `Pets`, `CreatureConfig`, `Monetization`) |
+| Gamepad (`tools/gamepad_audit.py`), 1920x1080 and 1366x768 | **0 screens with problems** at both: HUD, Build, Upgrades, Pets, Book, Rebirth, Shop, Codes, Settings, Welcome Back, Debug (97 controls, with the Video section) and Admin; B closes each |
+| Output, solo Play | no script errors or warnings from the game |
+| Output, 2-player test (server and both clients, both players with the four giants, tapping, a rescue each) | no script errors or warnings from the game |
+| Asset ids (`tools/check_asset_ids.py`) | 304 ids: 303 group-owned and approved, 1 public library image; 0 problems |
+| Tonight's uploads | 8 giant FBX, 8 portraits, 3 shop icons: all approved |
+| Every window at 844x390 and 667x375 (`python tools/visual_review.py ui`, 127 pictures) | all fit, **after one fix:** Settings laid its rows out at fixed heights, so when the screen's top bar is taller (87 px in Studio's simulator tonight) its three buttons were cut off at 667x375. Its rows now close up to fit the height the window gets (`SettingsWindow`), checked again. |
+
+The only line in Output is Studio's own "ContentId rbxassetid://203785492 ... Asset type does not match", already noted on 2026-11-26: nothing in the place or the code uses that id.
+
+**Studio is left:** in Edit, the device simulator on PS5 with Fit to Window, every test switch cleared (Workspace has no attributes), nothing from testing in the Workspace (Camera, Terrain, SpawnLocation, Scenery), `ServerStorage.PetTemplates` with the four rebuilt giants, ProximityPromptService on. The temporary "keep the display awake" process I ran for the screenshots is stopped.
+
+**Still left before launch** (`docs/LAUNCH_CHECKLIST.md` has every step):
+1. Save the place and keep a backup copy.
+2. Music: pick two licensed loops and paste their ids into `AudioConfig.Music` (empty: nothing plays).
+3. On the Creator Hub: the icon and thumbnails, the description with the launch code, the maturity questionnaire, the devices and genre, server size 8.
+4. Publish to Roblox (Rojo connected), then make the game public.
+5. In a live server: buy a pass and a product once, rejoin, and watch the Developer Console for errors.
+6. Join on a real phone: a full server's 56 pets (giants included) for frame rate, and the HUD, a window and tapping by touch.
+7. Polish noticed tonight, not blocking: the "Layer N" banner can draw over an open window (seen once over the Book); the rescue banner already waits for windows, the layer banner doesn't.
