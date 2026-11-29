@@ -608,3 +608,59 @@ right stick (R3)**, which is easy to do by accident while turning the camera and
 - **The comet's GO!** and **Welcome Back's x2 / Claim!** with A.
 - **The chipping:** the bar's end chipping as you tap, with the badge still.
 - **Save the place in Studio and keep a backup copy.**
+
+## The breaking happens on the bar itself
+
+**What was causing the effect at the ends.** The bar's track runs under both end pictures (half the badge's width on
+the left, half the creature icon's on the right), and the fill used the whole track. The last fix moved the empty
+end to the badge's edge, but at full HP the fill still ended under the creature icon, so a fresh block's chips spawned
+there. On top of that, the chips were drawn above both end pictures and the chunk flew up and to the right, Comet
+Power's per-hit sparks (ZIndex 20) came off the whole track including the parts under the ends, and Comet Power's shake
+moved the whole bar, ends included.
+
+**What changed** (`BlockBar`, `UITheme.BlockBar.Ice`)
+
+- **Structure:** the fill spans only the visible part between the ends (full = the creature icon's edge, empty = the
+  badge's edge). Everything that moves (the fill, cracks, chips, Comet Power's shake and sparks) is in `Bar`, drawn
+  beneath the two ends, which are separate and never move. Chips are kept inside the span.
+- **An ice slab:** a three-step frosty gradient, a pale band along the top and six light diagonal streaks fixed along
+  the bar (they stay put as the fill shrinks). The HP numbers sit on top.
+- **Cracks:** dark lines with a thin white edge spread across the fill (in about 0.18 s) at each crack stage: 2, then
+  3, 3 and 4 more, each longer and thicker. They go where the ice still is when that stage arrives, follow a pattern
+  seeded by the block, and clear for a new block. In gold during Comet Power.
+- **Chipping:** a chunk (the fill's colours, outlined) breaks off just inside the moving edge with 3 tiny flakes; a tiny
+  pop, then they drop below the bar and fade. The edge turns jagged (bites cut into the fill's end) and glints, then
+  settles in 0.22 s. Pools of 3 chunks and 10 flakes.
+- **Reduced effects** keeps the cracks, the jagged edge and the glint, without the chunk or flakes. **Comet Power**
+  keeps its gold look and shaking (the bar only), with the same cracks and gold chips.
+- **Proof tool:** `python tools/bar_chip_strips.py` (Studio switches `StudioBarFreeze` / `StudioBarStep` freeze the
+  bar's clock and step it, since a screen capture takes about a second).
+
+**Checks**
+
+- **The strips** (`store-assets/visual-review/ui/bar_chip_80.jpg`, `_50`, `_10`): one tap, 8 frames 0.03 s apart. Screen
+  positions at 1920×1080 (the badge ends at x=785, the creature icon starts at x=1150, the bar's bottom is y=126):
+
+  | Fill | Edge x | Chunk at 0.00 s | Chunk at 0.21 s | Flakes at 0.00 s | Flakes at 0.21 s |
+  |---|---|---|---|---|---|
+  | 80% | 1076 | (1072, 98) | (1069, 120) | (1074,103) (1074,106) (1069,102) | (1075,127) (1078,126) (1069,119) |
+  | 50% | 968 | (963, 102) | (964, 127) | (962,102) (963,95) (965,104) | (955,126) (963,117) (962,125) |
+  | 10% | 823 | (819, 104) | (816, 125) | (820,114) (817,114) (821,101) | (815,139) (811,134) (819,121) |
+
+  Every chip starts 3–6 px inside the fill's edge, stays at least 25 px clear of the badge and 70 px clear of the
+  icon, and falls to the bar's bottom edge or past it within 0.21 s.
+- **Comet Power**, while tapping: the bar shook up to 7 px; the badge and the creature icon moved 0 px in all 241
+  frames; the chunks were gold; no chip ever overlapped either end.
+- **Reduced effects**, while tapping: no chunk or flake shown, while the glint, the jagged edge and the stage-3 cracks
+  did show.
+- **Retaken:** `ui/hud`, `ui/hud_chip`, `ui/hud_comet_power` at desktop, 844×390 and 667×375. (`hud_chip` at the phone
+  sizes looks at the sky; it did before this batch too.)
+- **Specs:** 27 of 27 pass (8,323 checks).
+- **Studio:** the simulator is back on PS5, Fit to Window; every Studio test switch is cleared.
+
+**What to check by hand**
+
+- The chipping while you tap, at full HP (by the creature icon) and near the end of a block (by the badge): it should
+  come off the fill's end, inside the bar.
+- Whether the cracks read well at each stage and the numbers stay easy to read.
+- **Save the place in Studio and keep a backup copy.**

@@ -4,23 +4,33 @@ places it and feeds it every frame). Sizes and colours: UITheme.BlockBar.
  - A round badge on its left end with the layer's icon and the block level; the bar shows the HP left (in short form,
    inside it) with notches at the four crack stages (20/40/60/80% damage); on its right end a small picture of the
    creature inside, a dark silhouette, framed in its rarity colour once the rarity shows (40% cracked).
- - On each of your taps the end of the fill chips: a small chunk of it breaks off the edge where it meets the empty part
-   and tumbles down with a few tiny flakes, and the edge turns jagged and cracked for a moment and glints white, then
-   settles (no shake on a normal tap). The badge stays still. The fill's empty end is the badge's right edge (the track
-   tucks under the badge), so the edge is always in view. Chunks and flakes come from small pools (CHUNKS and FLAKES at
-   most on screen), so fast tapping stays cheap; reduced effects keeps the jagged edge and the glint and drops the
-   chunk and the flakes.
- - During Comet Power it turns gold: it grows, a shine sweeps across it, it shakes a little on every hit and jolts at
-   each crack stage, sparks and embers fly off its edges, its gold outline pulses, the fill flashes on each hit, and a
-   "x2" badge with flames and the seconds left sits on its end. When the boost runs out: a burst of light and it shrinks
-   back. Reduced effects: a gentler shake and no sparks. The shake is a few pixels, so the numbers stay readable.
+ - The fill is a slab of ice: a frosty gradient, a pale band along its top and a few light diagonal streaks fixed to the
+   bar (they stay put as the fill shrinks). Crack lines spread across it as the block loses HP, more and longer at each
+   crack stage, the same stages as the block's; a new block starts clean.
+ - On each of your taps the fill's end chips: a small chunk breaks off its moving edge and drops below the bar with a
+   few tiny flakes, the edge turns jagged for a moment and glints, then settles. No shake on a normal tap.
+ - The two ends (the badge and the creature icon) never react to a tap. The track runs under both of them, so the fill
+   only spans the part between them (Span): the full bar ends at the creature icon's left edge, the empty bar at the
+   badge's right edge. Everything that moves (the fill, the cracks, the chips, Comet Power's shake and sparks) lives in
+   `Bar`, drawn beneath the ends, and chips never leave the span.
+ - Chunks and flakes come from small pools (CHUNKS, FLAKES), so fast tapping stays cheap; reduced effects keeps the
+   cracks, the jagged edge and the glint and drops the chunk and the flakes.
+ - During Comet Power it turns gold: it grows, a shine sweeps across it, the bar shakes a little on every hit and jolts
+   at each crack stage, sparks and embers fly off it, its gold outline pulses, the fill flashes on each hit, the chips are
+   gold, and a "x2" badge with flames and the seconds left sits on its end. When the boost runs out: a burst of light and
+   it shrinks back. Reduced effects: a gentler shake and no sparks.
+
+Studio (proof shots): the client's Workspace attribute StudioBarFreeze = true stops the bar's own clock; each
+StudioBarStep = seconds then moves it on by that much once (BlockBar reads and clears it).
 
 BlockBar.new(parent) -> bar: bar.frame (place it), bar:SetScale(n), bar:Hit(reduced) (one of your taps), bar:Update(dt,
 info) with info = { visible, level, layer, hp, hpMax, stage, rarity, creatureId, powerLeft (seconds, 0 = none),
 multiplier, reduced }.
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
 
 local IceLooks = require(ReplicatedStorage.IceLooks)
 local NumberFormat = require(ReplicatedStorage.NumberFormat)
@@ -30,17 +40,27 @@ local UITheme = require(ReplicatedStorage.UITheme)
 local ScreenSparks = require(script.Parent.ScreenSparks)
 
 local LOOK = UITheme.BlockBar
+local ICE = LOOK.Ice
 local Colors = UITheme.Colors
 local FLAME = IceLooks.Textures.Flame
 local SILHOUETTE = Color3.fromRGB(16, 30, 56)
+local IS_STUDIO = RunService:IsStudio()
+
 local FLAKES = 10 -- the pool: at most this many ice flakes on screen at once
 local FLAKES_PER_HIT = 3
-local FLAKE_LIFE = 0.35 -- seconds a flake falls and fades
-local FLAKE_COLOUR = Color3.fromRGB(225, 246, 255)
+local FLAKE_LIFE = 0.4 -- seconds a flake falls and fades
 local CHUNKS = 3 -- the pool of chunks breaking off the fill's end
-local CHUNK_LIFE = 0.42
-local JAG_TIME = 0.22 -- seconds the fill's end looks jagged and cracked after a hit
-local GRAVITY = 420 -- px/s², the chunk and the flakes falling
+local CHUNK_LIFE = 0.45
+local JAG_TIME = 0.22 -- seconds the fill's end looks jagged after a hit
+local GRAVITY = 1100 -- px/s², the chunk and the flakes dropping below the bar
+local CRACK_GROW = 0.18 -- seconds a new crack takes to spread
+-- cracks added at each crack stage (1-4): how many, how many segments each, how long a segment (px), how thick
+local CRACK_STAGES = {
+	{ Count = 2, Segments = 3, Length = 14, Thickness = 2 },
+	{ Count = 3, Segments = 4, Length = 16, Thickness = 3 },
+	{ Count = 3, Segments = 5, Length = 19, Thickness = 3 },
+	{ Count = 4, Segments = 6, Length = 22, Thickness = 4 },
+}
 
 local BlockBar = {}
 BlockBar.__index = BlockBar
@@ -51,6 +71,34 @@ local function gradient(parent: Instance, colours): UIGradient
 	g.Color = ColorSequence.new(colours[1], colours[2])
 	g.Parent = parent
 	return g
+end
+
+-- The fill's ice gradient: light at the top, the main colour, deeper at the bottom.
+local function iceSequence(colours): ColorSequence
+	return ColorSequence.new({
+		ColorSequenceKeypoint.new(0, colours[1]:Lerp(Color3.new(1, 1, 1), 0.35)),
+		ColorSequenceKeypoint.new(0.45, colours[1]:Lerp(colours[2], 0.35)),
+		ColorSequenceKeypoint.new(1, colours[2]),
+	})
+end
+
+local function line(parent: Instance, name: string, colour: Color3, zIndex: number): Frame
+	local f = Instance.new("Frame")
+	f.Name = name
+	f.BackgroundColor3 = colour
+	f.BorderSizePixel = 0
+	f.AnchorPoint = Vector2.new(0.5, 0.5)
+	f.ZIndex = zIndex
+	f.Parent = parent
+	return f
+end
+
+-- Puts a line frame from a to b (px in its parent).
+local function placeLine(f: Frame, a: Vector2, b: Vector2, thickness: number)
+	local d = b - a
+	f.Position = UDim2.fromOffset((a.X + b.X) / 2, (a.Y + b.Y) / 2)
+	f.Size = UDim2.fromOffset(d.Magnitude + 1, thickness)
+	f.Rotation = math.deg(math.atan2(d.Y, d.X))
 end
 
 function BlockBar.new(parent: Instance)
@@ -68,47 +116,86 @@ function BlockBar.new(parent: Instance)
 	scale.Parent = frame
 	self.frame, self.scale = frame, scale
 
-	-- everything shakes together inside this holder (the frame keeps its place)
-	local body = Instance.new("Frame")
-	body.Name = "Body"
-	body.BackgroundTransparency = 1
-	body.Size = UDim2.fromScale(1, 1)
-	body.Parent = frame
-	self.body = body
+	-- Bar: the track and everything that moves (it shakes during Comet Power); drawn beneath the two ends
+	local bar = Instance.new("Frame")
+	bar.Name = "Bar"
+	bar.BackgroundTransparency = 1
+	bar.Size = UDim2.fromScale(1, 1)
+	bar.ZIndex = 1
+	bar.Parent = frame
+	self.body = bar
 
-	-- the bar
+	-- the track runs under both ends; the fill spans the visible part between them
 	local left, right = badgeSize * 0.5, iconSize * 0.5
+	local trackOrigin = Vector2.new(left, (badgeSize - height) / 2)
+	local trackSize = Vector2.new(width - left - right, height)
+	self.trackOrigin, self.trackSize = trackOrigin, trackSize
+	self.spanFrom = badgeSize - left + 2 -- (in the track: the badge's right edge)
+	self.spanTo = trackSize.X - iconSize * 0.5 - 2 -- (the creature icon's left edge)
+	self.span = self.spanTo - self.spanFrom
 	local track = Instance.new("Frame")
 	track.Name = "Track"
 	track.BackgroundColor3 = LOOK.Track
-	track.Position = UDim2.fromOffset(left, (badgeSize - height) / 2)
-	track.Size = UDim2.fromOffset(width - left - right, height)
-	self.trackOrigin = Vector2.new(left, (badgeSize - height) / 2) -- (sparks fly from its edges, in the body: the track clips)
-	self.trackSize = Vector2.new(width - left - right, height)
-	-- the track's left end tucks under the badge: the fill's empty end is the badge's right edge, so its end (where it
-	-- chips) is always in view
-	local hidden = badgeSize - left + 2
-	self.hidden, self.span = hidden, self.trackSize.X - hidden
+	track.Position = UDim2.fromOffset(trackOrigin.X, trackOrigin.Y)
+	track.Size = UDim2.fromOffset(trackSize.X, trackSize.Y)
 	track.ClipsDescendants = true
-	track.Parent = body
+	track.Parent = bar
 	UIKit.Corner(track, height / 2)
 	self.outline = UIKit.Stroke(track, Colors.Outline, 5)
 	self.track = track
+
+	-- the fill: a slab of ice (it clips its slab, so the streaks and cracks end where the fill ends)
 	local fill = Instance.new("Frame")
 	fill.Name = "Fill"
 	fill.BackgroundColor3 = Color3.new(1, 1, 1)
-	fill.Size = UDim2.fromScale(1, 1)
+	fill.BorderSizePixel = 0
+	fill.Size = UDim2.new(0, self.spanTo, 1, 0)
+	fill.ClipsDescendants = true
 	fill.Parent = track
 	UIKit.Corner(fill, height / 2)
-	self.fillGradient = gradient(fill, LOOK.Fill)
-	self.fill = fill
+	local fillGradient = Instance.new("UIGradient")
+	fillGradient.Rotation = 90
+	fillGradient.Color = iceSequence(LOOK.Fill)
+	fillGradient.Parent = fill
+	self.fillGradient, self.fill = fillGradient, fill
+	local slab = Instance.new("Frame")
+	slab.Name = "Slab"
+	slab.BackgroundTransparency = 1
+	slab.Size = UDim2.fromOffset(self.spanTo, height)
+	slab.ZIndex = 2
+	slab.Parent = fill
+	self.slab = slab
+	-- the frosty band along the top
+	local band = line(slab, "Frost", Color3.new(1, 1, 1), 2)
+	band.AnchorPoint = Vector2.zero
+	band.Position, band.Size = UDim2.fromOffset(0, 3), UDim2.new(1, 0, 0.32, 0)
+	band.BackgroundTransparency = ICE.BandTransparency
+	local bandFade = Instance.new("UIGradient")
+	bandFade.Rotation = 90
+	bandFade.Transparency = NumberSequence.new(0, 1)
+	bandFade.Parent = band
+	-- light streaks, fixed along the bar
+	for index, at in ICE.Streaks do
+		local streak = line(slab, "Streak" .. index, Color3.new(1, 1, 1), 2)
+		streak.Position = UDim2.fromOffset(self.spanFrom + at[1] * self.span, height / 2)
+		streak.Size = UDim2.fromOffset(at[2], height * 1.8)
+		streak.Rotation = 28
+		streak.BackgroundTransparency = at[3]
+	end
+	-- the cracks: a pool of line segments, laid out again for each block
+	self.cracks = {} -- { frame, showAt }
+	self.crackPool = {}
+	self.crackStage = 0
+	self.blockKey = nil
+	self.clock = 0 -- the bar's own clock (Studio can freeze it)
+
 	local flash = Instance.new("Frame") -- the fill flashing brighter on a hit (Comet Power)
 	flash.Name = "Flash"
 	flash.BackgroundColor3 = Color3.new(1, 1, 1)
 	flash.BackgroundTransparency = 1
 	flash.Size = UDim2.fromScale(1, 1)
+	flash.ZIndex = 3
 	flash.Parent = fill
-	UIKit.Corner(flash, height / 2)
 	self.flash = flash
 	local shine = Instance.new("Frame") -- a band of light sweeping across (Comet Power)
 	shine.Name = "Shine"
@@ -116,7 +203,6 @@ function BlockBar.new(parent: Instance)
 	shine.BorderSizePixel = 0
 	shine.AnchorPoint = Vector2.new(0.5, 0.5)
 	shine.Size = UDim2.new(0, 70, 2, 0)
-	shine.Position = UDim2.fromScale(-0.2, 0.5)
 	shine.Rotation = 20
 	shine.Visible = false
 	shine.ZIndex = 3
@@ -131,30 +217,44 @@ function BlockBar.new(parent: Instance)
 	self.shine = shine
 	-- the crack stages: a notch where 20, 40, 60 and 80% of the HP is gone
 	for _, at in { 0.8, 0.6, 0.4, 0.2 } do
-		local notch = Instance.new("Frame")
-		notch.Name = "Notch"
-		notch.BackgroundColor3 = Colors.Outline
-		notch.BackgroundTransparency = 0.15
-		notch.BorderSizePixel = 0
+		local notch = line(track, "Notch", Colors.Outline, 4)
 		notch.AnchorPoint = Vector2.new(0.5, 0)
-		notch.Position = UDim2.fromOffset(self.hidden + at * self.span, 0)
+		notch.BackgroundTransparency = 0.15
+		notch.Position = UDim2.fromOffset(self.spanFrom + at * self.span, 0)
 		notch.Size = UDim2.new(0, 5, 1, 0)
-		notch.ZIndex = 4
-		notch.Parent = track
-		local tick = Instance.new("Frame")
-		tick.Name = "Tick"
-		tick.BackgroundColor3 = Color3.fromRGB(235, 248, 255)
-		tick.BackgroundTransparency = 0.25
-		tick.BorderSizePixel = 0
+		local tick = line(notch, "Tick", Color3.fromRGB(235, 248, 255), 4)
 		tick.AnchorPoint = Vector2.new(0.5, 0)
+		tick.BackgroundTransparency = 0.25
 		tick.Position = UDim2.fromScale(0.5, 0)
 		tick.Size = UDim2.new(0, 2, 1, 0)
-		tick.Parent = notch
+	end
+	-- the edge: a glint, and the jagged look (bites of the empty track's colour cut into the fill's end)
+	local glint = line(track, "Glint", Color3.new(1, 1, 1), 4)
+	glint.AnchorPoint = Vector2.new(1, 0)
+	glint.BackgroundTransparency = 1
+	glint.Size = UDim2.new(0, 14, 1, 0)
+	local glintFade = Instance.new("UIGradient")
+	glintFade.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.8, 0), NumberSequenceKeypoint.new(1, 0.3) })
+	glintFade.Parent = glint
+	self.glint = glint
+	local jag = Instance.new("Frame")
+	jag.Name = "Jag"
+	jag.BackgroundTransparency = 1
+	jag.AnchorPoint = Vector2.new(0.5, 0)
+	jag.Size = UDim2.new(0, 40, 1, 0)
+	jag.Visible = false
+	jag.ZIndex = 4
+	jag.Parent = track
+	self.jag, self.bites, self.jagLeft = jag, {}, 0
+	for index = 1, 3 do
+		local bite = line(jag, "Bite" .. index, LOOK.Track, 4)
+		bite.Rotation = 45
+		table.insert(self.bites, bite)
 	end
 	local hpLabel = UIKit.Label(track, "Hp", "", 30)
 	hpLabel.AnchorPoint = Vector2.new(0.5, 0.5)
-	hpLabel.Position = UDim2.fromScale(0.5, 0.5)
-	hpLabel.Size = UDim2.new(1, -24, 1, -8)
+	hpLabel.Position = UDim2.fromOffset(self.spanFrom + self.span / 2, height / 2)
+	hpLabel.Size = UDim2.fromOffset(self.span - 16, height - 8)
 	hpLabel.TextXAlignment = Enum.TextXAlignment.Center
 	hpLabel.TextScaled = true
 	hpLabel.ZIndex = 5
@@ -163,13 +263,39 @@ function BlockBar.new(parent: Instance)
 	hpLimit.Parent = hpLabel
 	self.hpLabel = hpLabel
 
-	-- the level badge on the left end: the layer's icon and the level number
+	-- the chips: chunks and flakes (in the bar, not the track: the track clips; above the track, beneath the ends)
+	local chips = Instance.new("Frame")
+	chips.Name = "Chips"
+	chips.BackgroundTransparency = 1
+	chips.Size = UDim2.fromScale(1, 1)
+	chips.ZIndex = 2
+	chips.Parent = bar
+	self.chipLayer = chips
+	self.chunks = {}
+	for index = 1, CHUNKS do
+		local chunk = line(chips, "Chunk" .. index, Color3.new(1, 1, 1), 2)
+		chunk.Visible = false
+		UIKit.Corner(chunk, 2)
+		local rim = Instance.new("UIStroke")
+		rim.Color, rim.Thickness = Colors.Outline, 2
+		rim.Parent = chunk
+		local face = gradient(chunk, LOOK.Fill)
+		table.insert(self.chunks, { frame = chunk, rim = rim, face = face, life = 0, velocity = Vector2.zero, spin = 0, at = Vector2.zero })
+	end
+	self.flakes = {}
+	for index = 1, FLAKES do
+		local flake = line(chips, "Flake" .. index, ICE.Flake, 2)
+		flake.Visible = false
+		table.insert(self.flakes, { frame = flake, life = 0, velocity = Vector2.zero, spin = 0, at = Vector2.zero })
+	end
+
+	-- the level badge on the left end: the layer's icon and the level number (never moves)
 	local badge = Instance.new("Frame")
 	badge.Name = "LevelBadge"
 	badge.BackgroundColor3 = LOOK.LayerColours[1]
 	badge.Size = UDim2.fromOffset(badgeSize, badgeSize)
 	badge.ZIndex = 6
-	badge.Parent = body
+	badge.Parent = frame
 	UIKit.Corner(badge, badgeSize / 2)
 	UIKit.Stroke(badge, Colors.Outline, 5)
 	gradient(badge, { Color3.new(1, 1, 1), Color3.fromRGB(150, 165, 190) })
@@ -189,7 +315,7 @@ function BlockBar.new(parent: Instance)
 	levelLimit.Parent = level
 	self.badge, self.layerIcon, self.level = badge, layerIcon, level
 
-	-- the creature inside on the right end: its silhouette, framed in its rarity colour once revealed
+	-- the creature inside on the right end: its silhouette, framed in its rarity colour once revealed (never moves)
 	local holder = Instance.new("Frame")
 	holder.Name = "Creature"
 	holder.AnchorPoint = Vector2.new(1, 0.5)
@@ -197,7 +323,7 @@ function BlockBar.new(parent: Instance)
 	holder.Position = UDim2.new(1, 0, 0.5, 0)
 	holder.Size = UDim2.fromOffset(iconSize, iconSize)
 	holder.ZIndex = 6
-	holder.Parent = body
+	holder.Parent = frame
 	UIKit.Corner(holder, iconSize / 2)
 	self.creatureRim = UIKit.Stroke(holder, Colors.Outline, 5)
 	gradient(holder, { Color3.fromRGB(235, 248, 255), Color3.fromRGB(150, 195, 235) })
@@ -208,7 +334,7 @@ function BlockBar.new(parent: Instance)
 	creature.ZIndex = 7
 	self.creatureHolder, self.creature = holder, creature
 
-	-- Comet Power's x2 badge on the right end: flames behind a gold pill, "x2" and the seconds left
+	-- Comet Power's x2 badge past the right end: flames behind a gold pill, "x2" and the seconds left
 	local power = Instance.new("Frame")
 	power.Name = "PowerBadge"
 	power.AnchorPoint = Vector2.new(0, 0.5)
@@ -217,8 +343,7 @@ function BlockBar.new(parent: Instance)
 	power.Size = UDim2.fromOffset(96, 66)
 	power.Visible = false
 	power.ZIndex = 9
-	power.Parent = body
-	-- a crown of three flames licking up round the pill
+	power.Parent = frame
 	local flames = {}
 	for index, spec in { { 0.18, -24, Color3.fromRGB(255, 120, 30) }, { 0.5, 0, Color3.fromRGB(255, 190, 50) }, { 0.82, 24, Color3.fromRGB(255, 120, 30) } } do
 		local flame = Instance.new("ImageLabel")
@@ -254,90 +379,13 @@ function BlockBar.new(parent: Instance)
 	self.power, self.flames, self.powerTimes, self.powerSeconds = power, flames, times, seconds
 
 	self.shownHp = nil
-	self.lastHp, self.lastStage, self.lastLevel = nil, nil, nil
+	self.lastStage, self.lastLevel = nil, nil
 	self.shake = 0 -- px, decaying
 	self.gold = false
 	self.baseScale = 1
 	self.powerScale = 1
 	self.sparkCarry = 0
-	-- the chipping: a glint at the fill's edge, and a pool of tiny flakes (in the body: the track clips)
-	local glint = Instance.new("Frame")
-	glint.Name = "Glint"
-	glint.BackgroundColor3 = Color3.new(1, 1, 1)
-	glint.BackgroundTransparency = 1
-	glint.BorderSizePixel = 0
-	glint.AnchorPoint = Vector2.new(1, 0)
-	glint.Size = UDim2.new(0, 14, 1, 0)
-	glint.ZIndex = 4
-	glint.Parent = track
-	local glintFade = Instance.new("UIGradient")
-	glintFade.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.8, 0), NumberSequenceKeypoint.new(1, 0.3) })
-	glintFade.Parent = glint
-	self.glint = glint
-	-- the jagged, cracked end: bites of the empty track's colour cut into the fill's end, and hairline cracks running back
-	-- into it (moved to the edge and re-cut on every hit)
-	local jag = Instance.new("Frame")
-	jag.Name = "Jag"
-	jag.BackgroundTransparency = 1
-	jag.AnchorPoint = Vector2.new(0.5, 0)
-	jag.Size = UDim2.new(0, 40, 1, 0)
-	jag.Visible = false
-	jag.ZIndex = 4
-	jag.Parent = track
-	self.jag, self.bites, self.cracks, self.jagLeft = jag, {}, {}, 0
-	for index = 1, 3 do
-		local bite = Instance.new("Frame")
-		bite.Name = "Bite" .. index
-		bite.BackgroundColor3 = LOOK.Track
-		bite.BorderSizePixel = 0
-		bite.AnchorPoint = Vector2.new(0.5, 0.5)
-		bite.Rotation = 45
-		bite.ZIndex = 4
-		bite.Parent = jag
-		table.insert(self.bites, bite)
-	end
-	for index = 1, 2 do
-		local crack = Instance.new("Frame")
-		crack.Name = "Crack" .. index
-		crack.BackgroundColor3 = Colors.Outline
-		crack.BorderSizePixel = 0
-		crack.AnchorPoint = Vector2.new(1, 0.5)
-		crack.ZIndex = 4
-		crack.Parent = jag
-		table.insert(self.cracks, crack)
-	end
-	-- the chunks that break off the end (in the body: the track clips)
-	self.chunks = {}
-	for index = 1, CHUNKS do
-		local chunk = Instance.new("Frame")
-		chunk.Name = "Chunk" .. index
-		chunk.BackgroundColor3 = Color3.new(1, 1, 1)
-		chunk.BorderSizePixel = 0
-		chunk.AnchorPoint = Vector2.new(0.5, 0.5)
-		chunk.Visible = false
-		chunk.ZIndex = 7
-		chunk.Parent = body
-		UIKit.Corner(chunk, 2)
-		local rim = Instance.new("UIStroke")
-		rim.Color, rim.Thickness = Colors.Outline, 2
-		rim.Parent = chunk
-		local face = gradient(chunk, LOOK.Fill)
-		table.insert(self.chunks, { frame = chunk, rim = rim, face = face, life = 0, velocity = Vector2.zero, spin = 0, at = Vector2.zero })
-	end
 	self.share = 1
-	self.flakes = {}
-	for index = 1, FLAKES do
-		local flake = Instance.new("Frame")
-		flake.Name = "Flake" .. index
-		flake.BackgroundColor3 = FLAKE_COLOUR
-		flake.BorderSizePixel = 0
-		flake.AnchorPoint = Vector2.new(0.5, 0.5)
-		flake.Visible = false
-		flake.ZIndex = 7
-		flake.Parent = body
-		table.insert(self.flakes, { frame = flake, life = 0, velocity = Vector2.zero, spin = 0 })
-	end
-	self.shineAt = 0
 	return self
 end
 
@@ -350,27 +398,108 @@ function BlockBar:Kick(px: number)
 	self.shake = math.max(self.shake, px)
 end
 
--- One of your taps landed (TapFeedback.Tapped): the fill's edge glints and a few flakes chip off it (pooled; none with
--- reduced effects); during Comet Power also a little shake, the fill flashes, a few sparks.
+-- Where the fill ends, px from the track's left: from the badge's edge (empty) to the creature icon's edge (full).
+function BlockBar:EdgeOffset(): number
+	return self.spanFrom + self.share * self.span
+end
+
+-- A point kept inside the visible span (px in the bar), `margin` px clear of both ends.
+function BlockBar:InSpan(x: number, margin: number): number
+	local from = self.trackOrigin.X + self.spanFrom + margin
+	local to = self.trackOrigin.X + self.spanTo - margin
+	return math.clamp(x, from, math.max(from, to))
+end
+
+-- The cracks across the fill for this block: CRACK_STAGES[1..stage] laid out from a seed (the same block always cracks
+-- the same way), each new crack spreading over CRACK_GROW seconds.
+function BlockBar:LayCracks(stage: number, seed: number)
+	local height = self.trackSize.Y
+	local colour = if self.gold then ICE.GoldCrack else ICE.Crack
+	while self.crackStage < stage do
+		self.crackStage += 1
+		local spec = CRACK_STAGES[self.crackStage]
+		local random = Random.new(seed * 7 + self.crackStage)
+		local startAt = self.clock
+		for _ = 1, spec.Count do
+			-- on the ice still there when the stage arrives (stage k: at most 1 - 0.2k of the bar is left), from the top or
+			-- bottom edge or the middle, wandering across
+			local reach = math.max(0.14, 1 - 0.2 * self.crackStage)
+			local x = self.spanFrom + (0.04 + random:NextNumber() * (reach - 0.1)) * self.span
+			local from = random:NextInteger(1, 3)
+			local y = if from == 1 then 0 elseif from == 2 then height else height * (0.3 + random:NextNumber() * 0.4)
+			local heading = if from == 1 then math.rad(90) elseif from == 2 then math.rad(-90) else math.rad(random:NextNumber() * 360)
+			local point = Vector2.new(x, y)
+			for s = 1, spec.Segments do
+				heading += math.rad(random:NextNumber(-55, 55))
+				local length = spec.Length * (0.7 + random:NextNumber() * 0.6)
+				local nextPoint = point + Vector2.new(math.cos(heading), math.sin(heading)) * length
+				nextPoint = Vector2.new(nextPoint.X, math.clamp(nextPoint.Y, 1, height - 1))
+				local showAt = startAt + CRACK_GROW * (s - 1) / spec.Segments
+				-- a thin white edge just below the dark line (light catching the crack), then the line
+				local shimmer = table.remove(self.crackPool) or line(self.slab, "Crack", colour, 2)
+				shimmer.BackgroundColor3 = Color3.new(1, 1, 1)
+				shimmer.BackgroundTransparency = ICE.CrackShimmer
+				shimmer.ZIndex = 2
+				placeLine(shimmer, point + Vector2.new(1, 1.5), nextPoint + Vector2.new(1, 1.5), math.max(1, spec.Thickness - 1))
+				shimmer.Visible = false
+				table.insert(self.cracks, { frame = shimmer, showAt = showAt, light = true })
+				local segment = table.remove(self.crackPool) or line(self.slab, "Crack", colour, 2)
+				segment.BackgroundColor3 = colour
+				segment.BackgroundTransparency = ICE.CrackTransparency
+				segment.ZIndex = 2
+				placeLine(segment, point, nextPoint, spec.Thickness)
+				segment.Visible = false
+				table.insert(self.cracks, { frame = segment, showAt = showAt })
+				point = nextPoint
+			end
+		end
+	end
+end
+
+-- A new block: the cracks go.
+function BlockBar:ClearCracks()
+	for _, crack in self.cracks do
+		crack.frame.Visible = false
+		table.insert(self.crackPool, crack.frame)
+	end
+	table.clear(self.cracks)
+	self.crackStage = 0
+end
+
+-- The fill's end turns jagged for JAG_TIME: new bites each hit.
+function BlockBar:Jag()
+	local height = self.trackSize.Y
+	for index, bite in self.bites do
+		local size = 9 + math.random() * 6
+		bite.Size = UDim2.fromOffset(size, size)
+		bite.Position = UDim2.new(0.5, math.random(-1, 3), 0, height * (index - 0.5) / #self.bites + math.random(-5, 5))
+		bite.BackgroundTransparency = 0
+	end
+	self.jagLeft = JAG_TIME
+	self.jag.Visible = true
+	self.jag.Position = UDim2.fromOffset(self:EdgeOffset(), 0)
+end
+
+-- One of your taps landed (TapFeedback.Tapped): the fill's end glints and turns jagged, and a chunk and a few flakes
+-- break off it (none with reduced effects); during Comet Power also a little shake of the bar, a flash, a few sparks.
 function BlockBar:Hit(reduced: boolean)
 	if not self.frame.Visible then
 		return
 	end
-	self.glint.BackgroundTransparency = 0.15
+	self.glint.BackgroundTransparency = 0.1
 	self:Jag()
 	if not reduced then
-		local edgeX = self.trackOrigin.X + self:EdgeOffset()
 		local height = self.trackSize.Y
-		-- one chunk off the end of the fill: up and out, then down
+		local edgeX = self:InSpan(self.trackOrigin.X + self:EdgeOffset() - 5, 7) -- (just inside the fill's end)
+		local colours = if self.gold then LOOK.Gold.Fill else LOOK.Fill
 		for _, chunk in self.chunks do
 			if chunk.life <= 0 then
-				local size = 11 + math.random() * 5
+				local size = 11 + math.random() * 4
 				chunk.frame.Size = UDim2.fromOffset(size, size * (0.75 + math.random() * 0.3))
-				chunk.at = Vector2.new(edgeX - size * 0.4, self.trackOrigin.Y + height * (0.3 + math.random() * 0.4))
-				chunk.velocity = Vector2.new(55 + math.random() * 55, -95 - math.random() * 45)
-				chunk.spin = (math.random() - 0.3) * 600
+				chunk.at = Vector2.new(edgeX, self.trackOrigin.Y + height * (0.35 + math.random() * 0.3))
+				chunk.velocity = Vector2.new(math.random(-15, 15), -25 + math.random() * 35) -- (a tiny pop, then it drops)
+				chunk.spin = (math.random() - 0.5) * 500
 				chunk.frame.Rotation = math.random(-20, 20)
-				local colours = if self.gold then LOOK.Gold.Fill else LOOK.Fill
 				chunk.face.Color = ColorSequence.new(colours[1], colours[2])
 				chunk.life = CHUNK_LIFE
 				chunk.frame.Position = UDim2.fromOffset(chunk.at.X, chunk.at.Y)
@@ -379,14 +508,14 @@ function BlockBar:Hit(reduced: boolean)
 				break
 			end
 		end
-		-- and a few tiny flakes from the same spot
 		local spawned = 0
 		for _, flake in self.flakes do
 			if flake.life <= 0 then
 				local size = 3 + math.random() * 3
 				flake.frame.Size = UDim2.fromOffset(size, size)
-				flake.at = Vector2.new(edgeX - 2, self.trackOrigin.Y + height * (0.25 + math.random() * 0.5))
-				flake.velocity = Vector2.new(15 + math.random() * 60, -40 - math.random() * 60)
+				flake.frame.BackgroundColor3 = if self.gold then LOOK.Gold.Glow else ICE.Flake
+				flake.at = Vector2.new(edgeX + math.random(-3, 3), self.trackOrigin.Y + height * (0.3 + math.random() * 0.5))
+				flake.velocity = Vector2.new(math.random(-35, 35), -40 + math.random() * 60)
 				flake.spin = (math.random() - 0.5) * 900
 				flake.frame.Rotation = math.random(0, 90)
 				flake.life = FLAKE_LIFE
@@ -406,31 +535,15 @@ function BlockBar:Hit(reduced: boolean)
 	self:Kick(LOOK.HitShake * (if reduced then LOOK.ReducedShake else 1))
 	self.flash.BackgroundTransparency = 0.45
 	if not reduced then
-		ScreenSparks.Edge(self.body, self.trackSize, 3, { Origin = self.trackOrigin, Distance = 50, Size = 14 })
+		self:EdgeSparks(3, { Distance = 50, Size = 14 })
 	end
 end
 
--- Where the fill ends, in px from the track's left (never under the badge).
-function BlockBar:EdgeOffset(): number
-	return self.hidden + self.share * self.span
-end
-
--- The fill's end turns jagged and cracked for JAG_TIME: new bites and cracks each hit.
-function BlockBar:Jag()
-	local height = self.trackSize.Y
-	for index, bite in self.bites do
-		local size = 9 + math.random() * 6
-		bite.Size = UDim2.fromOffset(size, size)
-		bite.Position = UDim2.new(0.5, math.random(-1, 3), 0, height * (index - 0.5) / #self.bites + math.random(-5, 5))
-	end
-	for index, crack in self.cracks do
-		local length = 12 + math.random() * 10
-		crack.Size = UDim2.fromOffset(length, 2)
-		crack.Position = UDim2.new(0.5, -2, 0, height * (if index == 1 then 0.35 else 0.68) + math.random(-4, 4))
-		crack.Rotation = (if index == 1 then -1 else 1) * (15 + math.random() * 20)
-	end
-	self.jagLeft = JAG_TIME
-	self.jag.Visible = true
+-- Comet Power's sparks off the bar: from the visible span only, beneath the ends.
+function BlockBar:EdgeSparks(count: number, options)
+	options.Origin = Vector2.new(self.trackOrigin.X + self.spanFrom, self.trackOrigin.Y)
+	options.ZIndex = 2
+	ScreenSparks.Edge(self.chipLayer, Vector2.new(self.span, self.trackSize.Y), count, options)
 end
 
 -- Gold on or off (Comet Power): grow and turn gold, or burst with light and shrink back.
@@ -440,15 +553,19 @@ function BlockBar:SetGold(on: boolean, reduced: boolean)
 	end
 	self.gold = on
 	local gold = LOOK.Gold
-	self.fillGradient.Color = if on then ColorSequence.new(gold.Fill[1], gold.Fill[2]) else ColorSequence.new(LOOK.Fill[1], LOOK.Fill[2])
+	self.fillGradient.Color = iceSequence(if on then gold.Fill else LOOK.Fill)
 	self.outline.Color = if on then gold.Outline else Colors.Outline
 	self.outline.Thickness = 5
 	self.outline.Transparency = 0
 	self.shine.Visible = on
 	self.power.Visible = on
+	for _, crack in self.cracks do
+		if not crack.light then
+			crack.frame.BackgroundColor3 = if on then ICE.GoldCrack else ICE.Crack
+		end
+	end
 	local target = if on then LOOK.PowerScale else 1
-	local start, from = os.clock(), self.powerScale
-	self.growFrom, self.growTo, self.growAt = from, target, start
+	self.growFrom, self.growTo, self.growAt = self.powerScale, target, os.clock()
 	if not on then
 		-- the burst of light as it ends
 		local burst = Instance.new("ImageLabel")
@@ -470,34 +587,72 @@ function BlockBar:SetGold(on: boolean, reduced: boolean)
 			burst:Destroy()
 		end)
 		if not reduced then
-			ScreenSparks.Burst(self.body, Vector2.new(LOOK.Width / 2, LOOK.Badge / 2), 16, { Distance = 140, Size = 18 })
+			ScreenSparks.Burst(self.chipLayer, Vector2.new(LOOK.Width / 2, LOOK.Badge / 2), 16, { Distance = 140, Size = 18, ZIndex = 2 })
 		end
 	end
 end
 
+-- Moves a chip (chunk or flake) on: it falls, spins and fades, and never leaves the span.
+function BlockBar:MoveChip(chip, dt: number, life: number, fadeFrom: number)
+	chip.life -= dt
+	chip.velocity += Vector2.new(0, GRAVITY * dt)
+	chip.at += chip.velocity * dt
+	chip.at = Vector2.new(self:InSpan(chip.at.X, 5), chip.at.Y)
+	chip.frame.Position = UDim2.fromOffset(chip.at.X, chip.at.Y)
+	chip.frame.Rotation += chip.spin * dt
+	local fade = math.clamp(1 - chip.life / (life * fadeFrom), 0, 1)
+	chip.frame.BackgroundTransparency = fade
+	if chip.rim then
+		chip.rim.Transparency = fade
+	end
+	if chip.life <= 0 then
+		chip.frame.Visible = false
+	end
+end
+
 function BlockBar:Update(dt: number, info)
+	-- Studio proof shots: the bar's clock frozen, moved on in steps
+	if IS_STUDIO and Workspace:GetAttribute("StudioBarFreeze") == true then
+		local step = Workspace:GetAttribute("StudioBarStep")
+		dt = if type(step) == "number" and step > 0 then step else 0
+		if dt > 0 then
+			Workspace:SetAttribute("StudioBarStep", 0)
+		end
+	end
+	self.clock += dt
 	local frame = self.frame
 	frame.Visible = info.visible
 	if not info.visible then
-		self.shownHp, self.lastHp, self.lastStage = nil, nil, nil
+		self.shownHp, self.lastStage = nil, nil
 		self:SetGold(false, true)
 		return
 	end
 	local reduced = info.reduced
 	local hp, hpMax = info.hp, info.hpMax
-	-- a hit, a crack stage, a new block
-	if self.lastLevel ~= info.level then
+
+	-- a new block (a level, a new creature or a bigger HP): the numbers jump, the cracks go
+	local key = `{info.level}:{hpMax}:{info.creatureId}`
+	if key ~= self.blockKey then
+		self.blockKey = key
 		self.shownHp = hp
+		self:ClearCracks()
+		self.crackSeed = (info.level or 1) * 131 + math.floor(hpMax % 997)
 	end
-	if self.lastStage and info.stage > self.lastStage and self.lastLevel == info.level and self.gold then
+	if self.lastStage and info.stage > self.lastStage and self.gold then
 		self:Kick(LOOK.StageShake * (if reduced then LOOK.ReducedShake else 1))
 		if not reduced then
-			ScreenSparks.Edge(self.body, self.trackSize, 12, { Origin = self.trackOrigin, Distance = 90, Size = 20, Texture = "Ember", Colours = { Color3.fromRGB(255, 170, 60), Color3.fromRGB(255, 230, 120) } })
+			self:EdgeSparks(12, { Distance = 90, Size = 20, Texture = "Ember", Colours = { Color3.fromRGB(255, 170, 60), Color3.fromRGB(255, 230, 120) } })
 		end
 	end
-	self.lastHp, self.lastStage, self.lastLevel = hp, info.stage, info.level
+	self.lastStage = info.stage
+	self:LayCracks(math.clamp(info.stage or 0, 0, #CRACK_STAGES), self.crackSeed or 1)
+	for _, crack in self.cracks do
+		if not crack.frame.Visible and self.clock >= crack.showAt then
+			crack.frame.Visible = true
+		end
+	end
 
-	-- the numbers
+	-- the fill and its edge
 	self.shownHp = if self.shownHp and self.shownHp <= hpMax then self.shownHp + (hp - self.shownHp) * math.min(1, dt * 10) else hp
 	local share = if hpMax > 0 then math.clamp(self.shownHp / hpMax, 0, 1) else 0
 	self.share = share
@@ -507,7 +662,6 @@ function BlockBar:Update(dt: number, info)
 	if self.glint.BackgroundTransparency < 1 then
 		self.glint.BackgroundTransparency = math.min(1, self.glint.BackgroundTransparency + dt * 6)
 	end
-	-- the jagged end: at the edge, fading back to a clean end
 	if self.jagLeft > 0 then
 		self.jagLeft -= dt
 		local fade = 1 - math.max(0, self.jagLeft / JAG_TIME)
@@ -515,41 +669,21 @@ function BlockBar:Update(dt: number, info)
 		for _, bite in self.bites do
 			bite.BackgroundTransparency = fade
 		end
-		for _, crack in self.cracks do
-			crack.BackgroundTransparency = 0.25 + fade * 0.75
-		end
 		if self.jagLeft <= 0 then
 			self.jag.Visible = false
 		end
 	end
 	for _, chunk in self.chunks do
 		if chunk.life > 0 then
-			chunk.life -= dt
-			chunk.velocity += Vector2.new(0, GRAVITY * dt)
-			chunk.at += chunk.velocity * dt
-			chunk.frame.Position = UDim2.fromOffset(chunk.at.X, chunk.at.Y)
-			chunk.frame.Rotation += chunk.spin * dt
-			local fade = math.clamp(1 - chunk.life / (CHUNK_LIFE * 0.5), 0, 1) -- (solid for the first half)
-			chunk.frame.BackgroundTransparency, chunk.rim.Transparency = fade, fade
-			if chunk.life <= 0 then
-				chunk.frame.Visible = false
-			end
+			self:MoveChip(chunk, dt, CHUNK_LIFE, 0.5)
 		end
 	end
 	for _, flake in self.flakes do
 		if flake.life > 0 then
-			flake.life -= dt
-			flake.velocity += Vector2.new(0, GRAVITY * dt) -- (they fall away)
-			flake.at += flake.velocity * dt
-			flake.frame.Position = UDim2.fromOffset(flake.at.X, flake.at.Y)
-			flake.frame.Rotation += flake.spin * dt
-			flake.frame.BackgroundTransparency = 1 - math.max(0, flake.life / FLAKE_LIFE)
-			if flake.life <= 0 then
-				flake.frame.Visible = false
-			end
+			self:MoveChip(flake, dt, FLAKE_LIFE, 0.7)
 		end
 	end
-	self.fill.Visible = true
+
 	self.hpLabel.Text = `{NumberFormat.Short(math.max(0, self.shownHp))} / {NumberFormat.Short(hpMax)}`
 	self.level.Text = tostring(info.level)
 	local layer = math.clamp(info.layer or 1, 1, #LOOK.LayerColours)
@@ -577,7 +711,6 @@ function BlockBar:Update(dt: number, info)
 	if powered then
 		self.powerTimes.Text = `x{info.multiplier or 2}`
 		self.powerSeconds.Text = `{math.ceil(info.powerLeft)}s`
-		-- the outline pulses, the shine sweeps, the flames flicker, sparks fly off the edges
 		local pulse = 0.5 + 0.5 * math.sin(now * 6)
 		self.outline.Thickness = 5 + pulse * 3
 		self.outline.Color = LOOK.Gold.Outline:Lerp(LOOK.Gold.Glow, pulse)
@@ -593,8 +726,8 @@ function BlockBar:Update(dt: number, info)
 			local count = math.floor(self.sparkCarry)
 			if count > 0 then
 				self.sparkCarry -= count
-				ScreenSparks.Edge(self.body, self.trackSize, count, {
-					Origin = self.trackOrigin, Distance = 60, Size = 13, Texture = if math.random() < 0.5 then "Ember" else "Sparkle",
+				self:EdgeSparks(count, {
+					Distance = 60, Size = 13, Texture = if math.random() < 0.5 then "Ember" else "Sparkle",
 					Colours = { Color3.fromRGB(255, 200, 70), Color3.fromRGB(255, 240, 170), Color3.fromRGB(255, 140, 40) },
 				})
 			end
@@ -604,7 +737,7 @@ function BlockBar:Update(dt: number, info)
 		self.flash.BackgroundTransparency = math.min(1, self.flash.BackgroundTransparency + dt * 4)
 	end
 
-	-- the shake: a few pixels, fading fast
+	-- the shake: the bar only (the ends stay still), a few pixels, fading fast
 	if self.shake > 0.05 then
 		self.body.Position = UDim2.fromOffset((math.random() - 0.5) * 2 * self.shake, (math.random() - 0.5) * 2 * self.shake)
 		self.shake *= math.exp(-dt * 14)

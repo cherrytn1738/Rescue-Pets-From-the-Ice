@@ -271,6 +271,18 @@ UITheme.BlockBar = {
 	StageShake = 8,
 	ReducedShake = 0.3,
 	SparksPerSecond = 9,
+	-- the fill as a slab of ice: a pale frosty band along its top (BandTransparency), light diagonal Streaks fixed
+	-- along the bar ({ where 0-1, width px, transparency }), the crack lines (Crack; GoldCrack during Comet Power) and
+	-- the chipped-off flakes
+	Ice = {
+		BandTransparency = 0.55,
+		Streaks = { { 0.12, 5, 0.6 }, { 0.17, 2, 0.7 }, { 0.41, 7, 0.72 }, { 0.63, 3, 0.62 }, { 0.68, 2, 0.75 }, { 0.88, 6, 0.7 } },
+		Crack = rgb(16, 58, 112),
+		GoldCrack = rgb(150, 70, 10),
+		CrackTransparency = 0.1,
+		CrackShimmer = 0.35, -- the white edge beside each crack line
+		Flake = rgb(225, 246, 255),
+	},
 }
 -- The "Added to the Book" card (BookMoment.client): Size px (menu units), at most ScreenShare of the screen's height;
 -- it pops in (PopSeconds), the NEW! sticker stamps (StampSeconds), it holds (HoldSeconds; a tap skips), flies into the

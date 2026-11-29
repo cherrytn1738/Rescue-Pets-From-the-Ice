@@ -2420,6 +2420,24 @@ window.SHOTS = [
  },
  {
   "category": "ui",
+  "name": "bar_chip_10",
+  "file": "ui/bar_chip_10.jpg",
+  "before": null
+ },
+ {
+  "category": "ui",
+  "name": "bar_chip_50",
+  "file": "ui/bar_chip_50.jpg",
+  "before": null
+ },
+ {
+  "category": "ui",
+  "name": "bar_chip_80",
+  "file": "ui/bar_chip_80.jpg",
+  "before": null
+ },
+ {
+  "category": "ui",
   "name": "comet_announcement",
   "file": "ui/comet_announcement.jpg",
   "before": "../visual-review-before/ui/comet_announcement.jpg"
