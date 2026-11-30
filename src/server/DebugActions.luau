@@ -22,7 +22,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local AdventService = require(script.Parent.AdventService)
 local Analytics = require(script.Parent.Analytics)
+local EventService = require(script.Parent.EventService)
 local RewardService = require(script.Parent.RewardService)
 local SoftShutdown = require(script.Parent.SoftShutdown)
 local CodeService = require(script.Parent.CodeService)
@@ -88,8 +90,10 @@ passChoices = choicesOr(passChoices, "(no game passes in MonetizationConfig yet)
 productChoices = choicesOr(productChoices, "(no products in MonetizationConfig yet)")
 
 local creatureChoices = {}
-for _, creature in CreatureConfig.Creatures do
-	table.insert(creatureChoices, { Value = creature.Id, Label = `{creature.Name} ({creature.Rarity})` })
+for _, list in { CreatureConfig.Creatures, CreatureConfig.HolidayCreatures } do
+	for _, creature in list do
+		table.insert(creatureChoices, { Value = creature.Id, Label = `{creature.Name} ({creature.Rarity}{if creature.Holiday then ", " .. creature.Holiday else ""})` })
+	end
 end
 creatureChoices = choicesOr(creatureChoices, "(no creatures)")
 
@@ -838,6 +842,48 @@ local ACTIONS = {
 				fail(problem)
 			end
 			return message
+		end,
+	},
+	-- Christmas (EventService, AdventService): the event for this test server, Present Blocks, the advent calendar.
+	{
+		Id = "ChristmasSwitch", Group = "Christmas", Label = "Christmas event: on, off or back to the calendar (1 Dec - 6 Jan), this test server",
+		NoTarget = true,
+		Params = { { Name = "State", Label = "State", Kind = "choice", Choices = {
+			{ Value = "On", Label = "On" }, { Value = "Off", Label = "Off" }, { Value = "Calendar", Label = "Calendar" },
+		}, Default = "On" } },
+		Run = function(_, args)
+			studioOnly()
+			EventService.SetHere("Christmas", args.State)
+			return `Christmas is {if EventService.IsOn("Christmas") then "ON" else "off"} ({string.lower(args.State)})`
+		end,
+	},
+	{
+		Id = "ChristmasPresentBlock", Group = "Christmas", Label = "Make the next block a Present Block (it rolls now; the event must be on)",
+		Run = function(target)
+			dataOf(target)
+			if not EventService.IsOn("Christmas") then
+				fail("The Christmas event is off: turn it on first")
+			end
+			IceBlockService.ForceNextPresent(target)
+			IceBlockService.Reroll(target)
+			return `{target.Name}'s block is a Present Block`
+		end,
+	},
+	{
+		Id = "AdventPretendDay", Group = "Christmas", Label = "Advent: pretend today is day N of December (0 = the real date)",
+		NoTarget = true,
+		Params = { { Name = "Day", Label = "Day", Kind = "number", Min = 0, Max = 25, Integer = true, Default = 0 } },
+		Run = function(_, args)
+			studioOnly()
+			Workspace:SetAttribute("StudioAdventDay", if args.Day > 0 then args.Day else nil)
+			return if args.Day > 0 then `The advent calendar thinks today is {args.Day} December` else "The advent calendar follows the real date"
+		end,
+	},
+	{
+		Id = "AdventReset", Group = "Christmas", Label = "Advent: close every door again",
+		Run = function(target)
+			dataOf(target)
+			return `Closed {AdventService.Reset(target)} door(s) for {target.Name}`
 		end,
 	},
 }

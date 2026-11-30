@@ -100,6 +100,7 @@ UITheme.Icons = {
 	Home = "rbxassetid://77155447367974",
 	Shop = "rbxassetid://120557887995853",
 	Codes = "rbxassetid://131827593577086",
+	Advent = "rbxassetid://79480266559994", -- the Christmas advent calendar's menu button (a red present)
 	-- the Build window (each building's tier-1 station)
 	Building_ChiselMill = "rbxassetid://99961407371116",
 	Building_FlamethrowerTurret = "rbxassetid://97345125768912",
@@ -191,6 +192,9 @@ UITheme.Icons = {
 	Creature_SnowPhoenix = "rbxassetid://122997637342935",
 	Creature_AuroraFox = "rbxassetid://121340729606408",
 	Creature_SpiritWhale = "rbxassetid://101741029818041",
+	-- the Christmas event's holiday creatures
+	Creature_GingerbreadPenguin = "rbxassetid://123272342576730",
+	Creature_JingleReindeer = "rbxassetid://140109717034813",
 }
 
 -- Picture sheets (ShowcaseKit.SheetPicture): images of Cell x Cell cells, PerRow to a row, in the

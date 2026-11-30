@@ -95,6 +95,9 @@ SPECS = {
                               badges=[('x2', 765, 790, 230, GOLD_TXT, -8)], sparkles=6, sparkle_colour=(255, 245, 190)),
     'icon_concept_1': dict(title='Game icon concept 1', kind='launch', bg=((255, 225, 110), (240, 90, 60)), rays=(255, 250, 210),
                            box=(40, 40, 984, 1024), anchor='bottom', glow=(255, 255, 230), sparkles=7),
+    # the Christmas event's game icon: concept 1 in a Santa hat, fairy lights and falling snow, on a festive red
+    'icon_concept_1_christmas': dict(title='Christmas game icon', kind='launch', bg=((255, 120, 110), (150, 14, 44)), rays=(255, 235, 215),
+                                     box=(40, 40, 984, 1024), anchor='bottom', glow=(255, 250, 235), sparkles=6, extras=['snowflakes', 'snowfall']),
     'icon_concept_2': dict(title='Game icon concept 2', kind='launch', bg=((255, 150, 230), (70, 30, 170)), rays=(255, 230, 255),
                            box=(30, 60, 994, 1024), anchor='bottom', glow='rainbow', glow_radius=70, sparkles=8,
                            no_outline=['back']),
@@ -471,6 +474,18 @@ def compose(work, name):
     if 'snowflakes' in extras:
         for (x, y, rr, rot) in ((150, 300, 62, 0.2), (880, 330, 52, 0.5), (845, 640, 40, 0.1), (190, 650, 44, 0.4)):
             draw_snowflake(canvas, x, y, rr, rot)
+    if 'snowfall' in extras:
+        # falling snow: soft white flakes of a few sizes, a dark rim so they read on the light parts too
+        rng = random.Random(1225)
+        flakes = Image.new('RGBA', canvas.size, (0, 0, 0, 0))
+        fd = ImageDraw.Draw(flakes)
+        for _ in range(70):
+            x, y, rr = rng.uniform(20, S - 20), rng.uniform(20, S - 20), rng.choice((5, 6, 8, 9, 11, 14))
+            if union.getpixel((int(x), int(y))) > 0:
+                continue  # (not over the subject: its face stays clean)
+            fd.ellipse((x - rr - 2, y - rr - 2, x + rr + 2, y + rr + 2), fill=INK + (70,))
+            fd.ellipse((x - rr, y - rr, x + rr, y + rr), fill=(255, 255, 255, 235))
+        canvas.alpha_composite(flakes.filter(ImageFilter.GaussianBlur(0.8)))
     avoid = [(bx, by, cap * len(txt) * 0.55 + 60, cap * 0.8 + 40) for txt, bx, by, cap, _, _ in spec.get('badges', [])]
     for x, y, rr in free_spots(union, spec.get('sparkles', 5), sum(map(ord, name)), avoid):
         sparkle(canvas, x, y, rr, spec.get('sparkle_colour', (255, 255, 255)))
@@ -527,7 +542,7 @@ UI_RING = 28
 UI_BOX = (80, 80, 944, 944)         # the subject fills about 85% of the frame
 CARDS = {'Build': (255, 150, 50), 'Upgrades': (80, 200, 100), 'Pets': (255, 120, 180), 'Book': (40, 190, 190),
          'Rebirth': (150, 90, 230), 'Home': (120, 200, 255), 'Shop': (120, 200, 255), 'Codes': (90, 110, 140),
-         'Window': (40, 70, 130)}
+         'Window': (40, 70, 130), 'Advent': (215, 45, 70)}
 UI_BUILDINGS = ['IcePickPost', 'ChiselMill', 'IceDrill', 'HeatLamp', 'WreckingCrane', 'FlamethrowerTurret', 'LavaPump', 'SunMirrorTower']
 FROST = (215, 245, 255)
 # card: the colour it sits on (CARDS); glow: soft halo colour (or None); sparkles / glints: as for the store icons;
@@ -544,6 +559,8 @@ UI_SPECS = {
     'Home': dict(card='Home', what='A cosy ice-brick igloo with a snow cap and a warm glowing doorway', glow=(255, 250, 235), sparkles=2),
     'Shop': dict(card='Shop', what='An open wooden treasure chest heaped with cyan crystals', glow=(200, 250, 255), sparkles=2, glints=2),
     'Codes': dict(card='Codes', what='A gold ticket with a blue snowflake and a tear line', glow=(255, 245, 200), sparkles=2),
+    'Advent': dict(card='Advent', what='A red present with a gold ribbon and bow, snow on its lid, a small green present beside it',
+                   glow=(255, 235, 200), sparkles=2),
 }
 for _b in UI_BUILDINGS:
     UI_SPECS['Building_' + _b] = dict(card='Window', what='The tier-1 %s station, three-quarter view' % _b, glow=(220, 240, 255), sparkles=0)
@@ -646,7 +663,8 @@ UI_SPECS.update({
 # no glow and no drop shadow (the game also tints them to a dark silhouette, so only a clean outline edge)
 CREATURES = ['SnowBunny', 'PenguinChick', 'FrostMouse', 'PuffinPal', 'ArcticFoxKit', 'SealPup', 'SnowyOwlet', 'IceHedgehog',
              'PolarBearCub', 'GlacierOtter', 'NarwhalCalf', 'FrostTurtle', 'SnowLeopardCub', 'MiniYeti', 'CrystalStag',
-             'MammothCalf', 'IceWolfPup', 'FrostGriffin', 'FrostDragonHatchling', 'SnowPhoenix', 'AuroraFox', 'SpiritWhale']
+             'MammothCalf', 'IceWolfPup', 'FrostGriffin', 'FrostDragonHatchling', 'SnowPhoenix', 'AuroraFox', 'SpiritWhale',
+             'GingerbreadPenguin', 'JingleReindeer']  # (the last two: the Christmas event's holiday creatures)
 for _c in CREATURES:
     UI_SPECS['Creature_' + _c] = dict(card='Pets', what='%s, its own model, three-quarter front view' % _c, glow=None, shadow=False,
                                       crisp=True, sparkles=0)

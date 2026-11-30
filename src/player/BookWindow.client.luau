@@ -5,10 +5,15 @@
 -- silhouette fills in with colour the first time its page is shown, and the book opens on the page with something
 -- new. Viewing a page clears its New! badges (PetRequest "MarkSeen"). The first rescue's moment itself (the card
 -- flying into the BOOK button, its %) is BookMoment.client. The rewards are the server's (EconomyRules.BookBonus).
+-- The Holiday tab (the Christmas event's creatures, CreatureConfig.HolidayCreatures) stands outside the book's % and
+-- pages: all of them rescued gives the candy-cane tool skin. It shows while the event is on, and afterwards for anyone
+-- who rescued one; it says how Present Blocks come (EventConfig.Christmas.PresentBlock: their chances).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CreatureConfig = require(ReplicatedStorage.CreatureConfig)
 local EconomyRules = require(ReplicatedStorage.EconomyRules)
+local EventConfig = require(ReplicatedStorage.EventConfig)
+local EventRules = require(ReplicatedStorage.EventRules)
 local IceLooks = require(ReplicatedStorage.IceLooks)
 local LayerConfig = require(ReplicatedStorage.LayerConfig)
 local ShowcaseKit = require(ReplicatedStorage.ShowcaseKit)
@@ -27,21 +32,39 @@ local tileSize = TILE
 local TAB_WIDTH, TAB_GAP = 150, 8
 -- On the smallest phones the full names don't fit: the tabs shrink and take these short names (the
 -- header line under them still names the page in full).
-local SHORT_NAMES = { Common = "COM", Uncommon = "UNC", Rare = "RARE", Epic = "EPIC", Legendary = "LEG", Mythic = "MYTH", Golden = "GOLD" }
+local SHORT_NAMES = { Common = "COM", Uncommon = "UNC", Rare = "RARE", Epic = "EPIC", Legendary = "LEG", Mythic = "MYTH", Golden = "GOLD", Holiday = "XMAS" }
 local PAGES = {}
 for _, page in CreatureConfig.Book do
 	table.insert(PAGES, { Id = page.Page, Name = string.upper(page.Page), Width = TAB_WIDTH })
+end
+local HOLIDAY = CreatureConfig.HolidayBook.Page
+table.insert(PAGES, { Id = HOLIDAY, Name = "HOLIDAY", Width = TAB_WIDTH })
+
+-- The Holiday tab shows while the Christmas event is on, and for anyone who has rescued a holiday creature.
+local function holidayShown(data): boolean
+	if EventRules.Live("Christmas") then
+		return true
+	end
+	for _, creature in CreatureConfig.HolidayCreatures do
+		if data and (data.BookSeen[creature.Id] or 0) > 0 then
+			return true
+		end
+	end
+	return false
 end
 local SHORT_BELOW = 120 -- tabs narrower than this take the short names (full ones would shrink too small)
 
 -- Every tab fits on the row: as wide as TAB_WIDTH, narrower when the window is (then short names).
 local function fitTabs(tabsController, width: number)
-	local each = math.clamp(math.floor((width - 8) / #PAGES) - TAB_GAP, 64, TAB_WIDTH)
+	local showHoliday = holidayShown(ClientState.Data())
+	local count = if showHoliday then #PAGES else #PAGES - 1
+	local each = math.clamp(math.floor((width - 8) / count) - TAB_GAP, 56, TAB_WIDTH)
 	local short = each < SHORT_BELOW
 	for _, tab in PAGES do
 		local button = tabsController.buttons[tab.Id]
 		if button then
 			button.Size = UDim2.new(0, each, 1, -8)
+			button.Visible = tab.Id ~= HOLIDAY or showHoliday
 			UIKit.SetButton(button, if short then SHORT_NAMES[tab.Id] or string.sub(tab.Name, 1, 4) else tab.Name)
 		end
 	end
@@ -84,6 +107,9 @@ local rewardText = CreatureConfig.BookRewardText
 local completion = EconomyRules.BookCompletion
 
 local function creaturesOn(pageId: string)
+	if pageId == HOLIDAY then
+		return CreatureConfig.HolidayCreatures
+	end
 	local list = {}
 	for _, creature in CreatureConfig.Creatures do
 		if pageId == "Golden" or creature.Rarity == pageId then
@@ -102,6 +128,10 @@ function render()
 		tile.card:Destroy()
 	end
 	table.clear(entries)
+	if page == HOLIDAY and not holidayShown(data) then
+		page = "Common"
+		tabs.Select(page)
+	end
 	local pages = EconomyRules.BookPages(data)
 	local current
 	for _, bookPage in pages do
@@ -109,9 +139,49 @@ function render()
 			current = bookPage
 		end
 	end
-	header.Text = `{current.Found}/{current.Count} found on this page · book {math.floor(completion(data) * 100)}% complete`
-	rewardLine.Text = (if current.Complete then "✔ Reward earned: " else "Complete the page: ") .. rewardText(current.Reward)
-	rewardLine.TextColor3 = if current.Complete then Colors.Good else Colors.Muted
+	if page == HOLIDAY then
+		local found = 0
+		for _, creature in CreatureConfig.HolidayCreatures do
+			if (data.BookSeen[creature.Id] or 0) > 0 then
+				found += 1
+			end
+		end
+		local complete = CreatureConfig.HolidayBookComplete(data.BookSeen)
+		local chance = EventConfig.Christmas.PresentBlock.Chance
+		header.Text = `{found}/{#CreatureConfig.HolidayCreatures} found · 🎁 Present Blocks: 1 in {math.floor(1 / chance + 0.5)} new blocks at Christmas`
+		rewardLine.Text = (if complete then "✔ Reward earned: " else "Rescue both: ") .. "a candy-cane skin for whatever tool you hold"
+		rewardLine.TextColor3 = if complete then Colors.Good else Colors.Muted
+	else
+		header.Text = `{current.Found}/{current.Count} found on this page · book {math.floor(completion(data) * 100)}% complete`
+		rewardLine.Text = (if current.Complete then "✔ Reward earned: " else "Complete the page: ") .. rewardText(current.Reward)
+		rewardLine.TextColor3 = if current.Complete then Colors.Good else Colors.Muted
+	end
+	-- a holiday creature's share of the Present Blocks (EventRules.PresentChance): from its first layer, and from the
+	-- layer where the next one joins
+	local function shareAt(layerNumber: number, id: string): number
+		for _, entry in EventRules.PresentChance(EventConfig.Christmas, layerNumber, CreatureConfig) do
+			if entry.Id == id then
+				return entry.Share
+			end
+		end
+		return 0
+	end
+	local function oddsText(creature): string
+		local percent = function(share)
+			return math.floor(share * 100 + 0.5)
+		end
+		local own = shareAt(creature.FirstLayer, creature.Id)
+		local joins = nil
+		for _, other in CreatureConfig.HolidayCreatures do
+			if other.FirstLayer > creature.FirstLayer and (joins == nil or other.FirstLayer < joins) then
+				joins = other.FirstLayer
+			end
+		end
+		if joins then
+			return `{percent(own)}% of Present Blocks, {percent(shareAt(joins, creature.Id))}% from {LayerConfig.Get(joins).Name}`
+		end
+		return `{percent(own)}% of Present Blocks, from {LayerConfig.Get(creature.FirstLayer).Name}`
+	end
 
 	local viewedNew = {}
 	for order, creature in creaturesOn(page) do
@@ -136,7 +206,9 @@ function render()
 		name.ZIndex = 6
 		local layer = LayerConfig.Get(creature.FirstLayer)
 		local detail
-		if golden then
+		if page == HOLIDAY then
+			detail = if found then `Rescued x{data.BookSeen[creature.Id]} · {oddsText(creature)}` else oddsText(creature)
+		elseif golden then
 			detail = if found then "Golden version made" else "Combine 5 into a Golden one"
 		elseif found then
 			detail = `Rescued x{data.BookSeen[creature.Id]} · from {layer.Name}`
@@ -181,7 +253,7 @@ local function pageWithNew(data): string?
 		end
 		local creature = CreatureConfig.Get(entryId)
 		if creature then
-			return creature.Rarity
+			return if creature.Holiday then HOLIDAY else creature.Rarity
 		end
 	end
 	return nil

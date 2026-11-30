@@ -37,6 +37,8 @@ local function decode()
 	decoded.BookNew = decoded.BookNew or {}
 	decoded.BookGolden = decoded.BookGolden or {}
 	decoded.Settings = decoded.Settings or {}
+	decoded.Advent = decoded.Advent or {}
+	decoded.Advent.Opened = decoded.Advent.Opened or {}
 	data = decoded
 end
 

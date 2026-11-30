@@ -583,6 +583,63 @@ Players share one world. Everyone can see each other's ice and what's glowing in
 - **Codes:** a launch code, a tutorial-completion code, and milestone codes for likes (1K, 5K, 10K, 25K, 50K and 100K likes, each paying 5 to 60 minutes of the player's own income; switched on when the game reaches the milestone).
 - **Later update:** tapping a friend's ice gives them crystals and you a small share.
 
+## Christmas event
+
+A launch event from 1 December to 6 January (UTC, the server's clock). One switch decides it (`EventConfig.Christmas`): everything below appears only while it is on and goes away cleanly when it ends, with nothing left in the world. The admin window can turn it on or off early for every server, and the debug menu for one test server. What players earn is kept: holiday pets stay owned forever, advent progress is saved, the candy-cane skin stays. Nothing Christmas is sold for Robux, and there are no paid random items.
+
+| Christmas event | Value |
+| --- | --- |
+| Start (UTC) | 2026-12-01 |
+| Last day (UTC) | 2027-01-06 |
+| Present Block chance | 12.5% of new blocks (1 in 8) |
+| Gingerbread Penguin share | 75% |
+| Jingle Reindeer share | 25% |
+
+- **Decorations** (in the buildings' toy style): a giant decorated tree in the middle of the plaza (ornaments, a glowing star, presents piled round it; clear of the paths and the Ice Comet's crater; the spawn moves to just in front of it); string lights along every plot gate and wall, glowing softly at dusk and night and dimmer by day, and a wreath on each gate post; candy canes either side of every path's entrance, stacks of presents and small decorated pines round the plaza; red-and-gold ribbons on the leaderboard boards, the codes kiosk and the daily chest. For phones: Neon bulbs and only two real lights (the star and the tree's base), streamed with distance; reduced effects turns the real lights off.
+- **Holiday pets:** two new creatures, only ever found in a Present Block. They are real pets (equipped, combined into Golden ones, kept forever after the event) and show everywhere creatures show.
+
+| Holiday creature | Rarity | First found in | Look |
+| --- | --- | --- | --- |
+| Gingerbread Penguin | Rare | Fresh Snow | Penguin made of gingerbread with white icing details, gumdrop buttons and a candy-cane striped scarf |
+| Jingle Reindeer | Epic | Ancient Ice | Reindeer fawn with a golden jingle-bell collar and tiny fairy lights wound round its antlers |
+
+- **The Book's Holiday tab** lists only these two. It doesn't count toward the main Book's % or its page rewards. Rescuing both gives a **candy-cane skin** for whatever tool you hold (red and white, kept forever; with the Golden page's golden skin too, the golden one shows). The tab shows while the event is on, and afterwards for anyone who rescued one; it shows the Present Block chances.
+- **Present Blocks:** while the event is on, 1 in 8 new blocks arrives as a Present Block: the normal block (normal HP) wrapped in a big red ribbon and bow with a gift tag, a holiday creature inside (the Penguin from Fresh Snow, the Reindeer from Ancient Ice: 75% / 25% where both can appear). Breaking it plays a festive burst (ribbon pieces, gold sparkles, sleigh bells). A Mythic Block bought with Robux is never a Present Block, and nor is the first run's guaranteed Rare. A Present Block still on the mound when the event ends is unwrapped: a normal creature of its layer, the same HP left.
+- **Santa hats:** every pet wears a small Santa hat during the event, sized to its head (giants included) and moving with it. Settings has a "Santa hats" switch (saved, on by default; it is what you see). The silhouette in the ice has no hat.
+- **Advent calendar** (a window from the HUD menu, a "!" on its button while a door is ready): 25 doors, one a day from 1 to 25 December. Today's door unwraps with a shake, flying ribbons and the reward popping out. A missed door still opens until the event ends; a future one never opens early (the server checks). Crystal doors pay minutes of the player's own income (like the codes' bundles, at least 100 crystals), growing towards Christmas; three doors give 10 minutes of Comet Power; the 25th a Golden Gingerbread Penguin. After the event the button and window go away.
+
+| Advent door | Reward |
+| --- | --- |
+| 1 | 5 minutes of income |
+| 2 | 5 minutes of income |
+| 3 | 6 minutes of income |
+| 4 | 6 minutes of income |
+| 5 | 7 minutes of income |
+| 6 | 10 minutes of Comet Power |
+| 7 | 8 minutes of income |
+| 8 | 8 minutes of income |
+| 9 | 9 minutes of income |
+| 10 | 10 minutes of income |
+| 11 | 10 minutes of income |
+| 12 | 10 minutes of Comet Power |
+| 13 | 12 minutes of income |
+| 14 | 12 minutes of income |
+| 15 | 13 minutes of income |
+| 16 | 14 minutes of income |
+| 17 | 15 minutes of income |
+| 18 | 10 minutes of Comet Power |
+| 19 | 16 minutes of income |
+| 20 | 18 minutes of income |
+| 21 | 20 minutes of income |
+| 22 | 22 minutes of income |
+| 23 | 25 minutes of income |
+| 24 | 30 minutes of income |
+| 25 | A Golden Gingerbread Penguin |
+
+- **Music and sound:** two original instrumental arrangements of carols in the public domain replace the plaza and plot music during the event: "Jingle Bells" (James Lord Pierpont, 1857), cheerful, for the plaza, and "O Christmas Tree" (traditional German melody, Ernst Anschütz's version of 1824), calm, for the plots. Sleigh bells join every rescue jingle and Present Block.
+- **Code:** MERRYXMAS, 10 minutes of the player's own income, works only during the event.
+- **Store page:** a festive game icon and festive thumbnails from real gameplay during the event; the normal ones come back after it.
+
 ## Monetization
 
 Launch with 6 passes and 5 kinds of products. Prices were checked against 12 popular simulators on 2026-11-26 and set from that research (`OVERNIGHT_FINAL_REPORT.md`, Phase 4).

@@ -59,6 +59,14 @@ Every step you do by hand to launch Rescue Pets From the Ice, in order. Tick eac
 - [ ] **Studio access to API services** is only needed in Studio (DataStores); live servers always have it.
 - [ ] Private servers: optional (free or a price); decide.
 
+## 6b. The Christmas event (1 December to 6 January, UTC)
+
+- [ ] It switches itself on and off from the server's clock (`EventConfig.Christmas`); nothing to do on the day. To start early or stop it for every server: F3 (admin window) > Events > **Christmas event in EVERY server** (On / Off / Calendar = back to the dates).
+- [ ] Before 1 December: the event's uploads are approved (`python tools/upload_models.py --check --manifest store-assets/audio/music/upload_manifest.json`, the same for `store-assets/audio/upload_manifest.json` and `store-assets/ui-icons/upload_manifest.json`; the decorations were approved at upload).
+- [ ] The place is saved with `ServerStorage.ChristmasTemplates` (the decorations; without them the event runs with no decorations).
+- [ ] On 1 December: the festive icon (`store-assets/launch/icon_concept_1_christmas.png`), thumbnails (`thumb_xmas_*`), title and description (`CHRISTMAS_REPORT.md`, "Store page text to paste"); announce the code **MERRYXMAS** (10 minutes of income, only during the event).
+- [ ] On 7 January: the normal icon, thumbnails, title and description back.
+
 ## 7. Publish
 
 - [ ] In Studio: File > **Publish to Roblox** (to the existing place 88645847284794, owned by the group). Rojo must be connected so the scripts are current.

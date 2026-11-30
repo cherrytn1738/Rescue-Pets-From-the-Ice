@@ -50,6 +50,25 @@ MapConfig.PlazaModels = {
 	-- build_templates.luau splits them into PlazaTemplates.IceComet and PlazaTemplates.IceCometCrater
 	IceComet = 105490691103703,
 }
+-- The Christmas event's decorations (tools/blender/christmas_decor.py, store-assets/christmas/; uploaded as the group). Built
+-- into ServerStorage.ChristmasTemplates by tools/studio/build_templates.luau (ONLY = "Christmas"); DecorService places them
+-- while the event is on. The ribbons and the plot pieces share their target model's frame (pivoted onto it).
+MapConfig.ChristmasModels = {
+	ChristmasTree = 105833017115040,
+	CandyCane = 133602981714773,
+	PresentStackA = 126500104404120,
+	PresentStackB = 92445522951682,
+	PresentStackC = 127627782425968,
+	DecoratedPine = 133975330087170,
+	BoardRibbon = 101116649038903,
+	KioskRibbon = 108871433183029,
+	ChestRibbon = 70675314354013,
+	GateDecor = 138823253372360,
+	WallLightsLong = 116694601914642,
+	WallLightsShort = 71597341944511,
+	PresentBow = 130243996855575,
+	PresentTag = 121246779348484,
+}
 MapConfig.TapSpot = { X = 0, Z = 24 } -- where a player arrives in their plot: in front of the ice
 -- The invisible ring round every ice block (IceBlocks): walls Gap studs out from each face, from the ground up to
 -- Height studs, so nobody stands inside the block and every strike lands on its surface. It follows the block's size

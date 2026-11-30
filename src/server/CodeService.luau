@@ -15,6 +15,7 @@ local RunService = game:GetService("RunService")
 
 local CodeRules = require(script.Parent.CodeRules)
 local CodesConfig = require(script.Parent.CodesConfig)
+local EventService = require(script.Parent.EventService)
 local PlayerData = require(script.Parent.PlayerData)
 local PurchaseRewards = require(script.Parent.PurchaseRewards)
 
@@ -57,7 +58,7 @@ function CodeService.Redeem(player: Player, text): { ok: boolean, message: strin
 	end
 	local code = CodeRules.Normalize(string.sub(text, 1, 64))
 	local entry = CodeRules.Find(CodesConfig, code)
-	local ok, why = CodeRules.Check(entry, code, data.Codes, os.time())
+	local ok, why = CodeRules.Check(entry, code, data.Codes, os.time(), EventService.IsOn)
 	if not ok then
 		log(`{player.Name} tried "{string.sub(text, 1, 32)}": {why}`)
 		return { ok = false, message = CodeRules.Messages[why] }

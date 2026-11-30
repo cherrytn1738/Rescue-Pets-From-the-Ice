@@ -1,0 +1,126 @@
+ChristmasPlot - "O Christmas Tree" / "O Tannenbaum" (traditional German, Ernst Anschuetz 1824)
+Public-domain melody; original arrangement made for Rescue Pets From the Ice (tools/make_music.py).
+3/4 time, 75 bpm, G major, 36 bars = 86.40 s, loops seamlessly back to bar 1.
+
+Lengths: w = whole (4 beats), h. = dotted half (3 beats), h = half (2 beats), q. = dotted quarter (1.5 beats), q = quarter (1 beat), e. = dotted eighth (0.75 beats), e = eighth (0.5 beats), s = sixteenth (0.25 beats).
+Melody lines are written at the sung pitch (the sung syllables beside them are only for checking);
+a '+1 octave' instrument sounds an octave higher. Other lines are at sounding pitch.
+
+====================================================================================================
+Intro  (bars 1-2)
+  lead     musicbox
+====================================================================================================
+bar  1  chords: C(3)
+        lead:    E6 q | G5 q | C6 q
+bar  2  chords: D7(3)
+        lead:    C6 q | A5 q | D5 q "O"
+
+====================================================================================================
+Verse 1 (music box)  (bars 3-18)
+  melody   musicbox  (+1 octave)
+  bells    handbell
+====================================================================================================
+bar  3  chords: G(3)
+        melody:  G4 e. "Tan" | G4 s "nen" | G4 q. "baum" | A4 e "o"
+bar  4  chords: G(3)
+        melody:  B4 e. "Tan" | B4 s "nen" | B4 q. "baum" | B4 e "wie"
+bar  5  chords: Am7(2) D7(1)
+        melody:  A4 e "treu" | B4 e "sind" | C5 q "dei" | F#4 q "ne"
+bar  6  chords: D7(1) G(2)
+        melody:  A4 q "Blaet" | G4 q "ter" | D4 q "O"
+        bells:   rest q | G5 h
+bar  7  chords: G(3)
+        melody:  G4 e. "Tan" | G4 s "nen" | G4 q. "baum" | A4 e "o"
+bar  8  chords: Em7(3)
+        melody:  B4 e. "Tan" | B4 s "nen" | B4 q. "baum" | B4 e "wie"
+bar  9  chords: Am7(2) D7(1)
+        melody:  A4 e "treu" | B4 e "sind" | C5 q "dei" | F#4 q "ne"
+bar 10  chords: D7(1) G(2)
+        melody:  A4 q "Blaet" | G4 q "ter" | D5 q "Du"
+        bells:   rest q | D6 h
+bar 11  chords: G(1) C(2)
+        melody:  D5 e "gruenst" | B4 e "nicht" | E5 q. "nur" | D5 e "zur"
+bar 12  chords: D7(3)
+        melody:  D5 e "Som" | C5 e "mer" | C5 q. "zeit" | C5 e "nein"
+bar 13  chords: Am7(1) D7(2)
+        melody:  C5 e "auch" | A4 e "im" | D5 q. "Win" | C5 e "ter"
+bar 14  chords: G(2) D7(1)
+        melody:  C5 e "wenn" | B4 e "es" | B4 q "schneit" | D4 q "O"
+        bells:   rest q | B5 h
+bar 15  chords: G(3)
+        melody:  G4 e. "Tan" | G4 s "nen" | G4 q. "baum" | A4 e "o"
+bar 16  chords: G(3)
+        melody:  B4 e. "Tan" | B4 s "nen" | B4 q. "baum" | B4 e "wie"
+bar 17  chords: Am7(2) D7(1)
+        melody:  A4 e "treu" | B4 e "sind" | C5 q "dei" | F#4 q "ne"
+bar 18  chords: D7(1) G(2)
+        melody:  A4 q "Blaet" | G4 h "ter"
+        bells:   rest q | G5+D6 h
+
+====================================================================================================
+Interlude  (bars 19-20)
+  lead     musicbox
+  pickup   felt_lead
+====================================================================================================
+bar 19  chords: C(3)
+        lead:    E6 q | C6 q | G5 q
+bar 20  chords: D7(3)
+        lead:    A5 q | F#5 q | rest q
+        pickup:  rest h | D4 q "O"
+
+====================================================================================================
+Verse 2 (felt piano, music-box countermelody)  (bars 21-36)
+  melody   felt_lead
+  counter  musicbox
+  bells    handbell
+====================================================================================================
+bar 21  chords: G(3)
+        melody:  G4 e. "Tan" | G4 s "nen" | G4 q. "baum" | A4 e "o"
+        counter: rest q. | B5 e | D6 q
+bar 22  chords: Em7(3)
+        melody:  B4 e. "Tan" | B4 s "nen" | B4 q. "baum" | B4 e "wie"
+        counter: rest q. | D6 e | E6 q
+bar 23  chords: Am7(2) D7(1)
+        melody:  A4 e "treu" | B4 e "sind" | C5 q "dei" | F#4 q "ne"
+bar 24  chords: D7(1) G(2)
+        melody:  A4 q "Blaet" | G4 q "ter" | D4 q "O"
+        counter: rest q | D6 e | B5 e | G5 q
+        bells:   rest q | G5 h
+bar 25  chords: G(3)
+        melody:  G4 e. "Tan" | G4 s "nen" | G4 q. "baum" | A4 e "o"
+        counter: rest q. | G5 e | B5 q
+bar 26  chords: Em7(3)
+        melody:  B4 e. "Tan" | B4 s "nen" | B4 q. "baum" | B4 e "wie"
+        counter: rest q. | E6 e | D6 q
+bar 27  chords: Am7(2) D7(1)
+        melody:  A4 e "treu" | B4 e "sind" | C5 q "dei" | F#4 q "ne"
+bar 28  chords: D7(1) G(2)
+        melody:  A4 q "Blaet" | G4 q "ter" | D5 q "Du"
+        counter: rest q | B5 e | G5 e | rest q
+        bells:   rest q | D6 h
+bar 29  chords: G(1) C(2)
+        melody:  D5 e "gruenst" | B4 e "nicht" | E5 q. "nur" | D5 e "zur"
+bar 30  chords: D7(3)
+        melody:  D5 e "Som" | C5 e "mer" | C5 q. "zeit" | C5 e "nein"
+bar 31  chords: Am7(1) D7(2)
+        melody:  C5 e "auch" | A4 e "im" | D5 q. "Win" | C5 e "ter"
+bar 32  chords: G(2) D7(1)
+        melody:  C5 e "wenn" | B4 e "es" | B4 q "schneit" | D4 q "O"
+        counter: rest q | D6 e | B5 e | A5 q
+        bells:   rest q | B5 h
+bar 33  chords: G(3)
+        melody:  G4 e. "Tan" | G4 s "nen" | G4 q. "baum" | A4 e "o"
+        counter: rest q. | B5 e | D6 q
+bar 34  chords: Em7(3)
+        melody:  B4 e. "Tan" | B4 s "nen" | B4 q. "baum" | B4 e "wie"
+        counter: rest q. | D6 e | E6 q
+bar 35  chords: Am7(2) D7(1)
+        melody:  A4 e "treu" | B4 e "sind" | C5 q "dei" | F#4 q "ne"
+bar 36  chords: D7(1) G(2)
+        melody:  A4 q "Blaet" | G4 h "ter"
+        counter: rest q | D6 e | B5 e | G5 q
+        bells:   rest q | G5+D6 h
+
+Notes on a beat that are not in the chord (passing notes and leaning notes, by design):
+  bar 14 beat 1, melody C5 over G
+  bar 32 beat 1, melody C5 over G

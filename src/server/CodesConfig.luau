@@ -10,6 +10,7 @@ Each code:
             { Kind = "CrystalBundle", Seconds = 600 } (minutes of the player's own income, RobuxPerks).
  * Active   false switches a code off (it then reads as expired).
  * Expires  optional, "YYYY-MM-DD": the code works until the end of that day, UTC.
+ * Event    optional, an EventConfig event id: the code works only while that event is on.
 
 Each player can redeem each code once (their save's Codes list). A reward that can't apply right
 now is refused and the code is NOT used up, so it still works later.
@@ -23,6 +24,8 @@ return {
 	Codes = {
 		{ Code = "THAWED", Reward = { Kind = "Crystals", Amount = 250 }, Active = true }, -- shown when the tutorial is done
 		{ Code = "ICELAUNCH", Reward = { Kind = "Crystals", Amount = 500 }, Active = true }, -- the launch code
+		-- the Christmas event's code: 10 minutes of the player's own income, only while the event is on
+		{ Code = "MERRYXMAS", Reward = { Kind = "CrystalBundle", Seconds = 600 }, Active = true, Event = "Christmas" },
 		-- Milestone codes for likes (docs/GAME_DESIGN.md, "Social and events"). Off until the game reaches
 		-- the milestone: then set Active = true, publish, and announce the code (docs/LAUNCH_CHECKLIST.md).
 		-- Each pays minutes of the player's own income (the CrystalBundle reward kind), so it is worth the

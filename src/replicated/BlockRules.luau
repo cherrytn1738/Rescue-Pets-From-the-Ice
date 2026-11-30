@@ -12,7 +12,8 @@ shared by the server (IceBlockService), the client's ice look and the specs.
   NeedsFirstRunGuarantee(rebirths, rescued, bookSeen, guarantee)  the rarity the next block must
                                    be at least (CreatureConfig.FirstRunGuarantee), or nil: only
                                    with 0 rebirths, from rescue number ByRescue on, while no
-                                   creature of that rarity or better is in the book.
+                                   creature of that rarity or better is in the book (holiday
+                                   creatures don't count).
   RollMythicBlock(odds, roll, pickRoll)  the Mythic Block product's creature: the rarity from its own
                                    odds ({ { Name, Chance } }, adding up to 1; roll in [0, 1)), then one
                                    of that rarity from the whole roster, so its odds hold on any layer.
@@ -100,7 +101,8 @@ function BlockRules.NeedsFirstRunGuarantee(rebirths: number, rescued: number, bo
 	local wanted = RARITY_ORDER[guarantee.Rarity]
 	for creatureId, count in bookSeen do
 		local creature = CreatureConfig.Get(creatureId)
-		if creature and count > 0 and RARITY_ORDER[creature.Rarity] >= wanted then
+		-- (a holiday creature from a Present Block doesn't count: the guarantee is a Rare of the main roster)
+		if creature and not creature.Holiday and count > 0 and RARITY_ORDER[creature.Rarity] >= wanted then
 			return nil
 		end
 	end

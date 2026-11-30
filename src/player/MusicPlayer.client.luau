@@ -1,7 +1,9 @@
 -- MusicPlayer: the background music (AudioConfig.Music): the Plot track while you're in your own plot, the
 -- Plaza track everywhere else, each looping, crossfading over FadeSeconds when you walk in or out. Played in
 -- Audio's "Music" SoundGroup, so the Music slider (Settings) sets its volume. A track without an id plays
--- nothing, with no warning (the ids are empty until the developer picks licensed tracks).
+-- nothing, with no warning (the ids are empty until the developer picks licensed tracks). While a seasonal event is on
+-- (the Workspace attribute <Id>On, EventService), its tracks (AudioConfig.EventMusic) take their places, crossfading
+-- the same way, and the normal ones come back when it ends.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -9,14 +11,14 @@ local SoundService = game:GetService("SoundService")
 
 local Audio = require(ReplicatedStorage.Audio)
 local AudioConfig = require(ReplicatedStorage.AudioConfig)
+local EventRules = require(ReplicatedStorage.EventRules)
 local MapConfig = require(ReplicatedStorage.MapConfig)
 
 local MUSIC = AudioConfig.Music
 local player = Players.LocalPlayer
 
 local tracks = {} -- [name] = { sound, volume = its full volume, level = 0..1 now }
-for _, name in { "Plaza", "Plot" } do
-	local entry = MUSIC[name]
+local function addTrack(name: string, entry)
 	if entry and type(entry.Id) == "string" and entry.Id ~= "" then
 		local sound = Instance.new("Sound")
 		sound.Name = "Music_" .. name
@@ -26,6 +28,14 @@ for _, name in { "Plaza", "Plot" } do
 		sound.SoundGroup = Audio.Group("Music")
 		sound.Parent = SoundService
 		tracks[name] = { sound = sound, volume = entry.Volume or 0.3, level = 0 }
+	end
+end
+for _, name in { "Plaza", "Plot" } do
+	addTrack(name, MUSIC[name])
+end
+for eventId, music in AudioConfig.EventMusic or {} do
+	for _, name in { "Plaza", "Plot" } do
+		addTrack(eventId .. name, music[name])
 	end
 end
 if next(tracks) == nil then
@@ -50,6 +60,12 @@ RunService.Heartbeat:Connect(function(dt)
 	if now >= checkAt then
 		checkAt = now + 0.25
 		wanted = if inOwnPlot() then "Plot" else "Plaza"
+		for eventId in AudioConfig.EventMusic or {} do
+			if EventRules.Live(eventId) and tracks[eventId .. wanted] then
+				wanted = eventId .. wanted
+				break
+			end
+		end
 	end
 	local step = dt / math.max(MUSIC.FadeSeconds or 2, 0.05)
 	for name, track in tracks do

@@ -476,6 +476,65 @@ def comet_chime():
     return trim(reverb(out, 0.28, 1.0, 1.0))
 
 
+def sleigh_bell(rng, seconds=0.2):
+    """One little sleigh bell (a crotal): a few bright inharmonic partials, each with its own quick decay."""
+    t = t_axis(seconds)
+    f0 = rng.uniform(2700, 5000)
+    out = np.zeros(len(t))
+    for ratio, level in ((1.0, 1.0), (1.47, 0.62), (2.09, 0.45), (2.68, 0.28), (3.37, 0.14)):
+        if f0 * ratio < 15000:
+            out += level * rng.uniform(0.6, 1.0) * np.sin(TAU * f0 * ratio * t + rng.uniform(0, TAU)) * decay(t, rng.uniform(0.06, 0.2) / ratio ** 0.6)
+    return out * attack(t, 0.0006)
+
+
+def jingle(rng, level, strikes, spread):
+    """One shake of a strap of bells: `strikes` bells hit within `spread` seconds (most near the start), and the
+    rattle of the strap (filtered noise)."""
+    out = silence(spread + 0.25)
+    for _ in range(strikes):
+        out = place(out, sleigh_bell(rng) * rng.uniform(0.3, 1.0), spread * rng.beta(1.2, 2.6))
+    t = t_axis(spread + 0.05)
+    rattle = band(noise(rng, spread + 0.05), 4500, 11000) * decay(t, spread + 0.05) * attack(t, 0.002) * 0.3
+    return place(out, rattle, 0) * level / strikes ** 0.5
+
+
+def sleigh_bells():
+    """Jingling sleigh bells (for layering on the rescue jingles and Present Blocks): four bouncy shakes, then a
+    quick roll of retriggered shakes that fades away."""
+    rng = np.random.default_rng(1600)
+    shakes = [(0.0, 1.0, 16, 0.05), (0.14, 0.55, 10, 0.03), (0.28, 0.95, 16, 0.05), (0.42, 0.55, 10, 0.03)]
+    for i in range(12):  # the roll: a shake every ~40 ms, swelling a little then dying away
+        shakes.append((0.56 + 0.04 * i + rng.uniform(0, 0.008), 0.85 * np.sin(np.pi * (i + 1) / 14) ** 0.7 * (1 - i / 13) ** 0.8 + 0.12, 9, 0.025))
+    out = mix(*[(jingle(rng, level, strikes, spread), at) for at, level, strikes, spread in shakes])
+    return trim(reverb(lowpass(out, 10000), 0.18, 0.7, 0.45), -50)
+
+
+def present_open():
+    """Unwrapping a present: a quick rip of paper and ribbon, a soft pop, then a bright rising chime and sparkle."""
+    rng = np.random.default_rng(1700)
+    rip_s = 0.2
+    t = t_axis(rip_s)
+    # tearing paper: a quick run of tiny crackles, denser as the tear speeds up, over a soft rising hiss
+    crackles = np.zeros(len(t))
+    for _ in range(170):
+        at = int(len(t) * rng.beta(2.2, 1.3))
+        end = min(len(t), at + int(rng.uniform(0.0005, 0.0025) * RATE))
+        crackles[at:end] += rng.uniform(-1, 1, end - at) * rng.uniform(0.2, 1.0)
+    bed = sweep_band(rng, rip_s, 1400, 3600, q=1.4) * attack(t, 0.03) * 0.35
+    tear = lowpass(band(crackles, 1200, 7000) + bed, 7000) * np.clip((rip_s - t) / 0.03, 0, 1) * 1.4
+    rustle = band(noise(rng, 0.14), 500, 2600) * decay(t_axis(0.14), 0.14) * attack(t_axis(0.14), 0.01) * 0.35
+    pop_t = t_axis(0.09)
+    pop = np.sin(TAU * np.cumsum(150 + 330 * decay(pop_t, 0.025)) / RATE) * decay(pop_t, 0.09) * attack(pop_t, 0.001)
+    puff = lowpass(noise(rng, 0.04), 1400) * decay(t_axis(0.04), 0.04) * 0.35
+    run = arpeggio(["G5", "C6", "E6", "G6", "C7"], 0.05, bell, seconds=0.55, index=1.7)
+    gliss_t = t_axis(0.32)
+    gliss = np.sin(TAU * np.cumsum(note("G5") * 2 ** (2 * gliss_t / 0.32)) / RATE) * attack(gliss_t, 0.03) * decay(gliss_t, 0.4) * 0.12
+    shine = mix(*[(bell(note(n), 0.9, index=1.3) * 0.32, 0) for n in ("C6", "E6", "G6")])
+    out = mix((tear, 0), (rustle, 0.02), (pop * 1.3, 0.17), (puff, 0.17), (gliss, 0.21), (run * 0.75, 0.21),
+              (shine, 0.46), (sparkle(rng, 0.55, 18, 3200, 8000, level=0.28), 0.3))
+    return trim(reverb(out, 0.22, 0.9, 0.7), -50)
+
+
 SOUNDS = {
     **{f"TapIce{v}": (lambda v=v: tap_ice(v)) for v in (1, 2, 3, 4)},
     **{f"Crack{s}": (lambda s=s: crack(s)) for s in (1, 2, 3, 4)},
@@ -496,6 +555,8 @@ SOUNDS = {
     "Heartbeat": heartbeat,
     "CometBoom": comet_boom,
     "CometChime": comet_chime,
+    "SleighBells": sleigh_bells,
+    "PresentOpen": present_open,
 }
 
 

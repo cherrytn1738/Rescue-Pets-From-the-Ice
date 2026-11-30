@@ -925,6 +925,62 @@ def icon_concept_1():
     render_layers('icon_concept_1', [('pet', [pet]), ('ice', objs, [pet])])
 
 
+def icon_concept_1_christmas():
+    """the Christmas event's game icon: concept 1 (the Snow Bunny bursting out of its ice) in a voxel Santa hat like the
+    pets wear in game, a string of fairy lights swagged across the block's face (the snow is drawn in 2D: compose)"""
+    block = ice_block((0, 0, 0), (1.45, 1.45, 0.75), cracks=1.0, seed=17)
+    mat = ice_material('ShardIce', cracks=0, alpha=0.5, tint=(120, 200, 245))
+    pet = add_pet('SnowBunny', (0, -0.05, -0.05), yaw=-14, size=1.85, clip='Cheer', frame=CHEER['SnowBunny'])
+    rim = broken_rim(1.45, 1.45, 0.75, mat, seed=3, count=13, height=0.5)
+    rng = random.Random(8)
+    shards = []
+    for i in range(8):
+        a = math.radians(-5 + i * 190 / 7 + rng.uniform(-8, 8))
+        r = rng.uniform(1.05, 1.3)
+        shards.append(shard((math.cos(a) * r, rng.uniform(-0.6, 0.3), 0.75 + math.sin(a) * r * 1.0),
+                            rng.uniform(0.2, 0.32), 200 + i, mat))
+    gems = gem_burst((0, -0.3, 1.35), 1.15, 6, 0.28, seed=19, spread=1.15)
+    # the hat: stud-voxel steps like SantaHat.luau's, sat on the top of the head, tipped to one side
+    pts = world_points([pet])
+    top = max(p[2] for p in pts)
+    low = min(p[2] for p in pts)
+    upper = [p for p in pts if p[2] > top - (top - low) * 0.25]
+    cx = sum(p[0] for p in upper) / len(upper)
+    cy = sum(p[1] for p in upper) / len(upper)
+    w = (max(p[0] for p in upper) - min(p[0] for p in upper)) * HAT_WIDTH
+    red, dark, white = plastic('HatRed', (214, 38, 50), 0.4), plastic('HatRedDark', (172, 24, 38), 0.45), plastic('HatFur', (252, 252, 255), 0.6)
+    steps = [((1.04, 1.0, 0.24), (0, 0, 0.12), 2), ((0.86, 0.84, 0.26), (0, -0.02, 0.37), 0), ((0.66, 0.64, 0.24), (0.04, -0.07, 0.62), 0),
+             ((0.46, 0.44, 0.22), (0.1, -0.15, 0.84), 1), ((0.3, 0.32, 0.2), (0.22, -0.3, 0.98), 0), ((0.3, 0.3, 0.3), (0.36, -0.48, 0.96), 2)]
+    hat = boxes('SantaHat', [((sx * w, sy * w, sz * w), (ox * w, -oy * w, oz * w), (0, 0, 0), mi) for (sx, sy, sz), (ox, oy, oz), mi in steps],
+                [red, dark, white], bevel=0.012)
+    hat.location = (cx + HAT_NUDGE[0], cy + HAT_NUDGE[1], top - w * HAT_SINK)
+    hat.rotation_euler = (math.radians(6), math.radians(14), math.radians(-14))
+    # fairy lights: a dark green wire in two swags across the block's front face, bulbs in four colours
+    wire_mat = plastic('LightWire', (28, 90, 52), 0.6)
+    bulb_mats = [plastic('Bulb' + n, c, 0.2, emit=2.2) for n, c in
+                 (('Red', (255, 40, 40)), ('Gold', (255, 190, 20)), ('Green', (40, 230, 80)), ('Blue', (50, 150, 255)))]
+    face_y = -0.745
+    lights, n_bulb = [], 0
+    for x0, x1 in ((-0.74, 0.0), (0.0, 0.74)):
+        line = []
+        for k in range(13):
+            t = k / 12
+            x = x0 + (x1 - x0) * t
+            line.append((x, face_y - 0.01, 0.62 - 0.17 * math.sin(math.pi * t)))
+        lights.append(slab('LightWire%d' % len(lights), line, 0.0, wire_mat, round_edge=0.012, rot=(0, 0, 0), tube=True))
+        for k in (2, 4, 6, 8, 10):
+            x, y, z = line[k]
+            lights.append(blob('Bulb%d' % n_bulb, (x, y - 0.02, z - 0.05), 0.045, (1.0, 1.0, 1.4), bulb_mats[n_bulb % 4], segments=10))
+            n_bulb += 1
+    objs = block + rim + shards + gems + lights
+    frame_pts = world_points([pet, hat]) + bbox_points((-0.95, -0.9, 0.35), (0.95, 0.9, 1.0))
+    camera(objs + [pet, hat], yaw=-12, pitch=16, lens=40, fill=0.97, points=frame_pts)
+    render_layers('icon_concept_1_christmas', [('pet', [pet, hat]), ('ice', objs, [pet, hat])])
+
+
+HAT_WIDTH, HAT_NUDGE, HAT_SINK = 0.5, (-0.07, 0.0), 0.16
+
+
 def icon_concept_2():
     block = ice_block((0, 0, 0), (1.45, 1.25, 1.25), glow='rainbow', glow_strength=0.6, cracks=0.55, seed=27,
                       orb='rainbow', orb_strength=4.0, view=(-10, 16), alpha=0.55)
@@ -1475,6 +1531,28 @@ def ui_Codes():
     turn(objs, -14, tilt=-16)
     camera(objs, yaw=-6, pitch=14, lens=60, fill=0.92)
     render_layers(ui_out('Codes'), [('main', objs)])
+
+
+def ui_Advent():
+    """the advent calendar's menu button: a chunky red present with a gold ribbon both ways and a big gold bow, a little
+    snow on its lid and a small green present tucked beside it"""
+    red, gold, green, snow = (plastic('GiftRed', (220, 36, 52), 0.35, emit=0.1), plastic('GiftGold', (255, 200, 50), 0.3, emit=0.12),
+                              plastic('GiftGreen', (40, 170, 90), 0.4, emit=0.08), plastic('GiftSnow', (250, 252, 255), 0.6))
+    S_, H_ = 1.6, 1.25
+    box = boxes('Gift', [((S_, S_, H_), (0, 0, H_ / 2), (0, 0, 0), 0), ((S_ + 0.12, S_ + 0.12, 0.3), (0, 0, H_ + 0.08), (0, 0, 0), 0),
+                         ((0.3, S_ + 0.14, H_ + 0.32), (0, 0, (H_ + 0.32) / 2), (0, 0, 0), 1),
+                         ((S_ + 0.14, 0.3, H_ + 0.32), (0, 0, (H_ + 0.32) / 2), (0, 0, 0), 1)], [red, gold], bevel=0.06)
+    bow = [blob('BowL', (-0.36, 0, H_ + 0.42), 0.32, (1.25, 0.55, 0.8), gold), blob('BowR', (0.36, 0, H_ + 0.42), 0.32, (1.25, 0.55, 0.8), gold),
+           blob('Knot', (0, -0.02, H_ + 0.34), 0.17, (1, 1, 1), gold)]
+    for b in bow[:2]:
+        b.rotation_euler = (0, math.radians(-25 if b.name.startswith('BowL') else 25), 0)
+    lumps = [blob('Snow1', (-0.5, -0.45, H_ + 0.25), 0.2, (1.6, 1.2, 0.45), snow), blob('Snow2', (0.55, 0.4, H_ + 0.25), 0.18, (1.4, 1.2, 0.4), snow)]
+    small = boxes('GiftSmall', [((0.75, 0.75, 0.62), (1.25, -0.35, 0.31), (0, 0, 0), 0), ((0.16, 0.78, 0.66), (1.25, -0.35, 0.33), (0, 0, 0), 1),
+                                ((0.78, 0.16, 0.66), (1.25, -0.35, 0.33), (0, 0, 0), 1)], [green, red], bevel=0.04)
+    objs = [box, small] + bow + lumps
+    turn(objs, -24)
+    camera(objs, yaw=-6, pitch=20, lens=55, fill=0.9)
+    render_layers(ui_out('Advent'), [('main', objs)])
 
 
 def ui_FrostTouch():
@@ -2395,7 +2473,8 @@ def ui_EmptyBox():
 # the 22 creature portraits: one pose, one turn and one camera for all, so they fill the frame the same way
 CREATURE_IDS = ['SnowBunny', 'PenguinChick', 'FrostMouse', 'PuffinPal', 'ArcticFoxKit', 'SealPup', 'SnowyOwlet', 'IceHedgehog',
                 'PolarBearCub', 'GlacierOtter', 'NarwhalCalf', 'FrostTurtle', 'SnowLeopardCub', 'MiniYeti', 'CrystalStag',
-                'MammothCalf', 'IceWolfPup', 'FrostGriffin', 'FrostDragonHatchling', 'SnowPhoenix', 'AuroraFox', 'SpiritWhale']
+                'MammothCalf', 'IceWolfPup', 'FrostGriffin', 'FrostDragonHatchling', 'SnowPhoenix', 'AuroraFox', 'SpiritWhale',
+                'GingerbreadPenguin', 'JingleReindeer']  # (the holiday creatures of the Christmas event)
 
 
 def _creature_icon(cid):

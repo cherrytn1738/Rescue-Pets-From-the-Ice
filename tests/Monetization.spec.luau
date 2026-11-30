@@ -48,7 +48,7 @@ return function(sources)
 	for _, name in {
 		"MonetizationConfig", "MonetizationRules", "AnalyticsConfig", "AnalyticsRules", "WelcomeBackRules",
 		-- the game configs PlayerData checks saved ids against
-		"LayerConfig", "CreatureConfig", "BuildingConfig", "UpgradeConfig",
+		"LayerConfig", "CreatureConfig", "BuildingConfig", "UpgradeConfig", "EventConfig", "EventRules",
 	} do
 		loadPure(name)
 	end

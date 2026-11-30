@@ -11,12 +11,15 @@ Without any template the player simply holds nothing (the game still plays: taps
 The tool is only a look: tapping stays in TapInput.client (TapBatch), which also plays the swing on each tap
 (PickSwing). The Tool's attributes say which it is: Tier, Family, Skin. SetTier is the debug menu's "Set tool
 tier". The Creature Book's Golden page (all 22 Golden) gives the golden skin: whatever tool you hold, in gold
-(attribute Skin "Golden").
+(attribute Skin "Golden"). The Book's Holiday tab (every holiday creature rescued, CreatureConfig.HolidayBook) gives the
+candy-cane skin (Skin "CandyCane": red and white, red stripes wound round the handle), kept forever; with both, the
+golden one shows.
 ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
+local CreatureConfig = require(ReplicatedStorage.CreatureConfig)
 local EconomyRules = require(ReplicatedStorage.EconomyRules)
 local SwingConfig = require(ReplicatedStorage.SwingConfig)
 local UpgradeConfig = require(ReplicatedStorage.UpgradeConfig)
@@ -78,12 +81,68 @@ local function skinFor(data): string
 			return page.Reward.PickSkin
 		end
 	end
+	if CreatureConfig.HolidayBookComplete(data.BookSeen) then
+		return CreatureConfig.HolidayBook.PickSkin
+	end
 	return ""
 end
 
 local GOLD = Color3.fromRGB(255, 200, 60)
 local GOLD_GLOW = Color3.fromRGB(255, 230, 140)
+local CANDY_RED = Color3.fromRGB(226, 36, 52)
+local CANDY_WHITE = Color3.fromRGB(252, 248, 244)
+local CANDY_GLOW = Color3.fromRGB(255, 170, 185)
+local STRIPE_GAP = 0.5 -- studs between the stripes wound round the handle
+
+-- The candy-cane skin: the handle candy white with red stripes wound round it, the rest glossy candy red.
+local function candyCane(tool: Tool)
+	for _, part in tool:GetDescendants() do
+		if not part:IsA("BasePart") or part.Name == "Handle" then
+			continue
+		end
+		local isHandle = string.sub(part.Name, -6) == "Handle"
+		if part:IsA("MeshPart") then
+			part.TextureID = ""
+		end
+		if string.sub(part.Name, -4) == "Glow" then
+			part.Color = CANDY_GLOW
+			part.Material = Enum.Material.Neon
+			continue
+		end
+		part.Color = if isHandle then CANDY_WHITE else CANDY_RED
+		part.Material = Enum.Material.SmoothPlastic
+		part.Reflectance = 0.05
+		if isHandle then
+			-- (the handle runs along its own Y axis: every tool's does, tools/blender/tools_tiers.py)
+			local length = part.Size.Y
+			local width = math.max(part.Size.X, part.Size.Z)
+			local count = math.max(2, math.floor(length / STRIPE_GAP))
+			for index = 1, count do
+				local y = -length / 2 + (index - 0.5) * length / count
+				local stripe = Instance.new("Part")
+				stripe.Name = "CandyStripe"
+				stripe.Shape = Enum.PartType.Cylinder
+				stripe.Size = Vector3.new(0.14, width + 0.05, width + 0.05)
+				stripe.Color = CANDY_RED
+				stripe.Material = Enum.Material.SmoothPlastic
+				stripe.CanCollide, stripe.CanQuery, stripe.CanTouch, stripe.Massless = false, false, false, true
+				stripe.CastShadow = false
+				-- (a cylinder's axis is its X: turned to lie along the handle, then tilted so the rings read as a spiral)
+				stripe.CFrame = part.CFrame * CFrame.new(0, y, 0) * CFrame.Angles(0, 0, math.rad(90)) * CFrame.Angles(0, math.rad(28), 0)
+				local weld = Instance.new("WeldConstraint")
+				weld.Part0, weld.Part1 = part, stripe
+				weld.Parent = stripe
+				stripe.Parent = part
+			end
+		end
+	end
+end
+
 local function applySkin(tool: Tool, skin: string)
+	if skin == "CandyCane" then
+		candyCane(tool)
+		return
+	end
 	if skin ~= "Golden" then
 		return
 	end

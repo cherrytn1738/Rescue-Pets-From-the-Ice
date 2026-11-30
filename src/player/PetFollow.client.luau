@@ -729,3 +729,44 @@ RunService.RenderStepped:Connect(function(dt)
 		end
 	end
 end)
+
+-- ---------------------------------------------------------------- Santa hats
+
+-- While the Christmas event is on, every pet you see wears a Santa hat (SantaHat), unless you turned "Santa hats" off
+-- in Settings; they come off the moment either changes. A hat's parts join the pet's, so it fades with it.
+local SantaHat = require(script.Parent:WaitForChild("SantaHat"))
+task.spawn(function()
+	while true do
+		local wanted = SantaHat.Wanted()
+		for _, state in owners do
+			for _, pet in state.pets do
+				if wanted and not pet.hat and pet.model.Parent then
+					local hat, parts = SantaHat.Wear(pet.model, pet.creatureId)
+					if hat then
+						pet.hat = hat
+						pet.hatParts = parts
+						for _, part in parts do
+							table.insert(pet.parts, part)
+						end
+						pet.shownFade = nil -- (the new parts take the pet's fade on the next frame)
+					end
+				elseif not wanted and pet.hat then
+					pet.hat:Destroy()
+					local gone = {}
+					for _, part in pet.hatParts do
+						gone[part] = true
+					end
+					local kept = {}
+					for _, part in pet.parts do
+						if not gone[part] then
+							table.insert(kept, part)
+						end
+					end
+					pet.parts = kept
+					pet.hat, pet.hatParts = nil, nil
+				end
+			end
+		end
+		task.wait(0.5)
+	end
+end)

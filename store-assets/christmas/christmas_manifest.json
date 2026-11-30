@@ -1,0 +1,522 @@
+{
+ "exportScale": 0.1,
+ "models": {
+  "BoardRibbon": {
+   "bounds": {
+    "x": [
+     -9.16,
+     9.16
+    ],
+    "y": [
+     -2.89,
+     -1.02
+    ],
+    "z": [
+     21.27,
+     23.47
+    ]
+   },
+   "frame": "LeaderboardBoard",
+   "meshes": {
+    "BoardRibbonBows": 1544,
+    "BoardRibbonGarland": 688
+   },
+   "size": [
+    18.32,
+    2.19,
+    1.87
+   ],
+   "top": 23.47,
+   "triangles": 2232
+  },
+  "CandyCane": {
+   "bounds": {
+    "x": [
+     -1.87,
+     3.21
+    ],
+    "y": [
+     -1.75,
+     1.75
+    ],
+    "z": [
+     -0.5,
+     8.97
+    ]
+   },
+   "frame": "own: the ground under its centre",
+   "meshes": {
+    "CandyCaneBow": 392,
+    "CandyCaneSnow": 120,
+    "CandyCaneStick": 656
+   },
+   "size": [
+    5.09,
+    9.47,
+    3.5
+   ],
+   "top": 8.97,
+   "triangles": 1168
+  },
+  "ChestRibbon": {
+   "bounds": {
+    "x": [
+     -2.7,
+     2.7
+    ],
+    "y": [
+     -2.87,
+     1.92
+    ],
+    "z": [
+     1.17,
+     2.54
+    ]
+   },
+   "frame": "DailyChestStand",
+   "meshes": {
+    "ChestRibbonRibbon": 1408
+   },
+   "size": [
+    5.41,
+    1.37,
+    4.79
+   ],
+   "top": 2.54,
+   "triangles": 1408
+  },
+  "ChristmasTree": {
+   "bounds": {
+    "x": [
+     -12.76,
+     11.74
+    ],
+    "y": [
+     -11.73,
+     12.21
+    ],
+    "z": [
+     -0.07,
+     53.65
+    ]
+   },
+   "frame": "own: the ground under its centre",
+   "glow": {
+    "ChristmasTreeBulbsRedGlow": [
+     255,
+     64,
+     64
+    ],
+    "ChristmasTreeBulbsWarmGlow": [
+     255,
+     226,
+     160
+    ],
+    "ChristmasTreeStarGlow": [
+     255,
+     205,
+     60
+    ]
+   },
+   "meshes": {
+    "ChristmasTreeBaubles": 4024,
+    "ChristmasTreeBulbsRedGlow": 300,
+    "ChristmasTreeBulbsWarmGlow": 312,
+    "ChristmasTreeGarland": 2652,
+    "ChristmasTreeNeedles": 3920,
+    "ChristmasTreePresents": 3576,
+    "ChristmasTreeSnow": 3120,
+    "ChristmasTreeStar": 40,
+    "ChristmasTreeStarGlow": 80,
+    "ChristmasTreeTrunk": 412
+   },
+   "size": [
+    24.5,
+    53.72,
+    23.94
+   ],
+   "top": 53.65,
+   "triangles": 18436
+  },
+  "DecoratedPine": {
+   "bounds": {
+    "x": [
+     -4.21,
+     4.13
+    ],
+    "y": [
+     -4.58,
+     4.68
+    ],
+    "z": [
+     -0.05,
+     14.72
+    ]
+   },
+   "frame": "own: the ground under its centre",
+   "glow": {
+    "DecoratedPineBulbsRedGlow": [
+     255,
+     64,
+     64
+    ],
+    "DecoratedPineBulbsWarmGlow": [
+     255,
+     226,
+     160
+    ],
+    "DecoratedPineStarGlow": [
+     255,
+     205,
+     60
+    ]
+   },
+   "meshes": {
+    "DecoratedPineBaubles": 192,
+    "DecoratedPineBulbsRedGlow": 84,
+    "DecoratedPineBulbsWarmGlow": 96,
+    "DecoratedPineNeedles": 352,
+    "DecoratedPineSnow": 356,
+    "DecoratedPineStar": 40,
+    "DecoratedPineStarGlow": 80,
+    "DecoratedPineTrunk": 42,
+    "DecoratedPineWire": 192
+   },
+   "size": [
+    8.34,
+    14.77,
+    9.26
+   ],
+   "top": 14.72,
+   "triangles": 1434
+  },
+  "GateDecor": {
+   "bounds": {
+    "x": [
+     -28.08,
+     28.21
+    ],
+    "y": [
+     1.78,
+     5.7
+    ],
+    "z": [
+     1.15,
+     27.45
+    ]
+   },
+   "frame": "PlotArch",
+   "glow": {
+    "GateDecorBulbsBlueGlow": [
+     70,
+     160,
+     255
+    ],
+    "GateDecorBulbsGoldGlow": [
+     255,
+     190,
+     40
+    ],
+    "GateDecorBulbsGreenGlow": [
+     70,
+     235,
+     110
+    ],
+    "GateDecorBulbsRedGlow": [
+     255,
+     64,
+     64
+    ]
+   },
+   "meshes": {
+    "GateDecorBulbsBlueGlow": 96,
+    "GateDecorBulbsGoldGlow": 96,
+    "GateDecorBulbsGreenGlow": 96,
+    "GateDecorBulbsRedGlow": 96,
+    "GateDecorWire": 1792,
+    "GateDecorWreaths": 2248
+   },
+   "size": [
+    56.29,
+    26.3,
+    3.92
+   ],
+   "top": 27.45,
+   "triangles": 4424
+  },
+  "KioskRibbon": {
+   "bounds": {
+    "x": [
+     -8.27,
+     8.27
+    ],
+    "y": [
+     -3.27,
+     0.97
+    ],
+    "z": [
+     0.85,
+     15.33
+    ]
+   },
+   "frame": "CodesKiosk",
+   "meshes": {
+    "KioskRibbonBows": 1432,
+    "KioskRibbonSpiral": 984
+   },
+   "size": [
+    16.54,
+    14.48,
+    4.23
+   ],
+   "top": 15.33,
+   "triangles": 2416
+  },
+  "PresentBow": {
+   "bounds": {
+    "x": [
+     -4.56,
+     4.56
+    ],
+    "y": [
+     -8.55,
+     8.55
+    ],
+    "z": [
+     -3.15,
+     4.22
+    ]
+   },
+   "frame": "own: its bottom centre (pivot it to the ice block's top centre)",
+   "meshes": {
+    "PresentBowGold": 640,
+    "PresentBowRed": 792
+   },
+   "size": [
+    9.13,
+    7.37,
+    17.1
+   ],
+   "top": 4.22,
+   "triangles": 1432
+  },
+  "PresentStackA": {
+   "bounds": {
+    "x": [
+     -3.44,
+     3.44
+    ],
+    "y": [
+     -3.04,
+     3.21
+    ],
+    "z": [
+     -0.05,
+     5.37
+    ]
+   },
+   "frame": "own: the ground under its centre",
+   "meshes": {
+    "PresentStackAGifts": 780,
+    "PresentStackASnow": 112
+   },
+   "size": [
+    6.89,
+    5.42,
+    6.25
+   ],
+   "top": 5.37,
+   "triangles": 892
+  },
+  "PresentStackB": {
+   "bounds": {
+    "x": [
+     -4.08,
+     3.73
+    ],
+    "y": [
+     -3.13,
+     3.2
+    ],
+    "z": [
+     -0.05,
+     5.7
+    ]
+   },
+   "frame": "own: the ground under its centre",
+   "meshes": {
+    "PresentStackBGifts": 896,
+    "PresentStackBSnow": 112
+   },
+   "size": [
+    7.81,
+    5.75,
+    6.32
+   ],
+   "top": 5.7,
+   "triangles": 1008
+  },
+  "PresentStackC": {
+   "bounds": {
+    "x": [
+     -3.6,
+     3.6
+    ],
+    "y": [
+     -3.05,
+     2.95
+    ],
+    "z": [
+     -0.05,
+     6.46
+    ]
+   },
+   "frame": "own: the ground under its centre",
+   "meshes": {
+    "PresentStackCGifts": 948,
+    "PresentStackCSnow": 112
+   },
+   "size": [
+    7.19,
+    6.51,
+    6.0
+   ],
+   "top": 6.46,
+   "triangles": 1060
+  },
+  "PresentTag": {
+   "bounds": {
+    "x": [
+     -1.3,
+     1.3
+    ],
+    "y": [
+     -0.24,
+     0.24
+    ],
+    "z": [
+     -2.65,
+     0.05
+    ]
+   },
+   "frame": "own: the string's top end",
+   "meshes": {
+    "PresentTagCard": 44,
+    "PresentTagGold": 228
+   },
+   "size": [
+    2.6,
+    2.7,
+    0.47
+   ],
+   "top": 0.05,
+   "triangles": 272
+  },
+  "WallLightsLong": {
+   "bounds": {
+    "x": [
+     -48.68,
+     48.68
+    ],
+    "y": [
+     -0.28,
+     0.28
+    ],
+    "z": [
+     3.17,
+     5.92
+    ]
+   },
+   "frame": "PlotWallLong",
+   "glow": {
+    "WallLightsLongBulbsBlueGlow": [
+     70,
+     160,
+     255
+    ],
+    "WallLightsLongBulbsGoldGlow": [
+     255,
+     190,
+     40
+    ],
+    "WallLightsLongBulbsGreenGlow": [
+     70,
+     235,
+     110
+    ],
+    "WallLightsLongBulbsRedGlow": [
+     255,
+     64,
+     64
+    ]
+   },
+   "meshes": {
+    "WallLightsLongBulbsBlueGlow": 120,
+    "WallLightsLongBulbsGoldGlow": 120,
+    "WallLightsLongBulbsGreenGlow": 120,
+    "WallLightsLongBulbsRedGlow": 120,
+    "WallLightsLongWire": 1728
+   },
+   "size": [
+    97.36,
+    2.75,
+    0.56
+   ],
+   "top": 5.92,
+   "triangles": 2208
+  },
+  "WallLightsShort": {
+   "bounds": {
+    "x": [
+     -6.78,
+     6.78
+    ],
+    "y": [
+     0.57,
+     1.13
+    ],
+    "z": [
+     3.17,
+     5.75
+    ]
+   },
+   "frame": "PlotWallShort",
+   "glow": {
+    "WallLightsShortBulbsBlueGlow": [
+     70,
+     160,
+     255
+    ],
+    "WallLightsShortBulbsGoldGlow": [
+     255,
+     190,
+     40
+    ],
+    "WallLightsShortBulbsGreenGlow": [
+     70,
+     235,
+     110
+    ],
+    "WallLightsShortBulbsRedGlow": [
+     255,
+     64,
+     64
+    ]
+   },
+   "meshes": {
+    "WallLightsShortBulbsBlueGlow": 12,
+    "WallLightsShortBulbsGoldGlow": 24,
+    "WallLightsShortBulbsGreenGlow": 12,
+    "WallLightsShortBulbsRedGlow": 24,
+    "WallLightsShortWire": 360
+   },
+   "size": [
+    13.56,
+    2.58,
+    0.56
+   ],
+   "top": 5.75,
+   "triangles": 432
+  }
+ }
+}

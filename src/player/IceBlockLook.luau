@@ -14,7 +14,11 @@ squash it). On top:
    base mist, a shimmer sweeping across the faces, the crack lines of each stage and the frost thinning;
  - the rarity aura (IceLooks.Auras): a soft ring of light behind the block (beams: seen across the plaza), Epic's purple
    wisps, Legendary's flames, embers, pulse and light rays, Mythic's rainbow, spiralling sparkles and bright pulses;
- - chunks breaking off at each crack stage, the pre-cut pieces flung apart on a rescue, and the aura's burst.
+ - chunks breaking off at each crack stage, the pre-cut pieces flung apart on a rescue, and the aura's burst;
+ - a Present Block (the Christmas event, the plot's PresentBlock attribute): two red ribbon bands crossing over the top
+   and down every side, a big bow on top and a gift tag (ReplicatedStorage.ChristmasTemplates: PresentBow, PresentTag;
+   a bow of plain parts stands in without them), all squashing with the block; breaking it adds a festive burst of
+   ribbon pieces and gold sparkles.
 Particles follow the effect rules (EffectsRules.AmbientScale: your plot at full rate, others at half within 60 studs,
 none beyond; reduced effects halves them and drops the rays, flames and spirals). The beams (glow, ring, rays) are
 not particles and always show, so a rare block is seen from across the plaza.
@@ -124,7 +128,90 @@ local function newEmitter(look, parent: Instance, name: string, rate: number, pr
 end
 
 -- Builds the look for the view's current block (the block part is already sized and placed).
-function IceBlockLook.Build(view, height: number, layerNumber: number, rarity: string, variant: number, mythic: boolean)
+-- The Present Block's wrapping: parts that move and squash with the block (they join look.parts).
+local RIBBON = Color3.fromRGB(206, 26, 42)
+local RIBBON_DARK = Color3.fromRGB(168, 16, 32)
+local GOLD = Color3.fromRGB(255, 206, 72)
+local function wrapPart(look, pivot: CFrame, name: string, size: Vector3, offset: CFrame, color: Color3, material: Enum.Material?): BasePart
+	local part = make("Part", look.folder, {
+		Name = name, Size = size, Color = color, Material = material or Enum.Material.SmoothPlastic, Anchored = true,
+		CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false,
+		TopSurface = Enum.SurfaceType.Smooth, BottomSurface = Enum.SurfaceType.Smooth,
+	})
+	part.CFrame = pivot * offset
+	table.insert(look.parts, part)
+	table.insert(look.offsets, offset)
+	table.insert(look.sizes, part.Size)
+	return part
+end
+
+-- A template model's parts placed at `at` (pivot space), scaled by k.
+local function wrapModel(look, pivot: CFrame, template: Model, at: CFrame, k: number)
+	local origin = template:GetPivot()
+	for _, source in template:GetDescendants() do
+		if source:IsA("BasePart") then
+			local rel = origin:ToObjectSpace(source.CFrame)
+			local offset = at * CFrame.new(rel.Position * k) * rel.Rotation
+			local part = source:Clone()
+			part.Size = source.Size * k
+			part.Anchored = true
+			part.CanCollide, part.CanQuery, part.CanTouch = false, false, false
+			part.CastShadow = false
+			part.CFrame = pivot * offset
+			part.Parent = look.folder
+			table.insert(look.parts, part)
+			table.insert(look.offsets, offset)
+			table.insert(look.sizes, part.Size)
+		end
+	end
+end
+
+local function addWrap(view, look, height: number)
+	local pivot = view.block.CFrame * CFrame.new(0, -height / 2, 0)
+	local width = height * IceLooks.BlockWidthShare
+	local out = width / 2 + 0.15 -- (just outside the shell)
+	local band = width * 0.15
+	local thick = 0.24
+	local top = height + 0.1
+	-- (the snow cap rides above the shell: the bow sits on the snow, the ribbons run up under it)
+	local snowTop = top
+	for index, part in look.parts do
+		snowTop = math.max(snowTop, look.offsets[index].Position.Y + part.Size.Y / 2)
+	end
+	-- the two bands: across the top, and down the two faces each crosses. The one down the front (-Z in the block's
+	-- frame, which IceBlocks turns to face the plaza, where you tap from) runs off-centre, so the creature inside stays
+	-- in view; the bow sits where they cross.
+	local cross = width * 0.34
+	wrapPart(look, pivot, "RibbonTopX", Vector3.new(width + 0.3 + thick, thick, band), CFrame.new(0, top, 0), RIBBON)
+	wrapPart(look, pivot, "RibbonTopZ", Vector3.new(band, thick * 0.96, width + 0.3 + thick), CFrame.new(cross, top + 0.01, 0), RIBBON)
+	for _, side in { -1, 1 } do
+		wrapPart(look, pivot, "RibbonSideX", Vector3.new(thick, top, band), CFrame.new(side * out, top / 2, 0), RIBBON_DARK)
+		wrapPart(look, pivot, "RibbonSideZ", Vector3.new(band, top, thick), CFrame.new(cross, top / 2, side * out), RIBBON_DARK)
+	end
+	-- the bow on top, and the gift tag hanging on the front face
+	local templates = ReplicatedStorage:FindFirstChild("ChristmasTemplates")
+	local bow = templates and templates:FindFirstChild("PresentBow")
+	local tag = templates and templates:FindFirstChild("PresentTag")
+	local k = width / 15
+	if bow and bow:IsA("Model") then
+		-- (its tails drape over the front and back edges, along the ribbon that runs that way)
+		wrapModel(look, pivot, bow, CFrame.new(cross, snowTop - 0.35, 0), k)
+	else
+		for _, side in { -1, 1 } do
+			wrapPart(look, pivot, "BowLoop", Vector3.new(band * 1.5, band * 1.1, band * 0.55),
+				CFrame.new(cross + side * band * 0.85, snowTop + band * 0.4, 0) * CFrame.Angles(0, 0, math.rad(side * -28)), RIBBON)
+		end
+		wrapPart(look, pivot, "BowKnot", Vector3.new(band * 0.6, band * 0.6, band * 0.65), CFrame.new(cross, snowTop + band * 0.2, 0), GOLD)
+	end
+	if tag and tag:IsA("Model") then
+		wrapModel(look, pivot, tag, CFrame.new(cross - band * 0.9, top - 0.3, -(out + 0.2)) * CFrame.Angles(0, 0, math.rad(8)), k * 1.2)
+	else
+		wrapPart(look, pivot, "Tag", Vector3.new(band * 1.1, band * 0.75, 0.12), CFrame.new(cross - band * 0.9, top - band, -(out + 0.2)) * CFrame.Angles(0, 0, math.rad(8)),
+			Color3.fromRGB(250, 238, 205))
+	end
+end
+
+function IceBlockLook.Build(view, height: number, layerNumber: number, rarity: string, variant: number, mythic: boolean, present: boolean?)
 	IceBlockLook.Clear(view)
 	local layerLook = IceLooks.LayerLooks[layerNumber] or IceLooks.LayerLooks[1]
 	local atlas = IceLooks.Textures[layerLook.Atlas] or ""
@@ -144,7 +231,7 @@ function IceBlockLook.Build(view, height: number, layerNumber: number, rarity: s
 	local scale = height / IceLooks.TemplateHeight
 	local folder = make("Folder", view.folder, { Name = "IceLook" })
 	local look = {
-		folder = folder, height = height, scale = scale, layer = layerLook, rarity = rarity, mythic = mythic, atlas = atlas,
+		folder = folder, height = height, scale = scale, layer = layerLook, rarity = rarity, mythic = mythic, atlas = atlas, present = present == true,
 		parts = {}, offsets = {}, sizes = {}, shells = {}, inners = {}, cracks = {}, glows = {}, extras = {}, emitters = {},
 		shimmer = {}, rays = {}, orbiters = {}, alpha = 1, ruleAt = 0, rule = 1, pulseAt = 0, lastPivot = nil,
 	}
@@ -298,6 +385,9 @@ function IceBlockLook.Build(view, height: number, layerNumber: number, rarity: s
 		end
 	end
 
+	if present then
+		addWrap(view, look, height)
+	end
 	view.look = look
 	IceBlockLook.SetCreature(view)
 end
@@ -432,6 +522,33 @@ function IceBlockLook.Shatter(view)
 			})
 		end
 		look.flashAt = now -- the ring flares as it fades
+	end
+	-- a Present Block: its ribbon pieces fly off with a shower of gold sparkles
+	if look.present then
+		for i = 1, Effects.Count(16) do
+			Effects.Debris({
+				Size = Vector3.new(0.25, 0.5 + math.random() * 0.5, 1.4 + math.random() * 1.4),
+				CFrame = CFrame.new(centre + Vector3.new((math.random() - 0.5) * 6, look.height * (0.3 + math.random() * 0.6), (math.random() - 0.5) * 6))
+					* CFrame.Angles(math.random() * 6, math.random() * 6, math.random() * 6),
+				Color = if i % 4 == 0 then GOLD else RIBBON,
+				Material = Enum.Material.SmoothPlastic,
+				Velocity = Vector3.new((math.random() - 0.5) * 36, 22 + math.random() * 22, (math.random() - 0.5) * 36),
+				CanCollide = true,
+				Life = 2.2,
+			})
+		end
+		for i = 1, Effects.Count(28) do
+			task.delay(i * 0.015, function()
+				Effects.Debris({
+					Size = Vector3.one * (0.25 + math.random() * 0.3),
+					CFrame = CFrame.new(centre + Vector3.new(0, look.height * 0.5, 0)) * CFrame.Angles(math.random() * 6, math.random() * 6, 0),
+					Color = GOLD,
+					Material = Enum.Material.Neon,
+					Velocity = Vector3.new((math.random() - 0.5) * 44, 26 + math.random() * 30, (math.random() - 0.5) * 44),
+					Life = 1.8,
+				})
+			end)
+		end
 	end
 end
 

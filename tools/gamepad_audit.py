@@ -6,7 +6,7 @@
 
 Before running: a solo Play running (Test > Play), Studio in front, "Enable Studio as MCP server" on. It sets
 StudioGamepad (UIKit treats input as a gamepad's), finishes the tutorial and gives some crystals and pets on the
-Studio save, then for each screen:
+Studio save, turns the Christmas event on (debug, this test server: the ADVENT window), then for each screen:
 
   1. opens it the way a gamepad does: selects its HUD button and presses Return (A; Roblox's keyboard UI navigation
      uses the same selection engine as the D-pad, and MCP can't send real gamepad buttons),
@@ -43,6 +43,8 @@ dbg("SetBuilding", { Building = "HeatLamp", Count = 5, Upgrades = 0 }) -- (incom
 for _, creature in { "SnowBunny", "SealPup", "AuroraFox" } do
 	dbg("GivePet", { Creature = creature, Golden = "Off" })
 end
+dbg("ChristmasSwitch", { State = "On" }) -- (the Christmas event: its ADVENT window and Settings switch are on screen)
+dbg("AdventPretendDay", { Day = 12 })
 dbg("SendHome")
 task.wait(2)
 return "ready"
@@ -175,7 +177,7 @@ game:GetService("GuiService").SelectedObject = nil
 return "cleared"
 '''
 
-SCREENS = ["Hud", "Build", "Upgrades", "Pets", "Book", "Rebirth", "Shop", "Codes", "Settings", "OfflineEarnings", "Debug", "Admin"]
+SCREENS = ["Hud", "Build", "Upgrades", "Pets", "Book", "Rebirth", "Shop", "Codes", "Advent", "Settings", "OfflineEarnings", "Debug", "Admin"]
 
 
 def keys(*codes, wait=170):

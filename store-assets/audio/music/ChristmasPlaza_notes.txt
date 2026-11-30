@@ -1,0 +1,173 @@
+ChristmasPlaza - "Jingle Bells" (James Lord Pierpont, 1857)
+Public-domain melody; original arrangement made for Rescue Pets From the Ice (tools/make_music.py).
+4/4 time, 126 bpm, G major, 50 bars = 95.24 s, loops seamlessly back to bar 1.
+
+Lengths: w = whole (4 beats), h. = dotted half (3 beats), h = half (2 beats), q. = dotted quarter (1.5 beats), q = quarter (1 beat), e. = dotted eighth (0.75 beats), e = eighth (0.5 beats), s = sixteenth (0.25 beats).
+Melody lines are written at the sung pitch (the sung syllables beside them are only for checking);
+a '+1 octave' instrument sounds an octave higher. Other lines are at sounding pitch.
+
+====================================================================================================
+Intro  (bars 1-2)
+  lead     glock
+====================================================================================================
+bar  1  chords: C(4)
+        lead:    E6 q | E6 q | E6 h
+bar  2  chords: D7(4)
+        lead:    F#6 q | F#6 q | F#6 q | D6 q
+
+====================================================================================================
+Chorus  (bars 3-18)
+  melody   glock  (+1 octave)
+  fill     celesta
+====================================================================================================
+bar  3  chords: G(4)
+        melody:  B4 q "Jin" | B4 q "gle" | B4 h "bells"
+bar  4  chords: G(4)
+        melody:  B4 q "jin" | B4 q "gle" | B4 h "bells"
+bar  5  chords: G(4)
+        melody:  B4 q "jin" | D5 q "gle" | G4 q. "all" | A4 e "the"
+bar  6  chords: G(2) G7(2)
+        melody:  B4 w "way"
+        fill:    rest h | G5 e | B5 e | D6 e | F6 e
+bar  7  chords: C(4)
+        melody:  C5 q "Oh" | C5 q "what" | C5 q. "fun" | C5 e "it"
+bar  8  chords: G(4)
+        melody:  C5 q "is" | B4 q "to" | B4 q "ride" | B4 e "in" | B4 e "a"
+bar  9  chords: A7(4)
+        melody:  B4 q "one" | A4 q "horse" | A4 q "o" | B4 q "pen"
+bar 10  chords: D7(4)
+        melody:  A4 h "sleigh" | D5 h "hey!"
+bar 11  chords: G(4)
+        melody:  B4 q "Jin" | B4 q "gle" | B4 h "bells"
+bar 12  chords: G(4)
+        melody:  B4 q "jin" | B4 q "gle" | B4 h "bells"
+bar 13  chords: G(4)
+        melody:  B4 q "jin" | D5 q "gle" | G4 q. "all" | A4 e "the"
+bar 14  chords: G(2) G7(2)
+        melody:  B4 w "way"
+        fill:    rest h | G5 e | B5 e | D6 e | F6 e
+bar 15  chords: C(4)
+        melody:  C5 q "Oh" | C5 q "what" | C5 q. "fun" | C5 e "it"
+bar 16  chords: G(4)
+        melody:  C5 q "is" | B4 q "to" | B4 q "ride" | B4 e "in" | B4 e "a"
+bar 17  chords: D7(4)
+        melody:  D5 q "one" | D5 q "horse" | C5 q "o" | A4 q "pen"
+bar 18  chords: G(4)
+        melody:  G4 w "sleigh"
+        fill:    rest h | D6 e | C6 e | B5 e | A5 e
+
+====================================================================================================
+Verse  (bars 19-34)
+  melody   glock  (+1 octave)
+  fill     celesta
+====================================================================================================
+bar 19  chords: G(4)
+        melody:  D4 q "Dash" | B4 q "ing" | A4 q "through" | G4 q "the"
+bar 20  chords: G(4)
+        melody:  D4 h. "snow" | D4 e "in" | D4 e "a"
+bar 21  chords: G(4)
+        melody:  D4 q "one" | B4 q "horse" | A4 q "o" | G4 q "pen"
+bar 22  chords: C(4)
+        melody:  E4 w "sleigh"
+        fill:    rest h | G5 e | C6 e | E6 e | C6 e
+bar 23  chords: Am(4)
+        melody:  E4 q "O'er" | C5 q "the" | B4 q "fields" | A4 q "we"
+bar 24  chords: D7(4)
+        melody:  F#4 w "go"
+        fill:    rest h | A5 e | C6 e | F#6 e | D6 e
+bar 25  chords: D7(4)
+        melody:  D5 q "laugh" | D5 q "ing" | C5 q "all" | A4 q "the"
+bar 26  chords: G(4)
+        melody:  B4 w "way"
+        fill:    rest h | D6 e | B5 e | G5 e | B5 e
+bar 27  chords: G(4)
+        melody:  D4 q "Bells" | B4 q "on" | A4 q "bob" | G4 q "tail"
+bar 28  chords: G(4)
+        melody:  D4 w "ring"
+        fill:    rest h | G5 e | B5 e | D6 e | B5 e
+bar 29  chords: G(4)
+        melody:  D4 q "mak" | B4 q "ing" | A4 q "spir" | G4 q "its"
+bar 30  chords: C(4)
+        melody:  E4 h. "bright" | E4 q "what"
+        fill:    rest q | G5 e | C6 e | E6 e | C6 e | rest q
+bar 31  chords: Am(4)
+        melody:  E4 q "fun" | C5 q "it" | B4 q "is" | A4 q "to"
+bar 32  chords: D7(4)
+        melody:  D5 q "ride" | D5 q "and" | D5 q "sing" | D5 q "a"
+bar 33  chords: Am7(2) D7(2)
+        melody:  E5 q "sleigh" | D5 q "ing" | C5 q "song" | A4 q "to"
+bar 34  chords: G(2) D7(2)
+        melody:  G4 h "night" | rest h
+        fill:    rest h | D6 e | C6 e | B5 e | A5 e
+
+====================================================================================================
+Chorus (piano melody, bell countermelody)  (bars 35-50)
+  melody   piano_lead
+  counter  celesta
+====================================================================================================
+bar 35  chords: G(4)
+        melody:  B4 q "Jin" | B4 q "gle" | B4 h "bells"
+        counter: rest h | D6 e | E6 e | D6 q
+bar 36  chords: G(4)
+        melody:  B4 q "jin" | B4 q "gle" | B4 h "bells"
+        counter: rest h | B5 e | C6 e | D6 q
+bar 37  chords: G(4)
+        melody:  B4 q "jin" | D5 q "gle" | G4 q. "all" | A4 e "the"
+        counter: D6 w
+bar 38  chords: G(2) G7(2)
+        melody:  B4 w "way"
+        counter: B5 q | D6 q | G6 q | F6 q
+bar 39  chords: C(4)
+        melody:  C5 q "Oh" | C5 q "what" | C5 q. "fun" | C5 e "it"
+        counter: E6 h | G6 h
+bar 40  chords: G(4)
+        melody:  C5 q "is" | B4 q "to" | B4 q "ride" | B4 e "in" | B4 e "a"
+        counter: D6 w
+bar 41  chords: A7(4)
+        melody:  B4 q "one" | A4 q "horse" | A4 q "o" | B4 q "pen"
+        counter: C#6 h | E6 h
+bar 42  chords: D7(4)
+        melody:  A4 h "sleigh" | D5 h "hey!"
+        counter: F#6 q | D6 q | rest h
+bar 43  chords: G(4)
+        melody:  B4 q "Jin" | B4 q "gle" | B4 h "bells"
+        counter: rest h | D6 e | E6 e | D6 q
+bar 44  chords: G(4)
+        melody:  B4 q "jin" | B4 q "gle" | B4 h "bells"
+        counter: rest h | B5 e | C6 e | D6 q
+bar 45  chords: G(4)
+        melody:  B4 q "jin" | D5 q "gle" | G4 q. "all" | A4 e "the"
+        counter: D6 w
+bar 46  chords: G(2) G7(2)
+        melody:  B4 w "way"
+        counter: B5 q | D6 q | G6 q | F6 q
+bar 47  chords: C(4)
+        melody:  C5 q "Oh" | C5 q "what" | C5 q. "fun" | C5 e "it"
+        counter: E6 h | G6 h
+bar 48  chords: G(4)
+        melody:  C5 q "is" | B4 q "to" | B4 q "ride" | B4 e "in" | B4 e "a"
+        counter: D6 w
+bar 49  chords: D7(4)
+        melody:  D5 q "one" | D5 q "horse" | C5 q "o" | A4 q "pen"
+        counter: C6 h | F#6 h
+bar 50  chords: G(4)
+        melody:  G4 w "sleigh"
+        counter: G6 q | D6 q | B5 q | G5 q
+
+Notes on a beat that are not in the chord (passing notes and leaning notes, by design):
+  bar 8 beat 1, melody C5 over G
+  bar 9 beat 1, melody B4 over A7
+  bar 9 beat 4, melody B4 over A7
+  bar 16 beat 1, melody C5 over G
+  bar 19 beat 3, melody A4 over G
+  bar 21 beat 3, melody A4 over G
+  bar 23 beat 3, melody B4 over Am
+  bar 27 beat 3, melody A4 over G
+  bar 29 beat 3, melody A4 over G
+  bar 31 beat 3, melody B4 over Am
+  bar 33 beat 2, melody D5 over Am7
+  bar 34 beat 4, fill B5 over D7
+  bar 40 beat 1, melody C5 over G
+  bar 41 beat 1, melody B4 over A7
+  bar 41 beat 4, melody B4 over A7
+  bar 48 beat 1, melody C5 over G

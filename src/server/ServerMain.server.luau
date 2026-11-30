@@ -11,11 +11,14 @@ if SoftShutdown.IsHoldingServer() then
 end
 
 local AdminService = require(script.Parent.AdminService)
+local AdventService = require(script.Parent.AdventService)
 local Analytics = require(script.Parent.Analytics)
 local Announcements = require(script.Parent.Announcements)
 local CodeService = require(script.Parent.CodeService)
 local DebugService = require(script.Parent.DebugService)
 local Economy = require(script.Parent.Economy)
+local EventService = require(script.Parent.EventService)
+local DecorService = require(script.Parent.DecorService)
 local GamePasses = require(script.Parent.GamePasses)
 local GameConfig = require(game:GetService("ReplicatedStorage").GameConfig)
 local IceBlockService = require(script.Parent.IceBlockService)
@@ -41,6 +44,10 @@ local ShopService = require(script.Parent.ShopService)
 local TapService = require(script.Parent.TapService)
 local TutorialService = require(script.Parent.TutorialService)
 local WelcomeBack = require(script.Parent.WelcomeBack)
+
+-- Seasonal events first (EventConfig: the Christmas event's dates, or an admin's override for every server), so
+-- every system that looks at them (blocks, decorations, the advent calendar, codes) knows from the start.
+EventService.Start()
 
 -- Robux: pass ownership, paid-random-item rules, the one ProcessReceipt handler (and gifts), the shop.
 PaidRandomPolicy.Start()
@@ -74,6 +81,8 @@ IceCometService.Start()
 RewardService.Start()
 RobuxPerks.Start() -- what each pass and product does (reward kinds, pass perks, Auto Pick, Server Frost Rush)
 LightingService.Start() -- the warm winter sunset (LightingConfig) and the lamps at the gates, boards and plaza
+DecorService.Start() -- the Christmas decorations, only while the event is on (EventConfig)
+AdventService.Start() -- the Christmas advent calendar (EventConfig.Christmas.Advent)
 
 -- Live ops: server-wide messages (admin announcements, every server via MessagingService) and the soft
 -- shutdown (saves, an update screen and straight back on a new server when servers restart).
