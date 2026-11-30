@@ -2078,6 +2078,54 @@ window.SHOTS = [
  },
  {
   "category": "pets",
+  "name": "kitsune_close_Day",
+  "file": "pets/kitsune_close_Day.jpg",
+  "before": null
+ },
+ {
+  "category": "pets",
+  "name": "kitsune_close_Night",
+  "file": "pets/kitsune_close_Night.jpg",
+  "before": null
+ },
+ {
+  "category": "pets",
+  "name": "kitsune_close_PinkDusk",
+  "file": "pets/kitsune_close_PinkDusk.jpg",
+  "before": null
+ },
+ {
+  "category": "pets",
+  "name": "kitsune_golden",
+  "file": "pets/kitsune_golden.jpg",
+  "before": null
+ },
+ {
+  "category": "pets",
+  "name": "kitsune_three_looks",
+  "file": "pets/kitsune_three_looks.jpg",
+  "before": null
+ },
+ {
+  "category": "pets",
+  "name": "kitsune_with_titan_Day",
+  "file": "pets/kitsune_with_titan_Day.jpg",
+  "before": null
+ },
+ {
+  "category": "pets",
+  "name": "kitsune_with_titan_Night",
+  "file": "pets/kitsune_with_titan_Night.jpg",
+  "before": null
+ },
+ {
+  "category": "pets",
+  "name": "kitsune_with_titan_PinkDusk",
+  "file": "pets/kitsune_with_titan_PinkDusk.jpg",
+  "before": null
+ },
+ {
+  "category": "pets",
   "name": "slots_1",
   "file": "pets/slots_1.jpg",
   "before": "../visual-review-before/pets/slots_1.jpg"
@@ -3827,5 +3875,143 @@ window.SHOTS = [
   "name": "rescue_moment",
   "file": "thumbnails/rescue_moment.jpg",
   "before": "../visual-review-before/thumbnails/rescue_moment.jpg"
+ },
+ {
+  "category": "thumbnails",
+  "name": "xmas_plot_night",
+  "file": "thumbnails/xmas_plot_night.jpg",
+  "before": null
+ },
+ {
+  "category": "thumbnails",
+  "name": "xmas_present_block",
+  "file": "thumbnails/xmas_present_block.jpg",
+  "before": null
+ },
+ {
+  "category": "thumbnails",
+  "name": "xmas_tree_and_giants",
+  "file": "thumbnails/xmas_tree_and_giants.jpg",
+  "before": "../visual-review-before/thumbnails/xmas_tree_and_giants.jpg"
+ },
+ {
+  "category": "christmas",
+  "name": "advent",
+  "file": "christmas/advent.jpg",
+  "before": null
+ },
+ {
+  "category": "christmas",
+  "name": "advent_667x375",
+  "file": "christmas/advent_667x375.jpg",
+  "before": null
+ },
+ {
+  "category": "christmas",
+  "name": "advent_844x390",
+  "file": "christmas/advent_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "christmas",
+  "name": "book_holiday",
+  "file": "christmas/book_holiday.jpg",
+  "before": null
+ },
+ {
+  "category": "christmas",
+  "name": "book_holiday_667x375",
+  "file": "christmas/book_holiday_667x375.jpg",
+  "before": null
+ },
+ {
+  "category": "christmas",
+  "name": "book_holiday_844x390",
+  "file": "christmas/book_holiday_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "christmas",
+  "name": "plaza_day",
+  "file": "christmas/plaza_day.jpg",
+  "before": null
+ },
+ {
+  "category": "christmas",
+  "name": "plaza_night",
+  "file": "christmas/plaza_night.jpg",
+  "before": null
+ },
+ {
+  "category": "christmas",
+  "name": "plaza_phone_667x375",
+  "file": "christmas/plaza_phone_667x375.jpg",
+  "before": "../visual-review-before/christmas/plaza_phone_667x375.jpg"
+ },
+ {
+  "category": "christmas",
+  "name": "plaza_phone_844x390",
+  "file": "christmas/plaza_phone_844x390.jpg",
+  "before": "../visual-review-before/christmas/plaza_phone_844x390.jpg"
+ },
+ {
+  "category": "christmas",
+  "name": "plaza_pinkdusk",
+  "file": "christmas/plaza_pinkdusk.jpg",
+  "before": null
+ },
+ {
+  "category": "christmas",
+  "name": "plot_day",
+  "file": "christmas/plot_day.jpg",
+  "before": null
+ },
+ {
+  "category": "christmas",
+  "name": "plot_night",
+  "file": "christmas/plot_night.jpg",
+  "before": null
+ },
+ {
+  "category": "christmas",
+  "name": "plot_pinkdusk",
+  "file": "christmas/plot_pinkdusk.jpg",
+  "before": null
+ },
+ {
+  "category": "christmas",
+  "name": "present_block",
+  "file": "christmas/present_block.jpg",
+  "before": "../visual-review-before/christmas/present_block.jpg"
+ },
+ {
+  "category": "christmas",
+  "name": "present_burst",
+  "file": "christmas/present_burst.jpg",
+  "before": null
+ },
+ {
+  "category": "christmas",
+  "name": "santa_hats",
+  "file": "christmas/santa_hats.jpg",
+  "before": null
+ },
+ {
+  "category": "christmas",
+  "name": "settings",
+  "file": "christmas/settings.jpg",
+  "before": null
+ },
+ {
+  "category": "christmas",
+  "name": "settings_667x375",
+  "file": "christmas/settings_667x375.jpg",
+  "before": null
+ },
+ {
+  "category": "christmas",
+  "name": "settings_844x390",
+  "file": "christmas/settings_844x390.jpg",
+  "before": null
  }
 ];

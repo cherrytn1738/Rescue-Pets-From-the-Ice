@@ -178,8 +178,9 @@ local function addWrap(view, look, height: number)
 	for index, part in look.parts do
 		snowTop = math.max(snowTop, look.offsets[index].Position.Y + part.Size.Y / 2)
 	end
-	-- the two bands: across the top, and down the two faces each crosses. The one down the front (+Z: the plaza's
-	-- side, where you tap from) runs off-centre, so the creature inside stays in view; the bow sits where they cross.
+	-- the two bands: across the top, and down the two faces each crosses. The one down the front (-Z in the block's
+	-- frame, which IceBlocks turns to face the plaza, where you tap from) runs off-centre, so the creature inside stays
+	-- in view; the bow sits where they cross.
 	local cross = width * 0.34
 	wrapPart(look, pivot, "RibbonTopX", Vector3.new(width + 0.3 + thick, thick, band), CFrame.new(0, top, 0), RIBBON)
 	wrapPart(look, pivot, "RibbonTopZ", Vector3.new(band, thick * 0.96, width + 0.3 + thick), CFrame.new(cross, top + 0.01, 0), RIBBON)
@@ -203,9 +204,9 @@ local function addWrap(view, look, height: number)
 		wrapPart(look, pivot, "BowKnot", Vector3.new(band * 0.6, band * 0.6, band * 0.65), CFrame.new(cross, snowTop + band * 0.2, 0), GOLD)
 	end
 	if tag and tag:IsA("Model") then
-		wrapModel(look, pivot, tag, CFrame.new(cross - band * 0.9, top - 0.3, out + 0.2) * CFrame.Angles(0, math.pi, math.rad(-8)), k * 1.2)
+		wrapModel(look, pivot, tag, CFrame.new(cross - band * 0.9, top - 0.3, -(out + 0.2)) * CFrame.Angles(0, 0, math.rad(8)), k * 1.2)
 	else
-		wrapPart(look, pivot, "Tag", Vector3.new(band * 1.1, band * 0.75, 0.12), CFrame.new(cross - band * 0.9, top - band, out + 0.2) * CFrame.Angles(0, 0, math.rad(-8)),
+		wrapPart(look, pivot, "Tag", Vector3.new(band * 1.1, band * 0.75, 0.12), CFrame.new(cross - band * 0.9, top - band, -(out + 0.2)) * CFrame.Angles(0, 0, math.rad(8)),
 			Color3.fromRGB(250, 238, 205))
 	end
 end

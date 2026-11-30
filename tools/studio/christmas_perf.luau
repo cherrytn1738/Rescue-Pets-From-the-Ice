@@ -1,14 +1,16 @@
 --[[
 christmas_perf.luau (a solo Play's CLIENT, from MCP or the command bar): the cost of the Christmas decorations. From a
 few fixed views (the plaza from its rim, the tree up close, a plot's gate, a plot from inside) it measures the triangles
-and draw calls drawn (SceneAnalysisService, shadows left out: the engine's own) and the average frame time over
-SECONDS. Run it with the event on, then off (debug "Christmas event: on, off or back to the calendar"), and compare.
-Returns JSON: { Event = on?, Views = { { Name, Triangles, Drawcalls, FrameMs, Fps } } }. Puts the camera back after.
+and draw calls drawn (SceneAnalysisService, shadows left out: the engine's own), the average frame time over SECONDS
+(capped by vsync at 60 fps in Studio) and the average render times behind it (Stats.RenderCPUFrameTime and
+RenderGPUFrameTime: the cost, under the cap). Run it with the event on, then off (debug "Christmas event: on, off or back to the calendar"), and compare.
+Returns JSON: { Event = on?, Instances, Views = { { Name, Triangles, Drawcalls, FrameMs, Fps, RenderCpuMs, RenderGpuMs } } }. Puts the camera back after.
 ]]
 local SECONDS = 3
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local SceneAnalysisService = game:GetService("SceneAnalysisService")
+local Stats = game:GetService("Stats")
 local MapConfig = require(game:GetService("ReplicatedStorage").MapConfig)
 
 local me = Players.LocalPlayer
@@ -34,10 +36,12 @@ for _, view in VIEWS do
 	camera.CameraType = Enum.CameraType.Scriptable
 	camera.CFrame = CFrame.lookAt(view[2], view[3])
 	task.wait(2.5)
-	local frames, total = 0, 0
+	local frames, total, cpu, gpu = 0, 0, 0, 0
 	local connection = RunService.RenderStepped:Connect(function(dt)
 		frames += 1
 		total += dt
+		cpu += Stats.RenderCPUFrameTime
+		gpu += Stats.RenderGPUFrameTime
 		camera.CFrame = CFrame.lookAt(view[2], view[3])
 	end)
 	task.wait(SECONDS)
@@ -60,6 +64,8 @@ for _, view in VIEWS do
 		Drawcalls = drawcalls,
 		FrameMs = math.floor(total / math.max(frames, 1) * 100000 + 0.5) / 100,
 		Fps = math.floor(frames / math.max(total, 1e-3) + 0.5),
+		RenderCpuMs = math.floor(cpu / math.max(frames, 1) * 100000 + 0.5) / 100,
+		RenderGpuMs = math.floor(gpu / math.max(frames, 1) * 100000 + 0.5) / 100,
 	})
 end
 local character = me.Character
@@ -70,4 +76,4 @@ end
 task.delay(0, function()
 	camera.CameraType = oldType
 end)
-return game:GetService("HttpService"):JSONEncode({ Event = workspace:GetAttribute("ChristmasOn") == true, Views = results })
+return game:GetService("HttpService"):JSONEncode({ Event = workspace:GetAttribute("ChristmasOn") == true, Instances = Stats.InstanceCount, Views = results })

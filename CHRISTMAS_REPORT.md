@@ -4,7 +4,14 @@ Branch `christmas`. Updated after every step.
 
 ## Look at these first
 
-(filled in as the shots are taken)
+1. `store-assets/launch/thumb_xmas_1_tree_and_giants.png`: the festive thumbnail I'd lead with (the tree, the Titan and the Wyrm in Santa hats, the holiday pets).
+2. `store-assets/visual-review/christmas/plaza_night.jpg` and `plot_pinkdusk.jpg`: the decorations at night and at dusk (all six looks are in that folder: `plaza_day/pinkdusk/night`, `plot_day/pinkdusk/night`).
+3. `store-assets/launch/icon_concept_1_christmas.png`: the festive game icon.
+4. `store-assets/visual-review/christmas/present_block.jpg` and `present_burst.jpg`: a Present Block and its burst.
+5. `store-assets/visual-review/christmas/santa_hats.jpg`: the hats on the giants and the holiday pets.
+6. `store-assets/visual-review/christmas/advent.jpg`, `settings.jpg`, `book_holiday.jpg` (and their `_844x390` / `_667x375` phone versions), `plaza_phone_844x390.jpg`.
+7. `store-assets/creatures/GingerbreadPenguin/sheet.png` and `store-assets/creatures/JingleReindeer/sheet.png`: the two new pets.
+8. `store-assets/launch/thumb_xmas_2_present_block.png` and `thumb_xmas_3_plot_night.png`: the other two festive thumbnails.
 
 ## Status
 
@@ -17,7 +24,7 @@ Branch `christmas`. Updated after every step.
 | 4. Santa hats | done: checked on all 24 pets (`tools/studio/hat_check.luau`); the Kitsune's raised and widened |
 | 5. Advent calendar | done (window, server, spec); tested in Play |
 | 6. Music and sound | done: two carol arrangements and two sounds, uploaded as the group (**pending moderation**), wired in |
-| 7. Store page and launch extras | to do |
+| 7. Store page and launch extras | done: MERRYXMAS, festive icon, three festive thumbnails, title and description below |
 | 8. Off check and audit | to do |
 
 ## Calls I made while you were away
@@ -70,3 +77,14 @@ Branch `christmas`. Updated after every step.
 - Part 1: 14 decoration models in the buildings' toy style (`store-assets/christmas/render/contact_sheet.png`): the giant tree (24.5 x 53.7 studs, 18.4k triangles: needles, snow, baubles, a gold garland, warm and red bulbs, a glowing star, presents round its foot), candy canes, three present stacks, a decorated pine, ribbons fitted to the leaderboard board, codes kiosk and daily chest, the gate's lights, wreaths and bow, and string lights for the long and short walls; plus the Present Block's bow and tag. Uploaded as the group (all approved at upload; ids in `MapConfig.ChristmasModels`), built into `ServerStorage.ChristmasTemplates` (`build_templates.luau` ONLY = "Christmas"). The palette has no deep green (it's full), so the needles and wreaths are coloured a pine green by name in the template builder.
 - Part 3: the Present Block shows two red ribbon bands (the one down the front runs off-centre so the creature stays visible), the big bow on the snow cap and the gift tag; breaking it flings ribbon pieces and gold sparkles with the shards, plus the present pop and sleigh bells.
 - Part 7 (so far): the festive game icon `store-assets/launch/icon_concept_1_christmas.png` (concept 1's bunny in a voxel Santa hat, fairy lights across the block, falling snow on a festive red). The ADVENT button's icon (79480266559994, pending review).
+- Performance (`tools/studio/christmas_perf.luau`, solo Play, pink dusk, desktop; shadows and UI left out; frame time is capped at 60 fps by vsync, so the render times show the real cost):
+
+| View | Triangles off → on | Draw calls off → on | Render CPU ms off → on | Render GPU ms off → on |
+|---|---|---|---|---|
+| Plaza from its rim (the whole plaza and the lit gates) | 218.7k → 320.1k (+101k) | 226 → 275 (+49) | 5.98 → 6.12 | 1.52 → 1.63 |
+| The tree up close | 136.9k → 165.1k (+28k) | 175 → 198 (+23) | 5.20 → 5.58 | 1.50 → 1.54 |
+| A plot's gate | 113.2k → 137.3k (+24k) | 213 → 232 (+19) | 5.22 → 5.43 | 1.87 → 1.89 |
+| Inside a plot | 69.7k → 81.7k (+12k) | 167 → 175 (+8) | 4.99 → 5.31 | 1.82 → 1.83 |
+
+  The decorations are 493 instances in all (two PointLights; everything else Neon). Every view stays far under Roblox's rough guide for 60 fps on most devices (about 800k triangles and 600 draw calls). MeshParts use RenderFidelity Automatic, so far plots' lights drop detail on phones; each plot's decorations stream in and out with distance (Atomic models).
+- Part 7: three festive 1920x1080 thumbnails from real gameplay with the event on (`store-assets/launch/thumb_xmas_1_tree_and_giants.png`, `thumb_xmas_2_present_block.png`, `thumb_xmas_3_plot_night.png`; retake with `python tools/visual_review.py --only thumbnails/xmas_tree_and_giants` etc.): no HUD, no prices, no claims; the only text is the world's own signs. The normal icon and thumbnails stay for after the event. Fixed the review tool's phone shots, which tilted up at the sky (a sign slip in its camera hold).

@@ -178,7 +178,7 @@ local function hold(from: Vector3, at: Vector3, fov: number?)
 		local region = regionSize()
 		local focal = (vp.Y / 2) / math.tan(math.rad(fov) / 2)
 		local yaw = -math.atan((vp.X / 2 - region.X / 2) / focal)
-		local pitch = math.atan((vp.Y / 2 - region.Y / 2) / focal)
+		local pitch = -math.atan((vp.Y / 2 - region.Y / 2) / focal) -- (down: the region is the viewport's top-left)
 		camera.CameraType = Enum.CameraType.Scriptable
 		camera.FieldOfView = fov
 		camera.CFrame = CFrame.lookAt(from, at) * CFrame.Angles(pitch, yaw, 0)
@@ -201,7 +201,7 @@ local function follow(offset: Vector3, lookOffset: Vector3, fov: number?)
 		local region = regionSize()
 		local focal = (vp.Y / 2) / math.tan(math.rad(fov) / 2)
 		local yaw = -math.atan((vp.X / 2 - region.X / 2) / focal)
-		local pitch = math.atan((vp.Y / 2 - region.Y / 2) / focal)
+		local pitch = -math.atan((vp.Y / 2 - region.Y / 2) / focal) -- (down: the region is the viewport's top-left)
 		local base = CFrame.new(r.Position) * CFrame.Angles(0, select(2, r.CFrame:ToOrientation()), 0)
 		camera.CameraType = Enum.CameraType.Scriptable
 		camera.FieldOfView = fov
@@ -1938,8 +1938,8 @@ end
 shot("christmas/plaza_phone", function()
 	christmasOn()
 	setLook("PinkDusk")
-	standAt(Vector3.new(-26, 4, 46), Vector3.zero)
-	hold(Vector3.new(-40, 16, 60), Vector3.new(0, 16, 0), 62)
+	standAt(Vector3.new(-30, 4, 52), Vector3.zero)
+	hold(PLAZA_VIEW[1], PLAZA_VIEW[2], 62)
 	return { Wait = 3 }
 end, { "844x390", "667x375" })
 shot("christmas/present_block", function()
@@ -2006,10 +2006,10 @@ shot("thumbnails/xmas_tree_and_giants", function()
 	release()
 	local r = root()
 	if r then
-		r.CFrame = CFrame.lookAt(Vector3.new(-8, 4, 30), Vector3.new(0, 4, 0))
+		r.CFrame = CFrame.lookAt(Vector3.new(-3, 4, -30), Vector3.new(0, 4, 0)) -- (from the south: the welcome sign stays behind the tree)
 	end
-	task.wait(2)
-	hold(Vector3.new(-20, 9, 50), Vector3.new(0, 17, 0), 60)
+	task.wait(2.5)
+	follow(Vector3.new(-2, 7, 20), Vector3.new(0, 13, -24), 62) -- (the follow camera: the giants stay beside you, never faded)
 	return { Wait = 2 }
 end)
 shot("thumbnails/xmas_present_block", function()
