@@ -3994,7 +3994,7 @@ window.SHOTS = [
   "category": "christmas",
   "name": "santa_hats",
   "file": "christmas/santa_hats.jpg",
-  "before": null
+  "before": "../visual-review-before/christmas/santa_hats.jpg"
  },
  {
   "category": "christmas",
