@@ -10,6 +10,7 @@ the templates live in the place file (ServerStorage), not in Git.
   ONLY = "Plaza"          the plaza's parts (MapConfig.PlazaModels: the leaderboard board, the chest stand, the codes
                           kiosk, the Ice Comet and its crater)
   ONLY = "Ice"            the ice block's kit (IceLooks.KitModelId: tools/blender/ice_block.py)
+  ONLY = "Christmas"      the Christmas event's decorations (MapConfig.ChristmasModels: tools/blender/christmas_decor.py)
 
 Out:
   ServerStorage.BuildingTemplates.<Id>.T<tier>   a Model: "Root" (its PrimaryPart: an invisible part at
@@ -22,6 +23,9 @@ Out:
       space, its pivot at the origin on the ground; nothing collides (the plot's own Parts do). "...Trim" meshes
       are untextured with the attribute RankColour: RankService gives them the owner's rebirth colour.
   ServerStorage.PlazaTemplates.<LeaderboardBoard>   the same, in plaza-spot space (PlazaService places it).
+  ServerStorage.ChristmasTemplates.<name>   the Christmas decorations, each in its own (or its target model's) space
+      like the plot and plaza parts; every "...Glow" mesh Neon in one clear colour by the word in its name (Red, Gold,
+      Green, Blue, Warm, Star: CHRISTMAS_GLOW), untextured. Nothing collides (DecorService adds the tree's collider).
   ServerStorage.IceTemplates.Kit   a Model of every ice block mesh in block space (its pivot on the ground at the
       middle, front -Z) at the level-1 size: the body, cracks, shape variants, layer extras, Mythic Block crystals,
       shatter pieces and chunks (IceBlockLook picks a block's parts). IceBlockService copies the folder to
@@ -441,6 +445,37 @@ local function splitComet()
 	say(string.format("PlazaTemplates.IceComet: %d meshes; PlazaTemplates.IceCometCrater: %d meshes", #comet:GetChildren(), moved))
 end
 
+-- The Christmas decorations: plain plot-part styling, and each glow mesh its own clear colour (the palette washes out
+-- under Neon), picked by the first of these words in its name.
+local CHRISTMAS_GLOW = {
+	{ "Star", Color3.fromRGB(255, 214, 90) },
+	{ "Warm", Color3.fromRGB(255, 232, 170) },
+	{ "Red", Color3.fromRGB(255, 58, 64) },
+	{ "Gold", Color3.fromRGB(255, 196, 52) },
+	{ "Green", Color3.fromRGB(70, 240, 110) },
+	{ "Blue", Color3.fromRGB(70, 160, 255) },
+	{ "White", Color3.fromRGB(255, 250, 235) },
+}
+if ONLY == "Christmas" then
+	for name, assetId in MapConfig.ChristmasModels or {} do
+		buildPlotPart(name, assetId, "ChristmasTemplates") -- (tools/blender/christmas_decor.py: the same tenth scale)
+		local model = ServerStorage.ChristmasTemplates[name]
+		for _, p in model:GetChildren() do
+			if p:IsA("MeshPart") and string.sub(p.Name, -4) == "Glow" then
+				local stem = string.sub(p.Name, 1, -5)
+				for _, pick in CHRISTMAS_GLOW do
+					if string.find(stem, pick[1], #name + 1, true) then
+						p.TextureID = ""
+						p.Color = pick[2]
+						break
+					end
+				end
+			end
+		end
+		task.wait()
+	end
+	return table.concat(report, "\n")
+end
 if ONLY == "Plaza" then
 	for name, assetId in MapConfig.PlazaModels do
 		buildPlotPart(name, assetId, "PlazaTemplates") -- (tools/blender/plaza_boards.py: the same tenth scale)

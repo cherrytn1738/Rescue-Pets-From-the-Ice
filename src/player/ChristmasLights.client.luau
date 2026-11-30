@@ -1,7 +1,7 @@
 -- ChristmasLights: the Christmas decorations' lights on this client (docs/GAME_DESIGN.md, "Christmas event"). Every
 -- glowing part under Workspace.Christmas (the string lights' bulbs, the tree's bulbs and star: Neon) shows its full
 -- colour at dusk and night and a share of it by day (EventConfig.Christmas.Lights, by the look DayNight.client applies:
--- the Lighting attribute Look); the tree's two PointLights go from their NightBrightness to their DayBrightness, and
+-- the Lighting attribute LightingPreset, LightingConfig.Apply); the tree's two PointLights go from their NightBrightness to their DayBrightness, and
 -- are off with reduced effects. The Jingle Reindeer's fairy lights (its DayDim palette keys, CreatureConfig) follow the
 -- same rule wherever the pet is drawn in the world (Workspace.ClientEffects: followers, the rescue moment). With
 -- streaming, a plot's decorations come and go: each part that arrives takes the current look.
@@ -16,11 +16,11 @@ local Effects = require(script.Parent:WaitForChild("Effects"))
 local LIGHTS = EventConfig.Christmas.Lights
 
 local function share(): number
-	return LIGHTS[Lighting:GetAttribute("Look") or "PinkDusk"] or 1
+	return LIGHTS[Lighting:GetAttribute("LightingPreset") or "PinkDusk"] or 1
 end
 
 local function isDay(): boolean
-	return (Lighting:GetAttribute("Look") or "PinkDusk") == "Day"
+	return (Lighting:GetAttribute("LightingPreset") or "PinkDusk") == "Day"
 end
 
 local function apply(thing: Instance)
@@ -114,7 +114,7 @@ local function refresh()
 	end
 	applyPets()
 end
-Lighting:GetAttributeChangedSignal("Look"):Connect(refresh)
+Lighting:GetAttributeChangedSignal("LightingPreset"):Connect(refresh)
 -- (reduced effects switched in Settings: the PointLights follow)
 local reduced = Effects.Reduced()
 task.spawn(function()

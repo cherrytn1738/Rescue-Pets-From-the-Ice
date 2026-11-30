@@ -1892,6 +1892,160 @@ shot("thumbnails/ice_comet", function()
 	return { Wait = 1.4 }
 end)
 
+-- The Christmas event (docs/GAME_DESIGN.md, "Christmas event"): the decorations in the plaza and on a plot by day, pink
+-- dusk and night (and the plaza on both phone sizes, HUD on), a Present Block and its burst, Santa hats on the pets, the
+-- advent calendar, the Settings switch, the Book's Holiday tab, and festive thumbnails (store-assets/launch/thumb_xmas_*).
+-- Each turns the event on first (debug "Christmas event", this test server only).
+local function christmasOn()
+	if not workspace:GetAttribute("ChristmasOn") then
+		dbg("ChristmasSwitch", { State = "On" })
+		waitFor(function()
+			return workspace:FindFirstChild("Christmas") ~= nil
+		end, 8)
+		task.wait(1.5)
+	end
+end
+local XMAS_PETS = { "FrostDragonHatchling", "SpiritWhale", "GingerbreadPenguin", "JingleReindeer" }
+local function xmasPets()
+	staging.banners = false
+	for _, id in XMAS_PETS do
+		petOf(id, false)
+	end
+	task.wait(6) -- (the Book cards play out unseen)
+	equipFor(XMAS_PETS)
+end
+local PLAZA_VIEW = { Vector3.new(-56, 22, 74), Vector3.new(0, 19, 0) }
+for _, look in require(ReplicatedStorage.LightingConfig).Cycle.Order do
+	local name = string.lower(look)
+	shot(`christmas/plaza_{name}`, function()
+		staging.hud = false
+		christmasOn()
+		setLook(look)
+		standAt(Vector3.new(-30, 4, 52), Vector3.zero)
+		hold(PLAZA_VIEW[1], PLAZA_VIEW[2], 62)
+		return { Wait = 3 }
+	end)
+	shot(`christmas/plot_{name}`, function()
+		staging.hud = false
+		christmasOn()
+		setLook(look)
+		home()
+		hideWorldText()
+		hold(plotPoint(-34, 84, 22), plotPoint(4, 20, 9), 62)
+		return { Wait = 3 }
+	end)
+end
+shot("christmas/plaza_phone", function()
+	christmasOn()
+	setLook("PinkDusk")
+	standAt(Vector3.new(-26, 4, 46), Vector3.zero)
+	hold(Vector3.new(-40, 16, 60), Vector3.new(0, 16, 0), 62)
+	return { Wait = 3 }
+end, { "844x390", "667x375" })
+shot("christmas/present_block", function()
+	staging.hud = false
+	christmasOn()
+	setLook("PinkDusk")
+	onlyBuildings({})
+	freshBlock(LAYER_LEVELS[3], "JingleReindeer") -- (a holiday creature picked while the event is on: a Present Block)
+	home()
+	hold(plotPoint(12, 30, 17), plotPoint(0, 0, 10), 58)
+	return { Wait = 2 }
+end)
+shot("christmas/present_burst", function()
+	staging.hud = false
+	christmasOn()
+	setLook("PinkDusk")
+	onlyBuildings({})
+	freshBlock(LAYER_LEVELS[1], "GingerbreadPenguin")
+	home()
+	hold(plotPoint(12, 34, 17), plotPoint(0, 0, 10), 60)
+	task.wait(2)
+	dbg("ForceRescue")
+	return { Wait = 0.45 }
+end)
+shot("christmas/santa_hats", function()
+	staging.hud = false
+	christmasOn()
+	setLook("Day")
+	xmasPets()
+	steadyBlock("SnowBunny")
+	home()
+	task.wait(2)
+	follow(Vector3.new(-4, 8, 22), Vector3.new(0, 4, -6), 60)
+	return { Wait = 2 }
+end)
+shot("christmas/advent", function()
+	christmasOn()
+	dbg("AdventPretendDay", { Day = 12 })
+	home()
+	uiCamera()
+	return { Clicks = { menu("Advent") }, Close = { closeOf("Advent") }, Wait = 1.5 }
+end, PHONES)
+shot("christmas/settings", function()
+	christmasOn()
+	home()
+	uiCamera()
+	return { Clicks = { guiPath("HUD.Root.SettingsButton") }, Close = { closeOf("Settings") }, Wait = 1.5 }
+end, PHONES)
+shot("christmas/book_holiday", function()
+	christmasOn()
+	petOf("GingerbreadPenguin", false)
+	petOf("JingleReindeer", false)
+	task.wait(4)
+	home()
+	uiCamera()
+	return { Clicks = { menu("Book") }, Close = { closeOf("Book") }, Wait = 1.5 }
+end, PHONES)
+-- Festive thumbnails: real gameplay during the event, no HUD.
+shot("thumbnails/xmas_tree_and_giants", function()
+	staging.hud = false
+	christmasOn()
+	xmasPets()
+	setLook("PinkDusk")
+	release()
+	local r = root()
+	if r then
+		r.CFrame = CFrame.lookAt(Vector3.new(-8, 4, 30), Vector3.new(0, 4, 0))
+	end
+	task.wait(2)
+	hold(Vector3.new(-20, 9, 50), Vector3.new(0, 17, 0), 60)
+	return { Wait = 2 }
+end)
+shot("thumbnails/xmas_present_block", function()
+	staging.hud = false
+	christmasOn()
+	xmasPets()
+	setLook("PinkDusk")
+	for _, building in BuildingConfig.Buildings do
+		dbg("SetBuilding", { Building = building.Id, Count = 0, Upgrades = 0 })
+	end
+	freshBlock(LAYER_LEVELS[3], "JingleReindeer")
+	home()
+	hideWorldText()
+	task.wait(1)
+	follow(Vector3.new(-3, 9, 21), Vector3.new(0, 3, -10), 58)
+	task.wait(3)
+	return { Wait = 1, TapWhileShooting = true }
+end)
+shot("thumbnails/xmas_plot_night", function()
+	staging.hud = false
+	christmasOn()
+	xmasPets()
+	setLook("Night")
+	freshBlock(400, "GingerbreadPenguin")
+	for _, building in BuildingConfig.Buildings do
+		dbg("SetBuilding", { Building = building.Id, Count = 100, Upgrades = 5 })
+	end
+	home()
+	task.wait(2)
+	hideWorldText()
+	hold(plotPoint(-26, 76, 24), plotPoint(0, 10, 8), 60)
+	task.wait(2)
+	hideWorldText()
+	return { Wait = 1 }
+end)
+
 -- Running --------------------------------------------------------------------------------------------
 
 if SHOT == "?list" then
