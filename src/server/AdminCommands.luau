@@ -89,13 +89,13 @@ local COMMANDS = {
 		end,
 	},
 
-	-- Events (EventConfig): turn one on or off early for every server, or back to its dates.
+	-- Events (EventConfig): switch one on or off for every server (saved: it stays so through restarts and new servers).
 	{
-		Id = "ChristmasEvent", Group = "Events", Label = "Christmas event in EVERY server: on, off, or back to the calendar (1 Dec - 6 Jan)",
+		Id = "ChristmasEvent", Group = "Events", Label = "Christmas event in EVERY server: on or off (stays so until switched again)",
 		NoTarget = true, Confirm = true,
 		Params = { { Name = "State", Label = "State", Kind = "choice", Choices = {
-			{ Value = "On", Label = "On" }, { Value = "Off", Label = "Off" }, { Value = "Calendar", Label = "Calendar" },
-		}, Default = "Calendar" } },
+			{ Value = "On", Label = "On" }, { Value = "Off", Label = "Off" },
+		}, Default = "Off" } },
 		Run = function(_, args)
 			local ok, problem = EventService.SetEverywhere("Christmas", args.State)
 			if not ok then

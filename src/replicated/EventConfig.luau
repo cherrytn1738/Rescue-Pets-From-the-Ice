@@ -1,16 +1,19 @@
 --[[
-EventConfig: the game's seasonal events (docs/GAME_DESIGN.md, "Christmas event"). One switch per event: the
-server's clock (UTC) between Start and End turns it on, and EventService publishes it as the Workspace attribute
-<Id>On (ChristmasOn) for every client. The admin window can turn an event on or off early for every server, and
-the debug menu (Studio) for one test server. Everything an event adds appears only while it is on and goes away
-cleanly when it ends; what a player earned (pets, saved progress, skins) is kept.
+EventConfig: the game's seasonal events (docs/GAME_DESIGN.md, "Christmas event"). One switch per event, with no
+dates: an event is DefaultOn until the developer switches it Off in the admin window (saved for every server, and it
+stays off through restarts and new servers until switched On again); EventService publishes it as the Workspace
+attribute <Id>On (ChristmasOn) for every client. The debug menu (Studio) switches it for one test server. Everything
+an event adds appears only while it is on and goes away cleanly when it is switched off; what a player earned (pets,
+saved progress, skins) is kept.
 
- * Christmas.Start / End    "YYYY-MM-DD", UTC: on from 00:00 on Start, through the end of End.
+ * Christmas.DefaultOn      on while nothing is saved (the admin window's switch saves On or Off).
  * Christmas.PresentBlock   Chance of a new block arriving as a Present Block (never a Mythic Block bought with
                             Robux, never the first run's guaranteed Rare), and the holiday creature inside: one of
                             Creatures whose FirstLayer the block's layer has reached, by Weight.
- * Christmas.Advent         the advent calendar: one door a day from 1 to Days December (UTC); a missed door still
-                            opens until the event ends; Doors[day] is the reward (a PurchaseRewards reward:
+ * Christmas.Advent         the advent calendar, on real December dates (UTC): no door before 1 December, then one
+                            door a day from 1 to Days December; a missed door still opens until the event is switched
+                            off; NewSeasonMonth: from this month on the calendar is this year's (a new, empty one),
+                            before it last December's; Doors[day] is the reward (a PurchaseRewards reward:
                             CrystalBundle = Seconds of the player's income, at least Minimum crystals; CometPower =
                             Seconds of Comet Power; Pet = a pet, Golden or not).
  (The event's music is AudioConfig.EventMusic.Christmas: it replaces AudioConfig.Music while the event is on.)
@@ -21,8 +24,7 @@ local EventConfig = {}
 
 EventConfig.Christmas = {
 	Id = "Christmas",
-	Start = "2026-12-01",
-	End = "2027-01-06",
+	DefaultOn = true,
 
 	PresentBlock = {
 		Chance = 1 / 8,
@@ -35,6 +37,7 @@ EventConfig.Christmas = {
 	Advent = {
 		Month = 12,
 		Days = 25,
+		NewSeasonMonth = 7, -- January to June still belong to last December's calendar
 		Minimum = 100, -- crystals: a crystal door is worth at least this (a brand-new player's income is tiny)
 		Doors = {
 			{ Kind = "CrystalBundle", Seconds = 5 * 60 }, -- 1

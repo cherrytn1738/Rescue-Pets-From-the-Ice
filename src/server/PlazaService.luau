@@ -276,9 +276,12 @@ function PlazaService.Start(boards)
 	-- a snow garden where the plaza's last gap between paths is (the VIP lounge stood here until 2026-11-29): snowy
 	-- pines from the world's scenery, drifts and ice crystals, so the spot doesn't look empty
 	snowGarden(spot(62, 22.5 + 45 * 7, 0))
-	-- a welcome sign over the spawn
+	-- the welcome arch over the spawn: the title on both faces of the invisible Part (it reads from the tree and from
+	-- the paths), the WelcomeArch model round it (tools/blender/plaza_welcome.py)
 	local welcome = part(folder, "Welcome", Vector3.new(20, 6, 1), spot(24, 0, 10), Color3.fromRGB(40, 90, 150), Enum.Material.SmoothPlastic)
-	sign(welcome, "Rescue Pets From the Ice")
+	sign(welcome, "Rescue Pets From the Ice", Enum.NormalId.Front)
+	sign(welcome, "Rescue Pets From the Ice", Enum.NormalId.Back).Parent.Name = "SignBack"
+	dressPart(welcome, "WelcomeArch", spot(24, 0, 0))
 
 	local gameEvent = ReplicatedStorage:WaitForChild("GameEvent") :: RemoteEvent
 	ReplicatedStorage:WaitForChild("GoHome").OnServerEvent:Connect(function(player, destination)

@@ -3898,19 +3898,19 @@ window.SHOTS = [
   "category": "christmas",
   "name": "advent",
   "file": "christmas/advent.jpg",
-  "before": null
+  "before": "../visual-review-before/christmas/advent.jpg"
  },
  {
   "category": "christmas",
   "name": "advent_667x375",
   "file": "christmas/advent_667x375.jpg",
-  "before": null
+  "before": "../visual-review-before/christmas/advent_667x375.jpg"
  },
  {
   "category": "christmas",
   "name": "advent_844x390",
   "file": "christmas/advent_844x390.jpg",
-  "before": null
+  "before": "../visual-review-before/christmas/advent_844x390.jpg"
  },
  {
   "category": "christmas",
@@ -3934,13 +3934,13 @@ window.SHOTS = [
   "category": "christmas",
   "name": "plaza_day",
   "file": "christmas/plaza_day.jpg",
-  "before": null
+  "before": "../visual-review-before/christmas/plaza_day.jpg"
  },
  {
   "category": "christmas",
   "name": "plaza_night",
   "file": "christmas/plaza_night.jpg",
-  "before": null
+  "before": "../visual-review-before/christmas/plaza_night.jpg"
  },
  {
   "category": "christmas",
@@ -3958,7 +3958,7 @@ window.SHOTS = [
   "category": "christmas",
   "name": "plaza_pinkdusk",
   "file": "christmas/plaza_pinkdusk.jpg",
-  "before": null
+  "before": "../visual-review-before/christmas/plaza_pinkdusk.jpg"
  },
  {
   "category": "christmas",

@@ -25,7 +25,7 @@ return function(sources)
 	for _, row in doc:Table({ "Christmas event", "Value" }) do
 		values[row["Christmas event"]] = row.Value
 	end
-	check(X.Start == values["Start (UTC)"] and X.End == values["Last day (UTC)"], "the event runs from 1 December to 6 January, as the doc says")
+	check(values.Switch == "On until switched off" and X.DefaultOn == true and X.Start == nil and X.End == nil, "no dates: the event is on until switched off, as the doc says")
 	check(math.abs(X.PresentBlock.Chance * 100 - DesignDoc.Number(values["Present Block chance"])) < 1e-9, "1 in 8 new blocks is a Present Block")
 	local weights = {}
 	for _, entry in X.PresentBlock.Creatures do
@@ -69,11 +69,9 @@ return function(sources)
 		check(date.Year == real.Year and date.Month == real.Month and date.Day == real.Day, `EventRules.Date matches DateTime for {real.Year}-{real.Month}-{real.Day}`)
 	end
 	check(not pcall(EventRules.DayNumber, "1/12/2026"), "an unreadable date is a config error")
-	check(EventRules.StartTime(X) == utc(2026, 12, 1) and EventRules.EndTime(X) == utc(2027, 1, 7), "on from 00:00 on 1 December through the end of 6 January")
-	check(not EventRules.IsOn(X, utc(2026, 11, 30, 23, 59, 59)) and EventRules.IsOn(X, utc(2026, 12, 1)), "it starts on 1 December, UTC")
-	check(EventRules.IsOn(X, utc(2027, 1, 6, 23, 59, 59)) and not EventRules.IsOn(X, utc(2027, 1, 7)), "...and ends after 6 January")
-	check(EventRules.IsOn(X, utc(2026, 11, 2), "On") and not EventRules.IsOn(X, utc(2026, 12, 20), "Off"), "an override turns it on or off early")
-	check(EventRules.IsOn(X, utc(2026, 12, 20), "Calendar") and EventRules.IsOn(X, utc(2026, 12, 20), nil), "...and the calendar decides otherwise")
+	check(EventRules.StartTime == nil and EventRules.EndTime == nil, "no start or end time any more")
+	check(EventRules.IsOn(X, nil) and EventRules.IsOn(X, "On") and not EventRules.IsOn(X, "Off"), "on until switched off; the switch decides")
+	check(EventRules.IsOn(X, "Calendar") and not EventRules.IsOn({ DefaultOn = false }, nil), "an unknown saved state is the default")
 	check(EventRules.LiveAttribute("Christmas") == "ChristmasOn", "published as the Workspace attribute ChristmasOn")
 
 	-- Present Blocks ----------------------------------------------------------------------------------
@@ -133,10 +131,12 @@ return function(sources)
 	end
 
 	-- The advent calendar's rules --------------------------------------------------------------------
-	check(EventRules.AdventYear(X) == 2026, "this calendar's doors belong to December 2026")
+	check(EventRules.AdventYear(X, utc(2026, 11, 29)) == 2026 and EventRules.AdventYear(X, utc(2027, 1, 20)) == 2026, "November and January belong to December 2026's calendar")
+	check(EventRules.AdventYear(X, utc(2027, 6, 30, 23, 59, 59)) == 2026 and EventRules.AdventYear(X, utc(2027, 7, 1)) == 2027, "a new calendar from July")
 	check(EventRules.AdventToday(X, utc(2026, 11, 30, 23)) == 0 and EventRules.AdventToday(X, utc(2026, 12, 1)) == 1, "no door before 1 December; door 1 on the 1st")
 	check(EventRules.AdventToday(X, utc(2026, 12, 13, 23, 59)) == 13 and EventRules.AdventToday(X, utc(2026, 12, 25)) == 25, "one door a day")
-	check(EventRules.AdventToday(X, utc(2026, 12, 31)) == 25 and EventRules.AdventToday(X, utc(2027, 1, 5)) == 25, "after the 25th every door is unlocked (missed ones still open)")
+	check(EventRules.AdventToday(X, utc(2026, 12, 31)) == 25 and EventRules.AdventToday(X, utc(2027, 3, 5)) == 25, "after the 25th every door is unlocked (missed ones still open)")
+	check(EventRules.AdventToday(X, utc(2027, 8, 1)) == 0 and EventRules.AdventToday(X, utc(2027, 12, 2)) == 2, "left on into next year: next December's calendar, on its dates")
 	check(EventRules.CanOpenDoor(X, {}, 5, 5) and EventRules.CanOpenDoor(X, {}, 2, 5), "today's door and a missed one open")
 	local ok, why = EventRules.CanOpenDoor(X, {}, 6, 5)
 	check(not ok and why == "Future", "a future door never opens early")
@@ -147,9 +147,11 @@ return function(sources)
 		check(not ok and why == "BadDay", "a door number that isn't 1-25 is refused: " .. tostring(bad))
 	end
 	check(EventRules.ReadyDoors(X, { 1, 3 }, 5) == 3 and EventRules.ReadyDoors(X, {}, 0) == 0 and EventRules.ReadyDoors(X, {}, 99) == 25, "doors ready = unlocked and not opened")
-	local clean = EventRules.CleanAdvent({ Year = 2026, Opened = { 3, 3, 1, 0, 26, 2.5, "4", 25 } }, X)
+	local season = utc(2026, 12, 10)
+	local clean = EventRules.CleanAdvent({ Year = 2026, Opened = { 3, 3, 1, 0, 26, 2.5, "4", 25 } }, X, season)
 	check(clean.Year == 2026 and #clean.Opened == 3 and clean.Opened[1] == 1 and clean.Opened[2] == 3 and clean.Opened[3] == 25, "a saved calendar: repeats and days out of range drop, sorted")
-	check(#EventRules.CleanAdvent({ Year = 2025, Opened = { 1, 2 } }, X).Opened == 0 and #EventRules.CleanAdvent(nil, X).Opened == 0, "another year's calendar (or none) starts empty")
+	check(#EventRules.CleanAdvent({ Year = 2025, Opened = { 1, 2 } }, X, season).Opened == 0 and #EventRules.CleanAdvent(nil, X, season).Opened == 0, "another year's calendar (or none) starts empty")
+	check(#EventRules.CleanAdvent({ Year = 2026, Opened = { 1, 2 } }, X, utc(2027, 1, 3)).Opened == 2, "in January the December calendar is kept")
 
 	-- The real AdventService, against fakes ------------------------------------------------------------
 	local modules = { CreatureConfig = CreatureConfig, EventConfig = EventConfig, EventRules = EventRules }
@@ -295,16 +297,16 @@ return function(sources)
 	EventService.OnChanged(function(id, on)
 		table.insert(changes, { id = id, on = on })
 	end)
-	EventService.SetHere("Christmas", "Calendar")
-	check(not EventService.IsOn("Christmas") and attributes.ChristmasOn == false, "20 November: off, published as ChristmasOn = false")
-	EventService.SetHere("Christmas", "On")
-	check(EventService.IsOn("Christmas") and attributes.ChristmasOn == true and changes[#changes].on == true, "the debug switch turns it on early, and every listener hears")
-	local ok2, note = EventService.SetEverywhere("Christmas", "Off")
-	check(ok2 and string.find(note, "Studio", 1, true) ~= nil and not EventService.IsOn("Christmas"), "the admin switch in Studio: this server only, nothing saved or sent")
-	check(not EventService.SetHere("Easter", "On") and not EventService.SetHere("Christmas", "Maybe"), "an unknown event or state is refused")
+	EventService.Start()
+	check(EventService.IsOn("Christmas") and attributes.ChristmasOn == true, "20 November, nothing switched: on, published as ChristmasOn = true")
+	EventService.SetHere("Christmas", "Off")
+	check(not EventService.IsOn("Christmas") and attributes.ChristmasOn == false and changes[#changes].on == false, "the debug switch turns it off, and every listener hears")
 	now = utc(2026, 12, 2)
-	EventService.SetHere("Christmas", "Calendar")
-	check(EventService.IsOn("Christmas"), "back to the calendar on 2 December: on")
+	EventService.SetHere("Christmas", "Off")
+	check(not EventService.IsOn("Christmas") and #changes == 2, "the date never switches it back on")
+	local ok2, note = EventService.SetEverywhere("Christmas", "On")
+	check(ok2 and string.find(note, "Studio", 1, true) ~= nil and EventService.IsOn("Christmas"), "the admin switch in Studio: this server only, nothing saved or sent")
+	check(not EventService.SetHere("Easter", "On") and not EventService.SetHere("Christmas", "Maybe") and not EventService.SetHere("Christmas", "Calendar"), "an unknown event or state is refused (no Calendar any more)")
 
 	return passed
 end

@@ -1,5 +1,14 @@
 # Christmas event report
 
+## Update, 29 November 2026: no schedule, hats, the plaza box, the TODAY tag
+
+- **No dates any more.** The event is on until you switch it off: F3 > Events > "Christmas event in EVERY server" > Off (or On again). The choice is saved and holds through restarts and new servers. "Calendar" is gone. Lines below that mention 1 December to 6 January or Calendar are out of date.
+- **Advent calendar** keeps the real December dates: before 1 December the window says "Opens 1 December" and the server refuses every door; then one door a day to the 25th; missed doors open until you switch the event off. A new, empty calendar starts each July.
+- **Santa hats**: a thick white fur rim (two crossed boxes, wider than the head) and a big white pompom at the tip. They now sit on the highest part of the head; before, the rim was buried inside most heads, which is why the hats read as red cones. The Jingle Reindeer's hat sits on its skull between and in front of the antlers.
+- **The dark-blue box** in the plaza was the greybox welcome sign from Milestone 4 (`PlazaService`, a bare 20x6 Part, title on one face only). It now has its model, the WelcomeArch (`tools/blender/plaza_welcome.py`, asset 87461533955436, approved), with the title on both faces.
+- **Advent TODAY tag** moved to the bottom of the door, so the day's number shows (PC and both phone sizes checked).
+
+
 Branch `christmas`, merged into `main` at the end (every spec passed). Updated after every step.
 
 ## Look at these first

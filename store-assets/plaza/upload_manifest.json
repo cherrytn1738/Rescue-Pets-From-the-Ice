@@ -35,6 +35,15 @@
    "moderationState": "Approved",
    "sha256": "b5733897901b1f312041cee621afcd29ffeb5bd7074784fa4f323fd40417135c",
    "updated": "2026-11-25T21:49:55+00:00"
+  },
+  "WelcomeArch.fbx": {
+   "assetId": "87461533955436",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "b4190c4d0cdd6acb97a31c6c129f0fc25a1783a45e2d7befa9d3fa6f47e5a6ed",
+   "updated": "2026-11-30T04:50:48+00:00"
   }
  },
  "creator": {

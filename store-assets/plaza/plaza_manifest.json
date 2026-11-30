@@ -249,6 +249,37 @@
    ],
    "top": 28.5,
    "triangles": 10588
+  },
+  "WelcomeArch": {
+   "bounds": {
+    "x": [
+     -14.99,
+     14.99
+    ],
+    "y": [
+     -2.56,
+     2.57
+    ],
+    "z": [
+     -0.1,
+     20.05
+    ]
+   },
+   "meshes": {
+    "WelcomeArchCrystals": 2304,
+    "WelcomeArchIce": 4344,
+    "WelcomeArchPanel": 60,
+    "WelcomeArchSnow": 1160,
+    "WelcomeArchStone": 240,
+    "WelcomeArchWood": 2316
+   },
+   "size": [
+    29.98,
+    20.15,
+    5.13
+   ],
+   "top": 20.05,
+   "triangles": 10424
   }
  }
 }

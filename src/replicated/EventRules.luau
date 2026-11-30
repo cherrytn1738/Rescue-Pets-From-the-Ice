@@ -1,12 +1,12 @@
 --[[
 EventRules: the seasonal events' pure rules (EventConfig; docs/GAME_DESIGN.md, "Christmas event"), shared by the
-server (EventService, IceBlockService, AdventService), the clients and the specs (tests/Event.spec.luau). Dates are
-UTC and worked out here from os.time() numbers, so the server's clock alone decides.
+server (EventService, IceBlockService, AdventService), the clients and the specs (tests/Event.spec.luau). An event has
+no dates: it is on until the developer switches it off (the admin window, saved for every server). Only the advent
+calendar follows the date (UTC, worked out here from os.time() numbers, so the server's clock alone decides).
 
   EventRules.DayNumber("2026-12-01") -> days since 1 Jan 1970        EventRules.Date(time) -> { Year, Month, Day }
-  EventRules.StartTime(event), EndTime(event)  the first second it is on, and the first second after it
-  EventRules.IsOn(event, now, override)        override "On" / "Off" (the admin window, the debug menu) or nil: the
-                                               calendar
+  EventRules.IsOn(event, override)             override "On" / "Off" (the admin window, the debug menu) or nil: the
+                                               event's DefaultOn
   EventRules.Live(eventId)                     what the server published (the Workspace attribute <Id>On)
   EventRules.LiveAttribute(eventId)            that attribute's name
 
@@ -18,13 +18,14 @@ UTC and worked out here from os.time() numbers, so the server's clock alone deci
   EventRules.PresentChance(event, layerNumber) -> { { Id, Chance } }  each one's chance per new block (for the
                                                info screens)
 
-  The advent calendar:
-  EventRules.AdventYear(event)                 the December its doors belong to (Start's year)
+  The advent calendar (real December dates, UTC):
+  EventRules.AdventYear(event, now)            the December its doors belong to: this year's from NewSeasonMonth
+                                               (July) on, last year's before it (so January still shows December's)
   EventRules.AdventToday(event, now)           how many doors have unlocked: 0 before 1 December, then the day of
                                                the month, at most Days (and every door after 25 December)
   EventRules.CanOpenDoor(event, opened, day, today) -> (ok, reason?)   reason "BadDay", "Future" or "Opened"
   EventRules.ReadyDoors(event, opened, today) -> number   doors that can be opened now
-  EventRules.CleanAdvent(saved, event) -> { Year, Opened }   a saved calendar read safely: another year's (or an
+  EventRules.CleanAdvent(saved, event, now) -> { Year, Opened }   a saved calendar read safely: another year's (or an
                                                unreadable one) starts empty; days out of range and repeats drop
 ]]
 local EventRules = {}
@@ -63,21 +64,13 @@ function EventRules.Date(time: number)
 	return civilFromDays(math.floor(time / 86400))
 end
 
-function EventRules.StartTime(event): number
-	return EventRules.DayNumber(event.Start) * 86400
-end
-
-function EventRules.EndTime(event): number
-	return (EventRules.DayNumber(event.End) + 1) * 86400
-end
-
-function EventRules.IsOn(event, now: number, override: string?): boolean
+function EventRules.IsOn(event, override: string?): boolean
 	if override == "On" then
 		return true
 	elseif override == "Off" then
 		return false
 	end
-	return now >= EventRules.StartTime(event) and now < EventRules.EndTime(event)
+	return event.DefaultOn == true
 end
 
 function EventRules.LiveAttribute(eventId: string): string
@@ -138,17 +131,17 @@ end
 
 -- The advent calendar -------------------------------------------------------------------------------
 
-function EventRules.AdventYear(event): number
-	return EventRules.Date(EventRules.StartTime(event)).Year
+function EventRules.AdventYear(event, now: number): number
+	local date = EventRules.Date(now)
+	return if date.Month >= event.Advent.NewSeasonMonth then date.Year else date.Year - 1
 end
 
 function EventRules.AdventToday(event, now: number): number
 	local advent = event.Advent
 	local date = EventRules.Date(now)
-	local year = EventRules.AdventYear(event)
-	if date.Year > year or (date.Year == year and date.Month > advent.Month) then
-		return advent.Days
-	elseif date.Year < year or date.Month < advent.Month then
+	if date.Year > EventRules.AdventYear(event, now) then
+		return advent.Days -- January to June: December's calendar, every door unlocked
+	elseif date.Month < advent.Month then
 		return 0
 	end
 	return math.min(date.Day, advent.Days)
@@ -178,8 +171,8 @@ function EventRules.ReadyDoors(event, opened, today: number): number
 	return count
 end
 
-function EventRules.CleanAdvent(saved, event)
-	local year = EventRules.AdventYear(event)
+function EventRules.CleanAdvent(saved, event, now: number)
+	local year = EventRules.AdventYear(event, now)
 	local opened = {}
 	if type(saved) == "table" and saved.Year == year and type(saved.Opened) == "table" then
 		for _, day in saved.Opened do

@@ -846,11 +846,11 @@ local ACTIONS = {
 	},
 	-- Christmas (EventService, AdventService): the event for this test server, Present Blocks, the advent calendar.
 	{
-		Id = "ChristmasSwitch", Group = "Christmas", Label = "Christmas event: on, off or back to the calendar (1 Dec - 6 Jan), this test server",
+		Id = "ChristmasSwitch", Group = "Christmas", Label = "Christmas event: on or off, this test server",
 		NoTarget = true,
 		Params = { { Name = "State", Label = "State", Kind = "choice", Choices = {
-			{ Value = "On", Label = "On" }, { Value = "Off", Label = "Off" }, { Value = "Calendar", Label = "Calendar" },
-		}, Default = "On" } },
+			{ Value = "On", Label = "On" }, { Value = "Off", Label = "Off" },
+		}, Default = "Off" } },
 		Run = function(_, args)
 			studioOnly()
 			EventService.SetHere("Christmas", args.State)

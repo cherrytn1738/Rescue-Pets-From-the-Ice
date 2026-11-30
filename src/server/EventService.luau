@@ -1,18 +1,17 @@
 --[[
 EventService: whether each seasonal event (EventConfig) is on in this server. Server only.
 
- - On from the server's clock (UTC, EventRules.IsOn), checked every CHECK_SECONDS, so an event starts and ends by
-   itself within seconds of its dates.
- - An override turns an event on or off early: the admin window's command does it for EVERY server (saved in the
-   IcePets_LiveOps store, key EventOverrides, and sent to the running servers over MessagingService; every server
-   reads the store at start and again every REFRESH_SECONDS, in case a message was missed); "Calendar" goes back
-   to the dates. In Studio nothing is saved or sent (Studio never touches live stores): the debug menu's action
-   and the admin command both change this test server only.
+ - No dates: an event is on (EventConfig DefaultOn) until the developer switches it off. The admin window's switch
+   (On / Off) does it for EVERY server: saved in the IcePets_LiveOps store (key EventOverrides), so it stays that way
+   through restarts and new servers, and sent to the running servers over MessagingService; every server reads the
+   store at start and again every REFRESH_SECONDS, in case a message was missed. In Studio nothing is saved or sent
+   (Studio never touches live stores): the debug menu's switch and the admin command both change this test server
+   only.
  - Published as the Workspace attribute <Id>On (ChristmasOn) for every client; [Event] lines in Output.
 
   EventService.IsOn(eventId) -> boolean
   EventService.OnChanged(callback)          callback(eventId, on) whenever an event turns on or off
-  EventService.SetHere(eventId, state)      this server only ("On", "Off", "Calendar"): the debug menu
+  EventService.SetHere(eventId, state)      this server only ("On" or "Off"): the debug menu
   EventService.SetEverywhere(eventId, state) -> (ok, message?)   every server: the admin window
   EventService.Override(eventId) -> "On" | "Off" | nil
 ]]
@@ -31,11 +30,10 @@ local EventService = {}
 local STORE_NAME = "IcePets_LiveOps"
 local STORE_KEY = "EventOverrides"
 local TOPIC = "EventOverride"
-local CHECK_SECONDS = 5
 local REFRESH_SECONDS = 300
-local STATES = { On = true, Off = true, Calendar = true }
+local STATES = { On = true, Off = true }
 
-local overrides = {} -- [event id] = "On" | "Off" (nil: the calendar)
+local overrides = {} -- [event id] = "On" | "Off" (nil: nothing saved, the event's DefaultOn)
 local live = {} -- [event id] = what is published
 local listeners = {}
 
@@ -44,13 +42,12 @@ local function clean(value): string?
 end
 
 local function refresh()
-	local now = os.time()
 	for _, event in EventConfig.Events do
-		local on = EventRules.IsOn(event, now, overrides[event.Id])
+		local on = EventRules.IsOn(event, overrides[event.Id])
 		if live[event.Id] ~= on then
 			live[event.Id] = on
 			Workspace:SetAttribute(EventRules.LiveAttribute(event.Id), on)
-			print(`[Event] {event.Id} is {if on then "ON" else "off"} ({overrides[event.Id] or "calendar"})`)
+			print(`[Event] {event.Id} is {if on then "ON" else "off"} ({if overrides[event.Id] then "switched " .. string.lower(overrides[event.Id]) else "default"})`)
 			for _, callback in listeners do
 				task.spawn(callback, event.Id, on)
 			end
@@ -161,12 +158,6 @@ function EventService.Start()
 		end)
 	end
 	refresh()
-	task.spawn(function()
-		while true do
-			task.wait(CHECK_SECONDS)
-			refresh()
-		end
-	end)
 end
 
 return EventService

@@ -3,7 +3,7 @@ AdventService: the Christmas advent calendar (docs/GAME_DESIGN.md, "Christmas ev
 Server only.
 
  - 25 doors, one a day from 1 to 25 December, by the server's UTC date (EventRules.AdventToday); a missed door still
-   opens until the event ends. Nothing opens while the event is off. Studio: the Workspace attribute StudioAdventDay
+   opens until the event is switched off. Before 1 December no door opens (today is 0). Nothing opens while the event is off. Studio: the Workspace attribute StudioAdventDay
    (1-25) pretends that's today's date (the debug menu's "Advent: pretend today is day N").
  - AdventRequest (RemoteFunction): ("Open", day) -> { ok, message, Day, Reward = { Kind, Amount?, Seconds?, CreatureId?,
    Golden? } }. The client sends only the door's number; the server checks it (a whole number 1-25, unlocked, not

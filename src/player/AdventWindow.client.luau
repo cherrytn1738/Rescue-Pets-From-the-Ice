@@ -1,10 +1,11 @@
 -- The advent calendar (docs/GAME_DESIGN.md, "Christmas event"): 25 wrapped doors, one a day from 1 to 25 December
--- (the server's UTC date). Today's door glows; a missed one can still be opened until the event ends; a future one is
+-- (the server's UTC date). Today's door glows; a missed one can still be opened until the event is switched off; a future one is
 -- frosted shut. Tapping a ready door asks the server (AdventRequest "Open", the door's number); the server checks it
 -- and gives the reward (AdventService), then the door unwraps here: it shakes, its ribbons fly off, the lid pops and
 -- the reward bounces out (crystals, Comet Power, or on the 25th a Golden Gingerbread Penguin) with sparkles.
 -- Its ADVENT button joins the HUD's menu only while the event is on (EventRules.Live), with a bouncing "!" while a
--- door is ready; when the event ends the button and the window go away.
+-- door is ready; before 1 December the window says "Opens 1 December" and every door is frosted shut. When the
+-- event is switched off the button and the window go away.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -192,7 +193,11 @@ local function showDoor(day: number, given)
 		door.sticker = nil
 	end
 	if state == "Today" then
-		door.sticker = ShowcaseKit.Sticker(door.card, "TODAY", "Gold")
+		-- (along the bottom edge, where today's door shows nothing: the corner sticker covered the day's number)
+		local tag = ShowcaseKit.Sticker(door.card, "TODAY", "Gold")
+		tag.AnchorPoint, tag.Position = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -6)
+		tag.Size, tag.Rotation = UDim2.new(0.8, 0, 0, 28), -3
+		door.sticker = tag
 	end
 	if state == "Opened" then
 		local image, line, tint = rewardLook(day, given)
@@ -213,7 +218,7 @@ local function render()
 	if os.clock() < messageUntil then
 		-- (the last door's message stays a moment)
 	elseif today() == 0 then
-		status.Text = "🎄 The doors open from 1 December!"
+		status.Text = "🎄 Opens 1 December!"
 	elseif ready > 0 then
 		status.Text = `🎁 {ready} door{if ready == 1 then "" else "s"} to open!`
 	elseif today() >= ADVENT.Days then

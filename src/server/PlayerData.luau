@@ -444,11 +444,11 @@ local function validate(record)
 	-- Advent: the Christmas advent calendar's opened doors ({ Year, Opened = { day, ... } }). It stops a door paying
 	-- twice, so this year's calendar that can't be read fails closed; another year's starts empty (a new calendar);
 	-- days out of range and repeats drop.
-	local adventYear = EventRules.AdventYear(EventConfig.Christmas)
+	local adventYear = EventRules.AdventYear(EventConfig.Christmas, os.time())
 	if data.Advent ~= nil and (type(data.Advent) ~= "table" or (data.Advent.Year == adventYear and type(data.Advent.Opened) ~= "table")) then
 		return nil, "invalid Advent"
 	end
-	data.Advent = EventRules.CleanAdvent(data.Advent, EventConfig.Christmas)
+	data.Advent = EventRules.CleanAdvent(data.Advent, EventConfig.Christmas, os.time())
 
 	-- Codes: missing starts with none. It stops a code paying twice, so a field that isn't a list fails
 	-- closed; entries that aren't a code's saved form and repeats are dropped (a code taken out of

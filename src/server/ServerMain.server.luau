@@ -45,7 +45,7 @@ local TapService = require(script.Parent.TapService)
 local TutorialService = require(script.Parent.TutorialService)
 local WelcomeBack = require(script.Parent.WelcomeBack)
 
--- Seasonal events first (EventConfig: the Christmas event's dates, or an admin's override for every server), so
+-- Seasonal events first (EventConfig: the Christmas event's switch, saved by the admin window for every server), so
 -- every system that looks at them (blocks, decorations, the advent calendar, codes) knows from the start.
 EventService.Start()
 
