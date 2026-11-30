@@ -413,6 +413,7 @@ class Creature:
             glow={k: "%02x%02x%02x" % tuple(int(round(c * 255)) for c in self.glow_rgb[k]) for k in self.glow_keys},
             bones=[dict(name=n, parent=p, head=to_roblox(h)) for n, p, h in self.bones],
             parts=parts,
+            furGlow=float(getattr(self, "fur_glow", 0.0)),
         )
         for p in manifest["parts"]:
             p["centre"] = [float(-p["centre"][0]), float(p["centre"][2]), float(p["centre"][1])]  # Roblox
@@ -539,7 +540,7 @@ def materials(cr):
     img = bpy.data.images.load(STUD_PNG, check_existing=True)
     img.colorspace_settings.name = "sRGB"
 
-    def brick(name):
+    def brick(name, glow_fur=0.0):
         m = bpy.data.materials.new(name)
         m.use_nodes = True
         nt = m.node_tree
@@ -556,6 +557,9 @@ def materials(cr):
         nt.links.new(tx.outputs["Color"], mx.inputs[7])
         nt.links.new(mx.outputs[2], bs.inputs["Base Color"])
         bs.inputs["Roughness"].default_value = .55
+        if glow_fur:  # (the pet's FurGlow: in game its surface glows a little in its own colours, so the preview does too)
+            nt.links.new(mx.outputs[2], bs.inputs["Emission Color"])
+            bs.inputs["Emission Strength"].default_value = glow_fur
         return m
 
     glows = {}
@@ -569,7 +573,7 @@ def materials(cr):
         b2.inputs["Emission Strength"].default_value = 1.5  # (strong enough to glow, weak enough to keep its colour)
         g.diffuse_color = c
         glows[k] = g
-    return brick("Brick"), brick("BrickGold"), glows
+    return brick("Brick", .6 * float(getattr(cr, "fur_glow", 0.0))), brick("BrickGold"), glows
 
 
 def icon_blend(cr, objs, out_dir):
@@ -609,7 +613,14 @@ def icon_blend(cr, objs, out_dir):
         rig.keyframe_insert("location", frame=0)
         rig.animation_data.action = None
     path = os.path.join(out_dir, cr.id + ".blend")
+    # (the icons' bright studio light needs less of the fur glow, or the colours wash out to pastel)
+    lit = [(b, b.inputs["Emission Strength"].default_value) for m in bpy.data.materials if m.name.startswith("Brick") and m.node_tree
+           for b in m.node_tree.nodes if b.type == "BSDF_PRINCIPLED" and b.inputs["Emission Strength"].default_value > 0]
+    for b, v in lit:
+        b.inputs["Emission Strength"].default_value = v * .3
     bpy.ops.wm.save_as_mainfile(filepath=path, copy=True)
+    for b, v in lit:
+        b.inputs["Emission Strength"].default_value = v
     # leave the scene as it was: the copies go
     bpy.data.objects.remove(joined, do_unlink=True)
     bpy.data.objects.remove(rig, do_unlink=True)

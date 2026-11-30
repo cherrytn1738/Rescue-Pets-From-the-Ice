@@ -189,7 +189,7 @@ UITheme.Icons = {
 	Creature_FrostGriffin = "rbxassetid://80810444317747",
 	Creature_FrostDragonHatchling = "rbxassetid://103526085013586",
 	Creature_SnowPhoenix = "rbxassetid://122997637342935",
-	Creature_AuroraFox = "rbxassetid://93096058801402",
+	Creature_AuroraFox = "rbxassetid://121340729606408",
 	Creature_SpiritWhale = "rbxassetid://101741029818041",
 }
 
@@ -217,7 +217,7 @@ UITheme.ShopIcons = {
 	ShatterNow = "rbxassetid://86229998669122",
 	ServerFrostRush = "rbxassetid://87495287679712",
 	MythicBlock = "rbxassetid://100064408369280",
-	MythicBlock3 = "rbxassetid://98314914262610",
+	MythicBlock3 = "rbxassetid://124673337945227",
 	DoubleWelcomeBack = "rbxassetid://71508070739548",
 }
 

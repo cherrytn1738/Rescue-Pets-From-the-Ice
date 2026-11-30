@@ -28,8 +28,8 @@ def main():
         bones = ", ".join('{ "%s", %s, %s }' % (b["name"], '"%s"' % b["parent"] if b["parent"] else "nil", v3(b["head"])) for b in m["bones"])
         parts = ", ".join('["%s"] = %s' % (p["name"], v3(p["centre"])) for p in m["parts"])
         glow = ", ".join('%s = "%s"' % (k, v) for k, v in m["glow"].items())
-        rows.append('\t{ Id = "%s", Asset = %s, FarAsset = %s, Flying = %s, Height = %.3f, Triangles = %d, FarTriangles = %d,\n\t\tGlow = { %s },\n\t\tBones = { %s },\n\t\tParts = { %s } },' % (
-            cid, asset, far_asset, "true" if m["flying"] else "false", m["size"][1], m["trianglesNormal"], far["triangles"], glow, bones, parts))
+        rows.append('\t{ Id = "%s", Asset = %s, FarAsset = %s, Flying = %s, Height = %.3f, Triangles = %d, FarTriangles = %d, FurGlow = %.2f,\n\t\tGlow = { %s },\n\t\tBones = { %s },\n\t\tParts = { %s } },' % (
+            cid, asset, far_asset, "true" if m["flying"] else "false", m["size"][1], m["trianglesNormal"], far["triangles"], m.get("furGlow", 0.0), glow, bones, parts))
     body = open(os.path.join(ROOT, "tools", "studio", "build_pet_templates.template.luau"), encoding="utf-8").read()
     out = body.replace("--PETS--", "\n".join(rows))
     path = os.path.join(ROOT, "tools", "studio", "build_pet_templates.luau")

@@ -93,14 +93,14 @@
    "updated": "2026-11-29T16:18:33+00:00"
   },
   "MythicBlock3.png": {
-   "assetId": "98314914262610",
+   "assetId": "124673337945227",
    "creator": {
     "groupId": "921449746"
    },
    "moderationState": "Approved",
-   "previousAssetId": "79500208881856",
-   "sha256": "2320f692c23960800951b173b9a462027d536ce091054a2dd421352548ab56b6",
-   "updated": "2026-11-29T16:18:35+00:00"
+   "previousAssetId": "98314914262610",
+   "sha256": "32e08eb6536c104fc1835bbeda800bf996148fe622294d94a06205cd7a12664d",
+   "updated": "2026-11-30T00:05:38+00:00"
   },
   "PetSquad.png": {
    "assetId": "115580241616600",

@@ -37,7 +37,7 @@ Branch `overnight-final` (from `main` at bb57c7a), committed and pushed after ea
 - **Save the place in Studio and back it up** (File > Save, then File > Save to File As... a dated `.rbxl`). `ServerStorage.PetTemplates` holds the four rebuilt giants and lives only in the place file; without it they fall back to their old part-built models.
 - **Creator Hub:** check the three new store icons show on Lucky Ice, Mythic Block and Mythic Block x3 (and their gift products), and that the VIP pass reads "+20% crystals and a gold name tag."
 - **Thumbnails:** upload your picks from `store-assets/launch/` (I'd lead with `thumb_1_giants_at_the_ice.png`).
-- **Decide:** keep the Woolly Mammoth Calf (an exception to "no prehistoric beasts")? Retune the Epic page reward (+10% now; +12% if you want it to feel worth its longer hunt)?
+- **Decide:** keep the Woolly Mammoth Calf (an exception to "no prehistoric beasts")? Retune the Epic page reward (+10% now; +12% if you want it to feel worth its longer hunt)? *(Settled in the follow-up: prehistoric creatures are allowed, so the Mammoth Calf is no exception; the Epic page gives +12%; the Kitsune was rebuilt snow-white.)*
 - **Look at in game:** the Aurora Kitsune's white and its long legs; the giants gliding round you when you swing the camera fully round (they keep to your sides); the Video section's camera moves while recording.
 
 ## Log

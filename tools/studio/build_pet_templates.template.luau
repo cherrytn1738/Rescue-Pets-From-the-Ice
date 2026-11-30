@@ -7,7 +7,8 @@ ServerStorage.PetTemplates.<creature id> (PetService copies the folder to Replic
   B_<part>                   one invisible joint part per moving part, at its joint, chained with Motor6Ds (folder
                              Joints, each Motor6D named after its part, attribute Parent) like the part-built pets
   <part>                     the part's voxel mesh, vertex coloured, the stud overlay as a SurfaceAppearance (Overlay:
-                             the colours show through), attribute Set = "Normal"
+                             the colours show through; with the pet's FurGlow, a faint glow in its own colours),
+                             attribute Set = "Normal"
   <part>__Gold               the same shape in greys (hidden): the Golden look tints it gold, the silhouette dark;
                              Set = "Gold"
   <part>__Glow_<key>         the part's glowing bricks, Neon in the glow colour; Set = "Glow", GlowKey
@@ -20,6 +21,21 @@ local InsertService = game:GetService("InsertService")
 local ServerStorage = game:GetService("ServerStorage")
 
 local STUDS = "rbxassetid://136809147161427" -- assets/textures/StudOverlay.png (group 921449746)
+local WHITE_MASK = "rbxassetid://117943537825703" -- assets/textures/WhiteMask.png (group 921449746): the whole surface glows
+
+-- A pet with FurGlow > 0 (the white Aurora Kitsune) glows a little in its own colours, so its fur stays white in every
+-- light instead of taking the dusk's pink or the night's blue (Roblox lights a plain white surface like everything else).
+local function furGlow(mesh: MeshPart, appearance: SurfaceAppearance?, strength: number?)
+	if not strength or strength <= 0 then
+		return
+	end
+	if not appearance then
+		appearance = Instance.new("SurfaceAppearance")
+		appearance.Parent = mesh
+	end
+	appearance.EmissiveMaskContent = Content.fromUri(WHITE_MASK)
+	appearance.EmissiveStrength = strength
+end
 local PETS = {
 --PETS--
 }
@@ -123,6 +139,7 @@ for _, pet in PETS do
 			mesh.CastShadow = true
 			mesh.Transparency = 1
 			mesh:SetAttribute("Set", "Far")
+			furGlow(mesh, nil, pet.FurGlow)
 		elseif kind and string.sub(kind, 1, 5) == "Glow_" then
 			local key = string.sub(kind, 6)
 			mesh.Material = Enum.Material.Neon
@@ -138,6 +155,9 @@ for _, pet in PETS do
 			studs.ColorMap = STUDS
 			studs.AlphaMode = Enum.AlphaMode.Overlay
 			studs.Parent = mesh
+			if kind ~= "Gold" then
+				furGlow(mesh, studs, pet.FurGlow)
+			end
 			mesh:SetAttribute("Set", if kind == "Gold" then "Gold" else "Normal")
 			mesh.Transparency = if kind == "Gold" then 1 else 0
 		end

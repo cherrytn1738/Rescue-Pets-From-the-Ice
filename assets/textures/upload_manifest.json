@@ -18,6 +18,15 @@
    "sha256": "392db66fa227705919dab1017f9fa504ea158efdd6a0806d7633f5f673e8da17",
    "updated": "2026-11-25T03:19:42+00:00"
   },
+  "WhiteMask.png": {
+   "assetId": "117943537825703",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "df43710cdc7477a2e85a02cbdb383e85fbaf56e036e6fdd0f2c449be0fd00662",
+   "updated": "2026-11-29T23:54:41+00:00"
+  },
   "ice/IceAncientIceAtlas.png": {
    "assetId": "111223972877647",
    "creator": {

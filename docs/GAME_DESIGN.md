@@ -398,7 +398,7 @@ The chance of each rarity depends on the layer (see Glacier depth).
 
 ## Creature roster
 
-Twenty-two creatures at launch: cute and fantasy snow animals, and no dinosaurs or prehistoric beasts (the one exception, the Woolly Mammoth Calf, is a baby snow animal, not a fossil monster), so the game reads differently from other frozen-creature games. Each creature first appears in a set layer and keeps appearing in every layer below the floor.
+Twenty-two creatures at launch: cute and fantasy snow animals, from today's and from the ice age. Each creature first appears in a set layer and keeps appearing in every layer below the floor.
 
 | Creature | Rarity | First found in | Look |
 | --- | --- | --- | --- |
@@ -422,7 +422,7 @@ Twenty-two creatures at launch: cute and fantasy snow animals, and no dinosaurs 
 | Frost Griffin | Epic | Crystal Ice | Half snowy owl, half lion cub, with crystal-tipped wings |
 | Frost Wyrm | Legendary | Crystal Ice | Full-grown armoured ice dragon with huge crystal-membrane wings, frost horns and glowing blue eyes |
 | Blizzard Phoenix | Legendary | Primordial Ice | Huge bird of icy flame with spread wings of layered feathers and a long blazing tail |
-| Aurora Kitsune | Mythic | Primordial Ice | Nine-tailed spirit fox, each tail rippling with northern-lights colours, a glowing crest |
+| Aurora Kitsune | Mythic | Primordial Ice | Snow-white nine-tailed spirit fox, its fluffy tails sweeping up and back in northern-lights green, teal and purple to glowing white tips, soft aurora markings, a glowing crest |
 | Glacier Titan | Mythic | Primordial Ice | Towering ice golem with crystal shoulders, a glowing core and heavy fists |
 
 - **Models:** 22 stud-voxel pets. The 18 smaller ones are built from parts; the four Legendary and Mythic ones are mystical creatures at the scale and detail of a top simulator's thumbnail (many small shaded blocks, layered parts, highlights and glowing details), each one light mesh model. Golden versions reuse each model in gold, so no extra models.
@@ -454,7 +454,7 @@ The Creature Book is the long-term goal: every creature in the game, shown as a 
 | Common (4) | +3% breaking |
 | Uncommon (4) | +3% breaking |
 | Rare (5) | +10% breaking |
-| Epic (5) | +10% breaking and a frosty name-tag border |
+| Epic (5) | +12% breaking and a frosty name-tag border |
 | Legendary (2) | +15% breaking and a golden name-tag border |
 | Mythic (2) | An aurora trail behind the player |
 | Golden (all 22) | The title "Ice Keeper" and a golden skin for whatever tool the player holds |

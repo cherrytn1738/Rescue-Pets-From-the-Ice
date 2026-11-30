@@ -47,7 +47,7 @@ CreatureConfig.Creatures = {
 	{ Id = "FrostGriffin", Name = "Frost Griffin", Rarity = "Epic", FirstLayer = 4, Look = "Half snowy owl, half lion cub, with crystal-tipped wings", ModelId = nil },
 	{ Id = "FrostDragonHatchling", Name = "Frost Wyrm", Rarity = "Legendary", FirstLayer = 4, Look = "Full-grown armoured ice dragon with huge crystal-membrane wings, frost horns and glowing blue eyes", ModelId = 136220296425996 },
 	{ Id = "SnowPhoenix", Name = "Blizzard Phoenix", Rarity = "Legendary", FirstLayer = 5, Look = "Huge bird of icy flame with spread wings of layered feathers and a long blazing tail", ModelId = 94357158214399 },
-	{ Id = "AuroraFox", Name = "Aurora Kitsune", Rarity = "Mythic", FirstLayer = 5, Look = "Nine-tailed spirit fox, each tail rippling with northern-lights colours, a glowing crest", ModelId = 133656640115741 },
+	{ Id = "AuroraFox", Name = "Aurora Kitsune", Rarity = "Mythic", FirstLayer = 5, Look = "Snow-white nine-tailed spirit fox, its fluffy tails sweeping up and back in northern-lights green, teal and purple to glowing white tips, soft aurora markings, a glowing crest", ModelId = 133656640115741 },
 	{ Id = "SpiritWhale", Name = "Glacier Titan", Rarity = "Mythic", FirstLayer = 5, Look = "Towering ice golem with crystal shoulders, a glowing core and heavy fists", ModelId = 120536117504752 },
 }
 
@@ -74,13 +74,13 @@ CreatureConfig.Book = {
 	{ Page = "Common", Count = 4, BreakingBonus = 0.03 },
 	{ Page = "Uncommon", Count = 4, BreakingBonus = 0.03 },
 	{ Page = "Rare", Count = 5, BreakingBonus = 0.10 },
-	{ Page = "Epic", Count = 5, BreakingBonus = 0.10, NameTagBorder = "Frosty" },
+	{ Page = "Epic", Count = 5, BreakingBonus = 0.12, NameTagBorder = "Frosty" },
 	{ Page = "Legendary", Count = 2, BreakingBonus = 0.15, NameTagBorder = "Golden" },
 	{ Page = "Mythic", Count = 2, Trail = "Aurora" },
 	{ Page = "Golden", Count = 22, Title = "Ice Keeper", PickSkin = "Golden" }, -- a Golden version of every creature
 }
 
--- A Book page's reward in words ("+5% breaking", "+10% breaking and a frosty name-tag border").
+-- A Book page's reward in words ("+5% breaking", "+12% breaking and a frosty name-tag border").
 function CreatureConfig.BookRewardText(page): string
 	local parts = {}
 	if page.BreakingBonus then

@@ -83,7 +83,7 @@ return function(sources)
 	check(math.abs(R.BookBonus(data) - 0.10) < 1e-9, "a complete Rare page gives +10%")
 	check(math.abs(R.BookCompletion(data) - 5 / 44) < 1e-9, "the book's completion counts every entry on every page (5 of 44)")
 	check(CreatureConfig.BookRewardText(pages[3].Reward) == "+10% breaking", "a page's reward in words: +10% breaking")
-	check(CreatureConfig.BookRewardText(pages[4].Reward) == "+10% breaking and a frosty name-tag border", "...and a border as well")
+	check(CreatureConfig.BookRewardText(pages[4].Reward) == "+12% breaking and a frosty name-tag border", "...and a border as well (the Epic page)")
 	for _, creature in CreatureConfig.Creatures do
 		data.BookGolden[creature.Id] = true
 	end

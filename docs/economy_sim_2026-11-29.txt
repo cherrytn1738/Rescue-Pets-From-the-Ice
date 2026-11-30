@@ -167,24 +167,24 @@ tools bought: T2 0:00 (L1), T3 0:17 (L6), T4 0:26 (L10), T5 0:35 (L14), T6 0:44 
 Frost Touch bought: Frost Touch I 0:15 (L5), Frost Touch II 0:21 (L8), Frost Touch III 0:35 (L14)
   17 tools, one every 0.7 min on average (longest wait 7.0 min)
 tap share of damage by layer, with Frost Touch (the tool alone): L1 7% (tool 0%), L2 10% (tool 0%), L3 11% (tool 0%), L4 14% (tool 4%), L5 47% (tool 41%), L6 70% (tool 66%)
--- run 7: Frost Cores 468, pets +225%, 22 min, deepest level 68 (L6), tool T18, income 3.4e+10/s
+-- run 7: Frost Cores 468, pets +225%, 22 min, deepest level 68 (L6), tool T18, income 3.46e+10/s
 tools bought: T2 0:00 (L1), T3 0:14 (L6), T4 0:23 (L10), T5 0:34 (L15), T6 0:41 (L18), T7 0:46 (L20), T8 0:48 (L21), T9 0:52 (L23), T10 0:57 (L25), T11 0:59 (L26), T12 1:04 (L28), T13 1:06 (L29), T14 1:15 (L33), T15 1:30 (L37), T16 1:48 (L41), T17 2:20 (L45), T18 3:27 (L50)
 Frost Touch bought: Frost Touch I 0:10 (L4), Frost Touch II 0:12 (L5), Frost Touch III 0:19 (L8)
   17 tools, one every 0.2 min on average (longest wait 1.1 min)
 tap share of damage by layer, with Frost Touch (the tool alone): L1 10% (tool 0%), L2 11% (tool 0%), L3 11% (tool 0%), L4 13% (tool 2%), L5 35% (tool 27%), L6 64% (tool 59%)
--- run 8: Frost Cores 881, pets +225%, 25 min, deepest level 69 (L6), tool T18, income 6.32e+10/s
-tools bought: T2 0:00 (L1), T3 0:13 (L6), T4 0:22 (L10), T5 0:31 (L14), T6 0:40 (L18), T7 0:45 (L20), T8 0:49 (L22), T9 0:52 (L23), T10 0:56 (L25), T11 0:58 (L26), T12 1:03 (L28), T13 1:05 (L29), T14 1:14 (L33), T15 1:24 (L37), T16 1:40 (L41), T17 2:02 (L45), T18 2:37 (L49)
+-- run 8: Frost Cores 881, pets +225%, 24 min, deepest level 69 (L6), tool T18, income 6.43e+10/s
+tools bought: T2 0:00 (L1), T3 0:13 (L6), T4 0:22 (L10), T5 0:31 (L14), T6 0:40 (L18), T7 0:45 (L20), T8 0:47 (L21), T9 0:52 (L23), T10 0:56 (L25), T11 0:58 (L26), T12 1:05 (L28), T13 1:05 (L29), T14 1:15 (L33), T15 1:25 (L37), T16 1:38 (L41), T17 2:05 (L45), T18 2:30 (L48)
 Frost Touch bought: Frost Touch I 0:06 (L3), Frost Touch II 0:09 (L4), Frost Touch III 0:13 (L6)
-  17 tools, one every 0.2 min on average (longest wait 0.6 min)
-tap share of damage by layer, with Frost Touch (the tool alone): L1 11% (tool 0%), L2 11% (tool 0%), L3 11% (tool 0%), L4 12% (tool 1%), L5 42% (tool 35%), L6 62% (tool 57%)
--- run 9: Frost Cores 1432, pets +225%, 24 min, deepest level 69 (L6), tool T18, income 1.05e+11/s
-tools bought: T2 0:00 (L1), T3 0:12 (L6), T4 0:21 (L10), T5 0:30 (L14), T6 0:39 (L18), T7 0:44 (L20), T8 0:46 (L21), T9 0:50 (L23), T10 0:55 (L25), T11 0:57 (L26), T12 1:02 (L28), T13 1:05 (L29), T14 1:13 (L33), T15 1:25 (L37), T16 1:37 (L41), T17 1:59 (L45), T18 2:23 (L48)
+  17 tools, one every 0.1 min on average (longest wait 0.5 min)
+tap share of damage by layer, with Frost Touch (the tool alone): L1 11% (tool 0%), L2 11% (tool 0%), L3 11% (tool 0%), L4 12% (tool 1%), L5 45% (tool 38%), L6 62% (tool 57%)
+-- run 9: Frost Cores 1436, pets +225%, 24 min, deepest level 69 (L6), tool T18, income 1.07e+11/s
+tools bought: T2 0:00 (L1), T3 0:12 (L6), T4 0:21 (L10), T5 0:32 (L15), T6 0:39 (L18), T7 0:44 (L20), T8 0:46 (L21), T9 0:50 (L23), T10 0:55 (L25), T11 0:57 (L26), T12 1:02 (L28), T13 1:05 (L29), T14 1:15 (L33), T15 1:22 (L37), T16 1:36 (L41), T17 2:00 (L45), T18 2:25 (L48)
 Frost Touch bought: Frost Touch I 0:05 (L3), Frost Touch II 0:08 (L4), Frost Touch III 0:12 (L6)
   17 tools, one every 0.1 min on average (longest wait 0.4 min)
-tap share of damage by layer, with Frost Touch (the tool alone): L1 11% (tool 0%), L2 11% (tool 0%), L3 11% (tool 0%), L4 12% (tool 1%), L5 45% (tool 39%), L6 60% (tool 56%)
--- run 10: Frost Cores 2092, pets +225%, 24 min, deepest level 69 (L6), tool T18, income 1.59e+11/s
-each minute: 0m L1 B0 tap1 x532.3 I7.98K; 1m L27 B61.2M tap1.84M x692.0 I1.41T; 2m L45 B66.4M tap3.49M x692.0 I491B; 3m L52 B69.2M tap27.1M x692.0 I724B; 4m L56 B70.8M tap27.1M x692.0 I429B; 5m L58 B70.9M tap27.1M x692.0 I335B; 6m L59 B72.4M tap27.2M x692.0 I303B; 7m L61 B73.1M tap27.2M x692.0 I248B; 8m L62 B73.3M tap27.2M x692.0 I227B; 9m L62 B73.3M tap27.2M x692.0 I227B; 10m L63 B74.2M tap27.2M x692.0 I211B; 11m L64 B74.2M tap27.2M x692.0 I196B; 12m L64 B74.2M tap27.2M x692.0 I196B; 13m L65 B74.9M tap27.2M x692.0 I185B; 14m L65 B75.1M tap27.3M x692.0 I185B; 15m L66 B75.1M tap27.3M x692.0 I175B; 16m L66 B75.1M tap27.3M x692.0 I175B; 17m L66 B75.1M tap27.3M x692.0 I175B; 18m L67 B75.9M tap27.3M x692.0 I167B; 19m L67 B75.9M tap27.3M x692.0 I167B; 20m L67 B75.9M tap27.3M x692.0 I167B; 21m L68 B75.9M tap27.3M x692.0 I160B; 22m L68 B75.9M tap27.3M x692.0 I160B; 23m L68 B76.7M tap27.3M x692.0 I161B; 24m L68 B76.8M tap27.3M x692.0 I161B
-tools bought: T2 0:00 (L1), T3 0:11 (L6), T4 0:20 (L10), T5 0:29 (L14), T6 0:38 (L18), T7 0:42 (L20), T8 0:45 (L21), T9 0:49 (L23), T10 0:55 (L25), T11 0:56 (L26), T12 1:00 (L28), T13 1:05 (L30), T14 1:12 (L33), T15 1:25 (L38), T16 1:35 (L41), T17 2:00 (L45), T18 2:20 (L48)
+tap share of damage by layer, with Frost Touch (the tool alone): L1 11% (tool 0%), L2 11% (tool 0%), L3 11% (tool 0%), L4 12% (tool 1%), L5 45% (tool 38%), L6 60% (tool 56%)
+-- run 10: Frost Cores 2098, pets +225%, 23 min, deepest level 69 (L6), tool T18, income 1.62e+11/s
+each minute: 0m L1 B0 tap1 x541.4 I8.17K; 1m L27 B61.9M tap1.86M x703.8 I1.46T; 2m L45 B67.2M tap8.02M x703.8 I711B; 3m L52 B69.2M tap27.1M x703.8 I743B; 4m L56 B70.9M tap27.1M x703.8 I441B; 5m L58 B71.7M tap27.1M x703.8 I346B; 6m L60 B72.4M tap27.2M x703.8 I279B; 7m L61 B73.3M tap27.2M x703.8 I255B; 8m L62 B73.3M tap27.2M x703.8 I233B; 9m L63 B74M tap27.2M x703.8 I216B; 10m L63 B74.2M tap27.2M x703.8 I216B; 11m L64 B74.2M tap27.2M x703.8 I200B; 12m L64 B74.2M tap27.2M x703.8 I200B; 13m L65 B75.1M tap27.3M x703.8 I189B; 14m L65 B75.1M tap27.3M x703.8 I189B; 15m L66 B75.1M tap27.3M x703.8 I178B; 16m L66 B75.1M tap27.3M x703.8 I178B; 17m L67 B75.9M tap27.3M x703.8 I171B; 18m L67 B75.9M tap27.3M x703.8 I171B; 19m L67 B75.9M tap27.3M x703.8 I171B; 20m L68 B75.9M tap27.3M x703.8 I164B; 21m L68 B75.9M tap27.3M x703.8 I164B; 22m L68 B76.7M tap27.3M x703.8 I164B; 23m L68 B76.8M tap27.3M x703.8 I165B
+tools bought: T2 0:00 (L1), T3 0:11 (L6), T4 0:20 (L10), T5 0:29 (L14), T6 0:38 (L18), T7 0:42 (L20), T8 0:45 (L21), T9 0:50 (L23), T10 0:54 (L25), T11 0:56 (L26), T12 1:00 (L28), T13 1:05 (L30), T14 1:12 (L33), T15 1:24 (L38), T16 1:35 (L41), T17 1:56 (L45), T18 2:20 (L48)
 Frost Touch bought: Frost Touch I 0:04 (L3), Frost Touch II 0:06 (L4), Frost Touch III 0:09 (L5)
   17 tools, one every 0.1 min on average (longest wait 0.4 min)
 tap share of damage by layer, with Frost Touch (the tool alone): L1 11% (tool 0%), L2 11% (tool 0%), L3 11% (tool 0%), L4 12% (tool 1%), L5 44% (tool 38%), L6 59% (tool 55%)
@@ -205,36 +205,36 @@ tools bought: T2 0:02 (L1), T3 0:29 (L6), T4 0:43 (L10), T5 0:54 (L14), T6 1:05 
 Frost Touch bought: Frost Touch I 0:46 (L11), Frost Touch II 1:11 (L20), Frost Touch III 6:46 (L39)
   15 tools, one every 1.1 min on average (longest wait 10.7 min)
 tap share of damage by layer, with Frost Touch (the tool alone): L1 4% (tool 4%), L2 6% (tool 1%), L3 9% (tool 2%), L4 39% (tool 32%), L5 57% (tool 52%), L6 52% (tool 46%)
--- run 5: Frost Cores 90, pets +150%, 25 min, deepest level 59 (L6), tool T17, income 1.27e+09/s
-tools bought: T2 0:01 (L1), T3 0:21 (L6), T4 0:30 (L10), T5 0:39 (L14), T6 0:48 (L18), T7 0:52 (L20), T8 0:54 (L21), T9 0:59 (L23), T10 1:03 (L25), T11 1:06 (L26), T12 1:11 (L28), T13 1:15 (L29), T14 1:30 (L33), T15 1:57 (L37), T16 3:43 (L42), T17 7:56 (L47)
+-- run 5: Frost Cores 90, pets +150%, 24 min, deepest level 59 (L6), tool T17, income 1.3e+09/s
+tools bought: T2 0:01 (L1), T3 0:21 (L6), T4 0:30 (L10), T5 0:39 (L14), T6 0:48 (L18), T7 0:52 (L20), T8 0:54 (L21), T9 0:59 (L23), T10 1:03 (L25), T11 1:06 (L26), T12 1:11 (L28), T13 1:15 (L29), T14 1:30 (L33), T15 1:57 (L37), T16 3:41 (L42), T17 7:39 (L47)
 Frost Touch bought: Frost Touch I 0:21 (L6), Frost Touch II 0:32 (L11), Frost Touch III 0:57 (L22)
-  16 tools, one every 0.5 min on average (longest wait 4.2 min)
-tap share of damage by layer, with Frost Touch (the tool alone): L1 4% (tool 0%), L2 7% (tool 0%), L3 11% (tool 0%), L4 20% (tool 10%), L5 60% (tool 55%), L6 62% (tool 58%)
--- run 6: Frost Cores 217, pets +150%, 28 min, deepest level 67 (L6), tool T18, income 1.17e+10/s
-tools bought: T2 0:00 (L1), T3 0:16 (L6), T4 0:25 (L10), T5 0:34 (L14), T6 0:43 (L18), T7 0:48 (L20), T8 0:50 (L21), T9 0:55 (L23), T10 1:00 (L25), T11 1:05 (L27), T12 1:08 (L29), T13 1:08 (L29), T14 1:18 (L33), T15 1:32 (L37), T16 2:03 (L41), T17 3:19 (L46), T18 8:01 (L54)
+  16 tools, one every 0.5 min on average (longest wait 4.0 min)
+tap share of damage by layer, with Frost Touch (the tool alone): L1 4% (tool 0%), L2 7% (tool 0%), L3 11% (tool 0%), L4 20% (tool 10%), L5 61% (tool 56%), L6 62% (tool 58%)
+-- run 6: Frost Cores 218, pets +150%, 28 min, deepest level 67 (L6), tool T18, income 1.2e+10/s
+tools bought: T2 0:00 (L1), T3 0:16 (L6), T4 0:25 (L10), T5 0:34 (L14), T6 0:45 (L18), T7 0:48 (L20), T8 0:50 (L21), T9 0:55 (L23), T10 1:00 (L25), T11 1:05 (L27), T12 1:08 (L29), T13 1:08 (L29), T14 1:18 (L33), T15 1:31 (L37), T16 2:02 (L41), T17 3:36 (L46), T18 7:47 (L54)
 Frost Touch bought: Frost Touch I 0:14 (L5), Frost Touch II 0:19 (L7), Frost Touch III 0:32 (L13)
-  17 tools, one every 0.5 min on average (longest wait 4.7 min)
-tap share of damage by layer, with Frost Touch (the tool alone): L1 7% (tool 0%), L2 11% (tool 0%), L3 11% (tool 0%), L4 14% (tool 4%), L5 46% (tool 39%), L6 68% (tool 64%)
--- run 7: Frost Cores 497, pets +225%, 21 min, deepest level 68 (L6), tool T18, income 3.63e+10/s
-tools bought: T2 0:00 (L1), T3 0:14 (L6), T4 0:23 (L10), T5 0:32 (L14), T6 0:41 (L18), T7 0:45 (L20), T8 0:47 (L21), T9 0:52 (L23), T10 0:56 (L25), T11 0:59 (L26), T12 1:03 (L28), T13 1:10 (L31), T14 1:14 (L33), T15 1:24 (L37), T16 1:40 (L41), T17 2:06 (L45), T18 2:45 (L49)
+  17 tools, one every 0.5 min on average (longest wait 4.2 min)
+tap share of damage by layer, with Frost Touch (the tool alone): L1 7% (tool 0%), L2 11% (tool 0%), L3 11% (tool 0%), L4 14% (tool 4%), L5 43% (tool 36%), L6 68% (tool 64%)
+-- run 7: Frost Cores 500, pets +225%, 25 min, deepest level 69 (L6), tool T18, income 3.59e+10/s
+tools bought: T2 0:00 (L1), T3 0:14 (L6), T4 0:23 (L10), T5 0:32 (L14), T6 0:41 (L18), T7 0:45 (L20), T8 0:47 (L21), T9 0:52 (L23), T10 0:56 (L25), T11 0:59 (L26), T12 1:05 (L28), T13 1:10 (L31), T14 1:14 (L33), T15 1:25 (L37), T16 1:39 (L41), T17 2:04 (L45), T18 2:41 (L49)
 Frost Touch bought: Frost Touch I 0:06 (L3), Frost Touch II 0:11 (L5), Frost Touch III 0:18 (L8)
-  17 tools, one every 0.2 min on average (longest wait 0.7 min)
+  17 tools, one every 0.2 min on average (longest wait 0.6 min)
 tap share of damage by layer, with Frost Touch (the tool alone): L1 10% (tool 0%), L2 11% (tool 0%), L3 11% (tool 0%), L4 12% (tool 1%), L5 44% (tool 37%), L6 63% (tool 59%)
--- run 8: Frost Cores 929, pets +225%, 25 min, deepest level 69 (L6), tool T18, income 6.66e+10/s
-tools bought: T2 0:00 (L1), T3 0:13 (L6), T4 0:22 (L10), T5 0:31 (L14), T6 0:40 (L18), T7 0:45 (L20), T8 0:47 (L21), T9 0:52 (L23), T10 0:56 (L25), T11 0:58 (L26), T12 1:03 (L28), T13 1:07 (L30), T14 1:14 (L33), T15 1:24 (L37), T16 1:38 (L41), T17 2:05 (L45), T18 2:39 (L49)
+-- run 8: Frost Cores 950, pets +225%, 24 min, deepest level 69 (L6), tool T18, income 6.96e+10/s
+tools bought: T2 0:00 (L1), T3 0:13 (L6), T4 0:22 (L10), T5 0:31 (L14), T6 0:40 (L18), T7 0:45 (L20), T8 0:47 (L21), T9 0:52 (L23), T10 0:56 (L25), T11 0:58 (L26), T12 1:03 (L28), T13 1:05 (L29), T14 1:14 (L33), T15 1:24 (L37), T16 1:40 (L41), T17 2:01 (L45), T18 2:35 (L49)
 Frost Touch bought: Frost Touch I 0:06 (L3), Frost Touch II 0:09 (L4), Frost Touch III 0:13 (L6)
   17 tools, one every 0.2 min on average (longest wait 0.6 min)
 tap share of damage by layer, with Frost Touch (the tool alone): L1 11% (tool 0%), L2 11% (tool 0%), L3 11% (tool 0%), L4 12% (tool 1%), L5 42% (tool 35%), L6 61% (tool 57%)
--- run 9: Frost Cores 1491, pets +225%, 24 min, deepest level 69 (L6), tool T18, income 1.09e+11/s
-tools bought: T2 0:00 (L1), T3 0:12 (L6), T4 0:21 (L10), T5 0:32 (L15), T6 0:39 (L18), T7 0:44 (L20), T8 0:46 (L21), T9 0:50 (L23), T10 0:55 (L25), T11 0:57 (L26), T12 1:02 (L28), T13 1:04 (L29), T14 1:15 (L33), T15 1:22 (L37), T16 1:40 (L41), T17 2:00 (L45), T18 2:25 (L48)
-Frost Touch bought: Frost Touch I 0:05 (L3), Frost Touch II 0:08 (L4), Frost Touch III 0:12 (L6)
+-- run 9: Frost Cores 1518, pets +225%, 24 min, deepest level 69 (L6), tool T18, income 1.13e+11/s
+tools bought: T2 0:00 (L1), T3 0:12 (L6), T4 0:21 (L10), T5 0:32 (L15), T6 0:39 (L18), T7 0:44 (L20), T8 0:46 (L21), T9 0:50 (L23), T10 0:55 (L25), T11 0:59 (L27), T12 1:04 (L29), T13 1:04 (L29), T14 1:13 (L33), T15 1:25 (L37), T16 1:40 (L41), T17 2:05 (L45), T18 2:25 (L48)
+Frost Touch bought: Frost Touch I 0:05 (L3), Frost Touch II 0:08 (L4), Frost Touch III 0:10 (L5)
   17 tools, one every 0.1 min on average (longest wait 0.4 min)
-tap share of damage by layer, with Frost Touch (the tool alone): L1 11% (tool 0%), L2 11% (tool 0%), L3 11% (tool 0%), L4 12% (tool 1%), L5 45% (tool 38%), L6 60% (tool 55%)
--- run 10: Frost Cores 2160, pets +225%, 24 min, deepest level 69 (L6), tool T18, income 1.64e+11/s
-tools bought: T2 0:00 (L1), T3 0:11 (L6), T4 0:20 (L10), T5 0:29 (L14), T6 0:38 (L18), T7 0:42 (L20), T8 0:45 (L21), T9 0:49 (L23), T10 0:54 (L25), T11 0:56 (L26), T12 1:03 (L29), T13 1:03 (L29), T14 1:15 (L34), T15 1:24 (L38), T16 1:35 (L41), T17 1:56 (L45), T18 2:29 (L49)
+tap share of damage by layer, with Frost Touch (the tool alone): L1 11% (tool 0%), L2 11% (tool 0%), L3 11% (tool 0%), L4 12% (tool 1%), L5 44% (tool 37%), L6 60% (tool 55%)
+-- run 10: Frost Cores 2193, pets +225%, 23 min, deepest level 69 (L6), tool T18, income 1.69e+11/s
+tools bought: T2 0:00 (L1), T3 0:11 (L6), T4 0:20 (L10), T5 0:29 (L14), T6 0:38 (L18), T7 0:42 (L20), T8 0:45 (L21), T9 0:49 (L23), T10 0:54 (L25), T11 0:58 (L27), T12 1:03 (L29), T13 1:03 (L29), T14 1:14 (L34), T15 1:21 (L37), T16 1:35 (L41), T17 1:56 (L45), T18 2:19 (L48)
 Frost Touch bought: Frost Touch I 0:04 (L3), Frost Touch II 0:06 (L4), Frost Touch III 0:09 (L5)
-  17 tools, one every 0.1 min on average (longest wait 0.5 min)
-tap share of damage by layer, with Frost Touch (the tool alone): L1 11% (tool 0%), L2 11% (tool 0%), L3 11% (tool 0%), L4 12% (tool 1%), L5 40% (tool 33%), L6 59% (tool 54%)
+  17 tools, one every 0.1 min on average (longest wait 0.4 min)
+tap share of damage by layer, with Frost Touch (the tool alone): L1 11% (tool 0%), L2 11% (tool 0%), L3 11% (tool 0%), L4 12% (tool 1%), L5 44% (tool 38%), L6 59% (tool 54%)
 == Normal (4 taps/s), seed 3, run after run ==
 -- run 1: Frost Cores 0, pets +20%, 35 min, deepest level 31 (L4), tool T13, income 1.13e+05/s
 -- run 2: Frost Cores 4, pets +75%, 37 min, deepest level 38 (L4), tool T14, income 2.46e+06/s
@@ -262,23 +262,23 @@ tools bought: T2 0:00 (L1), T3 0:17 (L6), T4 0:26 (L10), T5 0:35 (L14), T6 0:44 
 Frost Touch bought: Frost Touch I 0:15 (L5), Frost Touch II 0:21 (L8), Frost Touch III 0:35 (L14)
   17 tools, one every 0.7 min on average (longest wait 7.0 min)
 tap share of damage by layer, with Frost Touch (the tool alone): L1 7% (tool 0%), L2 10% (tool 0%), L3 11% (tool 0%), L4 14% (tool 4%), L5 47% (tool 41%), L6 70% (tool 66%)
--- run 7: Frost Cores 468, pets +225%, 22 min, deepest level 68 (L6), tool T18, income 3.38e+10/s
+-- run 7: Frost Cores 468, pets +225%, 22 min, deepest level 68 (L6), tool T18, income 3.44e+10/s
 tools bought: T2 0:00 (L1), T3 0:14 (L6), T4 0:23 (L10), T5 0:34 (L15), T6 0:41 (L18), T7 0:46 (L20), T8 0:48 (L21), T9 0:52 (L23), T10 0:57 (L25), T11 0:59 (L26), T12 1:04 (L28), T13 1:06 (L29), T14 1:15 (L33), T15 1:30 (L37), T16 1:48 (L41), T17 2:20 (L45), T18 3:27 (L50)
 Frost Touch bought: Frost Touch I 0:10 (L4), Frost Touch II 0:12 (L5), Frost Touch III 0:19 (L8)
   17 tools, one every 0.2 min on average (longest wait 1.1 min)
 tap share of damage by layer, with Frost Touch (the tool alone): L1 10% (tool 0%), L2 11% (tool 0%), L3 11% (tool 0%), L4 13% (tool 2%), L5 35% (tool 27%), L6 64% (tool 59%)
--- run 8: Frost Cores 879, pets +225%, 25 min, deepest level 69 (L6), tool T18, income 6.31e+10/s
-tools bought: T2 0:00 (L1), T3 0:13 (L6), T4 0:22 (L10), T5 0:31 (L14), T6 0:40 (L18), T7 0:45 (L20), T8 0:49 (L22), T9 0:52 (L23), T10 0:56 (L25), T11 0:58 (L26), T12 1:03 (L28), T13 1:05 (L29), T14 1:14 (L33), T15 1:24 (L37), T16 1:40 (L41), T17 2:02 (L45), T18 2:37 (L49)
+-- run 8: Frost Cores 880, pets +225%, 24 min, deepest level 69 (L6), tool T18, income 6.42e+10/s
+tools bought: T2 0:00 (L1), T3 0:13 (L6), T4 0:22 (L10), T5 0:31 (L14), T6 0:40 (L18), T7 0:45 (L20), T8 0:47 (L21), T9 0:52 (L23), T10 0:56 (L25), T11 0:58 (L26), T12 1:03 (L28), T13 1:05 (L29), T14 1:15 (L33), T15 1:25 (L37), T16 1:38 (L41), T17 2:05 (L45), T18 2:30 (L48)
 Frost Touch bought: Frost Touch I 0:06 (L3), Frost Touch II 0:09 (L4), Frost Touch III 0:13 (L6)
-  17 tools, one every 0.2 min on average (longest wait 0.6 min)
-tap share of damage by layer, with Frost Touch (the tool alone): L1 11% (tool 0%), L2 11% (tool 0%), L3 11% (tool 0%), L4 12% (tool 1%), L5 42% (tool 35%), L6 62% (tool 57%)
--- run 9: Frost Cores 1430, pets +225%, 24 min, deepest level 69 (L6), tool T18, income 1.05e+11/s
-tools bought: T2 0:00 (L1), T3 0:12 (L6), T4 0:21 (L10), T5 0:30 (L14), T6 0:39 (L18), T7 0:44 (L20), T8 0:46 (L21), T9 0:50 (L23), T10 0:55 (L25), T11 0:59 (L27), T12 1:02 (L28), T13 1:04 (L29), T14 1:13 (L33), T15 1:25 (L37), T16 1:37 (L41), T17 1:59 (L45), T18 2:23 (L48)
+  17 tools, one every 0.1 min on average (longest wait 0.5 min)
+tap share of damage by layer, with Frost Touch (the tool alone): L1 11% (tool 0%), L2 11% (tool 0%), L3 11% (tool 0%), L4 12% (tool 1%), L5 45% (tool 38%), L6 62% (tool 57%)
+-- run 9: Frost Cores 1435, pets +225%, 24 min, deepest level 69 (L6), tool T18, income 1.07e+11/s
+tools bought: T2 0:00 (L1), T3 0:12 (L6), T4 0:21 (L10), T5 0:32 (L15), T6 0:39 (L18), T7 0:44 (L20), T8 0:46 (L21), T9 0:50 (L23), T10 0:55 (L25), T11 0:57 (L26), T12 1:02 (L28), T13 1:05 (L29), T14 1:15 (L33), T15 1:22 (L37), T16 1:36 (L41), T17 2:00 (L45), T18 2:25 (L48)
 Frost Touch bought: Frost Touch I 0:05 (L3), Frost Touch II 0:08 (L4), Frost Touch III 0:12 (L6)
   17 tools, one every 0.1 min on average (longest wait 0.4 min)
-tap share of damage by layer, with Frost Touch (the tool alone): L1 11% (tool 0%), L2 11% (tool 0%), L3 11% (tool 0%), L4 12% (tool 1%), L5 45% (tool 39%), L6 60% (tool 56%)
--- run 10: Frost Cores 2089, pets +225%, 24 min, deepest level 69 (L6), tool T18, income 1.59e+11/s
-tools bought: T2 0:00 (L1), T3 0:11 (L6), T4 0:20 (L10), T5 0:29 (L14), T6 0:38 (L18), T7 0:42 (L20), T8 0:45 (L21), T9 0:49 (L23), T10 0:55 (L25), T11 0:56 (L26), T12 1:00 (L28), T13 1:05 (L30), T14 1:12 (L33), T15 1:25 (L38), T16 1:35 (L41), T17 2:00 (L45), T18 2:20 (L48)
+tap share of damage by layer, with Frost Touch (the tool alone): L1 11% (tool 0%), L2 11% (tool 0%), L3 11% (tool 0%), L4 12% (tool 1%), L5 45% (tool 38%), L6 60% (tool 56%)
+-- run 10: Frost Cores 2097, pets +225%, 23 min, deepest level 69 (L6), tool T18, income 1.62e+11/s
+tools bought: T2 0:00 (L1), T3 0:11 (L6), T4 0:20 (L10), T5 0:29 (L14), T6 0:38 (L18), T7 0:42 (L20), T8 0:45 (L21), T9 0:50 (L23), T10 0:54 (L25), T11 0:56 (L26), T12 1:00 (L28), T13 1:05 (L30), T14 1:12 (L33), T15 1:24 (L38), T16 1:35 (L41), T17 1:56 (L45), T18 2:20 (L48)
 Frost Touch bought: Frost Touch I 0:04 (L3), Frost Touch II 0:06 (L4), Frost Touch III 0:09 (L5)
   17 tools, one every 0.1 min on average (longest wait 0.4 min)
 tap share of damage by layer, with Frost Touch (the tool alone): L1 11% (tool 0%), L2 11% (tool 0%), L3 11% (tool 0%), L4 12% (tool 1%), L5 44% (tool 38%), L6 59% (tool 55%)
@@ -295,9 +295,9 @@ Normal with Auto Pick (4 + 2 taps/s)     L1 33% (tool 33%), L2 23% (tool 22%), L
 Fast (7 taps/s)                          L1 37% (tool 37%), L2 26% (tool 24%), L3 32% (tool 27%), L4 37% (tool 28%)
 Capped (10 taps/s, the server's cap)     L1 43% (tool 43%), L2 31% (tool 28%), L3 41% (tool 32%), L4 41% (tool 30%)
 == Deepest level each run (4 taps/s; the run's length) ==
-seed 1: 31 (34m), 38 (37m), 38 (20m), 53 (37m), 59 (28m), 66 (31m), 68 (22m), 69 (25m), 69 (24m), 69 (24m)
-seed 2: 33 (35m), 38 (30m), 38 (19m), 53 (34m), 59 (25m), 67 (28m), 68 (21m), 69 (25m), 69 (24m), 69 (24m)
-seed 3: 31 (35m), 38 (37m), 38 (20m), 53 (35m), 59 (28m), 66 (31m), 68 (22m), 69 (25m), 69 (24m), 69 (24m)
+seed 1: 31 (34m), 38 (37m), 38 (20m), 53 (37m), 59 (28m), 66 (31m), 68 (22m), 69 (24m), 69 (24m), 69 (23m)
+seed 2: 33 (35m), 38 (30m), 38 (19m), 53 (34m), 59 (24m), 67 (28m), 69 (25m), 69 (24m), 69 (24m), 69 (23m)
+seed 3: 31 (35m), 38 (37m), 38 (20m), 53 (35m), 59 (28m), 66 (31m), 68 (22m), 69 (24m), 69 (24m), 69 (23m)
 == Rescues each run (4 taps/s; seeds 1 | 2 | 3, the average, and the average minutes per rescue) ==
 run 1  30 | 32 | 30   average 30.7, one every 1.15 min
 run 2  37 | 37 | 37   average 37.0, one every 0.95 min
@@ -305,14 +305,14 @@ run 3  37 | 37 | 37   average 37.0, one every 0.54 min
 run 4  52 | 52 | 52   average 52.0, one every 0.69 min
 run 5  58 | 58 | 58   average 58.0, one every 0.47 min
 run 6  65 | 66 | 65   average 65.3, one every 0.47 min
-run 7  67 | 67 | 67   average 67.0, one every 0.33 min
-run 8  68 | 68 | 68   average 68.0, one every 0.37 min
-run 9  68 | 68 | 68   average 68.0, one every 0.36 min
+run 7  67 | 68 | 67   average 67.3, one every 0.35 min
+run 8  68 | 68 | 68   average 68.0, one every 0.36 min
+run 9  68 | 68 | 68   average 68.0, one every 0.35 min
 run 10 68 | 68 | 68   average 68.0, one every 0.35 min
 == Time between rescues by layer (4 taps/s, the sled ride included; the three seeds together) ==
 run 1     L1 26 s (30), L2 54 s (30), L3 120 s (30), L4 160 s (2)
 runs 2-3  L1 12 s (60), L2 19 s (60), L3 48 s (60), L4 123 s (42)
-runs 4+   L1 3 s (210), L2 2 s (210), L3 3 s (210), L4 11 s (210), L5 31 s (210), L6 82 s (289)
+runs 4+   L1 3 s (210), L2 2 s (210), L3 3 s (210), L4 11 s (210), L5 31 s (210), L6 81 s (290)
 == Book pages completed (4 taps/s, seeds 1 | 2 | 3: the run, the minute in it, the hours played in all) ==
 Common     (4) run 1 17:16 (0.3 h) | run 1 30:04 (0.5 h) | run 1 7:18 (0.1 h)   average 0.3 h
 Uncommon   (4) run 2 0:28 (0.6 h) | run 2 1:20 (0.6 h) | run 1 32:20 (0.5 h)   average 0.6 h
@@ -337,5 +337,5 @@ T13 Aurora Blade    dmg 2K        cost 2M        run 1 28:22 L29 | run 1 25:56 L
 T14 Lava Axe        dmg 50K       cost 100M      run 2 26:30 L33 | run 2 21:04 L34 | run 2 26:54 L33
 T15 Starfall Spear  dmg 250K      cost 2B        run 4 6:35 L38 | run 4 5:54 L38 | run 4 6:07 L38
 T16 Comet Hammer    dmg 1.5M      cost 20B       run 4 19:05 L44 | run 4 16:39 L44 | run 4 18:09 L44
-T17 Cosmic Pick     dmg 6M        cost 200B      run 5 9:14 L48 | run 5 7:56 L47 | run 5 9:14 L48
-T18 Starbreaker     dmg 25M       cost 2T        run 6 11:06 L55 | run 6 8:01 L54 | run 6 11:06 L55
+T17 Cosmic Pick     dmg 6M        cost 200B      run 5 9:14 L48 | run 5 7:39 L47 | run 5 9:14 L48
+T18 Starbreaker     dmg 25M       cost 2T        run 6 11:06 L55 | run 6 7:47 L54 | run 6 11:06 L55
