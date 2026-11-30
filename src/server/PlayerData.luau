@@ -75,7 +75,9 @@ local MAX_REBIRTHS = 1_000_000
 local MAX_LAYER = 100
 local MAX_UID_TEXT = 64 -- a pet's uid (a GUID)
 local TUTORIAL_FIRST, TUTORIAL_DONE = 1, 5 -- the design's five tutorial steps; 5 = done (the code shown)
-local INVENTORY_SIZE = CreatureConfig.Pets.InventorySize
+-- the most pets a save holds: a full inventory plus the allowance a new pet may take when nothing can make room
+-- (PetRules.Admit)
+local MAX_PETS = CreatureConfig.Pets.InventorySize + CreatureConfig.Pets.OverLimit
 local MAX_EQUIPPED = CreatureConfig.Pets.MaxEquipSlots
 
 local PlayerData = {}
@@ -294,8 +296,8 @@ local function validate(record)
 	end
 	data.Upgrades = upgrades
 
-	-- Pets: not a list fails closed; unreadable pets and repeated uids are dropped; at most a full
-	-- inventory. Equipped: uids of owned pets, no repeats, at most the maximum slots.
+	-- Pets: not a list fails closed; unreadable pets and repeated uids are dropped; at most MAX_PETS (a full inventory
+	-- plus the over-limit allowance). Equipped: uids of owned pets, no repeats, at most the maximum slots.
 	if data.Pets ~= nil and type(data.Pets) ~= "table" then
 		return nil, "invalid Pets"
 	end
@@ -305,7 +307,7 @@ local function validate(record)
 	local pets, uids = {}, {}
 	for _, entry in data.Pets or {} do
 		local pet = cleanPet(entry)
-		if pet and not uids[pet.Uid] and #pets < INVENTORY_SIZE then
+		if pet and not uids[pet.Uid] and #pets < MAX_PETS then
 			uids[pet.Uid] = true
 			table.insert(pets, pet)
 		end
@@ -626,7 +628,7 @@ local function gameFieldsValid(data): boolean
 		end
 		seenUpgrades[id] = true
 	end
-	if #data.Pets > INVENTORY_SIZE or #data.Equipped > MAX_EQUIPPED then
+	if #data.Pets > MAX_PETS or #data.Equipped > MAX_EQUIPPED then
 		return false
 	end
 	local uids = {}

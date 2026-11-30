@@ -166,8 +166,8 @@ function RescueMoment.Start()
 			WaitForWindows = true,
 			ToastText = headline,
 		})
-		if payload.InventoryFull then
-			Banners.Toast("Your pet inventory is full (50). Delete some pets to keep new ones.", Color3.fromRGB(255, 120, 120))
+		if payload.InventoryFull or payload.OverLimit then
+			Banners.Toast(`Too many pets (over {CreatureConfig.Pets.InventorySize})! Delete some in PETS.`, Color3.fromRGB(255, 120, 120))
 		end
 		pendingCreature = payload.CreatureId
 	end)
@@ -193,7 +193,23 @@ function RescueMoment.Start()
 		Effects.Sound("GoldenSparkle")
 	end)
 	ClientState.Event("Notice", function(payload)
-		Banners.Toast(payload.Text, Color3.fromRGB(200, 240, 255))
+		Banners.Toast(payload.Text, if payload.Error then Color3.fromRGB(255, 120, 120) else Color3.fromRGB(200, 240, 255))
+	end)
+	-- a full inventory made room for a new pet (PetService): both pictures, the old one and the new one
+	ClientState.Event("MadeRoom", function(payload)
+		local removed, added = CreatureConfig.Get(payload.Removed), CreatureConfig.Get(payload.Added)
+		if not removed or not added then
+			return
+		end
+		local addedName = (if payload.Golden then "Golden " else "") .. added.Name
+		task.wait(0.3) -- (the server sends it just before "Rescue": the rescue banner first, the toast waits for it)
+		Banners.Toast(`Made room: {removed.Name} → {addedName}`, Color3.fromRGB(200, 240, 255), {
+			"Made room:",
+			{ Image = UIKit.IconImage("Creature_" .. removed.Id) },
+			`{removed.Name} →`,
+			{ Image = UIKit.IconImage("Creature_" .. added.Id) },
+			addedName,
+		})
 	end)
 	ClientState.Event("Announce", function(payload)
 		Banners.Toast(payload.Text, IceLooks.RarityColors[payload.Rarity])

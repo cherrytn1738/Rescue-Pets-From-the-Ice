@@ -71,6 +71,11 @@ CreatureConfig.HolidayBook = { Page = "Holiday", PickSkin = "CandyCane" }
 CreatureConfig.Pets = {
 	BaseSize = 3, -- studs: a following Common pet's height (or length); every rarity scales it by its PetScale
 	InventorySize = 50,
+	-- a full inventory never loses a new pet (PetRules.Admit): the weakest pet that isn't locked, equipped or Golden, of
+	-- the same rarity or lower, makes room; when none can, the new pet still joins, up to OverLimit pets over
+	-- InventorySize
+	OverLimit = 5,
+	WarnAt = 45, -- from this many pets, a "!" on PETS and the count in amber in the Pets window
 	BaseEquipSlots = 1, -- more from rebirth ranks (RebirthConfig) and two passes
 	MaxEquipSlots = 7,
 	GoldenCombineCount = 5, -- 5 of the same pet combine into a Golden one

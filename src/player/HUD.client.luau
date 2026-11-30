@@ -5,7 +5,8 @@
 --   Menu (left edge): a grid of big square buttons, two to a row. Each window finds its button by name
 --     (UIKit.MenuButton("Shop") finds "ShopButton") and opens itself. On touch screens (and Studio's pretend phone
 --     screen, StudioScreenSize) the menu sits at the top left, clear of the thumbstick and the jump button. When a
---     rebirth is ready, a glowing "!" bubble bounces on REBIRTH.
+--     rebirth is ready, a glowing "!" bubble bounces on REBIRTH; from CreatureConfig.Pets.WarnAt pets one bounces on PETS
+--     (amber; red once over the inventory size).
 --   Crystal counter (bottom left): a big crystal, the amount, "+N/s" under it, counting smoothly toward the server's
 --     display copies (the Crystals and CrystalsPerSecond attributes). Never over the menu; on touch screens it sits
 --     above the thumbstick. Hidden while a window is open.
@@ -19,6 +20,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
+local CreatureConfig = require(ReplicatedStorage.CreatureConfig)
 local LayerConfig = require(ReplicatedStorage.LayerConfig)
 local MapConfig = require(ReplicatedStorage.MapConfig)
 local NumberFormat = require(ReplicatedStorage.NumberFormat)
@@ -82,34 +84,52 @@ for order, def in MENU do
 	button.LayoutOrder = order
 end
 
--- REBIRTH's "!" bubble: a glowing gold circle, gently bouncing, while a rebirth is ready.
-local rebirthButton = grid:WaitForChild("RebirthButton")
-local bubble = Instance.new("Frame")
-bubble.Name = "ReadyBubble"
-bubble.AnchorPoint = Vector2.new(0.5, 0.5)
-bubble.BackgroundColor3 = Color3.new(1, 1, 1)
-bubble.Size = UDim2.fromOffset(46, 46)
-bubble.Position = UDim2.new(1, -6, 0, 8)
-bubble.ZIndex = 20
-bubble.Visible = false
-bubble.Parent = rebirthButton
-UIKit.Corner(bubble, 23)
-local bubbleRim = UIKit.Stroke(bubble, UIKit.Colors.Outline, 4)
-UIKit.Gradient(bubble, Color3.fromRGB(255, 240, 140), Color3.fromRGB(255, 150, 40))
-local bubbleText = UIKit.Label(bubble, "Mark", "!", 36)
-bubbleText.Size = UDim2.fromScale(1, 1)
-bubbleText.TextXAlignment = Enum.TextXAlignment.Center
-bubbleText.ZIndex = 21
-local bubbleGlow = Instance.new("ImageLabel")
-bubbleGlow.Name = "Glow"
-bubbleGlow.BackgroundTransparency = 1
-bubbleGlow.Image = require(ReplicatedStorage.IceLooks).Textures.Glow or ""
-bubbleGlow.ImageColor3 = Color3.fromRGB(255, 220, 110)
-bubbleGlow.AnchorPoint = Vector2.new(0.5, 0.5)
-bubbleGlow.Position = UDim2.fromScale(0.5, 0.5)
-bubbleGlow.Size = UDim2.fromScale(2.2, 2.2)
-bubbleGlow.ZIndex = 19
-bubbleGlow.Parent = bubble
+-- A "!" bubble on a menu button: a glowing circle in the corner, gently bouncing while it shows. REBIRTH's is gold (a
+-- rebirth is ready); PETS' amber from CreatureConfig.Pets.WarnAt pets, red past the inventory size.
+local function makeBubble(button: GuiObject, name: string)
+	local frame = Instance.new("Frame")
+	frame.Name = name
+	frame.AnchorPoint = Vector2.new(0.5, 0.5)
+	frame.BackgroundColor3 = Color3.new(1, 1, 1)
+	frame.Size = UDim2.fromOffset(46, 46)
+	frame.Position = UDim2.new(1, -6, 0, 8)
+	frame.ZIndex = 20
+	frame.Visible = false
+	frame.Parent = button
+	UIKit.Corner(frame, 23)
+	local rim = UIKit.Stroke(frame, UIKit.Colors.Outline, 4)
+	local gradient = UIKit.Gradient(frame, Color3.fromRGB(255, 240, 140), Color3.fromRGB(255, 150, 40))
+	local text = UIKit.Label(frame, "Mark", "!", 36)
+	text.Size = UDim2.fromScale(1, 1)
+	text.TextXAlignment = Enum.TextXAlignment.Center
+	text.ZIndex = 21
+	local glow = Instance.new("ImageLabel")
+	glow.Name = "Glow"
+	glow.BackgroundTransparency = 1
+	glow.Image = require(ReplicatedStorage.IceLooks).Textures.Glow or ""
+	glow.ImageColor3 = Color3.fromRGB(255, 220, 110)
+	glow.AnchorPoint = Vector2.new(0.5, 0.5)
+	glow.Position = UDim2.fromScale(0.5, 0.5)
+	glow.Size = UDim2.fromScale(2.2, 2.2)
+	glow.ZIndex = 19
+	glow.Parent = frame
+	return { frame = frame, rim = rim, gradient = gradient, glow = glow }
+end
+
+-- (its look while it shows: the bounce, the rim, the glow's pulse)
+local function bounceBubble(bubble, phase: number)
+	local t = os.clock() + phase
+	bubble.frame.Position = UDim2.new(1, -6, 0, 8 - math.abs(math.sin(t * 3)) * 8)
+	bubble.frame.Rotation = math.sin(t * 3) * 6
+	bubble.glow.ImageTransparency = 0.35 + 0.25 * math.sin(t * 5)
+	bubble.rim.Thickness = 4
+end
+
+local rebirthBubble = makeBubble(grid:WaitForChild("RebirthButton"), "ReadyBubble")
+local petsBubble = makeBubble(grid:WaitForChild("PetsButton"), "FullBubble")
+local PETS_AMBER = { Color3.fromRGB(255, 225, 120), Color3.fromRGB(255, 160, 40), Color3.fromRGB(255, 200, 90) }
+local PETS_RED = { Color3.fromRGB(255, 140, 130), Color3.fromRGB(220, 40, 50), Color3.fromRGB(255, 90, 80) }
+local petsBubbleLook = nil
 
 -- PLOT (bottom middle): one big button with the igloo, on its own so it's easy to find and reach with a thumb. (Roblox's
 -- backpack bar, which would sit there, is hidden: TapInput.client; the tool is given by script.)
@@ -274,13 +294,21 @@ RunService.RenderStepped:Connect(function(dt)
 	local data = ClientState.Data()
 	local aim = data and RebirthConfig.Goal(data.BlockLevel or localPlayer:GetAttribute("BlockLevel") or 1, data.CrystalsThisRun)
 	local ready = aim ~= nil and aim.Ready
-	bubble.Visible = ready
+	rebirthBubble.frame.Visible = ready
 	if ready then
-		local t = os.clock()
-		bubble.Position = UDim2.new(1, -6, 0, 8 - math.abs(math.sin(t * 3)) * 8)
-		bubble.Rotation = math.sin(t * 3) * 6
-		bubbleGlow.ImageTransparency = 0.35 + 0.25 * math.sin(t * 5)
-		bubbleRim.Thickness = 4
+		bounceBubble(rebirthBubble, 0)
+	end
+	-- PETS' "!": the inventory nearly full (amber), or over the limit (red)
+	local petCount = if data and data.Pets then #data.Pets else 0
+	local petsLook = if petCount > CreatureConfig.Pets.InventorySize then PETS_RED elseif petCount >= CreatureConfig.Pets.WarnAt then PETS_AMBER else nil
+	petsBubble.frame.Visible = petsLook ~= nil
+	if petsLook then
+		if petsBubbleLook ~= petsLook then
+			petsBubbleLook = petsLook
+			petsBubble.gradient.Color = ColorSequence.new(petsLook[1], petsLook[2])
+			petsBubble.glow.ImageColor3 = petsLook[3]
+		end
+		bounceBubble(petsBubble, 0.6)
 	end
 end)
 

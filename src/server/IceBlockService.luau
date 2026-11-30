@@ -13,7 +13,9 @@ IceBlockService: each player's ice block (docs/GAME_DESIGN.md, "The ice block", 
    times the crystal multiplier (Economy.CrystalMultiplier). Nothing is hit while the next block is on its sled.
  - At 0 HP the creature is rescued (PetService.Rescue), a crystal fountain worth BurstSeconds of
    income is paid, the level goes up, and the next block arrives after the sled ride
-   (EconomyRules.SledSeconds).
+   (EconomyRules.SledSeconds). A creature that can't join the pets (PetService.HasRoom: the inventory over its
+   limit with nothing to make room) is never lost: the block holds on its last sliver (HELD_HP), crystals still
+   drop, and the owner is told to delete a pet; Shatter Now waits too.
  - The block's state is copied to the plot's Block folder as attributes (every client draws it):
    Present, Level, CreatureId, Rarity, Layer, Hp, HpMax, Stage (0-4 crack stages), ArriveAt, MythicBlock (a Mythic
    Block bought with Robux: CurrentBlock.Mythic), PresentBlock (a Present Block, CurrentBlock.Present: while the
@@ -56,6 +58,9 @@ local presentOverride = {} -- [player] = true (debug: the next block is a Presen
 local CHRISTMAS = EventConfig.Christmas
 local luckSources = {} -- { function(player) -> boolean } (Lucky Ice)
 local rescueListeners = {}
+local HELD_HP = 1 -- a block whose creature has no room waits with this much HP left
+local HELD_NOTICE_SECONDS = 20 -- at most one "delete a pet" notice this often
+local FULL_TEXT = "Too many pets! Delete a pet to free this creature."
 
 -- A GameEvent to every player but `owner` (the "come and watch" announcements are for the others).
 local function fireOthers(owner: Player, name: string, payload)
@@ -226,6 +231,7 @@ local function rescue(player: Player, data)
 		First = first,
 		Uid = pet and pet.Uid,
 		InventoryFull = pet == nil,
+		OverLimit = #data.Pets > CreatureConfig.Pets.InventorySize, -- (no room could be made: the window's red count)
 		Level = data.BlockLevel - 1,
 		Present = wasPresent,
 	})
@@ -265,6 +271,15 @@ function IceBlockService.Damage(player: Player, data, amount: number, source: st
 		return 0
 	end
 	Economy.Grant(player, data, amount * Economy.CrystalMultiplier(player, data), source or "Taps")
+	if block.HpLeft - amount <= 0 and not PetService.HasRoom(data, block.CreatureId) then
+		-- nowhere for the creature to go: the block waits on its last sliver until a pet is deleted
+		block.HpLeft = math.min(block.HpLeft, HELD_HP)
+		if not state.heldNoticeAt or os.clock() - state.heldNoticeAt > HELD_NOTICE_SECONDS then
+			state.heldNoticeAt = os.clock()
+			gameEvent:FireClient(player, "Notice", { Text = FULL_TEXT, Error = true })
+		end
+		return amount
+	end
 	block.HpLeft = math.max(0, block.HpLeft - amount)
 	if block.HpLeft <= 0 then
 		rescue(player, data)
@@ -282,18 +297,24 @@ function IceBlockService.ForceNextPresent(player: Player)
 	presentOverride[player] = true
 end
 
--- Whether there is a block on the mound to shatter now (not on its sled).
-function IceBlockService.CanShatter(player: Player): boolean
+-- Whether there is a block on the mound to shatter now (not on its sled), and room for its creature. False, why.
+function IceBlockService.CanShatter(player: Player): (boolean, string?)
 	local data = PlayerData.Get(player)
 	local state = states[player]
-	return data ~= nil and state ~= nil and data.CurrentBlock ~= nil and state.arriveAt == nil
+	if not (data ~= nil and state ~= nil and data.CurrentBlock ~= nil and state.arriveAt == nil) then
+		return false, nil
+	end
+	if not PetService.HasRoom(data, data.CurrentBlock.CreatureId) then
+		return false, FULL_TEXT
+	end
+	return true, nil
 end
 
 -- Debug and Shatter Now: breaks the current block at once (the normal rescue).
 function IceBlockService.Shatter(player: Player): boolean
 	local data = PlayerData.Edit(player)
 	local state = states[player]
-	if not data or not state or not data.CurrentBlock or state.arriveAt then
+	if not data or not state or not data.CurrentBlock or state.arriveAt or not PetService.HasRoom(data, data.CurrentBlock.CreatureId) then
 		return false
 	end
 	data.CurrentBlock.HpLeft = 0

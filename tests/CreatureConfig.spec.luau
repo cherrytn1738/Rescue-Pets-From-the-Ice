@@ -93,6 +93,9 @@ return function(sources)
 	-- Pet rules.
 	local pets = CreatureConfig.Pets
 	check(tonumber(string.match(text, "%*%*Inventory:%*%* (%d+) pets")) == pets.InventorySize, "inventory of 50")
+	local over, most = string.match(text, "up to (%d+) pets over the limit %((%d+)%)")
+	check(tonumber(over) == pets.OverLimit and tonumber(most) == pets.InventorySize + pets.OverLimit, "a full inventory: up to 5 pets over the limit (55)")
+	check(tonumber(string.match(text, "from (%d+) pets a \"!\" shows on the PETS button")) == pets.WarnAt, "the full warning from 45 pets")
 	check(string.find(text, "**Equip slots:** 1 at the start", 1, true) and pets.BaseEquipSlots == 1, "1 equip slot at the start")
 	check(tonumber(string.match(text, "for a maximum of (%d+)")) == pets.MaxEquipSlots, "at most 7 slots")
 	check(tonumber(string.match(text, "combine (%d+) of the same pet into a Golden version with double the bonus")) == pets.GoldenCombineCount

@@ -12,6 +12,14 @@ PetRules: the pet rules as pure functions (docs/GAME_DESIGN.md, "Pets"), shared 
   BelowRarity(pets, rarityId, equipped)  the uids "Delete all below <rarity>" deletes: every pet of a
                                  lower rarity that isn't locked, equipped or Golden.
   SameSet(a, b)                  whether two uid lists hold the same uids (auto-equip's "nothing new").
+  Admit(pets, equipped, creatureId) -> "Add" | "Replace" | "Full", uid?
+                                 how a new pet (rescued, an advent door, a bought Mythic Block) joins: "Add" while
+                                 there's room; with the inventory full (InventorySize), "Replace" names the pet that
+                                 makes room (MakeRoom); with none, "Add" again up to OverLimit pets over the size;
+                                 past that "Full" (the block waits, the door stays closed: nothing is ever lost).
+  MakeRoom(pets, equipped, creatureId) -> uid?   the weakest pet that isn't locked, equipped or Golden, lowest rarity
+                                 first, and only of the new pet's rarity or lower.
+  MaxPets()                      InventorySize + OverLimit: the most a save holds.
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -106,6 +114,43 @@ function PetRules.BelowRarity(pets, rarityId: string, equipped)
 		end
 	end
 	return uids
+end
+
+function PetRules.MaxPets(): number
+	return CreatureConfig.Pets.InventorySize + CreatureConfig.Pets.OverLimit
+end
+
+function PetRules.MakeRoom(pets, equipped, creatureId: string): string?
+	local newcomer = CreatureConfig.Get(creatureId)
+	local limit = newcomer and RARITY_RANK[newcomer.Rarity]
+	if not limit then
+		return nil
+	end
+	-- the weakest is the last in display order (lowest bonus; Golden, locked and equipped pets are never picked)
+	local sorted = PetRules.Sorted(pets)
+	for index = #sorted, 1, -1 do
+		local pet = sorted[index]
+		local creature = CreatureConfig.Get(pet.CreatureId)
+		local rank = creature and RARITY_RANK[creature.Rarity]
+		if rank and rank <= limit and not pet.Locked and not pet.Golden and not table.find(equipped, pet.Uid) then
+			return pet.Uid
+		end
+	end
+	return nil
+end
+
+function PetRules.Admit(pets, equipped, creatureId: string): (string, string?)
+	if #pets < CreatureConfig.Pets.InventorySize then
+		return "Add", nil
+	end
+	local uid = PetRules.MakeRoom(pets, equipped, creatureId)
+	if uid then
+		return "Replace", uid
+	end
+	if #pets < PetRules.MaxPets() then
+		return "Add", nil
+	end
+	return "Full", nil
 end
 
 function PetRules.SameSet(a, b): boolean

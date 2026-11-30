@@ -360,9 +360,30 @@ return function(sources)
 	put(32, { SchemaVersion = 1, Pets = tooMany, Equipped = allUids })
 	local hoarderPets = join(32)
 	data = PlayerData.Get(hoarderPets)
-	check(#data.Pets == CreatureConfig.Pets.InventorySize and #data.Equipped == CreatureConfig.Pets.MaxEquipSlots,
-		"at most a full inventory (" .. CreatureConfig.Pets.InventorySize .. ") and the maximum equip slots (" .. CreatureConfig.Pets.MaxEquipSlots .. ")")
+	local maxPets = CreatureConfig.Pets.InventorySize + CreatureConfig.Pets.OverLimit
+	check(CreatureConfig.Pets.OverLimit == 5 and maxPets == 55, "a save holds a full inventory plus 5 over the limit (55)")
+	check(#data.Pets == maxPets and #data.Equipped == CreatureConfig.Pets.MaxEquipSlots,
+		"at most a full inventory plus the allowance (" .. maxPets .. ") and the maximum equip slots (" .. CreatureConfig.Pets.MaxEquipSlots .. ")")
+	check(data.Pets[maxPets].Uid == "p" .. maxPets, "...the first ones kept, in order")
 	leave(hoarderPets)
+
+	-- Over the inventory size but inside the allowance: every pet loads, saves and loads again.
+	local overPets = {}
+	for index = 1, CreatureConfig.Pets.InventorySize + 3 do
+		table.insert(overPets, { Uid = "o" .. index, CreatureId = "SnowBunny", Locked = true })
+	end
+	put(501, { SchemaVersion = 1, Pets = overPets })
+	local overLimit = join(501)
+	check(PlayerData.IsReady(overLimit) and #PlayerData.Get(overLimit).Pets == CreatureConfig.Pets.InventorySize + 3, "53 pets (3 over the limit) load")
+	table.insert(PlayerData.Edit(overLimit).Pets, { Uid = "o54", CreatureId = "MiniYeti", Golden = false })
+	table.insert(PlayerData.Edit(overLimit).Pets, { Uid = "o55", CreatureId = "MiniYeti", Golden = false })
+	check(PlayerData.SaveNow(overLimit) and #record(501).Pets == maxPets, "55 pets save")
+	leave(overLimit)
+	local overAgain = join(501)
+	check(PlayerData.IsReady(overAgain) and #PlayerData.Get(overAgain).Pets == maxPets and PlayerData.Get(overAgain).Pets[maxPets].Uid == "o55", "...and all 55 load again")
+	table.insert(PlayerData.Edit(overAgain).Pets, { Uid = "o56", CreatureId = "MiniYeti", Golden = false })
+	check(not PlayerData.SaveNow(overAgain), "a 56th pet is never saved (past the allowance)")
+	leave(overAgain)
 
 	-- Progress that can't be read fails closed, untouched.
 	local broken = {

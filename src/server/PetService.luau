@@ -4,7 +4,12 @@ Server only.
 
  - Rescue(player, data, creatureId): the Creature Book counts it (BookSeen; a first rescue gets a
    "New!" badge in BookNew), CreaturesRescued goes up, and a pet joins the inventory (at most
-   CreatureConfig.Pets.InventorySize; a full inventory still fills the book). Returns the pet or nil.
+   CreatureConfig.Pets.InventorySize). Returns the pet or nil.
+ - A full inventory never loses a new pet (PetRules.Admit, for rescues, bought Mythic Blocks, Present Blocks and the
+   advent calendar's pets): the weakest pet that isn't locked, equipped or Golden, of the new pet's rarity or lower,
+   makes room (the client hears GameEvent "MadeRoom" { Removed, Added }: a toast with both pictures); with none, the
+   new pet still joins, up to CreatureConfig.Pets.OverLimit over the size. Past that HasRoom is false: IceBlockService
+   holds the block on its last sliver and the advent door stays closed until a pet is deleted.
  - Auto-equip (Settings.AutoEquip, on by default; off in Settings): after a rescue, the best pets are
    equipped (PetRules.Best), once the tutorial is done (its "Equip your new pet" step still teaches it),
    or from the player's CreatureConfig.Pets.AutoEquipAfterRescues-th rescue on, so nobody plays with no pet.
@@ -93,6 +98,34 @@ local function changed(player: Player, data)
 	end
 end
 
+-- Whether a new pet of this creature can join now (PetRules.Admit isn't "Full").
+function PetService.HasRoom(data, creatureId: string): boolean
+	return (PetRules.Admit(data.Pets, data.Equipped, creatureId)) ~= "Full"
+end
+
+-- Adds a new pet, making room first when the inventory is full (PetRules.Admit). Returns the pet, or nil past the
+-- over-limit allowance.
+local function addPet(player: Player, data, creatureId: string, golden: boolean)
+	local verdict, removeUid = PetRules.Admit(data.Pets, data.Equipped, creatureId)
+	if verdict == "Full" then
+		return nil
+	end
+	local removed
+	if verdict == "Replace" then
+		local _, index = findPet(data, removeUid)
+		if index then
+			removed = table.remove(data.Pets, index)
+		end
+	end
+	local pet = { Uid = HttpService:GenerateGUID(false), CreatureId = creatureId, Golden = golden }
+	table.insert(data.Pets, pet)
+	if removed then
+		print(`[Pets] {player.Name}: made room, {removed.CreatureId} -> {creatureId}`)
+		ReplicatedStorage.GameEvent:FireClient(player, "MadeRoom", { Removed = removed.CreatureId, Added = creatureId, Golden = golden })
+	end
+	return pet
+end
+
 function PetService.Rescue(player: Player, data, creatureId: string)
 	local first = (data.BookSeen[creatureId] or 0) == 0
 	data.BookSeen[creatureId] = (data.BookSeen[creatureId] or 0) + 1
@@ -100,11 +133,10 @@ function PetService.Rescue(player: Player, data, creatureId: string)
 	if first and not table.find(data.BookNew, creatureId) then
 		table.insert(data.BookNew, creatureId)
 	end
-	if #data.Pets >= CreatureConfig.Pets.InventorySize then
+	local pet = addPet(player, data, creatureId, false)
+	if not pet then
 		return nil
 	end
-	local pet = { Uid = HttpService:GenerateGUID(false), CreatureId = creatureId, Golden = false }
-	table.insert(data.Pets, pet)
 	if PetService.AutoEquip(player, data) then
 		local creature = CreatureConfig.Get(creatureId)
 		if table.find(data.Equipped, pet.Uid) and creature then
@@ -140,10 +172,10 @@ function PetService.AutoEquip(player: Player, data): boolean
 	return true
 end
 
--- Gives a pet directly (debug).
+-- Gives a pet directly (the advent calendar, debug), making room like a rescue. False past the over-limit allowance.
 function PetService.Give(player: Player, creatureId: string, golden: boolean): boolean
 	local data = PlayerData.Edit(player)
-	if not data or not CreatureConfig.Get(creatureId) or #data.Pets >= CreatureConfig.Pets.InventorySize then
+	if not data or not CreatureConfig.Get(creatureId) or not PetService.HasRoom(data, creatureId) then
 		return false
 	end
 	if (data.BookSeen[creatureId] or 0) == 0 and not table.find(data.BookNew, creatureId) then
@@ -156,7 +188,7 @@ function PetService.Give(player: Player, creatureId: string, golden: boolean): b
 		end
 		data.BookGolden[creatureId] = true
 	end
-	table.insert(data.Pets, { Uid = HttpService:GenerateGUID(false), CreatureId = creatureId, Golden = golden })
+	addPet(player, data, creatureId, golden)
 	changed(player, data)
 	return true
 end

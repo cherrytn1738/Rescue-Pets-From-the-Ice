@@ -324,8 +324,9 @@ local ACTIONS = {
 		Id = "ForceRescue", Group = "Ice block", Label = "Force a rescue (break the current block now)",
 		Run = function(target)
 			dataOf(target)
-			if not IceBlockService.Shatter(target) then
-				fail("No block on the mound right now (the sled is still bringing it)")
+			local can, why = IceBlockService.CanShatter(target)
+			if not can or not IceBlockService.Shatter(target) then
+				fail(why or "No block on the mound right now (the sled is still bringing it)")
 			end
 			return `{target.Name}'s block broke`
 		end,
@@ -349,9 +350,28 @@ local ACTIONS = {
 		Run = function(target, args)
 			dataOf(target)
 			if not PetService.Give(target, args.Creature, args.Golden == "On") then
-				fail("Couldn't give it (inventory full?)")
+				fail("Couldn't give it (too many pets, none that can make room)")
 			end
 			return `{target.Name} got a {if args.Golden == "On" then "Golden " else ""}{args.Creature}`
+		end,
+	},
+	{
+		-- (tests the full-inventory rules: PetRules.Admit; the equipped pets stay)
+		Id = "FillPets", Group = "Ice block", Label = "Pets: fill the inventory with Snow Bunnies up to N pets",
+		Params = {
+			amountParam("Count", "Pets in all", 0, CreatureConfig.Pets.InventorySize + CreatureConfig.Pets.OverLimit, CreatureConfig.Pets.InventorySize),
+			{ Name = "Locked", Label = "The added bunnies are locked", Kind = "choice", Choices = onOff, Default = "Off" },
+		},
+		Run = function(target, args)
+			local data = dataOf(target)
+			local added = 0
+			while #data.Pets < args.Count do
+				table.insert(data.Pets, { Uid = HttpService:GenerateGUID(false), CreatureId = "SnowBunny", Golden = false, Locked = if args.Locked == "On" then true else nil })
+				added += 1
+			end
+			PetService.Publish(target, data)
+			PlayerData.MarkImportant(target)
+			return `{target.Name}: added {added} Snow Bunnies, {#data.Pets} pets now`
 		end,
 	},
 	{

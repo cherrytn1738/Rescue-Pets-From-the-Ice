@@ -3,7 +3,8 @@
 -- 3D picture, rarity and bonus), Equip Best, and for the picked pet: equip/unequip, combine 5 into a
 -- Golden one, lock (a locked pet can't be deleted or combined away), delete. With no pet picked, the
 -- delete button opens "Delete all below <rarity>" (skips locked, equipped and Golden pets; asks to
--- confirm). Every action is a request (PetRequest); the server checks ownership, slots and counts.
+-- confirm). Every action is a request (PetRequest); the server checks ownership, slots and counts. The pet count turns
+-- amber from CreatureConfig.Pets.WarnAt pets, and red with "Too many pets" while over the inventory size.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -138,11 +139,23 @@ do
 		end
 	end
 end
-local function setSummary(equipped: string, bonus: number, count: string)
+local AMBER = Color3.fromRGB(255, 190, 70)
+-- the pet count's colour: amber from CreatureConfig.Pets.WarnAt pets, red over the inventory size (a new pet that
+-- found nothing to make room joined anyway: PetRules.Admit), else the summary's muted grey
+local function countColor(count: number): Color3
+	if count > CreatureConfig.Pets.InventorySize then
+		return Colors.Error
+	elseif count >= CreatureConfig.Pets.WarnAt then
+		return AMBER
+	end
+	return Colors.Muted
+end
+local function setSummary(equipped: string, bonus: number, count: string, color: Color3)
 	(summary:FindFirstChild("Equipped") :: TextLabel).Text = equipped
 	local text = summary.Bonus:FindFirstChild("Text") :: TextLabel
 	text.Text = `+{math.floor(bonus * 100 + 0.5)}% breaking`;
-	(summary:FindFirstChild("Count") :: TextLabel).Text = count
+	local countLabel = summary:FindFirstChild("Count") :: TextLabel
+	countLabel.Text, countLabel.TextColor3 = count, color
 end
 grid, gridLayout = UIKit.Scroll(content, "Grid", "Grid")
 gridLayout.CellSize = UDim2.fromOffset(TILE, TILE + 36)
@@ -264,10 +277,12 @@ local function refresh()
 			lock.ZIndex = 5
 		end
 	end
+	local size = CreatureConfig.Pets.InventorySize
+	local over = #data.Pets > size
 	if shortLayout then
-		setSummary(`{#data.Equipped}/{slots} ·`, EconomyRules.PetBonus(data), `· {#data.Pets}/{CreatureConfig.Pets.InventorySize}`)
+		setSummary(`{#data.Equipped}/{slots} ·`, EconomyRules.PetBonus(data), `· {#data.Pets}/{size}` .. (if over then " Too many!" else ""), countColor(#data.Pets))
 	else
-		setSummary(`{#data.Equipped}/{slots} equipped ·`, EconomyRules.PetBonus(data), `· {#data.Pets}/{CreatureConfig.Pets.InventorySize} pets`)
+		setSummary(`{#data.Equipped}/{slots} equipped ·`, EconomyRules.PetBonus(data), `· {#data.Pets}/{size} pets` .. (if over then " · Too many pets!" else ""), countColor(#data.Pets))
 	end
 
 	-- the inventory grid, best first

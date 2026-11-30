@@ -6,7 +6,10 @@ Banners (client): the big moments on screen, in the house style (UIKit labels).
                                                   Small (about 3/4 the size), Image (a picture at its left: the rescued
                                                   creature), WaitForWindows (never over an open window: it waits, and
                                                   after WINDOW_WAIT seconds becomes a toast instead, ToastText)
-  Banners.Toast(text, color?)                     a short line at the top (announcements, notices)
+  Banners.Toast(text, color?, parts?)             a short line at the top (announcements, notices); parts (optional):
+                                                  the line drawn as words and pictures in a row instead, e.g.
+                                                  { "Made room:", { Image = id }, "Snow Bunny →", { Image = id }, "Frost Wyrm" }
+                                                  (text stays its key: the same text never shows twice at once)
   Banners.Hold() / Banners.Release()              another big moment is on screen (the Book card): banners and
                                                   toasts wait until it's released
   Banners.HoldToasts() / Banners.ReleaseToasts()  only the toasts wait (the Book card waiting for the rescue
@@ -76,7 +79,7 @@ local function flushToasts()
 	local now = os.clock()
 	for _, toast in waitingToasts do
 		if now - toast.at <= TOAST_EXPIRES and not onScreen[toast.text] then
-			showToast(toast.text, toast.color)
+			showToast(toast.text, toast.color, toast.parts)
 		end
 	end
 	table.clear(waitingToasts)
@@ -201,28 +204,89 @@ toastLayout.Parent = toastList
 local toastScale = Instance.new("UIScale")
 toastScale.Parent = toastList
 
-function showToast(text: string, color: Color3?)
+-- A toast drawn as words and pictures in a row (Banners.Toast's parts), shrunk to fit a narrow screen.
+local function pictureRow(parts, color: Color3?, width: number): Frame
+	local line = Instance.new("Frame")
+	line.Name = "Toast"
+	line.BackgroundTransparency = 1
+	line.Size = UDim2.new(1, 0, 0, 50)
+	local row = Instance.new("Frame")
+	row.Name = "Row"
+	row.BackgroundTransparency = 1
+	row.AnchorPoint = Vector2.new(0.5, 0.5)
+	row.Position = UDim2.fromScale(0.5, 0.5)
+	row.AutomaticSize = Enum.AutomaticSize.X
+	row.Size = UDim2.fromOffset(0, 50)
+	row.Parent = line
+	local layout = Instance.new("UIListLayout")
+	layout.FillDirection = Enum.FillDirection.Horizontal
+	layout.VerticalAlignment = Enum.VerticalAlignment.Center
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Padding = UDim.new(0, 8)
+	layout.Parent = row
+	local fit = Instance.new("UIScale")
+	fit.Parent = row
+	for order, part in parts do
+		if type(part) == "table" then
+			local picture = Instance.new("ImageLabel")
+			picture.Name = "Picture"
+			picture.BackgroundTransparency = 1
+			picture.ScaleType = Enum.ScaleType.Fit
+			picture.Image = part.Image or ""
+			picture.Size = UDim2.fromOffset(48, 48)
+			picture.LayoutOrder = order
+			picture.Parent = row
+		else
+			local label = UIKit.Label(row, "Words", tostring(part), 28, color)
+			label.AutomaticSize = Enum.AutomaticSize.X
+			label.Size = UDim2.fromOffset(0, 36)
+			label.TextTruncate = Enum.TextTruncate.None
+			label.LayoutOrder = order
+		end
+	end
+	local function shrink()
+		local natural = layout.AbsoluteContentSize.X / math.max(fit.Scale, 0.01)
+		fit.Scale = if natural > width then width / natural else 1
+	end
+	layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(shrink)
+	task.defer(shrink)
+	return line
+end
+
+function showToast(text: string, color: Color3?, parts)
 	local scale = UIKit.HudScale()
 	toastScale.Scale = scale
-	toastList.Size = UDim2.fromOffset(math.min(800, (UIKit.Viewport().X - 24) / scale), 200) -- (fits a small phone)
+	local width = math.min(800, (UIKit.Viewport().X - 24) / scale) -- (fits a small phone)
+	toastList.Size = UDim2.fromOffset(width, 200)
 	onScreen[text] = true
-	local label = UIKit.Label(toastList, "Toast", text, 30, color)
-	label.Size = UDim2.new(1, 0, 0, 36)
-	label.TextXAlignment = Enum.TextXAlignment.Center
-	label.TextScaled = true -- (a long line shrinks to fit rather than running off the screen)
-	local limit = Instance.new("UITextSizeConstraint")
-	limit.MaxTextSize = 30
-	limit.Parent = label
-	task.delay(4, function()
-		local fade = TweenService:Create(label, TweenInfo.new(0.5), { TextTransparency = 1 })
+	local item
+	if parts then
+		item = pictureRow(parts, color, width)
+		item.Parent = toastList
+	else
+		local label = UIKit.Label(toastList, "Toast", text, 30, color)
+		label.Size = UDim2.new(1, 0, 0, 36)
+		label.TextXAlignment = Enum.TextXAlignment.Center
+		label.TextScaled = true -- (a long line shrinks to fit rather than running off the screen)
+		local limit = Instance.new("UITextSizeConstraint")
+		limit.MaxTextSize = 30
+		limit.Parent = label
+		item = label
+	end
+	task.delay(if parts then 5 else 4, function()
 		-- (the outline fades with the text: alone it left a dark, unreadable ghost of the line)
-		local outline = label:FindFirstChildOfClass("UIStroke")
-		if outline then
-			TweenService:Create(outline, TweenInfo.new(0.5), { Transparency = 1 }):Play()
+		local fadeInfo = TweenInfo.new(0.5)
+		for _, piece in { item, table.unpack(item:GetDescendants()) } do
+			if piece:IsA("TextLabel") then
+				TweenService:Create(piece, fadeInfo, { TextTransparency = 1 }):Play()
+			elseif piece:IsA("ImageLabel") then
+				TweenService:Create(piece, fadeInfo, { ImageTransparency = 1 }):Play()
+			elseif piece:IsA("UIStroke") then
+				TweenService:Create(piece, fadeInfo, { Transparency = 1 }):Play()
+			end
 		end
-		fade:Play()
-		fade.Completed:Wait()
-		label:Destroy()
+		task.wait(0.5)
+		item:Destroy()
 		onScreen[text] = nil
 	end)
 end
@@ -236,7 +300,7 @@ function Banners.ReleaseToasts()
 	flushToasts()
 end
 
-function Banners.Toast(text: string, color: Color3?)
+function Banners.Toast(text: string, color: Color3?, parts: { any }?)
 	if onScreen[text] then
 		return -- (already on screen)
 	end
@@ -246,9 +310,9 @@ function Banners.Toast(text: string, color: Color3?)
 		end
 	end
 	if showing or holds > 0 or toastHolds > 0 or UIKit.AnyWindowOpen() then
-		table.insert(waitingToasts, { text = text, color = color, at = os.clock() })
+		table.insert(waitingToasts, { text = text, color = color, parts = parts, at = os.clock() })
 	else
-		showToast(text, color)
+		showToast(text, color, parts)
 	end
 end
 

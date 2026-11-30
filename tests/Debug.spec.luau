@@ -272,7 +272,7 @@ return function(sources)
 		GameEvent = { FireClient = function(_, player, kind, payload)
 			table.insert(soundEvents, { player = player, kind = kind, payload = payload })
 		end },
-		CreatureConfig = { Creatures = { { Id = "SnowBunny", Name = "Snow Bunny", Rarity = "Common" } } },
+		CreatureConfig = { Creatures = { { Id = "SnowBunny", Name = "Snow Bunny", Rarity = "Common" } }, Pets = { InventorySize = 50, OverLimit = 5 } },
 		LayerConfig = { FloorLayer = 5, Layers = { {}, {}, {}, {}, {}, {} }, BlockHp = function(level)
 			return level * 100
 		end },

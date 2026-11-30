@@ -188,10 +188,11 @@ return function(sources)
 	check(#save.Equipped <= 1 and attributes.PetSlots == 1, "losing a slot pass unequips the extras")
 	local first = PetService.Rescue(fakePlayer, save, "SpiritWhale")
 	check(first and save.BookSeen.SpiritWhale == 1 and table.find(save.BookNew, "SpiritWhale") and save.CreaturesRescued == 7, "a rescue: the pet, the book count, a New! badge, the rescue count")
-	for i = 1, CreatureConfig.Pets.InventorySize do
-		table.insert(save.Pets, pet("fill" .. i, "SealPup"))
+	for i = 1, CreatureConfig.Pets.InventorySize + CreatureConfig.Pets.OverLimit do
+		table.insert(save.Pets, { Uid = "fill" .. i, CreatureId = "SealPup", Golden = false, Locked = true })
 	end
-	check(PetService.Rescue(fakePlayer, save, "SealPup") == nil and save.BookSeen.SealPup == 1, "a full inventory still fills the book, but no pet joins")
+	check(PetService.Rescue(fakePlayer, save, "SealPup") == nil and save.BookSeen.SealPup == 1,
+		"past the over-limit allowance with nothing to make room the book still counts it (IceBlockService holds the block first)")
 
 	-- Lock, Delete below, auto-equip
 	table.clear(save.Pets)

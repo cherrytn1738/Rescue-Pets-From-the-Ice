@@ -10,8 +10,9 @@ Server only.
    opened yet; at most one request every MIN_SECONDS) and gives the door's reward through PurchaseRewards, recording
    the door in the save (Advent.Opened) with no yield in between, so a door can't pay twice; then an important save.
  - Rewards: CrystalBundle (Seconds of the player's own income, at least Advent.Minimum crystals), CometPower (Seconds
-   of Comet Power, IceCometService.GivePower), Pet (a pet, Golden or not: PetService.Give; refused with the door kept
-   closed while the inventory is full).
+   of Comet Power, IceCometService.GivePower), Pet (a pet, Golden or not: PetService.Give; a full inventory makes room
+   like a rescue, PetRules.Admit; only past the over-limit allowance, with nothing to make room, is the door refused
+   and kept closed).
  - The player attribute AdventToday (doors unlocked now, 0 while the event is off) tells the client which doors are
    ready; the opened doors reach it in the Progress copy (Advent). [Advent] lines in Studio.
 ]]
@@ -149,15 +150,15 @@ Kinds.Pet = {
 		if not CreatureConfig.Get(reward.CreatureId) then
 			return false, PurchaseRewards.UNKNOWN_KIND
 		end
-		if not data or #data.Pets >= CreatureConfig.Pets.InventorySize then
-			return false, "Your pet inventory is full: free a space first!"
+		if not data or not PetService.HasRoom(data, reward.CreatureId) then
+			return false, "Too many pets! Delete a pet to open this door."
 		end
 		return true
 	end,
 	Give = function(player, reward)
 		local creature = CreatureConfig.Get(reward.CreatureId)
 		if not PetService.Give(player, reward.CreatureId, reward.Golden == true) then
-			return nil, "Your pet inventory is full: free a space first!"
+			return nil, "Too many pets! Delete a pet to open this door."
 		end
 		return `a {if reward.Golden then "Golden " else ""}{creature.Name}`
 	end,

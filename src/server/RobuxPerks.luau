@@ -136,8 +136,9 @@ Kinds.CrystalBundle = {
 
 Kinds.ShatterNow = {
 	CanGive = function(player)
-		if not IceBlockService.CanShatter(player) then
-			return false, "Wait for your next block to arrive, then shatter it."
+		local can, why = IceBlockService.CanShatter(player)
+		if not can then
+			return false, why or "Wait for your next block to arrive, then shatter it."
 		end
 		return true
 	end,

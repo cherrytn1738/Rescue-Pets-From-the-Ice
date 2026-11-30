@@ -167,9 +167,14 @@ return function(sources)
 		Publish = function() published += 1 end,
 	}
 	modules.IceCometService = { GivePower = function(player, seconds) comet[player] = (comet[player] or 0) + seconds end }
-	modules.PetService = { Give = function(player, creatureId, golden)
+	-- (the make-room rules themselves are in tests/MakeRoom.spec.luau: here a full inventory just goes over the limit)
+	local maxPets = CreatureConfig.Pets.InventorySize + CreatureConfig.Pets.OverLimit
+	local function hasRoom(data)
+		return #data.Pets < maxPets
+	end
+	modules.PetService = { HasRoom = hasRoom, Give = function(player, creatureId, golden)
 		local data = dataOf[player]
-		if #data.Pets >= CreatureConfig.Pets.InventorySize then
+		if not hasRoom(data) then
 			return false
 		end
 		table.insert(data.Pets, { CreatureId = creatureId, Golden = golden })
@@ -261,13 +266,17 @@ return function(sources)
 	modules.RobuxPerks.BundleAmount = function() return 3 end -- (a brand-new player's income)
 	reply = open(2)
 	check(reply.ok and dataOf[me].Crystals == 100, "a crystal door pays at least 100 crystals")
-	for _ = 1, CreatureConfig.Pets.InventorySize do
-		table.insert(dataOf[me].Pets, { CreatureId = "SnowBunny" })
+	for _ = 1, maxPets do
+		table.insert(dataOf[me].Pets, { CreatureId = "SnowBunny", Locked = true })
 	end
 	reply = open(25)
-	check(not reply.ok and string.find(reply.message, "inventory is full", 1, true) ~= nil and not table.find(dataOf[me].Advent.Opened, 25), "door 25 with a full inventory: refused, the door stays closed")
-	table.remove(dataOf[me].Pets)
+	check(not reply.ok and string.find(reply.message, "Too many pets", 1, true) ~= nil and not table.find(dataOf[me].Advent.Opened, 25),
+		"door 25 past the over-limit allowance (55 pets, none to make room): refused, the door stays closed")
+	for _ = 1, CreatureConfig.Pets.OverLimit do
+		table.remove(dataOf[me].Pets)
+	end
 	reply = open(25)
+	check(reply.ok and #dataOf[me].Pets == CreatureConfig.Pets.InventorySize + 1, "a full inventory (50) no longer refuses the pet door")
 	check(reply.ok and pets[1].creatureId == "GingerbreadPenguin" and pets[1].golden == true and table.find(dataOf[me].Advent.Opened, 25) ~= nil, "door 25: a Golden Gingerbread Penguin")
 	check(AdventService.Reset(me) == 5 and #dataOf[me].Advent.Opened == 0, "debug: every door closes again")
 	eventOn = false
