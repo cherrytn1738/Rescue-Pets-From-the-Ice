@@ -1,6 +1,6 @@
 # Christmas event report
 
-Branch `christmas`. Updated after every step.
+Branch `christmas`, merged into `main` at the end (every spec passed). Updated after every step.
 
 ## Look at these first
 
@@ -25,7 +25,7 @@ Branch `christmas`. Updated after every step.
 | 5. Advent calendar | done (window, server, spec); tested in Play |
 | 6. Music and sound | done: two carol arrangements and two sounds, uploaded as the group (approved), wired in |
 | 7. Store page and launch extras | done: MERRYXMAS, festive icon, three festive thumbnails, title and description below |
-| 8. Off check and audit | to do |
+| 8. Off check and audit | done: off check 19/19, specs 29/29, gamepad 0 problems, solo and 2-player Output clean, phone layouts |
 
 ## Calls I made while you were away
 
@@ -66,7 +66,20 @@ Branch `christmas`. Updated after every step.
 
 ## What you must do by hand
 
-- Save the place in Studio, then back it up (File > Save to File As...): the Christmas templates live only in the place file.
+- **Save the place in Studio, then back it up** (File > Save to File As...): `ServerStorage.ChristmasTemplates` (the 14 decorations) lives only in the place file. Without it the event still runs, with no decorations.
+- **Listen to the two carols in Studio** (Play with the event on: debug F2 > Christmas > "Christmas event: on"; the plaza plays "Jingle Bells", your plot "O Christmas Tree"). They were checked by their waveforms and note lists, not by ear. If a phrase sounds off, the melodies are written out in `tools/make_music.py` (and `store-assets/audio/music/*_notes.txt`). The music agent wasn't sure of: Jingle Bells' "in a" (two eighths on D) and "what fun" (upbeat E); O Tannenbaum's middle part in even eighths (some printings dot it). Also listen for a tiny gap at the loop point (Roblox's Ogg decoding).
+- **On 1 December:** paste the festive title and description (below), upload the festive icon (`store-assets/launch/icon_concept_1_christmas.png`) and thumbnails (`store-assets/launch/thumb_xmas_1..3_*.png`), announce MERRYXMAS. **On 7 January:** put the normal ones back. The game switches itself on and off; nothing to publish on those days (`docs/LAUNCH_CHECKLIST.md`, section 6b).
+- Optional: to see it live before 1 December, F3 > Events > "Christmas event in EVERY server" > On (and Calendar to go back to the dates).
+
+## What to look at by eye
+
+- The tree's needles and the wreaths use a deep pine green set by name (the building palette's only green was a pale sage): judge it at dusk and by day.
+- The string lights are dimmer by day on purpose (`EventConfig.Christmas.Lights.Day = 0.45`); raise it if you want them brighter.
+- The welcome sign over the spawn shows its plain blue back to most of the plaza now that the tree stands in the middle (it always did; the tree just draws the eye there). The spawn moves under it, facing the tree, while the event is on.
+- Candy canes, present stacks and the decorated pines don't collide (players walk through them, so nobody gets stuck); the tree does (an invisible cylinder 24 studs across).
+- The Santa hats on all 24 pets (`store-assets/visual-review/christmas/santa_hats.jpg` shows the giants and the holiday pets; `tools/studio/hat_check.luau` lines all of them up in a Play client).
+- Present Blocks: the ribbon down the front runs off-centre so the creature's silhouette stays visible.
+- Output shows one line in every Play, `ContentId: rbxassetid://203785492 failed`, also before any of this work: it isn't any asset of the game (no instance uses it), so it's Roblox's own.
 
 ## Log
 
@@ -92,3 +105,6 @@ Branch `christmas`. Updated after every step.
 - Part 8, gamepad (`tools/gamepad_audit.py`, now with the ADVENT window and the event on): **0 screens with problems** at 1920x1080 (all 13: HUD, Build, Upgrades, Pets, Book, Rebirth, Shop, Codes, Advent, Settings, Welcome Back, Debug, Admin) and at 1366x768 (HUD, Advent, Settings, Book).
 - Part 8, phones: the ADVENT, Settings and Book windows at 844x390 and 667x375 (`store-assets/visual-review/christmas/*_844x390.jpg`, `*_667x375.jpg`): everything fits; the calendar's 25 doors scroll (two rows show at a time on a small phone).
 - Part 8, specs: **29/29 pass, 10,727 checks** (new: `Event`, 307 checks; more in `PlayerData`, `Codes`, `Analytics`, `Monetization`).
+- Part 8, solo Play: no errors or warnings from the game in Output (the event on and off, Present Blocks, rescues, advent doors, the windows).
+- Part 8, 2-player test (a server and two clients): both players got the holiday pets, a Present Block each, tapped and broke it, saw each other's hats and the decorations, opened advent doors 1 and 6 (crystals, 10 minutes of Comet Power) and were refused door 7 (a future day) and door 1 on the real date (29 November: no door before 1 December). Output on the server and both clients: no errors from the game.
+- Studio left as asked: the Device Simulator on PS5 with Fit to Window, every test switch cleared (Workspace has no attributes), nothing from testing in the Workspace (Camera, Terrain, SpawnLocation, Scenery), Edit lighting on pink dusk, camera FOV 70.
