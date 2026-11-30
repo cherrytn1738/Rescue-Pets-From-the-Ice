@@ -141,6 +141,17 @@ local function load()
 	UIKit.SetButton(hatsButton, if current.SantaHats then "ON" else "OFF", if current.SantaHats then "Go" else "Done")
 end
 
+-- the Santa hats switch comes and goes with the Christmas event (an open window lays itself out again)
+game:GetService("Workspace"):GetAttributeChangedSignal(EventRules.LiveAttribute("Christmas")):Connect(function()
+	local live = EventRules.Live("Christmas")
+	hatsLabel.Visible, hatsButton.Visible = live, live
+	if window.IsOpen() then
+		window.Close()
+		window.Open()
+	end
+end)
+hatsLabel.Visible, hatsButton.Visible = EventRules.Live("Christmas"), EventRules.Live("Christmas")
+
 local gear = player:WaitForChild("PlayerGui"):WaitForChild("HUD"):WaitForChild("Root"):WaitForChild("SettingsButton")
 gear.Activated:Connect(function()
 	load()
