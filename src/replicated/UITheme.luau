@@ -191,6 +191,9 @@ UITheme.Icons = {
 	Creature_SnowPhoenix = "rbxassetid://122997637342935",
 	Creature_AuroraFox = "rbxassetid://121340729606408",
 	Creature_SpiritWhale = "rbxassetid://101741029818041",
+	-- the Christmas event's holiday creatures
+	Creature_GingerbreadPenguin = "rbxassetid://123272342576730",
+	Creature_JingleReindeer = "rbxassetid://140109717034813",
 }
 
 -- Picture sheets (ShowcaseKit.SheetPicture): images of Cell x Cell cells, PerRow to a row, in the

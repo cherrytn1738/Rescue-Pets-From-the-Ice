@@ -191,6 +191,15 @@
    "sha256": "0b499cadc28e53529d0ea8738e53b23157d3852077e4f7897aca3d917083918d",
    "updated": "2026-11-29T04:45:29+00:00"
   },
+  "Creature_GingerbreadPenguin.png": {
+   "assetId": "123272342576730",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Reviewing",
+   "sha256": "be4c7b07dbd6ad000be794557ee6cf59a4079dc8efcd9f59fd2721907110b473",
+   "updated": "2026-11-30T01:45:46+00:00"
+  },
   "Creature_GlacierOtter.png": {
    "assetId": "80243750904065",
    "creator": {
@@ -217,6 +226,15 @@
    "moderationState": "Approved",
    "sha256": "2a5af5a64e4163e4374726a0237310b54c0440da850d9bd23ad81ce908ccb596",
    "updated": "2026-11-29T04:45:35+00:00"
+  },
+  "Creature_JingleReindeer.png": {
+   "assetId": "140109717034813",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Reviewing",
+   "sha256": "01e2abfe1dde9bda86e5f2defa031bac2fc5f206e9ba1de7b35481a18da17c98",
+   "updated": "2026-11-30T01:45:48+00:00"
   },
   "Creature_MammothCalf.png": {
    "assetId": "102226424675487",

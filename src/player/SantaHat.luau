@@ -14,7 +14,7 @@ it on its own). Client only.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local EventRules = require(ReplicatedStorage.EventRules)
-local ClientState = require(script.Parent:WaitForChild("ClientState"))
+local ClientState = nil -- (required on first use: tools/studio/hat_check.luau uses this module in Edit mode)
 
 local SantaHat = {}
 
@@ -30,7 +30,7 @@ local HAT_FIT = {
 	-- the big mesh pets: the head mesh's box includes the ears, horns and crest
 	FrostDragonHatchling = { Top = Vector3.new(0, 1.3, 0.35), Width = 2.1, Tilt = 10, Lean = 8 },
 	SnowPhoenix = { Top = Vector3.new(0, 1.15, 0.15), Width = 1.9, Tilt = -10, Lean = 6 },
-	AuroraFox = { Top = Vector3.new(0, 1.55, 0.25), Width = 2.3, Tilt = 10, Lean = 6 },
+	AuroraFox = { Top = Vector3.new(0, 1.95, 0.3), Width = 3.1, Tilt = 10, Lean = 6 },
 	SpiritWhale = { Top = Vector3.new(0, 1.55, 0), Width = 2.4, Tilt = -8, Lean = 4 },
 }
 
@@ -38,6 +38,7 @@ function SantaHat.Wanted(): boolean
 	if not EventRules.Live("Christmas") then
 		return false
 	end
+	ClientState = ClientState or require(script.Parent:WaitForChild("ClientState"))
 	local data = ClientState.Data()
 	return not (data and data.Settings and data.Settings.SantaHats == false)
 end
@@ -79,10 +80,16 @@ local function fit(model: Model, bone: BasePart, creatureId: string)
 	if not best then
 		return nil
 	end
-	local size = best.part.Size
-	local top = best.rel * Vector3.new(0, size.Y / 2, 0)
-	local width = math.min(size.X, size.Z) * 0.78
-	return top - Vector3.new(0, width * 0.08, 0), width, 12, 6
+	-- (a box's own axes needn't be the bone's: its extent along the bone's axes, from its rotation)
+	local half = best.part.Size / 2
+	local r = best.rel
+	local extent = Vector3.new(
+		math.abs(r.XVector.X) * half.X + math.abs(r.YVector.X) * half.Y + math.abs(r.ZVector.X) * half.Z,
+		math.abs(r.XVector.Y) * half.X + math.abs(r.YVector.Y) * half.Y + math.abs(r.ZVector.Y) * half.Z,
+		math.abs(r.XVector.Z) * half.X + math.abs(r.YVector.Z) * half.Y + math.abs(r.ZVector.Z) * half.Z)
+	local top = r.Position + Vector3.new(0, extent.Y, 0)
+	local width = math.min(extent.X, extent.Z) * 2 * 0.8
+	return top - Vector3.new(0, width * 0.06, 0), width, 12, 6
 end
 
 local function box(hat: Model, name: string, size: Vector3, color: Color3): BasePart

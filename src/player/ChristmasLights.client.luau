@@ -2,12 +2,14 @@
 -- glowing part under Workspace.Christmas (the string lights' bulbs, the tree's bulbs and star: Neon) shows its full
 -- colour at dusk and night and a share of it by day (EventConfig.Christmas.Lights, by the look DayNight.client applies:
 -- the Lighting attribute Look); the tree's two PointLights go from their NightBrightness to their DayBrightness, and
--- are off with reduced effects. The Jingle Reindeer's fairy lights follow the same rule (PetBuild's glow parts named
--- "Fairy..."). With streaming, a plot's decorations come and go: each part that arrives takes the current look.
+-- are off with reduced effects. The Jingle Reindeer's fairy lights (its DayDim palette keys, CreatureConfig) follow the
+-- same rule wherever the pet is drawn in the world (Workspace.ClientEffects: followers, the rescue moment). With
+-- streaming, a plot's decorations come and go: each part that arrives takes the current look.
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
+local CreatureConfig = require(ReplicatedStorage.CreatureConfig)
 local EventConfig = require(ReplicatedStorage.EventConfig)
 local Effects = require(script.Parent:WaitForChild("Effects"))
 
@@ -56,6 +58,45 @@ local function watch(folder: Instance)
 	folder.DescendantAdded:Connect(apply)
 end
 
+-- A pet's fairy lights: a Neon part named for one of its creature's DayDim keys (the model is named after the creature,
+-- or "Pet_<owner>_<creature>" for a follower).
+local dimKeys = {}
+for _, creature in CreatureConfig.HolidayCreatures do
+	if creature.DayDim then
+		dimKeys[creature.Id] = creature.DayDim
+	end
+end
+local function petLight(part: Instance): boolean
+	if not part:IsA("BasePart") or part.Material ~= Enum.Material.Neon then
+		return false
+	end
+	local model = part:FindFirstAncestorOfClass("Model")
+	if not model then
+		return false
+	end
+	for creatureId, keys in dimKeys do
+		if keys[part.Name] and (model.Name == creatureId or string.sub(model.Name, -#creatureId - 1) == "_" .. creatureId) then
+			return true
+		end
+	end
+	return false
+end
+local pets = Effects.Folder()
+local function applyPets()
+	for _, part in pets:GetDescendants() do
+		if petLight(part) then
+			apply(part)
+		end
+	end
+end
+pets.DescendantAdded:Connect(function(part)
+	task.defer(function() -- (after PetLooks has coloured it)
+		if part.Parent and petLight(part) then
+			apply(part)
+		end
+	end)
+end)
+
 Workspace.ChildAdded:Connect(function(child)
 	if child.Name == "Christmas" then
 		watch(child)
@@ -71,6 +112,7 @@ local function refresh()
 	if folder then
 		applyAll(folder)
 	end
+	applyPets()
 end
 Lighting:GetAttributeChangedSignal("Look"):Connect(refresh)
 -- (reduced effects switched in Settings: the PointLights follow)

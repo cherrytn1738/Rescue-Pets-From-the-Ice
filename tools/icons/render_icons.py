@@ -2395,7 +2395,8 @@ def ui_EmptyBox():
 # the 22 creature portraits: one pose, one turn and one camera for all, so they fill the frame the same way
 CREATURE_IDS = ['SnowBunny', 'PenguinChick', 'FrostMouse', 'PuffinPal', 'ArcticFoxKit', 'SealPup', 'SnowyOwlet', 'IceHedgehog',
                 'PolarBearCub', 'GlacierOtter', 'NarwhalCalf', 'FrostTurtle', 'SnowLeopardCub', 'MiniYeti', 'CrystalStag',
-                'MammothCalf', 'IceWolfPup', 'FrostGriffin', 'FrostDragonHatchling', 'SnowPhoenix', 'AuroraFox', 'SpiritWhale']
+                'MammothCalf', 'IceWolfPup', 'FrostGriffin', 'FrostDragonHatchling', 'SnowPhoenix', 'AuroraFox', 'SpiritWhale',
+                'GingerbreadPenguin', 'JingleReindeer']  # (the holiday creatures of the Christmas event)
 
 
 def _creature_icon(cid):

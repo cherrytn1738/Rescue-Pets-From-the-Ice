@@ -646,7 +646,8 @@ UI_SPECS.update({
 # no glow and no drop shadow (the game also tints them to a dark silhouette, so only a clean outline edge)
 CREATURES = ['SnowBunny', 'PenguinChick', 'FrostMouse', 'PuffinPal', 'ArcticFoxKit', 'SealPup', 'SnowyOwlet', 'IceHedgehog',
              'PolarBearCub', 'GlacierOtter', 'NarwhalCalf', 'FrostTurtle', 'SnowLeopardCub', 'MiniYeti', 'CrystalStag',
-             'MammothCalf', 'IceWolfPup', 'FrostGriffin', 'FrostDragonHatchling', 'SnowPhoenix', 'AuroraFox', 'SpiritWhale']
+             'MammothCalf', 'IceWolfPup', 'FrostGriffin', 'FrostDragonHatchling', 'SnowPhoenix', 'AuroraFox', 'SpiritWhale',
+             'GingerbreadPenguin', 'JingleReindeer']  # (the last two: the Christmas event's holiday creatures)
 for _c in CREATURES:
     UI_SPECS['Creature_' + _c] = dict(card='Pets', what='%s, its own model, three-quarter front view' % _c, glow=None, shadow=False,
                                       crisp=True, sparkles=0)

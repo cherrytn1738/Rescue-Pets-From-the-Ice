@@ -12,9 +12,9 @@ Branch `christmas`. Updated after every step.
 |---|---|
 | 0. The event switch (EventConfig, admin command, debug action) | done (spec `tests/Event.spec.luau`) |
 | 1. Decorations | in progress (models being built) |
-| 2. Holiday pets | in progress (models being built) |
+| 2. Holiday pets | done: both pets built (voxel skill), portraits uploaded (pending moderation), Holiday tab, candy-cane skin |
 | 3. Present Blocks | code done (server, wrap, burst); waiting for the bow/tag models and the pets |
-| 4. Santa hats | code done; per-pet fitting to tune once the new pets exist |
+| 4. Santa hats | done: checked on all 24 pets (`tools/studio/hat_check.luau`); the Kitsune's raised and widened |
 | 5. Advent calendar | done (window, server, spec); tested in Play |
 | 6. Music and sound | in progress (music being made) |
 | 7. Store page and launch extras | to do |
@@ -40,3 +40,5 @@ Branch `christmas`. Updated after every step.
 ## Log
 
 - Part 0 (switch) and the code for Parts 3-5: EventConfig/EventRules, EventService (clock + admin/debug override), DecorService (places the decorations once the templates exist), Present Blocks in IceBlockService (+ IceBlockLook wrap and burst), AdventService + AdventWindow, SantaHat (+ PetFollow, RescueMoment), the Book's Holiday tab, the candy-cane tool skin (PickService), MERRYXMAS (event-only codes), event music switching (MusicPlayer), the Santa hats setting, ChristmasLights.client (bulbs dimmer by day). Save: `CurrentBlock.Present`, `Advent { Year, Opened }`, `Settings.SantaHats` (checks in `tests/PlayerData.spec.luau`). Specs: 28/29 pass; SoundRules waits for the sleigh-bell and present sounds to be uploaded.
+- Part 2: GingerbreadPenguin (Rare, 87 boxes) and JingleReindeer (Epic, 109 boxes; fairy-light bulbs glow, dimmer by day) built with `tools/pets/build_pet.py` (sheets: `store-assets/creatures/GingerbreadPenguin/sheet.png`, `store-assets/creatures/JingleReindeer/sheet.png`). Portraits `Creature_GingerbreadPenguin` (123272342576730) and `Creature_JingleReindeer` (140109717034813) uploaded as the group: **pending moderation** at upload.
+- Part 4: hats checked on every pet in Play (`tools/studio/hat_check.luau`, run in the client): they sit on the heads and follow them; the giants use per-creature fits (`SantaHat` HAT_FIT).

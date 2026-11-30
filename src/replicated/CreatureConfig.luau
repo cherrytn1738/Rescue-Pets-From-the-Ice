@@ -59,7 +59,9 @@ CreatureConfig.Creatures = {
 -- Holiday creatures (docs/GAME_DESIGN.md, "Christmas event"): only ever inside a Present Block, from FirstLayer on.
 CreatureConfig.HolidayCreatures = {
 	{ Id = "GingerbreadPenguin", Name = "Gingerbread Penguin", Rarity = "Rare", FirstLayer = 1, Holiday = "Christmas", Look = "Penguin made of gingerbread with white icing details, gumdrop buttons and a candy-cane striped scarf", ModelId = nil },
-	{ Id = "JingleReindeer", Name = "Jingle Reindeer", Rarity = "Epic", FirstLayer = 3, Holiday = "Christmas", Look = "Reindeer fawn with a golden jingle-bell collar and tiny fairy lights wound round its antlers", ModelId = nil },
+	{ Id = "JingleReindeer", Name = "Jingle Reindeer", Rarity = "Epic", FirstLayer = 3, Holiday = "Christmas", Look = "Reindeer fawn with a golden jingle-bell collar and tiny fairy lights wound round its antlers", ModelId = nil,
+		-- its fairy lights (the glowing palette keys): dimmer by day, like the decorations' bulbs (ChristmasLights.client)
+		DayDim = { LW = true, LR = true, LG = true, LY = true, LB = true } },
 }
 
 -- The Book's Holiday tab: rescue every holiday creature for a candy-cane skin on whatever tool you hold (kept forever;
