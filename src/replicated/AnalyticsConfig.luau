@@ -86,6 +86,7 @@ AnalyticsConfig.Economy = {
 		Offline = { TransactionType = "TimedReward", Sku = "Offline" },
 		Code = { TransactionType = "Code" }, -- Sku: the code
 		Bundle = { TransactionType = "IAP" }, -- Sku: the product key (CrystalPouch, ...)
+		Advent = { TransactionType = "TimedReward" }, -- Sku: the door (Advent<day>), the Christmas advent calendar
 		Debug = nil, -- (debug-menu crystals are never sent)
 	},
 	Sinks = {

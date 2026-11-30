@@ -43,7 +43,22 @@ return function(sources)
 	check(not ok and why == "Expired", "...and is Expired the day after")
 	ok, why = CodeRules.Check(off, "OFF", {}, now)
 	check(not ok and why == "Expired", "a code switched off (Active = false) reads as Expired")
-	for _, reason in { "Empty", "Unknown", "Expired", "Used", "TooFast", "DataNotReady" } do
+	-- an event's code (EventConfig): only while its event is on
+	local xmas = { Code = "XMAS", Reward = { Kind = "Test", Amount = 1 }, Active = true, Event = "Christmas" }
+	ok, why = CodeRules.Check(xmas, "XMAS", {}, now, function()
+		return false
+	end)
+	check(not ok and why == "EventOff", "an event's code is refused while its event is off (EventOff)")
+	ok, why = CodeRules.Check(xmas, "XMAS", {}, now)
+	check(not ok and why == "EventOff", "...and when nobody can say whether it is on")
+	check(CodeRules.Check(xmas, "XMAS", {}, now, function(id)
+		return id == "Christmas"
+	end), "...and works while it is on")
+	ok, why = CodeRules.Check(xmas, "XMAS", { "XMAS" }, now, function()
+		return true
+	end)
+	check(not ok and why == "Used", "...once per player, like any code")
+	for _, reason in { "Empty", "Unknown", "Expired", "EventOff", "Used", "TooFast", "DataNotReady" } do
 		check(type(CodeRules.Messages[reason]) == "string" and #CodeRules.Messages[reason] > 0, "a clear message for " .. reason)
 	end
 
@@ -111,13 +126,16 @@ return function(sources)
 	end
 	load("CodeRules")
 	local CodesConfig = load("CodesConfig")
-	check(type(CodesConfig.Codes) == "table" and #CodesConfig.Codes == 8, "CodesConfig ships with the tutorial and launch codes and six likes milestone codes")
+	check(type(CodesConfig.Codes) == "table" and #CodesConfig.Codes == 9, "CodesConfig ships with the tutorial and launch codes, six likes milestone codes and the Christmas code")
 	local milestones = 0
 	for _, entry in CodesConfig.Codes do
 		if string.sub(entry.Code, 1, 5) == "LIKES" then
 			milestones += 1
 			check(entry.Reward.Kind == "CrystalBundle" and entry.Reward.Seconds > 0 and entry.Active == false,
 				`{entry.Code} pays minutes of income and stays off until its milestone`)
+		elseif entry.Code == "MERRYXMAS" then
+			check(entry.Reward.Kind == "CrystalBundle" and entry.Reward.Seconds == 600 and entry.Active and entry.Event == "Christmas",
+				"MERRYXMAS pays 10 minutes of income, only during the Christmas event")
 		else
 			check(entry.Reward.Kind == "Crystals" and entry.Reward.Amount > 0 and entry.Active, `{entry.Code} gives crystals`)
 		end
@@ -131,8 +149,13 @@ return function(sources)
 	table.insert(CodesConfig.Codes, { Code = "OLDCODE", Reward = { Kind = "Test", Amount = 1 }, Active = true, Expires = "2020-01-01" })
 	table.insert(CodesConfig.Codes, { Code = "ROOMTEST", Name = "Ice Crate", Reward = { Kind = "Limited" }, Active = true })
 	table.insert(CodesConfig.Codes, { Code = "NOKIND", Reward = { Kind = "Unbuilt" }, Active = true })
+	table.insert(CodesConfig.Codes, { Code = "XMASTEST", Reward = { Kind = "Test", Amount = 7 }, Active = true, Event = "Christmas" })
 	modules.PlayerData = fakeData
 	modules.PurchaseRewards = fakeRewards
+	local christmasOn = false
+	modules.EventService = { IsOn = function(id)
+		return id == "Christmas" and christmasOn
+	end }
 	local CodeService = load("CodeService")
 
 	local player = { Name = "Coder", UserId = 5 }
@@ -167,6 +190,12 @@ return function(sources)
 	check(not reply.ok and reply.message == CodeRules.Messages.Empty, "a non-text request from a client is refused")
 	reply = redeem("FROSTY")
 	check(reply.ok and dataOf[player].Points == 15, "FROSTY: its reward")
+	reply = redeem("XMASTEST")
+	check(not reply.ok and reply.message == CodeRules.Messages.EventOff and dataOf[player].Points == 15, "an event's code while the event is off: refused, nothing given, not used up")
+	christmasOn = true
+	reply = redeem("xmastest")
+	check(reply.ok and dataOf[player].Points == 22, "...and works once the event is on (EventService.IsOn)")
+	table.remove(dataOf[player].Codes, table.find(dataOf[player].Codes, "XMASTEST"))
 	-- Rate limit: two attempts in the same second.
 	clock += 5
 	CodeService.Redeem(player, "NOPE")
@@ -184,7 +213,7 @@ return function(sources)
 	check(refused == 4, "guessing codes: only 6 attempts a minute get an answer")
 	check(CodeService.ResetRedeemed(player) == 3 and #dataOf[player].Codes == 0, "debug: resetting forgets the redeemed codes")
 	reply = redeem("RELEASE")
-	check(reply.ok and dataOf[player].Points == 20, "...so they work again")
+	check(reply.ok and dataOf[player].Points == 27, "...so they work again")
 	-- A save never holds more than 200 redeemed codes (more and the save is refused): the oldest goes.
 	local collector = { Name = "Collector", UserId = 7 }
 	local many = {}

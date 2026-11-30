@@ -1,11 +1,13 @@
 -- The Settings screen (docs/GAME_DESIGN.md, "Screens"): music and sound volume, reduced effects for
 -- low-end phones (half the particles, no camera shake), auto-equip best pets and the day-night cycle (both on by
--- default; the cycle off keeps your lighting on the pink dusk: DayNight.client). Opened
--- from the gear button; saved on the server (SaveSettings), which sets the volume attributes Audio reads.
+-- default; the cycle off keeps your lighting on the pink dusk: DayNight.client), and while the Christmas event is on,
+-- Santa hats on the pets you see (on by default; SantaHat). Opened from the gear button; saved on the server
+-- (SaveSettings), which sets the volume attributes Audio reads.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Audio = require(ReplicatedStorage.Audio)
+local EventRules = require(ReplicatedStorage.EventRules)
 local ShowcaseKit = require(ReplicatedStorage.ShowcaseKit)
 local UIKit = require(ReplicatedStorage.UIKit)
 local ClientState = require(script.Parent.ClientState)
@@ -14,9 +16,9 @@ local remote = ReplicatedStorage:WaitForChild("SaveSettings") :: RemoteEvent
 local Colors = UIKit.Colors
 local player = Players.LocalPlayer
 
-local current = { Music = 1, Sounds = 1, ReducedEffects = false, AutoEquip = true, DayNight = true }
+local current = { Music = 1, Sounds = 1, ReducedEffects = false, AutoEquip = true, DayNight = true, SantaHats = true }
 local musicLabel, musicSlider, setMusic, soundLabel, soundSlider, setSound, effectsLabel, effectsButton
-local autoLabel, autoButton, cycleLabel, cycleButton
+local autoLabel, autoButton, cycleLabel, cycleButton, hatsLabel, hatsButton
 
 -- The server takes one save every half second, so quick changes wait for a quiet moment and send the latest.
 local saveVersion = 0
@@ -43,10 +45,17 @@ local window = ShowcaseKit.Window("SettingsWindow", "Settings", {
 		musicSlider.Position, musicSlider.Size = UDim2.fromOffset(20, y(40)), UDim2.fromOffset(width - 40, 34)
 		soundLabel.Position, soundLabel.Size = UDim2.fromOffset(0, y(96)), UDim2.fromOffset(width, y(32))
 		soundSlider.Position, soundSlider.Size = UDim2.fromOffset(20, y(136)), UDim2.fromOffset(width - 40, 34)
-		-- the three switches side by side (a fourth row didn't fit the small phone screens)
-		local third = width / 3
+		-- the switches side by side (a fourth row didn't fit the small phone screens): three, and a fourth (Santa hats)
+		-- while the Christmas event is on
+		local switches = { { effectsLabel, effectsButton }, { autoLabel, autoButton }, { cycleLabel, cycleButton } }
+		local hats = EventRules.Live("Christmas")
+		hatsLabel.Visible, hatsButton.Visible = hats, hats
+		if hats then
+			table.insert(switches, { hatsLabel, hatsButton })
+		end
+		local third = width / #switches
 		local button = math.min(180, third - 16)
-		for column, pair in { { effectsLabel, effectsButton }, { autoLabel, autoButton }, { cycleLabel, cycleButton } } do
+		for column, pair in switches do
 			local left = third * (column - 1)
 			pair[1].Position, pair[1].Size = UDim2.fromOffset(left + 4, y(196)), UDim2.fromOffset(third - 8, y(32))
 			pair[2].Position, pair[2].Size = UDim2.fromOffset(left + third / 2 - button / 2, y(236)), UDim2.fromOffset(button, y(64))
@@ -81,7 +90,10 @@ autoLabel.TextScaled = true
 cycleLabel = UIKit.Label(content, "DayNightLabel", "Day/night cycle", 24, Colors.Muted)
 cycleLabel.TextXAlignment = Enum.TextXAlignment.Center
 cycleLabel.TextScaled = true
-for _, label in { effectsLabel, autoLabel, cycleLabel } do
+hatsLabel = UIKit.Label(content, "SantaHatsLabel", "Santa hats", 24, Colors.Muted)
+hatsLabel.TextXAlignment = Enum.TextXAlignment.Center
+hatsLabel.TextScaled = true
+for _, label in { effectsLabel, autoLabel, cycleLabel, hatsLabel } do
 	local limit = Instance.new("UITextSizeConstraint")
 	limit.MaxTextSize = 24
 	limit.Parent = label
@@ -96,6 +108,12 @@ cycleButton = UIKit.Button(content, "DayNight", "ON", "Go", 30)
 cycleButton.Activated:Connect(function()
 	current.DayNight = not current.DayNight
 	UIKit.SetButton(cycleButton, if current.DayNight then "ON" else "OFF", if current.DayNight then "Go" else "Done")
+	save()
+end)
+hatsButton = UIKit.Button(content, "SantaHats", "ON", "Go", 30)
+hatsButton.Activated:Connect(function()
+	current.SantaHats = not current.SantaHats
+	UIKit.SetButton(hatsButton, if current.SantaHats then "ON" else "OFF", if current.SantaHats then "Go" else "Done")
 	save()
 end)
 effectsButton = UIKit.Button(content, "ReducedEffects", "OFF", "Done", 30)
@@ -113,12 +131,14 @@ local function load()
 		current.ReducedEffects = data.Settings.ReducedEffects == true
 		current.AutoEquip = data.Settings.AutoEquip ~= false
 		current.DayNight = data.Settings.DayNight ~= false
+		current.SantaHats = data.Settings.SantaHats ~= false
 	end
 	setMusic(current.Music)
 	setSound(current.Sounds)
 	UIKit.SetButton(effectsButton, if current.ReducedEffects then "ON" else "OFF", if current.ReducedEffects then "Go" else "Done")
 	UIKit.SetButton(autoButton, if current.AutoEquip then "ON" else "OFF", if current.AutoEquip then "Go" else "Done")
 	UIKit.SetButton(cycleButton, if current.DayNight then "ON" else "OFF", if current.DayNight then "Go" else "Done")
+	UIKit.SetButton(hatsButton, if current.SantaHats then "ON" else "OFF", if current.SantaHats then "Go" else "Done")
 end
 
 local gear = player:WaitForChild("PlayerGui"):WaitForChild("HUD"):WaitForChild("Root"):WaitForChild("SettingsButton")

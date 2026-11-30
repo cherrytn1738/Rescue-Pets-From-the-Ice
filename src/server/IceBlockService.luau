@@ -16,7 +16,11 @@ IceBlockService: each player's ice block (docs/GAME_DESIGN.md, "The ice block", 
    (EconomyRules.SledSeconds).
  - The block's state is copied to the plot's Block folder as attributes (every client draws it):
    Present, Level, CreatureId, Rarity, Layer, Hp, HpMax, Stage (0-4 crack stages), ArriveAt, MythicBlock (a Mythic
-   Block bought with Robux: CurrentBlock.Mythic).
+   Block bought with Robux: CurrentBlock.Mythic), PresentBlock (a Present Block, CurrentBlock.Present: while the
+   Christmas event is on, EventConfig.Christmas.PresentBlock.Chance of new blocks arrive wrapped, with a holiday
+   creature inside (EventRules.PresentCreature); never a bought Mythic Block or the first run's guaranteed Rare.
+   When the event ends, a Present Block still on the mound is unwrapped: a normal creature from its layer, the
+   same HP left), RescuedPresent (the block just broken was a Present Block: the clients' festive burst).
    Player attributes BlockLevel, BlockHp, BlockHpMax for the HUD.
  - Events to the owner on GameEvent: "Rescue", "NewLayer"; to everyone else: "Announce" (a Legendary or
    Mythic block arrived, with its PlotIndex, so others can come and watch: RareWatch.client; and again
@@ -31,10 +35,13 @@ local Workspace = game:GetService("Workspace")
 local BlockRules = require(ReplicatedStorage.BlockRules)
 local CreatureConfig = require(ReplicatedStorage.CreatureConfig)
 local EconomyRules = require(ReplicatedStorage.EconomyRules)
+local EventConfig = require(ReplicatedStorage.EventConfig)
+local EventRules = require(ReplicatedStorage.EventRules)
 local LayerConfig = require(ReplicatedStorage.LayerConfig)
 local MapConfig = require(ReplicatedStorage.MapConfig)
 local MonetizationConfig = require(ReplicatedStorage.MonetizationConfig)
 local Economy = require(script.Parent.Economy)
+local EventService = require(script.Parent.EventService)
 local PetService = require(script.Parent.PetService)
 local PlayerData = require(script.Parent.PlayerData)
 local PlotService = require(script.Parent.PlotService)
@@ -45,6 +52,8 @@ local gameEvent = ReplicatedStorage:WaitForChild("GameEvent") :: RemoteEvent
 local random = Random.new()
 local states = {} -- [player] = { arriveAt = os.clock() time or nil, layer = number }
 local rollOverride = {} -- [player] = creature id (debug: "pick the creature inside")
+local presentOverride = {} -- [player] = true (debug: the next block is a Present Block)
+local CHRISTMAS = EventConfig.Christmas
 local luckSources = {} -- { function(player) -> boolean } (Lucky Ice)
 local rescueListeners = {}
 
@@ -103,6 +112,7 @@ local function publish(player: Player, data)
 		folder:SetAttribute("Hp", block.HpLeft)
 		folder:SetAttribute("Stage", BlockRules.CrackStage(block.HpLeft, hpMax))
 		folder:SetAttribute("MythicBlock", block.Mythic == true)
+		folder:SetAttribute("PresentBlock", block.Present == true)
 	end
 	folder:SetAttribute("ArriveAt", if state.arriveAt then Workspace:GetServerTimeNow() + (state.arriveAt - os.clock()) else 0)
 	player:SetAttribute("BlockLevel", data.BlockLevel)
@@ -117,9 +127,18 @@ local function rollBlock(player: Player, data)
 	local forced = rollOverride[player]
 	local mythicBlock = MonetizationConfig.GetProduct("MythicBlock")
 	local fromMythicBlock = false
-	if forced and CreatureConfig.Get(forced) then
+	local wrapped = false
+	if presentOverride[player] and EventService.IsOn(CHRISTMAS.Id) then
+		presentOverride[player] = nil
+		creature = CreatureConfig.Get(EventRules.PresentCreature(CHRISTMAS, layer.Number, random:NextNumber(), CreatureConfig) or "")
+		wrapped = creature ~= nil
+	end
+	if creature then
+		-- (the debug menu's Present Block)
+	elseif forced and CreatureConfig.Get(forced) then
 		creature = CreatureConfig.Get(forced)
 		rollOverride[player] = nil
+		wrapped = creature.Holiday ~= nil and EventService.IsOn(CHRISTMAS.Id) -- (a holiday creature only comes wrapped)
 	elseif (data.MythicBlocks or 0) > 0 and mythicBlock and mythicBlock.Odds then
 		creature = BlockRules.RollMythicBlock(mythicBlock.Odds, random:NextNumber(), random:NextNumber())
 		data.MythicBlocks -= 1
@@ -129,9 +148,18 @@ local function rollBlock(player: Player, data)
 		gameEvent:FireClient(player, "Notice", { Text = `Your Mythic Block arrived: a {creature.Rarity} creature is inside!` })
 	else
 		local atLeast = BlockRules.NeedsFirstRunGuarantee(data.Rebirths, data.CreaturesRescued, data.BookSeen, CreatureConfig.FirstRunGuarantee)
-		creature = BlockRules.RollCreature(layer.Number, random:NextNumber(0, 100), random:NextNumber(), isLucky(player), atLeast)
+		if EventService.IsOn(CHRISTMAS.Id) and EventRules.WrapsBlock(CHRISTMAS, random:NextNumber(), false, atLeast ~= nil) then
+			creature = CreatureConfig.Get(EventRules.PresentCreature(CHRISTMAS, layer.Number, random:NextNumber(), CreatureConfig) or "")
+			wrapped = creature ~= nil
+		end
+		creature = creature or BlockRules.RollCreature(layer.Number, random:NextNumber(0, 100), random:NextNumber(), isLucky(player), atLeast)
 	end
-	data.CurrentBlock = { CreatureId = creature.Id, HpLeft = LayerConfig.BlockHp(data.BlockLevel), Mythic = if fromMythicBlock then true else nil }
+	data.CurrentBlock = {
+		CreatureId = creature.Id,
+		HpLeft = LayerConfig.BlockHp(data.BlockLevel),
+		Mythic = if fromMythicBlock then true else nil,
+		Present = if wrapped then true else nil,
+	}
 	local rarity = CreatureConfig.GetRarity(creature.Rarity)
 	if rarity.Announce then
 		fireOthers(player, "Announce", {
@@ -147,13 +175,29 @@ local function rollBlock(player: Player, data)
 	state.layer = layer.Number
 end
 
+-- A Present Block once the event is over: the same block (its HP left), a normal creature of its layer, unwrapped.
+local function unwrap(player: Player, data): boolean
+	local block = data.CurrentBlock
+	if not block or not block.Present then
+		return false
+	end
+	local atLeast = BlockRules.NeedsFirstRunGuarantee(data.Rebirths, data.CreaturesRescued, data.BookSeen, CreatureConfig.FirstRunGuarantee)
+	local creature = BlockRules.RollCreature(layerFor(data).Number, random:NextNumber(0, 100), random:NextNumber(), isLucky(player), atLeast)
+	data.CurrentBlock = { CreatureId = creature.Id, HpLeft = block.HpLeft }
+	PlayerData.MarkImportant(player)
+	return true
+end
+
 -- The block in progress: restored from the save, or rolled.
 local function setUp(player: Player, data)
 	states[player] = { arriveAt = nil, layer = layerFor(data).Number }
 	local block = data.CurrentBlock
 	local hpMax = LayerConfig.BlockHp(data.BlockLevel)
 	if block and block.HpLeft > 0 and block.HpLeft <= hpMax then
-		-- the saved block comes back
+		-- the saved block comes back (a Present Block unwrapped if the event has ended since)
+		if not EventService.IsOn(CHRISTMAS.Id) then
+			unwrap(player, data)
+		end
 	else
 		rollBlock(player, data)
 	end
@@ -163,6 +207,7 @@ end
 local function rescue(player: Player, data)
 	local block = data.CurrentBlock
 	local creature = CreatureConfig.Get(block.CreatureId)
+	local wasPresent = block.Present == true
 	-- the fountain: BurstSeconds of income (crystals/s as the HUD shows it), paid before the level rises
 	local burst = EconomyRules.BurstSeconds(data) * Economy.CrystalsPerSecond(player, data)
 	local first = (data.BookSeen[creature.Id] or 0) == 0
@@ -182,6 +227,7 @@ local function rescue(player: Player, data)
 		Uid = pet and pet.Uid,
 		InventoryFull = pet == nil,
 		Level = data.BlockLevel - 1,
+		Present = wasPresent,
 	})
 	for _, callback in rescueListeners do
 		task.spawn(callback, player, data, creature.Id, pet, first)
@@ -198,6 +244,7 @@ local function rescue(player: Player, data)
 	-- every client plays the shatter for this plot (the owner also gets the reveal from "Rescue")
 	local plot = PlotService.PlotOf(player)
 	if plot then
+		plot.Block:SetAttribute("RescuedPresent", wasPresent)
 		plot.Block:SetAttribute("Rescued", creature.Id)
 		plot.Block:SetAttribute("RescueCount", (plot.Block:GetAttribute("RescueCount") or 0) + 1)
 	end
@@ -228,6 +275,11 @@ end
 -- Debug: the next block to roll holds this creature.
 function IceBlockService.ForceNextCreature(player: Player, creatureId: string)
 	rollOverride[player] = creatureId
+end
+
+-- Debug: the next block to roll is a Present Block (while the Christmas event is on).
+function IceBlockService.ForceNextPresent(player: Player)
+	presentOverride[player] = true
 end
 
 -- Whether there is a block on the mound to shatter now (not on its sled).
@@ -309,6 +361,19 @@ function IceBlockService.Start()
 	Players.PlayerRemoving:Connect(function(player)
 		states[player] = nil
 		rollOverride[player] = nil
+		presentOverride[player] = nil
+	end)
+	-- the event over: every Present Block still on a mound is unwrapped
+	EventService.OnChanged(function(eventId, on)
+		if eventId ~= CHRISTMAS.Id or on then
+			return
+		end
+		for _, player in Players:GetPlayers() do
+			local data = PlayerData.IsReady(player) and PlayerData.Edit(player)
+			if data and states[player] and unwrap(player, data) then
+				publish(player, data)
+			end
+		end
 	end)
 	Economy.OnTick(function(player, data, dt)
 		local state = states[player]

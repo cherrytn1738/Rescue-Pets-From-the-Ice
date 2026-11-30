@@ -73,6 +73,19 @@ local function givePower(player: Player)
 	end
 end
 
+-- Comet Power without a comet (an advent door): `seconds` more of it, added to any still running. It lasts while the
+-- player stays in this server (like a comet's).
+function IceCometService.GivePower(player: Player, seconds: number)
+	local now = os.clock()
+	local left = math.max(0, (powers[player] or 0) - now)
+	powers[player] = now + left + seconds
+	player:SetAttribute("CometPowerMultiplier", SETTINGS.PowerMultiplier)
+	player:SetAttribute("CometPowerEndsAt", Workspace:GetServerTimeNow() + left + seconds)
+	for _, callback in listeners do
+		task.spawn(callback, player)
+	end
+end
+
 local function onTap(player: Player)
 	local now = os.clock()
 	local character = player.Character

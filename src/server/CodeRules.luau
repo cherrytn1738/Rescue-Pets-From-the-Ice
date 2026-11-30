@@ -50,12 +50,17 @@ end
 -- Can this player redeem this code now? Returns true, or false and a reason:
 -- Unknown (no such code), Expired (past its date, or switched off), Used (already redeemed).
 -- redeemed: the player's saved Codes; now: os.time().
-function CodeRules.Check(entry, code: string?, redeemed, now: number): (boolean, string?)
+-- isEventOn(eventId) -> boolean: a code with an Event (EventConfig) works only while that event is on
+-- (reason EventOff otherwise).
+function CodeRules.Check(entry, code: string?, redeemed, now: number, isEventOn: ((string) -> boolean)?): (boolean, string?)
 	if entry == nil or code == nil then
 		return false, "Unknown"
 	end
 	if entry.Active ~= true then
 		return false, "Expired"
+	end
+	if entry.Event and not (isEventOn and isEventOn(entry.Event)) then
+		return false, "EventOff"
 	end
 	local expiresAt = CodeRules.ExpiresAt(entry.Expires)
 	if expiresAt and now > expiresAt then
@@ -86,6 +91,7 @@ CodeRules.Messages = {
 	Empty = "Type a code first.",
 	Unknown = "That code doesn't exist. Check the spelling.",
 	Expired = "That code has expired.",
+	EventOff = "That code only works during its event.",
 	Used = "You already redeemed that code.",
 	TooFast = "Too many tries. Wait a moment, then try again.",
 	DataNotReady = "Your data is still loading.",

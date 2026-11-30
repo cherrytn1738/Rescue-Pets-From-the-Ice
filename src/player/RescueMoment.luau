@@ -20,6 +20,7 @@ local ClientState = require(script.Parent.ClientState)
 local Effects = require(script.Parent.Effects)
 local IceBlocks = require(script.Parent.IceBlocks)
 local PetFade = require(script.Parent.PetFade)
+local SantaHat = require(script.Parent.SantaHat)
 
 local RescueMoment = {}
 
@@ -54,6 +55,9 @@ local function play(creatureId: string, view)
 	local beside = if math.max(extents.X, extents.Z) > 4 then math.max(extents.X, extents.Z) / 2 + 2.5 else 0
 	local baseScale = model:GetScale() -- (its follow size; ScaleTo is absolute: a big pet is built already scaled)
 	local bigScale = baseScale * (view.block.Size.Y * IceLooks.SilhouetteShare) / math.max(petHeight, 0.5)
+	if SantaHat.Wanted() then
+		SantaHat.Wear(model, creatureId) -- (the Christmas event; before the scaling, which carries the hat with it)
+	end
 	model:ScaleTo(bigScale)
 	model.Parent = Effects.Folder()
 	local animator = PetLooks.Animator(model, creatureId) -- (clips, or a big pet's motion)

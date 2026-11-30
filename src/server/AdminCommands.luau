@@ -20,6 +20,7 @@ local Workspace = game:GetService("Workspace")
 
 local AdminConfig = require(script.Parent.AdminConfig)
 local Announcements = require(script.Parent.Announcements)
+local EventService = require(script.Parent.EventService)
 local PlayerEffects = require(script.Parent.PlayerEffects)
 
 local function fail(message: string)
@@ -85,6 +86,23 @@ local COMMANDS = {
 				fail(`Couldn't send it to the other servers: {problem}`)
 			end
 			return if problem then `{problem}: "{text}"` else `Sent to every server: "{text}"`
+		end,
+	},
+
+	-- Events (EventConfig): turn one on or off early for every server, or back to its dates.
+	{
+		Id = "ChristmasEvent", Group = "Events", Label = "Christmas event in EVERY server: on, off, or back to the calendar (1 Dec - 6 Jan)",
+		NoTarget = true, Confirm = true,
+		Params = { { Name = "State", Label = "State", Kind = "choice", Choices = {
+			{ Value = "On", Label = "On" }, { Value = "Off", Label = "Off" }, { Value = "Calendar", Label = "Calendar" },
+		}, Default = "Calendar" } },
+		Run = function(_, args)
+			local ok, problem = EventService.SetEverywhere("Christmas", args.State)
+			if not ok then
+				fail(`Couldn't switch it: {problem}`)
+			end
+			local now = if EventService.IsOn("Christmas") then "ON" else "off"
+			return if problem then `Christmas is {now} ({problem})` else `Christmas is {now} in every server ({string.lower(args.State)})`
 		end,
 	},
 

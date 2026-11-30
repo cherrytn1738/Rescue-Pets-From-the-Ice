@@ -11,6 +11,11 @@ economy simulation.
    Legendary and Mythic pets: their voxel mesh, uploaded as group 921449746 and built into
    ServerStorage.PetTemplates by tools/studio/build_pet_templates.luau; nil = a part-built pet from
    ReplicatedStorage.Pets.Models).
+ * HolidayCreatures: the event creatures (EventConfig: Christmas's Present Blocks), with the same fields plus
+   Holiday (the event). They are real pets (owned forever, equipped, made Golden like any other) but never roll
+   in a normal block (PoolForLayer, RollMythicBlock and the Book's pages list Creatures only); Get finds them.
+ * HolidayBook: the Book's Holiday tab (its own, outside the main Book's % and pages): every holiday creature
+   rescued gives PickSkin, kept forever.
  * Book: the Creature Book's page rewards. Pages are kept through rebirths.
  * FirstRunGuarantee: the first run's guaranteed Rare (or better).
  * Checked against the design doc by tests/CreatureConfig.spec.luau.
@@ -50,6 +55,16 @@ CreatureConfig.Creatures = {
 	{ Id = "AuroraFox", Name = "Aurora Kitsune", Rarity = "Mythic", FirstLayer = 5, Look = "Snow-white nine-tailed spirit fox, its fluffy tails sweeping up and back in northern-lights green, teal and purple to glowing white tips, soft aurora markings, a glowing crest", ModelId = 133656640115741 },
 	{ Id = "SpiritWhale", Name = "Glacier Titan", Rarity = "Mythic", FirstLayer = 5, Look = "Towering ice golem with crystal shoulders, a glowing core and heavy fists", ModelId = 120536117504752 },
 }
+
+-- Holiday creatures (docs/GAME_DESIGN.md, "Christmas event"): only ever inside a Present Block, from FirstLayer on.
+CreatureConfig.HolidayCreatures = {
+	{ Id = "GingerbreadPenguin", Name = "Gingerbread Penguin", Rarity = "Rare", FirstLayer = 1, Holiday = "Christmas", Look = "Penguin made of gingerbread with white icing details, gumdrop buttons and a candy-cane striped scarf", ModelId = nil },
+	{ Id = "JingleReindeer", Name = "Jingle Reindeer", Rarity = "Epic", FirstLayer = 3, Holiday = "Christmas", Look = "Reindeer fawn with a golden jingle-bell collar and tiny fairy lights wound round its antlers", ModelId = nil },
+}
+
+-- The Book's Holiday tab: rescue every holiday creature for a candy-cane skin on whatever tool you hold (kept forever;
+-- PickService; the Golden page's golden skin, when both are earned, is the one shown).
+CreatureConfig.HolidayBook = { Page = "Holiday", PickSkin = "CandyCane" }
 
 CreatureConfig.Pets = {
 	BaseSize = 3, -- studs: a following Common pet's height (or length); every rarity scales it by its PetScale
@@ -102,15 +117,37 @@ function CreatureConfig.BookRewardText(page): string
 end
 
 local byId, rarityById = {}, {}
-for _, creature in CreatureConfig.Creatures do
-	byId[creature.Id] = creature
+for _, list in { CreatureConfig.Creatures, CreatureConfig.HolidayCreatures } do
+	for _, creature in list do
+		assert(byId[creature.Id] == nil, "duplicate creature id " .. creature.Id)
+		byId[creature.Id] = creature
+	end
 end
 for _, rarity in CreatureConfig.Rarities do
 	rarityById[rarity.Id] = rarity
 end
 
+-- Any creature, holiday ones included.
 function CreatureConfig.Get(id: string)
 	return byId[id]
+end
+
+function CreatureConfig.IsHoliday(id: string): boolean
+	local creature = byId[id]
+	return creature ~= nil and creature.Holiday ~= nil
+end
+
+-- The Holiday tab: whether every holiday creature has been rescued (bookSeen: the save's BookSeen).
+function CreatureConfig.HolidayBookComplete(bookSeen): boolean
+	if type(bookSeen) ~= "table" then
+		return false
+	end
+	for _, creature in CreatureConfig.HolidayCreatures do
+		if (bookSeen[creature.Id] or 0) <= 0 then
+			return false
+		end
+	end
+	return true
 end
 
 function CreatureConfig.GetRarity(id: string)

@@ -29,6 +29,8 @@ local AnalyticsConfig = require(ReplicatedStorage.AnalyticsConfig)
 local AnalyticsRules = require(ReplicatedStorage.AnalyticsRules)
 local BuildingConfig = require(ReplicatedStorage.BuildingConfig)
 local CreatureConfig = require(ReplicatedStorage.CreatureConfig)
+local EventConfig = require(ReplicatedStorage.EventConfig)
+local EventRules = require(ReplicatedStorage.EventRules)
 local LayerConfig = require(ReplicatedStorage.LayerConfig)
 local MonetizationConfig = require(ReplicatedStorage.MonetizationConfig)
 local MonetizationRules = require(ReplicatedStorage.MonetizationRules)
@@ -107,13 +109,18 @@ end
 
 -- Game fields ------------------------------------------------------------------------------------
 
--- The block in progress: { CreatureId, HpLeft }, or nil (the server rolls a new block). It isn't
--- paid for, so one that can't be read is simply rolled again.
+-- The block in progress: { CreatureId, HpLeft, Mythic?, Present? }, or nil (the server rolls a new block). It isn't
+-- paid for, so one that can't be read is simply rolled again. Present: a Present Block (the Christmas event).
 local function cleanBlock(block)
 	if type(block) ~= "table" or not CreatureConfig.Get(block.CreatureId) or not isAmount(block.HpLeft) then
 		return nil
 	end
-	return { CreatureId = block.CreatureId, HpLeft = block.HpLeft, Mythic = if block.Mythic == true then true else nil }
+	return {
+		CreatureId = block.CreatureId,
+		HpLeft = block.HpLeft,
+		Mythic = if block.Mythic == true then true else nil,
+		Present = if block.Present == true then true else nil,
+	}
 end
 
 -- One pet: { Uid, CreatureId, Golden, Locked (true, or absent) }. A pet whose creature this game doesn't
@@ -181,10 +188,12 @@ end
 
 -- Schema history (bump SCHEMA_VERSION and add a step for every change once the game is live):
 --   1  The game (docs/GAME_DESIGN.md, "Data and code structure"): Crystals, CrystalsThisRun,
---        CrystalsAllTime, BlockLevel, CurrentBlock ({ CreatureId, HpLeft, Mythic } or none; Mythic true for a Mythic Block bought with Robux), Buildings
+--        CrystalsAllTime, BlockLevel, CurrentBlock ({ CreatureId, HpLeft, Mythic, Present } or none; Mythic true for a Mythic Block bought
+--        with Robux, Present true for a Present Block of the Christmas event), Buildings
 --        ({ [building id] = count }), Upgrades (upgrade ids), Pets ({ Uid, CreatureId, Golden }),
 --        Equipped (pet uids), BookSeen ({ [creature id] = rescue count }), FrostCores, Rebirths,
---        MaxLayerOpened, CreaturesRescued, TutorialStep. The doc's codesRedeemed is Codes, lastOnline is
+--        MaxLayerOpened, CreaturesRescued, TutorialStep, Advent (the Christmas advent calendar: { Year, Opened =
+--        door days }; another year's starts empty). The doc's codesRedeemed is Codes, lastOnline is
 --        LeftAt and purchaseIds is Receipts (below). Bought pass ownership is never saved (GamePasses);
 --        a pass received as a gift is (GiftedPasses).
 --      Robux bookkeeping: Receipts ({ Id, Product, At, For }), PendingGifts ({ [product key] = intent }),
@@ -357,8 +366,9 @@ local function validate(record)
 		return if type(value) == "number" and value == value then math.clamp(value, 0, 1) else 1
 	end
 	-- (AutoEquip and DayNight, the day-night cycle: on unless turned off)
+	-- (SantaHats: the Christmas event's hats on the pets you see, on unless turned off)
 	data.Settings = { Music = volume(settings.Music), Sounds = volume(settings.Sounds), ReducedEffects = settings.ReducedEffects == true,
-		AutoEquip = settings.AutoEquip ~= false, DayNight = settings.DayNight ~= false }
+		AutoEquip = settings.AutoEquip ~= false, DayNight = settings.DayNight ~= false, SantaHats = settings.SantaHats ~= false }
 
 	-- Tutorial: a new player starts it; a step that can't be read counts as done.
 	if isNew then
@@ -431,6 +441,14 @@ local function validate(record)
 	-- WelcomeBack: the x2 offer (WelcomeBackRules.Clean). One that can't be read is no offer: it only ever pays a
 	-- receipt for a purchase made on it, so dropping a broken one never pays anything twice.
 	data.WelcomeBack = WelcomeBackRules.Clean(data.WelcomeBack)
+	-- Advent: the Christmas advent calendar's opened doors ({ Year, Opened = { day, ... } }). It stops a door paying
+	-- twice, so this year's calendar that can't be read fails closed; another year's starts empty (a new calendar);
+	-- days out of range and repeats drop.
+	local adventYear = EventRules.AdventYear(EventConfig.Christmas)
+	if data.Advent ~= nil and (type(data.Advent) ~= "table" or (data.Advent.Year == adventYear and type(data.Advent.Opened) ~= "table")) then
+		return nil, "invalid Advent"
+	end
+	data.Advent = EventRules.CleanAdvent(data.Advent, EventConfig.Christmas)
 
 	-- Codes: missing starts with none. It stops a code paying twice, so a field that isn't a list fails
 	-- closed; entries that aren't a code's saved form and repeats are dropped (a code taken out of
@@ -564,6 +582,7 @@ local function publish(player, session)
 		Settings = data.Settings,
 		DailyClaimDay = data.DailyClaimDay,
 		MythicBlocks = data.MythicBlocks,
+		Advent = data.Advent,
 	}))
 end
 
@@ -633,6 +652,14 @@ local function gameFieldsValid(data): boolean
 	if type(data.BookGolden) ~= "table" or type(data.BookNew) ~= "table" or type(data.Settings) ~= "table"
 		or not isInteger(data.DailyClaimDay, 0, MAX_AMOUNT) then
 		return false
+	end
+	if type(data.Advent) ~= "table" or type(data.Advent.Year) ~= "number" or type(data.Advent.Opened) ~= "table" then
+		return false
+	end
+	for _, day in data.Advent.Opened do
+		if not isInteger(day, 1, EventConfig.Christmas.Advent.Days) then
+			return false
+		end
 	end
 	for id, value in data.BookGolden do
 		if not CreatureConfig.Get(id) or value ~= true then

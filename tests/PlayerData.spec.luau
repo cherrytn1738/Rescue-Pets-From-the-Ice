@@ -71,7 +71,7 @@ return function(sources)
 	testReplicated.AnalyticsRules = AnalyticsRules
 	testReplicated.WelcomeBackRules = loadShared("WelcomeBackRules")
 	-- The game's real configs (the save checks ids against them).
-	for _, name in { "LayerConfig", "CreatureConfig", "BuildingConfig", "UpgradeConfig" } do
+	for _, name in { "LayerConfig", "CreatureConfig", "BuildingConfig", "UpgradeConfig", "EventConfig", "EventRules" } do
 		testReplicated[name] = loadShared(name)
 	end
 	local CreatureConfig, LayerConfig = testReplicated.CreatureConfig, testReplicated.LayerConfig
@@ -767,6 +767,53 @@ return function(sources)
 	check(PlayerData.IsReady(oddMythic) and data.CurrentBlock.Mythic == nil and data.CurrentBlock.HpLeft == 40, "a Mythic flag that isn't true is dropped, the block kept")
 	leave(oddMythic)
 
+	-- The Christmas event: a Present Block (CurrentBlock.Present), the advent calendar (Advent), the Santa hats switch
+	put(156, { SchemaVersion = 1, CurrentBlock = { CreatureId = "GingerbreadPenguin", HpLeft = 25, Present = true } })
+	local wrappedUid = join(156)
+	data = PlayerData.Get(wrappedUid)
+	check(PlayerData.IsReady(wrappedUid) and data.CurrentBlock.Present == true and data.CurrentBlock.CreatureId == "GingerbreadPenguin", "a Present Block (a holiday creature inside) loads as one")
+	leave(wrappedUid)
+	check(record(156).CurrentBlock.Present == true, "...and is saved as one")
+	put(157, { SchemaVersion = 1, CurrentBlock = { CreatureId = "SnowBunny", HpLeft = 25, Present = 1 } })
+	local oddPresent = join(157)
+	check(PlayerData.IsReady(oddPresent) and PlayerData.Get(oddPresent).CurrentBlock.Present == nil, "a Present flag that isn't true is dropped, the block kept")
+	leave(oddPresent)
+	local elf = join(158)
+	data = PlayerData.Get(elf)
+	check(data.Advent.Year == 2026 and type(data.Advent.Opened) == "table" and #data.Advent.Opened == 0, "a new player's advent calendar: this year's, no door opened")
+	check(data.Settings.SantaHats == true, "Santa hats are on unless turned off")
+	table.insert(PlayerData.Edit(elf).Advent.Opened, 1)
+	table.insert(PlayerData.Edit(elf).Advent.Opened, 4)
+	PlayerData.Edit(elf).Settings.SantaHats = false
+	leave(elf)
+	check(record(158).Advent.Year == 2026 and #record(158).Advent.Opened == 2 and record(158).Settings.SantaHats == false, "opened doors and the hats switch are saved")
+	elf = join(158)
+	check(PlayerData.Get(elf).Advent.Opened[2] == 4 and PlayerData.Get(elf).Settings.SantaHats == false, "...and load again")
+	leave(elf)
+	put(159, { SchemaVersion = 1, Advent = { Year = 2026, Opened = { 2, 2, 0, 30, 1.5, "3", 24 } } })
+	local messyAdvent = join(159)
+	data = PlayerData.Get(messyAdvent)
+	check(PlayerData.IsReady(messyAdvent) and #data.Advent.Opened == 2 and data.Advent.Opened[1] == 2 and data.Advent.Opened[2] == 24, "advent: repeats and days out of range drop")
+	leave(messyAdvent)
+	put(160, { SchemaVersion = 1, Advent = { Year = 2025, Opened = { 1, 2, 3 } } })
+	local lastYear = join(160)
+	check(PlayerData.IsReady(lastYear) and PlayerData.Get(lastYear).Advent.Year == 2026 and #PlayerData.Get(lastYear).Advent.Opened == 0, "last year's calendar: a new one starts empty")
+	leave(lastYear)
+	for userId, broken in { [161] = { Advent = "doors" }, [162] = { Advent = { Year = 2026, Opened = "1,2" } }, [163] = { Advent = 5 } } do
+		broken.SchemaVersion = 1
+		put(userId, broken)
+		local player = join(userId)
+		check(not PlayerData.IsReady(player), `this year's advent calendar that can't be read fails closed, so no door pays twice ({userId})`)
+		leave(player)
+	end
+	put(164, { SchemaVersion = 1, Settings = { SantaHats = "no" }, BookSeen = { GingerbreadPenguin = 2, JingleReindeer = 1 },
+		Pets = { { Uid = "h1", CreatureId = "JingleReindeer", Golden = true } } })
+	local holiday = join(164)
+	data = PlayerData.Get(holiday)
+	check(data.Settings.SantaHats == true and data.BookSeen.GingerbreadPenguin == 2 and data.Pets[1].CreatureId == "JingleReindeer",
+		"holiday pets and their Book entries are kept like any creature's; a hats switch that isn't a boolean is on")
+	leave(holiday)
+
 	-- Every saved field round-trips: a save with every field away from its default, then leave and rejoin.
 	local fullUid = join(130)
 	local full = PlayerData.Edit(fullUid)
@@ -782,7 +829,8 @@ return function(sources)
 	table.insert(full.BookNew, "SealPup")
 	full.FrostCores, full.Rebirths, full.MaxLayerOpened, full.CreaturesRescued = 4, 2, 5, 11
 	full.TutorialStep = 3 -- (not 5: an unreadable step loads as 5)
-	full.Settings = { Music = 0.3, Sounds = 0.6, ReducedEffects = true, AutoEquip = false, DayNight = false }
+	full.Settings = { Music = 0.3, Sounds = 0.6, ReducedEffects = true, AutoEquip = false, DayNight = false, SantaHats = false }
+	full.Advent.Opened = { 1, 7, 25 }
 	full.DailyClaimDay = 20400
 	table.insert(full.Codes, "ROUNDTRIP")
 	full.GiftedPasses.AutoPick = true

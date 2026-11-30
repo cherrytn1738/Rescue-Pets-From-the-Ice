@@ -137,6 +137,7 @@ end)
 
 local function apply(look: string)
 	LightingConfig.Apply(Lighting, look)
+	Lighting:SetAttribute("Look", look) -- (this client's look, for anything that follows it: ChristmasLights.client)
 	local preset = LightingConfig.Presets[look]
 	setLamps(preset.Lamps == true)
 	-- (no northern lights with reduced effects: a sky full of beams costs a phone too much)

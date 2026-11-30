@@ -55,6 +55,9 @@ local Files = {
 	TapIce4 = id(98596548969935),
 	WindowClose = id(123968088944203),
 	WindowOpen = id(112841126634548),
+	-- the Christmas event
+	SleighBells = "", -- (to upload)
+	PresentOpen = "", -- (to upload)
 }
 AudioConfig.Files = Files
 
@@ -109,6 +112,10 @@ AudioConfig.Sfx = {
 	CometLand = { Id = Files.CometBoom, Volume = 0.6 }, -- the Ice Comet lands in the plaza: a low boom (everyone)
 	CometTap = { Id = Files.CometChime, Volume = 0.55 }, -- you tap the Ice Comet: a flash, this chime and sparks
 	Heartbeat = { Id = Files.Heartbeat, Volume = 0.35, Cooldown = 0.8 }, -- your block at 80%, every ~1.1 s
+	-- the Christmas event: sleigh bells with every rescue jingle (IceBlocks) and a Present Block; the unwrapping pop of a
+	-- Present Block and of an advent door
+	SleighBells = { Id = Files.SleighBells, Volume = 0.4, Cooldown = 0.3 },
+	PresentOpen = { Id = Files.PresentOpen, Volume = 0.5, Cooldown = 0.2 },
 }
 
 -- When sounds play (SoundRules; tests/SoundRules.spec.luau).
@@ -140,6 +147,17 @@ AudioConfig.Music = {
 	FadeSeconds = 2.5,
 	Plaza = { Id = "", Volume = 0.35 }, -- light, playful winter tune, ~100-120 BPM (bells, pizzicato, glockenspiel)
 	Plot = { Id = "", Volume = 0.3 }, -- calm, cosy loop, ~80-95 BPM (soft piano / music box / mallets, no vocals)
+}
+
+-- A seasonal event's music: while the event is on (EventConfig; the Workspace attribute <Id>On) these replace Music's
+-- Plaza and Plot tracks, and the normal ones come back when it ends. Original instrumental arrangements of carols in
+-- the public domain, synthesised for this game by tools/make_music.py (store-assets/audio/music/) and uploaded as group
+-- 921449746. Licence: the game's own arrangement of a public-domain melody.
+AudioConfig.EventMusic = {
+	Christmas = {
+		Plaza = { Id = "", Volume = 0.35 }, -- "Jingle Bells" (James Lord Pierpont, 1857): cheerful, bells and pizzicato
+		Plot = { Id = "", Volume = 0.3 }, -- "O Christmas Tree" (traditional German melody, Ernst Anschütz's version, 1824): calm
+	},
 }
 
 return AudioConfig

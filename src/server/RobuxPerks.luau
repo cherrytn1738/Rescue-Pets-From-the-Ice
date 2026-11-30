@@ -128,7 +128,7 @@ Kinds.CrystalBundle = {
 	end,
 	Give = function(player, reward, context)
 		local data = PlayerData.Edit(player)
-		local amount = RobuxPerks.BundleAmount(player, data, reward.Seconds)
+		local amount = math.max(reward.Minimum or 0, RobuxPerks.BundleAmount(player, data, reward.Seconds)) -- (Minimum: an advent door)
 		Economy.Grant(player, data, amount, context.Source or "Bundle", context.Sku or context.Key)
 		return `{NumberFormat.Short(amount)} crystals`
 	end,

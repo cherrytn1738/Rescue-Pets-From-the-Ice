@@ -36,6 +36,7 @@ local IceLooks = require(ReplicatedStorage.IceLooks)
 local LayerConfig = require(ReplicatedStorage.LayerConfig)
 local MapConfig = require(ReplicatedStorage.MapConfig)
 local EconomyRules = require(ReplicatedStorage.EconomyRules)
+local EventRules = require(ReplicatedStorage.EventRules)
 local HttpService = game:GetService("HttpService")
 local PetLooks = require(ReplicatedStorage.Pets.PetLooks)
 local SoundRules = require(ReplicatedStorage.SoundRules)
@@ -447,6 +448,17 @@ local function shatter(view, creatureId: string)
 	local jingle, volume = SoundRules.RescueCue(isMine, creature and creature.Rarity, listenerDistance(origin), AudioConfig.Rules.OtherPlots)
 	if jingle then
 		task.delay(AudioConfig.Rules.JingleDelay, Audio.Play, jingle, { Volume = volume })
+		-- (the Christmas event: sleigh bells with every jingle)
+		if EventRules.Live("Christmas") then
+			task.delay(AudioConfig.Rules.JingleDelay, Audio.Play, "SleighBells", { Volume = volume })
+		end
+	end
+	-- a Present Block: the unwrapping pop (and its bells, even when the jingle stays quiet)
+	if isMine and view.attrs:GetAttribute("RescuedPresent") == true then
+		Audio.Play("PresentOpen")
+		if not jingle then
+			Audio.Play("SleighBells")
+		end
 	end
 	for _, callback in rescueListeners do
 		task.spawn(callback, view.index, creatureId, view)
@@ -477,7 +489,8 @@ local function update(view, dt: number)
 	-- a new block: its look, cracks, silhouette (the redesigned look when the Studio switch picks one)
 	local kitLook = IceBlockLook.Available()
 	local mythic = attrs:GetAttribute("MythicBlock") == true
-	local key = `{level}:{creatureId}:{layer}:{mythic}:{kitLook}`
+	local wrapped = attrs:GetAttribute("PresentBlock") == true -- (a Present Block: the Christmas event)
+	local key = `{level}:{creatureId}:{layer}:{mythic}:{kitLook}:{wrapped}`
 	if present and creatureId and key ~= view.key then
 		view.key = key
 		view.layer = layer
@@ -489,7 +502,7 @@ local function update(view, dt: number)
 			clearClassic(view)
 			-- the shape variant: random per block, the same on every client
 			local variant = (level * 7 + view.index * 3 + #creatureId) % IceLooks.Variants + 1
-			IceBlockLook.Build(view, height, layer, rarity, variant, mythic)
+			IceBlockLook.Build(view, height, layer, rarity, variant, mythic, wrapped)
 		else
 			IceBlockLook.Clear(view)
 			view.glow.Parent = view.core
