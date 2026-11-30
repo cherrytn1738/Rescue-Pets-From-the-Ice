@@ -1,0 +1,25 @@
+{
+ "assets": {
+  "ChristmasPlaza.ogg": {
+   "assetId": "83249994207617",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Reviewing",
+   "sha256": "771fd0ccb3ab673d5853c96b078bbd63febdbc2f5ecea1951a7909b0ce76bf8c",
+   "updated": "2026-11-30T01:53:44+00:00"
+  },
+  "ChristmasPlot.ogg": {
+   "assetId": "139543942528193",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Reviewing",
+   "sha256": "8a70e49a5090aa556a42ce5a7478748838162bcdd2a8f696312f1db54df2f0bd",
+   "updated": "2026-11-30T01:53:48+00:00"
+  }
+ },
+ "creator": {
+  "groupId": "921449746"
+ }
+}

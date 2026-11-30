@@ -56,8 +56,8 @@ local Files = {
 	WindowClose = id(123968088944203),
 	WindowOpen = id(112841126634548),
 	-- the Christmas event
-	SleighBells = "", -- (to upload)
-	PresentOpen = "", -- (to upload)
+	SleighBells = id(87117245417727),
+	PresentOpen = id(78347573352981),
 }
 AudioConfig.Files = Files
 
@@ -155,8 +155,11 @@ AudioConfig.Music = {
 -- 921449746. Licence: the game's own arrangement of a public-domain melody.
 AudioConfig.EventMusic = {
 	Christmas = {
-		Plaza = { Id = "", Volume = 0.35 }, -- "Jingle Bells" (James Lord Pierpont, 1857): cheerful, bells and pizzicato
-		Plot = { Id = "", Volume = 0.3 }, -- "O Christmas Tree" (traditional German melody, Ernst Anschütz's version, 1824): calm
+		-- "Jingle Bells" (James Lord Pierpont, 1857): cheerful, bells, piano and pizzicato (ChristmasPlaza.ogg, 95 s loop)
+		Plaza = { Id = id(83249994207617), Volume = 0.35 },
+		-- "O Christmas Tree" (O Tannenbaum: traditional German melody, Ernst Anschütz's version, 1824): calm, music box and
+		-- felt piano (ChristmasPlot.ogg, 86 s loop)
+		Plot = { Id = id(139543942528193), Volume = 0.3 },
 	},
 }
 

@@ -153,6 +153,15 @@
    "sha256": "d9510d9d8d58ba290ddab7e47c6f517e7d050eb111a6ef05175b370ed032baf0",
    "updated": "2026-11-25T11:47:20+00:00"
   },
+  "PresentOpen.ogg": {
+   "assetId": "78347573352981",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Reviewing",
+   "sha256": "259816ac19d7eb6094227e48b22454ddde0a76a1d0c95b68edfe7d32f5973ea5",
+   "updated": "2026-11-30T01:53:35+00:00"
+  },
   "Rebirth.ogg": {
    "assetId": "104386884141424",
    "creator": {
@@ -224,6 +233,15 @@
    "moderationState": "Approved",
    "sha256": "e19a38367cff005820cae548e2a120021542b459c733160c12535c62a1e62846",
    "updated": "2026-11-25T11:47:38+00:00"
+  },
+  "SleighBells.ogg": {
+   "assetId": "87117245417727",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Reviewing",
+   "sha256": "9be0e7d857cc0cc599c9fab91c86e8841a07629bbe5880f20a1ff081794f14cc",
+   "updated": "2026-11-30T01:53:37+00:00"
   },
   "TapIce1.ogg": {
    "assetId": "89493292392432",
