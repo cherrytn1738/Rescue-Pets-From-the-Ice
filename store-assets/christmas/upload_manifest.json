@@ -1,0 +1,133 @@
+{
+ "assets": {
+  "BoardRibbon.fbx": {
+   "assetId": "101116649038903",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "b6f222e4b85a5fe1ea250c57a102b3362629479bc250dfca4f939c5258ffce14",
+   "updated": "2026-11-30T02:04:41+00:00"
+  },
+  "CandyCane.fbx": {
+   "assetId": "133602981714773",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "dd2aaa668e5fa2c75ebdbf84139084be911ad637d78a053cfa17ededb5589fbe",
+   "updated": "2026-11-30T02:04:49+00:00"
+  },
+  "ChestRibbon.fbx": {
+   "assetId": "70675314354013",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "df1001a79bc7deb1ac312c7d28529597c196875c2294c41540c479d994b6017d",
+   "updated": "2026-11-30T02:04:54+00:00"
+  },
+  "ChristmasTree.fbx": {
+   "assetId": "105833017115040",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "01ffc5f1165e92ba899dd17243db6630a928763040e8dc03aef2d28c94cc7ead",
+   "updated": "2026-11-30T02:05:07+00:00"
+  },
+  "DecoratedPine.fbx": {
+   "assetId": "133975330087170",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "cd55802639d1666d125e1a7f232fa88ae7dd281db4a8c31526e2ae1066f6303f",
+   "updated": "2026-11-30T02:05:20+00:00"
+  },
+  "GateDecor.fbx": {
+   "assetId": "138823253372360",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "0037034396673949cb89c238afc48ee4b578b364062f6c49948bb68eee889712",
+   "updated": "2026-11-30T02:05:33+00:00"
+  },
+  "KioskRibbon.fbx": {
+   "assetId": "108871433183029",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "6647bf92678934ab644a4968387756c995daad79ccb0eae7bd0be2f134311a54",
+   "updated": "2026-11-30T02:05:41+00:00"
+  },
+  "PresentBow.fbx": {
+   "assetId": "130243996855575",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "70c88711412ed1d0201f7b30d6815d87b94aa082d29597514770dbf4ccc08a60",
+   "updated": "2026-11-30T02:05:55+00:00"
+  },
+  "PresentStackA.fbx": {
+   "assetId": "126500104404120",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "24c5899ee379d8b9573cab9d2521e9b94dd1405a0a58fc4e5a5c35353acf7756",
+   "updated": "2026-11-30T02:06:03+00:00"
+  },
+  "PresentStackB.fbx": {
+   "assetId": "92445522951682",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "366c1ec90a273358c63e627d26548b81e3c761a7d95e386543c50ac38eb1b9be",
+   "updated": "2026-11-30T02:06:11+00:00"
+  },
+  "PresentStackC.fbx": {
+   "assetId": "127627782425968",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "c4642128f25f141b4e98c4e36f8db73c842259eae23422142e50d69039a1cf33",
+   "updated": "2026-11-30T02:06:19+00:00"
+  },
+  "PresentTag.fbx": {
+   "assetId": "121246779348484",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "a5b3f1f89f936d47fe4ab55e6cb8615b262aedbdf8f1f85b67ca63ea536e65a6",
+   "updated": "2026-11-30T02:06:27+00:00"
+  },
+  "WallLightsLong.fbx": {
+   "assetId": "116694601914642",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "ef3dc32a96abf6de1d87ce3b59df684be94de2367d0d05c775b2a0456a356a87",
+   "updated": "2026-11-30T02:06:35+00:00"
+  },
+  "WallLightsShort.fbx": {
+   "assetId": "71597341944511",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "5d7c4efcd751cb647835b88ae26d13b15cc20d3a94304d0d165a35c4b71a9144",
+   "updated": "2026-11-30T02:06:43+00:00"
+  }
+ },
+ "creator": {
+  "groupId": "921449746"
+ }
+}

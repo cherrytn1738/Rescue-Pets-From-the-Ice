@@ -193,7 +193,8 @@ local function addWrap(view, look, height: number)
 	local tag = templates and templates:FindFirstChild("PresentTag")
 	local k = width / 15
 	if bow and bow:IsA("Model") then
-		wrapModel(look, pivot, bow, CFrame.new(cross, snowTop - 0.35, 0) * CFrame.Angles(0, math.rad(35), 0), k)
+		-- (its tails drape over the front and back edges, along the ribbon that runs that way)
+		wrapModel(look, pivot, bow, CFrame.new(cross, snowTop - 0.35, 0), k)
 	else
 		for _, side in { -1, 1 } do
 			wrapPart(look, pivot, "BowLoop", Vector3.new(band * 1.5, band * 1.1, band * 0.55),

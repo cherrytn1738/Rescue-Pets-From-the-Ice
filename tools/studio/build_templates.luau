@@ -448,19 +448,26 @@ end
 -- The Christmas decorations: plain plot-part styling, and each glow mesh its own clear colour (the palette washes out
 -- under Neon), picked by the first of these words in its name.
 local CHRISTMAS_GLOW = {
-	{ "Star", Color3.fromRGB(255, 214, 90) },
-	{ "Warm", Color3.fromRGB(255, 232, 170) },
-	{ "Red", Color3.fromRGB(255, 58, 64) },
-	{ "Gold", Color3.fromRGB(255, 196, 52) },
-	{ "Green", Color3.fromRGB(70, 240, 110) },
+	{ "Star", Color3.fromRGB(255, 205, 60) },
+	{ "Warm", Color3.fromRGB(255, 226, 160) },
+	{ "Red", Color3.fromRGB(255, 64, 64) },
+	{ "Gold", Color3.fromRGB(255, 190, 40) },
+	{ "Green", Color3.fromRGB(70, 235, 110) },
 	{ "Blue", Color3.fromRGB(70, 160, 255) },
 	{ "White", Color3.fromRGB(255, 250, 235) },
 }
+-- (the building palette's only green is a pale sage: the fir greens get a deep pine green of their own, untextured)
+local CHRISTMAS_GREEN = { Needles = Color3.fromRGB(38, 112, 68), Wreaths = Color3.fromRGB(34, 104, 62) }
 if ONLY == "Christmas" then
 	for name, assetId in MapConfig.ChristmasModels or {} do
 		buildPlotPart(name, assetId, "ChristmasTemplates") -- (tools/blender/christmas_decor.py: the same tenth scale)
 		local model = ServerStorage.ChristmasTemplates[name]
 		for _, p in model:GetChildren() do
+			local green = p:IsA("MeshPart") and CHRISTMAS_GREEN[string.sub(p.Name, #name + 1)]
+			if green then
+				p.TextureID = ""
+				p.Color = green
+			end
 			if p:IsA("MeshPart") and string.sub(p.Name, -4) == "Glow" then
 				local stem = string.sub(p.Name, 1, -5)
 				for _, pick in CHRISTMAS_GLOW do

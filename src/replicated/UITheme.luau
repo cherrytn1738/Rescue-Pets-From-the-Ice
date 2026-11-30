@@ -100,6 +100,7 @@ UITheme.Icons = {
 	Home = "rbxassetid://77155447367974",
 	Shop = "rbxassetid://120557887995853",
 	Codes = "rbxassetid://131827593577086",
+	Advent = "rbxassetid://79480266559994", -- the Christmas advent calendar's menu button (a red present)
 	-- the Build window (each building's tier-1 station)
 	Building_ChiselMill = "rbxassetid://99961407371116",
 	Building_FlamethrowerTurret = "rbxassetid://97345125768912",
