@@ -1575,6 +1575,27 @@ shot("ui/tutorial_step4_equip", function()
 	return { Clicks = { menu("Pets") }, Wait = 1.2, After = 3.5, Close = { closeOf("Pets") } }
 end, PHONES)
 
+-- A full inventory makes room (PetRules.Admit): the "Made room" toast with both pictures, after the rescue banner.
+shot("ui/made_room_toast", function()
+	home()
+	uiCamera()
+	dbg("FillPets", { Count = 50, Locked = "Off" })
+	dbg("PickCreature", { Creature = "FrostDragonHatchling" })
+	task.wait(6) -- (the block's sled ride)
+	dbg("ForceRescue")
+	-- the toast waits for the rescue banner and any "Added to the Book" cards: capture once it's on screen
+	local started = os.clock()
+	while os.clock() - started < 30 do
+		local banners = me.PlayerGui:FindFirstChild("Banners")
+		local toasts = banners and banners:FindFirstChild("Toasts", true)
+		local row = toasts and toasts:FindFirstChild("Row", true)
+		if row then
+			break
+		end
+		task.wait(0.1)
+	end
+	return { Wait = 0.6 }
+end, PHONES)
 shot("ui/server_message", function()
 	home()
 	uiCamera()

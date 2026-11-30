@@ -205,18 +205,22 @@ local toastScale = Instance.new("UIScale")
 toastScale.Parent = toastList
 
 -- A toast drawn as words and pictures in a row (Banners.Toast's parts), shrunk to fit a narrow screen.
-local function pictureRow(parts, color: Color3?, width: number): Frame
+local function pictureRow(parts, color: Color3?, width: number, scale: number): Frame
+	-- (a plain toast's TextScaled line reads about 19 px tall on a phone whatever the HUD's scale, so the words here grow
+	-- as the HUD shrinks to match it; the pictures are a little taller than the words)
+	local textSize = math.clamp(30 / math.max(scale, 0.01) * 0.62, 30, 36)
+	local pictureSize = math.floor(textSize * 1.9)
 	local line = Instance.new("Frame")
 	line.Name = "Toast"
 	line.BackgroundTransparency = 1
-	line.Size = UDim2.new(1, 0, 0, 50)
+	line.Size = UDim2.new(1, 0, 0, pictureSize + 4)
 	local row = Instance.new("Frame")
 	row.Name = "Row"
 	row.BackgroundTransparency = 1
 	row.AnchorPoint = Vector2.new(0.5, 0.5)
 	row.Position = UDim2.fromScale(0.5, 0.5)
 	row.AutomaticSize = Enum.AutomaticSize.X
-	row.Size = UDim2.fromOffset(0, 50)
+	row.Size = UDim2.fromOffset(0, pictureSize + 4)
 	row.Parent = line
 	local layout = Instance.new("UIListLayout")
 	layout.FillDirection = Enum.FillDirection.Horizontal
@@ -233,19 +237,20 @@ local function pictureRow(parts, color: Color3?, width: number): Frame
 			picture.BackgroundTransparency = 1
 			picture.ScaleType = Enum.ScaleType.Fit
 			picture.Image = part.Image or ""
-			picture.Size = UDim2.fromOffset(48, 48)
+			picture.Size = UDim2.fromOffset(pictureSize, pictureSize)
 			picture.LayoutOrder = order
 			picture.Parent = row
 		else
-			local label = UIKit.Label(row, "Words", tostring(part), 28, color)
+			local label = UIKit.Label(row, "Words", tostring(part), textSize, color)
 			label.AutomaticSize = Enum.AutomaticSize.X
-			label.Size = UDim2.fromOffset(0, 36)
+			label.Size = UDim2.fromOffset(0, textSize + 8)
 			label.TextTruncate = Enum.TextTruncate.None
 			label.LayoutOrder = order
 		end
 	end
 	local function shrink()
-		local natural = layout.AbsoluteContentSize.X / math.max(fit.Scale, 0.01)
+		-- (AbsoluteContentSize is in screen pixels: back to the toast list's own units, before this row's fit)
+		local natural = layout.AbsoluteContentSize.X / math.max(fit.Scale * toastScale.Scale, 0.01)
 		fit.Scale = if natural > width then width / natural else 1
 	end
 	layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(shrink)
@@ -261,7 +266,7 @@ function showToast(text: string, color: Color3?, parts)
 	onScreen[text] = true
 	local item
 	if parts then
-		item = pictureRow(parts, color, width)
+		item = pictureRow(parts, color, width, scale)
 		item.Parent = toastList
 	else
 		local label = UIKit.Label(toastList, "Toast", text, 30, color)

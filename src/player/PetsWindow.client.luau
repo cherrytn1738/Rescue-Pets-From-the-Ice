@@ -40,7 +40,8 @@ local equipButton, combineButton, lockButton, deleteButton, bestButton
 local cleanup, cleanupTitle, cleanupButtons, cleanupCancel = nil, nil, {}, nil
 local cleanupPick = nil -- the rarity picked once in the cleanup panel (a second press deletes)
 local tiles = {} -- [uid] = { card, viewport }
-local slotFrames = {}
+local slotFrames = {} -- [index] = the slot's card (kept; only its "Shows" frame is rebuilt)
+local slotKeys = {} -- [index] = what the slot shows now ("pet:<uid>:<look>", "lock:<text>", "empty")
 
 local window = ShowcaseKit.Window("PetsWindow", "Pets", {
 	width = 960,
@@ -254,27 +255,44 @@ local function refresh()
 		selected = nil
 	end
 
-	-- the slots row
-	for _, frame in slotFrames do
-		frame:Destroy()
-	end
-	table.clear(slotFrames)
+	-- the slots row: each slot is rebuilt only when what it shows changes (refresh runs on every crystal tick, and a
+	-- new ViewportFrame draws nothing until its model is ready: rebuilding them every tick left the slots blinking
+	-- empty, the big mesh pets most of all)
 	local unlocks = slotUnlocks()
 	for index = 1, CreatureConfig.Pets.MaxEquipSlots do
-		local card = UIKit.Card(slotsRow, "Slot" .. index)
-		card.Size = UDim2.fromOffset(slotSize, slotSize)
-		card.LayoutOrder = index
-		table.insert(slotFrames, card)
+		local card = slotFrames[index]
+		if not card then
+			card = UIKit.Card(slotsRow, "Slot" .. index)
+			card.Size = UDim2.fromOffset(slotSize, slotSize)
+			card.LayoutOrder = index
+			slotFrames[index] = card
+		end
 		local uid = data.Equipped[index]
-		if index <= slots and uid and byUid[uid] then
-			local view = PetViewport.new(card, byUid[uid].CreatureId, if byUid[uid].Golden then "Golden" else "Normal")
-			view.frame.ZIndex = 5
-		elseif index > slots then
-			local lock = UIKit.Label(card, "Lock", "🔒\n" .. (unlocks[index - 1] or ""), 16, Colors.Muted, true)
-			lock.Size = UDim2.fromScale(1, 1)
-			lock.TextXAlignment = Enum.TextXAlignment.Center
-			lock.TextScaled = true
-			lock.ZIndex = 5
+		local pet = index <= slots and uid and byUid[uid]
+		local look = pet and (if pet.Golden then "Golden" else "Normal")
+		local key = if pet then `pet:{pet.Uid}:{look}` elseif index > slots then "lock:" .. (unlocks[index - 1] or "") else "empty"
+		if slotKeys[index] ~= key then
+			slotKeys[index] = key
+			local old = card:FindFirstChild("Shows")
+			if old then
+				old:Destroy()
+			end
+			local shows = Instance.new("Frame")
+			shows.Name = "Shows"
+			shows.BackgroundTransparency = 1
+			shows.Size = UDim2.fromScale(1, 1)
+			shows.ZIndex = 4
+			shows.Parent = card
+			if pet then
+				local view = PetViewport.new(shows, pet.CreatureId, look)
+				view.frame.ZIndex = 5
+			elseif index > slots then
+				local lock = UIKit.Label(shows, "Lock", "🔒\n" .. (unlocks[index - 1] or ""), 16, Colors.Muted, true)
+				lock.Size = UDim2.fromScale(1, 1)
+				lock.TextXAlignment = Enum.TextXAlignment.Center
+				lock.TextScaled = true
+				lock.ZIndex = 5
+			end
 		end
 	end
 	local size = CreatureConfig.Pets.InventorySize

@@ -2804,6 +2804,24 @@ window.SHOTS = [
  },
  {
   "category": "ui",
+  "name": "made_room_toast",
+  "file": "ui/made_room_toast.jpg",
+  "before": "../visual-review-before/ui/made_room_toast.jpg"
+ },
+ {
+  "category": "ui",
+  "name": "made_room_toast_667x375",
+  "file": "ui/made_room_toast_667x375.jpg",
+  "before": "../visual-review-before/ui/made_room_toast_667x375.jpg"
+ },
+ {
+  "category": "ui",
+  "name": "made_room_toast_844x390",
+  "file": "ui/made_room_toast_844x390.jpg",
+  "before": "../visual-review-before/ui/made_room_toast_844x390.jpg"
+ },
+ {
+  "category": "ui",
   "name": "offline_earnings_popup",
   "file": "ui/offline_earnings_popup.jpg",
   "before": "../visual-review-before/ui/offline_earnings_popup.jpg"
