@@ -17,6 +17,8 @@ Branch `overnight-launch`. Updated after every step.
 
 1. Save the place and back it up (File > Save, then copy the .rbxl somewhere safe): the welcome arch's template was
    removed from ServerStorage.PlazaTemplates tonight.
+2. Listen to the two new music tracks (`store-assets/audio/music/WinterPlaza.ogg`, `WinterPlot.ogg`) and check
+   their review: `python tools/upload_models.py --check --manifest store-assets/audio/music/upload_manifest.json`.
 
 ## Parts
 
@@ -28,7 +30,7 @@ Branch `overnight-launch`. Updated after every step.
 | 4. First 15 minutes | done |
 | 5. Security check | done |
 | 6. Busy server, phone-sized | done |
-| 7. Music after Christmas | to do |
+| 7. Music after Christmas | done (pending Roblox's audio review) |
 | 8. Final review sheet | to do |
 
 ## Part 1: the black shape above the Pets window on phones
@@ -244,6 +246,39 @@ Specs: Event 346, Debug 257, Admin 100, MakeRoom 52, Settings 24.
   Legendary station, like the giants' (a fifth of the triangles beyond about 120 studs), would roughly halve the plaza
   view. It's a Blender and upload job, not an overnight tweak.
 - **How likely it is:** eight maxed players at once is rare early after launch.
+
+## Part 7: music for after Christmas
+
+Two **original** instrumental tracks, made the same way as the carols: composed in code in `tools/make_music.py`,
+with every sound synthesised (no samples, no existing song, no lyrics).
+
+| Track | For | Feel | Length | Asset |
+|---|---|---|---|---|
+| "Snowy Plaza" (`WinterPlaza.ogg`) | `AudioConfig.Music.Plaza` | cheerful, light, wintry: 120 bpm, F major | 2:08, 64 bars | 114344352800264 |
+| "Warm Igloo" (`WinterPlot.ogg`) | `AudioConfig.Music.Plot` | calm, cosy: 84 bpm, D major | 1:54, 40 bars | 91954529561480 |
+
+- **Snowy Plaza:** a glockenspiel tune and celesta answers. A plucked-harp tune in the middle section, then a
+  pad-and-bells breakdown. Synth-pluck arpeggios and plucked bass, with light percussion (a soft round kick, a
+  shaker, a woodblock tick).
+- **Warm Igloo:** the tune passes from music box to plucked harp to felt piano, over a rocking felt-piano
+  accompaniment and a soft synth pad. Hand bells at the phrase ends; a brushed shaker and the softest kick in the
+  middle.
+- **New instruments in the generator:** a soft synth pad, a harp, a synth pluck, a shaker, a soft kick and a
+  woodblock.
+- **Loops and loudness:** both loops are exact (two loops back to back differ from the file by 1e-13), matched to
+  the carols' loudness (-16.5), peaks at -1 dB.
+- **Checking them without listening:** spectrograms and note lists are beside the files in
+  `store-assets/audio/music/`.
+- **Uploaded** as group 921449746 (`tools/upload_models.py`). Both are **pending Roblox's review**: no refusal, no
+  quota message. They already load and play in Studio for you.
+- **In `AudioConfig.Music`** with their source and licence (the game's own work).
+- **Crossfades checked in Play,** each over 2.5 s:
+  - the event switched off: the Christmas plaza carol fades into Snowy Plaza;
+  - walking to your plot and back: Snowy Plaza and Warm Igloo cross both ways;
+  - the event on again: the carol comes back.
+- **Spec:** SoundRules now requires both Music slots to hold uploaded tracks, each different from its carol.
+- **To do:** listen to both (`store-assets/audio/music/WinterPlaza.ogg` and `WinterPlot.ogg`), and check the
+  review is approved (`python tools/upload_models.py --check --manifest store-assets/audio/music/upload_manifest.json`).
 
 ## Log
 

@@ -1,0 +1,144 @@
+WinterPlot - "Warm Igloo" (original, made for this game)
+Public-domain melody; original arrangement made for Rescue Pets From the Ice (tools/make_music.py).
+4/4 time, 84 bpm, G major, 40 bars = 114.29 s, loops seamlessly back to bar 1.
+
+Lengths: w = whole (4 beats), h. = dotted half (3 beats), h = half (2 beats), q. = dotted quarter (1.5 beats), q = quarter (1 beat), e. = dotted eighth (0.75 beats), e = eighth (0.5 beats), s = sixteenth (0.25 beats).
+Melody lines are written at the sung pitch (the sung syllables beside them are only for checking);
+a '+1 octave' instrument sounds an octave higher. Other lines are at sounding pitch.
+
+====================================================================================================
+Intro (music box)  (bars 1-4)
+  lead     musicbox
+====================================================================================================
+bar  1  chords: D(4)
+        lead:    D6 h | A5 h
+bar  2  chords: G/D(4)
+        lead:    B5 h | G5 h
+bar  3  chords: D(4)
+        lead:    F#5 q | A5 q | D6 q | F#6 q
+bar  4  chords: A7(4)
+        lead:    E6 h | C#6 q | A5 q
+
+====================================================================================================
+A (music box)  (bars 5-12)
+  melody   musicbox  (+1 octave)
+  bells    handbell
+====================================================================================================
+bar  5  chords: D(4)
+        melody:  F#4 q. | A4 e | D5 h
+bar  6  chords: Bm(4)
+        melody:  C#5 q | B4 q | F#4 h
+bar  7  chords: G(4)
+        melody:  G4 q. | B4 e | D5 q | E5 q
+bar  8  chords: A(4)
+        melody:  C#5 h. | rest q
+        bells:   rest h | A5 h
+bar  9  chords: D/F#(4)
+        melody:  F#4 q. | A4 e | F#5 h
+bar 10  chords: G(4)
+        melody:  E5 q | D5 q | B4 h
+bar 11  chords: Em7(2) A7(2)
+        melody:  G4 q. | B4 e | A4 q | C#5 q
+bar 12  chords: D(4)
+        melody:  D5 h. | rest q
+        bells:   rest h | D6 h
+
+====================================================================================================
+A' (plucked harp)  (bars 13-20)
+  melody   harp  (+1 octave)
+====================================================================================================
+bar 13  chords: D(4)
+        melody:  F#4 q. | A4 e | D5 h
+bar 14  chords: Bm(4)
+        melody:  C#5 q | B4 q | F#4 h
+bar 15  chords: G(4)
+        melody:  G4 q. | B4 e | D5 q | G5 q
+bar 16  chords: A(4)
+        melody:  F#5 h | E5 h
+bar 17  chords: Bm(4)
+        melody:  D5 q. | C#5 e | B4 h
+bar 18  chords: G(4)
+        melody:  B4 q | D5 q | G5 h
+bar 19  chords: Em7(2) A7(2)
+        melody:  F#5 q. | E5 e | E5 q | C#5 q
+bar 20  chords: D(4)
+        melody:  D5 w
+
+====================================================================================================
+B (felt piano)  (bars 21-28)
+  melody   felt_lead
+====================================================================================================
+bar 21  chords: G(4)
+        melody:  B4 h | D5 q | B4 q
+bar 22  chords: D/F#(4)
+        melody:  A4 h. | F#4 q
+bar 23  chords: Em(4)
+        melody:  G4 h | B4 q | E5 q
+bar 24  chords: Bm(4)
+        melody:  D5 h. | rest q
+bar 25  chords: G(4)
+        melody:  B4 q | D5 q | G5 q. | F#5 e
+bar 26  chords: D/F#(4)
+        melody:  E5 q | D5 q | A4 h
+bar 27  chords: Em7(4)
+        melody:  G4 q | B4 q | D5 q | E5 q
+bar 28  chords: Asus4(2) A7(2)
+        melody:  D5 h | C#5 h
+
+====================================================================================================
+A' (felt piano, music-box countermelody)  (bars 29-36)
+  melody   felt_lead
+  counter  musicbox
+  bells    handbell
+====================================================================================================
+bar 29  chords: D(4)
+        melody:  F#4 q. | A4 e | D5 h
+        counter: rest h | A5 e | D6 e | F#6 q
+bar 30  chords: Bm(4)
+        melody:  C#5 q | B4 q | F#4 h
+        counter: rest h | F#5 e | B5 e | D6 q
+bar 31  chords: G(4)
+        melody:  G4 q. | B4 e | D5 q | G5 q
+        counter: rest h | G5 e | B5 e | D6 q
+bar 32  chords: A(4)
+        melody:  F#5 h | E5 h
+        counter: rest h | C#6 q | E6 q
+        bells:   rest h | A5 h
+bar 33  chords: Bm(4)
+        melody:  D5 q. | C#5 e | B4 h
+        counter: rest h | F#5 e | B5 e | D6 q
+bar 34  chords: G(4)
+        melody:  B4 q | D5 q | G5 h
+        counter: rest h | G5 e | B5 e | D6 q
+bar 35  chords: Em7(2) A7(2)
+        melody:  F#5 q. | E5 e | E5 q | C#5 q
+        counter: rest h | C#6 q | E6 q
+bar 36  chords: D(4)
+        melody:  D5 w
+        counter: rest q | A5 q | D6 q | F#6 q
+        bells:   rest h | D6 h
+
+====================================================================================================
+Outro (music box)  (bars 37-40)
+  lead     musicbox
+====================================================================================================
+bar 37  chords: G(4)
+        lead:    B5 h | D6 h
+bar 38  chords: A(4)
+        lead:    C#6 h | E6 h
+bar 39  chords: D/F#(4)
+        lead:    D6 h | F#5 h
+bar 40  chords: Em7(2) A7(2)
+        lead:    G5 q | E5 q | A5 h
+
+Notes on a beat that are not in the chord (passing notes and leaning notes, by design):
+  bar 6 beat 1, melody C#5 over Bm
+  bar 7 beat 4, melody E5 over G
+  bar 10 beat 1, melody E5 over G
+  bar 14 beat 1, melody C#5 over Bm
+  bar 16 beat 1, melody F#5 over A
+  bar 19 beat 1, melody F#5 over Em7
+  bar 26 beat 1, melody E5 over D/F#
+  bar 30 beat 1, melody C#5 over Bm
+  bar 32 beat 1, melody F#5 over A
+  bar 35 beat 1, melody F#5 over Em7

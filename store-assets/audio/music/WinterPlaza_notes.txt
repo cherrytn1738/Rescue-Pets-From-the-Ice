@@ -1,0 +1,246 @@
+WinterPlaza - "Snowy Plaza" (original, made for this game)
+Public-domain melody; original arrangement made for Rescue Pets From the Ice (tools/make_music.py).
+4/4 time, 120 bpm, G major, 64 bars = 128.00 s, loops seamlessly back to bar 1.
+
+Lengths: w = whole (4 beats), h. = dotted half (3 beats), h = half (2 beats), q. = dotted quarter (1.5 beats), q = quarter (1 beat), e. = dotted eighth (0.75 beats), e = eighth (0.5 beats), s = sixteenth (0.25 beats).
+Melody lines are written at the sung pitch (the sung syllables beside them are only for checking);
+a '+1 octave' instrument sounds an octave higher. Other lines are at sounding pitch.
+
+====================================================================================================
+Intro  (bars 1-4)
+  lead     celesta
+====================================================================================================
+bar  1  chords: F(4)
+bar  2  chords: C/E(4)
+bar  3  chords: Dm(4)
+        lead:    rest h | A5 e | C6 e | D6 e | F6 e
+bar  4  chords: C7(4)
+        lead:    E6 q | C6 q | G5 q | rest q
+
+====================================================================================================
+A (bells)  (bars 5-12)
+  melody   glock  (+1 octave)
+====================================================================================================
+bar  5  chords: F(4)
+        melody:  C5 e | A4 e | C5 e | F5 q. | E5 e | D5 e
+bar  6  chords: C/E(4)
+        melody:  E5 q | D5 e | C5 e | G4 h
+bar  7  chords: Dm(4)
+        melody:  A4 e | D5 e | F5 e | E5 e | D5 q | A4 q
+bar  8  chords: Bb(4)
+        melody:  Bb4 q. | C5 e | D5 h
+bar  9  chords: F(4)
+        melody:  C5 e | A4 e | C5 e | F5 q. | G5 e | A5 e
+bar 10  chords: Gm7(2) C7(2)
+        melody:  Bb5 q | A5 e | G5 e | E5 q | C5 q
+bar 11  chords: F/A(2) Bb(2)
+        melody:  A4 e | C5 e | F5 q | D5 e | F5 e | Bb5 q
+bar 12  chords: C7(4)
+        melody:  G5 q. | E5 e | C5 q | rest q
+
+====================================================================================================
+A' (bells, celesta fills)  (bars 13-20)
+  melody   glock  (+1 octave)
+  fill     celesta
+====================================================================================================
+bar 13  chords: F(4)
+        melody:  C5 e | A4 e | C5 e | F5 q. | E5 e | D5 e
+bar 14  chords: C/E(4)
+        melody:  E5 q | D5 e | C5 e | G4 h
+bar 15  chords: Dm(4)
+        melody:  A4 e | D5 e | F5 e | E5 e | D5 q | A4 q
+bar 16  chords: Bb(4)
+        melody:  Bb4 q. | C5 e | D5 h
+        fill:    rest h | F5 e | Bb5 e | D6 e | F6 e
+bar 17  chords: F(4)
+        melody:  C5 e | A4 e | C5 e | F5 q. | A5 e | C6 e
+bar 18  chords: Bb(2) Gm7(2)
+        melody:  D6 q | C6 e | Bb5 e | G5 q | Bb5 q
+bar 19  chords: F/C(2) C7(2)
+        melody:  A5 q. | G5 e | F5 e | E5 e | G5 q
+bar 20  chords: F(4)
+        melody:  F5 h | rest h
+        fill:    rest h | C6 e | A5 e | F5 e | C5 e
+
+====================================================================================================
+B (plucked tune)  (bars 21-28)
+  melody   harp
+  counter  celesta
+====================================================================================================
+bar 21  chords: Dm(4)
+        melody:  F5 q. | E5 e | D5 q | A4 q
+        counter: rest h | A5 q | D6 q
+bar 22  chords: Am(4)
+        melody:  C5 q. | D5 e | C5 q | A4 q
+        counter: rest h | E6 q | C6 q
+bar 23  chords: Bb(4)
+        melody:  D5 q. | C5 e | Bb4 q | F4 q
+        counter: rest h | F6 q | D6 q
+bar 24  chords: F/A(4)
+        melody:  A4 h. | C5 q
+        counter: C6 h | A5 h
+bar 25  chords: Gm7(4)
+        melody:  Bb4 q. | C5 e | D5 q | F5 q
+        counter: rest h | D6 q | Bb5 q
+bar 26  chords: Dm7(4)
+        melody:  E5 q. | F5 e | D5 q | A4 q
+        counter: rest h | A5 q | F5 q
+bar 27  chords: Bb(4)
+        melody:  D5 q | F5 q | Bb5 q | A5 e | G5 e
+        counter: rest h | D6 q | F6 q
+bar 28  chords: C7(4)
+        melody:  G5 h | E5 q | C5 q
+        counter: E6 h | G5 h
+
+====================================================================================================
+A (bells, celesta countermelody)  (bars 29-36)
+  melody   glock  (+1 octave)
+  counter  celesta
+====================================================================================================
+bar 29  chords: F(4)
+        melody:  C5 e | A4 e | C5 e | F5 q. | E5 e | D5 e
+        counter: rest h | A5 e | C6 e | F6 q
+bar 30  chords: C/E(4)
+        melody:  E5 q | D5 e | C5 e | G4 h
+        counter: rest h | G5 e | C6 e | E6 q
+bar 31  chords: Dm(4)
+        melody:  A4 e | D5 e | F5 e | E5 e | D5 q | A4 q
+        counter: rest h | F5 e | A5 e | D6 q
+bar 32  chords: Bb(4)
+        melody:  Bb4 q. | C5 e | D5 h
+        counter: rest h | D6 e | F6 e | D6 q
+bar 33  chords: F(4)
+        melody:  C5 e | A4 e | C5 e | F5 q. | G5 e | A5 e
+        counter: rest h | A5 e | C6 e | F6 q
+bar 34  chords: Gm7(2) C7(2)
+        melody:  Bb5 q | A5 e | G5 e | E5 q | C5 q
+        counter: rest h | E6 q | G6 q
+bar 35  chords: F/A(2) Bb(2)
+        melody:  A4 e | C5 e | F5 q | D5 e | F5 e | Bb5 q
+        counter: rest h | D6 q | F6 q
+bar 36  chords: C7(4)
+        melody:  G5 q. | E5 e | C5 q | rest q
+        counter: E6 q | C6 q | G5 q | rest q
+
+====================================================================================================
+Breakdown (pad and bells)  (bars 37-44)
+  lead     glock
+====================================================================================================
+bar 37  chords: Bbmaj7(4)
+        lead:    rest h | F5 q | A5 q
+bar 38  chords: F/A(4)
+        lead:    C6 w
+bar 39  chords: Gm7(4)
+        lead:    rest h | Bb5 q | G5 q
+bar 40  chords: Csus4(2) C7(2)
+        lead:    F5 h | E5 h
+bar 41  chords: Bbmaj7(4)
+        lead:    rest h | F5 q | A5 q
+bar 42  chords: F/A(4)
+        lead:    C6 h | A5 h
+bar 43  chords: Gm7(4)
+        lead:    Bb5 h | D6 h
+bar 44  chords: C7(4)
+        lead:    C6 h | rest h
+
+====================================================================================================
+B (plucked tune an octave up)  (bars 45-52)
+  melody   harp  (+1 octave)
+  counter  celesta
+====================================================================================================
+bar 45  chords: Dm(4)
+        melody:  F5 q. | E5 e | D5 q | A4 q
+        counter: rest h | A5 q | D6 q
+bar 46  chords: Am(4)
+        melody:  C5 q. | D5 e | C5 q | A4 q
+        counter: rest h | E6 q | C6 q
+bar 47  chords: Bb(4)
+        melody:  D5 q. | C5 e | Bb4 q | F4 q
+        counter: rest h | F6 q | D6 q
+bar 48  chords: F/A(4)
+        melody:  A4 h. | C5 q
+        counter: C6 h | A5 h
+bar 49  chords: Gm7(4)
+        melody:  Bb4 q. | C5 e | D5 q | F5 q
+        counter: rest h | D6 q | Bb5 q
+bar 50  chords: Dm7(4)
+        melody:  E5 q. | F5 e | D5 q | A4 q
+        counter: rest h | A5 q | F5 q
+bar 51  chords: Bb(4)
+        melody:  D5 q | F5 q | Bb5 q | A5 e | G5 e
+        counter: rest h | D6 q | F6 q
+bar 52  chords: C7(4)
+        melody:  G5 h | E5 q | C5 q
+        counter: E6 h | G5 h
+
+====================================================================================================
+A' (everyone)  (bars 53-60)
+  melody   glock  (+1 octave)
+  double   harp
+  fill     celesta
+====================================================================================================
+bar 53  chords: F(4)
+        melody:  C5 e | A4 e | C5 e | F5 q. | E5 e | D5 e
+        double:  C5 e | A4 e | C5 e | F5 q. | E5 e | D5 e
+bar 54  chords: C/E(4)
+        melody:  E5 q | D5 e | C5 e | G4 h
+        double:  E5 q | D5 e | C5 e | G4 h
+bar 55  chords: Dm(4)
+        melody:  A4 e | D5 e | F5 e | E5 e | D5 q | A4 q
+        double:  A4 e | D5 e | F5 e | E5 e | D5 q | A4 q
+bar 56  chords: Bb(4)
+        melody:  Bb4 q. | C5 e | D5 h
+        double:  Bb4 q. | C5 e | D5 h
+        fill:    rest h | F5 e | Bb5 e | D6 e | F6 e
+bar 57  chords: F(4)
+        melody:  C5 e | A4 e | C5 e | F5 q. | A5 e | C6 e
+        double:  C5 e | A4 e | C5 e | F5 q. | A5 e | C6 e
+bar 58  chords: Bb(2) Gm7(2)
+        melody:  D6 q | C6 e | Bb5 e | G5 q | Bb5 q
+        double:  D6 q | C6 e | Bb5 e | G5 q | Bb5 q
+bar 59  chords: F/C(2) C7(2)
+        melody:  A5 q. | G5 e | F5 e | E5 e | G5 q
+        double:  A5 q. | G5 e | F5 e | E5 e | G5 q
+bar 60  chords: F(4)
+        melody:  F5 h | rest h
+        double:  F5 h | rest h
+        fill:    rest h | C6 e | A5 e | F5 e | C5 e
+
+====================================================================================================
+Turnaround  (bars 61-64)
+  lead     celesta
+====================================================================================================
+bar 61  chords: F(4)
+        lead:    A5 q | F5 q | C5 h
+bar 62  chords: Dm7(4)
+        lead:    D5 q | F5 q | A5 h
+bar 63  chords: Gm7(4)
+        lead:    Bb5 q | G5 q | D5 h
+bar 64  chords: C7(4)
+        lead:    E5 q | G5 q | C6 q | rest q
+
+Notes on a beat that are not in the chord (passing notes and leaning notes, by design):
+  bar 5 beat 4, melody E5 over F
+  bar 6 beat 2, melody D5 over C/E
+  bar 9 beat 4, melody G5 over F
+  bar 10 beat 2, melody A5 over Gm7
+  bar 13 beat 4, melody E5 over F
+  bar 14 beat 2, melody D5 over C/E
+  bar 18 beat 2, melody C6 over Bb
+  bar 19 beat 3, melody F5 over C7
+  bar 26 beat 1, melody E5 over Dm7
+  bar 27 beat 4, melody A5 over Bb
+  bar 29 beat 4, melody E5 over F
+  bar 30 beat 2, melody D5 over C/E
+  bar 33 beat 4, melody G5 over F
+  bar 34 beat 2, melody A5 over Gm7
+  bar 50 beat 1, melody E5 over Dm7
+  bar 51 beat 4, melody A5 over Bb
+  bar 53 beat 4, melody E5 over F
+  bar 54 beat 2, melody D5 over C/E
+  bar 58 beat 2, melody C6 over Bb
+  bar 59 beat 3, melody F5 over C7
+  bar 53 beat 4, double E5 over F
+  bar 54 beat 2, double D5 over C/E
+  bar 58 beat 2, double C6 over Bb
+  bar 59 beat 3, double F5 over C7

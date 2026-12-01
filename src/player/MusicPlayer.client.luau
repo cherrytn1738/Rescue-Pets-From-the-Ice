@@ -1,7 +1,7 @@
 -- MusicPlayer: the background music (AudioConfig.Music): the Plot track while you're in your own plot, the
 -- Plaza track everywhere else, each looping, crossfading over FadeSeconds when you walk in or out. Played in
 -- Audio's "Music" SoundGroup, so the Music slider (Settings) sets its volume. A track without an id plays
--- nothing, with no warning (the ids are empty until the developer picks licensed tracks). While a seasonal event is on
+-- nothing, with no warning. While a seasonal event is on
 -- (the Workspace attribute <Id>On, EventService), its tracks (AudioConfig.EventMusic) take their places, crossfading
 -- the same way, and the normal ones come back when it ends.
 local Players = game:GetService("Players")
