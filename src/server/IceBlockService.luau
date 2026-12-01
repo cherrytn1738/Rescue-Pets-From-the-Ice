@@ -20,7 +20,8 @@ IceBlockService: each player's ice block (docs/GAME_DESIGN.md, "The ice block", 
    Present, Level, CreatureId, Rarity, Layer, Hp, HpMax, Stage (0-4 crack stages), ArriveAt, MythicBlock (a Mythic
    Block bought with Robux: CurrentBlock.Mythic), PresentBlock (a Present Block, CurrentBlock.Present: while the
    Christmas event is on, EventConfig.Christmas.PresentBlock.Chance of new blocks arrive wrapped, with a holiday
-   creature inside (EventRules.PresentCreature); never a bought Mythic Block or the first run's guaranteed Rare.
+   creature inside (EventRules.PresentCreature); never a bought Mythic Block or the first run's guaranteed Rare. A
+   player's first one comes early (EventRules.FirstPresentDue: the block after their first rescue).
    When the event ends, a Present Block still on the mound is unwrapped: a normal creature from its layer, the
    same HP left), RescuedPresent (the block just broken was a Present Block: the clients' festive burst).
    Player attributes BlockLevel, BlockHp, BlockHpMax for the HUD.
@@ -153,7 +154,9 @@ local function rollBlock(player: Player, data)
 		gameEvent:FireClient(player, "Notice", { Text = `Your Mythic Block arrived: a {creature.Rarity} creature is inside!` })
 	else
 		local atLeast = BlockRules.NeedsFirstRunGuarantee(data.Rebirths, data.CreaturesRescued, data.BookSeen, CreatureConfig.FirstRunGuarantee)
-		if EventService.IsOn(CHRISTMAS.Id) and EventRules.WrapsBlock(CHRISTMAS, random:NextNumber(), false, atLeast ~= nil) then
+		-- (a player's first Present Block comes early: EventRules.FirstPresentDue)
+		local firstPresent = atLeast == nil and EventRules.FirstPresentDue(CHRISTMAS, data.CreaturesRescued or 0, data.BookSeen)
+		if EventService.IsOn(CHRISTMAS.Id) and (firstPresent or EventRules.WrapsBlock(CHRISTMAS, random:NextNumber(), false, atLeast ~= nil)) then
 			creature = CreatureConfig.Get(EventRules.PresentCreature(CHRISTMAS, layer.Number, random:NextNumber(), CreatureConfig) or "")
 			wrapped = creature ~= nil
 		end

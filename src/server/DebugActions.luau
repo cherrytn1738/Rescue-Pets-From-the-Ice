@@ -25,6 +25,7 @@ local Workspace = game:GetService("Workspace")
 local AdventService = require(script.Parent.AdventService)
 local Analytics = require(script.Parent.Analytics)
 local EventService = require(script.Parent.EventService)
+local PlayerHats = require(script.Parent.PlayerHats)
 local RewardService = require(script.Parent.RewardService)
 local SoftShutdown = require(script.Parent.SoftShutdown)
 local CodeService = require(script.Parent.CodeService)
@@ -887,6 +888,24 @@ local ACTIONS = {
 			IceBlockService.ForceNextPresent(target)
 			IceBlockService.Reroll(target)
 			return `{target.Name}'s block is a Present Block`
+		end,
+	},
+	{
+		Id = "SantaHatCheck", Group = "Christmas", Label = "Santa hat: put the target's on again and print how it fits",
+		Run = function(target)
+			local character = target.Character
+			if not character then
+				fail(`{target.Name} has no character`)
+			end
+			local on = EventService.IsOn("Christmas")
+			PlayerHats.Dress(character, false)
+			PlayerHats.Dress(character, on)
+			local fit = PlayerHats.Fit(character)
+			if not fit then
+				fail(`{target.Name}'s character has no head`)
+			end
+			return string.format("%s: head %.2f wide, rim %.2f wide, lifted %.2f onto hair, %d own hat(s) %s (event %s)",
+				target.Name, fit.HeadWidth, fit.Width, fit.Lift, #fit.Hidden, if on then "hidden" else "shown", if on then "on" else "off")
 		end,
 	},
 	{

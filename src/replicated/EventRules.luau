@@ -13,6 +13,8 @@ calendar follows the date (UTC, worked out here from os.time() numbers, so the s
   Present Blocks:
   EventRules.WrapsBlock(event, roll, mythic, guaranteed)  a new block is a Present Block: roll in [0, 1) under the
                                                Chance, and not a bought Mythic Block nor the first run's guarantee
+  EventRules.FirstPresentDue(event, rescued, bookSeen)   the player's first Present Block is due: they've freed
+                                               FirstAfterRescues creatures and found no holiday creature yet
   EventRules.PresentCreatures(event, layerNumber)   the holiday creatures a block in that layer can hold
   EventRules.PresentCreature(event, layerNumber, roll)  one of them by Weight (roll in [0, 1)), or nil
   EventRules.PresentChance(event, layerNumber) -> { { Id, Chance } }  each one's chance per new block (for the
@@ -86,6 +88,19 @@ end
 function EventRules.WrapsBlock(event, roll: number, mythic: boolean?, guaranteed: boolean?): boolean
 	local present = event.PresentBlock
 	return present ~= nil and not mythic and not guaranteed and roll < present.Chance
+end
+
+function EventRules.FirstPresentDue(event, rescued: number, bookSeen): boolean
+	local present = event.PresentBlock
+	if not present or not present.FirstAfterRescues or (tonumber(rescued) or 0) < present.FirstAfterRescues then
+		return false
+	end
+	for _, entry in present.Creatures do
+		if type(bookSeen) == "table" and (tonumber(bookSeen[entry.Id]) or 0) > 0 then
+			return false
+		end
+	end
+	return true
 end
 
 -- (CreatureConfig is passed in by the callers that have it, so these rules stay plain tables in the specs.)

@@ -1,6 +1,7 @@
 -- Spec for the Christmas event: EventConfig against docs/GAME_DESIGN.md ("Christmas event"), the pure rules
 -- (src/replicated/EventRules.luau: dates, Present Blocks, the advent calendar), the holiday creatures (CreatureConfig,
--- BlockRules), and the real AdventService and EventService against fakes. Nothing real is touched.
+-- BlockRules), the real AdventService and EventService against fakes, and the players' Santa hats (PlayerHats, on Instances
+-- that never reach the world). Nothing real is touched.
 -- Run: python tools/run_specs.py Event
 return function(sources)
 	local passed = 0
@@ -90,6 +91,13 @@ return function(sources)
 		total += entry.Chance
 	end
 	check(math.abs(total - X.PresentBlock.Chance) < 1e-9 and #EventRules.PresentChance(X, 1, CreatureConfig) == 1, "the chances shown add up to the Present Block chance")
+	-- a player's first Present Block comes early (the doc's "once they have freed N creature(s)")
+	local firstAfter = tonumber(string.match(sources["GAME_DESIGN.md"], "once they have freed (%d+) creatures? %(the tutorial's%)"))
+	check(firstAfter ~= nil and X.PresentBlock.FirstAfterRescues == firstAfter, "the first Present Block comes after the doc's number of rescues (" .. tostring(firstAfter) .. ")")
+	check(not EventRules.FirstPresentDue(X, 0, {}), "before any rescue (the tutorial's block): not yet")
+	check(EventRules.FirstPresentDue(X, firstAfter, {}) and EventRules.FirstPresentDue(X, 40, { SnowBunny = 3 }), "after it, with no holiday creature found: the next block is a Present Block")
+	check(not EventRules.FirstPresentDue(X, 40, { GingerbreadPenguin = 1 }) and not EventRules.FirstPresentDue(X, 40, { JingleReindeer = 2 }), "once a holiday creature is found: back to 1 in 8")
+	check(EventRules.FirstPresentDue(X, 5, nil) and not EventRules.FirstPresentDue(X, "x", {}), "a missing Book counts as empty; a bad count as none")
 	-- a simulated season: about 1 in 8, about 75/25
 	local random = Random.new(7)
 	local wrapped, reindeer = 0, 0
@@ -253,6 +261,20 @@ return function(sources)
 		reply = open(bad)
 		check(not reply.ok and reply.message == "There's no such door.", "a door number from a client that isn't 1-25 is refused")
 	end
+	-- an exploiter's door numbers: NaN, infinities, negatives, huge, nothing, a boolean: refused, nothing saved or given
+	local savesBefore, givenBefore, crystalsBefore = important, #given, dataOf[me].Crystals
+	for _, bad in { 0 / 0, math.huge, -math.huge, -1, 1e308, -0.5, true } do
+		reply = open(bad)
+		check(not reply.ok and reply.message == "There's no such door.", "a junk door number (" .. tostring(bad) .. ") is refused")
+	end
+	reply = open(nil)
+	check(not reply.ok, "no door number at all is refused")
+	check(important == savesBefore and #given == givenBefore and dataOf[me].Crystals == crystalsBefore and #dataOf[me].Advent.Opened == 1,
+		"...and none of them saved, gave or opened anything")
+	for _ = 1, 20 do -- (a burst of requests: all but the first refused by the rate limit)
+		AdventService.Open(me, 2)
+	end
+	check(not table.find(dataOf[me].Advent.Opened, 2) or #given == givenBefore + 1, "a burst of requests opens a door at most once")
 	clock -= 0.1
 	reply = AdventService.Open(me, 2)
 	check(not reply.ok and reply.message == "One door at a time!", "requests closer than 0.4 s apart are refused")
@@ -316,6 +338,181 @@ return function(sources)
 	local ok2, note = EventService.SetEverywhere("Christmas", "On")
 	check(ok2 and string.find(note, "Studio", 1, true) ~= nil and EventService.IsOn("Christmas"), "the admin switch in Studio: this server only, nothing saved or sent")
 	check(not EventService.SetHere("Easter", "On") and not EventService.SetHere("Christmas", "Maybe") and not EventService.SetHere("Christmas", "Calendar"), "an unknown event or state is refused (no Calendar any more)")
+
+
+	-- Santa hats on players (the real PlayerHats, on real Instances that never reach the world) -----------------
+	local SantaHatShape = assert(loadstring(sources.SantaHatShape))()
+	local hatModules = { EventConfig = EventConfig, SantaHatShape = SantaHatShape }
+	local hatsOn, hatsListener = true, nil
+	local hatEvents = {
+		IsOn = function(id) return id == "Christmas" and hatsOn end,
+		OnChanged = function(callback) hatsListener = callback end,
+	}
+	local function signal()
+		local list = {}
+		return {
+			Connect = function(_, f) table.insert(list, f) end,
+			Fire = function(_, ...) for _, f in list do f(...) end end,
+		}
+	end
+	local made = {}
+	-- an avatar: a head (R15: a 1.2-stud head; R6: a 2x1x1 head drawn by its mesh), its HatAttachment and face
+	local function avatar(kind, scale, withFace)
+		local model = Instance.new("Model")
+		model.Name = "Avatar" .. kind
+		local head = Instance.new("Part")
+		head.Name = "Head"
+		head.Anchored = true
+		head.Size = (if kind == "R6" then Vector3.new(2, 1, 1) else Vector3.new(1.2, 1.2, 1.2)) * scale
+		if kind == "R6" then
+			local mesh = Instance.new("SpecialMesh")
+			mesh.MeshType = Enum.MeshType.Head
+			mesh.Scale = Vector3.new(1.25, 1.25, 1.25) * scale
+			mesh.Parent = head
+		end
+		head.CFrame = CFrame.new(0, 50, 0)
+		head.Parent = model
+		local top = Instance.new("Attachment")
+		top.Name = "HatAttachment"
+		top.Position = Vector3.new(0, 0.6 * scale, 0)
+		top.Parent = head
+		if withFace ~= false then
+			local face = Instance.new("Attachment")
+			face.Name = "FaceFrontAttachment"
+			face.Position = Vector3.new(0, 0, -0.6 * scale)
+			face.Parent = head
+		end
+		table.insert(made, model)
+		return model, head
+	end
+	local function wear(model, head, accessoryType, size, offset)
+		local accessory = Instance.new("Accessory")
+		accessory.AccessoryType = accessoryType
+		local handle = Instance.new("Part")
+		handle.Name = "Handle"
+		handle.Anchored = true
+		handle.Size = size
+		handle.CFrame = head.CFrame * CFrame.new(offset)
+		handle.Parent = accessory
+		local decal = Instance.new("Decal")
+		decal.Parent = handle
+		accessory.Parent = model
+		return accessory, handle, decal
+	end
+	local function santaOf(model)
+		local hat = model:FindFirstChild("SantaHat")
+		return if hat and hat:IsA("Accessory") and hat:GetAttribute("SantaHat") == true then hat else nil
+	end
+	local function heightOf(head, part)
+		return head.CFrame:PointToObjectSpace(part.Position).Y
+	end
+	local respawned = signal()
+	local playerOne = { Name = "Hatter", CharacterAdded = respawned, HasAppearanceLoaded = function() return true end }
+	local first, firstHead = avatar("R15", 1)
+	local _, ownHat, ownDecal = wear(first, firstHead, Enum.AccessoryType.Hat, Vector3.new(1.6, 0.8, 1.6), Vector3.new(0, 0.9, 0))
+	local _, hair = wear(first, firstHead, Enum.AccessoryType.Hair, Vector3.new(1.3, 0.4, 1.3), Vector3.new(0, 0.35, 0)) -- (short: no higher than the head)
+	local _, glasses = wear(first, firstHead, Enum.AccessoryType.Face, Vector3.new(1, 0.3, 0.2), Vector3.new(0, 0.1, -0.6))
+	playerOne.Character = first
+	local hatChunk = assert(loadstring(sources.PlayerHats, "PlayerHats"))
+	setfenv(hatChunk, setmetatable({
+		game = { GetService = function(_, name)
+			if name == "ReplicatedStorage" then
+				return hatModules
+			elseif name == "Players" then
+				return { PlayerAdded = signal(), GetPlayers = function() return { playerOne } end }
+			end
+			error("unexpected service " .. name)
+		end },
+		script = { Parent = { EventService = hatEvents } },
+		require = function(module) return module end,
+		print = function() end,
+	}, { __index = getfenv() }))
+	local PlayerHats = hatChunk()
+	PlayerHats.Start()
+	local santa = santaOf(first)
+	check(santa ~= nil and #santa:GetChildren() == 9, "the event on: the avatar wears a Santa hat as an Accessory (the pets' nine boxes)")
+	local handle = santa:FindFirstChild("Handle")
+	local weld = handle and handle:FindFirstChild("AccessoryWeld")
+	check(weld ~= nil and weld.Part0 == handle and weld.Part1 == firstHead, "...welded to the head")
+	local rimHeight = heightOf(firstHead, handle)
+	check(rimHeight > 0.4 and rimHeight < 1.1, "...its rim on the top of the head (" .. string.format("%.2f", rimHeight) .. ")")
+	check(math.abs(handle.Size.X - 1.2 * X.PlayerHat.RimWidth * X.PlayerHat.AnyHairWiden) < 0.05, "...the rim fitted to the head's width (a 1.2-stud head, a little wider over its short hair)")
+	local solid = 0
+	for _, part in santa:GetDescendants() do
+		if part:IsA("BasePart") and (part.CanCollide or part.CanQuery or part.CanTouch or not part.Massless) then
+			solid += 1
+		end
+	end
+	check(solid == 0, "every box of the hat is massless and collides with nothing")
+	check(ownHat.Transparency == 1 and ownHat:GetAttribute("SantaHatTransparency") == 0 and ownDecal.Transparency == 1,
+		"the avatar's own hat (AccessoryType Hat) is hidden, its own value kept")
+	check(hair.Transparency == 0 and glasses.Transparency == 0 and hair:GetAttribute("SantaHatTransparency") == nil,
+		"hair and every other accessory stay as they are")
+	PlayerHats.Dress(first, true)
+	local count = 0
+	for _, child in first:GetChildren() do
+		if child.Name == "SantaHat" then
+			count += 1
+		end
+	end
+	check(count == 1, "dressing twice still gives one hat")
+	local _, lateHat = wear(first, firstHead, Enum.AccessoryType.Hat, Vector3.new(1, 1, 1), Vector3.new(0, 1, 0))
+	task.wait(0.05)
+	check(lateHat.Transparency == 1, "a hat put on later hides while the Santa hat shows")
+
+	-- R6 (with and without its face attachment), a big head, big hair, hair hanging behind
+	local r6 = avatar("R6", 1)
+	PlayerHats.Dress(r6, true)
+	check(santaOf(r6) ~= nil and math.abs(santaOf(r6).Handle.Size.X - 1.2 * X.PlayerHat.RimWidth) < 0.05, "R6: the hat fits the 1.2-stud head (from its face attachment)")
+	local r6Bare = avatar("R6", 1, false)
+	PlayerHats.Dress(r6Bare, true)
+	check(santaOf(r6Bare) ~= nil and math.abs(santaOf(r6Bare).Handle.Size.X - 1.25 * X.PlayerHat.RimWidth) < 0.05, "R6 without a face attachment: from its head mesh (1.25 studs)")
+	local big = avatar("R15", 2)
+	PlayerHats.Dress(big, true)
+	check(santaOf(big) ~= nil and math.abs(santaOf(big).Handle.Size.X - 2.4 * X.PlayerHat.RimWidth) < 0.1, "a head twice as big gets a hat twice as big")
+	local plain, plainHead = avatar("R15", 1)
+	PlayerHats.Dress(plain, true)
+	local plainY = heightOf(plainHead, santaOf(plain).Handle)
+	local bushy, bushyHead = avatar("R15", 1)
+	wear(bushy, bushyHead, Enum.AccessoryType.Hair, Vector3.new(2.4, 2, 2.4), Vector3.new(0, 1, 0)) -- (rises 1.4 over the head)
+	PlayerHats.Dress(bushy, true)
+	local bushyHat = santaOf(bushy)
+	local lift = heightOf(bushyHead, bushyHat.Handle) - plainY
+	check(lift > 0.5 and lift < 1.2 * X.PlayerHat.MaxLift + 0.01, "big hair: the hat sits up on the hair, not inside it (lifted " .. string.format("%.2f", lift) .. ")")
+	check(bushyHat.Handle.Size.X > santaOf(plain).Handle.Size.X * 1.2, "...and widens to it")
+	local ponytail, ponyHead = avatar("R15", 1)
+	wear(ponytail, ponyHead, Enum.AccessoryType.Hair, Vector3.new(0.6, 2, 0.6), Vector3.new(0, 0, 1.6)) -- (hangs behind)
+	PlayerHats.Dress(ponytail, true)
+	local ponyLift = heightOf(ponyHead, santaOf(ponytail).Handle) - plainY
+	check(ponyLift > 0.1 and ponyLift < 1.2 * X.PlayerHat.AnyHairLift + 0.06, "hair hanging behind the head lifts the hat no more than any hair does (" .. string.format("%.2f", ponyLift) .. ")")
+	local headless = Instance.new("Model")
+	check(PlayerHats.Fit(headless) == nil, "no head: no fit")
+	PlayerHats.Dress(headless, true)
+	PlayerHats.Dress(nil, true)
+	check(#headless:GetChildren() == 0, "...and no hat (nothing breaks)")
+	headless:Destroy()
+
+	-- the event switched off and on, and respawns
+	hatsListener("Easter", false)
+	check(santaOf(first) ~= nil, "another event switching doesn't touch the hats")
+	hatsOn = false
+	hatsListener("Christmas", false)
+	check(santaOf(first) == nil and ownHat.Transparency == 0 and ownDecal.Transparency == 0 and ownHat:GetAttribute("SantaHatTransparency") == nil,
+		"the event off: the Santa hat is gone and the avatar's own hat is back, nothing left over")
+	local again = avatar("R15", 1)
+	playerOne.Character = again
+	respawned:Fire(again)
+	check(santaOf(again) == nil, "a respawn with the event off: no hat")
+	hatsOn = true
+	hatsListener("Christmas", true)
+	check(santaOf(again) ~= nil, "the event on again: the hat goes back on")
+	local third = avatar("R15", 1)
+	playerOne.Character = third
+	respawned:Fire(third)
+	check(santaOf(third) ~= nil, "after a respawn the new avatar wears it again")
+	for _, model in made do
+		model:Destroy()
+	end
 
 	return passed
 end

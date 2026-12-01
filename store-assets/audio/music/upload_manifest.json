@@ -17,6 +17,24 @@
    "moderationState": "Approved",
    "sha256": "8a70e49a5090aa556a42ce5a7478748838162bcdd2a8f696312f1db54df2f0bd",
    "updated": "2026-11-30T01:53:48+00:00"
+  },
+  "WinterPlaza.ogg": {
+   "assetId": "114344352800264",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "c89a87a20ccce756f95293b458f78646a383ddabb7b768f219ddfa5321143dd3",
+   "updated": "2026-12-01T01:39:06+00:00"
+  },
+  "WinterPlot.ogg": {
+   "assetId": "91954529561480",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "97be808d3dbc7476182bcef69e5eec9d5e90ec16376856de2e083681c3c5447f",
+   "updated": "2026-12-01T01:39:11+00:00"
   }
  },
  "creator": {

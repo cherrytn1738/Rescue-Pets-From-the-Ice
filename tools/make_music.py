@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""make_music.py - makes the holiday music loops of Rescue Pets From the Ice from code.
+"""make_music.py - makes the music loops of Rescue Pets From the Ice from code: the Christmas carols, and the
+original winter tracks for the rest of the year.
 
   python tools/make_music.py                  # every track, into store-assets/audio/music/
   python tools/make_music.py ChristmasPlot    # only this one
@@ -10,7 +11,13 @@ The tunes. Both are in the public domain (written long before 1929); only their 
                   in the familiar form everyone sings today. Busy plaza: bouncy, 126 bpm, 4/4, G major.
   ChristmasPlot   "O Christmas Tree" ("O Tannenbaum"), a traditional German folk melody, in the 1824 version
                   of Ernst Anschuetz (Leipzig). Cosy plot: calm, 75 bpm, 3/4, G major.
-The arrangements are ORIGINAL, made for this game: the harmony, bass lines, accompaniment patterns, fills,
+The winter tracks (the normal plaza and plot music, AudioConfig.Music) are ORIGINAL compositions for this game,
+tune and all, not based on any existing song:
+  WinterPlaza     "Snowy Plaza": cheerful and light, 120 bpm, 4/4, F major, 2:08 (bells, celesta, a plucked harp,
+                  a soft synth pad and plucks, plucked bass, a soft kick, a shaker and a woodblock tick).
+  WinterPlot      "Warm Igloo": calm and cosy, 84 bpm, 4/4, D major, 1:54 (music box, plucked harp, felt piano, a soft
+                  synth pad, hand bells, a brushed shaker).
+The carols' arrangements are ORIGINAL, made for this game: the harmony, bass lines, accompaniment patterns, fills,
 countermelodies, intros, interludes and variations, and every sound, synthesised here from sine waves and
 noise (additive and FM synthesis, wavetable strings, a generated reverb). No samples, no recordings, no
 lyrics or vocals: the syllables written beside the notes below are only there so a person can check each
@@ -437,6 +444,223 @@ def plot():
                 song.add("felt", b, 0, midi, v, -0.16 + 0.04 * step, held=min(held, 2.6))
     return song
 
+# ========================================================================================= the winter plaza
+# "Snowy Plaza": an ORIGINAL tune for this game (not based on any existing song), for after the Christmas event.
+# Cheerful and light: F major, 120 bpm, 4/4, 64 bars (2:08). Glockenspiel tune (an octave up), celesta answers,
+# a harp-like plucked tune in the middle section, soft synth pad, synth-pluck arpeggios, plucked bass, and light
+# percussion (a soft round kick, a shaker, a little woodblock tick).
+
+WP_A = """
+C5:.5 A4:.5 C5:.5 F5:1.5 E5:.5 D5:.5 | E5:1 D5:.5 C5:.5 G4:2 | A4:.5 D5:.5 F5:.5 E5:.5 D5:1 A4:1 | Bb4:1.5 C5:.5 D5:2 |
+C5:.5 A4:.5 C5:.5 F5:1.5 G5:.5 A5:.5 | Bb5:1 A5:.5 G5:.5 E5:1 C5:1 | A4:.5 C5:.5 F5:1 D5:.5 F5:.5 Bb5:1 | G5:1.5 E5:.5 C5:1 R:1 |
+"""
+WP_A2 = """
+C5:.5 A4:.5 C5:.5 F5:1.5 E5:.5 D5:.5 | E5:1 D5:.5 C5:.5 G4:2 | A4:.5 D5:.5 F5:.5 E5:.5 D5:1 A4:1 | Bb4:1.5 C5:.5 D5:2 |
+C5:.5 A4:.5 C5:.5 F5:1.5 A5:.5 C6:.5 | D6:1 C6:.5 Bb5:.5 G5:1 Bb5:1 | A5:1.5 G5:.5 F5:.5 E5:.5 G5:1 | F5:2 R:2 |
+"""
+WP_B = """
+F5:1.5 E5:.5 D5:1 A4:1 | C5:1.5 D5:.5 C5:1 A4:1 | D5:1.5 C5:.5 Bb4:1 F4:1 | A4:3 C5:1 |
+Bb4:1.5 C5:.5 D5:1 F5:1 | E5:1.5 F5:.5 D5:1 A4:1 | D5:1 F5:1 Bb5:1 A5:.5 G5:.5 | G5:2 E5:1 C5:1 |
+"""
+WP_A_CHORDS = "F:4 | C/E:4 | Dm:4 | Bb:4 | F:4 | Gm7:2 C7:2 | F/A:2 Bb:2 | C7:4"
+WP_A2_CHORDS = "F:4 | C/E:4 | Dm:4 | Bb:4 | F:4 | Bb:2 Gm7:2 | F/C:2 C7:2 | F:4"
+WP_B_CHORDS = "Dm:4 | Am:4 | Bb:4 | F/A:4 | Gm7:4 | Dm7:4 | Bb:4 | C7:4"
+WP_BREAK_CHORDS = "Bbmaj7:4 | F/A:4 | Gm7:4 | Csus4:2 C7:2 | Bbmaj7:4 | F/A:4 | Gm7:4 | C7:4"
+# (the parts below are at sounding pitch)
+WP_INTRO = "R:4 | R:4 | R:2 A5:.5 C6:.5 D6:.5 F6:.5 | E6:1 C6:1 G5:1 R:1"
+WP_FILLS = "R:4 | R:4 | R:4 | R:2 F5:.5 Bb5:.5 D6:.5 F6:.5 | R:4 | R:4 | R:4 | R:2 C6:.5 A5:.5 F5:.5 C5:.5"
+WP_B_COUNTER = "R:2 A5:1 D6:1 | R:2 E6:1 C6:1 | R:2 F6:1 D6:1 | C6:2 A5:2 | R:2 D6:1 Bb5:1 | R:2 A5:1 F5:1 | R:2 D6:1 F6:1 | E6:2 G5:2"
+WP_A_COUNTER = ("R:2 A5:.5 C6:.5 F6:1 | R:2 G5:.5 C6:.5 E6:1 | R:2 F5:.5 A5:.5 D6:1 | R:2 D6:.5 F6:.5 D6:1 | "
+                "R:2 A5:.5 C6:.5 F6:1 | R:2 E6:1 G6:1 | R:2 D6:1 F6:1 | E6:1 C6:1 G5:1 R:1")
+WP_BREAK = "R:2 F5:1 A5:1 | C6:4 | R:2 Bb5:1 G5:1 | F5:2 E5:2 | R:2 F5:1 A5:1 | C6:2 A5:2 | Bb5:2 D6:2 | C6:2 R:2"
+WP_TURN = "A5:1 F5:1 C5:2 | D5:1 F5:1 A5:2 | Bb5:1 G5:1 D5:2 | E5:1 G5:1 C6:1 R:1"
+
+
+def add_pad(song, spans, low, high, centre, vel, instrument="pad", attack=0.8, release=1.4):
+    """Sustained synth chords, voiced close and led smoothly; a note shared by two chords keeps sounding."""
+    previous, sounding = None, {}
+
+    def finish(midi):
+        beat, beats = sounding.pop(midi)
+        song.add(instrument, beat, beats, midi, vel, pan_of(midi), attack=attack, release=release)
+
+    for beat, beats, symbol in spans:
+        notes = voicing(symbol, low, high, centre, previous)
+        previous = notes
+        for midi in [m for m in sounding if m not in notes]:
+            finish(midi)
+        for midi in notes:
+            sounding[midi] = (sounding[midi][0], sounding[midi][1] + beats) if midi in sounding else (beat, beats)
+    for midi in list(sounding):
+        finish(midi)
+
+
+def walking_bass(song, rng, spans, start, bars, bar_beats, next_symbol, vel=1.0, instrument="pizz"):
+    """Root on 1, the fifth (or the new chord's root) on 3, a step into the next chord on 4."""
+    for bar in range(bars):
+        bar_beat = start + bar * bar_beats
+        first = chord_at(spans, bar_beat)
+        root = bass_note(chord_of(first[2])[2])
+        third = chord_at(spans, bar_beat + 2)
+        if abs(third[0] - (bar_beat + 2)) < 1e-9:
+            second = bass_note(chord_of(third[2])[2])
+        else:
+            second = root + 7 if root + 7 <= 52 else root - 5
+        notes = [(0, root, 0.85), (2, second, 0.7)]
+        upcoming = chord_at(spans, bar_beat + bar_beats)[2] if bar < bars - 1 else next_symbol
+        next_root = bass_note(chord_of(upcoming)[2])
+        if chord_of(upcoming)[2] != chord_of(third[2])[2]:
+            steps = [n for n in (next_root - 2, next_root - 1, next_root + 1, next_root + 2) if n % 12 in song.key_scale]
+            notes.append((3, min(steps, key=lambda n: abs(n - second)), 0.6))
+        for offset, midi, level in notes:
+            b, v = humanise(rng, song, bar_beat + offset, level * vel)
+            song.add(instrument, b, 0.9, midi, v, 0.0)
+
+
+def winter_plaza():
+    song = Song("WinterPlaza", '"Snowy Plaza" (original, made for this game)', 120, 4, {5, 7, 9, 10, 0, 2, 4})
+    rng = np.random.default_rng(1201)
+    parts = [
+        ("Intro", "F:4 | C/E:4 | Dm:4 | C7:4", {"lead": ("celesta", 0, WP_INTRO)}, "intro"),
+        ("A (bells)", WP_A_CHORDS, {"melody": ("glock", 12, WP_A)}, "a"),
+        ("A' (bells, celesta fills)", WP_A2_CHORDS, {"melody": ("glock", 12, WP_A2), "fill": ("celesta", 0, WP_FILLS)}, "a2"),
+        ("B (plucked tune)", WP_B_CHORDS, {"melody": ("harp", 0, WP_B), "counter": ("celesta", 0, WP_B_COUNTER)}, "b"),
+        ("A (bells, celesta countermelody)", WP_A_CHORDS, {"melody": ("glock", 12, WP_A), "counter": ("celesta", 0, WP_A_COUNTER)}, "a3"),
+        ("Breakdown (pad and bells)", WP_BREAK_CHORDS, {"lead": ("glock", 0, WP_BREAK)}, "break"),
+        ("B (plucked tune an octave up)", WP_B_CHORDS, {"melody": ("harp", 12, WP_B), "counter": ("celesta", 0, WP_B_COUNTER)}, "b2"),
+        ("A' (everyone)", WP_A2_CHORDS, {"melody": ("glock", 12, WP_A2), "double": ("harp", 0, WP_A2), "fill": ("celesta", 0, WP_FILLS)}, "a4"),
+        ("Turnaround", "F:4 | Dm7:4 | Gm7:4 | C7:4", {"lead": ("celesta", 0, WP_TURN)}, "turn"),
+    ]
+    for name, chords, lines, mood in parts:
+        start, spans, parsed = song.section(name, chords, lines)
+        bars = int(round(sum(b for _, b, _ in spans) / 4))
+        for role, (instrument, transpose, notes) in parsed.items():
+            vel = {"glock": 0.8, "celesta": 0.62 if role in ("lead", "fill") else 0.5, "harp": 0.78 if role == "melody" else 0.4}[instrument]
+            pan = {"glock": 0.12, "celesta": -0.3, "harp": -0.08 if role == "melody" else 0.25}[instrument]
+            add_line(song, rng, notes, start, instrument, transpose, vel, pan, accent=0.08)
+        add_pad(song, spans, 53, 70, 61, {"intro": 0.4, "break": 0.5, "turn": 0.4}.get(mood, 0.36))
+        # synth-pluck arpeggios in eighths (not under the plucked B tune or the first A), up and down the chord
+        if mood not in ("a", "b", "b2"):
+            arp_vel = {"break": 0.42, "intro": 0.4}.get(mood, 0.34)
+            for bar in range(bars):
+                for slot in range(8):
+                    beat = start + bar * 4 + slot * 0.5
+                    _, _, symbol = chord_at(spans, beat)
+                    notes = voicing(symbol, 62, 79, 70)
+                    order = [0, 1, 2, len(notes) - 1, 2, 1, 2, len(notes) - 1]
+                    midi = notes[min(order[slot], len(notes) - 1)]
+                    b, v = humanise(rng, song, beat, arp_vel * (1.15 if slot % 2 == 0 else 0.85))
+                    song.add("synthpluck", b, 0.4, midi, v, 0.22 if slot % 2 else -0.12)
+        # plucked bass (in the breakdown, only its second half)
+        if mood != "break":
+            walking_bass(song, rng, spans, start, bars, 4, "F")
+        else:
+            walking_bass(song, rng, [sp for sp in spans if sp[0] >= start + 16], start + 16, 4, 4, "F", vel=0.8)
+        # light percussion
+        for bar in range(bars):
+            bar_beat = start + bar * 4
+            if mood == "intro" and bar < 2:
+                continue
+            kicks = {"a": (0,), "b": (0,), "break": (), "intro": (0,)}.get(mood, (0, 2))
+            for offset in kicks:
+                b, v = humanise(rng, song, bar_beat + offset, 0.62, late=0.003)
+                song.add("kick", b, 0.3, None, v, 0.0)
+            shake = 0.55 if mood == "break" else 0.85
+            for i in range(8):
+                level = (0.5 if i % 2 else 0.28) * shake
+                b, v = humanise(rng, song, bar_beat + i * 0.5, level, late=0.004)
+                song.add("shaker", b, 0.2, None, v, 0.32)
+            if mood in ("a2", "a3", "b2", "a4", "turn"):
+                for offset in (1, 3):
+                    b, v = humanise(rng, song, bar_beat + offset, 0.4, late=0.003)
+                    song.add("tick", b, 0.1, None, v, -0.35)
+    return song
+
+# ========================================================================================== the winter plot
+# "Warm Igloo": an ORIGINAL tune for this game (not based on any existing song), for after the Christmas event.
+# Calm and cosy: D major, 84 bpm, 4/4, 40 bars (1:54). Music box, plucked harp and felt piano take the tune in turn
+# over a felt-piano rocking accompaniment and a soft synth pad; hand bells at the phrase ends; a brushed shaker and
+# a very soft kick in the middle.
+
+WT_A = """
+F#4:1.5 A4:.5 D5:2 | C#5:1 B4:1 F#4:2 | G4:1.5 B4:.5 D5:1 E5:1 | C#5:3 R:1 |
+F#4:1.5 A4:.5 F#5:2 | E5:1 D5:1 B4:2 | G4:1.5 B4:.5 A4:1 C#5:1 | D5:3 R:1 |
+"""
+WT_A2 = """
+F#4:1.5 A4:.5 D5:2 | C#5:1 B4:1 F#4:2 | G4:1.5 B4:.5 D5:1 G5:1 | F#5:2 E5:2 |
+D5:1.5 C#5:.5 B4:2 | B4:1 D5:1 G5:2 | F#5:1.5 E5:.5 E5:1 C#5:1 | D5:4 |
+"""
+WT_B = """
+B4:2 D5:1 B4:1 | A4:3 F#4:1 | G4:2 B4:1 E5:1 | D5:3 R:1 |
+B4:1 D5:1 G5:1.5 F#5:.5 | E5:1 D5:1 A4:2 | G4:1 B4:1 D5:1 E5:1 | D5:2 C#5:2 |
+"""
+WT_A_CHORDS = "D:4 | Bm:4 | G:4 | A:4 | D/F#:4 | G:4 | Em7:2 A7:2 | D:4"
+WT_A2_CHORDS = "D:4 | Bm:4 | G:4 | A:4 | Bm:4 | G:4 | Em7:2 A7:2 | D:4"
+WT_B_CHORDS = "G:4 | D/F#:4 | Em:4 | Bm:4 | G:4 | D/F#:4 | Em7:4 | Asus4:2 A7:2"
+# (the parts below are at sounding pitch)
+WT_INTRO = "D6:2 A5:2 | B5:2 G5:2 | F#5:1 A5:1 D6:1 F#6:1 | E6:2 C#6:1 A5:1"
+WT_OUTRO = "B5:2 D6:2 | C#6:2 E6:2 | D6:2 F#5:2 | G5:1 E5:1 A5:2"
+WT_BELLS = "R:4 | R:4 | R:4 | R:2 A5:2 | R:4 | R:4 | R:4 | R:2 D6:2"
+WT_COUNTER = ("R:2 A5:.5 D6:.5 F#6:1 | R:2 F#5:.5 B5:.5 D6:1 | R:2 G5:.5 B5:.5 D6:1 | R:2 C#6:1 E6:1 | "
+              "R:2 F#5:.5 B5:.5 D6:1 | R:2 G5:.5 B5:.5 D6:1 | R:2 C#6:1 E6:1 | R:1 A5:1 D6:1 F#6:1")
+
+
+def winter_plot():
+    song = Song("WinterPlot", '"Warm Igloo" (original, made for this game)', 84, 4, {2, 4, 6, 7, 9, 11, 1})
+    rng = np.random.default_rng(1202)
+    parts = [
+        ("Intro (music box)", "D:4 | G/D:4 | D:4 | A7:4", {"lead": ("musicbox", 0, WT_INTRO)}, "intro"),
+        ("A (music box)", WT_A_CHORDS, {"melody": ("musicbox", 12, WT_A), "bells": ("handbell", 0, WT_BELLS)}, "a"),
+        ("A' (plucked harp)", WT_A2_CHORDS, {"melody": ("harp", 12, WT_A2)}, "a2"),
+        ("B (felt piano)", WT_B_CHORDS, {"melody": ("felt_lead", 0, WT_B)}, "b"),
+        ("A' (felt piano, music-box countermelody)", WT_A2_CHORDS,
+         {"melody": ("felt_lead", 0, WT_A2), "counter": ("musicbox", 0, WT_COUNTER), "bells": ("handbell", 0, WT_BELLS)}, "a3"),
+        ("Outro (music box)", "G:4 | A:4 | D/F#:4 | Em7:2 A7:2", {"lead": ("musicbox", 0, WT_OUTRO)}, "outro"),
+    ]
+    for name, chords, lines, mood in parts:
+        start, spans, parsed = song.section(name, chords, lines)
+        bars = int(round(sum(b for _, b, _ in spans) / 4))
+        for role, (instrument, transpose, notes) in parsed.items():
+            vel = {"musicbox": 0.48 if role == "counter" else 0.76, "harp": 0.8, "felt_lead": 0.66, "handbell": 0.5}[instrument]
+            pan = {"musicbox": 0.28 if role == "counter" else 0.08, "harp": -0.06, "felt_lead": -0.04, "handbell": -0.3}[instrument]
+            add_line(song, rng, notes, start, instrument, transpose, vel, pan, accent=0.06, legato=1.0)
+        low_pad = mood in ("b", "a3")
+        add_pad(song, spans, 50 if low_pad else 54, 68 if low_pad else 71, 59, 0.36, attack=1.2, release=2.0)
+        # felt piano: a gentle rocking broken chord in eighths, held like a pedal until the chord changes
+        for bar in range(bars):
+            for slot in range(8):
+                beat = start + bar * 4 + slot * 0.5
+                c_start, c_beats, symbol = chord_at(spans, beat)
+                root, intervals, bass_pc = chord_of(symbol)
+                low, low_root = bass_note(bass_pc), bass_note(root)
+                third = low_root + 12 + intervals[1]
+                pattern = [low, low_root + 7, low_root + 12, third, low_root + 19, third, low_root + 12, low_root + 7]
+                level = [0.48, 0.28, 0.32, 0.38, 0.3, 0.3, 0.3, 0.27][slot] * (0.85 if low_pad else 1.0)
+                held = (c_start + c_beats - beat) * 60 / song.bpm
+                b, v = humanise(rng, song, beat, level, late=0.008)
+                song.add("felt", b, 0, pattern[slot], v, -0.16 + 0.04 * slot, held=min(held, 2.8))
+        # plucked harp: a soft rolled chord on the first beat of each bar in the middle of the song
+        if low_pad:
+            for bar in range(bars):
+                beat = start + bar * 4
+                _, _, symbol = chord_at(spans, beat)
+                for i, midi in enumerate(voicing(symbol, 57, 72, 64)):
+                    b, v = humanise(rng, song, beat + 0.06 * i, 0.32, late=0.004)
+                    song.add("harp", b, 1.0, midi, v, 0.3)
+        # light percussion: a brushed shaker on 2 and 4 (and a quiet tick, and the softest kick, in the middle)
+        if mood in ("a2", "b", "a3"):
+            for bar in range(bars):
+                bar_beat = start + bar * 4
+                for offset in (1, 3):
+                    b, v = humanise(rng, song, bar_beat + offset, 0.42, late=0.006)
+                    song.add("shaker", b, 0.3, None, v, 0.3, long=True)
+                if mood != "a2":
+                    b, v = humanise(rng, song, bar_beat, 0.45, late=0.003)
+                    song.add("kick", b, 0.3, None, v, 0.0)
+                    b, v = humanise(rng, song, bar_beat + 3.5, 0.25, late=0.003)
+                    song.add("tick", b, 0.1, None, v, -0.3)
+    return song
+
 # ============================================================================================ instruments
 # Each takes (frequency, seconds held, velocity 0..1, rng, event) and returns mono samples (or 2 x n stereo).
 
@@ -624,8 +848,88 @@ def sleigh(freq, held, vel, rng, ev):
     return out * vel / strikes ** 0.5
 
 
+def pad(freq, held, vel, rng, ev):
+    """A warm soft synth: two detuned, darkened saws (few harmonics) and a sine an octave down, a slow swell,
+    a gentle breathing in level, and a long release. Stereo: the two saws a little apart."""
+    attack_s, release_s = ev.get("attack", 0.8), ev.get("release", 1.4)
+    seconds = held + release_s
+    t = t_axis(seconds)
+    table = saw_table(max(1, int(1500 / freq)))
+    voices = []
+    for cents in (-9, 8):
+        phase = rng.uniform() + np.cumsum(np.full(len(t), freq * 2 ** (cents / 1200))) / RATE
+        index = (phase % 1.0) * 4096
+        i = index.astype(int)
+        frac = index - i
+        voices.append(table[i] * (1 - frac) + table[i + 1] * frac)
+    sub = 0.35 * np.sin(TAU * freq * 0.5 * t + rng.uniform(0, TAU))
+    swell = 0.5 - 0.5 * np.cos(np.pi * np.clip(t / attack_s, 0, 1))
+    fade = 0.5 + 0.5 * np.cos(np.pi * np.clip((t - held) / release_s, 0, 1))
+    breath = 1 + 0.08 * np.sin(TAU * rng.uniform(0.15, 0.25) * t + rng.uniform(0, TAU))
+    env = swell * fade * breath
+    left = (voices[0] * 0.75 + voices[1] * 0.35 + sub) * env
+    right = (voices[0] * 0.35 + voices[1] * 0.75 + sub) * env
+    return np.stack([left, right]) * vel / 1.8
+
+
+def harp(freq, held, vel, rng, ev):
+    """A plucked harp string: harmonics weighted by a pluck near the end (bright), the upper ones fading
+    sooner, a long ring, and a soft finger noise."""
+    t = t_axis(3.0)
+    t60 = float(np.clip(3.2 * (330 / freq) ** 0.4, 1.0, 4.5))
+    out = np.zeros(len(t))
+    for n in range(1, 16):
+        if n * freq > 6500:
+            break
+        level = abs(np.sin(n * np.pi * 0.13)) / n ** 0.9
+        out += level * np.sin(TAU * n * freq * t + rng.uniform(0, TAU)) * ring(t, t60 / (1 + 0.35 * (n - 1)))
+    n_noise = int(0.01 * RATE)
+    out[:n_noise] += lowpass(rng.uniform(-1, 1, n_noise), 2500) * ring(t_axis(0.01), 0.01) * 0.15
+    return out * ramp(t, 0.002) * vel / 1.6
+
+
+def synth_pluck(freq, held, vel, rng, ev):
+    """A soft synth pluck: odd harmonics (a hollow, square-ish tone) whose brightness falls away in a blink,
+    then a short warm tail."""
+    t = t_axis(1.2)
+    bright = ring(t, 0.12)
+    out = np.zeros(len(t))
+    for n in (1, 3, 5, 7, 9):
+        if n * freq > 7000:
+            break
+        level = (1.0 / n) * (1.0 if n == 1 else bright)
+        out += level * np.sin(TAU * n * freq * t + rng.uniform(0, TAU))
+    out += 0.3 * np.sin(TAU * freq * 2.0 * t) * ring(t, 0.3)
+    return out * ring(t, 0.55 * (440 / freq) ** 0.25) * ramp(t, 0.003) * vel
+
+
+def shaker(freq, held, vel, rng, ev):
+    """A shaker or brushed snare: high band-passed noise, a soft swell and a quick fall."""
+    seconds = 0.09 if not ev.get("long") else 0.18
+    t = t_axis(seconds)
+    noise = band(rng.uniform(-1, 1, len(t)), 5000, 12000)
+    env = np.minimum(ramp(t, 0.012), ring(t, seconds * 0.7))
+    return noise * env * vel * 0.9
+
+
+def soft_kick(freq, held, vel, rng, ev):
+    """A soft, round kick: a sine falling from 105 to 48 Hz, no click."""
+    t = t_axis(0.35)
+    pitch = 48 + 57 * np.exp(-t / 0.045)
+    phase = np.cumsum(pitch) / RATE
+    return np.sin(TAU * phase) * ring(t, 0.3) * ramp(t, 0.004) * vel
+
+
+def tick(freq, held, vel, rng, ev):
+    """A small woodblock: two hollow wooden modes, gone in a breath."""
+    t = t_axis(0.09)
+    out = np.sin(TAU * 1180 * t) * ring(t, 0.05) + 0.5 * np.sin(TAU * 1870 * t) * ring(t, 0.03)
+    return out * ramp(t, 0.0008) * vel
+
+
 INSTRUMENTS = {"glock": glockenspiel, "celesta": celesta, "musicbox": music_box, "handbell": handbell, "piano": piano,
-               "piano_lead": piano_lead, "felt": felt, "felt_lead": felt_lead, "pizz": pizz, "strings": strings, "sleigh": sleigh}
+               "piano_lead": piano_lead, "felt": felt, "felt_lead": felt_lead, "pizz": pizz, "strings": strings, "sleigh": sleigh,
+               "pad": pad, "harp": harp, "synthpluck": synth_pluck, "shaker": shaker, "kick": soft_kick, "tick": tick}
 
 # Mixing desk: per instrument a high-pass, low-pass (soft highs), level and reverb send.
 MIX = {
@@ -644,6 +948,28 @@ MIX = {
         "felt_lead": dict(hp=90, lp=3800, gain=1.0, send=0.32),
         "strings": dict(hp=70, lp=2000, gain=0.17, send=0.46),
         "handbell": dict(hp=150, lp=4200, gain=0.26, send=0.55),
+    }),
+    "WinterPlaza": dict(reverb=dict(seconds=2.6, t60_low=1.8, t60_high=0.9, seed=21, predelay=0.016), channels={
+        "glock": dict(hp=200, lp=6500, gain=0.85, send=0.26),
+        "celesta": dict(hp=250, lp=5200, gain=0.6, send=0.32),
+        "harp": dict(hp=90, lp=5000, gain=0.95, send=0.3),
+        "pad": dict(hp=90, lp=2200, gain=0.2, send=0.4),
+        "synthpluck": dict(hp=180, lp=4200, gain=0.38, send=0.3),
+        "pizz": dict(hp=40, lp=2200, gain=0.7, send=0.05),
+        "kick": dict(hp=30, lp=600, gain=0.55, send=0.02),
+        "shaker": dict(hp=4000, lp=11000, gain=1.0, send=0.12),
+        "tick": dict(hp=600, lp=5000, gain=0.5, send=0.2),
+    }),
+    "WinterPlot": dict(reverb=dict(seconds=3.6, t60_low=2.7, t60_high=1.2, seed=22, predelay=0.02), channels={
+        "musicbox": dict(hp=250, lp=5200, gain=0.72, send=0.42),
+        "harp": dict(hp=90, lp=4600, gain=0.85, send=0.4),
+        "felt": dict(hp=45, lp=2600, gain=0.5, send=0.32),
+        "felt_lead": dict(hp=90, lp=3800, gain=1.0, send=0.32),
+        "pad": dict(hp=70, lp=1800, gain=0.18, send=0.5),
+        "handbell": dict(hp=150, lp=4200, gain=0.26, send=0.55),
+        "shaker": dict(hp=3500, lp=10000, gain=0.7, send=0.25),
+        "kick": dict(hp=30, lp=450, gain=0.4, send=0.03),
+        "tick": dict(hp=600, lp=4500, gain=0.36, send=0.3),
     }),
 }
 
@@ -951,7 +1277,7 @@ def spectrogram_png(song, stereo, path, seam):
 
 # ================================================================================================== main
 
-SONGS = {"ChristmasPlaza": plaza, "ChristmasPlot": plot}
+SONGS = {"ChristmasPlaza": plaza, "ChristmasPlot": plot, "WinterPlaza": winter_plaza, "WinterPlot": winter_plot}
 
 
 def write_if_changed(path, data, binary=False):

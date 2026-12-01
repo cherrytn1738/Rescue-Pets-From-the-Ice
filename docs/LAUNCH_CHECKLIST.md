@@ -2,14 +2,27 @@
 
 Every step you do by hand to launch Rescue Pets From the Ice, in order. Tick each box as you go. Ids, keys and prices are in `docs/ROBUX_PRODUCTS.md`; the game is universe 10778596196, start place 88645847284794, owned by group 921449746.
 
+## What's left, in order (2026-12-01)
+
+1. Pull `main` (the `overnight-launch` run is merged), check `rojo serve` is running and the Studio plugin connected.
+2. **Save the place and back it up** (section 1): tonight removed `ServerStorage.PlazaTemplates.WelcomeArch` (the title
+   sign) from the place.
+3. Look at the review pictures first: `OVERNIGHT_LAUNCH_REPORT.md` ("Look at these first"), then
+   `store-assets/visual-review/FINAL_REVIEW.png` and `FINAL_REVIEW_PHONES.png`.
+4. **Listen to the two new music tracks** (`store-assets/audio/music/WinterPlaza.ogg`, `WinterPlot.ogg`; both approved
+   by Roblox; section 4, Music).
+5. Check every upload is approved (section 4), then the experience settings (section 6), publish (section 7), the
+   real test purchase (section 8) and the first hour live (section 9).
+
 ## 1. Before you start
 
 - [x] Merge the `overnight-launch-prep` branch into `main` (done in the launch fix pass). Pull, and make sure `rojo serve` is running and the Studio plugin is connected.
 - [ ] Save the place in Studio and keep a backup copy of the `.rbxl` (File > Save to File As...). The building, pick, plot and plaza templates, the world and the streaming settings live only in the place file.
 - [ ] The overnight runs are merged into `main` (the last one, `overnight-final`, on 2026-11-29: giant pets beside you, the rebuilt giants, four new pets, the VIP lounge removed, new thumbnails and store icons, the Video helpers; `OVERNIGHT_FINAL_REPORT.md`).
-- [ ] Run every spec: `python tools/run_specs.py` (Studio open in Edit mode). All 28 must pass.
+- [ ] Run every spec: `python tools/run_specs.py` (Studio open in Edit mode). All 31 must pass (31 on 2026-12-01, 10,901 checks).
+- [x] Merge the `overnight-launch` branch into `main` (2026-12-01: no black shape behind windows on phones, the title sign removed, a Santa hat on every player, a clearer first 15 minutes, the security specs, faster pets in a busy server, the after-Christmas music; `OVERNIGHT_LAUNCH_REPORT.md`).
 - [x] Merge the `overnight-final` branch into `main` (merged 2026-11-26: soft shutdown, announcements, analytics, the visual review tools).
-- [ ] Workspace attributes: none of the Studio test switches may be set (`StudioFreshSave`, `StudioUseLiveSaves`, `StudioTimeAway`, `StudioPaidRandomRestricted`, `StudioIgnoreOwnedPasses`), nor the day-night debug ones (`DayCycleLook`, a `DayCycleSpeed` other than 1: they are set by the server at start, never saved on purpose); the client switches `StudioScreenSize`, `StudioGamepad` are never saved. Check Workspace > Attributes is empty of them.
+- [ ] Workspace attributes: none of the Studio test switches may be set (`StudioFreshSave`, `StudioUseLiveSaves`, `StudioTimeAway`, `StudioPaidRandomRestricted`, `StudioIgnoreOwnedPasses`, `StudioAdventDay`; on clients `StudioCrowd`, `StudioCrowdAt`), nor the day-night debug ones (`DayCycleLook`, a `DayCycleSpeed` other than 1: they are set by the server at start, never saved on purpose); the client switches `StudioScreenSize`, `StudioGamepad` are never saved. Check Workspace > Attributes is empty of them.
 - [ ] `ProximityPromptService.Enabled` is ticked (it is saved with the place; the UI kit turns it off while a window is open in Edit mode).
 
 ## 2. Robux items (all 29 created)
@@ -19,6 +32,7 @@ Every step you do by hand to launch Rescue Pets From the Ice, in order. Tick eac
 - [ ] Double Welcome Back is sold only on the Welcome Back screen (not in the shop): check it once in a live server after being away (the x2 button with its 19 Robux badge, then Claim!).
 - [ ] Look at each item on the Creator Hub (Monetization > Passes / Developer Products): name, description, price, icon and On Sale as you want them. The script is safe to re-run; it never makes duplicates.
 - [ ] VIP gives +20% crystals and the gold name tag (the VIP lounge was removed on 2026-11-29): check both once in Play.
+- [ ] The Shatter Now offer stays hidden until a player has finished the tutorial (2026-12-01): see it appear after "Tutorial done!" once.
 - [x] Prices set from the research in `OVERNIGHT_FINAL_REPORT.md` (Phase 4), on Roblox through `tools/create_products.py` (2x Crystals 349, Auto Pick 199, Extra Pet Slot 399, Pet Squad 699, Crystal Sack 99, Shatter Now 29, gift twins the same). To change a price later: edit the table in `docs/ROBUX_PRODUCTS.md` and `ExpectedPrice` in `MonetizationConfig.luau`, run `python tools/create_products.py --dry-run`, then without `--dry-run`, then Play and check PriceCheck shows 0 problems.
 - [ ] Studio note: your account owns every pass, so a solo Play is not a normal player. Turn on F2 > Testing switches > "Ignore owned passes" (`StudioIgnoreOwnedPasses`) to play without them, or use a test player (Test > Clients and Servers). Remove the attribute before saving the place.
 
@@ -32,10 +46,7 @@ Every step you do by hand to launch Rescue Pets From the Ice, in order. Tick eac
 - [x] Lighting uses Unified Lighting: **LightingStyle Realistic**, PrioritizeLightingQuality off (Technology no longer exists). Both are in `LightingConfig.Style`, which every server applies at start, so there is nothing to check by hand.
 - [ ] Workspace > StreamingEnabled is ticked, StreamingTargetRadius 240, StreamingMinRadius 96, StreamOutBehavior Opportunistic (set in the launch fix pass; saved with the place).
 - [ ] Every template MeshPart is RenderFidelity Automatic: if you rebuild templates, `tools/studio/build_templates.luau` already sets it.
-- [ ] Music: in the Toolbox (Creator Store > Audio, licensed tracks from Roblox, APM or ProSoundEffects), pick two loops and paste their ids into `AudioConfig.Music` with the source and licence beside each:
-  - Plaza: a light, playful winter tune, about 100-120 BPM (bells, pizzicato, glockenspiel).
-  - Plot: a calm, cosy loop, about 80-95 BPM (soft piano, music box or mallets, no vocals).
-  Play once and walk in and out of your plot: the music crossfades. An empty id simply plays nothing.
+- [ ] Music: the plaza and plot music for the rest of the year are two **original** tracks made by `tools/make_music.py` (2026-12-01): "Snowy Plaza" (114344352800264) and "Warm Igloo" (91954529561480), already in `AudioConfig.Music`. Listen to both (`store-assets/audio/music/WinterPlaza.ogg`, `WinterPlot.ogg`) (both approved by Roblox on 2026-12-01; `python tools/upload_models.py --check --manifest store-assets/audio/music/upload_manifest.json`). While the Christmas event is on, the carols play instead; switching it off crossfades to these (checked in Play). If you'd rather use other tracks, paste their ids there.
 - [ ] Every audio file is approved: `python tools/upload_models.py --check --manifest store-assets/audio/upload_manifest.json`.
 - [ ] Every asset id the game uses is the group's and approved: `python tools/check_asset_ids.py` (on 2026-11-28: 249 ids, 248 group-owned and approved plus 1 public library image; it reads the configs, now including IceLooks, LightingConfig and SwingConfig, and asks Open Cloud about each id).
 - [ ] Every UI icon is approved: `python tools/upload_models.py --check --manifest store-assets/ui-icons/upload_manifest.json` (62 images, all approved on 2026-11-28, the Rebirth and Welcome Back screens' 17 included), and the leaderboard model: `--manifest store-assets/plaza/upload_manifest.json` (approved at upload).
@@ -64,6 +75,7 @@ Every step you do by hand to launch Rescue Pets From the Ice, in order. Tick eac
 - [ ] It has no dates: it is on from launch until you switch it off (`EventConfig.Christmas.DefaultOn`). To stop it (or start it again) for every server: F3 (admin window) > Events > **Christmas event in EVERY server** (On / Off). The choice is saved and holds through restarts and new servers. The advent calendar follows the real December dates by itself ("Opens 1 December" before then).
 - [ ] Before 1 December: the event's uploads are approved (`python tools/upload_models.py --check --manifest store-assets/audio/music/upload_manifest.json`, the same for `store-assets/audio/upload_manifest.json` and `store-assets/ui-icons/upload_manifest.json`; the decorations were approved at upload).
 - [ ] The place is saved with `ServerStorage.ChristmasTemplates` (the decorations; without them the event runs with no decorations).
+- [ ] Every player wears a Santa hat while the event is on (`PlayerHats`; their own hats come back when it ends). Join once with your real avatar and look at it from the side.
 - [ ] When the event goes live: the festive icon (`store-assets/launch/icon_concept_1_christmas.png`), thumbnails (`thumb_xmas_*`), title and description (`CHRISTMAS_REPORT.md`, "Store page text to paste"); announce the code **MERRYXMAS** (10 minutes of income, while the event is on).
 - [ ] When you switch it off: the normal icon, thumbnails, title and description back.
 
@@ -88,7 +100,7 @@ Your own account counts as owning every pass (you made them), so test the pass w
   - DataStore warnings (throttling, failed saves). A failed load kicks the player with a message instead of overwriting their save.
 - [ ] **Creator Hub > Analytics:** concurrent players, average session length (target 10-20 min), the onboarding funnel (Joined -> First tap -> First building -> First rescue -> First pet equipped -> Tutorial done -> First rebirth): a big drop at one step is where players get lost. The shop funnel: opened -> viewed -> prompted -> purchased.
 - [ ] **Server memory and performance** (Developer Console > Memory / Server Stats): 8 maxed plots is the heaviest case.
-- [ ] **A full server on a phone:** up to 56 pets follow their players (about 200 parts each, animated by PetFollow). In Studio that cost about 1.4 ms a frame on a desktop (`OVERNIGHT_RETEST_REPORT.md`, Phase 6); check frame time on a mid-range phone in a busy server.
+- [ ] **A full server on a phone:** up to 56 pets follow their players. On 2026-12-01 PetFollow went from 6.3 to 1.1 ms a frame with 56 pets on a desktop (pets moved in one batch, still ones not moved, far groups every 3rd frame); the plaza view of 8 maxed plots is still 0.9-1.3M triangles and 615-835 draw calls (`OVERNIGHT_LAUNCH_REPORT.md`, Part 6). Check frame time on a mid-range phone in a busy server; if it struggles, far versions of the Legendary stations are the next step.
 - [ ] Join a live server yourself on a phone: the HUD, a window, tapping, buying.
 - [ ] **Updates (soft shutdown):** publishing alone leaves running servers on the old version until they empty. To move everyone: Creator Hub > the game > **Configurations > Server management** > select the place > **Restart Servers**, with **"Restart only servers with outdated versions"** ticked (optionally "Delay server restart", 1-60 min). Players see an "update coming" warning (with a delay), then "Updating the game, back in a moment"; every save is written first and Roblox moves them to a new server. "Shut Down All Servers" also brings them back, through a temporary reserved server. Check it the first time on a server you're in.
 - [ ] **Announcements:** F3 (admin window, you only) > Server > **Announce** (this server) or **AnnounceAll** (every server). Messages go through Roblox's text filter. Use it for "update in 5 minutes", events and likes codes.

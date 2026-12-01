@@ -169,10 +169,13 @@ return function(sources)
 	for _, name in { "Shatter", "GoldenSparkle", "BuyBuilding", "BuyUpgrade", "Rebirth", "BookPage", "BookNew", "Heartbeat", "CometLand", "CometTap" } do
 		check(AudioConfig.Sfx[name] ~= nil, `the {name} sound`)
 	end
-	-- music: two slots, empty until chosen
+	-- music: the two original winter tracks (tools/make_music.py), and the event's two carols, all uploaded
 	for _, name in { "Plaza", "Plot" } do
 		local track = AudioConfig.Music[name]
-		check(track and type(track.Id) == "string" and track.Volume > 0 and track.Volume <= 1, `the {name} music slot`)
+		check(track and type(track.Id) == "string" and string.match(track.Id, "^rbxassetid://%d+$") ~= nil and track.Volume > 0 and track.Volume <= 1,
+			`the {name} music has an uploaded track`)
+		local carol = AudioConfig.EventMusic.Christmas[name]
+		check(carol and string.match(carol.Id, "^rbxassetid://%d+$") ~= nil and carol.Id ~= track.Id, `the Christmas {name} music is its own track`)
 	end
 	check(AudioConfig.Music.FadeSeconds > 0, "music crossfades")
 

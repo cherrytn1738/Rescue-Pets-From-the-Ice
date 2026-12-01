@@ -31,6 +31,7 @@ local EffectsConfig = require(ReplicatedStorage.EffectsConfig)
 local EffectsRules = require(ReplicatedStorage.EffectsRules)
 local IceLooks = require(ReplicatedStorage.IceLooks)
 local PetLooks = require(ReplicatedStorage.Pets.PetLooks)
+local UIKit = require(ReplicatedStorage.UIKit)
 local Effects = require(script.Parent.Effects)
 
 local IceBlockLook = {}
@@ -620,7 +621,9 @@ function IceBlockLook.Update(view, present: boolean, stage: number, now: number,
 
 	-- the creature: outline, blinking eyes, real colours showing through at the last crack stages
 	if look.outline then
-		look.outline.Enabled = present
+		-- (off while a window is open: Roblox draws a Highlight's model after the window's blur, so the creature would
+		-- show as a sharp black shape over the blurred world)
+		look.outline.Enabled = present and not UIKit.AnyWindowOpen()
 		look.outline.OutlineColor = colour
 	end
 	if look.eyes then

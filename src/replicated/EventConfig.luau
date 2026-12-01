@@ -9,7 +9,8 @@ saved progress, skins) is kept.
  * Christmas.DefaultOn      on while nothing is saved (the admin window's switch saves On or Off).
  * Christmas.PresentBlock   Chance of a new block arriving as a Present Block (never a Mythic Block bought with
                             Robux, never the first run's guaranteed Rare), and the holiday creature inside: one of
-                            Creatures whose FirstLayer the block's layer has reached, by Weight.
+                            Creatures whose FirstLayer the block's layer has reached, by Weight. FirstAfterRescues:
+                            a player's first Present Block comes once they've freed this many creatures.
  * Christmas.Advent         the advent calendar, on real December dates (UTC): no door before 1 December, then one
                             door a day from 1 to Days December; a missed door still opens until the event is switched
                             off; NewSeasonMonth: from this month on the calendar is this year's (a new, empty one),
@@ -18,6 +19,11 @@ saved progress, skins) is kept.
                             Seconds of Comet Power; Pet = a pet, Golden or not).
  (The event's music is AudioConfig.EventMusic.Christmas: it replaces AudioConfig.Music while the event is on.)
  * Christmas.Lights         how bright the string lights and the tree's lights are in each day-night look.
+ * Christmas.PlayerHat      the Santa hat every avatar wears (PlayerHats): the rim's width over the head's width,
+                            how far it sinks onto the head and leans back and to the side, and how it sits on big
+                            hair (lifted by a share of the hair's height over the head, at most MaxLift head widths,
+                            and widened to the hair, at most MaxWiden times; any hair at all lifts it at least AnyHairLift and widens it
+                            AnyHairWiden: an R6 hair is drawn by a mesh scale its box doesn't show).
 Checked against the design doc by tests/Event.spec.luau.
 ]]
 local EventConfig = {}
@@ -28,6 +34,9 @@ EventConfig.Christmas = {
 
 	PresentBlock = {
 		Chance = 1 / 8,
+		-- a player who has never found a holiday creature gets a Present Block as soon as they have freed this many
+		-- creatures (1: the block right after the tutorial's), so every new player meets one in their first minutes
+		FirstAfterRescues = 1,
 		Creatures = {
 			{ Id = "GingerbreadPenguin", Weight = 75 },
 			{ Id = "JingleReindeer", Weight = 25 },
@@ -68,6 +77,10 @@ EventConfig.Christmas = {
 		},
 	},
 
+	-- The Santa hat on every player's avatar (PlayerHats), in head widths and degrees.
+	PlayerHat = { RimWidth = 1.2, Sink = 0.12, Lean = 8, Tilt = 10, HairLift = 0.55, MaxLift = 0.8, MaxWiden = 1.3,
+		AnyHairLift = 0.15, AnyHairWiden = 1.15 },
+
 	-- String lights and the tree's lights: how much of their colour shows in each LightingConfig look (dimmer by day,
 	-- full at dusk and night). Star: the tree star's PointLight (one of the event's only two real lights, for phones).
 	Lights = {
@@ -78,7 +91,7 @@ EventConfig.Christmas = {
 
 	-- Where the decorations stand (DecorService; studs, the plaza's centre at the origin; degrees as the plaza's: 0 =
 	-- +Z, the path to plot 1, every path 45 degrees on). The tree stands in the middle; while it does, the spawn moves to
-	-- SpawnAt (under the welcome sign, facing the tree). Collider: the tree's invisible cylinder (radius, height).
+	-- SpawnAt (in front of it, facing the tree). Collider: the tree's invisible cylinder (radius, height).
 	Decor = {
 		SpawnAt = Vector3.new(0, 0.5, 24),
 		TreeCollider = { Radius = 12, Height = 14 },

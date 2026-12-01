@@ -5,7 +5,8 @@
 -- the server caps the rate, decides the damage and pays the crystals. TapFeedback shows the hit at once,
 -- and the ice pick in the player's hand (PickService) swings (PickSwing: three animated variants in turn).
 -- Outside your plot, a tap counts on a standing Ice Comet you've walked up to (GameConfig.IceComet.Radius): it asks
--- once (CometTap) and CometView plays the hit; the server decides whether you get Comet Power.
+-- once (CometTap) and CometView plays the hit; the server decides whether you get Comet Power. A tap near a comet
+-- but not close enough (GO! lands you a short walk away) says so: "Walk up to the comet, then tap it!".
 -- The backpack bar is hidden, so the pick can't be put away.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -21,6 +22,7 @@ local CometView = require(script.Parent.CometView)
 local PickSwing = require(script.Parent.PickSwing)
 local Spotlight = require(script.Parent.Spotlight)
 local TapFeedback = require(script.Parent.TapFeedback)
+local Banners = require(script.Parent.Banners)
 
 local player = Players.LocalPlayer
 local remote = ReplicatedStorage:WaitForChild("TapBatch") :: RemoteEvent
@@ -62,16 +64,22 @@ local function inOwnPlot(): boolean
 	return math.abs(localPos.X) <= half and math.abs(localPos.Z) <= half
 end
 
--- Outside your plot, a tap counts on a standing Ice Comet you're close to and haven't tapped yet.
-local function nearComet(): boolean
+-- Outside your plot, a tap counts on a standing Ice Comet you're close to and haven't tapped yet. (Also: how far
+-- you are from one you could still tap, for the "walk up to it" hint.)
+local function cometDistance(): number?
 	local id, spot = CometView.Standing()
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	if not id or typeof(spot) ~= "Vector3" or not root or player:GetAttribute("CometTapped") == id then
-		return false
+		return nil
 	end
 	local offset = (root :: BasePart).Position - spot
-	return Vector3.new(offset.X, 0, offset.Z).Magnitude <= GameConfig.IceComet.Radius
+	return Vector3.new(offset.X, 0, offset.Z).Magnitude
 end
+local function nearComet(): boolean
+	local distance = cometDistance()
+	return distance ~= nil and distance <= GameConfig.IceComet.Radius
+end
+local hintAt = -math.huge
 
 local TAP_INPUTS = {
 	[Enum.UserInputType.MouseButton1] = true,
@@ -92,6 +100,11 @@ local function tap(screenPosition: Vector2?)
 	local mine = inOwnPlot()
 	if not mine then
 		if not nearComet() then
+			local distance = cometDistance()
+			if distance and distance <= GameConfig.IceComet.Radius * 3 and os.clock() - hintAt > 4 then
+				hintAt = os.clock()
+				Banners.Toast("Walk up to the comet, then tap it!", Color3.fromRGB(130, 230, 255))
+			end
 			return
 		end
 		swingPick()

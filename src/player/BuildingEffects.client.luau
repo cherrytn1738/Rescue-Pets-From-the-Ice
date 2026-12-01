@@ -295,8 +295,8 @@ RunService.Heartbeat:Connect(function(dt)
 		end
 		local mine = station.plot:GetAttribute("Owner") == player.UserId
 		if recheck and station.real then
-			-- reduced effects (low-end phones): other plots' stations without their upgrade parts
-			local hide = reduced() and not mine
+			-- other plots' stations far away (or with reduced effects) without their upgrade parts (EffectsRules)
+			local hide = not EffectsRules.ShowUpgrades(mine, (part.Position - here).Magnitude, reduced())
 			if station.upgradesHidden ~= hide then
 				station.upgradesHidden = hide
 				local sets = station.inst:FindFirstChild("Upgrades")

@@ -2678,6 +2678,24 @@ window.SHOTS = [
  },
  {
   "category": "ui",
+  "name": "giant_behind_window",
+  "file": "ui/giant_behind_window.jpg",
+  "before": "../visual-review-before/ui/giant_behind_window.jpg"
+ },
+ {
+  "category": "ui",
+  "name": "giant_behind_window_667x375",
+  "file": "ui/giant_behind_window_667x375.jpg",
+  "before": "../visual-review-before/ui/giant_behind_window_667x375.jpg"
+ },
+ {
+  "category": "ui",
+  "name": "giant_behind_window_844x390",
+  "file": "ui/giant_behind_window_844x390.jpg",
+  "before": "../visual-review-before/ui/giant_behind_window_844x390.jpg"
+ },
+ {
+  "category": "ui",
   "name": "golden_glacier_tap_bar",
   "file": "ui/golden_glacier_tap_bar.jpg",
   "before": "../visual-review-before/ui/golden_glacier_tap_bar.jpg"
@@ -3185,6 +3203,24 @@ window.SHOTS = [
   "name": "window_book_tab7_golden_844x390",
   "file": "ui/window_book_tab7_golden_844x390.jpg",
   "before": "../visual-review-before/ui/window_book_tab7_golden_844x390.jpg"
+ },
+ {
+  "category": "ui",
+  "name": "window_book_tab8_holiday",
+  "file": "ui/window_book_tab8_holiday.jpg",
+  "before": "../visual-review-before/ui/window_book_tab8_holiday.jpg"
+ },
+ {
+  "category": "ui",
+  "name": "window_book_tab8_holiday_667x375",
+  "file": "ui/window_book_tab8_holiday_667x375.jpg",
+  "before": "../visual-review-before/ui/window_book_tab8_holiday_667x375.jpg"
+ },
+ {
+  "category": "ui",
+  "name": "window_book_tab8_holiday_844x390",
+  "file": "ui/window_book_tab8_holiday_844x390.jpg",
+  "before": "../visual-review-before/ui/window_book_tab8_holiday_844x390.jpg"
  },
  {
   "category": "ui",
@@ -3913,6 +3949,702 @@ window.SHOTS = [
   "before": "../visual-review-before/thumbnails/xmas_tree_and_giants.jpg"
  },
  {
+  "category": "behind-windows",
+  "name": "advent_close_day",
+  "file": "behind-windows/advent_close_day.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "advent_close_day_667x375",
+  "file": "behind-windows/advent_close_day_667x375.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "advent_close_day_844x390",
+  "file": "behind-windows/advent_close_day_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "advent_close_night",
+  "file": "behind-windows/advent_close_night.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "advent_close_night_667x375",
+  "file": "behind-windows/advent_close_night_667x375.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "advent_close_night_844x390",
+  "file": "behind-windows/advent_close_night_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "advent_far_day",
+  "file": "behind-windows/advent_far_day.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "advent_far_day_667x375",
+  "file": "behind-windows/advent_far_day_667x375.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "advent_far_day_844x390",
+  "file": "behind-windows/advent_far_day_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "advent_far_night",
+  "file": "behind-windows/advent_far_night.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "advent_far_night_667x375",
+  "file": "behind-windows/advent_far_night_667x375.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "advent_far_night_844x390",
+  "file": "behind-windows/advent_far_night_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "book_close_day",
+  "file": "behind-windows/book_close_day.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "book_close_day_667x375",
+  "file": "behind-windows/book_close_day_667x375.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "book_close_day_844x390",
+  "file": "behind-windows/book_close_day_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "book_close_night",
+  "file": "behind-windows/book_close_night.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "book_close_night_667x375",
+  "file": "behind-windows/book_close_night_667x375.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "book_close_night_844x390",
+  "file": "behind-windows/book_close_night_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "book_far_day",
+  "file": "behind-windows/book_far_day.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "book_far_day_667x375",
+  "file": "behind-windows/book_far_day_667x375.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "book_far_day_844x390",
+  "file": "behind-windows/book_far_day_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "book_far_night",
+  "file": "behind-windows/book_far_night.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "book_far_night_667x375",
+  "file": "behind-windows/book_far_night_667x375.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "book_far_night_844x390",
+  "file": "behind-windows/book_far_night_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "build_close_day",
+  "file": "behind-windows/build_close_day.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "build_close_day_667x375",
+  "file": "behind-windows/build_close_day_667x375.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "build_close_day_844x390",
+  "file": "behind-windows/build_close_day_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "build_close_night",
+  "file": "behind-windows/build_close_night.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "build_close_night_667x375",
+  "file": "behind-windows/build_close_night_667x375.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "build_close_night_844x390",
+  "file": "behind-windows/build_close_night_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "build_far_day",
+  "file": "behind-windows/build_far_day.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "build_far_day_667x375",
+  "file": "behind-windows/build_far_day_667x375.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "build_far_day_844x390",
+  "file": "behind-windows/build_far_day_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "build_far_night",
+  "file": "behind-windows/build_far_night.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "build_far_night_667x375",
+  "file": "behind-windows/build_far_night_667x375.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "build_far_night_844x390",
+  "file": "behind-windows/build_far_night_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "codes_close_day",
+  "file": "behind-windows/codes_close_day.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "codes_close_day_667x375",
+  "file": "behind-windows/codes_close_day_667x375.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "codes_close_day_844x390",
+  "file": "behind-windows/codes_close_day_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "codes_close_night",
+  "file": "behind-windows/codes_close_night.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "codes_close_night_667x375",
+  "file": "behind-windows/codes_close_night_667x375.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "codes_close_night_844x390",
+  "file": "behind-windows/codes_close_night_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "codes_far_day",
+  "file": "behind-windows/codes_far_day.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "codes_far_day_667x375",
+  "file": "behind-windows/codes_far_day_667x375.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "codes_far_day_844x390",
+  "file": "behind-windows/codes_far_day_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "codes_far_night",
+  "file": "behind-windows/codes_far_night.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "codes_far_night_667x375",
+  "file": "behind-windows/codes_far_night_667x375.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "codes_far_night_844x390",
+  "file": "behind-windows/codes_far_night_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "pets_close_day",
+  "file": "behind-windows/pets_close_day.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "pets_close_day_667x375",
+  "file": "behind-windows/pets_close_day_667x375.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "pets_close_day_844x390",
+  "file": "behind-windows/pets_close_day_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "pets_close_night",
+  "file": "behind-windows/pets_close_night.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "pets_close_night_667x375",
+  "file": "behind-windows/pets_close_night_667x375.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "pets_close_night_844x390",
+  "file": "behind-windows/pets_close_night_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "pets_far_day",
+  "file": "behind-windows/pets_far_day.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "pets_far_day_667x375",
+  "file": "behind-windows/pets_far_day_667x375.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "pets_far_day_844x390",
+  "file": "behind-windows/pets_far_day_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "pets_far_night",
+  "file": "behind-windows/pets_far_night.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "pets_far_night_667x375",
+  "file": "behind-windows/pets_far_night_667x375.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "pets_far_night_844x390",
+  "file": "behind-windows/pets_far_night_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "rebirth_close_day",
+  "file": "behind-windows/rebirth_close_day.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "rebirth_close_day_667x375",
+  "file": "behind-windows/rebirth_close_day_667x375.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "rebirth_close_day_844x390",
+  "file": "behind-windows/rebirth_close_day_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "rebirth_close_night",
+  "file": "behind-windows/rebirth_close_night.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "rebirth_close_night_667x375",
+  "file": "behind-windows/rebirth_close_night_667x375.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "rebirth_close_night_844x390",
+  "file": "behind-windows/rebirth_close_night_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "rebirth_far_day",
+  "file": "behind-windows/rebirth_far_day.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "rebirth_far_day_667x375",
+  "file": "behind-windows/rebirth_far_day_667x375.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "rebirth_far_day_844x390",
+  "file": "behind-windows/rebirth_far_day_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "rebirth_far_night",
+  "file": "behind-windows/rebirth_far_night.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "rebirth_far_night_667x375",
+  "file": "behind-windows/rebirth_far_night_667x375.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "rebirth_far_night_844x390",
+  "file": "behind-windows/rebirth_far_night_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "settings_close_day",
+  "file": "behind-windows/settings_close_day.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "settings_close_day_667x375",
+  "file": "behind-windows/settings_close_day_667x375.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "settings_close_day_844x390",
+  "file": "behind-windows/settings_close_day_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "settings_close_night",
+  "file": "behind-windows/settings_close_night.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "settings_close_night_667x375",
+  "file": "behind-windows/settings_close_night_667x375.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "settings_close_night_844x390",
+  "file": "behind-windows/settings_close_night_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "settings_far_day",
+  "file": "behind-windows/settings_far_day.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "settings_far_day_667x375",
+  "file": "behind-windows/settings_far_day_667x375.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "settings_far_day_844x390",
+  "file": "behind-windows/settings_far_day_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "settings_far_night",
+  "file": "behind-windows/settings_far_night.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "settings_far_night_667x375",
+  "file": "behind-windows/settings_far_night_667x375.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "settings_far_night_844x390",
+  "file": "behind-windows/settings_far_night_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "shop_close_day",
+  "file": "behind-windows/shop_close_day.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "shop_close_day_667x375",
+  "file": "behind-windows/shop_close_day_667x375.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "shop_close_day_844x390",
+  "file": "behind-windows/shop_close_day_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "shop_close_night",
+  "file": "behind-windows/shop_close_night.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "shop_close_night_667x375",
+  "file": "behind-windows/shop_close_night_667x375.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "shop_close_night_844x390",
+  "file": "behind-windows/shop_close_night_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "shop_far_day",
+  "file": "behind-windows/shop_far_day.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "shop_far_day_667x375",
+  "file": "behind-windows/shop_far_day_667x375.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "shop_far_day_844x390",
+  "file": "behind-windows/shop_far_day_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "shop_far_night",
+  "file": "behind-windows/shop_far_night.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "shop_far_night_667x375",
+  "file": "behind-windows/shop_far_night_667x375.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "shop_far_night_844x390",
+  "file": "behind-windows/shop_far_night_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "upgrades_close_day",
+  "file": "behind-windows/upgrades_close_day.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "upgrades_close_day_667x375",
+  "file": "behind-windows/upgrades_close_day_667x375.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "upgrades_close_day_844x390",
+  "file": "behind-windows/upgrades_close_day_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "upgrades_close_night",
+  "file": "behind-windows/upgrades_close_night.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "upgrades_close_night_667x375",
+  "file": "behind-windows/upgrades_close_night_667x375.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "upgrades_close_night_844x390",
+  "file": "behind-windows/upgrades_close_night_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "upgrades_far_day",
+  "file": "behind-windows/upgrades_far_day.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "upgrades_far_day_667x375",
+  "file": "behind-windows/upgrades_far_day_667x375.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "upgrades_far_day_844x390",
+  "file": "behind-windows/upgrades_far_day_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "upgrades_far_night",
+  "file": "behind-windows/upgrades_far_night.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "upgrades_far_night_667x375",
+  "file": "behind-windows/upgrades_far_night_667x375.jpg",
+  "before": null
+ },
+ {
+  "category": "behind-windows",
+  "name": "upgrades_far_night_844x390",
+  "file": "behind-windows/upgrades_far_night_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "final",
+  "name": "plaza_day_event_off",
+  "file": "final/plaza_day_event_off.jpg",
+  "before": null
+ },
+ {
+  "category": "final",
+  "name": "plaza_day_event_on",
+  "file": "final/plaza_day_event_on.jpg",
+  "before": null
+ },
+ {
+  "category": "final",
+  "name": "plaza_night_event_off",
+  "file": "final/plaza_night_event_off.jpg",
+  "before": null
+ },
+ {
+  "category": "final",
+  "name": "plaza_night_event_on",
+  "file": "final/plaza_night_event_on.jpg",
+  "before": null
+ },
+ {
+  "category": "final",
+  "name": "plot_day_event_off",
+  "file": "final/plot_day_event_off.jpg",
+  "before": null
+ },
+ {
+  "category": "final",
+  "name": "plot_day_event_on",
+  "file": "final/plot_day_event_on.jpg",
+  "before": null
+ },
+ {
+  "category": "final",
+  "name": "plot_night_event_off",
+  "file": "final/plot_night_event_off.jpg",
+  "before": null
+ },
+ {
+  "category": "final",
+  "name": "plot_night_event_on",
+  "file": "final/plot_night_event_on.jpg",
+  "before": null
+ },
+ {
   "category": "christmas",
   "name": "advent",
   "file": "christmas/advent.jpg",
@@ -3946,6 +4678,222 @@ window.SHOTS = [
   "category": "christmas",
   "name": "book_holiday_844x390",
   "file": "christmas/book_holiday_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "perf",
+  "name": "busy_plaza_night_844x390",
+  "file": "perf/busy_plaza_night_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "first-15-minutes",
+  "name": "eventoff_01_join",
+  "file": "first-15-minutes/eventoff_01_join.jpg",
+  "before": null
+ },
+ {
+  "category": "first-15-minutes",
+  "name": "eventoff_02_plot",
+  "file": "first-15-minutes/eventoff_02_plot.jpg",
+  "before": null
+ },
+ {
+  "category": "first-15-minutes",
+  "name": "eventoff_03_first_rescue",
+  "file": "first-15-minutes/eventoff_03_first_rescue.jpg",
+  "before": null
+ },
+ {
+  "category": "first-15-minutes",
+  "name": "pc_01_join",
+  "file": "first-15-minutes/pc_01_join.jpg",
+  "before": null
+ },
+ {
+  "category": "first-15-minutes",
+  "name": "pc_02_plot_ice_lit",
+  "file": "first-15-minutes/pc_02_plot_ice_lit.jpg",
+  "before": null
+ },
+ {
+  "category": "first-15-minutes",
+  "name": "pc_03_tapping",
+  "file": "first-15-minutes/pc_03_tapping.jpg",
+  "before": null
+ },
+ {
+  "category": "first-15-minutes",
+  "name": "pc_04_build_step",
+  "file": "first-15-minutes/pc_04_build_step.jpg",
+  "before": null
+ },
+ {
+  "category": "first-15-minutes",
+  "name": "pc_05_build_window",
+  "file": "first-15-minutes/pc_05_build_window.jpg",
+  "before": null
+ },
+ {
+  "category": "first-15-minutes",
+  "name": "pc_06_after_buy_build_closes",
+  "file": "first-15-minutes/pc_06_after_buy_build_closes.jpg",
+  "before": null
+ },
+ {
+  "category": "first-15-minutes",
+  "name": "pc_07_first_present_block_equip_step",
+  "file": "first-15-minutes/pc_07_first_present_block_equip_step.jpg",
+  "before": null
+ },
+ {
+  "category": "first-15-minutes",
+  "name": "pc_08_pets_equip_best",
+  "file": "first-15-minutes/pc_08_pets_equip_best.jpg",
+  "before": null
+ },
+ {
+  "category": "first-15-minutes",
+  "name": "pc_09_tutorial_done",
+  "file": "first-15-minutes/pc_09_tutorial_done.jpg",
+  "before": null
+ },
+ {
+  "category": "first-15-minutes",
+  "name": "pc_10_present_rescued",
+  "file": "first-15-minutes/pc_10_present_rescued.jpg",
+  "before": null
+ },
+ {
+  "category": "first-15-minutes",
+  "name": "pc_11_free_play",
+  "file": "first-15-minutes/pc_11_free_play.jpg",
+  "before": null
+ },
+ {
+  "category": "first-15-minutes",
+  "name": "pc_12_advent",
+  "file": "first-15-minutes/pc_12_advent.jpg",
+  "before": null
+ },
+ {
+  "category": "first-15-minutes",
+  "name": "pc_13_advent_door1",
+  "file": "first-15-minutes/pc_13_advent_door1.jpg",
+  "before": null
+ },
+ {
+  "category": "first-15-minutes",
+  "name": "pc_14_shop",
+  "file": "first-15-minutes/pc_14_shop.jpg",
+  "before": null
+ },
+ {
+  "category": "first-15-minutes",
+  "name": "pc_15_book",
+  "file": "first-15-minutes/pc_15_book.jpg",
+  "before": null
+ },
+ {
+  "category": "first-15-minutes",
+  "name": "pc_16_comet_announce",
+  "file": "first-15-minutes/pc_16_comet_announce.jpg",
+  "before": null
+ },
+ {
+  "category": "first-15-minutes",
+  "name": "pc_17_comet_arrived",
+  "file": "first-15-minutes/pc_17_comet_arrived.jpg",
+  "before": null
+ },
+ {
+  "category": "perf",
+  "name": "pets_follow_after_fix_844x390",
+  "file": "perf/pets_follow_after_fix_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "first-15-minutes",
+  "name": "phone_01_join",
+  "file": "first-15-minutes/phone_01_join.jpg",
+  "before": null
+ },
+ {
+  "category": "first-15-minutes",
+  "name": "phone_02_plot_ice_lit",
+  "file": "first-15-minutes/phone_02_plot_ice_lit.jpg",
+  "before": null
+ },
+ {
+  "category": "first-15-minutes",
+  "name": "phone_03_build_step",
+  "file": "first-15-minutes/phone_03_build_step.jpg",
+  "before": null
+ },
+ {
+  "category": "first-15-minutes",
+  "name": "phone_04_build_window",
+  "file": "first-15-minutes/phone_04_build_window.jpg",
+  "before": null
+ },
+ {
+  "category": "first-15-minutes",
+  "name": "phone_05_after_buy",
+  "file": "first-15-minutes/phone_05_after_buy.jpg",
+  "before": null
+ },
+ {
+  "category": "first-15-minutes",
+  "name": "phone_06_first_rescue",
+  "file": "first-15-minutes/phone_06_first_rescue.jpg",
+  "before": null
+ },
+ {
+  "category": "first-15-minutes",
+  "name": "phone_07_equip_step",
+  "file": "first-15-minutes/phone_07_equip_step.jpg",
+  "before": null
+ },
+ {
+  "category": "first-15-minutes",
+  "name": "phone_08_pets_equip_best",
+  "file": "first-15-minutes/phone_08_pets_equip_best.jpg",
+  "before": null
+ },
+ {
+  "category": "first-15-minutes",
+  "name": "phone_09_equipped",
+  "file": "first-15-minutes/phone_09_equipped.jpg",
+  "before": null
+ },
+ {
+  "category": "christmas",
+  "name": "player_hat_big_hair",
+  "file": "christmas/player_hat_big_hair.jpg",
+  "before": null
+ },
+ {
+  "category": "christmas",
+  "name": "player_hat_big_hat_hidden",
+  "file": "christmas/player_hat_big_hat_hidden.jpg",
+  "before": null
+ },
+ {
+  "category": "christmas",
+  "name": "player_hat_r15_plain",
+  "file": "christmas/player_hat_r15_plain.jpg",
+  "before": null
+ },
+ {
+  "category": "christmas",
+  "name": "player_hat_r6",
+  "file": "christmas/player_hat_r6.jpg",
+  "before": null
+ },
+ {
+  "category": "christmas",
+  "name": "player_hat_setting_off_viewer",
+  "file": "christmas/player_hat_setting_off_viewer.jpg",
   "before": null
  },
  {
@@ -4031,5 +4979,17 @@ window.SHOTS = [
   "name": "settings_844x390",
   "file": "christmas/settings_844x390.jpg",
   "before": null
+ },
+ {
+  "category": "christmas",
+  "name": "spawn_event_off",
+  "file": "christmas/spawn_event_off.jpg",
+  "before": "../visual-review-before/christmas/spawn_event_off.jpg"
+ },
+ {
+  "category": "christmas",
+  "name": "spawn_event_on",
+  "file": "christmas/spawn_event_on.jpg",
+  "before": "../visual-review-before/christmas/spawn_event_on.jpg"
  }
 ];

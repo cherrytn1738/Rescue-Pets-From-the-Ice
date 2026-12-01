@@ -480,6 +480,11 @@ local PREPARE = {
 		end
 		home()
 	end,
+	["behind-windows"] = function()
+		onlyBuildings({}) -- (a calm plot: no rescues)
+		dbg("SetBlockLevel", { Level = 400 })
+		me:SetAttribute("BehindWindowsHome", nil) -- (the first shot sends you home)
+	end,
 	book = function()
 		dbg("ResetSave") -- (an empty book: every creature given is new)
 		task.wait(3)
@@ -1093,8 +1098,9 @@ for _, rebirths in { 1, 2, 3, 6, 10 } do
 	end)
 end
 shot("world/plaza_leaderboards", function()
-	standAt(Vector3.new(6, 6, 6), Vector3.new(-20, 6, -40))
-	hold(Vector3.new(14, 24, 14), Vector3.new(-18, 10, -42), 70)
+	-- (from beside the middle, not through it: the Christmas tree stands there while the event is on)
+	standAt(Vector3.new(18, 6, -14), Vector3.new(-20, 6, -45))
+	hold(Vector3.new(25, 22, -10), Vector3.new(-20, 8, -45), 70)
 	return { Wait = 3 }
 end)
 for _, board in { "BoardCrystals", "BoardRebirths", "BoardRescued" } do
@@ -1355,12 +1361,83 @@ shot("ui/hud_comet_power", function()
 	uiCamera()
 	return { Wait = 3 }
 end, PHONES)
+-- Pets behind an open window: the four giants and three smaller pets following you, the camera just behind you. Every
+-- pet the window covers fades evenly, all of it (meshes, glow, far version, Santa hat, light and particles), and the
+-- creature in your ice block keeps no sharp outline over the blurred world.
+local GIANTS_AND_FRIENDS = { "AuroraFox", "SpiritWhale", "FrostDragonHatchling", "SnowPhoenix", "MiniYeti", "SealPup", "SnowBunny" }
+local function equipGiantsAndFriends()
+	if (me:GetAttribute("Rebirths") or 0) < 10 then
+		dbg("SetRebirths", { Rebirths = 10 }) -- (every rank's pet slot: seven pets out)
+	end
+	local uids, wanted = {}, {}
+	for _, id in GIANTS_AND_FRIENDS do
+		local pet = petOf(id, false)
+		if pet then
+			table.insert(uids, pet.Uid)
+			wanted[pet.Uid] = true
+		end
+	end
+	local equipped = progress().Equipped or {}
+	local same = #equipped == #uids
+	for _, uid in equipped do
+		same = same and wanted[uid] == true
+	end
+	if not same then -- (re-equipping rebuilds every pet: only when it changed)
+		equipOnly(uids)
+		task.wait(2)
+	end
+end
+local function windowButton(window: string): string
+	return if window == "Settings" then guiPath("HUD.Root.SettingsButton") else menu(window)
+end
+local BEHIND_CAMERA = {
+	close = { Vector3.new(4, 11, 20), Vector3.new(0, 4, -6), 60 },
+	far = { Vector3.new(4, 26, 50), Vector3.new(0, 2, -12), 55 },
+}
 for _, window in WINDOWS do
 	shot(`ui/window_{string.lower(window)}`, function()
+		if window == "Pets" then
+			equipGiantsAndFriends() -- (every slot filled: the four giants and three smaller pets)
+		end
 		home()
 		uiCamera()
-		return { Clicks = { menu(window) }, Close = { closeOf(window) }, Wait = 1.5, Tabs = window }
+		-- (a window remembers its last tab, and the previous size's shot ended on the last one: open on the first)
+		local clicks = { menu(window) }
+		local tabs = tabsOf(window)
+		if tabs[1] then
+			table.insert(clicks, tabs[1])
+		end
+		return { Clicks = clicks, Close = { closeOf(window) }, Wait = 1.5, Tabs = window }
 	end, PHONES)
+end
+
+shot("ui/giant_behind_window", function()
+	equipGiantsAndFriends()
+	home()
+	local view = BEHIND_CAMERA.close
+	follow(view[1], view[2], view[3])
+	return { Clicks = { menu("Pets") }, Close = { closeOf("Pets") }, Wait = 2 }
+end, PHONES)
+-- (every window, close and far, by day and at night: `python tools/visual_review.py behind-windows`, not in a full run)
+local ALL_WINDOWS = { "Pets", "Book", "Shop", "Upgrades", "Build", "Rebirth", "Advent", "Codes", "Settings" }
+for _, look in { "Day", "Night" } do
+	for _, distance in { "close", "far" } do
+		for _, window in ALL_WINDOWS do
+			shot(`behind-windows/{string.lower(window)}_{distance}_{string.lower(look)}`, function()
+				if game:GetService("Lighting"):GetAttribute("LightingPreset") ~= look then
+					setLook(look)
+				end
+				equipGiantsAndFriends()
+				if not me:GetAttribute("BehindWindowsHome") then
+					me:SetAttribute("BehindWindowsHome", true)
+					home()
+				end
+				local view = BEHIND_CAMERA[distance]
+				follow(view[1], view[2], view[3])
+				return { Clicks = { windowButton(window) }, Close = { closeOf(window) }, Wait = 1.8 }
+			end, PHONES)
+		end
+	end
 end
 -- The PLOT button: from the plaza, a real click; the player lands at the tapping spot (the snow poof is over by the capture).
 shot("ui/plot_teleport", function()
@@ -1956,6 +2033,62 @@ for _, look in require(ReplicatedStorage.LightingConfig).Cycle.Order do
 		return { Wait = 3 }
 	end)
 end
+-- The spawn, with the event on (it stands in front of the tree) and off (back in the middle of the plaza); no title
+-- sign over it since 2026-11-30.
+shot("christmas/spawn_event_on", function()
+	christmasOn()
+	setLook("Day")
+	standAt(Vector3.new(-12, 4, 40), Vector3.new(0, 4, 20))
+	hold(Vector3.new(-16, 16, 62), Vector3.new(0, 4, 18), 60)
+	return { Wait = 3 }
+end)
+shot("christmas/spawn_event_off", function()
+	if workspace:GetAttribute("ChristmasOn") then
+		dbg("ChristmasSwitch", { State = "Off" })
+		waitFor(function()
+			return workspace:FindFirstChild("Christmas") == nil
+		end, 8)
+		task.wait(1.5)
+	end
+	setLook("Day")
+	standAt(Vector3.new(-12, 4, 40), Vector3.new(0, 4, 0))
+	hold(Vector3.new(-16, 16, 62), Vector3.new(0, 4, 6), 60)
+	return { Wait = 3 }
+end)
+-- The final review sheet's world pictures (tools/contact_sheet.py -> store-assets/visual-review/FINAL_REVIEW.png): the
+-- plaza and your plot, by day and at night, with the Christmas event on and off, from the same cameras. Taken only when
+-- named (`python tools/visual_review.py final`).
+for _, event in { "off", "on" } do -- (on last: the event is left as it was)
+	for _, look in { "Day", "Night" } do
+		local function eventState()
+			local on = workspace:GetAttribute("ChristmasOn") == true
+			if (event == "on") ~= on then
+				dbg("ChristmasSwitch", { State = if event == "on" then "On" else "Off" })
+				waitFor(function()
+					return (workspace:FindFirstChild("Christmas") ~= nil) == (event == "on")
+				end, 8)
+				task.wait(1.5)
+			end
+		end
+		shot(`final/plaza_{string.lower(look)}_event_{event}`, function()
+			staging.hud = false
+			eventState()
+			setLook(look)
+			standAt(Vector3.new(-30, 4, 52), Vector3.zero)
+			hold(PLAZA_VIEW[1], PLAZA_VIEW[2], 62)
+			return { Wait = 3 }
+		end)
+		shot(`final/plot_{string.lower(look)}_event_{event}`, function()
+			staging.hud = false
+			eventState()
+			setLook(look)
+			home()
+			hideWorldText()
+			hold(plotPoint(-34, 84, 22), plotPoint(4, 20, 9), 62)
+			return { Wait = 3 }
+		end)
+	end
+end
 shot("christmas/plaza_phone", function()
 	christmasOn()
 	setLook("PinkDusk")
@@ -2027,7 +2160,7 @@ shot("thumbnails/xmas_tree_and_giants", function()
 	release()
 	local r = root()
 	if r then
-		r.CFrame = CFrame.lookAt(Vector3.new(-3, 4, -30), Vector3.new(0, 4, 0)) -- (from the south: the welcome sign stays behind the tree)
+		r.CFrame = CFrame.lookAt(Vector3.new(-3, 4, -30), Vector3.new(0, 4, 0)) -- (from the south)
 	end
 	task.wait(2.5)
 	follow(Vector3.new(-2, 7, 20), Vector3.new(0, 13, -24), 62) -- (the follow camera: the giants stay beside you, never faded)

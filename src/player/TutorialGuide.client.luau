@@ -3,10 +3,13 @@
 --   1 Tap the ice!  2 Build an Ice Pick Post (15 crystals)  3 Free your first creature  4 Equip your new pet
 --   5 done: the tutorial code is shown once.
 -- Each step lights what to click (Spotlight: the rest of the screen goes dark and can't be clicked):
---   the ice block in your plot (steps 1 and 3; off your plot only the words show, and the guide line,
---   PlotGuide, shows the way home), the BUILD button and then the Ice Pick Post's buy button in the Build
+--   the ice block in your plot (steps 1 and 3; off your plot the PLOT button is lit instead, with the words
+--   to press it: a new player spawns in the plaza, facing the Christmas tree, with the plot behind them; the
+--   guide line, PlotGuide, shows the way home too), the BUILD button and then the Ice Pick Post's buy button in the Build
 --   window (step 2), the PETS button and then EQUIP BEST in the Pets window (step 4).
--- Another window open (a popup, the shop) hides the spotlight until it closes.
+-- Another window open (a popup, the shop) hides the spotlight until it closes, and so does a big banner (the rescue
+-- banner, the Book's card) until it has played. When a window's step is done (the Ice
+-- Pick Post bought, the pet equipped), that window closes by itself a moment later, so the next step shows at once.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -16,6 +19,7 @@ local UIKit = require(ReplicatedStorage.UIKit)
 local ClientState = require(script.Parent:WaitForChild("ClientState"))
 local IceBlocks = require(script.Parent:WaitForChild("IceBlocks"))
 local Spotlight = require(script.Parent:WaitForChild("Spotlight"))
+local Banners = require(script.Parent:WaitForChild("Banners"))
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
@@ -23,10 +27,10 @@ local playerGui = player:WaitForChild("PlayerGui")
 -- Each step: the words while its window is closed, the HUD button that opens it, and inside that window
 -- the control to press (found by name) with its own words.
 local STEPS = {
-	{ Text = "Tap the ice to crack it!", Target = "Ice" },
+	{ Text = "Tap the ice to crack it!", Target = "Ice", Away = "Your ice is on your plot: press PLOT!" },
 	{ Text = "Build an Ice Pick Post: press BUILD", Target = "Build", Window = "BuildWindow",
 		Find = { "IcePickPost", "BuyButton" }, InWindow = "Buy the Ice Pick Post!" },
-	{ Text = "Keep tapping: free your first creature!", Target = "Ice" },
+	{ Text = "Keep tapping: free your first creature!", Target = "Ice", Away = "Back to your ice: press PLOT!" },
 	{ Text = "Equip your new pet: press PETS", Target = "Pets", Window = "PetsWindow",
 		Find = { "EquipBest" }, InWindow = "Press EQUIP BEST to equip your pet!" },
 }
@@ -39,8 +43,8 @@ ClientState.Event("TutorialDone", function(payload)
 		return
 	end
 	codeShown = true
-	local Banners = require(script.Parent:WaitForChild("Banners"))
-	Banners.Big("Tutorial done!", `Free code: {payload.Code} (CODES button)`, Color3.fromRGB(130, 255, 200), 6)
+	-- (after the Pets window closes: it closes by itself a moment after EQUIP BEST)
+	Banners.Big("Tutorial done!", `Free code: {payload.Code} (CODES button)`, Color3.fromRGB(130, 255, 200), 6, nil, { WaitForWindows = true })
 end)
 
 local function inOwnPlot(index: number): boolean
@@ -72,11 +76,23 @@ local function menuButton(name: string): GuiButton?
 	return buttons[name] or nil
 end
 
+local lastStep = nil
 RunService.RenderStepped:Connect(function()
 	local data = ClientState.Data()
 	local step = data and data.TutorialStep or 5
+	if lastStep and step > lastStep and STEPS[lastStep] and STEPS[lastStep].Window then
+		local done = playerGui:FindFirstChild(STEPS[lastStep].Window)
+		task.delay(0.7, function()
+			if done and done:IsA("ScreenGui") and done.Enabled then
+				UIKit.CloseAll()
+			end
+		end)
+	end
+	lastStep = step
 	local info = STEPS[step]
-	if not info then
+	if not info or not Banners.Free() then
+		-- (a big banner or the Book's card first: the rescue moment plays out, then the next step shows; on a phone
+		-- the step's words would sit under the banner)
 		Spotlight.Hide()
 		return
 	end
@@ -87,10 +103,13 @@ RunService.RenderStepped:Connect(function()
 		end
 		local index = player:GetAttribute("PlotIndex")
 		local view = type(index) == "number" and IceBlocks.View(index) or nil
-		if view and view.present and inOwnPlot(index) then
+		local home = type(index) == "number" and inOwnPlot(index)
+		if view and view.present and home then
 			Spotlight.Show(view.block, info.Text)
+		elseif view and not home then
+			Spotlight.Show(menuButton("Plot"), info.Away)
 		else
-			Spotlight.Show(nil, info.Text)
+			Spotlight.Show(nil, info.Text) -- (no plot yet, or between two blocks: the words only)
 		end
 		return
 	end

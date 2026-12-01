@@ -1,8 +1,8 @@
 --[[
 SantaHat: the small Santa hat every pet wears while the Christmas event is on (docs/GAME_DESIGN.md, "Christmas
 event"), unless the player turned "Santa hats" off in Settings (Settings.SantaHats; it is what YOU see, on every pet).
-A few stud boxes in the pets' own voxel style (a thick white fur rim, a red cone in steps flopping back to one side, a
-big white pompom at the tip: the white rim and pompom make it read as a Santa hat at a glance, on a phone too), welded to the pet's head bone (B_head) so it moves with the head. Sized to the head: the biggest box on the
+A few stud boxes in the pets' own voxel style (SantaHatShape, the same hat the players wear: PlayerHats), welded to
+the pet's head bone (B_head) so it moves with the head. Sized to the head: the biggest box on the
 head bone (a part-built pet's skull), or the creature's entry in HAT_FIT (the big mesh pets, whose head mesh carries
 ears and horns, and any pet the auto-fit misses). The frozen silhouette in the ice never wears one (IceBlocks builds
 it on its own). Client only.
@@ -14,14 +14,11 @@ it on its own). Client only.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local EventRules = require(ReplicatedStorage.EventRules)
+local SantaHatShape = require(ReplicatedStorage.SantaHatShape)
 local ClientState = nil -- (required on first use: tools/studio/hat_check.luau uses this module in Edit mode)
 
 local SantaHat = {}
 
-local RED = Color3.fromRGB(220, 34, 46)
-local RED_DARK = Color3.fromRGB(178, 20, 34)
-local WHITE = Color3.fromRGB(255, 255, 255)
-local STUD_FACES = { "TopSurface", "BottomSurface", "FrontSurface", "BackSurface", "LeftSurface", "RightSurface" }
 
 -- Per creature, in the head bone's space at the pet's own size: Top (where the brim sits, studs from the bone), Width
 -- (the brim's width, studs), Tilt (degrees, to the side) and Lean (degrees, back). Measured from the pets themselves
@@ -121,13 +118,7 @@ local function box(hat: Model, name: string, size: Vector3, color: Color3): Base
 	part.Name = name
 	part.Size = size
 	part.Color = color
-	part.Material = Enum.Material.Plastic
-	for _, face in STUD_FACES do
-		part[face] = Enum.SurfaceType.Studs
-	end
-	part.CanCollide, part.CanQuery, part.CanTouch = false, false, false
-	part.Massless = true
-	part.CastShadow = false
+	SantaHatShape.Style(part)
 	part.Parent = hat
 	return part
 end
@@ -145,22 +136,8 @@ function SantaHat.Wear(model: Model, creatureId: string): (Model?, { BasePart })
 	local w = width
 	local hat = Instance.new("Model")
 	hat.Name = "SantaHat"
-	-- the hat in its own space: the brim's bottom centre at the origin, +Y up, the floppy tip falling back (+Z) and to
-	-- one side (+X)
-	-- (the rim is two crossed boxes, so it reads round and fat from every side; the pompom is a fat cross of three
-	-- boxes, round from every side too)
-	local pompom = Vector3.new(w * 0.5, w * 1.0, w * 0.42)
-	local pieces = {
-		{ "Rim", Vector3.new(w * 1.5, w * 0.38, w * 1.24), Vector3.new(0, w * 0.17, 0), WHITE },
-		{ "RimCross", Vector3.new(w * 1.24, w * 0.38, w * 1.5), Vector3.new(0, w * 0.17, 0), WHITE },
-		{ "Cone1", Vector3.new(w * 0.84, w * 0.26, w * 0.82), Vector3.new(0, w * 0.49, w * 0.03), RED },
-		{ "Cone2", Vector3.new(w * 0.64, w * 0.24, w * 0.62), Vector3.new(w * 0.08, w * 0.71, w * 0.1), RED },
-		{ "Cone3", Vector3.new(w * 0.46, w * 0.22, w * 0.42), Vector3.new(w * 0.2, w * 0.9, w * 0.2), RED_DARK },
-		{ "Tip", Vector3.new(w * 0.34, w * 0.2, w * 0.3), Vector3.new(w * 0.34, w * 1.02, w * 0.3), RED },
-		{ "Pompom", Vector3.new(w * 0.46, w * 0.34, w * 0.34), pompom, WHITE },
-		{ "PompomTall", Vector3.new(w * 0.34, w * 0.46, w * 0.34), pompom, WHITE },
-		{ "PompomDeep", Vector3.new(w * 0.34, w * 0.34, w * 0.46), pompom, WHITE },
-	}
+	-- (the hat in its own space, from SantaHatShape: the brim's bottom centre at the origin)
+	local pieces = SantaHatShape.Pieces(w)
 	local place = CFrame.new(top) * CFrame.Angles(math.rad(-lean), 0, math.rad(-tilt))
 	local parts = {}
 	for _, piece in pieces do

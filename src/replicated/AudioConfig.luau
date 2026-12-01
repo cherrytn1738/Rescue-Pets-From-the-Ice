@@ -140,13 +140,17 @@ AudioConfig.Rules = {
 }
 
 -- Music (MusicPlayer.client): Plaza outside your plot, Plot inside it, looping, crossfading over FadeSeconds.
--- The ids are EMPTY on purpose: the developer picks licensed tracks from the Creator Store (Toolbox, Audio,
--- creator "Roblox" / APM / ProSoundEffects) and pastes "rbxassetid://..." here with its source and licence.
--- With no id nothing plays and nothing warns.
+-- ORIGINAL instrumental tracks composed and synthesised for this game by tools/make_music.py (tune, harmony and every
+-- sound made in code: no samples, no existing song), store-assets/audio/music/, uploaded as group 921449746.
+-- Licence: the game's own work. (An empty id plays nothing and warns nothing.)
 AudioConfig.Music = {
 	FadeSeconds = 2.5,
-	Plaza = { Id = "", Volume = 0.35 }, -- light, playful winter tune, ~100-120 BPM (bells, pizzicato, glockenspiel)
-	Plot = { Id = "", Volume = 0.3 }, -- calm, cosy loop, ~80-95 BPM (soft piano / music box / mallets, no vocals)
+	-- "Snowy Plaza": cheerful, light, wintry; 120 BPM, bells, celesta, plucked harp, soft synths, light percussion
+	-- (WinterPlaza.ogg, 128 s loop)
+	Plaza = { Id = id(114344352800264), Volume = 0.35 },
+	-- "Warm Igloo": calm, cosy; 84 BPM, music box, felt piano, plucked harp, soft synth pad, hand bells, a brushed
+	-- shaker (WinterPlot.ogg, 114 s loop)
+	Plot = { Id = id(91954529561480), Volume = 0.3 },
 }
 
 -- A seasonal event's music: while the event is on (EventConfig; the Workspace attribute <Id>On) these replace Music's

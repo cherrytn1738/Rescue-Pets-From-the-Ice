@@ -1,7 +1,8 @@
 -- The Shatter Now offer (docs/GAME_DESIGN.md, "Monetization" and "Gameplay view"): a button on the right edge while a
 -- block stands on your mound and you're in your own plot. Picture-first: an ice block cracking apart with a lightning
 -- burst (ShatterBurst) sticking out past its left edge, "SHATTER NOW!" in big chunky white letters (a thick dark outline,
--- a slight tilt) on a hot orange-red button with a gold rim, and the price as a green Robux pill on its corner. When a
+-- a slight tilt) on a hot orange-red button with a gold rim, and the price as a green Robux pill on its corner. Not
+-- during the tutorial: a new player's first blocks break in a minute, and the tutorial's spotlight is on them. When a
 -- Rare or better creature is inside (the glowing blocks are when it sells), it's bigger and a tag in the rarity's colour
 -- hangs under it ("EPIC inside!" with the creature's silhouette). A shine sweeps across it once every 8 seconds; it
 -- never wiggles, bounces or pulses. Pressing it asks the server to buy the ShatterNow product
@@ -19,6 +20,7 @@ local MonetizationConfig = require(ReplicatedStorage.MonetizationConfig)
 local ShowcaseKit = require(ReplicatedStorage.ShowcaseKit)
 local UIKit = require(ReplicatedStorage.UIKit)
 local Banners = require(script.Parent.Banners)
+local ClientState = require(script.Parent.ClientState)
 local Effects = require(script.Parent.Effects)
 local PriceCache = require(script.Parent.PriceCache)
 
@@ -168,7 +170,9 @@ RunService.RenderStepped:Connect(function()
 	local block = if plot then plot:FindFirstChild("Block") else nil
 	-- (typeof: an error "index boolean" was seen twice at join in a streaming test; never index a non-Instance)
 	local present = typeof(block) == "Instance" and block:GetAttribute("Present") == true
-	holder.Visible = present and inOwnPlot(index) and not UIKit.AnyWindowOpen()
+	local data = ClientState.Data()
+	local tutorialDone = data ~= nil and (data.TutorialStep or 5) >= 5
+	holder.Visible = present and tutorialDone and inOwnPlot(index) and not UIKit.AnyWindowOpen()
 	if not holder.Visible then
 		return
 	end

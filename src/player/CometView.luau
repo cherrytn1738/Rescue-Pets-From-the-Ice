@@ -23,6 +23,7 @@ local Workspace = game:GetService("Workspace")
 
 local EffectsConfig = require(ReplicatedStorage.EffectsConfig)
 local GameConfig = require(ReplicatedStorage.GameConfig)
+local UIKit = require(ReplicatedStorage.UIKit)
 local Effects = require(script.Parent.Effects)
 
 local CometView = {}
@@ -491,12 +492,18 @@ end
 
 local function refreshGlows()
 	local now = serverNow()
+	local windowOpen = UIKit.AnyWindowOpen()
 	for _, other in Players:GetPlayers() do
 		local character = other.Character
 		if character then
 			local endsAt = other:GetAttribute("CometPowerEndsAt")
 			if type(endsAt) == "number" and endsAt > now then
 				glowOn(character)
+				-- (off while a window is open: a Highlight is drawn after the window's blur, sharp over a blurred world)
+				local glow = character:FindFirstChild("CometGlow")
+				if glow and glow:IsA("Highlight") then
+					glow.Enabled = not windowOpen
+				end
 			else
 				glowOff(character)
 			end

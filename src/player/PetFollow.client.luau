@@ -36,6 +36,8 @@ local ANIMATE_DISTANCE = 100 -- pets further than this from the camera aren't an
 local FAR_DETAIL = 80 -- other players' big pets further than this: no effects, no animation, only the eyes glow
 local REDUCED_NEAR = 60 -- reduced effects: other players' pets show only within this many studs of you
 local BLOCK_CLEARANCE = 1.5 -- studs between a pet and an ice block's ring
+local FAR_EVERY = 3 -- other players further than FAR_DETAIL from the camera: their pets update every 3rd frame
+local MOVE_EPSILON = 0.005 -- studs: a pet that moved less than this (and didn't turn) isn't moved again
 local TEX = EffectsConfig.Textures
 
 -- ---------------------------------------------------------------- the rarity effects (Legendary, Mythic)
@@ -108,6 +110,9 @@ local function updateEffects(pet, on: boolean, moving: boolean, now: number)
 		pet.fxOn = on
 		for _, e in pet.emitters or {} do
 			e.Enabled = on
+			if not on then
+				e:Clear() -- (the Mythic aura is locked to the pet: it would hang on for seconds over a faded pet)
+			end
 		end
 		if pet.light then
 			pet.light.Enabled = on
@@ -225,6 +230,11 @@ local function newPet(owner: Player, entry)
 				table.insert(pet.nearParts, part)
 			end
 		end
+	end
+	if #pet.nearParts == 0 then
+		-- a Golden giant shows its gold twin up close: its far version (in the normal colours) would draw on top of it,
+		-- so it keeps the gold one at any distance
+		table.clear(pet.farParts)
 	end
 	if pet.animator then
 		pet.animator:Play("Idle", true, 0)
@@ -479,6 +489,87 @@ Players.PlayerRemoving:Connect(function(owner)
 	end
 end)
 
+-- ---------------------------------------------------------------- Studio: a crowd for performance tests
+
+-- StudioCrowd (a number, set on the CLIENT; Studio only, never saved): that many stand-in players, each a copy of your
+-- avatar (its Santa hat too) with your equipped pets following it through everything above (layout, detail by
+-- distance, effects, fades, hats). StudioCrowdAt "Plaza" (the default) stands them in a ring round the plaza's middle;
+-- "Plots" at the tapping spot of the other plots, in order (fill them first with the debug menu's dummy plots). For
+-- measuring a busy server on one client (tools/studio/busy_server_perf.luau): a real 8-player test runs 8 Studio windows,
+-- whose own load swamps the numbers.
+if RunService:IsStudio() then
+	local MapConfig = require(ReplicatedStorage.MapConfig)
+	local crowd = {}
+	local function clearCrowd()
+		for _, standIn in crowd do
+			local state = owners[standIn]
+			if state then
+				clear(state)
+				owners[standIn] = nil
+			end
+			standIn.Character:Destroy()
+		end
+		table.clear(crowd)
+	end
+	local function buildCrowd()
+		clearCrowd()
+		local count = Workspace:GetAttribute("StudioCrowd")
+		local character = localPlayer.Character
+		if type(count) ~= "number" or count < 1 or not character then
+			return
+		end
+		local onPlots = Workspace:GetAttribute("StudioCrowdAt") == "Plots"
+		local myPlot = localPlayer:GetAttribute("PlotIndex")
+		local equipped = localPlayer:GetAttribute("EquippedPets")
+		local plotIndex = 0
+		character.Archivable = true
+		for index = 1, math.min(count, 20) do
+			local copy = character:Clone()
+			for _, item in copy:GetDescendants() do
+				if item:IsA("BaseScript") or item:IsA("ForceField") then
+					item:Destroy()
+				end
+			end
+			local frame, plot
+			if onPlots then
+				repeat
+					plotIndex += 1
+				until plotIndex ~= myPlot
+				if plotIndex > MapConfig.PlotCount then
+					copy:Destroy()
+					break
+				end
+				plot = plotIndex
+				frame = CFrame.lookAt(MapConfig.PlotPoint(plot, MapConfig.TapSpot.X, MapConfig.TapSpot.Z, 4), MapConfig.PlotPoint(plot, 0, 0, 4))
+			else
+				local angle = index / count * math.pi * 2
+				local at = Vector3.new(math.cos(angle) * 30, 4, math.sin(angle) * 30)
+				frame = CFrame.lookAt(at, Vector3.new(0, 4, 0))
+			end
+			copy.Name = "StudioCrowd" .. index
+			copy:PivotTo(frame)
+			local root = copy:FindFirstChild("HumanoidRootPart")
+			if root then
+				root.Anchored = true
+			end
+			copy.Parent = Workspace
+			local standIn = { Name = copy.Name, UserId = -2000 - index, Character = copy }
+			function standIn.GetAttribute(_, key)
+				if key == "EquippedPets" then
+					return equipped
+				elseif key == "PlotIndex" then
+					return plot
+				end
+				return nil
+			end
+			table.insert(crowd, standIn)
+			refresh(standIn :: any)
+		end
+	end
+	Workspace:GetAttributeChangedSignal("StudioCrowd"):Connect(buildCrowd)
+	Workspace:GetAttributeChangedSignal("StudioCrowdAt"):Connect(buildCrowd)
+end
+
 UserInputService.InputBegan:Connect(function(input, processed)
 	if not processed and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
 		if math.random() < 0.5 then
@@ -606,6 +697,9 @@ RunService.RenderStepped:Connect(function(dt)
 	local myRoot = myCharacter and myCharacter:FindFirstChild("HumanoidRootPart")
 	refreshBlocks(now)
 	PetFade.Frame(camera)
+	-- (every pet that moved this frame, moved together at the end: a pet is an anchored root with its parts welded on,
+	-- and moving them one model at a time was most of this script's time in a busy server)
+	local moveParts, moveFrames = {}, {}
 	for owner, state in owners do
 		local character = owner.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
@@ -627,6 +721,19 @@ RunService.RenderStepped:Connect(function(dt)
 		end
 		local isMine = owner == localPlayer
 		local ownerDistance = (root.Position - camera.CFrame.Position).Magnitude
+		-- another player far from your camera: their pets update every FAR_EVERY frames, with the time since (they're
+		-- small on screen, and on a phone in a busy server every far pet every frame adds up)
+		local stepDt = dt
+		if not isMine and ownerDistance > FAR_DETAIL then
+			state.farDt = (state.farDt or 0) + dt
+			state.farFrame = ((state.farFrame or 0) + 1) % FAR_EVERY
+			if state.farFrame ~= 0 then
+				continue
+			end
+			stepDt, state.farDt = state.farDt, 0
+		else
+			state.farDt = 0
+		end
 		local moving = root.AssemblyLinearVelocity.Magnitude > 2
 		local flatLook = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
 		if flatLook.Magnitude < 1e-3 then
@@ -651,13 +758,13 @@ RunService.RenderStepped:Connect(function(dt)
 		else
 			wantYaw = if atBlock then yawOf(toBlock :: Vector3) else yawOf(flatLook)
 		end
-		turnFrame(state, wantYaw, dt)
+		turnFrame(state, wantYaw, stepDt)
 		state.wantYaw = wantYaw or state.wantYaw
 		local origin = state.origin or root.Position
 		if (root.Position - origin).Magnitude > 60 then
 			origin = root.Position -- teleported owner: catch up at once
 		else
-			origin = origin:Lerp(root.Position, math.min(1, dt * FOLLOW_RATE))
+			origin = origin:Lerp(root.Position, math.min(1, stepDt * FOLLOW_RATE))
 		end
 		state.origin = origin
 		local ground = origin.Y - humanoid.HipHeight - root.Size.Y / 2
@@ -677,7 +784,7 @@ RunService.RenderStepped:Connect(function(dt)
 			-- its spot (the giants at the sides, the rest behind), gliding there in the group; clear of the ice; flyers
 			-- hover
 			local goal = pet.offset or Vector3.new(0, 0, 6)
-			pet.spot = if pet.spot then pet.spot:Lerp(goal, math.min(1, dt * SPOT_RATE)) else goal
+			pet.spot = if pet.spot then pet.spot:Lerp(goal, math.min(1, stepDt * SPOT_RATE)) else goal
 			local target = clearOfBlocks((frame * CFrame.new(pet.spot)).Position, pet.radius)
 			local hover = if pet.flying then pet.size * 0.22 + 1 else 0
 			local nextPos = Vector3.new(target.X, ground + hover, target.Z)
@@ -686,8 +793,19 @@ RunService.RenderStepped:Connect(function(dt)
 			local lookAt = if moving then nextPos + flatLook * 4 elseif pet.giant then facingSpot else root.Position
 			lookAt = Vector3.new(lookAt.X, nextPos.Y, lookAt.Z)
 			local turned = if (lookAt - nextPos).Magnitude > 0.1 then CFrame.lookAt(nextPos, lookAt).Rotation else pet.at.Rotation
-			pet.at = CFrame.new(nextPos) * pet.at.Rotation:Lerp(turned, math.min(1, dt * 6))
-			pet.model:PivotTo(pet.at)
+			pet.at = CFrame.new(nextPos) * pet.at.Rotation:Lerp(turned, math.min(1, stepDt * 6))
+			-- moved only when it moved (a standing group settles and costs nothing), with the others at the end
+			local last = pet.movedTo
+			if not last or (last.Position - pet.at.Position).Magnitude > MOVE_EPSILON or last.LookVector:Dot(pet.at.LookVector) < 0.99999 then
+				pet.movedTo = pet.at
+				local pivotRoot = pet.model.PrimaryPart
+				if pivotRoot then
+					table.insert(moveParts, pivotRoot)
+					table.insert(moveFrames, pet.at * pivotRoot.PivotOffset:Inverse())
+				else
+					pet.model:PivotTo(pet.at)
+				end
+			end
 			-- detail by distance (other players' big pets drop theirs far away)
 			local distance = (nextPos - camera.CFrame.Position).Magnitude
 			local farDetail = pet.big and not isMine and distance > FAR_DETAIL
@@ -706,15 +824,16 @@ RunService.RenderStepped:Connect(function(dt)
 					end
 				end
 			end
-			updateEffects(pet, not reduced and not farDetail, moving, now)
 			-- in the way: gone near the camera, see-through across your view of you or your ice, or behind a window
 			local want = PetFade.Want(pet.parts, nextPos + Vector3.new(0, pet.sphereY, 0), pet.sphereRadius)
 			if want >= 1 then
 				pet.fade = 1
 			else -- (quick to fade out of your way, gentler coming back)
-				pet.fade += (want - pet.fade) * math.min(1, dt * (if want > pet.fade then 40 else 8))
+				pet.fade += (want - pet.fade) * math.min(1, stepDt * (if want > pet.fade then 40 else 8))
 			end
 			pet.shownFade = PetFade.Set(pet.parts, pet.fade, pet.shownFade)
+			-- its light and particles go with it: a faded pet sheds no embers or sparkles in your way
+			updateEffects(pet, not reduced and not farDetail and pet.fade < 0.3, moving, now)
 			-- animation
 			if pet.animator and not farDetail and ownerDistance < ANIMATE_DISTANCE then
 				if os.clock() >= pet.oneShotUntil then
@@ -724,9 +843,12 @@ RunService.RenderStepped:Connect(function(dt)
 						pet.clip = clip
 					end
 				end
-				pcall(pet.animator.Step, pet.animator, dt)
+				pcall(pet.animator.Step, pet.animator, stepDt)
 			end
 		end
+	end
+	if #moveParts > 0 then
+		Workspace:BulkMoveTo(moveParts, moveFrames, Enum.BulkMoveMode.FireCFrameChanged)
 	end
 end)
 

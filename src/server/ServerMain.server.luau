@@ -31,6 +31,7 @@ local PetService = require(script.Parent.PetService)
 local PickService = require(script.Parent.PickService)
 local PlayerData = require(script.Parent.PlayerData)
 local PlayerEffects = require(script.Parent.PlayerEffects)
+local PlayerHats = require(script.Parent.PlayerHats)
 local PlazaService = require(script.Parent.PlazaService)
 local PlotService = require(script.Parent.PlotService)
 local RankService = require(script.Parent.RankService)
@@ -82,6 +83,7 @@ RewardService.Start()
 RobuxPerks.Start() -- what each pass and product does (reward kinds, pass perks, Auto Pick, Server Frost Rush)
 LightingService.Start() -- the warm winter sunset (LightingConfig) and the lamps at the gates, boards and plaza
 DecorService.Start() -- the Christmas decorations, only while the event is on (EventConfig)
+PlayerHats.Start() -- a Santa hat on every avatar while the Christmas event is on
 AdventService.Start() -- the Christmas advent calendar (EventConfig.Christmas.Advent)
 
 -- Live ops: server-wide messages (admin announcements, every server via MessagingService) and the soft

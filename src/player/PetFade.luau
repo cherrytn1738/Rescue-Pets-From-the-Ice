@@ -10,7 +10,8 @@ sphere round the whole pet. Display only (LocalTransparencyModifier): nothing ch
 
   PetFade.Frame(camera)                       once per frame, before Want: where the camera and your avatar are
   PetFade.Want(parts, centre, radius, rules?)  0, SEE_THROUGH or 1 for a pet made of these parts inside this sphere;
-                                              rules "Near" = only the camera rule (the creature frozen in the ice),
+                                              rules "Near" = only the camera rule, "Frozen" = the camera rule and
+                                              see-through while any window is open (the creature frozen in the ice),
                                               "NotIce" = not the ice block's line (the rescue moment: it stands there)
   PetFade.Set(parts, amount, shown) -> shown  shows it (only when it changed)
   PetFade.Sphere(model) -> centre, radius     a sphere round a model (its bounding box)
@@ -158,6 +159,10 @@ function PetFade.Want(parts: { BasePart }, centre: Vector3, radius: number, rule
 	end
 	if rules == "Near" then
 		return 0
+	elseif rules == "Frozen" then
+		-- while a window blurs the world, the creature seen through its ice block's shell stays sharp (Roblox draws it
+		-- unblurred, a black shape over the blurred world): see-through, it blurs with the rest
+		return if UIKit.AnyWindowOpen() then PetFade.SEE_THROUGH else 0
 	end
 	-- on the line from the camera to your avatar or your ice block: see-through
 	for i, target in targets do
