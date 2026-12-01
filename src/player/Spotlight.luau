@@ -206,6 +206,21 @@ end
 -- fits), inside the screen. The text is measured only when it or the screen changes (resizing a label every frame
 -- to measure it kept it from drawing).
 local measured = { key = "", width = 0, height = 0, size = 0 }
+
+-- Would the instruction at (x, y) cover the HUD's PLOT button (bottom middle)? On a phone the ice block sits right
+-- above it (PlotCamera), so below the block is no place for the instruction: it goes beside it instead.
+local function coversPlot(x: number, y: number, width: number, height: number): boolean
+	local hud = playerGui:FindFirstChild("HUD")
+	local plot = hud and hud:FindFirstChild("PlotHolder", true)
+	if not (plot and plot:IsA("GuiObject") and plot.Visible) then
+		return false
+	end
+	local offset = root.AbsolutePosition
+	local min = plot.AbsolutePosition - offset
+	local max = min + plot.AbsoluteSize
+	return x < max.X and x + width > min.X and y < max.Y and y + height > min.Y
+end
+
 local function placeBubble(rect: Rect?)
 	local screen = UIKit.ScreenSize()
 	local margin = 12
@@ -233,8 +248,10 @@ local function placeBubble(rect: Rect?)
 		x, y = rect.Max.X + gap, centreY -- (near the left edge, like the HUD's menu: beside it, into the screen)
 	elseif middle > screen.X * 0.82 and rect.Min.X - gap - width >= margin then
 		x, y = rect.Min.X - gap - width, centreY
-	elseif rect.Max.Y + gap + height <= screen.Y - margin then
+	elseif rect.Max.Y + gap + height <= screen.Y - margin and not coversPlot(centreX, rect.Max.Y + gap, width, height) then
 		x, y = centreX, rect.Max.Y + gap
+	elseif coversPlot(centreX, rect.Max.Y + gap, width, height) and rect.Max.X + gap + width <= screen.X - margin then
+		x, y = rect.Max.X + gap, centreY -- (below would cover PLOT, and above sits on the block bar: beside it)
 	elseif rect.Min.Y - gap - height >= margin then
 		x, y = centreX, rect.Min.Y - gap - height
 	elseif rect.Max.X + gap + width <= screen.X - margin then
