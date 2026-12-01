@@ -3,7 +3,8 @@ busy_server_perf.luau (a solo Play's CLIENT, from MCP or the command bar): how h
 scene first (see below), then run it with VIEWS set to "Plaza" or "Plots". From fixed views it measures the triangles and
 draw calls drawn (SceneAnalysisService, shadows and UI left out), the average frame time over SECONDS (vsync caps
 Studio at 60 fps) and the render times behind it (Stats.RenderCPUFrameTime, RenderGPUFrameTime: the cost under the cap),
-the client's memory by tag (graphics, meshes, textures, instances) and the instance count.
+the client's memory by tag (graphics, meshes, textures, instances) and the instance count. Other plots' Legendary stations
+beyond EffectsConfig.Rules.FarDistance draw as their far versions (BuildingEffects), as in play.
 
 The scene for a busy server, phone-sized (Part 6 of the 2026-11-30 overnight run):
   - Studio's Device Simulator on a phone (e.g. a custom "Phone 844x390", landscape), Fit to Window, before Play;

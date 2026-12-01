@@ -81,6 +81,15 @@
    "sha256": "dfd50e3add29cff8544704368eaca0708e6dd6e24835d1c367193e65b5a19c77",
    "updated": "2026-11-25T00:19:56+00:00"
   },
+  "ChiselMill/fbx/ChiselMill_T5_Far.fbx": {
+   "assetId": "77009802183549",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "2b21cee00fa7a7a0379d7725d2c55511edb67b58e11fbfa46a0ed41c4f5a4633",
+   "updated": "2026-12-01T04:13:45+00:00"
+  },
   "ChiselMill/fbx/ChiselMill_T5_Upgrades.fbx": {
    "assetId": "140592689856744",
    "creator": {
@@ -170,6 +179,15 @@
    "moderationState": "Approved",
    "sha256": "d14938499e6052044587c77f20e39920e7bb55ed1fab3ebdb12ab278fc3f77e8",
    "updated": "2026-11-25T02:21:05+00:00"
+  },
+  "FlamethrowerTurret/fbx/FlamethrowerTurret_T5_Far.fbx": {
+   "assetId": "89990894779422",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "9bfd154a10e52e96c9e2a532fe69368c0b9784605a61b4d144dc03a4ac193be3",
+   "updated": "2026-12-01T04:13:49+00:00"
   },
   "FlamethrowerTurret/fbx/FlamethrowerTurret_T5_Upgrades.fbx": {
    "assetId": "91566409512525",
@@ -261,6 +279,15 @@
    "sha256": "2d9c271ba58f4f549a932d1882b997846d90a4ef6e04def4faee9251b4237d45",
    "updated": "2026-11-25T00:25:12+00:00"
   },
+  "HeatLamp/fbx/HeatLamp_T5_Far.fbx": {
+   "assetId": "96988934217904",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "bae4f67d65d6abf103e54ca896873ae3fe7aacf3a425400726189d4ef91948b7",
+   "updated": "2026-12-01T04:14:02+00:00"
+  },
   "HeatLamp/fbx/HeatLamp_T5_Upgrades.fbx": {
    "assetId": "135197624012834",
    "creator": {
@@ -350,6 +377,15 @@
    "moderationState": "Approved",
    "sha256": "55acd336c37ce68de3446b3f151fe50b72d72d247750b32cfd9de092b4ba1b51",
    "updated": "2026-11-25T00:27:20+00:00"
+  },
+  "IceDrill/fbx/IceDrill_T5_Far.fbx": {
+   "assetId": "100018400816263",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "f36cf2a5e516d0be03fab34ba0323f3dc0e37bd5bc51238caab487cd8fdd91ff",
+   "updated": "2026-12-01T04:14:07+00:00"
   },
   "IceDrill/fbx/IceDrill_T5_Upgrades.fbx": {
    "assetId": "72501282093143",
@@ -441,6 +477,15 @@
    "sha256": "5e6b1682be2bd722c394be6f6ed236a270d79d23d48c0ddbf2962c4682efaf1e",
    "updated": "2026-11-25T00:29:34+00:00"
   },
+  "IcePickPost/fbx/IcePickPost_T5_Far.fbx": {
+   "assetId": "92133442339270",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "fcc46a9b64d920ca1ac465749569c40f58f6581b8d915e1d56087fd12b510b3e",
+   "updated": "2026-12-01T04:14:15+00:00"
+  },
   "IcePickPost/fbx/IcePickPost_T5_Upgrades.fbx": {
    "assetId": "77479325900648",
    "creator": {
@@ -530,6 +575,15 @@
    "moderationState": "Approved",
    "sha256": "dab37b9158dde14731addb2af38163afd00174170699f5967c80cb7ba7a2bee0",
    "updated": "2026-11-25T02:21:27+00:00"
+  },
+  "LavaPump/fbx/LavaPump_T5_Far.fbx": {
+   "assetId": "106233988062762",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "d100e5859b41162fc0c1afb95fe5b174d7caa13b956000708caf78a62f45df2a",
+   "updated": "2026-12-01T04:14:28+00:00"
   },
   "LavaPump/fbx/LavaPump_T5_Upgrades.fbx": {
    "assetId": "135670105298451",
@@ -621,6 +675,15 @@
    "sha256": "13860815f408e867d385618972ab8d0f9c8f68e399fd58c627db5991e019e283",
    "updated": "2026-11-25T00:33:56+00:00"
   },
+  "SunMirrorTower/fbx/SunMirrorTower_T5_Far.fbx": {
+   "assetId": "127801124426783",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "3bd77957669870361f34c0d98f9e86462002146a56eb72142c0ffb8844be677a",
+   "updated": "2026-12-01T04:14:42+00:00"
+  },
   "SunMirrorTower/fbx/SunMirrorTower_T5_Upgrades.fbx": {
    "assetId": "88381654547929",
    "creator": {
@@ -710,6 +773,15 @@
    "moderationState": "Approved",
    "sha256": "1a17746178f9eef2f773670e753aa932cec2a30ea850b9608c5f81d7d6e24cff",
    "updated": "2026-11-25T02:21:48+00:00"
+  },
+  "WreckingCrane/fbx/WreckingCrane_T5_Far.fbx": {
+   "assetId": "83729104861402",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "5dd65077a91ec5cb7d145d88de7a7b9c116b0e97decbce5231cc22bf44a2f4c6",
+   "updated": "2026-12-01T04:14:50+00:00"
   },
   "WreckingCrane/fbx/WreckingCrane_T5_Upgrades.fbx": {
    "assetId": "82504420504935",

@@ -314,6 +314,24 @@ function PlotService.Start()
 	end
 	Players.PlayerRemoving:Connect(PlotService.Release)
 	-- (Players spawn in the plaza; the Home button and the guide line bring them here: PlazaService.)
+
+	-- The far stations (BuildingTemplates.<Id>.T<tier>Far, low detail: tools/blender/buildings/far_versions.py) go to
+	-- the clients as ReplicatedStorage.FarStations.<Id>_T<tier>: BuildingEffects shows one in place of another
+	-- plot's station far away (EffectsConfig.Rules.FarDistance). Never in the Workspace from here.
+	local templates = ServerStorage:FindFirstChild("BuildingTemplates")
+	local far = Instance.new("Folder")
+	far.Name = "FarStations"
+	for _, building in if templates then templates:GetChildren() else {} do
+		for _, model in building:GetChildren() do
+			local tier = string.match(model.Name, "^T(%d)Far$")
+			if tier and model:IsA("Model") then
+				local copy = model:Clone()
+				copy.Name = building.Name .. "_T" .. tier
+				copy.Parent = far
+			end
+		end
+	end
+	far.Parent = ReplicatedStorage
 end
 
 -- Sends the player's character to their plot.

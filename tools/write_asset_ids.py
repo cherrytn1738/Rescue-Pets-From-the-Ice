@@ -62,15 +62,22 @@ def main():
     pid, state = asset(textures, "BuildingPalette.png")
     rows.append(("Image", "Building palette texture", "assets/textures/BuildingPalette.png", pid, state))
     lines.append('BuildingConfig.PaletteTextureId = %s\n' % ('"rbxassetid://%s"' % pid if pid else "nil"))
-    lines.append("BuildingConfig.ModelIds = { -- per building: the station for each tier, and that tier's upgrade part sets\n")
+    lines.append("BuildingConfig.ModelIds = { -- per building: the station for each tier, that tier's upgrade part sets, and the\n")
+    lines.append("\t-- far (low-detail) stations by tier (tools/blender/buildings/far_versions.py)\n")
     for bid in ORDER:
-        st, up = [], []
+        st, up, far = [], [], []
         for t in range(1, 6):
             for kind, key, out in (("station", "%s/fbx/%s_T%d.fbx" % (bid, bid, t), st), ("upgrades", "%s/fbx/%s_T%d_Upgrades.fbx" % (bid, bid, t), up)):
                 aid, state = asset(buildings, key)
                 out.append(aid or "nil")
                 rows.append(("Model", "%s tier %d %s" % (bid, t, kind), "store-assets/buildings/" + key, aid, state))
-        lines.append("\t%s = { Stations = { %s }, Upgrades = { %s } },\n" % (bid, ", ".join(st), ", ".join(up)))
+            key = "%s/fbx/%s_T%d_Far.fbx" % (bid, bid, t)
+            if key in buildings:
+                aid, state = asset(buildings, key)
+                if aid:
+                    far.append("[%d] = %s" % (t, aid))
+                rows.append(("Model", "%s tier %d far version" % (bid, t), "store-assets/buildings/" + key, aid, state))
+        lines.append("\t%s = { Stations = { %s }, Upgrades = { %s }, Far = { %s } },\n" % (bid, ", ".join(st), ", ".join(up), ", ".join(far)))
     lines.append("}\n-- END ASSET IDS\n")
     replace_block("src/replicated/BuildingConfig.luau", "".join(lines))
 

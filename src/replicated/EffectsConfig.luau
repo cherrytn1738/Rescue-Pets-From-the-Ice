@@ -56,6 +56,12 @@ EffectsConfig.Rules = {
 	-- other players' stations show their upgrade parts only within this many studs of you (and never with reduced
 	-- effects): from the plaza, a busy server's maxed plots draw far fewer triangles and draw calls
 	UpgradesDistance = 90,
+	-- ...and beyond this many studs from the camera they show their far version (low detail, two meshes:
+	-- tools/blender/buildings/far_versions.py) instead of the station; with reduced effects from ReducedFarDistance.
+	-- A station near the line doesn't flicker: it goes back to full detail only FarHysteresis studs nearer.
+	FarDistance = 110,
+	ReducedFarDistance = 70,
+	FarHysteresis = 10,
 }
 
 local function rgb(r, g, b)

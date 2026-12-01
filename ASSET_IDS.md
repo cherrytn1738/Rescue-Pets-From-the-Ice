@@ -17,6 +17,7 @@ Every uploaded asset of the game, created by the group 921449746 with `tools/upl
 | Model | IcePickPost tier 4 upgrades | `store-assets/buildings/IcePickPost/fbx/IcePickPost_T4_Upgrades.fbx` | 114662844193491 | Approved |
 | Model | IcePickPost tier 5 station | `store-assets/buildings/IcePickPost/fbx/IcePickPost_T5.fbx` | 96569454024866 | Approved |
 | Model | IcePickPost tier 5 upgrades | `store-assets/buildings/IcePickPost/fbx/IcePickPost_T5_Upgrades.fbx` | 77479325900648 | Approved |
+| Model | IcePickPost tier 5 far version | `store-assets/buildings/IcePickPost/fbx/IcePickPost_T5_Far.fbx` | 92133442339270 | Approved |
 | Model | HeatLamp tier 1 station | `store-assets/buildings/HeatLamp/fbx/HeatLamp_T1.fbx` | 86787464860708 | Approved |
 | Model | HeatLamp tier 1 upgrades | `store-assets/buildings/HeatLamp/fbx/HeatLamp_T1_Upgrades.fbx` | 139550006584555 | Approved |
 | Model | HeatLamp tier 2 station | `store-assets/buildings/HeatLamp/fbx/HeatLamp_T2.fbx` | 111238569328139 | Approved |
@@ -27,6 +28,7 @@ Every uploaded asset of the game, created by the group 921449746 with `tools/upl
 | Model | HeatLamp tier 4 upgrades | `store-assets/buildings/HeatLamp/fbx/HeatLamp_T4_Upgrades.fbx` | 111859352816185 | Approved |
 | Model | HeatLamp tier 5 station | `store-assets/buildings/HeatLamp/fbx/HeatLamp_T5.fbx` | 97691136201624 | Approved |
 | Model | HeatLamp tier 5 upgrades | `store-assets/buildings/HeatLamp/fbx/HeatLamp_T5_Upgrades.fbx` | 135197624012834 | Approved |
+| Model | HeatLamp tier 5 far version | `store-assets/buildings/HeatLamp/fbx/HeatLamp_T5_Far.fbx` | 96988934217904 | Approved |
 | Model | ChiselMill tier 1 station | `store-assets/buildings/ChiselMill/fbx/ChiselMill_T1.fbx` | 135392558506143 | Approved |
 | Model | ChiselMill tier 1 upgrades | `store-assets/buildings/ChiselMill/fbx/ChiselMill_T1_Upgrades.fbx` | 80676198756740 | Approved |
 | Model | ChiselMill tier 2 station | `store-assets/buildings/ChiselMill/fbx/ChiselMill_T2.fbx` | 120400967343405 | Approved |
@@ -37,6 +39,7 @@ Every uploaded asset of the game, created by the group 921449746 with `tools/upl
 | Model | ChiselMill tier 4 upgrades | `store-assets/buildings/ChiselMill/fbx/ChiselMill_T4_Upgrades.fbx` | 81949156069452 | Approved |
 | Model | ChiselMill tier 5 station | `store-assets/buildings/ChiselMill/fbx/ChiselMill_T5.fbx` | 85139651837415 | Approved |
 | Model | ChiselMill tier 5 upgrades | `store-assets/buildings/ChiselMill/fbx/ChiselMill_T5_Upgrades.fbx` | 140592689856744 | Approved |
+| Model | ChiselMill tier 5 far version | `store-assets/buildings/ChiselMill/fbx/ChiselMill_T5_Far.fbx` | 77009802183549 | Approved |
 | Model | IceDrill tier 1 station | `store-assets/buildings/IceDrill/fbx/IceDrill_T1.fbx` | 80928276350038 | Approved |
 | Model | IceDrill tier 1 upgrades | `store-assets/buildings/IceDrill/fbx/IceDrill_T1_Upgrades.fbx` | 95959372926361 | Approved |
 | Model | IceDrill tier 2 station | `store-assets/buildings/IceDrill/fbx/IceDrill_T2.fbx` | 82439275780942 | Approved |
@@ -47,6 +50,7 @@ Every uploaded asset of the game, created by the group 921449746 with `tools/upl
 | Model | IceDrill tier 4 upgrades | `store-assets/buildings/IceDrill/fbx/IceDrill_T4_Upgrades.fbx` | 120633697314226 | Approved |
 | Model | IceDrill tier 5 station | `store-assets/buildings/IceDrill/fbx/IceDrill_T5.fbx` | 86240502280893 | Approved |
 | Model | IceDrill tier 5 upgrades | `store-assets/buildings/IceDrill/fbx/IceDrill_T5_Upgrades.fbx` | 72501282093143 | Approved |
+| Model | IceDrill tier 5 far version | `store-assets/buildings/IceDrill/fbx/IceDrill_T5_Far.fbx` | 100018400816263 | Approved |
 | Model | WreckingCrane tier 1 station | `store-assets/buildings/WreckingCrane/fbx/WreckingCrane_T1.fbx` | 132537428999742 | Approved |
 | Model | WreckingCrane tier 1 upgrades | `store-assets/buildings/WreckingCrane/fbx/WreckingCrane_T1_Upgrades.fbx` | 75471604422224 | Approved |
 | Model | WreckingCrane tier 2 station | `store-assets/buildings/WreckingCrane/fbx/WreckingCrane_T2.fbx` | 133378151249537 | Approved |
@@ -57,6 +61,7 @@ Every uploaded asset of the game, created by the group 921449746 with `tools/upl
 | Model | WreckingCrane tier 4 upgrades | `store-assets/buildings/WreckingCrane/fbx/WreckingCrane_T4_Upgrades.fbx` | 71804772009719 | Approved |
 | Model | WreckingCrane tier 5 station | `store-assets/buildings/WreckingCrane/fbx/WreckingCrane_T5.fbx` | 127985108885640 | Approved |
 | Model | WreckingCrane tier 5 upgrades | `store-assets/buildings/WreckingCrane/fbx/WreckingCrane_T5_Upgrades.fbx` | 82504420504935 | Approved |
+| Model | WreckingCrane tier 5 far version | `store-assets/buildings/WreckingCrane/fbx/WreckingCrane_T5_Far.fbx` | 83729104861402 | Approved |
 | Model | FlamethrowerTurret tier 1 station | `store-assets/buildings/FlamethrowerTurret/fbx/FlamethrowerTurret_T1.fbx` | 133011827609063 | Approved |
 | Model | FlamethrowerTurret tier 1 upgrades | `store-assets/buildings/FlamethrowerTurret/fbx/FlamethrowerTurret_T1_Upgrades.fbx` | 90988173580184 | Approved |
 | Model | FlamethrowerTurret tier 2 station | `store-assets/buildings/FlamethrowerTurret/fbx/FlamethrowerTurret_T2.fbx` | 70729663569961 | Approved |
@@ -67,6 +72,7 @@ Every uploaded asset of the game, created by the group 921449746 with `tools/upl
 | Model | FlamethrowerTurret tier 4 upgrades | `store-assets/buildings/FlamethrowerTurret/fbx/FlamethrowerTurret_T4_Upgrades.fbx` | 139915947654545 | Approved |
 | Model | FlamethrowerTurret tier 5 station | `store-assets/buildings/FlamethrowerTurret/fbx/FlamethrowerTurret_T5.fbx` | 140600294171747 | Approved |
 | Model | FlamethrowerTurret tier 5 upgrades | `store-assets/buildings/FlamethrowerTurret/fbx/FlamethrowerTurret_T5_Upgrades.fbx` | 91566409512525 | Approved |
+| Model | FlamethrowerTurret tier 5 far version | `store-assets/buildings/FlamethrowerTurret/fbx/FlamethrowerTurret_T5_Far.fbx` | 89990894779422 | Approved |
 | Model | LavaPump tier 1 station | `store-assets/buildings/LavaPump/fbx/LavaPump_T1.fbx` | 137211529329959 | Approved |
 | Model | LavaPump tier 1 upgrades | `store-assets/buildings/LavaPump/fbx/LavaPump_T1_Upgrades.fbx` | 96775635141305 | Approved |
 | Model | LavaPump tier 2 station | `store-assets/buildings/LavaPump/fbx/LavaPump_T2.fbx` | 95756404098645 | Approved |
@@ -77,6 +83,7 @@ Every uploaded asset of the game, created by the group 921449746 with `tools/upl
 | Model | LavaPump tier 4 upgrades | `store-assets/buildings/LavaPump/fbx/LavaPump_T4_Upgrades.fbx` | 79326021444686 | Approved |
 | Model | LavaPump tier 5 station | `store-assets/buildings/LavaPump/fbx/LavaPump_T5.fbx` | 127763682642017 | Approved |
 | Model | LavaPump tier 5 upgrades | `store-assets/buildings/LavaPump/fbx/LavaPump_T5_Upgrades.fbx` | 135670105298451 | Approved |
+| Model | LavaPump tier 5 far version | `store-assets/buildings/LavaPump/fbx/LavaPump_T5_Far.fbx` | 106233988062762 | Approved |
 | Model | SunMirrorTower tier 1 station | `store-assets/buildings/SunMirrorTower/fbx/SunMirrorTower_T1.fbx` | 96910763552517 | Approved |
 | Model | SunMirrorTower tier 1 upgrades | `store-assets/buildings/SunMirrorTower/fbx/SunMirrorTower_T1_Upgrades.fbx` | 129483413783862 | Approved |
 | Model | SunMirrorTower tier 2 station | `store-assets/buildings/SunMirrorTower/fbx/SunMirrorTower_T2.fbx` | 90549837784017 | Approved |
@@ -87,6 +94,7 @@ Every uploaded asset of the game, created by the group 921449746 with `tools/upl
 | Model | SunMirrorTower tier 4 upgrades | `store-assets/buildings/SunMirrorTower/fbx/SunMirrorTower_T4_Upgrades.fbx` | 81176694067545 | Approved |
 | Model | SunMirrorTower tier 5 station | `store-assets/buildings/SunMirrorTower/fbx/SunMirrorTower_T5.fbx` | 127928225520843 | Approved |
 | Model | SunMirrorTower tier 5 upgrades | `store-assets/buildings/SunMirrorTower/fbx/SunMirrorTower_T5_Upgrades.fbx` | 88381654547929 | Approved |
+| Model | SunMirrorTower tier 5 far version | `store-assets/buildings/SunMirrorTower/fbx/SunMirrorTower_T5_Far.fbx` | 127801124426783 | Approved |
 | Model | Tool tier 1 (Wooden Pick) | `store-assets/tools/fbx/Tool_T1.fbx` | 97778535941555 | Approved |
 | Model | Tool tier 2 (Stone Hammer) | `store-assets/tools/fbx/Tool_T2.fbx` | 106347512642707 | Approved |
 | Model | Tool tier 3 (Copper Axe) | `store-assets/tools/fbx/Tool_T3.fbx` | 105261200273228 | Approved |
@@ -122,8 +130,8 @@ Every uploaded asset of the game, created by the group 921449746 with `tools/upl
 | Image | Particle texture Rune2 | `assets/textures/particles/rune_2.png` | 80847461207119 | Approved |
 | Image | Particle texture Rune3 | `assets/textures/particles/rune_3.png` | 138045371002432 | Approved |
 | Image | Particle texture Rune4 | `assets/textures/particles/rune_4.png` | 80271496086902 | Approved |
-| Image | Ice block texture FreshSnow | `assets/textures/ice/IceFreshSnowAtlas.png` | 112783237432685 | Reviewing |
-| Image | Ice block texture BlueIce | `assets/textures/ice/IceBlueIceAtlas.png` | 97114150892897 | Reviewing |
+| Image | Ice block texture FreshSnow | `assets/textures/ice/IceFreshSnowAtlas.png` | 112783237432685 | Approved |
+| Image | Ice block texture BlueIce | `assets/textures/ice/IceBlueIceAtlas.png` | 97114150892897 | Approved |
 | Image | Ice block texture AncientIce | `assets/textures/ice/IceAncientIceAtlas.png` | 111223972877647 | Approved |
 | Image | Ice block texture CrystalIce | `assets/textures/ice/IceCrystalIceAtlas.png` | 126663887658563 | Approved |
 | Image | Ice block texture PrimordialIce | `assets/textures/ice/IcePrimordialIceAtlas.png` | 100770305195930 | Approved |
@@ -135,4 +143,4 @@ Every uploaded asset of the game, created by the group 921449746 with `tools/upl
 | Image | Ice block texture Flame | `assets/textures/ice/IceFlame.png` | 71126004192467 | Approved |
 | Model | Ice block kit | `store-assets/ice-block/IceBlockKit.fbx` | 121512291794378 | Approved |
 
-Not approved yet: Ice block texture FreshSnow (Reviewing), Ice block texture BlueIce (Reviewing)
+Not approved yet: none.

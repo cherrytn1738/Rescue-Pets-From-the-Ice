@@ -95,3 +95,7 @@ ids in `EffectsConfig.Textures`; until then emitters use Roblox's built-in spark
   `store-assets/tools/IcePicks_manifest.json` and `BuildingModels.Picks`.
 - The diamond and cosmic picks have a glow mesh (Neon).
 - Weld the pick to the character's RightHand at Grip.
+
+## Far versions
+
+`tools/blender/buildings/far_versions.py` (headless Blender: `blender -b --factory-startup --python tools/blender/buildings/far_versions.py -- [BuildingId ...] [--tier 5]`) imports a tier's uploaded station FBX, joins its meshes into `<Id>T<n>Far` (body) and `<Id>T<n>FarGlow`, decimates them (body about 3,200 triangles, glow 40%) and exports `fbx/<Id>_T<n>_Far.fbx` in the station's own space and scale, so Studio's x25 import lines it up with the station (checked: centres within 0.05 studs). Upload with the same command, `python tools/write_asset_ids.py` (`BuildingConfig.ModelIds[...].Far`), then `build_templates.luau` with `ONLY = "Far"` and save the place. Only the Legendary tier (T5) has them so far.

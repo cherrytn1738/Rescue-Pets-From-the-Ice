@@ -88,6 +88,16 @@ return function(sources)
 	check(Rules.AmbientScale(true, 0, true) == 0.5, "reduced effects halve ambient particles")
 	check(Rules.ShowUpgrades(true, 500, true) and Rules.ShowUpgrades(false, 89, false) and not Rules.ShowUpgrades(false, 91, false)
 		and not Rules.ShowUpgrades(false, 10, true), "upgrade parts: your own always, another player's near you only and never with reduced effects")
+	local farLine, reducedFarLine, farBack = string.match(text, "further than (%d+) studs from the camera show their far version.-%((%d+) studs with reduced effects; back to full detail (%d+) studs nearer")
+	check(farLine and tonumber(farLine) == Effects.Rules.FarDistance and tonumber(reducedFarLine) == Effects.Rules.ReducedFarDistance
+		and tonumber(farBack) == Effects.Rules.FarHysteresis, "far stations: the doc's distances (" .. tostring(farLine) .. ", " .. tostring(reducedFarLine) .. ", " .. tostring(farBack) .. ")")
+	local line, back = Effects.Rules.FarDistance, Effects.Rules.FarDistance - Effects.Rules.FarHysteresis
+	check(not Rules.ShowFar(true, 5000, false, false) and not Rules.ShowFar(true, 5000, true, true), "your own plot: never the far version")
+	check(not Rules.ShowFar(false, line - 1, false, false) and Rules.ShowFar(false, line + 1, false, false), "another plot: the far version beyond the line")
+	check(Rules.ShowFar(false, back + 1, true, false) and not Rules.ShowFar(false, back - 1, true, false), "...and back to full detail only well inside it (no flicker on the line)")
+	check(Rules.ShowFar(false, Effects.Rules.ReducedFarDistance + 1, false, true) and not Rules.ShowFar(false, Effects.Rules.ReducedFarDistance + 1, false, false),
+		"reduced effects: the far version sooner")
+	check(Effects.Rules.FarDistance > Effects.Rules.UpgradesDistance, "the far version only where upgrade parts are already hidden")
 	check(not Rules.HitsAllowed(true, 0, true) and Rules.HitsAllowed(true, 0, false) and not Rules.HitsAllowed(false, 80, false), "reduced effects: no hit effects; none on far plots")
 	check(Rules.TierFor(0) == 0 and Rules.TierFor(1) == 1 and Rules.TierFor(24) == 2 and Rules.TierFor(25) == 3 and Rules.TierFor(100) == 5, "tiers at 1, 10, 25, 50, 100 owned")
 	check(Rules.HitInterval(1) > Rules.HitInterval(50) and Rules.HitInterval(100) >= Effects.Rules.HitIntervalSeconds[2], "more copies hit faster, up to a cap")

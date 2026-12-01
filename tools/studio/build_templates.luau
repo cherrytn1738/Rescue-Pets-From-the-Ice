@@ -11,11 +11,16 @@ the templates live in the place file (ServerStorage), not in Git.
                           kiosk, the Ice Comet and its crater)
   ONLY = "Ice"            the ice block's kit (IceLooks.KitModelId: tools/blender/ice_block.py)
   ONLY = "Christmas"      the Christmas event's decorations (MapConfig.ChristmasModels: tools/blender/christmas_decor.py)
+  ONLY = "Far"            only the far stations (BuildingConfig.ModelIds[...].Far: tools/blender/buildings/far_versions.py),
+                          beside the station templates already built
 
 Out:
   ServerStorage.BuildingTemplates.<Id>.T<tier>   a Model: "Root" (its PrimaryPart: an invisible part at
       the pad centre on the ground, front -Z, carrying the named Attachments from BuildingModels), the
       station's MeshParts, and Upgrades.U1..U5 (the tier's upgrade part sets, in the station's space).
+  ServerStorage.BuildingTemplates.<Id>.T<tier>Far   the far version (where uploaded: the Legendary tier): a body and
+      a glow MeshPart in the station's space, nothing collides or queries; PlotService copies them to
+      ReplicatedStorage.FarStations for BuildingEffects.
   ServerStorage.ToolTemplates.Tool<tier>         a Tool: an invisible Handle at the tool's Grip, its MeshParts
       welded to it (a drill's bit on a Weld BitJoint), Attachments Tip, TrailA, TrailB and Bit, a SwingTrail
       (off), the attributes Tier and Family, and its family's grip (SwingConfig).
@@ -174,6 +179,43 @@ local function root(attachments): Part
 	return r
 end
 
+-- The far version of a tier's station (tools/blender/buildings/far_versions.py: the station joined into a body and a
+-- glow mesh and decimated, exported in the station's own space and scale): T<tier>Far beside the station, for
+-- BuildingEffects (shown in place of another plot's station far away). `stationParts`: the station's MeshParts (to
+-- check the far one sits on them); `factor`: the station's import scale.
+local function buildFar(building, tier: number, out: Folder, stationParts, factor: number)
+	local ids = BuildingConfig.ModelIds[building.Id]
+	local farId = ids and ids.Far and ids.Far[tier]
+	local old = out:FindFirstChild("T" .. tier .. "Far")
+	if old then
+		old:Destroy()
+	end
+	if not farId then
+		return
+	end
+	local far = Instance.new("Model")
+	far.Name = "T" .. tier .. "Far"
+	local farParts = load(farId, nil, factor)
+	for _, p in farParts do
+		style(p, false, Enum.CollisionFidelity.Box)
+		p.CanQuery = false
+		p.Parent = far
+	end
+	far.WorldPivot = CFrame.identity
+	far:SetAttribute("BuildingId", building.Id)
+	far:SetAttribute("Tier", tier)
+	far.Parent = out
+	-- (it should sit exactly on the station's body: the centres of their boxes, the upgrade sets left out)
+	local low, high = Vector3.one * math.huge, -Vector3.one * math.huge
+	for _, p in stationParts do
+		low, high = low:Min(p.Position - p.Size / 2), high:Max(p.Position + p.Size / 2)
+	end
+	local farFrame, farSize = far:GetBoundingBox()
+	say(string.format("%s T%dFar: %d meshes, size %.1f x %.1f x %.1f (station %.1f x %.1f x %.1f), centres %.2f apart",
+		building.Id, tier, #farParts, farSize.X, farSize.Y, farSize.Z, high.X - low.X, high.Y - low.Y, high.Z - low.Z,
+		(farFrame.Position - (low + high) / 2).Magnitude))
+end
+
 local function buildBuilding(building)
 	local ids = BuildingConfig.ModelIds[building.Id]
 	local out = folder(folder(ServerStorage, "BuildingTemplates"), building.Id)
@@ -227,6 +269,7 @@ local function buildBuilding(building)
 		model:SetAttribute("BuildingId", building.Id)
 		model:SetAttribute("Tier", tier)
 		model.Parent = out
+		buildFar(building, tier, out, parts, factor)
 		local size = model:GetExtentsSize()
 		local missing = {}
 		for _, name in { "Work", "Hit", "Aura", "Top", "NamePlate" } do
@@ -489,6 +532,26 @@ if ONLY == "Plaza" then
 		task.wait()
 	end
 	splitComet()
+	return table.concat(report, "\n")
+end
+if ONLY == "Far" then
+	-- only the far stations, beside the station templates already built (the buildings import at x25)
+	for _, building in BuildingConfig.Buildings do
+		local out = folder(folder(ServerStorage, "BuildingTemplates"), building.Id)
+		for tier = 1, 5 do
+			local station = out:FindFirstChild("T" .. tier)
+			if station then
+				local parts = {}
+				for _, p in station:GetChildren() do
+					if p:IsA("MeshPart") then
+						table.insert(parts, p)
+					end
+				end
+				buildFar(building, tier, out, parts, 25)
+			end
+		end
+		task.wait()
+	end
 	return table.concat(report, "\n")
 end
 for _, building in BuildingConfig.Buildings do

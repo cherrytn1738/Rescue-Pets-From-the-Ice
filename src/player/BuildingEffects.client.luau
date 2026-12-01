@@ -10,6 +10,12 @@
 -- half rate within 60 studs and none beyond (lights stay); at most 2 lights per building; hit bursts are
 -- capped per second across all buildings; the reduced-effects setting turns hit effects off and halves
 -- the ambient particles. "Orbit" emitters ride a slowly turning ring of attachments.
+--
+-- Far versions: another plot's station beyond EffectsRules.ShowFar's distance from the camera is drawn as its far
+-- version (ReplicatedStorage.FarStations.<Id>_T<tier>: two meshes and a few thousand triangles, PlotService copies
+-- them from BuildingTemplates) instead: a client-only copy in Workspace.FarStations at the station's pivot and scale,
+-- the station's own parts hidden (LocalTransparencyModifier). A busy server of maxed plots draws far fewer triangles
+-- and draw calls from the plaza. A tier without a far version always shows the station.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -220,6 +226,65 @@ local function build(station)
 	folder:SetAttribute("Masterwork", detail >= 10)
 end
 
+-- The far versions ------------------------------------------------------------------------------------------------
+
+local farFolder = Instance.new("Folder")
+farFolder.Name = "FarStations"
+farFolder.Parent = Workspace
+
+-- The far template for a station: by its building and tier (PlotService's Look attribute: "tier:upgrades:faded:
+-- template:fenced"); none for a fenced Ice Pick Post or a stand-in.
+local function farTemplate(inst: Instance): Model?
+	local look = inst:GetAttribute("Look")
+	if typeof(look) ~= "string" or string.sub(look, -5) == ":true" then
+		return nil
+	end
+	local tier = string.match(look, "^(%d+):")
+	local folder = ReplicatedStorage:FindFirstChild("FarStations")
+	local template = tier and folder and folder:FindFirstChild(inst.Name .. "_T" .. tier)
+	return if template and template:IsA("Model") then template else nil
+end
+
+-- Shows the station or its far version. The upgrade sets stay hidden while far (and otherwise follow their own rule).
+local function setFar(station, far: boolean)
+	local inst = station.inst :: Model
+	if far and not station.farModel then
+		local template = farTemplate(inst)
+		if not template then
+			far = false
+			station.noFar = true -- (this tier has none: a new tier is a new station)
+		else
+			local copy = template:Clone()
+			copy:PivotTo(inst:GetPivot()) -- (the template's pivot is the pad centre, like the station's)
+			local scale = inst:GetScale()
+			if math.abs(scale - 1) > 1e-3 then
+				copy:ScaleTo(scale) -- (a faded station: shrunk, its glow plain like PlotService's)
+			end
+			if inst:GetAttribute("Faded") == true then
+				for _, part in copy:GetDescendants() do
+					if part:IsA("BasePart") and part.Material == Enum.Material.Neon then
+						part.Material = Enum.Material.SmoothPlastic
+					end
+				end
+			end
+			copy.Name = inst.Name .. "_" .. (station.plot and station.plot.Name or "")
+			copy.Parent = farFolder
+			station.farModel = copy
+		end
+	elseif not far and station.farModel then
+		station.farModel:Destroy()
+		station.farModel = nil
+	end
+	station.far = far
+	local sets = inst:FindFirstChild("Upgrades")
+	for _, part in inst:GetDescendants() do
+		if part:IsA("BasePart") then
+			local upgrade = sets ~= nil and part:IsDescendantOf(sets)
+			part.LocalTransparencyModifier = if far or (upgrade and station.upgradesHidden) then 1 else 0
+		end
+	end
+end
+
 local function watchStation(inst: Instance, plot: Model)
 	if stations[inst] then
 		return
@@ -246,6 +311,10 @@ local function watchStation(inst: Instance, plot: Model)
 	inst.AncestryChanged:Connect(function()
 		if not inst.Parent then
 			stations[inst] = nil
+			if station.farModel then
+				station.farModel:Destroy()
+				station.farModel = nil
+			end
 		end
 	end)
 	rebuild()
@@ -303,10 +372,16 @@ RunService.Heartbeat:Connect(function(dt)
 				if sets then
 					for _, item in sets:GetDescendants() do
 						if item:IsA("BasePart") then
-							item.LocalTransparencyModifier = if hide then 1 else 0
+							item.LocalTransparencyModifier = if hide or station.far then 1 else 0
 						end
 					end
 				end
+			end
+			-- far from the camera: the far version (EffectsRules.ShowFar)
+			local far = not station.noFar
+				and EffectsRules.ShowFar(mine, (part.Position - Workspace.CurrentCamera.CFrame.Position).Magnitude, station.far == true, reduced())
+			if far ~= (station.far == true) then
+				setFar(station, far)
 			end
 		end
 		if recheck then
