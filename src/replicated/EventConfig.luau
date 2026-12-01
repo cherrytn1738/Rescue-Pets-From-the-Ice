@@ -18,6 +18,11 @@ saved progress, skins) is kept.
                             Seconds of Comet Power; Pet = a pet, Golden or not).
  (The event's music is AudioConfig.EventMusic.Christmas: it replaces AudioConfig.Music while the event is on.)
  * Christmas.Lights         how bright the string lights and the tree's lights are in each day-night look.
+ * Christmas.PlayerHat      the Santa hat every avatar wears (PlayerHats): the rim's width over the head's width,
+                            how far it sinks onto the head and leans back and to the side, and how it sits on big
+                            hair (lifted by a share of the hair's height over the head, at most MaxLift head widths,
+                            and widened to the hair, at most MaxWiden times; any hair at all lifts it at least AnyHairLift and widens it
+                            AnyHairWiden: an R6 hair is drawn by a mesh scale its box doesn't show).
 Checked against the design doc by tests/Event.spec.luau.
 ]]
 local EventConfig = {}
@@ -67,6 +72,10 @@ EventConfig.Christmas = {
 			{ Kind = "Pet", CreatureId = "GingerbreadPenguin", Golden = true }, -- 25
 		},
 	},
+
+	-- The Santa hat on every player's avatar (PlayerHats), in head widths and degrees.
+	PlayerHat = { RimWidth = 1.2, Sink = 0.12, Lean = 8, Tilt = 10, HairLift = 0.55, MaxLift = 0.8, MaxWiden = 1.3,
+		AnyHairLift = 0.15, AnyHairWiden = 1.15 },
 
 	-- String lights and the tree's lights: how much of their colour shows in each LightingConfig look (dimmer by day,
 	-- full at dusk and night). Star: the tree star's PointLight (one of the event's only two real lights, for phones).

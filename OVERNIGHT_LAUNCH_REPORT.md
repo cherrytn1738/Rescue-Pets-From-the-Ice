@@ -4,8 +4,10 @@ Branch `overnight-launch`. Updated after every step.
 
 ## Look at these first
 
-1. `store-assets/visual-review/christmas/spawn_event_on.jpg` and `spawn_event_off.jpg`: the spawn without the title sign.
-2. `store-assets/visual-review/ui/giant_behind_window_667x375.jpg` (and `_844x390`, desktop): the Pets window with the
+1. `store-assets/visual-review/christmas/player_hat_r15_plain.jpg`, `player_hat_r6.jpg`, `player_hat_big_hair.jpg`,
+   `player_hat_big_hat_hidden.jpg`: the Santa hat on different avatars.
+2. `store-assets/visual-review/christmas/spawn_event_on.jpg` and `spawn_event_off.jpg`: the spawn without the title sign.
+3. `store-assets/visual-review/ui/giant_behind_window_667x375.jpg` (and `_844x390`, desktop): the Pets window with the
    four giants out, nothing black above it.
 
 ## By hand (in order)
@@ -19,7 +21,7 @@ Branch `overnight-launch`. Updated after every step.
 |---|---|
 | 1. Black pet shape behind windows | done |
 | 2. Remove the title sign | done |
-| 3. Santa hats on players | to do |
+| 3. Santa hats on players | done |
 | 4. First 15 minutes | to do |
 | 5. Security check | to do |
 | 6. Busy server, phone-sized | to do |
@@ -82,6 +84,39 @@ Branch `overnight-launch`. Updated after every step.
 - **New shots:** `christmas/spawn_event_on` and `christmas/spawn_event_off`.
 - **Camera fix:** `world/plaza_leaderboards` now shoots from beside the tree; it used to look out from inside it.
 - **Docs:** AGENTS.md, the design doc and VISUAL_PASS_GUIDE updated. Specs: 30/30.
+
+## Part 3: a Santa hat on every player
+
+- **New server service:** `PlayerHats`. While the event is on, every avatar wears the pets' Santa hat: red, a fat
+  white fur rim and a white pompom. The boxes are now one shared module, `SantaHatShape`, so pets and players wear
+  the same hat.
+  - **What it is:** an Accessory the server adds (so everyone sees it), welded at the head's HatAttachment.
+  - **Sizing:** fitted to the head from its face attachment (R15 and R6, small and large heads).
+  - **On hair:** lifted and widened onto big hair. Any hair at all lifts it a little, so an R6 fringe doesn't poke
+    through the rim. The numbers are in `EventConfig.Christmas.PlayerHat`.
+- **Own hats:** an avatar's Hat accessories are hidden while the Santa hat shows. Their own values are kept in
+  attributes and come back when the event ends. Hair, faces and other accessories stay.
+- **When it goes on and off:**
+  - It goes on at every spawn once the avatar has loaded.
+  - It comes off for everyone when the event is switched off.
+  - Nothing is saved.
+- **Settings "Santa hats" off** (each viewer, `PlayerHatsView.client`): that viewer sees no Santa hats on players
+  (and pets, as before) and everyone's own hats again. Other viewers are unchanged.
+- **Debug:** "Santa hat: put the target's on again and print how it fits".
+- **2-player test (Studio, 2 clients):**
+  - plain R15: fits;
+  - R6: fits, after the hair fix;
+  - your Pal Hair: fits;
+  - a big hat (Roblox's Foam/Giant Cowboy Hat): hidden under the Santa hat;
+  - big hair (Down to Earth Hair): the hat sits on top of it;
+  - one viewer with the setting off: sees the cowboy hat and no Santa hats, while the other player still sees theirs;
+  - the event off: hats gone, own hats back;
+  - the event on: back;
+  - a respawn: back on.
+- **Shots:** `store-assets/visual-review/christmas/player_hat_*.jpg`: `r15_plain`, `r6`, `big_hat_hidden`,
+  `big_hair` and `setting_off_viewer`.
+- **Specs:** Event 331 checks (+22): the hat on with the event, off without, back after a respawn, R6, a big head,
+  big hair, a ponytail, own hats hidden and back, and other accessories untouched.
 
 ## Log
 

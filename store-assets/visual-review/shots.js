@@ -4616,6 +4616,36 @@ window.SHOTS = [
  },
  {
   "category": "christmas",
+  "name": "player_hat_big_hair",
+  "file": "christmas/player_hat_big_hair.jpg",
+  "before": null
+ },
+ {
+  "category": "christmas",
+  "name": "player_hat_big_hat_hidden",
+  "file": "christmas/player_hat_big_hat_hidden.jpg",
+  "before": null
+ },
+ {
+  "category": "christmas",
+  "name": "player_hat_r15_plain",
+  "file": "christmas/player_hat_r15_plain.jpg",
+  "before": null
+ },
+ {
+  "category": "christmas",
+  "name": "player_hat_r6",
+  "file": "christmas/player_hat_r6.jpg",
+  "before": null
+ },
+ {
+  "category": "christmas",
+  "name": "player_hat_setting_off_viewer",
+  "file": "christmas/player_hat_setting_off_viewer.jpg",
+  "before": null
+ },
+ {
+  "category": "christmas",
   "name": "plaza_day",
   "file": "christmas/plaza_day.jpg",
   "before": "../visual-review-before/christmas/plaza_day.jpg"
