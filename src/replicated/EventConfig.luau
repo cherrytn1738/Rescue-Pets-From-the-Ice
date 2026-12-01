@@ -78,7 +78,7 @@ EventConfig.Christmas = {
 
 	-- Where the decorations stand (DecorService; studs, the plaza's centre at the origin; degrees as the plaza's: 0 =
 	-- +Z, the path to plot 1, every path 45 degrees on). The tree stands in the middle; while it does, the spawn moves to
-	-- SpawnAt (under the welcome sign, facing the tree). Collider: the tree's invisible cylinder (radius, height).
+	-- SpawnAt (in front of it, facing the tree). Collider: the tree's invisible cylinder (radius, height).
 	Decor = {
 		SpawnAt = Vector3.new(0, 0.5, 24),
 		TreeCollider = { Radius = 12, Height = 14 },

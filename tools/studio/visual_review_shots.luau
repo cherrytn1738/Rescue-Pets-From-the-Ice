@@ -1098,8 +1098,9 @@ for _, rebirths in { 1, 2, 3, 6, 10 } do
 	end)
 end
 shot("world/plaza_leaderboards", function()
-	standAt(Vector3.new(6, 6, 6), Vector3.new(-20, 6, -40))
-	hold(Vector3.new(14, 24, 14), Vector3.new(-18, 10, -42), 70)
+	-- (from beside the middle, not through it: the Christmas tree stands there while the event is on)
+	standAt(Vector3.new(18, 6, -14), Vector3.new(-20, 6, -45))
+	hold(Vector3.new(25, 22, -10), Vector3.new(-20, 8, -45), 70)
 	return { Wait = 3 }
 end)
 for _, board in { "BoardCrystals", "BoardRebirths", "BoardRescued" } do
@@ -2026,6 +2027,28 @@ for _, look in require(ReplicatedStorage.LightingConfig).Cycle.Order do
 		return { Wait = 3 }
 	end)
 end
+-- The spawn, with the event on (it stands in front of the tree) and off (back in the middle of the plaza); no title
+-- sign over it since 2026-11-30.
+shot("christmas/spawn_event_on", function()
+	christmasOn()
+	setLook("Day")
+	standAt(Vector3.new(-12, 4, 40), Vector3.new(0, 4, 20))
+	hold(Vector3.new(-16, 16, 62), Vector3.new(0, 4, 18), 60)
+	return { Wait = 3 }
+end)
+shot("christmas/spawn_event_off", function()
+	if workspace:GetAttribute("ChristmasOn") then
+		dbg("ChristmasSwitch", { State = "Off" })
+		waitFor(function()
+			return workspace:FindFirstChild("Christmas") == nil
+		end, 8)
+		task.wait(1.5)
+	end
+	setLook("Day")
+	standAt(Vector3.new(-12, 4, 40), Vector3.new(0, 4, 0))
+	hold(Vector3.new(-16, 16, 62), Vector3.new(0, 4, 6), 60)
+	return { Wait = 3 }
+end)
 shot("christmas/plaza_phone", function()
 	christmasOn()
 	setLook("PinkDusk")
@@ -2097,7 +2120,7 @@ shot("thumbnails/xmas_tree_and_giants", function()
 	release()
 	local r = root()
 	if r then
-		r.CFrame = CFrame.lookAt(Vector3.new(-3, 4, -30), Vector3.new(0, 4, 0)) -- (from the south: the welcome sign stays behind the tree)
+		r.CFrame = CFrame.lookAt(Vector3.new(-3, 4, -30), Vector3.new(0, 4, 0)) -- (from the south)
 	end
 	task.wait(2.5)
 	follow(Vector3.new(-2, 7, 20), Vector3.new(0, 13, -24), 62) -- (the follow camera: the giants stay beside you, never faded)

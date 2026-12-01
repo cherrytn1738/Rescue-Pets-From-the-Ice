@@ -4,19 +4,21 @@ Branch `overnight-launch`. Updated after every step.
 
 ## Look at these first
 
-1. `store-assets/visual-review/ui/giant_behind_window_667x375.jpg` (and `_844x390`, desktop): the Pets window with the
+1. `store-assets/visual-review/christmas/spawn_event_on.jpg` and `spawn_event_off.jpg`: the spawn without the title sign.
+2. `store-assets/visual-review/ui/giant_behind_window_667x375.jpg` (and `_844x390`, desktop): the Pets window with the
    four giants out, nothing black above it.
 
 ## By hand (in order)
 
-1. Save the place and back it up (File > Save, then copy the .rbxl somewhere safe).
+1. Save the place and back it up (File > Save, then copy the .rbxl somewhere safe): the welcome arch's template was
+   removed from ServerStorage.PlazaTemplates tonight.
 
 ## Parts
 
 | Part | State |
 |---|---|
 | 1. Black pet shape behind windows | done |
-| 2. Remove the title sign | to do |
+| 2. Remove the title sign | done |
 | 3. Santa hats on players | to do |
 | 4. First 15 minutes | to do |
 | 5. Security check | to do |
@@ -56,6 +58,30 @@ Branch `overnight-launch`. Updated after every step.
   solid.
 - **Shots:** the Pets window shots were retaken with seven pets equipped (`ui/window_pets*`), plus a new
   `ui/giant_behind_window` at each size.
+
+## Part 2: the title sign is gone
+
+- **Removed:**
+  - the welcome arch's code in `PlazaService`, which built the invisible "Welcome" part with the title on both
+    faces and dressed it with the arch (or a plain dark-blue box when the template was missing);
+  - `MapConfig.PlazaModels.WelcomeArch`;
+  - `tools/blender/plaza_welcome.py`, `store-assets/plaza/WelcomeArch.fbx` and its renders, and its entries in both
+    plaza manifests;
+  - `ServerStorage.PlazaTemplates.WelcomeArch` in the place (Edit mode). **Save the place** so it stays gone.
+- **Why the blue box can't come back:** it was never saved in the place. `PlazaService` made it at every start, and
+  that code is removed.
+- **The asset itself:** 87461533955436 stays on Roblox, unused. Open Cloud can't delete assets; archive it on the
+  Creator Hub if you like.
+- **Checked in Play:**
+  - Workspace.Plaza has no "Welcome" part.
+  - The spawn stands at (0, 0.5, 24) in front of the tree with the event on, and back at the middle when it is
+    switched off.
+  - No `[Plaza]` warnings.
+- **Retaken:** every plaza shot (`world/plaza_*`, `world/overview_plaza`, `day-night/plaza_*`, `ui/hud_plaza`,
+  `christmas/plaza_*`).
+- **New shots:** `christmas/spawn_event_on` and `christmas/spawn_event_off`.
+- **Camera fix:** `world/plaza_leaderboards` now shoots from beside the tree; it used to look out from inside it.
+- **Docs:** AGENTS.md, the design doc and VISUAL_PASS_GUIDE updated. Specs: 30/30.
 
 ## Log
 

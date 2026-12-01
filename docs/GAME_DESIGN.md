@@ -532,7 +532,7 @@ Each plot is a 100 × 100 stud square of snow with the ice block in the middle, 
 
 **The map.**
 
-- **Plaza** in the centre: the spawn point, the Ice Comet's landing spot (its crater appears when one lands), three leaderboards, the codes board, the daily and group reward chests, and a snow garden of pines, drifts and ice crystals.
+- **Plaza** in the centre: the spawn point, the Ice Comet's landing spot (its crater appears when one lands), three leaderboards, the codes board, the daily and group reward chests, and a snow garden of pines, drifts and ice crystals. There is no sign with the game's title over the spawn (the welcome arch was removed on 2026-11-30).
 - **Plots:** eight plots in a ring around the plaza, each with its open front facing the centre, so players see other players' ice glowing as they walk around.
 - **Getting to your plot:** a glowing arrow and a short path lead from spawn to the player's plot; the PLOT button in the HUD menu teleports them back: the server checks they have a plot and a live character (at most once every 3 seconds), streams their plot in, and puts them on the tapping spot facing their ice block, with a poof of snow where they leave and arrive (none with reduced effects).
 - **Around the ring:** a snowy winter world with no visible grid: frozen ponds between the plots, snowy hills with clumps of snowy pines beyond them, big hazy mountains on the horizon and a sky that follows the day-night cycle. Nothing stands between the plaza and any plot's open front.

@@ -4697,5 +4697,17 @@ window.SHOTS = [
   "name": "settings_844x390",
   "file": "christmas/settings_844x390.jpg",
   "before": null
+ },
+ {
+  "category": "christmas",
+  "name": "spawn_event_off",
+  "file": "christmas/spawn_event_off.jpg",
+  "before": "../visual-review-before/christmas/spawn_event_off.jpg"
+ },
+ {
+  "category": "christmas",
+  "name": "spawn_event_on",
+  "file": "christmas/spawn_event_on.jpg",
+  "before": "../visual-review-before/christmas/spawn_event_on.jpg"
  }
 ];

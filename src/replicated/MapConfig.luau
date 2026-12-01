@@ -46,7 +46,6 @@ MapConfig.PlazaModels = {
 	LeaderboardBoard = 105555700752777,
 	DailyChestStand = 125874282900680,
 	CodesKiosk = 99536553992465,
-	WelcomeArch = 87461533955436, -- tools/blender/plaza_welcome.py: the welcome arch over the spawn
 	-- tools/blender/ice_comet.py: the Ice Comet (its six rock chunks and glowing core) and its crater, in one asset;
 	-- build_templates.luau splits them into PlazaTemplates.IceComet and PlazaTemplates.IceCometCrater
 	IceComet = 105490691103703,
