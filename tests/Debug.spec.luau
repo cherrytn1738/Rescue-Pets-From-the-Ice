@@ -471,6 +471,26 @@ return function(sources)
 		ok, message = run(id, { Hud = "Hide", Rarity = "Mythic", Look = "Day", Move = "PushIn", Seconds = 0 })
 		check(not ok and message == "Studio only" and #calls == before, `{id} is Studio only`)
 	end
+	-- every Christmas, advent, Santa hat and Video action from a normal account in a live server: refused before
+	-- anything runs (the allowlist is empty), whatever it sends
+	local stranger = { Name = "Stranger", UserId = 777 }
+	local liveEnv = {
+		isStudio = false, allowlist = DebugConfig.AllowedUserIds, actions = DebugActions.ById, now = 1000, lastRequestAt = {},
+		cooldown = DebugConfig.RequestCooldownSeconds, findTarget = function() return me end, log = function() end,
+	}
+	for _, id in { "ChristmasSwitch", "ChristmasPresentBlock", "AdventPretendDay", "AdventReset", "SantaHatCheck", "GivePet", "FillPets",
+		"VideoHud", "VideoComet", "VideoBlock", "VideoGiants", "VideoRescue", "VideoLook", "VideoCamera" } do
+		check(DebugActions.ById[id] ~= nil, `the debug menu has {id}`)
+		local before = #calls
+		liveEnv.now += 1
+		local reply = DebugRules.Handle({ player = stranger, actionId = id, targetUserId = 1,
+			args = { State = "On", Day = 25, Hud = "Hide", Creature = "SpiritWhale", Count = 1e9 }, confirmed = true }, liveEnv)
+		check(not reply.ok and reply.message == "No access" and #calls == before, `{id} from a normal account in a live server: refused, nothing runs`)
+	end
+	ok, message = run("ChristmasSwitch", { State = "On" })
+	check(not ok and message == "Studio only", "the Christmas switch is Studio only, even for someone on the allowlist (the admin window's is the live one)")
+	ok, message = run("AdventPretendDay", { Day = 25 })
+	check(not ok and message == "Studio only" and workspaceAttributes.StudioAdventDay == nil, "...and so is pretending an advent day")
 	ok, message = run("UseLiveSaves", { State = "On" })
 	check(not ok and message == "Studio only" and workspaceAttributes.StudioUseLiveSaves == nil, "outside Studio the test switches refuse")
 	ok, message = run("FreshSave", { State = "On" })

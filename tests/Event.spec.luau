@@ -261,6 +261,20 @@ return function(sources)
 		reply = open(bad)
 		check(not reply.ok and reply.message == "There's no such door.", "a door number from a client that isn't 1-25 is refused")
 	end
+	-- an exploiter's door numbers: NaN, infinities, negatives, huge, nothing, a boolean: refused, nothing saved or given
+	local savesBefore, givenBefore, crystalsBefore = important, #given, dataOf[me].Crystals
+	for _, bad in { 0 / 0, math.huge, -math.huge, -1, 1e308, -0.5, true } do
+		reply = open(bad)
+		check(not reply.ok and reply.message == "There's no such door.", "a junk door number (" .. tostring(bad) .. ") is refused")
+	end
+	reply = open(nil)
+	check(not reply.ok, "no door number at all is refused")
+	check(important == savesBefore and #given == givenBefore and dataOf[me].Crystals == crystalsBefore and #dataOf[me].Advent.Opened == 1,
+		"...and none of them saved, gave or opened anything")
+	for _ = 1, 20 do -- (a burst of requests: all but the first refused by the rate limit)
+		AdventService.Open(me, 2)
+	end
+	check(not table.find(dataOf[me].Advent.Opened, 2) or #given == givenBefore + 1, "a burst of requests opens a door at most once")
 	clock -= 0.1
 	reply = AdventService.Open(me, 2)
 	check(not reply.ok and reply.message == "One door at a time!", "requests closer than 0.4 s apart are refused")

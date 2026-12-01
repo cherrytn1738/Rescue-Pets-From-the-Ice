@@ -192,5 +192,43 @@ return function(sources)
 	check(not PetService.Give(fakePlayer, "SnowBunny", false) and #save.Pets == PetRules.MaxPets() and save.BookSeen.SnowBunny == nil,
 		"past the allowance Give refuses and changes nothing (the advent door stays closed)")
 
+
+	-- The Pets window's requests as an exploiter would send them (PetService.Handle: the PetRequest remote) -------------
+	freshSave(fill(10, "SnowBunny"), { "f1" })
+	local Http = game:GetService("HttpService")
+	local function ask(action, argument)
+		task.wait(0.16) -- (past the request gap)
+		return PetService.Handle(fakePlayer, action, argument)
+	end
+	local untouched = Http:JSONEncode(save)
+	for _, action in { 123, false, {}, "Handle", "Publish", "__index", "Rescue", "Give" } do
+		check(ask(action).message == "Unknown request.", "an unknown request (" .. tostring(action) .. ") is refused")
+	end
+	check(not ask("Equip", "someone-elses-uid").ok and not ask("Equip", { "f2" }).ok and not ask("Equip", 5).ok,
+		"equipping a pet you don't own, or not by its uid, is refused")
+	check(not ask("Unequip", "f2").ok and not ask("Lock", "someone-elses-uid").ok and not ask("Lock", {}).ok,
+		"unequipping a pet that isn't equipped, or locking another player's pet, is refused")
+	local tooMany = {}
+	for index = 1, 61 do
+		tooMany[index] = "f" .. index
+	end
+	check(not ask("Delete", tooMany).ok and not ask("Delete", { "f2", "f2" }).ok and not ask("Delete", { a = "f2" }).ok
+		and not ask("Delete", { string.rep("x", 65) }).ok and not ask("Delete", "f2").ok,
+		"Delete: more than 60, a repeat, a dictionary, an over-long uid or a bare string: refused")
+	check(not ask("Delete", { "f2", "someone-elses-uid" }).ok and #save.Pets == 10, "a list with one pet you don't own deletes nothing at all")
+	check(not ask("DeleteBelow", "Nope").ok and not ask("DeleteBelow", 3).ok and not ask("DeleteBelow", "Common").ok,
+		"DeleteBelow: an unknown rarity, a number, or Common (nothing is below it): refused")
+	check(not ask("CombineGolden", {}).ok and not ask("CombineGolden", "someone-elses-uid").ok, "CombineGolden with junk is refused")
+	check(not ask("MarkSeen", { a = "SnowBunny" }).ok and not ask("MarkSeen", tooMany).ok and not ask("MarkSeen", "SnowBunny").ok,
+		"MarkSeen: a dictionary, over 60 ids or a string: refused")
+	check(Http:JSONEncode(save) == untouched, "none of those requests changed the save")
+	local slow = 0
+	for _ = 1, 10 do
+		if PetService.Handle(fakePlayer, "Lock", "f3").message == "Slow down a little." then
+			slow += 1
+		end
+	end
+	check(slow >= 9, "a burst of requests: all but the first are refused (" .. slow .. " of 10)")
+
 	return passed
 end

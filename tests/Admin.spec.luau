@@ -168,10 +168,36 @@ return function(sources)
 			return `filtered({userId}): {text}`
 		end }
 	end }
+	local eventSwitches = {}
+	modules.EventService = {
+		SetEverywhere = function(id, state)
+			table.insert(eventSwitches, id .. "=" .. tostring(state))
+			return true, nil
+		end,
+		IsOn = function() return true end,
+	}
 	local AdminCommands = load("AdminCommands")
-	for _, id in { "ServerInfo", "Announce", "AnnounceAll", "Launch", "Rocket", "Jail", "Kick" } do
+	for _, id in { "ServerInfo", "Announce", "AnnounceAll", "Launch", "Rocket", "Jail", "Kick", "ChristmasEvent" } do
 		check(AdminCommands.ById[id] ~= nil, `the admin window has {id}`)
 	end
+	-- the Christmas switch for every server: asks first, only On or Off, and only for the developer in a live server
+	local christmas = AdminCommands.ById.ChristmasEvent
+	check(christmas.Confirm and christmas.NoTarget and #christmas.Params[1].Choices == 2, "the event switch asks first and offers only On and Off")
+	local realLive = env(false, 500)
+	realLive.commands = AdminCommands.ById
+	for _, state in { "On", "Off", "Maybe", 1, {} } do
+		reply = send(realLive, stranger, "ChristmasEvent", nil, { State = state }, true)
+		check(not reply.ok and reply.message == "No access", "a normal account in a live server can't switch the event (" .. tostring(state) .. ")")
+	end
+	check(#eventSwitches == 0, "...and nothing was switched")
+	for _, state in { "Maybe", 1, {}, "on" } do
+		reply = send(realLive, developer, "ChristmasEvent", nil, { State = state }, true)
+		check(not reply.ok and #eventSwitches == 0, "even the developer can't send a state other than On or Off (" .. tostring(state) .. ")")
+	end
+	reply = send(realLive, developer, "ChristmasEvent", nil, { State = "On" })
+	check(not reply.ok and #eventSwitches == 0, "...nor switch it without confirming")
+	reply = send(realLive, developer, "ChristmasEvent", nil, { State = "On" }, true)
+	check(reply.ok and eventSwitches[1] == "Christmas=On", "the developer, confirmed: every server")
 	check(AdminCommands.ById.Kick.Confirm == true, "kicking asks first")
 	local ok, message = pcall(AdminCommands.ById.Launch.Run, victim, {}, developer)
 	check(ok and effects.done[#effects.done] == "Launch Victim", "Launch goes through PlayerEffects")

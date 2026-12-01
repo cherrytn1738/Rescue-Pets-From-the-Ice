@@ -25,7 +25,7 @@ Branch `overnight-launch`. Updated after every step.
 | 2. Remove the title sign | done |
 | 3. Santa hats on players | done |
 | 4. First 15 minutes | done |
-| 5. Security check | to do |
+| 5. Security check | done |
 | 6. Busy server, phone-sized | to do |
 | 7. Music after Christmas | to do |
 | 8. Final review sheet | to do |
@@ -168,6 +168,24 @@ Branch `overnight-launch`. Updated after every step.
   slimmer phone bar or a phone camera that frames the block lower: a design call, left for you.
 - **Test-tool quirk:** on the simulated phone, Studio's MCP clicks landed about 20 px too high (its top bar is a
   different height), which missed EQUIP BEST by a pixel. It is not a game bug: equipping by hand works.
+
+## Part 5: security check of the new systems
+
+I read every handler added or changed since the Christmas work and threw an exploiter's requests at each one in the
+specs. **The server refused every one, nothing was saved, and nothing crashed, so no server code had to change.**
+The cases are now in the specs.
+
+| Remote / system | What I sent | Result |
+|---|---|---|
+| `AdventRequest` (AdventService) | door 0, 26, "1", 1.5, a table (already in the spec); now also NaN, +/-infinity, -1, 1e308, -0.5, true, nothing; a door from the future; a door twice; a burst of 20 | all refused, nothing given or saved; at most one door per burst (0.4 s limit) |
+| `PetRequest` (Pets window, make room, too many pets) | unknown actions (123, false, {}, "Handle", "Publish", "__index", "Rescue", "Give"); equip, lock or delete another player's pet; Delete with 61 uids, a repeat, a dictionary, a 65-character uid, a bare string, one foreign uid in the list; DeleteBelow with junk; CombineGolden and MarkSeen with junk; a burst of 10 | all refused; the save byte-for-byte unchanged; 9 of 10 in the burst refused (0.15 s limit). The make-room and too-many-pets rules are server-only (`PetRules.Admit`), already in `MakeRoom.spec` |
+| The event switch (admin window `ChristmasEvent`) | a normal account in a live server, with On, Off, "Maybe", 1, {} | "No access", nothing switched |
+| The same, as the developer | "Maybe", 1, {}, "on"; On without confirming | all refused; only a confirmed On switches |
+| The debug menu (`DebugRequest`) | every Christmas, advent, Santa hat, pet and Video action from a normal account in a live server, with wild arguments | "No access" before anything runs (the allowlist is empty) |
+| The same, someone on the allowlist | the Christmas switch and "pretend an advent day" outside Studio | "Studio only" (the Video actions were already) |
+| `SaveSettings` (the Santa hat setting) | not a table, nothing, NaN, a string volume, missing or non-true/false switches (Santa hats "off" or 0), unknown keys (Admin, Crystals), +/-huge volumes, spam | refused and unchanged; volumes clamped to 0-1; unknown keys never saved; one save per 0.5 s. **New spec: `tests/Settings.spec.luau`** (24 checks) |
+
+Specs: Event 346, Debug 257, Admin 100, MakeRoom 52, Settings 24.
 
 ## Log
 
