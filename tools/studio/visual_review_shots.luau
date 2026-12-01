@@ -480,6 +480,11 @@ local PREPARE = {
 		end
 		home()
 	end,
+	["behind-windows"] = function()
+		onlyBuildings({}) -- (a calm plot: no rescues)
+		dbg("SetBlockLevel", { Level = 400 })
+		me:SetAttribute("BehindWindowsHome", nil) -- (the first shot sends you home)
+	end,
 	book = function()
 		dbg("ResetSave") -- (an empty book: every creature given is new)
 		task.wait(3)
@@ -1355,12 +1360,77 @@ shot("ui/hud_comet_power", function()
 	uiCamera()
 	return { Wait = 3 }
 end, PHONES)
+-- Pets behind an open window: the four giants and three smaller pets following you, the camera just behind you. Every
+-- pet the window covers fades evenly, all of it (meshes, glow, far version, Santa hat, light and particles), and the
+-- creature in your ice block keeps no sharp outline over the blurred world.
+local GIANTS_AND_FRIENDS = { "AuroraFox", "SpiritWhale", "FrostDragonHatchling", "SnowPhoenix", "MiniYeti", "SealPup", "SnowBunny" }
+local function equipGiantsAndFriends()
+	if (me:GetAttribute("Rebirths") or 0) < 10 then
+		dbg("SetRebirths", { Rebirths = 10 }) -- (every rank's pet slot: seven pets out)
+	end
+	local uids, wanted = {}, {}
+	for _, id in GIANTS_AND_FRIENDS do
+		local pet = petOf(id, false)
+		if pet then
+			table.insert(uids, pet.Uid)
+			wanted[pet.Uid] = true
+		end
+	end
+	local equipped = progress().Equipped or {}
+	local same = #equipped == #uids
+	for _, uid in equipped do
+		same = same and wanted[uid] == true
+	end
+	if not same then -- (re-equipping rebuilds every pet: only when it changed)
+		equipOnly(uids)
+		task.wait(2)
+	end
+end
+local function windowButton(window: string): string
+	return if window == "Settings" then guiPath("HUD.Root.SettingsButton") else menu(window)
+end
+local BEHIND_CAMERA = {
+	close = { Vector3.new(4, 11, 20), Vector3.new(0, 4, -6), 60 },
+	far = { Vector3.new(4, 26, 50), Vector3.new(0, 2, -12), 55 },
+}
 for _, window in WINDOWS do
 	shot(`ui/window_{string.lower(window)}`, function()
+		if window == "Pets" then
+			equipGiantsAndFriends() -- (every slot filled: the four giants and three smaller pets)
+		end
 		home()
 		uiCamera()
 		return { Clicks = { menu(window) }, Close = { closeOf(window) }, Wait = 1.5, Tabs = window }
 	end, PHONES)
+end
+
+shot("ui/giant_behind_window", function()
+	equipGiantsAndFriends()
+	home()
+	local view = BEHIND_CAMERA.close
+	follow(view[1], view[2], view[3])
+	return { Clicks = { menu("Pets") }, Close = { closeOf("Pets") }, Wait = 2 }
+end, PHONES)
+-- (every window, close and far, by day and at night: `python tools/visual_review.py behind-windows`, not in a full run)
+local ALL_WINDOWS = { "Pets", "Book", "Shop", "Upgrades", "Build", "Rebirth", "Advent", "Codes", "Settings" }
+for _, look in { "Day", "Night" } do
+	for _, distance in { "close", "far" } do
+		for _, window in ALL_WINDOWS do
+			shot(`behind-windows/{string.lower(window)}_{distance}_{string.lower(look)}`, function()
+				if game:GetService("Lighting"):GetAttribute("LightingPreset") ~= look then
+					setLook(look)
+				end
+				equipGiantsAndFriends()
+				if not me:GetAttribute("BehindWindowsHome") then
+					me:SetAttribute("BehindWindowsHome", true)
+					home()
+				end
+				local view = BEHIND_CAMERA[distance]
+				follow(view[1], view[2], view[3])
+				return { Clicks = { windowButton(window) }, Close = { closeOf(window) }, Wait = 1.8 }
+			end, PHONES)
+		end
+	end
 end
 -- The PLOT button: from the plaza, a real click; the player lands at the tapping spot (the snow poof is over by the capture).
 shot("ui/plot_teleport", function()

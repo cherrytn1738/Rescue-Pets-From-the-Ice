@@ -616,9 +616,10 @@ local function update(view, dt: number)
 		local wiggle = if stage >= 4 then CFrame.Angles(0, math.rad(math.sin(now * 9) * 8), math.rad(math.sin(now * 13) * 5)) else CFrame.identity
 		local lift = if view.look then height * IceLooks.New.CreatureLift else 0.2
 		sil.model:PivotTo(view.base * sledOffset * CFrame.new(0, lift, 0) * wiggle * (if present then CFrame.identity else CFrame.new(0, -500, 0)))
-		-- a camera pushed into the ice never sits inside the creature: it disappears near the camera (PetFade)
+		-- a camera pushed into the ice never sits inside the creature: it disappears near the camera; and it turns
+		-- see-through while a window is open (PetFade "Frozen")
 		local centre, radius = PetFade.Sphere(sil.model)
-		sil.shown = PetFade.Set(sil.parts, PetFade.Want(sil.parts, centre, radius, "Near"), sil.shown)
+		sil.shown = PetFade.Set(sil.parts, PetFade.Want(sil.parts, centre, radius, "Frozen"), sil.shown)
 		local eyesOn = present and stage >= 3 and (now % 3.2) > 0.18
 		if eyesOn ~= sil.eyes and not view.look then -- (the look's eyes glow and blink from the start)
 			sil.eyes = eyesOn

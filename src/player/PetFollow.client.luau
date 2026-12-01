@@ -108,6 +108,9 @@ local function updateEffects(pet, on: boolean, moving: boolean, now: number)
 		pet.fxOn = on
 		for _, e in pet.emitters or {} do
 			e.Enabled = on
+			if not on then
+				e:Clear() -- (the Mythic aura is locked to the pet: it would hang on for seconds over a faded pet)
+			end
 		end
 		if pet.light then
 			pet.light.Enabled = on
@@ -225,6 +228,11 @@ local function newPet(owner: Player, entry)
 				table.insert(pet.nearParts, part)
 			end
 		end
+	end
+	if #pet.nearParts == 0 then
+		-- a Golden giant shows its gold twin up close: its far version (in the normal colours) would draw on top of it,
+		-- so it keeps the gold one at any distance
+		table.clear(pet.farParts)
 	end
 	if pet.animator then
 		pet.animator:Play("Idle", true, 0)
@@ -706,7 +714,6 @@ RunService.RenderStepped:Connect(function(dt)
 					end
 				end
 			end
-			updateEffects(pet, not reduced and not farDetail, moving, now)
 			-- in the way: gone near the camera, see-through across your view of you or your ice, or behind a window
 			local want = PetFade.Want(pet.parts, nextPos + Vector3.new(0, pet.sphereY, 0), pet.sphereRadius)
 			if want >= 1 then
@@ -715,6 +722,8 @@ RunService.RenderStepped:Connect(function(dt)
 				pet.fade += (want - pet.fade) * math.min(1, dt * (if want > pet.fade then 40 else 8))
 			end
 			pet.shownFade = PetFade.Set(pet.parts, pet.fade, pet.shownFade)
+			-- its light and particles go with it: a faded pet sheds no embers or sparkles in your way
+			updateEffects(pet, not reduced and not farDetail and pet.fade < 0.3, moving, now)
 			-- animation
 			if pet.animator and not farDetail and ownerDistance < ANIMATE_DISTANCE then
 				if os.clock() >= pet.oneShotUntil then
