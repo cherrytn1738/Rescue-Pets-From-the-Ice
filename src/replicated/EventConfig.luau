@@ -9,7 +9,8 @@ saved progress, skins) is kept.
  * Christmas.DefaultOn      on while nothing is saved (the admin window's switch saves On or Off).
  * Christmas.PresentBlock   Chance of a new block arriving as a Present Block (never a Mythic Block bought with
                             Robux, never the first run's guaranteed Rare), and the holiday creature inside: one of
-                            Creatures whose FirstLayer the block's layer has reached, by Weight.
+                            Creatures whose FirstLayer the block's layer has reached, by Weight. FirstAfterRescues:
+                            a player's first Present Block comes once they've freed this many creatures.
  * Christmas.Advent         the advent calendar, on real December dates (UTC): no door before 1 December, then one
                             door a day from 1 to Days December; a missed door still opens until the event is switched
                             off; NewSeasonMonth: from this month on the calendar is this year's (a new, empty one),
@@ -33,6 +34,9 @@ EventConfig.Christmas = {
 
 	PresentBlock = {
 		Chance = 1 / 8,
+		-- a player who has never found a holiday creature gets a Present Block as soon as they have freed this many
+		-- creatures (1: the block right after the tutorial's), so every new player meets one in their first minutes
+		FirstAfterRescues = 1,
 		Creatures = {
 			{ Id = "GingerbreadPenguin", Weight = 75 },
 			{ Id = "JingleReindeer", Weight = 25 },

@@ -4,10 +4,12 @@ Branch `overnight-launch`. Updated after every step.
 
 ## Look at these first
 
-1. `store-assets/visual-review/christmas/player_hat_r15_plain.jpg`, `player_hat_r6.jpg`, `player_hat_big_hair.jpg`,
+1. `store-assets/visual-review/first-15-minutes/pc_01_join.jpg`, `pc_06_after_buy_build_closes.jpg`,
+   `pc_09_tutorial_done.jpg`, `phone_06_first_rescue.jpg`, `phone_07_equip_step.jpg`: the tutorial fixes.
+2. `store-assets/visual-review/christmas/player_hat_r15_plain.jpg`, `player_hat_r6.jpg`, `player_hat_big_hair.jpg`,
    `player_hat_big_hat_hidden.jpg`: the Santa hat on different avatars.
-2. `store-assets/visual-review/christmas/spawn_event_on.jpg` and `spawn_event_off.jpg`: the spawn without the title sign.
-3. `store-assets/visual-review/ui/giant_behind_window_667x375.jpg` (and `_844x390`, desktop): the Pets window with the
+3. `store-assets/visual-review/christmas/spawn_event_on.jpg` and `spawn_event_off.jpg`: the spawn without the title sign.
+4. `store-assets/visual-review/ui/giant_behind_window_667x375.jpg` (and `_844x390`, desktop): the Pets window with the
    four giants out, nothing black above it.
 
 ## By hand (in order)
@@ -22,7 +24,7 @@ Branch `overnight-launch`. Updated after every step.
 | 1. Black pet shape behind windows | done |
 | 2. Remove the title sign | done |
 | 3. Santa hats on players | done |
-| 4. First 15 minutes | to do |
+| 4. First 15 minutes | done |
 | 5. Security check | to do |
 | 6. Busy server, phone-sized | to do |
 | 7. Music after Christmas | to do |
@@ -117,6 +119,55 @@ Branch `overnight-launch`. Updated after every step.
   `big_hair` and `setting_off_viewer`.
 - **Specs:** Event 331 checks (+22): the hat on with the event, off without, back after a respawn, R6, a big head,
   big hair, a ponytail, own hats hidden and back, and other accessories untouched.
+
+## Part 4: a new player's first 15 minutes (event on)
+
+**How I played:**
+- **The player:** a fresh save (StudioFreshSave), as a player who owns no passes. Your account owns Auto Pick, which
+  tapped by itself, so I set the switch that ignores owned passes.
+- **Screens:** PC (HD 1080), and an 844x390 phone. The phone is a custom Device Simulator device ("Phone 844x390",
+  landscape, touch), so the camera frames it like a real phone.
+- **What I did:** spawn, PLOT, the whole tutorial, the first Present Block, advent door 1 (it really is 1 December
+  now), the shop, the Book and an Ice Comet (spawned with the debug menu, standing in for the 5-8 minute wait). Then
+  the first minutes again with the event off.
+- **Pictures:** `store-assets/visual-review/first-15-minutes/`: `pc_01`-`pc_17`, `phone_01`-`phone_09`,
+  `eventoff_01`-`03`.
+
+**Found and fixed:**
+1. **A new player spawns facing the Christmas tree, with their plot behind them.** The only hint, "Tap the ice to
+   crack it!", floated over the tree. Now, away from the plot, the tutorial lights the PLOT button: "Your ice is on
+   your plot: press PLOT!" (step 3: "Back to your ice: press PLOT!").
+2. **A Robux offer during the tutorial:** the Shatter Now offer (29 R$) showed on the very first 100-HP block. It now
+   waits until the tutorial is done.
+3. **After buying the Ice Pick Post, the Build window stayed open,** with the next step hidden behind it. A step's
+   window (Build, Pets) now closes by itself 0.7 s after the step is done.
+4. **"Tutorial done! Free code: THAWED" drew over the open Pets window.** It now waits for windows (and the window
+   closes itself, see 3).
+5. **On the phone, the rescue banner sat on top of the tutorial's "Equip your new pet: press PETS".** The spotlight
+   now waits while a big banner or the Book's card plays, then shows.
+6. **The first Present Block could take a long time.** At 1 in 8, about a quarter of new players saw none in their
+   first 10 blocks. A player's first Present Block now comes on the block after their first rescue, until they find
+   a holiday creature (`EventConfig.Christmas.PresentBlock.FirstAfterRescues = 1`, `EventRules.FirstPresentDue`; in
+   the design doc and the Event spec). Seen in play: block 2 was a Present Block with a Gingerbread Penguin.
+7. **Ice Comet: GO! lands you 18 studs away, but a tap only counts within 12.** That is by design: the spec says "a
+   short walk in". But a kid who taps after GO! got nothing, and my comet faded meanwhile. A tap within 36 studs of a
+   comet you haven't tapped now says "Walk up to the comet, then tap it!" (design doc updated).
+
+**Checked and fine:**
+- The tutorial's words and spotlight on every step, on PC and phone.
+- Santa hats on the player and pets.
+- The advent "!" and door 1 (+1.42K crystals for a new player: generous, which is fine for a daily gift).
+- The comet announcement, then its chip (tapping the chip is the GO! once the title has shrunk).
+- The shop, the Book (XMAS tab).
+- The event off: no tree, no hats, no ADVENT button, no Present Blocks; the tutorial is the same.
+- Nothing piled up at the start for a new player: no Welcome Back (nothing to pay), the advent only shows its "!".
+
+**Not changed (to look at, phone polish):**
+- **The block bar on 844x390:** right after PLOT, the bar covers the top half of the ice block; the block stays
+  visible and tappable below it. A farther zoom shows the whole block but the bar still crosses it. A fix would be a
+  slimmer phone bar or a phone camera that frames the block lower: a design call, left for you.
+- **Test-tool quirk:** on the simulated phone, Studio's MCP clicks landed about 20 px too high (its top bar is a
+  different height), which missed EQUIP BEST by a pixel. It is not a game bug: equipping by hand works.
 
 ## Log
 

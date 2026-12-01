@@ -91,6 +91,13 @@ return function(sources)
 		total += entry.Chance
 	end
 	check(math.abs(total - X.PresentBlock.Chance) < 1e-9 and #EventRules.PresentChance(X, 1, CreatureConfig) == 1, "the chances shown add up to the Present Block chance")
+	-- a player's first Present Block comes early (the doc's "once they have freed N creature(s)")
+	local firstAfter = tonumber(string.match(sources["GAME_DESIGN.md"], "once they have freed (%d+) creatures? %(the tutorial's%)"))
+	check(firstAfter ~= nil and X.PresentBlock.FirstAfterRescues == firstAfter, "the first Present Block comes after the doc's number of rescues (" .. tostring(firstAfter) .. ")")
+	check(not EventRules.FirstPresentDue(X, 0, {}), "before any rescue (the tutorial's block): not yet")
+	check(EventRules.FirstPresentDue(X, firstAfter, {}) and EventRules.FirstPresentDue(X, 40, { SnowBunny = 3 }), "after it, with no holiday creature found: the next block is a Present Block")
+	check(not EventRules.FirstPresentDue(X, 40, { GingerbreadPenguin = 1 }) and not EventRules.FirstPresentDue(X, 40, { JingleReindeer = 2 }), "once a holiday creature is found: back to 1 in 8")
+	check(EventRules.FirstPresentDue(X, 5, nil) and not EventRules.FirstPresentDue(X, "x", {}), "a missing Book counts as empty; a bad count as none")
 	-- a simulated season: about 1 in 8, about 75/25
 	local random = Random.new(7)
 	local wrapped, reindeer = 0, 0

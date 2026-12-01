@@ -4615,6 +4615,180 @@ window.SHOTS = [
   "before": null
  },
  {
+  "category": "first-15-minutes",
+  "name": "eventoff_01_join",
+  "file": "first-15-minutes/eventoff_01_join.jpg",
+  "before": null
+ },
+ {
+  "category": "first-15-minutes",
+  "name": "eventoff_02_plot",
+  "file": "first-15-minutes/eventoff_02_plot.jpg",
+  "before": null
+ },
+ {
+  "category": "first-15-minutes",
+  "name": "eventoff_03_first_rescue",
+  "file": "first-15-minutes/eventoff_03_first_rescue.jpg",
+  "before": null
+ },
+ {
+  "category": "first-15-minutes",
+  "name": "pc_01_join",
+  "file": "first-15-minutes/pc_01_join.jpg",
+  "before": null
+ },
+ {
+  "category": "first-15-minutes",
+  "name": "pc_02_plot_ice_lit",
+  "file": "first-15-minutes/pc_02_plot_ice_lit.jpg",
+  "before": null
+ },
+ {
+  "category": "first-15-minutes",
+  "name": "pc_03_tapping",
+  "file": "first-15-minutes/pc_03_tapping.jpg",
+  "before": null
+ },
+ {
+  "category": "first-15-minutes",
+  "name": "pc_04_build_step",
+  "file": "first-15-minutes/pc_04_build_step.jpg",
+  "before": null
+ },
+ {
+  "category": "first-15-minutes",
+  "name": "pc_05_build_window",
+  "file": "first-15-minutes/pc_05_build_window.jpg",
+  "before": null
+ },
+ {
+  "category": "first-15-minutes",
+  "name": "pc_06_after_buy_build_closes",
+  "file": "first-15-minutes/pc_06_after_buy_build_closes.jpg",
+  "before": null
+ },
+ {
+  "category": "first-15-minutes",
+  "name": "pc_07_first_present_block_equip_step",
+  "file": "first-15-minutes/pc_07_first_present_block_equip_step.jpg",
+  "before": null
+ },
+ {
+  "category": "first-15-minutes",
+  "name": "pc_08_pets_equip_best",
+  "file": "first-15-minutes/pc_08_pets_equip_best.jpg",
+  "before": null
+ },
+ {
+  "category": "first-15-minutes",
+  "name": "pc_09_tutorial_done",
+  "file": "first-15-minutes/pc_09_tutorial_done.jpg",
+  "before": null
+ },
+ {
+  "category": "first-15-minutes",
+  "name": "pc_10_present_rescued",
+  "file": "first-15-minutes/pc_10_present_rescued.jpg",
+  "before": null
+ },
+ {
+  "category": "first-15-minutes",
+  "name": "pc_11_free_play",
+  "file": "first-15-minutes/pc_11_free_play.jpg",
+  "before": null
+ },
+ {
+  "category": "first-15-minutes",
+  "name": "pc_12_advent",
+  "file": "first-15-minutes/pc_12_advent.jpg",
+  "before": null
+ },
+ {
+  "category": "first-15-minutes",
+  "name": "pc_13_advent_door1",
+  "file": "first-15-minutes/pc_13_advent_door1.jpg",
+  "before": null
+ },
+ {
+  "category": "first-15-minutes",
+  "name": "pc_14_shop",
+  "file": "first-15-minutes/pc_14_shop.jpg",
+  "before": null
+ },
+ {
+  "category": "first-15-minutes",
+  "name": "pc_15_book",
+  "file": "first-15-minutes/pc_15_book.jpg",
+  "before": null
+ },
+ {
+  "category": "first-15-minutes",
+  "name": "pc_16_comet_announce",
+  "file": "first-15-minutes/pc_16_comet_announce.jpg",
+  "before": null
+ },
+ {
+  "category": "first-15-minutes",
+  "name": "pc_17_comet_arrived",
+  "file": "first-15-minutes/pc_17_comet_arrived.jpg",
+  "before": null
+ },
+ {
+  "category": "first-15-minutes",
+  "name": "phone_01_join",
+  "file": "first-15-minutes/phone_01_join.jpg",
+  "before": null
+ },
+ {
+  "category": "first-15-minutes",
+  "name": "phone_02_plot_ice_lit",
+  "file": "first-15-minutes/phone_02_plot_ice_lit.jpg",
+  "before": null
+ },
+ {
+  "category": "first-15-minutes",
+  "name": "phone_03_build_step",
+  "file": "first-15-minutes/phone_03_build_step.jpg",
+  "before": null
+ },
+ {
+  "category": "first-15-minutes",
+  "name": "phone_04_build_window",
+  "file": "first-15-minutes/phone_04_build_window.jpg",
+  "before": null
+ },
+ {
+  "category": "first-15-minutes",
+  "name": "phone_05_after_buy",
+  "file": "first-15-minutes/phone_05_after_buy.jpg",
+  "before": null
+ },
+ {
+  "category": "first-15-minutes",
+  "name": "phone_06_first_rescue",
+  "file": "first-15-minutes/phone_06_first_rescue.jpg",
+  "before": null
+ },
+ {
+  "category": "first-15-minutes",
+  "name": "phone_07_equip_step",
+  "file": "first-15-minutes/phone_07_equip_step.jpg",
+  "before": null
+ },
+ {
+  "category": "first-15-minutes",
+  "name": "phone_08_pets_equip_best",
+  "file": "first-15-minutes/phone_08_pets_equip_best.jpg",
+  "before": null
+ },
+ {
+  "category": "first-15-minutes",
+  "name": "phone_09_equipped",
+  "file": "first-15-minutes/phone_09_equipped.jpg",
+  "before": null
+ },
+ {
   "category": "christmas",
   "name": "player_hat_big_hair",
   "file": "christmas/player_hat_big_hair.jpg",
