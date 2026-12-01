@@ -2,6 +2,7 @@
 
     python tools/visual_review.py                       # every shot (but the behind-windows check)
     python tools/visual_review.py behind-windows        # pets behind every window, close and far, day and night
+    python tools/visual_review.py final                 # the plaza and a plot, day and night, event on and off
     python tools/visual_review.py buildings ui          # some categories
     python tools/visual_review.py day-night             # the same views in each look of the day-night cycle
     python tools/visual_review.py --only ice/crack_stage2 --only ui/window_shop
@@ -33,9 +34,9 @@ from run_specs import StudioMcp  # noqa: E402
 SHOTS_LUAU = os.path.join(HERE, "studio", "visual_review_shots.luau")
 OUT = os.path.join(REPO, "store-assets", "visual-review")
 BEFORE = os.path.join(REPO, "store-assets", "visual-review-before")
-CATEGORY_ORDER = ["buildings", "tools", "tools-samples", "ice", "ice-options", "pets", "rescue", "world", "day-night", "lighting", "ui", "gamepad", "screens-redesign", "book", "effects", "thumbnails", "behind-windows"]
+CATEGORY_ORDER = ["buildings", "tools", "tools-samples", "ice", "ice-options", "pets", "rescue", "world", "day-night", "lighting", "ui", "gamepad", "screens-redesign", "book", "effects", "thumbnails", "behind-windows", "final"]
 # checks taken only when named (`python tools/visual_review.py behind-windows`), never in a full run
-OPT_IN = {"behind-windows"}
+OPT_IN = {"behind-windows", "final"}
 
 
 

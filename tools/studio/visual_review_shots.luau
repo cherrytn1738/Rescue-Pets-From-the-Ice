@@ -1401,7 +1401,13 @@ for _, window in WINDOWS do
 		end
 		home()
 		uiCamera()
-		return { Clicks = { menu(window) }, Close = { closeOf(window) }, Wait = 1.5, Tabs = window }
+		-- (a window remembers its last tab, and the previous size's shot ended on the last one: open on the first)
+		local clicks = { menu(window) }
+		local tabs = tabsOf(window)
+		if tabs[1] then
+			table.insert(clicks, tabs[1])
+		end
+		return { Clicks = clicks, Close = { closeOf(window) }, Wait = 1.5, Tabs = window }
 	end, PHONES)
 end
 
@@ -2049,6 +2055,40 @@ shot("christmas/spawn_event_off", function()
 	hold(Vector3.new(-16, 16, 62), Vector3.new(0, 4, 6), 60)
 	return { Wait = 3 }
 end)
+-- The final review sheet's world pictures (tools/contact_sheet.py -> store-assets/visual-review/FINAL_REVIEW.png): the
+-- plaza and your plot, by day and at night, with the Christmas event on and off, from the same cameras. Taken only when
+-- named (`python tools/visual_review.py final`).
+for _, event in { "off", "on" } do -- (on last: the event is left as it was)
+	for _, look in { "Day", "Night" } do
+		local function eventState()
+			local on = workspace:GetAttribute("ChristmasOn") == true
+			if (event == "on") ~= on then
+				dbg("ChristmasSwitch", { State = if event == "on" then "On" else "Off" })
+				waitFor(function()
+					return (workspace:FindFirstChild("Christmas") ~= nil) == (event == "on")
+				end, 8)
+				task.wait(1.5)
+			end
+		end
+		shot(`final/plaza_{string.lower(look)}_event_{event}`, function()
+			staging.hud = false
+			eventState()
+			setLook(look)
+			standAt(Vector3.new(-30, 4, 52), Vector3.zero)
+			hold(PLAZA_VIEW[1], PLAZA_VIEW[2], 62)
+			return { Wait = 3 }
+		end)
+		shot(`final/plot_{string.lower(look)}_event_{event}`, function()
+			staging.hud = false
+			eventState()
+			setLook(look)
+			home()
+			hideWorldText()
+			hold(plotPoint(-34, 84, 22), plotPoint(4, 20, 9), 62)
+			return { Wait = 3 }
+		end)
+	end
+end
 shot("christmas/plaza_phone", function()
 	christmasOn()
 	setLook("PinkDusk")

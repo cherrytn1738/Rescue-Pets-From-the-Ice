@@ -3206,6 +3206,24 @@ window.SHOTS = [
  },
  {
   "category": "ui",
+  "name": "window_book_tab8_holiday",
+  "file": "ui/window_book_tab8_holiday.jpg",
+  "before": "../visual-review-before/ui/window_book_tab8_holiday.jpg"
+ },
+ {
+  "category": "ui",
+  "name": "window_book_tab8_holiday_667x375",
+  "file": "ui/window_book_tab8_holiday_667x375.jpg",
+  "before": "../visual-review-before/ui/window_book_tab8_holiday_667x375.jpg"
+ },
+ {
+  "category": "ui",
+  "name": "window_book_tab8_holiday_844x390",
+  "file": "ui/window_book_tab8_holiday_844x390.jpg",
+  "before": "../visual-review-before/ui/window_book_tab8_holiday_844x390.jpg"
+ },
+ {
+  "category": "ui",
   "name": "window_build",
   "file": "ui/window_build.jpg",
   "before": "../visual-review-before/ui/window_build.jpg"
@@ -4579,6 +4597,54 @@ window.SHOTS = [
   "before": null
  },
  {
+  "category": "final",
+  "name": "plaza_day_event_off",
+  "file": "final/plaza_day_event_off.jpg",
+  "before": null
+ },
+ {
+  "category": "final",
+  "name": "plaza_day_event_on",
+  "file": "final/plaza_day_event_on.jpg",
+  "before": null
+ },
+ {
+  "category": "final",
+  "name": "plaza_night_event_off",
+  "file": "final/plaza_night_event_off.jpg",
+  "before": null
+ },
+ {
+  "category": "final",
+  "name": "plaza_night_event_on",
+  "file": "final/plaza_night_event_on.jpg",
+  "before": null
+ },
+ {
+  "category": "final",
+  "name": "plot_day_event_off",
+  "file": "final/plot_day_event_off.jpg",
+  "before": null
+ },
+ {
+  "category": "final",
+  "name": "plot_day_event_on",
+  "file": "final/plot_day_event_on.jpg",
+  "before": null
+ },
+ {
+  "category": "final",
+  "name": "plot_night_event_off",
+  "file": "final/plot_night_event_off.jpg",
+  "before": null
+ },
+ {
+  "category": "final",
+  "name": "plot_night_event_on",
+  "file": "final/plot_night_event_on.jpg",
+  "before": null
+ },
+ {
   "category": "christmas",
   "name": "advent",
   "file": "christmas/advent.jpg",
@@ -4612,6 +4678,12 @@ window.SHOTS = [
   "category": "christmas",
   "name": "book_holiday_844x390",
   "file": "christmas/book_holiday_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "perf",
+  "name": "busy_plaza_night_844x390",
+  "file": "perf/busy_plaza_night_844x390.jpg",
   "before": null
  },
  {
@@ -4732,6 +4804,12 @@ window.SHOTS = [
   "category": "first-15-minutes",
   "name": "pc_17_comet_arrived",
   "file": "first-15-minutes/pc_17_comet_arrived.jpg",
+  "before": null
+ },
+ {
+  "category": "perf",
+  "name": "pets_follow_after_fix_844x390",
+  "file": "perf/pets_follow_after_fix_844x390.jpg",
   "before": null
  },
  {

@@ -4,21 +4,37 @@ Branch `overnight-launch`. Updated after every step.
 
 ## Look at these first
 
-1. `store-assets/visual-review/first-15-minutes/pc_01_join.jpg`, `pc_06_after_buy_build_closes.jpg`,
-   `pc_09_tutorial_done.jpg`, `phone_06_first_rescue.jpg`, `phone_07_equip_step.jpg`: the tutorial fixes.
-2. `store-assets/visual-review/christmas/player_hat_r15_plain.jpg`, `player_hat_r6.jpg`, `player_hat_big_hair.jpg`,
+1. `store-assets/visual-review/FINAL_REVIEW.png` (PC) and `FINAL_REVIEW_PHONES.png` (844x390 and 667x375): every
+   window, the HUD, the plaza and a plot by day and at night with the event on and off, the tutorial, the new hats.
+   The whole game in a few minutes.
+2. **Listen** to the two new music tracks: `store-assets/audio/music/WinterPlaza.ogg` ("Snowy Plaza") and
+   `WinterPlot.ogg` ("Warm Igloo").
+3. `store-assets/visual-review/christmas/player_hat_r15_plain.jpg`, `player_hat_r6.jpg`, `player_hat_big_hair.jpg`,
    `player_hat_big_hat_hidden.jpg`: the Santa hat on different avatars.
-3. `store-assets/visual-review/christmas/spawn_event_on.jpg` and `spawn_event_off.jpg`: the spawn without the title sign.
-4. `store-assets/visual-review/perf/busy_plaza_night_844x390.jpg`: 8 players' worth of giants at night on a phone screen.
-5. `store-assets/visual-review/ui/giant_behind_window_667x375.jpg` (and `_844x390`, desktop): the Pets window with the
-   four giants out, nothing black above it.
+4. `store-assets/visual-review/first-15-minutes/`, these first:
+   - `pc_01_join.jpg`: PLOT lit at spawn;
+   - `pc_06_after_buy_build_closes.jpg`;
+   - `pc_07_first_present_block_equip_step.jpg`: the first Present Block on block 2;
+   - `pc_09_tutorial_done.jpg`;
+   - `phone_06_first_rescue.jpg` and `phone_07_equip_step.jpg`: the rescue banner, then the step.
+5. `store-assets/visual-review/ui/giant_behind_window_667x375.jpg` (and `_844x390`, desktop): no black shape above the
+   window.
+6. `store-assets/visual-review/christmas/spawn_event_on.jpg` and `spawn_event_off.jpg`: the spawn without the title sign.
+7. `store-assets/visual-review/perf/busy_plaza_night_844x390.jpg`: 8 players' worth of giants at night, phone-sized.
 
 ## By hand (in order)
 
-1. Save the place and back it up (File > Save, then copy the .rbxl somewhere safe): the welcome arch's template was
-   removed from ServerStorage.PlazaTemplates tonight.
-2. Listen to the two new music tracks (`store-assets/audio/music/WinterPlaza.ogg`, `WinterPlot.ogg`) and check
-   their review: `python tools/upload_models.py --check --manifest store-assets/audio/music/upload_manifest.json`.
+1. **Save the place and back it up** (File > Save, then copy the .rbxl somewhere safe). Tonight removed
+   `ServerStorage.PlazaTemplates.WelcomeArch` (the title sign) from the place; nothing else in the place changed, and
+   no test switch or test object is left in it.
+2. Pull `main` (this branch is merged into it) and reconnect the Rojo plugin if needed.
+3. Listen to the two music tracks (both already approved by Roblox). If you don't like one, `AudioConfig.Music` takes
+   any other id.
+4. Optional: archive the unused welcome arch asset 87461533955436 on the Creator Hub.
+5. Decide on the phone performance of a server full of maxed players (Part 6, "Still heavy"): far versions of the
+   Legendary stations would be the next step.
+6. Then `docs/LAUNCH_CHECKLIST.md`, from its "What's left, in order" list: experience settings, publish, a real test
+   purchase, the first hour live.
 
 ## Parts
 
@@ -30,8 +46,8 @@ Branch `overnight-launch`. Updated after every step.
 | 4. First 15 minutes | done |
 | 5. Security check | done |
 | 6. Busy server, phone-sized | done |
-| 7. Music after Christmas | done (pending Roblox's audio review) |
-| 8. Final review sheet | to do |
+| 7. Music after Christmas | done (both approved by Roblox) |
+| 8. Final review sheet | done |
 
 ## Part 1: the black shape above the Pets window on phones
 
@@ -269,16 +285,45 @@ with every sound synthesised (no samples, no existing song, no lyrics).
   the carols' loudness (-16.5), peaks at -1 dB.
 - **Checking them without listening:** spectrograms and note lists are beside the files in
   `store-assets/audio/music/`.
-- **Uploaded** as group 921449746 (`tools/upload_models.py`). Both are **pending Roblox's review**: no refusal, no
-  quota message. They already load and play in Studio for you.
+- **Uploaded** as group 921449746 (`tools/upload_models.py`): no refusal, no quota message. Pending review at
+  upload, **both approved** an hour later (`--check`).
 - **In `AudioConfig.Music`** with their source and licence (the game's own work).
 - **Crossfades checked in Play,** each over 2.5 s:
   - the event switched off: the Christmas plaza carol fades into Snowy Plaza;
   - walking to your plot and back: Snowy Plaza and Warm Igloo cross both ways;
   - the event on again: the carol comes back.
 - **Spec:** SoundRules now requires both Music slots to hold uploaded tracks, each different from its carol.
-- **To do:** listen to both (`store-assets/audio/music/WinterPlaza.ogg` and `WinterPlot.ogg`), and check the
-  review is approved (`python tools/upload_models.py --check --manifest store-assets/audio/music/upload_manifest.json`).
+- **To do:** listen to both (`store-assets/audio/music/WinterPlaza.ogg` and `WinterPlot.ogg`).
+
+## Part 8: final review
+
+- **Specs:** 31/31 pass, 10,901 checks (Settings is new tonight).
+- **`tools/gamepad_audit.py`:** 0 problems on all 11 screens (HUD, Build, Upgrades, Pets, Book, Rebirth, Shop,
+  Codes, Advent, Settings, Welcome Back). Every control is reachable with the D-pad, and B closes each window.
+- **Solo Play:** a long session (the audit, 77 review pictures, event switches, comets) with no game errors or
+  warnings in Output. The only lines are Roblox's own: an Assistant plugin version note, and a ContentId
+  203785492 "type does not match". That id is in no game instance or config, so it comes from Roblox's built-in
+  scripts.
+- **2-player test:** both players went home and tapped. Server and both clients had no errors or warnings.
+- **Every window at 844x390 and 667x375, and on PC, retaken:** Build, Upgrades, Pets, Book, Rebirth, Shop, Codes,
+  Advent, Settings and the HUD. A window shot now opens on its first tab: it used to open on whichever tab the
+  previous size's pictures ended on.
+- **`python tools/check_asset_ids.py`:** 327 ids in the configs, 326 group-owned and approved plus 1 public library
+  image, 0 problems.
+- **The sheets:**
+  - `store-assets/visual-review/FINAL_REVIEW.png`: PC, 24 pictures. Every window and the HUD; the plaza and a plot
+    by day and at night, event on and off (new opt-in shots: `python tools/visual_review.py final`); the spawn with
+    the event on and off; the first join and "Tutorial done"; a giant behind a window; a Santa hat on a player.
+  - `FINAL_REVIEW_PHONES.png`: 844x390 and 667x375, 28 pictures. Every window, the HUD and the plaza at both sizes,
+    the tutorial's first steps, the Made room toast.
+  - The tool is `tools/contact_sheet.py`.
+- **`docs/LAUNCH_CHECKLIST.md`:** a new "What's left, in order" list at the top, plus the merge, the spec count, the
+  music, the Shatter Now and Santa hat checks, and the phone performance numbers.
+- **End state:**
+  - Studio's Device Simulator is on PS5, Fit to Window. The custom "Phone 844x390" device I made for testing is
+    removed.
+  - Workspace has no attributes; it holds only Camera, Scenery, SpawnLocation and Terrain.
+  - ProximityPromptService is on.
 
 ## Log
 
@@ -286,3 +331,5 @@ with every sound synthesised (no samples, no existing song, no lyrics).
 - Part 1 done (see above). New tool: `tools/contact_sheet.py` (many pictures on one sheet).
 - Note: the clock passed midnight UTC during the night, so it is now 1 December for the game: the advent calendar's
   real first door is open.
+- Parts 2-8 done and pushed after each one; at the end every spec passed, so `overnight-launch` is merged into `main`
+  and pushed (no force-push).
