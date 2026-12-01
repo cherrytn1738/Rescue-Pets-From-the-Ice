@@ -302,6 +302,7 @@ Higher tiers don't just look different, they feel alive: each tier adds a layer 
 - Your own plot shows everything; other plots show ambient effects at half rate within 60 studs and none beyond.
 - At most 2 lights per building, and hit effects are capped per second so a fast tick doesn't flood the screen.
 - The reduced-effects setting turns off hit effects and halves ambient particles.
+- Other players' stations show their upgrade parts only within 90 studs of you (and not with reduced effects): from the plaza, a busy server's maxed plots draw far fewer triangles and draw calls. Your own plot always shows them.
 - A Legendary's ground ring is a loop of small glowing parts on its plinth, not particles, so like the lights it shows at any distance and every Legendary reads from the plaza. A faded station loses it.
 - Ambient particles use saturated, slightly dark colours so they read on snow and a pale sky; glow (light emission) is kept for embers, runes and aura rings.
 - The ice block's rarity auras follow the same rules: their particles (wisps, flames, embers, spiralling sparkles) by the plot and distance, while the ring of light behind the block and the Legendary rays are beams, so a rare block reads from across the plaza. Reduced effects keeps the ring and halves the particles, with no rays, flames or spirals.

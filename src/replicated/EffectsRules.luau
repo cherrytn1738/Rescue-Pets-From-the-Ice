@@ -7,6 +7,8 @@ EffectsRules: the effects performance rules as pure functions (docs/GAME_DESIGN.
                                     the reduced-effects setting halves it.
   HitsAllowed(isOwnPlot, distance, reduced)   whether hit bursts play at all (never with reduced effects,
                                     never on a plot beyond OtherPlotDistance).
+  ShowUpgrades(isOwnPlot, distance, reduced)  whether a station shows its upgrade parts: your own always;
+                                    another player's within UpgradesDistance studs, and not with reduced effects.
   TierFor(owned)                    the station tier (1-5) for a number owned (0 = none).
   HitInterval(owned)                seconds between a building's visible hits (faster with more owned).
   NewHitBucket(perSecond) -> bucket; bucket:Take(now) -> boolean   the global hit cap per second.
@@ -39,6 +41,10 @@ function EffectsRules.HitsAllowed(isOwnPlot: boolean, distance: number, reduced:
 		return false
 	end
 	return isOwnPlot or distance <= RULES.OtherPlotDistance
+end
+
+function EffectsRules.ShowUpgrades(isOwnPlot: boolean, distance: number, reduced: boolean): boolean
+	return isOwnPlot or (not reduced and distance <= RULES.UpgradesDistance)
 end
 
 function EffectsRules.TierFor(owned: number): number

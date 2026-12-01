@@ -53,6 +53,9 @@ EffectsConfig.Rules = {
 	ReducedHits = false, -- ...and turns hit effects off
 	HitIntervalSeconds = { 1.6, 0.6 }, -- a building's visible hits: every 1.6 s with one copy, faster as more are owned, down to 0.6 s
 	CheckSeconds = 0.5, -- how often the distance and setting rules are re-applied
+	-- other players' stations show their upgrade parts only within this many studs of you (and never with reduced
+	-- effects): from the plaza, a busy server's maxed plots draw far fewer triangles and draw calls
+	UpgradesDistance = 90,
 }
 
 local function rgb(r, g, b)

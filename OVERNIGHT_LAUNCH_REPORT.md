@@ -9,7 +9,8 @@ Branch `overnight-launch`. Updated after every step.
 2. `store-assets/visual-review/christmas/player_hat_r15_plain.jpg`, `player_hat_r6.jpg`, `player_hat_big_hair.jpg`,
    `player_hat_big_hat_hidden.jpg`: the Santa hat on different avatars.
 3. `store-assets/visual-review/christmas/spawn_event_on.jpg` and `spawn_event_off.jpg`: the spawn without the title sign.
-4. `store-assets/visual-review/ui/giant_behind_window_667x375.jpg` (and `_844x390`, desktop): the Pets window with the
+4. `store-assets/visual-review/perf/busy_plaza_night_844x390.jpg`: 8 players' worth of giants at night on a phone screen.
+5. `store-assets/visual-review/ui/giant_behind_window_667x375.jpg` (and `_844x390`, desktop): the Pets window with the
    four giants out, nothing black above it.
 
 ## By hand (in order)
@@ -26,7 +27,7 @@ Branch `overnight-launch`. Updated after every step.
 | 3. Santa hats on players | done |
 | 4. First 15 minutes | done |
 | 5. Security check | done |
-| 6. Busy server, phone-sized | to do |
+| 6. Busy server, phone-sized | done |
 | 7. Music after Christmas | to do |
 | 8. Final review sheet | to do |
 
@@ -186,6 +187,63 @@ The cases are now in the specs.
 | `SaveSettings` (the Santa hat setting) | not a table, nothing, NaN, a string volume, missing or non-true/false switches (Santa hats "off" or 0), unknown keys (Admin, Crystals), +/-huge volumes, spam | refused and unchanged; volumes clamped to 0-1; unknown keys never saved; one save per 0.5 s. **New spec: `tests/Settings.spec.luau`** (24 checks) |
 
 Specs: Event 346, Debug 257, Admin 100, MakeRoom 52, Settings 24.
+
+## Part 6: a busy server, phone-sized
+
+**The scene:**
+- **Screen:** the 844x390 phone device (Device Simulator, landscape).
+- **Christmas event:** on, at night, with the aurora.
+- **The block and comet:** your block a Present Block; an Ice Comet landed.
+- **The plots:** all 8 occupied, the other 7 as maxed dummy plots (every building 100 owned with all its upgrades).
+- **The players:** you plus **7 stand-in players**, each with the four giants and three smaller pets: 56 pets.
+- **Why stand-ins:** a real 8-client test runs 8 Studio windows on this PC, whose own load swamps the numbers. So I
+  added a Studio-only test switch, `StudioCrowd` (on the client): copies of your avatar, Santa hats included, with your
+  pets following them through the real pet code.
+- **The tool:** `tools/studio/busy_server_perf.luau` measures it.
+
+**Two problems, two fixes that keep the look:**
+1. **The pets' script work, the real phone problem.** With nothing even on screen, the 7 stand-ins added 9-10 ms per
+   frame. Timing inside `PetFollow` showed 4.6 of its 6.3 ms a frame went on moving the pet models: each pet is an
+   anchored root with 40-150 welded parts, moved one model at a time every frame. Now:
+   - every pet that moved is moved in one batch (`Workspace:BulkMoveTo`);
+   - a pet that didn't move isn't moved at all;
+   - another player's group more than 80 studs from the camera updates every 3rd frame.
+   Pets still follow and settle as before (`store-assets/visual-review/perf/pets_follow_after_fix_844x390.jpg`).
+2. **Maxed plots seen from the plaza.** Each maxed plot carries 8 Legendary stations at about 30k triangles each,
+   upgrades included. Other players' stations now hide their upgrade parts beyond 90 studs (before, only with reduced
+   effects); your own plot, and any plot you walk into, keeps them (`EffectsConfig.Rules.UpgradesDistance`; in the
+   design doc and the Effects spec).
+
+**Numbers, before → after:**
+- Triangles and draw calls: SceneAnalysisService, shadows and UI left out.
+- Frame ms: Studio, capped at 60 fps by vsync, server and client in one process, so a relative measure only.
+- Studio didn't report its render CPU/GPU times (0). Graphics memory stayed at 225-235 MB throughout.
+
+| View | Reduced effects | Triangles | Draw calls | Frame ms |
+|---|---|---|---|---|
+| Plaza, among the crowd | off | 1,156,745 → 1,037,879 | 838 → 727 | 24.7 → 23.2 |
+| Plaza, from its rim | off | 1,397,614 → 1,318,376 | 901 → 835 | 22.8 → 20.2 |
+| Your plot, tapping | off | 118,706 → 116,778 | 233 → 235 | 20.5 → 17.5 |
+| Across the plots | off | 489,521 → 460,087 | 754 → 694 | 21.2 → 16.8 |
+| Plaza, among the crowd | on | 1,020,591 → 918,257 | 669 → 615 | 24.5 → 22.0 |
+| Plaza, from its rim | on | 1,252,860 → 1,251,998 | 788 → 788 | 21.8 → 19.7 |
+| Your plot, tapping | on | 117,298 → 116,230 | 232 → 229 | 16.7 → 16.6 |
+| Across the plots | on | 438,771 → 438,337 | 605 → 607 | 16.7 → 18.0 |
+
+| Pets script (`PetFollow`), per frame | Before | After |
+|---|---|---|
+| 56 pets, crowd round you at the plaza | 6.28 ms | 1.10 ms |
+| 56 pets, the crowd at the other plots | 5.70 ms | 0.65 ms |
+| Frame time with the camera on the sky (CPU only), crowd at the plaza | 27.9 ms | 18.7-22.6 ms |
+
+**Still heavy, for you to decide:**
+- **The worst case is over budget.** All 8 plots maxed, seen from the plaza, is 0.9-1.3M triangles and 615-835 draw
+  calls, above Roblox's rough guide for 60 fps on most devices (about 800k and 600). For comparison, the plaza with
+  empty plots is 286-381k triangles and 308-401 draw calls.
+- **What would fix it:** the remaining cost is the Legendary station bodies themselves. A far version of each
+  Legendary station, like the giants' (a fifth of the triangles beyond about 120 studs), would roughly halve the plaza
+  view. It's a Blender and upload job, not an overnight tweak.
+- **How likely it is:** eight maxed players at once is rare early after launch.
 
 ## Log
 
