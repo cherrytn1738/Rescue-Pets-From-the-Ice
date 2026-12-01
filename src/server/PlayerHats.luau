@@ -1,6 +1,7 @@
 --[[
 PlayerHats (server): while the Christmas event is on, every player's avatar wears a Santa hat (docs/GAME_DESIGN.md,
-"Christmas event"): the pets' hat (SantaHatShape), as an Accessory the server adds, so everyone sees it.
+"Christmas event"): a rounder Santa hat than the pets' boxes, about the head's size (SantaHatShape.PlayerPieces),
+as an Accessory the server adds, so everyone sees it.
   - It sits on the head's HatAttachment, sized to the head (EventConfig.Christmas.PlayerHat: R15 and R6, small and
     large heads) and lifted and widened onto big hair, so it isn't lost inside it.
   - A hat the avatar already wears (AccessoryType Hat) is hidden while the Santa hat shows (Transparency 1, its own
@@ -146,9 +147,8 @@ function PlayerHats.Fit(character: Model)
 	}
 end
 
--- The hat as an Accessory: its rim is the Handle, the other boxes welded to it; welded to the head at the fit.
+-- The hat as an Accessory: its rim is the Handle, the other pieces welded to it; welded to the head at the fit.
 local function build(fit): Accessory
-	local w = fit.Width / 1.5 -- (SantaHatShape's rim is 1.5 w wide)
 	local accessory = Instance.new("Accessory")
 	accessory.Name = HAT_NAME
 	accessory:SetAttribute("SantaHat", true)
@@ -156,17 +156,17 @@ local function build(fit): Accessory
 	-- leaning back with its tip flopping to one side
 	local origin = CFrame.new(0, fit.Lift - fit.HeadWidth * SETTINGS.Sink, 0)
 		* CFrame.Angles(math.rad(-SETTINGS.Lean), 0, math.rad(-SETTINGS.Tilt))
-	local pieces = SantaHatShape.Pieces(w)
-	local rimFrame = origin * CFrame.new(pieces[1][3])
+	local pieces = SantaHatShape.PlayerPieces(fit.Width)
+	local rimFrame = origin * pieces[1][3]
 	local headTop = fit.Head.CFrame * fit.Attachment
 	local handle
 	for index, piece in pieces do
 		local part = Instance.new("Part")
 		part.Name = if index == 1 then "Handle" else piece[1]
+		SantaHatShape.StylePlayer(part, piece[5]) -- (the shape first: a ball's size follows it)
 		part.Size = piece[2]
 		part.Color = piece[4]
-		SantaHatShape.Style(part)
-		local frame = origin * CFrame.new(piece[3])
+		local frame = origin * piece[3]
 		part.CFrame = headTop * frame
 		if index == 1 then
 			handle = part

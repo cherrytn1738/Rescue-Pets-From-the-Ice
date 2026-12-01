@@ -430,7 +430,15 @@ return function(sources)
 	local PlayerHats = hatChunk()
 	PlayerHats.Start()
 	local santa = santaOf(first)
-	check(santa ~= nil and #santa:GetChildren() == 9, "the event on: the avatar wears a Santa hat as an Accessory (the pets' nine boxes)")
+	check(santa ~= nil and #santa:GetChildren() == #SantaHatShape.PlayerPieces(1), "the event on: the avatar wears a Santa hat as an Accessory (every piece of the players' hat)")
+	local hatTop, rimWidth = -math.huge, santa.Handle.Size.X
+	for _, part in santa:GetChildren() do
+		local top = firstHead.CFrame:PointToObjectSpace(part.Position).Y + part.Size.Magnitude / 2
+		hatTop = math.max(hatTop, top)
+	end
+	check(math.abs(santa.Handle.Size.Z - rimWidth) < 0.01 and santa.Handle.Size.Y < rimWidth * 0.5,
+		"...a round rim (as deep as wide, and flat)")
+	check(hatTop - 0.6 < rimWidth * 1.3, "...about a head tall, not a tower (top " .. string.format("%.2f", hatTop - 0.6) .. " over the head)")
 	local handle = santa:FindFirstChild("Handle")
 	local weld = handle and handle:FindFirstChild("AccessoryWeld")
 	check(weld ~= nil and weld.Part0 == handle and weld.Part1 == firstHead, "...welded to the head")

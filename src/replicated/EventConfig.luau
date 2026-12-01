@@ -78,8 +78,8 @@ EventConfig.Christmas = {
 	},
 
 	-- The Santa hat on every player's avatar (PlayerHats), in head widths and degrees.
-	PlayerHat = { RimWidth = 1.2, Sink = 0.12, Lean = 8, Tilt = 10, HairLift = 0.55, MaxLift = 0.8, MaxWiden = 1.3,
-		AnyHairLift = 0.15, AnyHairWiden = 1.15 },
+	PlayerHat = { RimWidth = 1.08, Sink = 0.16, Lean = 6, Tilt = 4, HairLift = 0.55, MaxLift = 0.8, MaxWiden = 1.25,
+		AnyHairLift = 0.15, AnyHairWiden = 1.08 },
 
 	-- String lights and the tree's lights: how much of their colour shows in each LightingConfig look (dimmer by day,
 	-- full at dusk and night). Star: the tree star's PointLight (one of the event's only two real lights, for phones).

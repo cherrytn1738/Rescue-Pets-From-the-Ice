@@ -1,7 +1,7 @@
 --[[
 SantaHat: the small Santa hat every pet wears while the Christmas event is on (docs/GAME_DESIGN.md, "Christmas
 event"), unless the player turned "Santa hats" off in Settings (Settings.SantaHats; it is what YOU see, on every pet).
-A few stud boxes in the pets' own voxel style (SantaHatShape, the same hat the players wear: PlayerHats), welded to
+A few stud boxes in the pets' own voxel style (SantaHatShape.Pieces; the players wear a rounder one: PlayerHats), welded to
 the pet's head bone (B_head) so it moves with the head. Sized to the head: the biggest box on the
 head bone (a part-built pet's skull), or the creature's entry in HAT_FIT (the big mesh pets, whose head mesh carries
 ears and horns, and any pet the auto-fit misses). The frozen silhouette in the ice never wears one (IceBlocks builds
