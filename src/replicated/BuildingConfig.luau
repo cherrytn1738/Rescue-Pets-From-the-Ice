@@ -32,11 +32,15 @@ BuildingConfig.FadedScale = 0.6 -- an older station once the next building up is
 -- "Height grows fast with each tier"). The Blender pipeline grows every tier to these
 -- (tools/blender/buildings/heights.py); a tier without the room for it stops short (BuildingModels' Height).
 BuildingConfig.TierHeights = {
-	Back = { 7, 11, 17, 25, 34 }, -- pads 5-8
-	Side = { 7, 10, 15, 21, 27 }, -- pads 3-4
-	Front = { 6, 9, 12, 15, 18 }, -- pads 1-2
+	Back = { 7, 11, 17, 25, 80 }, -- pads 5-8
+	Side = { 7, 10, 15, 21, 60 }, -- pads 3-4
+	Front = { 6, 9, 12, 15, 40 }, -- pads 1-2: the Legendary a slim spire each side of the open front
 }
 BuildingConfig.PadGroups = { "Front", "Front", "Side", "Side", "Back", "Back", "Back", "Back" } -- by pad index
+-- The buildings whose Legendary (tier 5) is a dark-energy tower (docs/GAME_DESIGN.md, "Height grows fast with each
+-- tier"; tools/blender/buildings/dark_towers.py): their effects (EffectsConfig.DarkTower), the storm and moving parts
+-- (DarkTowers.client), and the bigger evolution moment (BuildMoments). All eight once every tower is built.
+BuildingConfig.DarkTowers = { IcePickPost = true, SunMirrorTower = true }
 -- Once faded, the Ice Pick Posts become the fence ring round the ice (docs: "the Ice Pick Posts become a fence
 -- around the ice"): posts made from the Scrappy station's post and pick, on a ring outside the mound, facing
 -- the ice, with the slots at the front left open (the tap spot is there).
@@ -62,9 +66,9 @@ BuildingConfig.NameTags = {
 BuildingConfig.Buildings = {
 	{ Id = "IcePickPost", Name = "Ice Pick Post", Breaks = "A spring-loaded ice pick on a post", BaseCost = 15, DamagePerSecond = 0.1,
 		Pad = { Index = 1, X = 24, Z = 38, Size = 8 },
-		Stations = { "Wooden post with a pick", "Brass clockwork hammer arm", "Crystal-tipped piston picks with blue coils", "Enchanted picks orbiting a rune pillar", "Frost Golem: a giant ice-golem fist pounding the ice" },
+		Stations = { "Wooden post with a pick", "Brass clockwork hammer arm", "Crystal-tipped piston picks with blue coils", "Enchanted picks orbiting a rune pillar", "Shadow Spire: a jagged spire stabbing the ice with a dark crystal pick" },
 		UpgradeParts = { "Steel pick heads", "Lantern on the post", "Spring that bounces with each swing", "Ice chips", "Diamond picks with a frost trail" },
-		LegendaryForm = "Frost Golem", SignatureAura = "Swirling snow flurries and a frost ring that creeps across the ground" },
+		LegendaryForm = "Shadow Spire", SignatureAura = "Dark clouds round its crystal tip, crackling purple lightning, orbiting rock shards and a faint purple beam into the sky" },
 	{ Id = "HeatLamp", Name = "Heat Lamp", Breaks = "Melts the surface", BaseCost = 120, DamagePerSecond = 1,
 		Pad = { Index = 2, X = -25, Z = 38, Size = 8 },
 		Stations = { "Camping lantern", "Brass street lamp", "Crystal heat-coil tower", "A floating sun orb inside spinning rune rings", "Captive Star: a tiny sun in a golden cage" },
@@ -97,9 +101,9 @@ BuildingConfig.Buildings = {
 		LegendaryForm = "Volcano Forge", SignatureAura = "Lava sparks shooting up, heat haze and glowing smoke" },
 	{ Id = "SunMirrorTower", Name = "Sun Mirror Tower", Breaks = "Focuses sunlight into a beam", BaseCost = 350_000_000, DamagePerSecond = 45_000,
 		Pad = { Index = 8, X = 40, Z = -9, Size = 16 },
-		Stations = { "Polished shield on a pole", "Brass telescope tower", "Crystal prism tower splitting light", "Mirrors orbiting a column of light", "Celestial Observatory: a sun disk with orbiting planets" },
+		Stations = { "Polished shield on a pole", "Brass telescope tower", "Crystal prism tower splitting light", "Mirrors orbiting a column of light", "Eclipse Tower: the tallest of all, crowned by a black eclipsed sun ringed with fire" },
 		UpgradeParts = { "Polished mirror", "Beacon on top", "Mirrors that turn to track the sun", "Brighter beam with heat glow", "Rainbow beam" },
-		LegendaryForm = "Celestial Observatory", SignatureAura = "Twinkling stars, a slow aurora ribbon and orbiting mini planets that glow" },
+		LegendaryForm = "Eclipse Tower", SignatureAura = "Dark clouds swirling round the eclipse, crackling purple lightning, orbiting rock shards and a faint purple beam into the sky" },
 }
 
 -- The uploaded models (group 921449746): see ASSET_IDS.md. Studio builds the templates the game clones

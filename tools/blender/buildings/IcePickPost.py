@@ -1,7 +1,8 @@
 # IcePickPost.py - the Ice Pick Post's five tiers and upgrade sets, for tools/blender/buildings/framework.py.
 # Pad 8 (the smallest): compact footprints that grow tall. The working part is the ice pick, swinging at
 # the ice in front (-Y): a pick on a wooden post, a brass clockwork hammer arm, two crystal-tipped piston
-# picks, enchanted picks floating round a rune pillar, and the Frost Golem's raised fist.
+# picks, enchanted picks floating round a rune pillar, and (tier 5, 2026-12-01) the Shadow Spire's giant dark crystal
+# pickaxe stabbed into the ground (a dark-energy tower: dark_towers.py).
 # Upgrade sets (docs/GAME_DESIGN.md): 1 steel pick heads, 2 lantern on the post, 3 a spring that bounces
 # with each swing, 4 ice chips (hit effect), 5 diamond picks with a frost trail.
 import re
@@ -13,10 +14,7 @@ PICK_DIR_T1 = Vector((0, -1, -0.2)).normalized()
 PICK_DIR_T2 = Vector((0, -1, -0.25)).normalized()
 RAM_DIR_T3 = Vector((0, -0.6, -0.8)).normalized()
 PICK_DIR_T4 = Vector((0, -1, -0.3)).normalized()
-FIST_DIR_T5 = Vector((0.15, -1, -0.45)).normalized()
 PICK_LEN = {1: 3.0, 2: 2.9, 3: 1.75, 4: 2.4, 5: 3.75}  # mount to the business end, per tier
-GOLEM_RAISE = 1.3  # how much taller the golem stands than its first draft, so the Legendary is the tallest tier
-GOLEM_X = 0.3  # the golem stands a little right, so its raised left fist stays over the pad
 
 
 # ---------- pieces of this building ----------
@@ -602,256 +600,16 @@ def t4_enchanted(b):
     return atts
 
 
-# ---------- tier 5: Legendary, the Frost Golem ----------
-
-def golem_fist(kind="base"):
-    """The raised forearm and fist along +Z from the elbow (the working part)."""
-    pieces = []
-    pieces += limb((0, 0, 0.2), (0, 0, 2.0), 0.62, 0.7, "DeepIce", seed=4.0)
-    pieces += trim_ring(0.78, 1.95, "Gold", minor=0.13, segments=18)
-    pieces += place(rivet_ring(0.82, 6, 0.07, "Gold"), M((0, 0, 1.75)))
-    pieces += trim_ring(0.72, 0.65, "Gunmetal", minor=0.08, segments=18)
-
-    def fist_shape(v):
-        if v.co.z > 0.2:  # the knuckle end is broader and flatter
-            v.co.x *= 1.1
-    fist = rock((1.75, 1.45, 1.55), 1, 2, 0.35, fist_shape, 0.05, 2.0)
-    fist.transform(M((0, 0, 2.85)))
-    pieces.append((fist, "NavyIce", 0.0, False))
-    for k in range(4):  # finger rolls over the front of the fist
-        roll = bmesh.new()
-        blob(roll, (-0.6 + 0.4 * k, 0.05, 3.55), (0.2, 0.55, 0.22), 2)
-        pieces.append((roll, "Iron", 0.0, False))
-    thumb = bmesh.new()
-    blob(thumb, (0.88, -0.2, 3.05), (0.24, 0.42, 0.45), 2, rotation=(0.4, 0, 0))
-    pieces.append((thumb, "Iron", 0.0, False))
-    pieces += place(trim_strip((-0.85, 0.55, 3.0), (0.85, 0.55, 3.0), 0.16, "Gold"), Matrix())  # a gold knuckle band
-    for x in (-0.6, 0.0, 0.6):
-        pieces += place(rivet(0.06, "Gunmetal"), frame((x, 0.64, 3.0), out=(0, 1, 0)))
-    return pieces
-
-
-def t5_golem(b):
-    # the plinth: gunmetal base, a stone top, gold trim, an aurora strip, vents, gems and a cracked crater
-    b.add("Plinth", block((7.8, 7.8, 0.8), "Gunmetal", corner=0.8, edge=0.22))
-    b.add("Plinth", place(block((7.2, 7.2, 0.25), "StoneLight", corner=0.6, edge=0.1), M((0, 0, 0.8))))
-    b.add("PlinthTrim", place(block((7.9, 7.9, 0.14), "Gold", corner=0.82, edge=0.05), M((0, 0, 0.6))))
-    b.add("PlinthTrim", trim_strip((-1.8, -3.92, 0.32), (1.8, -3.92, 0.32), 0.16, "AuroraGreen", True))
-    for sx in (-1, 1):
-        b.add("Plinth", place(vent(1.3, 0.36, 4, "Gunmetal", "SteelDark"), front((sx * 2.75, -3.86, 0.32))))
-        b.add("Plinth", place(gem_setting(0.16, "AuroraCyan", "Gold", 4), M((sx * 3.3, 3.3, 1.05))))
-        b.add("Plinth", place(cyl(0.34, 0.12, "Gold", 12), M((sx * 3.15, -3.15, 1.05))))  # the lamps' sockets
-    crater = bmesh.new()
-    torus(crater, Matrix.Translation((-1.55, -2.6, 1.05)) @ Matrix.Diagonal((1.1, 0.75, 0.35, 1)), 0.85, 0.3, 14, 6)
-    b.add("Plinth", [(crater, "StoneDark", 0.0, False)])
-    for k in range(5):
-        a = k * 1.3 + 0.2
-        b.add("Plinth", place(cut_crystal(0.45 + 0.1 * (k % 2), 0.16, "IceBlue", (0.5 * math.cos(a), 0.5 * math.sin(a)), glow=False), M((-1.55 + 1.0 * math.cos(a), -2.6 + 0.7 * math.sin(a), 1.0))))
-    cx, cy, H = GOLEM_X, 0.75, GOLEM_RAISE
-    # legs: rock thighs, gold-banded knee joints with gears, big rock feet with stone toes
-    for sx in (-1, 1):
-        x = cx + sx * 1.2
-        b.add("Legs", limb((x, cy, 1.7), (x, cy, 3.4 + H), 0.86, 0.8, "DeepIce", seed=sx), organic=True)
-        foot = rock((1.95, 2.3, 0.8), 1, 2, 0.5, None, 0.05, sx * 2.0)
-        foot.transform(M((x, cy - 0.15, 1.42)))
-        b.add("Legs", [(foot, "NavyIce", 0.0, False)], organic=True)
-        for k in (-1, 0, 1):
-            toe = bmesh.new()
-            blob(toe, (x + k * 0.55, cy - 1.25, 1.32), (0.28, 0.27, 0.24), 1)
-            b.add("Legs", [(toe, "Iron", 0.0, False)])
-        knee = 2.55 + H / 2
-        b.add("Joints", place(cyl(0.9, 0.5, "Gunmetal", 16), M((x, cy, knee - 0.25))))
-        for dz in (-0.25, 0.25):
-            b.add("Joints", place(trim_ring(0.93, 0, "Gold", minor=0.08, segments=18), M((x, cy, knee + dz))))
-        for k in range(5):
-            a = -math.pi / 2 + (k - 2) * 0.5
-            b.add("Joints", place(rivet(0.06, "Gunmetal"), frame((x + 1.03 * math.cos(a), cy + 1.03 * math.sin(a), knee), out=(math.cos(a), math.sin(a), 0))))
-        b.add("Joints", place(gear(0.42, 8, 0.18, 0.1, "Brass", "Gold"), frame((x + sx * 0.88, cy, knee - 0.1), out=(sx, 0, 0))))
-    # the waist: a gunmetal machine joint between gold bands
-    b.add("Waist", place(cyl(1.45, 0.75, "Gunmetal", 20), M((cx, cy, 3.1 + H))))
-    for z in (3.12, 3.82):
-        b.add("Waist", place(trim_ring(1.48, z + H, "Gold", minor=0.11, segments=20), M((cx, cy, 0))))
-    for k in range(10):
-        a = k * math.pi / 5
-        b.add("Waist", place(rivet(0.07, "Gold"), frame((cx + 1.45 * math.cos(a), cy + 1.45 * math.sin(a), 3.47 + H), out=(math.cos(a), math.sin(a), 0))))
-    # the torso: a broad-shouldered ice rock with stone plates, snow on the shoulders, a glowing frost core
-
-    def torso_shape(v):
-        if v.co.z > 0:
-            v.co.x *= 1 + 0.18 * v.co.z / 2
-        else:
-            v.co.x *= 1 + 0.06 * v.co.z / 2
-        if v.co.y < 0:
-            v.co.y *= 0.9
-    torso = rock((3.9, 2.9, 4.0), 2, 2, 0.55, torso_shape, 0.05, 1.0)
-    torso.transform(M((cx, cy, 5.6 + H)))
-    ts = Surface(torso)
-    b.add("Torso", [(torso, "GlacierBlue", 0.0, False)], organic=True)
-    for sx in (-1, 1):
-        plate = bmesh.new()
-        blob(plate, (cx + sx * 0.95, ts.front(cx + sx * 0.95, 6.4 + H) + 0.18, 6.4 + H), (0.75, 0.28, 0.65), 2, rotation=(0.1, 0, sx * 0.25))
-        b.add("TorsoRock", [(plate, "NavyIce", 0.0, False)])
-        belly = bmesh.new()
-        blob(belly, (cx + sx * 0.7, ts.front(cx + sx * 0.7, 4.6 + H) + 0.2, 4.6 + H), (0.6, 0.25, 0.5), 1, rotation=(0, 0, sx * 0.3))
-        b.add("TorsoRock", [(belly, "DeepIce", 0.0, False)])
-        snow = bmesh.new()
-        blob(snow, (cx + sx * 1.55, cy + 0.1, 7.45 + H), (0.85, 0.85, 0.28), 2)
-        b.add("TorsoRock", [(snow, "SnowWhite", 0.0, False)])
-    core_y = ts.front(cx, 5.9 + H)
-    core = frame((cx, core_y + 0.05, 5.9 + H), out=(0, -1, 0.05))
-    b.add("Core", place(gem_setting(0.5, "CrystalCyan", "Gold", 6), core))
-    halo = bmesh.new()
-    torus(halo, core @ M((0, 0, 0.02)), 0.9, 0.09, 24, 4)
-    b.add("Core", [(halo, "AuroraCyan", 0.0, True)])
-    for k in range(6):  # glowing frost cracks from the core across the chest
-        a = k * math.pi / 3 + 0.35
-        pts = []
-        for j in range(5):
-            rr = 0.95 + 0.2 * j
-            aa = a + 0.18 * math.sin(j * 2.1 + k)
-            x = cx + rr * math.cos(aa)
-            z = 5.9 + H + rr * math.sin(aa) * 0.85
-            pts.append(Vector((x, ts.front(x, z, 0.3) + 0.03, z)))
-        crack = bmesh.new()
-        sweep(crack, pts, 0.06, 4, radius_end=0.02)
-        b.add("Core", [(crack, "AuroraCyan", 0.0, True)])
-    b.add("Core", place(trim_ring(0.72, 0, "Gold", minor=0.1, segments=20), core @ M((0, 0, 0.08))))
-    b.add("Core", place(rivet_ring(0.68, 6, 0.06, "Gunmetal"), core @ M((0, 0, 0.16))))
-    b.add("Core", place(snowflake(0.35, "Diamond"), core @ M((0, 0, 0.62))))
-    # crystals growing out of the back and shoulders
-    for k, (dx, dz, out, h) in enumerate(((-0.9, 7.0, (-0.3, 1, 0.6), 1.4), (0.2, 7.3, (0.1, 1, 0.9), 1.8), (1.1, 6.6, (0.4, 1, 0.5), 1.2),
-                                         (-0.3, 5.6, (-0.1, 1, 0.3), 1.0), (-1.9, 7.6, (-0.6, 0.4, 1), 1.0), (1.6, 7.7, (0.6, 0.5, 1), 0.9))):
-        p = Vector((cx + dx, cy + 1.2, dz + H))
-        glow = k % 2 == 1
-        b.add("Shards", place(cut_crystal(h, 0.26, "CrystalCyan" if glow else "IceBlue", glow=glow), frame(p, out=out)))
-    # the back: a frost engine with gold trim, two short vent stacks
-    b.add("Back", place(lidded_box((1.9, 0.8, 1.6), "Gunmetal", "SteelDark", "Gold"), M((cx, cy + 1.55, 4.3 + H))))
-    stack_tops = {}
-    for sx in (-1, 1):
-        b.add("Back", place(vent(0.6, 0.5, 3, "SteelDark", "Gunmetal"), frame((cx + sx * 0.45, cy + 1.96, 5.0 + H), out=(0, 1, 0))))
-        stack = frame((cx + sx * 0.55, cy + 1.75, 5.9 + H), out=(sx * 0.15, 0.3, 1))
-        b.add("Back", place(cyl(0.22, 1.1, "Gunmetal", 12), stack))
-        b.add("Back", place(trim_ring(0.24, 1.0, "Gold", minor=0.05, segments=12), stack))
-        stack_tops[sx] = (stack @ Vector((0, 0, 1.15, 1))).to_3d()
-    # shoulders: gold-banded gunmetal ball joints with gears and rivets
-    shoulders = {}
-    for sx in (-1, 1):
-        s = Vector((cx + sx * 2.35, cy, 7.0 + H))
-        shoulders[sx] = s
-        ball = bmesh.new()
-        blob(ball, s, (0.72, 0.72, 0.72), 2)
-        b.add("Joints", [(ball, "Gunmetal", 0.0, False)])
-        out = frame(s + Vector((sx * 0.35, 0, 0)), out=(sx, 0, 0))
-        b.add("Joints", place(trim_ring(0.66, 0, "Gold", minor=0.12, segments=18), out))
-        b.add("Joints", place(rivet_ring(0.5, 6, 0.06, "Gold"), out @ M((0, 0, 0.3))))
-        b.add("Joints", place(gear(0.38, 8, 0.16, 0.09, "Brass", "Gold"), out @ M((0, 0, 0.32))))
-    # the right arm leans on its knuckles on the plinth
-    sL, eL, wL = shoulders[1], Vector((cx + 2.8, cy - 0.3, 4.75 + H * 0.6)), Vector((cx + 2.6, cy - 1.15, 2.9))
-    b.add("ArmRest", limb(sL, eL, 0.7, 0.62, "GlacierBlue", seed=5.0), organic=True)
-    b.add("ArmRest", limb(eL, wL, 0.62, 0.72, "DeepIce", seed=6.0), organic=True)
-    elbow = bmesh.new()
-    blob(elbow, eL, (0.6, 0.6, 0.6), 2)
-    b.add("ArmRest", [(elbow, "Gunmetal", 0.0, False)])
-    b.add("ArmRest", place(trim_ring(0.66, 0, "Gold", minor=0.1, segments=16), Matrix.Translation(eL + (wL - eL).normalized() * 0.4) @ align_z(wL - eL)))
-    b.add("ArmRest", place(trim_ring(0.72, 0, "Gold", minor=0.11, segments=16), Matrix.Translation(wL) @ align_z(wL - eL)))
-    fistL = rock((1.5, 1.35, 1.3), 1, 2, 0.4, None, 0.05, 3.0)
-    fistL.transform(M((wL.x + 0.05, wL.y - 0.35, 1.72)))
-    b.add("ArmRest", [(fistL, "NavyIce", 0.0, False)], organic=True)
-    for k in range(4):
-        roll = bmesh.new()
-        blob(roll, (wL.x - 0.5 + 0.33 * k, wL.y - 0.95, 1.45), (0.17, 0.2, 0.3), 1)
-        b.add("ArmRest", [(roll, "Iron", 0.0, False)])
-    # the left arm: the upper arm raised high, a hydraulic piston along it
-    sR, eR = shoulders[-1], Vector((cx - 3.0, cy + 0.5, 11.6))
-    b.add("ArmRaised", limb(sR, eR, 0.66, 0.58, "GlacierBlue", seed=7.0), organic=True)
-    elbow = bmesh.new()
-    blob(elbow, eR, (0.64, 0.64, 0.64), 2)
-    b.add("ArmRaised", [(elbow, "Gunmetal", 0.0, False)])
-    b.add("ArmRaised", place(trim_ring(0.64, 0, "Gold", minor=0.11, segments=16), Matrix.Translation(eR + Vector((-0.18, 0, 0))) @ align_z(Vector((1, 0, 0)))))
-    b.add("ArmRaised", place(gear(0.42, 8, 0.16, 0.09, "Brass", "Gold"), frame(eR + Vector((-0.6, 0, 0)), out=(-1, 0, 0))))
-    b.add("ArmRaised", piston(sR + Vector((-0.15, 0.66, 0.2)), eR + Vector((0.0, 0.6, -0.35)), 0.12, "Gunmetal", "SteelLight"))
-    b.add("ArmRaised", place(trim_ring(0.68, 0, "Gold", minor=0.1, segments=16), Matrix.Translation(sR.lerp(eR, 0.45)) @ align_z(eR - sR)))
-    # the head: an icy rock face with a heavy brow, glowing eyes in dark sockets, an icicle grin
-
-    def head_shape(v):
-        if v.co.z < -0.2 and v.co.y < 0:  # a jutting jaw
-            v.co.y -= 0.22
-            v.co.x *= 1.06
-        if v.co.z > 0.6:
-            v.co.z -= 0.1 * (v.co.z - 0.6)
-    hz = 9.0 + H
-    head = rock((2.7, 2.3, 2.35), 2, 2, 0.6, head_shape, 0.05, 9.0)
-    head.transform(M((cx, cy - 0.3, hz)))
-    hs = Surface(head)
-    b.add("Head", [(head, "GlacierBlue", 0.0, False)], organic=True)
-    b.add("Neck", place(cyl(0.85, 0.6, "Gunmetal", 16), M((cx, cy - 0.1, 7.35 + H))))
-    b.add("Neck", place(trim_ring(0.88, 7.62 + H, "Gold", minor=0.1, segments=18), M((cx, cy - 0.1, 0))))
-    eye_z = hz + 0.25
-    for sx in (-1, 1):
-        ex = cx + sx * 0.56
-        ey = hs.front(ex, eye_z)
-        socket = bmesh.new()
-        blob(socket, (ex, ey + 0.08, eye_z), (0.5, 0.14, 0.44), 2)
-        b.add("Head", [(socket, "EyeDark", 0.0, False)])
-        eye_m = frame((ex, ey - 0.02, eye_z), out=(0, -1, 0.05))
-        b.add("Eyes", place(cartoon_eye(0.4, "AuroraCyan", look=(-sx * 0.08, -0.12)), eye_m))
-        glow_ring = bmesh.new()
-        torus(glow_ring, eye_m @ M((0, 0, 0.04)), 0.45, 0.075, 16, 4)
-        b.add("Eyes", [(glow_ring, "AuroraCyan", 0.0, True)])
-        brow_rock = bmesh.new()
-        blob(brow_rock, (cx + sx * 0.6, hs.front(cx + sx * 0.6, hz + 0.75) - 0.02, hz + 0.72), (0.55, 0.24, 0.17), 2, rotation=(0, -sx * 0.3, 0))
-        b.add("Head", [(brow_rock, "NavyIce", 0.0, False)])
-        cheek = bmesh.new()
-        blob(cheek, (cx + sx * 1.05, hs.front(cx + sx * 1.05, hz - 0.3) + 0.12, hz - 0.3), (0.35, 0.18, 0.25), 1)
-        b.add("Head", [(cheek, "IceBlue", 0.0, False)])
-    nose = bmesh.new()
-    blob(nose, (cx, hs.front(cx, hz) - 0.05, hz - 0.05), (0.24, 0.22, 0.3), 2)
-    b.add("Head", [(nose, "DeepIce", 0.0, False)])
-    mouth_z = hz - 0.6
-    b.add("Head", place(grin(1.05, 0.16, "NavyIce", "FrostLight", 4), frame((cx, hs.front(cx, mouth_z) + 0.02, mouth_z), out=(0, -1, -0.15))))
-    for k, dx in enumerate((-0.45, 0.0, 0.42)):  # icicles hanging from the chin
-        chin_y = hs.front(cx + dx, hz - 1.0) + 0.15
-        b.add("Head", place(cut_crystal(0.4 + 0.12 * (k % 2), 0.09, "IceBlue", glow=False), Matrix.Translation((cx + dx, chin_y, hz - 0.95)) @ Matrix.Rotation(math.pi, 4, "X")))
-    # the crown of ice crystals on a gold circlet
-    top = hs.top()
-    crown_z = top - 0.45
-    rx, ry, mx, my = hs.band(crown_z)
-    circlet = bmesh.new()
-    torus(circlet, Matrix.Translation((mx, my, crown_z)) @ Matrix.Diagonal((rx + 0.05, ry + 0.05, 1, 1)), 1.0, 0.12, 28, 4)
-    b.add("Crown", [(circlet, "Gold", 0.0, False)])
-    for k in range(7):
-        a = -math.pi / 2 + (k - 3) * 0.55
-        h = (1.6, 1.15, 1.35, 2.0, 1.35, 1.15, 1.6)[k]
-        p = Vector((mx + rx * 0.92 * math.cos(a), my + ry * 0.92 * math.sin(a), crown_z + 0.05))
-        b.add("Crown", place(cut_crystal(h, 0.22, "CrystalCyan" if k % 2 == 0 else "IceBlue", glow=(k % 2 == 0)), frame(p, out=(0.3 * math.cos(a), 0.3 * math.sin(a), 1))))
-        if k % 2 == 0:
-            b.add("Crown", place(gem_setting(0.09, "MagicPink" if k == 3 else "AuroraCyan", "Gold", 4), frame(p + Vector((0.14 * math.cos(a), 0.14 * math.sin(a), -0.12)), out=(math.cos(a), math.sin(a), 0))))
-    for k in range(3):  # crystals behind, so the crown reads from every side
-        a = math.pi / 2 + (k - 1) * 0.8
-        p = Vector((mx + rx * 0.8 * math.cos(a), my + ry * 0.8 * math.sin(a), crown_z + 0.05))
-        b.add("Crown", place(cut_crystal(1.4, 0.24, "IceBlue", glow=False), frame(p, out=(0.3 * math.cos(a), 0.3 * math.sin(a), 1))))
-    # the raised fist (the working part)
-    work = frame(eR, out=FIST_DIR_T5)
-    b.add("Fist", golem_fist(), work, organic=True)
-    springR = frame(sR + Vector((-0.62, 0.5, 0.3)), out=eR - sR)
-    springL = frame(sL + Vector((0.55, 0.45, -0.25)), out=eL - sL)
-    return {"Work": work, "Trail": work, "Lamp1": up_((-3.15, -3.15, 1.17)), "Lamp2": up_((3.15, -3.15, 1.17)),
-            "Gear1": springR, "Gear2": springL, "Steam1": up_(stack_tops[1]), "Steam2": up_(stack_tops[-1]),
-            "Hit": frame((-1.55, -3.4, 1.1), out=(0, -1, 0.6)), "NamePlate": front((0, -3.92, 0.45)),
-            "Aura": up_((0, 0, 1.05)), "Crown": up_((mx, my, top)), "Eyes": frame((cx, hs.front(cx, eye_z), eye_z), out=(0, -1, 0)),
-            "Top": up_((mx, my, crown_z + 2.0))}
-
-
 # ---------- the framework's interface ----------
 
-TIER_FNS = [t1_scrappy, t2_workshop, t3_frosttech, t4_enchanted, t5_golem]
 
 
 def _works(atts):
     return [(k, atts[k]) for k in sorted(atts) if re.fullmatch(r"Work\d*", k)]
 
 
-def UPGRADES(u, t, atts, b, fx):
+def _earlier_upgrades(u, t, atts, b, fx):
+    """Tiers 1-4 (tier 5: shadow_upgrades)."""
     works = _works(atts)
     if u in (1, 5):  # steel pick heads, then diamond picks with a frost trail
         for i, (key, m) in enumerate(works):
@@ -878,39 +636,241 @@ def UPGRADES(u, t, atts, b, fx):
         fx.add("Hit", place(ice_chips(t), atts["Hit"]))
 
 
-def AURA(atts, fx):
-    """Frost Golem: swirling snow flurries round the golem and a frost ring creeping across the ground."""
-    centre = atts["Aura"].to_translation()
-    for k in range(22):  # flurries spiralling up round the golem
-        a = k * 0.95
-        r = 3.3 - 0.05 * k
-        p = Vector((centre.x + GOLEM_X + r * math.cos(a), centre.y + 0.6 + r * math.sin(a) * 0.95, centre.z + 0.8 + 0.5 * k))
-        if k % 2:
-            fx.add("AuraFlurries", place(snowflake(0.22 + 0.04 * (k % 3), "SnowWhite"), M(p, (a, 0.4 * k, a))))
-        else:
-            flake = bmesh.new()
-            blob(flake, p, (0.12, 0.12, 0.12), 1)
-            fx.add("AuraFlurries", [(flake, "SnowWhite", 0.0, False)])
-        if k % 4 == 0:  # streaks that show the swirl
-            streak = bmesh.new()
-            pts = [Vector((centre.x + GOLEM_X + r * math.cos(a - 0.12 * j), centre.y + 0.6 + r * 0.95 * math.sin(a - 0.12 * j), p.z - 0.06 * j)) for j in range(6)]
-            sweep(streak, pts, 0.035, 4, radius_end=0.01)
-            fx.add("AuraFlurries", [(streak, "FrostLight", 0.0, True)])
+# ---------- tier 5: Legendary - the Shadow Spire (a dark-energy tower, dark_towers.py) ----------
+#
+# A front-pad Legendary (40 studs): a slim, jagged spire each side of the plot's open front frames the ice block and
+# never hides it from the plaza. A black stone needle in three stepped hexagonal stages (each turned against the one
+# below) on a jagged rock base, iron bands and battlements, thorns spiralling up, purple and red energy cracks, a
+# glowing dark crystal at its tip and floating rock shards. Its job: it holds a giant dark crystal pickaxe whose long
+# point stabs the ground in front of it, cracking it with purple light (Work at the pick's head, Hit at its point).
+
+exec(open(os.path.join(REPO, "tools", "blender", "buildings", "dark_towers.py"), encoding="utf-8").read())
+
+SPIRE = [(3.3, 2.35, 14.0, 1.85, 0.0), (14.9, 1.72, 25.9, 1.2, math.pi / 6), (26.8, 1.08, 35.6, 0.5, 0.0)]
+PICK_HEAD = V(0.2, -3.45, 5.0)    # the pickaxe's head (its crystal crescent, across the pad: it reads from front and back)
+PICK_TIP = V(-3.15, -3.4, 0.12)   # its long point, stabbed into the ground
+PICK_GRIP = V(0.0, -2.45, 14.2)   # the top of its haft, held by the spire's clamp
+SPIRE_TOP = 40.0
+
+
+def _spire_r(z):
+    """The spire's corner radius and its stage's turn at height z."""
+    for z0, r0, z1, r1, rot in SPIRE:
+        if z <= z1 + 0.45:
+            t = max(0.0, min(1.0, (z - z0) / (z1 - z0)))
+            return r0 + (r1 - r0) * t, rot
+    z0, r0, z1, r1, rot = SPIRE[-1]
+    return r1, rot
+
+
+def _wall(z, a, lift=0.03):
+    r, rot = _spire_r(z)
+    return _pt(on_face(r, a, 6, rot, lift), a, z)
+
+
+def tier_shadow_spire(b):
+    # the plinth: a dark octagonal slab with glowing cracks; a jagged rock base on it
+    b.add("Platform", shaft([(0.0, 4.15), (0.95, 4.05)], 8, math.pi / 8, STONE_DEEP))
+    for k in range(8):
+        a = k * math.pi / 4
+        if abs(a - 3 * math.pi / 2) < 0.1:
+            continue
+        n = V(math.cos(a), math.sin(a), 0)
+        t = V(-n.y, n.x, 0)
+        p = n * 3.86 + V(0, 0, 0.5)
+        b.add("PlinthCracks", crack([p - t * 1.1 + V(0, 0, -0.2), p - t * 0.2 + V(0, 0, 0.15), p + t * 0.6 + V(0, 0, -0.15), p + t * 1.2 + V(0, 0, 0.18)], 0.07, PURPLE if k % 2 else RED))
+    b.add("Rocks", shaft([(0.9, 3.45), (2.2, 3.05), (3.5, 2.5)], 7, 0.3, STONE, jag=0.14, seed=4))
+    for k in range(7):
+        a = 0.75 + k * 2 * math.pi / 7
+        d = V(math.cos(a), math.sin(a), 0)
+        b.add("Rocks", spike(d * 2.9 + V(0, 0, 1.7), d * 0.8 + V(0, 0, 1), 1.3 + 0.5 * (k % 3), 0.32, STONE_EDGE, 5))
+        if k % 2 == 0:
+            b.add("Crystals", place(dark_crystal(1.2 + 0.4 * (k % 3), 0.26), Matrix.Translation(d * 3.35 + V(0, 0, 0.95)) @ align_z(d * 0.5 + V(0, 0, 1))))
+    # the spire: three stepped hexagonal stages, each turned against the one below, with ledges between them
+    for i, (z0, r0, z1, r1, rot) in enumerate(SPIRE):
+        b.add("Spire" + "ABC"[i], shaft([(z0 - 0.3, r0 + 0.05), (z1, r1)], 6, rot, STONE, jag=0.03, seed=20 + i))
+        b.add("Cracks" + "ABC"[i], wall_cracks(lambda z, i=i: SPIRE[i][1] + (SPIRE[i][3] - SPIRE[i][1]) * (z - SPIRE[i][0]) / (SPIRE[i][2] - SPIRE[i][0]),
+                                                 z0 + 0.4, z1 - 0.4, (4, 3, 2)[i], rot, seed=30 + i, width=0.09, sides=6, start=rot + 0.5))
+    b.add("Battlements", battlement(14.3, 1.86, 6, 0.75, 0.9, 0.5, 0.0, 0.55, STONE, IRON, STONE_DEEP, seed=41, sides=6))
+    b.add("Battlements", battlement(26.2, 1.2, 6, 0.6, 0.75, 0.42, math.pi / 6, 0.45, STONE, IRON, STONE_DEEP, seed=42, sides=6))
+    for z in (7.0, 10.9, 18.4, 22.4, 30.0, 33.2):
+        r, rot = _spire_r(z)
+        b.add("Bands", iron_band(z, r, 6, rot, 0.36))
+        for k in range(6):  # a spiked collar
+            a = rot + k * math.pi / 3
+            if abs(math.atan2(math.sin(a + math.pi / 2), math.cos(a + math.pi / 2))) < 0.3 and z < 20:
+                continue
+            b.add("Bands", spike(_pt(r + 0.1, a, z), V(math.cos(a), math.sin(a), 0.25), 0.75 - 0.012 * z, 0.13, IRON))
+    # thorns spiralling up the spire
+    for k in range(26):
+        z = 4.4 + k * 1.18
+        if 13.4 < z < 15.4 or 25.3 < z < 27.2:
+            continue
+        a = 0.4 + k * 2.399
+        if abs(math.atan2(math.sin(a + math.pi / 2), math.cos(a + math.pi / 2))) < 0.6 and z < 20.5:
+            continue  # (the pick's haft and clamp)
+        d = V(math.cos(a), math.sin(a), 0)
+        length = 1.6 + 1.4 * ((k * 3) % 5) / 4 - 0.03 * z
+        b.add("Thorns", spike(_wall(z, a, -0.05), d + V(0, 0, 0.65), max(0.8, length), 0.32 - 0.005 * z, IRON_DARK))
+    # arrow slits
+    for k, (a, z) in enumerate(((-math.pi / 2 + 1.05, 6.2), (math.pi / 2, 8.6), (math.pi / 2 + 1.05, 11.2), (0.0, 18.0), (math.pi, 20.5), (-math.pi / 2, 22.8), (-math.pi / 2, 29.8), (math.pi / 2, 31.0))):
+        r, rot = _spire_r(z)
+        p = _wall(z, a, 0.0)
+        n = V(math.cos(a), math.sin(a), 0)
+        b.add("Windows", place(slit_window(0.3 - 0.003 * z, 1.4 - 0.012 * z, RED if k % 2 else PINK, IRON, 0.1), frame(p, out=n, up=(0, 0, 1))))
+    # the crown: iron prongs holding a glowing dark crystal at the tip
+    b.add("Crown", battlement(35.4, 0.55, 5, 0.35, 0.55, 0.3, 0.0, 0.3, STONE, IRON, STONE_DEEP, seed=51, sides=6))
+    for k in range(4):
+        a = k * math.pi / 2 + math.pi / 4
+        prong = bmesh.new()
+        sweep(prong, [_pt(0.45, a, 35.6), _pt(0.95, a, 36.6), _pt(0.85, a, 38.0), _pt(0.4, a, 39.0)], 0.16, 5, radius_end=0.04)
+        b.add("Crown", [(prong, IRON, 0.0, False)])
+    b.add("TipCrystal", place(dark_crystal(SPIRE_TOP - 35.75, 0.62, 6, ARCANE, PURPLE), M((0, 0, 35.75))))
+    glow = bmesh.new()
+    lathe(glow, [(0, 36.6), (0.36, 37.2), (0.3, 38.6), (0, 39.4)], 6)
+    b.add("TipCrystal", [(faceted(glow), PURPLE_HOT, 0.0, True)])
+    # floating rock shards round the top stage (they turn round the spire in game)
+    b.add("Shards", shard_ring(V(0, 0, 29.6), 4.2, 7, 1.0, seed=61, tilt=0.12))
+    # blade fins on the lower stage (not at the front, where the pick's haft is) and horns at the battlement corners
+    for a in (math.pi / 2, math.pi / 2 + 2 * math.pi / 3, math.pi / 2 - 2 * math.pi / 3):
+        prof = [(2.1, 3.4), (3.65, 3.4), (3.15, 6.4), (3.45, 7.1), (2.75, 10.6), (2.95, 11.3), (2.05, 13.9)]
+        b.add("Fins", fin(a, prof, 0.42, STONE_DEEP))
+        d = V(math.cos(a), math.sin(a), 0)
+        b.add("Fins", spike(d * 3.3 + V(0, 0, 7.0), d + V(0, 0, 0.6), 1.2, 0.18, IRON))
+    for a in (math.pi / 2 + math.pi / 3, math.pi / 2 - math.pi / 3, -math.pi / 2 + math.pi / 3 * 0.0 + math.pi):
+        prof = [(1.5, 15.2), (2.6, 15.2), (2.25, 17.9), (2.45, 18.5), (1.95, 21.8), (1.3, 25.6)]
+        b.add("Fins", fin(a, prof, 0.34, STONE_DEEP))
+    for k in range(3):
+        a = math.pi / 6 + k * 2 * math.pi / 3
+        prof = [(0.9, 26.9), (1.9, 26.9), (1.55, 29.9), (1.7, 30.5), (1.15, 33.4), (0.6, 35.6)]
+        b.add("Fins", fin(a, prof, 0.28, STONE_DEEP))
+    for z, r, rot in ((14.55, 2.45, 0.0), (26.45, 1.68, math.pi / 6)):
+        for k in range(6):
+            a = rot + k * math.pi / 3
+            horn = bmesh.new()
+            d = V(math.cos(a), math.sin(a), 0)
+            sweep(horn, [d * r + V(0, 0, z), d * (r + 0.55) + V(0, 0, z + 0.45), d * (r + 0.75) + V(0, 0, z + 1.3)], 0.17, 5, radius_end=0.03)
+            b.add("Horns", [(horn, IRON_DARK, 0.0, False)])
+    # the job: a giant pickaxe with a dark crystal head, its long point stabbed into the ground at the spire's foot; its
+    # iron haft rises to a spiked clamp on the spire (an arm and a chain hold it)
+    C = PICK_HEAD
+    long_pts = [C + V(-0.35, 0, -0.1), C + V(-1.5, 0.0, -0.7), C + V(-2.6, 0.03, -2.1), PICK_TIP]
+    short_pts = [C + V(0.35, 0, 0.1), C + V(1.5, 0, 0.65), C + V(2.5, 0, 1.55), C + V(3.05, 0, 2.9)]
+    for pts, r0 in ((long_pts, 0.86), (short_pts, 0.72)):
+        blade = bmesh.new()
+        sweep(blade, pts, r0, 6, radius_end=0.04)
+        b.add("PickBlade", [(faceted(blade), ARCANE, 0.0, False)])
+        core = [p + V(0, -0.42 * r0 * (1 - k / (len(pts) - 1)) - 0.06, 0.12 * (1 - k / (len(pts) - 1))) for k, p in enumerate(pts)]
+        b.add("PickBlade", crack(core, 0.15, PURPLE_HOT))
+        back = [p + V(0, 0.42 * r0 * (1 - k / (len(pts) - 1)) + 0.06, 0.1 * (1 - k / (len(pts) - 1))) for k, p in enumerate(pts)]
+        b.add("PickBlade", crack(back, 0.13, PINK))
+    haft_dir = (PICK_GRIP - C).normalized()
+    socket = bmesh.new()
+    rounded_block(socket, (1.9, 1.5, 1.9), Matrix.Translation(C) @ align_z(haft_dir), corner=0.26, edge=0.14, corner_seg=2, edge_seg=1)
+    b.add("PickHead", [(socket, IRON_DARK, 0.0, False)])
+    for sx in (-1, 1):
+        b.add("PickHead", spike(C + V(0, sx * 0.62, 0.15), (0, sx, 0.25), 0.7, 0.16, IRON))
+    haft = bmesh.new()
+    sweep(haft, [C + haft_dir * 0.6, C + haft_dir * 5.0, PICK_GRIP + haft_dir * 0.6], 0.3, 8)
+    b.add("Haft", [(haft, IRON, 0.0, False)])
+    for f in (0.62, 0.7, 0.78):  # the grip's wraps
+        wrap = bmesh.new()
+        torus(wrap, Matrix.Translation(C + (PICK_GRIP - C) * f) @ align_z(haft_dir), 0.33, 0.08, 10, 4)
+        b.add("Haft", [(wrap, IRON_DARK, 0.0, False)])
+    b.add("Haft", spike(PICK_GRIP + haft_dir * 0.6, haft_dir, 1.1, 0.26, IRON_DARK))
+    # the clamp on the spire that holds the haft: an iron ring with spikes, an arm to the wall and a chain from above
+    clamp = PICK_GRIP - haft_dir * 0.4
     ring = bmesh.new()
-    torus(ring, M((centre.x, centre.y, centre.z + 0.03)), 3.45, 0.06, 40, 4)
-    fx.add("AuraFrost", [(ring, "AuroraCyan", 0.0, True)])
-    inner = bmesh.new()
-    torus(inner, M((centre.x, centre.y, centre.z + 0.02)), 2.9, 0.035, 40, 4)
-    fx.add("AuraFrost", [(inner, "FrostLight", 0.0, True)])
-    for k in range(16):  # frost spikes creeping out round the ring
-        a = k * 2 * math.pi / 16 + 0.1
-        p = Vector((centre.x + 3.2 * math.cos(a), centre.y + 3.2 * math.sin(a), centre.z))
-        fx.add("AuraFrost", place(cut_crystal(0.35 + 0.15 * (k % 3), 0.1, "IceBlue" if k % 2 else "Diamond", glow=False),
-                                  frame(p, out=(0.9 * math.cos(a), 0.9 * math.sin(a), 1))))
-    for k in range(8):  # frost lines branching out from the golem's feet
-        a = k * math.pi / 4 + 0.3
-        pts = [Vector((centre.x + GOLEM_X * (1 - s) + (1.2 + 2.0 * s) * math.cos(a + 0.25 * math.sin(6 * s)),
-                       centre.y + 0.4 * (1 - s) + (1.2 + 2.0 * s) * math.sin(a + 0.25 * math.sin(6 * s)), centre.z + 0.03)) for s in (0, 0.25, 0.5, 0.75, 1.0)]
-        line = bmesh.new()
-        sweep(line, pts, 0.045, 4, radius_end=0.015)
-        fx.add("AuraFrost", [(line, "FrostLight", 0.0, True)])
+    torus(ring, Matrix.Translation(clamp) @ align_z(haft_dir), 0.52, 0.17, 16, 6)
+    b.add("Clamp", [(ring, IRON_DARK, 0.0, False)])
+    for k in range(4):
+        a = k * math.pi / 2 + math.pi / 4
+        m = Matrix.Translation(clamp) @ align_z(haft_dir)
+        b.add("Clamp", spike(m @ V(0.58 * math.cos(a), 0.58 * math.sin(a), 0), m.to_3x3() @ V(math.cos(a), math.sin(a), 0.2), 0.6, 0.12, IRON))
+    face = _wall(clamp.z, -math.pi / 2, 0.0)
+    arm = bmesh.new()
+    sweep(arm, [face + V(0, 0.35, 0.1), face + V(0, -0.2, 0.15), clamp + V(0, 0.45, 0.05)], 0.26, 6)
+    b.add("Clamp", [(arm, IRON, 0.0, False)])
+    chain_top = _wall(19.6, -math.pi / 2, 0.0)
+    chain_end = clamp + V(0, 0.1, 0.5)
+    links = max(3, int((chain_end - chain_top).length / (0.18 * 2.3)))  # (kit chain: down -Z, a link every 2.3 sizes)
+    b.add("Clamp", place(chain(links, 0.18, IRON_DARK), Matrix.Translation(chain_top + V(0, -0.15, 0)) @ align_z(chain_top - chain_end)))
+    # where it stabs: glowing cracks in the ground round the point (kept on the pad) and broken rock
+    T = PICK_TIP
+    for k in range(6):
+        a = -0.2 + k * 0.42  # (round the point's inner side and back: never off the pad's edges)
+        d = V(math.cos(a), math.sin(a), 0)
+        t = V(-d.y, d.x, 0)
+        p0 = V(T.x, T.y, 0.04)
+        pts = [p0 + d * 0.35, p0 + d * 0.75 + t * 0.18, p0 + d * 1.1 - t * 0.12]
+        b.add("ImpactCracks", crack(pts, 0.07, PURPLE if k % 2 else RED))
+    for k, (dx, dy) in enumerate(((0.8, 0.2), (0.3, 0.75), (1.1, 0.7))):
+        chunk = rock_shard(0.32 + 0.06 * k, 80 + k, STONE_EDGE, PURPLE)
+        b.add("Rubble", place(chunk[:1], Matrix.Translation(V(T.x + dx, T.y + dy, 0.22)) @ Matrix.Rotation(1.35, 4, "X") @ Matrix.Rotation(k * 1.7, 4, "Y")))
+    work_dir = (PICK_TIP - C).normalized()
+    return {"Work": frame(C, out=work_dir), "Trail": frame(C + work_dir * 1.5, out=work_dir),
+            "Hit": frame(V(T.x, T.y, 0.35), out=(0, -1, 0.6)),
+            "Lamp1": up_((-1.55, -1.05, 14.65)), "Lamp2": up_((1.55, -1.05, 14.65)),
+            "Gear1": frame(clamp + V(-0.75, 0.2, -2.0), out=(0, 0, 1)), "Gear2": frame(clamp + V(0.75, 0.2, -2.0), out=(0, 0, 1)),
+            "Steam1": up_((0, -1.0, 26.6)), "NamePlate": front((1.7, -3.9, 0.48)),
+            "Aura": up_((0, 0, 0.95)), "Top": up_((0, 0, SPIRE_TOP)), "Crown": up_((0, 0, 37.5)), "Storm": up_((0, 0, 37.0)),
+            "Shards": up_((0, 0, 29.6))}
+
+
+TIER_FNS = [t1_scrappy, t2_workshop, t3_frosttech, t4_enchanted, tier_shadow_spire]
+
+
+def shadow_upgrades(u, atts, b, fx):
+    work, hit = atts["Work"], atts["Hit"]
+    down = work.to_3x3() @ V(0, 0, 1)
+    if u == 1:  # steel pick heads: iron sheaths on both points of the crystal head, iron straps by the socket
+        C = PICK_HEAD
+        for base, tip, r in ((C + V(-2.3, 0.02, -1.6), PICK_TIP + V(0.05, 0, 0.15), 0.56), (C + V(2.3, 0, 1.35), C + V(3.12, 0, 3.05), 0.44)):
+            sheath = bmesh.new()
+            lathe(sheath, [(0, -0.05), (r, -0.05), (r * 0.82, (tip - base).length * 0.45), (0, (tip - base).length)], 6,
+                  Matrix.Translation(base) @ align_z(tip - base))
+            b.add("SteelHead", [(faceted(sheath), IRON, 0.0, False)])
+        for x in (-0.85, 0.95):
+            strap = bmesh.new()
+            torus(strap, Matrix.Translation(C + V(x * 1.1, 0, 0.42 * (x > 0) - 0.4 * (x < 0))) @ align_z((1, 0, 0.45 if x > 0 else -0.45)), 0.8, 0.11, 12, 4)
+            b.add("SteelHead", [(strap, IRON, 0.0, False)])
+    elif u == 2:  # dark lanterns on the lower battlement
+        b.add("Lamp1", place(dark_lantern(0.3), atts["Lamp1"]))
+        b.add("Lamp2", place(dark_lantern(0.3), atts["Lamp2"]))
+    elif u == 3:  # the springs that bounce with each strike, with glowing rings
+        for key in ("Gear1", "Gear2"):
+            b.add("Spring" + key[-1], place(spring(1.7, 0.3, IRON, IRON_DARK, 5, cap_glow=PURPLE), atts[key]))
+    elif u == 4:  # a crystal-chip burst (render-only stand-ins: particles in game)
+        fx.add("Hit", place(hit_standin(5, PURPLE), hit))
+    else:  # the signature: a second crystal pick stabbed in behind, and a purple trail (render-only) down the blade
+        back = V(1.4, 3.6, 0.95)
+        b.add("BackPick", place(dark_crystal(6.0, 0.55, 6), Matrix.Translation(back + V(0, 0, 5.6)) @ align_z((0.08, 0.12, -1))))
+        b.add("BackPick", place(dark_crystal(2.0, 0.42, 6), Matrix.Translation(back + V(0, 0, 5.9)) @ align_z((-0.05, -0.1, 1))))
+        hilt = bmesh.new()
+        lathe(hilt, [(0, -0.4), (0.5, -0.4), (0.55, 0.0), (0.5, 0.4), (0, 0.4)], 8, Matrix.Translation(back + V(0, 0, 5.75)) @ align_z((1, 0, 0)))
+        b.add("BackPick", [(faceted(hilt), IRON_DARK, 0.0, False)])
+        trail = [work.to_translation() + down * (1.0 + 1.05 * k) + V(0, -0.6 + 0.05 * k, 0.4) for k in range(10)]
+        fx.add("Trail", crack(trail, 0.18, PURPLE_HOT))
+
+
+def UPGRADES(u, t, atts, b, fx):
+    if t == 5:
+        return shadow_upgrades(u, atts, b, fx)
+    return _earlier_upgrades(u, t, atts, b, fx)
+
+
+def AURA(atts, fx):
+    """Dark clouds swirling round the spire's crystal, crackling lightning, and a faint purple beam into the sky."""
+    storm = atts["Storm"].to_translation()
+    for k in range(10):
+        a = k * 2 * math.pi / 10
+        cloud = bmesh.new()
+        blob(cloud, storm + V(4.0 * math.cos(a), 4.0 * math.sin(a), 0.6 * math.sin(3 * a)), (1.5, 1.1, 0.8), 1, rotation=(0, 0, a))
+        fx.add("AuraClouds", [(cloud, ARCANE if k % 2 else STONE_DEEP, 0.0, False)])
+    for k in range(3):
+        a = k * 2 * math.pi / 3 + 0.5
+        pts = [storm + V(3.6 * math.cos(a + 0.1 * j * (-1) ** j), 3.6 * math.sin(a + 0.1 * j * (-1) ** j), 1.2 - 1.2 * j) for j in range(5)]
+        fx.add("AuraLightning", crack(pts, 0.07, PURPLE_HOT))
+    beam = bmesh.new()
+    lathe(beam, [(0, 0), (0.8, 0), (0.35, 16), (0, 16)], 10, Matrix.Translation(atts["Top"].to_translation()))
+    fx.add("AuraSkyBeam", [(beam, PURPLE, 0.0, True)])

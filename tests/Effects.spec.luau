@@ -58,9 +58,59 @@ return function(sources)
 				end
 			end
 		end
-		check(Effects.Signatures[building.Id] ~= nil and #Effects.Signatures[building.Id] >= 2, building.Name .. " (" .. building.LegendaryForm .. ") has a signature aura")
+		local signature = Effects.Signatures[building.Id]
+		check((signature ~= nil and #signature >= 2) ~= (BuildingConfig.DarkTowers[building.Id] == true),
+			building.Name .. " (" .. building.LegendaryForm .. ") has a signature aura, or the dark tower's set instead")
 		check(Effects.BuildingColours[building.Id] ~= nil, building.Name .. " has an aura colour")
 	end
+
+	-- The dark towers (the Legendary tier, docs/GAME_DESIGN.md): their own set, one real light, the storm on points the
+	-- model has, and as tall as the doc's height table.
+	local dark = Effects.DarkTower
+	check(dark ~= nil and string.find(text, "at most one real light", 1, true) ~= nil, "a dark tower has at most one real light (doc)")
+	local rows = { Back = BuildingConfig.TierHeights.Back[5], Side = BuildingConfig.TierHeights.Side[5], Front = BuildingConfig.TierHeights.Front[5] }
+	check(rows.Back == 80 and rows.Side == 60 and rows.Front == 40, "Legendary heights: back pads 80, side pads 60, front pads 40")
+	local darkCount = 0
+	for id in BuildingConfig.DarkTowers do
+		darkCount += 1
+		local building = BuildingConfig.Get(id)
+		local station = Models.Buildings[id] and Models.Buildings[id][5]
+		check(building ~= nil and station ~= nil, `{id}: a dark tower is a real building with a Legendary model`)
+		for _, masterwork in { false, true } do
+			local set = Effects.For(id, 5, masterwork)
+			check(set.Dark == dark and #set.Lights == 1, `{id}: the dark set, one real light (Masterwork {masterwork})`)
+			check(#set.Beams == 0 and set.Ring ~= nil and set.Ring.Color == dark.Colour, `{id}: no beams of its own, a dark-purple ground ring`)
+		end
+		check(#Effects.For(id, 5, true).Ambient > #Effects.For(id, 5, false).Ambient, `{id}: a Masterwork's storm is stronger`)
+		for _, name in { dark.Lightning.Attachment, dark.Light.Attachment, "Shards", "Top", "Aura" } do
+			check(station.Attachments[name] ~= nil, `{id}: the tower has its {name} point`)
+		end
+		local height = station.Height
+		check(height == rows.Back or height == rows.Side or height == rows.Front, `{id}: {height} studs, a Legendary height from the doc's table`)
+		check(Effects.For(id, 4).Dark == nil, `{id}: tiers 1-4 keep their own effects`)
+	end
+	check(darkCount >= 2, "the Eclipse Tower and the Shadow Spire are dark towers")
+	check(Models.Buildings.SunMirrorTower[5].Height == rows.Back and Models.Buildings.IcePickPost[5].Height == rows.Front,
+		"the Eclipse Tower (back pad) is 80 studs, the Shadow Spire (front pad) 40")
+	check(dark.SkyBeam.Height >= 150 and dark.SkyBeam.Transparency[1] >= 0.4, "a faint beam into the sky, tall enough to show from the plaza")
+	for _, list in { dark.Ambient, dark.MasterworkAmbient } do
+		for _, emitter in list do
+			if emitter.Radii or emitter.Lifts then
+				check(emitter.Orbit and #emitter.Radii == 6 and #emitter.Lifts == 6, `{emitter.Name}: a helix gives each of the 6 orbit points a radius and a height`)
+			end
+		end
+	end
+	for id, corona in dark.Coronas do
+		check(BuildingConfig.DarkTowers[id] and Models.Buildings[id][5].Attachments[corona.Attachment] ~= nil and #corona.Layers >= 1,
+			`{id}: its corona sits on its {corona.Attachment} point`)
+	end
+	local rise = dark.Rise
+	local lastStrike = 0
+	for _, at in rise.Strikes do
+		lastStrike = math.max(lastStrike, at)
+	end
+	check(#rise.Strikes >= 2 and lastStrike < rise.EruptAt and rise.Lift >= rise.EruptAt + rise.EruptSeconds,
+		"the tier-5 moment: lightning strikes the pad, then the tower erupts, then the sky lightens")
 
 	-- The tier layers follow the doc's table.
 	check(#Effects.For("IceDrill", 1).Ambient == 0 and Effects.For("IceDrill", 1).Hit[1].Name == "Dust", "Scrappy: no ambient effects, a puff of dust on hits")

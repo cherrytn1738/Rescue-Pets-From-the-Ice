@@ -8,9 +8,9 @@
 #   2 Workshop    an iron lattice tower with a brass telescope on a turntable and a brass-framed mirror
 #   3 Frost-tech  a white tech column topped by a crystal prism that splits light into three rays
 #   4 Enchanted   a column of light with rune rings, floating gold mirrors orbiting it
-#   5 Legendary   the Celestial Observatory: an observatory drum and night-sky dome with brass rings,
-#                 gears and a telescope, a calm sun disk with glowing eyes and a gold crown of rays,
-#                 mini planets on brass orbit rings, a great gold mirror in a gimbal
+#   5 Legendary   the Eclipse Tower (2026-12-01, a dark-energy tower: dark_towers.py): an 80-stud black stone
+#                 fortress tower crowned by a black eclipsed sun ringed with fire; a dark crystal lens at the
+#                 front fires a purple beam at the ice
 import re
 
 TIER_Q = {"Scrappy": {"round": 1.0}, "Workshop": {"round": 1.0}, "Frost-tech": {"round": 1.1},
@@ -501,215 +501,13 @@ def tier_enchanted(b):
             "Aura": up_((0, 0, 0.8)), "Top": up_((0, 0, 18.0))}
 
 
-# ---------- tier 5: Legendary - the Celestial Observatory ----------
-
-SUN = V(0, 0.8, 16.4)
-SUN_OUT = Vector((0, -1, -0.12)).normalized()
-SUN_R = 3.0
-
-
-def tier_observatory(b):
-    # the plinth: gunmetal, gold trim, aurora strips, vents, gems, front steps
-    b.add("Platform", block((14.4, 14.4, 0.9), "Gunmetal", corner=1.2, edge=0.25))
-    b.add("Platform", place(block((13.8, 13.8, 0.3), "StoneLight", corner=1.0, edge=0.1), M((0, 0, 0.9))))
-    b.add("Trim", place(block((14.5, 14.5, 0.16), "Gold", corner=1.22, edge=0.06), M((0, 0, 0.72))))
-    for sx in (-1, 1):
-        b.add("Platform", place(vent(2.2, 0.4, 5, "Gunmetal", "SteelDark"), front((sx * 4.6, -7.19, 0.45))))
-        b.add("Trim", trim_strip((sx * 1.9, -7.22, 0.4), (sx * 3.2, -7.22, 0.4), 0.16, "AuroraGreen", True))
-        for sy in (-1, 1):
-            b.add("Platform", place(gem_setting(0.2, "AuroraCyan", "Gold", 4), M((sx * 6.5, sy * 6.5, 1.2))))
-    for k in range(4):  # star inlays on the plinth top
-        a = k * math.pi / 2 + math.pi / 4
-        b.add("Platform", place(four_star(0.45, "Gold"), M((5.4 * math.cos(a), 5.4 * math.sin(a), 1.22))))
-    # the observatory drum: a stepped base, white walls, brass bands, glowing arched windows, a gold cornice
-    drum = bmesh.new()
-    lathe(drum, [(0, 1.2), (4.5, 1.2), (4.5, 1.8), (4.1, 2.0), (3.65, 2.15), (3.5, 7.3), (0, 7.3)], 32)
-    b.add("Drum", [(drum, "SnowWhite", 0.0, False)])
-    b.add("Drum", place(trim_ring(4.52, 1.55, "Gold", minor=0.1, segments=32), M()))
-    for z in (2.6, 6.5):
-        b.add("Drum", place(trim_ring(3.56, z, "Brass", minor=0.14, segments=32), M()))
-        b.add("Drum", place(rivet_ring(3.62, 10, 0.07, "Gold"), M((0, 0, z + 0.18))))
-    cornice = bmesh.new()
-    lathe(cornice, [(3.45, 7.2), (3.85, 7.25), (3.95, 7.5), (3.85, 7.75), (3.3, 7.75)], 32)
-    b.add("Drum", [(cornice, "Gold", 0.0, False)])
-    b.add("Drum", place(trim_ring(3.52, 7.05, "AuroraGreen", True, minor=0.08, segments=32), M()))
-    for k in range(8):
-        a = math.radians(-90 + 22.5) + k * math.pi / 4
-        n = V(math.cos(a), math.sin(a), 0)
-        if abs(a % (2 * math.pi) - math.radians(270)) < 0.3:
-            continue
-        at = frame(n * 3.47 + V(0, 0, 4.4), out=n)
-        win = bmesh.new()
-        rounded_block(win, (0.8, 1.5, 0.12), M((0, 0, 0.04)), corner=0.38, edge=0.03, corner_seg=3, edge_seg=1)
-        b.add("Windows", place([(win, "LampYellow", 0.0, True)], at))
-        frm = bmesh.new()
-        rounded_block(frm, (1.05, 1.75, 0.1), M((0, 0, 0.0)), corner=0.5, edge=0.03, corner_seg=3, edge_seg=1)
-        b.add("Windows", place([(frm, "Gold", 0.0, False)], at))
-        mullion = bmesh.new()
-        box(mullion, (0, -0.05, 0.12), (0.07, 1.4, 0.05))
-        b.add("Windows", [(mullion, "Gold", 0.0, False)], at)
-    # the front door with steps
-    door = front((0, -3.64, 2.15))
-    b.add("Door", place(block((1.6, 2.4, 0.12), "PineDark", corner=0.75, edge=0.04), door @ M((0, 1.2, 0))))
-    for x in (-0.4, 0.4):
-        b.add("Door", place(block((0.06, 2.0, 0.05), "Pine", corner=0.02, edge=0.01), door @ M((x, 1.0, 0.12))))
-    arch = bmesh.new()
-    sweep(arch, [V(-0.92, 0, 0), V(-0.92, 1.75, 0), V(-0.65, 2.35, 0), V(0, 2.62, 0), V(0.65, 2.35, 0), V(0.92, 1.75, 0), V(0.92, 0, 0)], 0.13, 10)
-    b.add("Door", place([(arch, "Gold", 0.0, False)], door @ M((0, 0, 0.1))))
-    b.add("Door", place(cyl(0.08, 0.1, "Gold", 10), door @ M((0.5, 1.1, 0.12))))
-    b.add("Door", place(four_star(0.3, "LampYellow"), door @ M((0, 2.15, 0.16))))
-    for k, (y, z) in enumerate(((-4.9, 1.2), (-4.55, 1.5))):
-        b.add("Door", place(block((2.4 - 0.3 * k, 0.9, 0.3), "StoneLight", corner=0.1, edge=0.04), M((0, y, z))))
-    # the night-sky dome with gold stars, a slit and a brass telescope aimed at the sun
-    dome = bmesh.new()
-    lathe(dome, [(3.45, 7.7)] + [(3.45 * math.cos(math.radians(a)), 7.7 + 3.45 * math.sin(math.radians(a))) for a in (15, 30, 45, 60, 75, 87)] + [(0, 11.15)], 32)
-    b.add("Dome", [(dome, "NavyIce", 0.0, False)], organic=True)
-    for k in range(14):
-        a = k * 2.39996
-        el = math.radians(18 + (k * 37) % 62)
-        n = V(math.cos(a) * math.cos(el), math.sin(a) * math.cos(el), math.sin(el))
-        b.add("Dome", place(four_star(0.16 + 0.06 * (k % 3), "LampYellow"), frame(V(0, 0, 7.7) + n * 3.47, out=n)))
-    slit_x = -1.7
-    rs = math.sqrt(3.45 ** 2 - slit_x ** 2)
-    slit = [V(slit_x, -rs * math.cos(math.radians(a)), 7.7 + rs * math.sin(math.radians(a))) for a in range(10, 101, 10)]
-    for sx in (-1, 1):
-        s = bmesh.new()
-        sweep(s, [p + V(sx * 0.42, 0, 0) for p in slit], 0.09, 8)
-        b.add("Dome", [(s, "Gold", 0.0, False)])
-    opening = bmesh.new()
-    sweep(opening, slit, 0.34, 8)
-    b.add("Dome", [(opening, "Gunmetal", 0.0, False)])
-    scope_at = V(slit_x, -1.7, 10.1)
-    sdir = (SUN + V(-1.2, 0, -1.0) - scope_at).normalized()
-    tube = bmesh.new()
-    lathe(tube, [(0, -0.6), (0.38, -0.6), (0.46, 0), (0.46, 2.6), (0.58, 2.7), (0.58, 3.2), (0.5, 3.2), (0, 3.1)], 20, Matrix.Translation(scope_at) @ align_z(sdir))
-    b.add("Telescope", [(tube, "Brass", 0.0, False)])
-    for s in (0.4, 1.5, 2.5):
-        b.add("Telescope", place(trim_ring(0.48, 0, "Gold", minor=0.07, segments=20), Matrix.Translation(scope_at + sdir * s) @ align_z(sdir)))
-    lens = bmesh.new()
-    lathe(lens, [(0, 3.12), (0.5, 3.12), (0, 3.2)], 20, Matrix.Translation(scope_at) @ align_z(sdir))
-    b.add("Telescope", [(lens, "Diamond", 0.0, True)])
-    # the side gears: a big brass gear and a small one on each side of the drum (they turn the dome)
-    for sx in (-1, 1):
-        b.add("Gears", place(spoked_gear(1.25, 10, 0.3, 0.16, 4, "Brass", "Gold"), frame((sx * 3.72, 0.6, 4.4), out=(sx, 0, 0))))
-        b.add("Gears", place(gear(0.6, 8, 0.3, 0.12, "Gold", "Brass"), frame((sx * 3.62, -1.0, 5.75), out=(sx, 0, 0))))
-        b.add("Gears", place(dial(0.35, "Cream", "Gold", "WarnRed", 0.4 * sx), frame((sx * 3.5 * 0.71, -3.5 * 0.71, 3.3), out=(sx * 0.71, -0.71, 0))))
-    # the finial column from the dome up to the sun, with an armillary of brass rings
-    b.add("Column", pipe_between((0, 0.6, 11.0), (0, 0.75, 13.6), 0.32, "Brass"))
-    for z in (11.4, 12.6):
-        b.add("Column", place(trim_ring(0.36, 0, "Gold", minor=0.08, segments=16), M((0, 0.65, z))))
-    b.add("Column", place(gear(0.62, 10, 0.22, 0.12, "Gold", "Brass"), M((0, 0.68, 12.0))))
-    Sm = frame(SUN, out=SUN_OUT)
-    arm = bmesh.new()
-    torus(arm, Sm @ M((0, 0, -0.25)), 3.55, 0.1, 40, 4)
-    b.add("Armillary", [(arm, "Brass", 0.0, False)])
-    for k in range(4):
-        a = k * math.pi / 2 + math.pi / 4
-        b.add("Armillary", place(rivet(0.1, "Gold"), Sm @ frame((3.55 * math.cos(a), 3.55 * math.sin(a), -0.15), out=(0, 0, 1))))
-    # the sun: a puffed disk with a calm face, glowing eyes, a crown of rays and a glowing corona
-    disk = bmesh.new()
-    lathe(disk, [(0, -0.55), (2.4, -0.5), (2.9, -0.2), (SUN_R, 0.05), (2.75, 0.4), (1.6, 0.6), (0, 0.65)], 32)
-    disk.transform(Sm)
-    b.add("Sun", [(disk, "FlameYellow", 0.0, False)], organic=True)
-    b.add("Sun", place(trim_ring(SUN_R - 0.02, 0.05, "Gold", minor=0.12, segments=32), Sm))
-    for sx in (-1, 1):
-        eye = Sm @ frame((sx * 0.95, 0.35, 0.5), out=(sx * 0.08, 0.05, 1), up=(0, 1, 0))
-        b.add("Eyes", place(cartoon_eye(0.56, "CrystalCyan", look=(0.0, -0.22)), eye))
-        lid = bmesh.new()  # a heavy, calm upper lid over the top half of the eye, with a dark lash line
-        lathe(lid, [(0, 0.0), (0.62, 0.0), (0.6, 0.16), (0.45, 0.3), (0, 0.35)], 16)
-        bmesh.ops.bisect_plane(lid, geom=lid.verts[:] + lid.edges[:] + lid.faces[:], plane_co=(0, 0.05, 0), plane_no=(0, -1, 0), clear_outer=True)
-        b.add("Face", place([(lid, "Gold", 0.0, False)], eye @ M((0, 0, 0.02))))
-        lash_line = bmesh.new()
-        sweep(lash_line, [eye @ V(0.63 * math.cos(a), 0.05 - 0.06 * math.sin(a), 0.3 * math.sin(a) + 0.05) for a in [math.pi * k / 8 for k in range(9)]], 0.05, 6)
-        b.add("Face", [(lash_line, "PineDark", 0.0, False)])
-        lash = bmesh.new()
-        sweep(lash, [Sm @ V(sx * (0.95 + dx), 0.35 + 0.8 - 0.3 * dx * dx, 0.64) for dx in (-0.5, -0.25, 0.0, 0.25, 0.5)], 0.045, 6)
-        b.add("Face", [(lash, "PineDark", 0.0, False)])
-        blush = bmesh.new()
-        blob(blush, (sx * 1.75, -0.45, 0.48), (0.42, 0.26, 0.12), 2)
-        blush.transform(Sm)
-        b.add("Face", [(blush, "Blush", 0.0, False)])
-    smile = bmesh.new()
-    sweep(smile, [Sm @ V(x, -0.75 - 0.28 * (1 - (x / 0.7) ** 2), 0.6) for x in (-0.7, -0.45, -0.2, 0.0, 0.2, 0.45, 0.7)], 0.07, 8)
-    b.add("Face", [(smile, "PineDark", 0.0, False)])
-    nose = bmesh.new()
-    blob(nose, (0, -0.15, 0.68), (0.2, 0.16, 0.1), 2)
-    nose.transform(Sm)
-    b.add("Face", [(nose, "Amber", 0.0, False)])
-    for k in range(16):  # the crown of rays: long gold rays and short amber ones, gems at the long ones
-        a = math.pi / 2 + k * math.pi / 8
-        long_ray = k % 2 == 0
-        length = (2.1 if k == 0 else 1.7) if long_ray else 1.05
-        ray = bmesh.new()
-        lathe(ray, [(0, 0), (0.48 if long_ray else 0.36, 0), (0.3 if long_ray else 0.2, length * 0.55), (0, length)], 4)
-        ray.transform(Sm @ frame((2.75 * math.cos(a), 2.75 * math.sin(a), -0.05), out=(math.cos(a), math.sin(a), 0)) @ Matrix.Diagonal((1, 0.4, 1, 1)))
-        b.add("Rays", [(faceted(ray), "Gold" if long_ray else "Amber", 0.0, False)])
-        if long_ray:
-            b.add("Rays", place(cut_gem(0.13, "AuroraCyan" if k % 4 else "MagicPink"), Sm @ M((3.35 * math.cos(a), 3.35 * math.sin(a), 0.22))))
-    corona = bmesh.new()
-    torus(corona, Sm @ M((0, 0, -0.35)), 3.15, 0.22, 40, 6)
-    b.add("Corona", [(corona, "FlameOrange", 0.0, True)])
-    # mini planets on brass orbit rings round the sun
-    planets = ((5.4, (0.3, 0.0, 0.0), 0.9, 0.55, "DeepIce"), (6.0, (-0.25, 0.12, 0.0), 2.6, 0.7, "Copper"), (5.7, (0.1, -0.2, 0.0), 4.4, 0.45, "PolarTeal"))
-    for k, (r, rot, phase, pr, swatch) in enumerate(planets):
-        om = Matrix.Translation(SUN) @ align_z(Vector((0, -1, 0))) @ Euler(rot).to_matrix().to_4x4()
-        ring = bmesh.new()
-        torus(ring, om, r, 0.05, 40, 4)
-        b.add("Orbits", [(ring, "Brass", 0.0, False)])
-        p = om @ Vector((r * math.cos(phase), r * math.sin(phase), 0))
-        ball = bmesh.new()
-        blob(ball, p, (pr, pr, pr), 3)
-        b.add("Planets", [(ball, swatch, 0.0, False)], organic=True)
-        if k == 1:
-            band = bmesh.new()
-            torus(band, Matrix.Translation(p) @ Matrix.Rotation(0.5, 4, "X"), pr * 1.55, 0.06, 24, 4)
-            b.add("Planets", [(band, "Cream", 0.0, False)])
-        if k == 0:
-            moon = bmesh.new()
-            blob(moon, p + Vector((0.8, 0, 0.5)), (0.18, 0.18, 0.18), 2)
-            b.add("Planets", [(moon, "StoneLight", 0.0, False)])
-    # the great mirror: gold frame in a brass gimbal on struts from the cornice
-    P = V(0, -5.0, 7.6)
-    D = aim()
-    R = MIRROR_R[5]
-    W = frame(P, out=D)
-    b.add("Mirror", place(mirror_disc(R, "Diamond", "Gold", "Gold", 28, 2, rim_minor=0.14), W))
-    b.add("Mirror", place(rivet_ring(R * 0.97, 16, 0.07, "Gold"), W @ M((0, 0, -0.12))))
-    for k in range(12):  # a frame of little rays round the mirror
-        a = k * math.pi / 6
-        ray = bmesh.new()
-        lathe(ray, [(0, 0), (0.16, 0), (0, 0.45)], 4)
-        ray.transform(W @ frame((R * 1.05 * math.cos(a), R * 1.05 * math.sin(a), -0.05), out=(math.cos(a), math.sin(a), 0)))
-        b.add("Mirror", [(faceted(ray), "Gold", 0.0, False)])
-    b.add("Mirror", place(crest(0.7, 0.85, 0.12, "Gold", "DeepIce", "SnowWhite", "AuroraCyan"), W @ M((0, 0, -0.3), (math.pi, 0, 0))))
-    gimbal = bmesh.new()
-    torus(gimbal, Matrix.Translation(P) @ Matrix.Rotation(math.pi / 2, 4, "Y") @ Matrix.Rotation(0, 4, "Z"), R + 0.35, 0.1, 40, 6)
-    b.add("Gimbal", [(gimbal, "Brass", 0.0, False)])
-    for sx in (-1, 1):
-        b.add("Gimbal", place(cyl(0.18, 0.35, "Gold", 14), frame((sx * (R + 0.1), P.y, P.z), out=(sx, 0, 0))))
-        b.add("Gimbal", beam_between((sx * 1.0, -3.3, 7.4), (sx * (R + 0.35), P.y + 0.1, P.z - 0.25), 0.26, swatch="Brass"))
-        b.add("Gimbal", place(bolt(0.1, "Gold", "Brass"), frame((sx * 1.0, -3.55, 7.4), out=(0, -1, 0))))
-    b.add("Gimbal", piston(V(0, -3.5, 5.2), P - D * 0.45 + V(0, 0, -0.6), 0.16, "Gunmetal", "SteelLight"))
-    # sunlight from the sun's chin down to the mirror
-    b.add("SunRay", light_beam(SUN + SUN_OUT * 0.3 + V(0, -0.2, -2.6), P + V(0, 0.4, 0.5), 0.35, 0.16, "LampYellow", 12))
-    hit = beam_to_edge(b, P, D, R, BEAM_SWATCH[5])
-    sun_top = SUN + V(0, 0, SUN_R + 2.1)
-    return {"Work": frame(P + D * 0.15, out=D), "Lamp1": up_(sun_top + V(0, -0.1, 0.05)), "Lamp2": up_((0, 0, 11.15)),
-            "Gear1": up_((-5.6, -5.2, 1.2)), "Gear2": up_((5.6, -5.2, 1.2)), "Steam1": up_(scope_at + sdir * 3.3),
-            "Hit": frame(hit, out=(0, -1, 0.6)), "Trail": frame(P + D * 0.15, out=D), "NamePlate": front((0, -7.22, 0.45)),
-            "Aura": up_((0, 0, 1.2)), "Top": up_(sun_top), "Crown": up_(SUN + V(0, 0, SUN_R)),
-            "Eyes": frame(SUN + SUN_OUT * 0.6 + V(0, 0, 0.35), out=SUN_OUT)}
-
-
-TIER_FNS = [tier_scrappy, tier_workshop, tier_frosttech, tier_enchanted, tier_observatory]
-
-
 # ---------- upgrade sets ----------
 
 RAINBOW = ("WarnRed", "Amber", "LampYellow", "AuroraGreen", "GlacierBlue", "RuneViolet")
 
 
-def UPGRADES(u, t, atts, b, fx):
+def _earlier_upgrades(u, t, atts, b, fx):
+    """Tiers 1-4 (tier 5: eclipse_upgrades)."""
     work, hit = atts["Work"], atts["Hit"]
     R = MIRROR_R[t]
     rim, back = METAL[t]
@@ -763,36 +561,261 @@ def UPGRADES(u, t, atts, b, fx):
             fx.add("Rainbow", light_beam(p0 + side * off * 0.3, p1 + side * off * 2.2, 0.07, 0.1, swatch, 6))
 
 
-# ---------- the Legendary's signature aura (render-only stand-ins) ----------
+# ---------- tier 5: Legendary - the Eclipse Tower (a dark-energy tower, dark_towers.py) ----------
+#
+# The tallest of the dark towers (80 studs, the back pads' Legendary height): a black stone fortress on an octagonal
+# plinth (buttress fins, an iron gate, two spiked side turrets), a tall faceted shaft in two stages with iron bands,
+# red arrow slits and purple and red energy cracks, jagged battlements, floating rock shards, and at the top iron
+# talons cradling a black eclipsed sun ringed with fire (glowing corona rings and purple and red flame tongues).
+# Its job: a dark crystal lens on an iron arm at the front gathers the eclipse's light and fires a purple beam at the
+# ice (Work at the lens, Hit at the pad's front edge).
+
+exec(open(os.path.join(REPO, "tools", "blender", "buildings", "dark_towers.py"), encoding="utf-8").read())
+
+ECLIPSE = V(0, 0, 71.4)   # the black sun's centre
+ECLIPSE_R = 3.6
+LOW = (6.0, 4.6, 30.0, 3.95)    # the lower shaft: z0, corner radius, z1, corner radius
+HIGH = (33.0, 3.5, 57.0, 2.65)  # the upper shaft
+OCT = math.pi / 8               # an octagon turned so a flat face looks at the ice (-Y)
+LENS_AT = V(0, -6.15, 16.2)
+ECLIPSE_HIT = V(0, -7.55, 0.35)
+
+
+def _lerp_r(stage, z):
+    z0, r0, z1, r1 = stage
+    return r0 + (r1 - r0) * (z - z0) / (z1 - z0)
+
+
+def _face(r, z, a):
+    """The wall point of an octagon (corner radius r) at angle a, and its outward normal."""
+    n = V(math.cos(a), math.sin(a), 0)
+    return n * (r * math.cos(math.pi / 8) + 0.02) + V(0, 0, z), n
+
+
+def tier_eclipse(b):
+    # the plinth: an octagonal slab with a dark ledge, glowing cracks and purple crystals at the corners
+    b.add("Platform", shaft([(0.0, 8.0), (1.2, 7.85)], 8, OCT, STONE_DEEP))
+    b.add("Platform", place(iron_band(1.15, 7.7, 8, OCT, 0.22, False, STONE_EDGE), M()))
+    for k in range(8):
+        a = k * math.pi / 4
+        p, n = _face(7.9, 0.6, a)
+        if abs(a - 3 * math.pi / 2) < 0.1:
+            continue  # (the steps)
+        b.add("PlinthCracks", crack([p + V(-n.y, n.x, 0) * -1.6 + V(0, 0, -0.25), p + V(-n.y, n.x, 0) * -0.4 + V(0, 0, 0.15),
+                                     p + V(-n.y, n.x, 0) * 0.5 + V(0, 0, -0.2), p + V(-n.y, n.x, 0) * 1.7 + V(0, 0, 0.2)], 0.09, PURPLE if k % 2 else RED))
+        corner = V(math.cos(a + OCT), math.sin(a + OCT), 0)
+        b.add("Crystals", place(dark_crystal(1.5 + 0.5 * (k % 3), 0.34), Matrix.Translation(corner * 6.6 + V(0, 0, 1.15)) @ align_z(corner * 0.35 + V(0, 0, 1))))
+    # front steps up to the gate
+    for k, (y, z, w) in enumerate(((-7.75, 0.6, 3.6), (-7.2, 1.05, 3.2))):
+        b.add("Steps", place(block((w, 1.1, 0.45), STONE_EDGE, corner=0.15, edge=0.06), M((0, y + 0.5, z))))
+    # the foundation: a wide octagonal keep with four jagged buttress fins and a spiked battlement at 6 studs
+    b.add("Keep", shaft([(1.15, 6.7), (4.8, 6.4), (5.6, 6.2)], 8, OCT, STONE, jag=0.015, seed=2))
+    for k in range(4):
+        a = math.pi / 4 + k * math.pi / 2
+        prof = [(6.0, 1.15), (8.1, 1.15), (7.9, 2.2), (7.2, 2.5), (7.4, 3.6), (6.6, 4.0), (6.8, 5.2), (6.0, 6.8)]
+        b.add("Keep", fin(a, prof, 0.85, STONE_DEEP))
+        b.add("Keep", spike(V(math.cos(a), math.sin(a), 0) * 7.6 + V(0, 0, 2.35), V(math.cos(a), math.sin(a), 0.9), 1.3, 0.28, IRON))
+    b.add("Battlements", battlement(5.6, 6.2, 16, 1.0, 1.0, 0.7, OCT, 0.6, STONE, IRON, STONE_DEEP, seed=5, sides=8))
+    # the iron gate in the front face, studded, with a glowing seam and a spiked lintel
+    gate = front((0, -6.28, 1.15))
+    b.add("Gate", place(block((2.6, 3.6, 0.2), IRON_DARK, corner=0.12, edge=0.05), gate @ M((0, 1.8, 0))))
+    for x in (-0.62, 0.62):
+        for y in (0.6, 1.5, 2.4, 3.2):
+            b.add("Gate", place(rivet(0.09, IRON), gate @ M((x, y, 0.16))))
+    seam = bmesh.new()
+    rounded_block(seam, (0.12, 3.3, 0.06), gate @ M((0, 1.7, 0.13)), corner=0.04, edge=0.02, corner_seg=1, edge_seg=1)
+    b.add("Gate", [(seam, PURPLE, 0.0, True)])
+    arch = bmesh.new()
+    sweep(arch, [gate @ V(-1.55, 0, 0.05), gate @ V(-1.55, 3.7, 0.05), gate @ V(-0.8, 4.5, 0.05), gate @ V(0, 4.9, 0.05),
+                 gate @ V(0.8, 4.5, 0.05), gate @ V(1.55, 3.7, 0.05), gate @ V(1.55, 0, 0.05)], 0.28, 6)
+    b.add("Gate", [(arch, STONE_DEEP, 0.0, False)])
+    for x in (-1.0, 0.0, 1.0):
+        b.add("Gate", spike(gate @ V(x, 4.9 - 0.35 * abs(x), 0.15), gate.to_3x3() @ V(0, 1, 0.25), 1.1 - 0.25 * abs(x), 0.16, IRON))
+    # two small spiked turrets on the keep's back corners
+    for sx in (-1, 1):
+        c = V(sx * 4.3, 3.2, 0)
+        b.add("Turrets", place(shaft([(5.0, 1.35), (13.5, 1.15)], 6, 0.0, STONE, jag=0.03, seed=8 + sx), Matrix.Translation(c)))
+        b.add("Turrets", place(battlement(13.4, 1.15, 6, 0.6, 0.7, 0.45, 0.0, 0.35, STONE, IRON, STONE_DEEP, seed=9 + sx, sides=6), Matrix.Translation(c)))
+        roof = bmesh.new()
+        lathe(roof, [(0, 13.6), (1.25, 13.6), (0.55, 15.8), (0, 18.2)], 6, Matrix.Translation(c))
+        b.add("Turrets", [(faceted(roof), ARCANE, 0.0, False)])
+        b.add("Turrets", place(slit_window(0.3, 1.1, RED), frame(c + V(0, -1.27, 8.0), out=(0, -1, 0), up=(0, 0, 1))))
+    # the lower shaft: a tall octagon with bands, fins, arrow slits and cracks
+    z0, r0, z1, r1 = LOW
+    b.add("ShaftLow", shaft([(z0 - 0.4, r0 + 0.05), (z1, r1)], 8, OCT, STONE, jag=0.02, seed=12))
+    for z in (12.5, 20.0, 27.5):
+        b.add("Bands", iron_band(z, _lerp_r(LOW, z), 8, OCT, 0.5))
+    for k in range(4):
+        a = math.pi / 4 + k * math.pi / 2
+        prof = [(r0 - 0.2, z0), (r0 + 1.6, z0), (r0 + 1.1, z0 + 4.0), (r0 + 1.4, z0 + 4.6), (r0 + 0.7, z0 + 9.5),
+                (r0 + 1.0, z0 + 10.2), (r0 + 0.3, z0 + 15.5), (r0 - 0.2, z0 + 18.0)]
+        b.add("Fins", fin(a, prof, 0.6, STONE_DEEP))
+        b.add("Fins", spike(V(math.cos(a), math.sin(a), 0) * (r0 + 1.3) + V(0, 0, z0 + 4.4), V(math.cos(a), math.sin(a), 0.7), 1.2, 0.2, IRON))
+        b.add("Fins", spike(V(math.cos(a), math.sin(a), 0) * (r0 + 0.9) + V(0, 0, z0 + 10.0), V(math.cos(a), math.sin(a), 0.7), 1.0, 0.18, IRON))
+    for k, (a, z) in enumerate(((-math.pi / 2, 9.0), (0.0, 15.5), (math.pi, 15.5), (-math.pi / 2, 22.5), (math.pi / 2, 9.5), (0.0, 23.5), (math.pi, 23.5))):
+        p, n = _face(_lerp_r(LOW, z), z, a)
+        b.add("Windows", place(slit_window(0.42, 1.9, RED if k % 3 else PINK), frame(p, out=n, up=(0, 0, 1))))
+    b.add("CracksLow", wall_cracks(lambda z: _lerp_r(LOW, z), z0 + 0.4, z1 - 0.6, 6, OCT, seed=21, start=0.4))
+    # the mid battlement: a wide jagged crown with corbels below
+    b.add("Battlements", battlement(30.6, 4.0, 12, 1.1, 1.4, 0.65, OCT, 0.85, STONE, IRON, STONE_DEEP, seed=31, sides=8))
+    for k in range(8):
+        a = k * math.pi / 4
+        p, n = _face(r1, 29.7, a)
+        corbel = bmesh.new()
+        rounded_block(corbel, (0.7, 0.8, 1.3), frame(p + n * 0.3, out=n, up=(0, 0, 1)), corner=0.08, edge=0.05, corner_seg=1, edge_seg=1, taper=1.4)
+        b.add("Battlements", [(corbel, STONE_DEEP, 0.0, False)])
+    # the upper shaft
+    z0, r0, z1, r1 = HIGH
+    b.add("ShaftHigh", shaft([(z0 - 1.5, r0 + 0.1), (z1, r1), (z1 + 1.6, r1 * 0.92)], 8, OCT, STONE, jag=0.02, seed=41))
+    for z in (39.0, 46.0, 53.0):
+        b.add("Bands", iron_band(z, _lerp_r(HIGH, z), 8, OCT, 0.45))
+    for k in range(4):
+        a = k * math.pi / 2
+        prof = [(r0 - 0.2, z0), (r0 + 1.0, z0), (r0 + 0.6, z0 + 5.0), (r0 + 0.85, z0 + 5.6), (r0 + 0.3, z0 + 11.0), (r0 - 0.2, z0 + 14.0)]
+        b.add("Fins", fin(a + math.pi / 4, prof, 0.45, STONE_DEEP))
+    for k, (a, z) in enumerate(((-math.pi / 2, 37.0), (0.0, 42.5), (math.pi, 42.5), (-math.pi / 2, 49.5), (math.pi / 2, 44.0))):
+        p, n = _face(_lerp_r(HIGH, z), z, a)
+        b.add("Windows", place(slit_window(0.36, 1.6, PINK if k % 2 else RED), frame(p, out=n, up=(0, 0, 1))))
+    b.add("CracksHigh", wall_cracks(lambda z: _lerp_r(HIGH, z), z0 + 0.6, z1 - 0.4, 6, OCT, seed=51, start=0.9))
+    # the top battlement, a jagged stone cup on it, and six iron claws rising out of the cup to grip the eclipse
+    b.add("Crown", battlement(57.6, 2.7, 8, 0.9, 1.1, 0.55, OCT, 0.7, STONE, IRON, STONE_DEEP, seed=61, sides=8))
+    b.add("Cup", shaft([(58.8, 2.4), (61.2, 3.3), (63.4, 3.95), (64.6, 4.05)], 8, OCT, STONE, jag=0.05, seed=63))
+    b.add("Cup", battlement(64.4, 3.85, 8, 0.7, 0.9, 0.5, OCT, 0.35, STONE, IRON, STONE_DEEP, seed=64, sides=8))
+    b.add("CupCracks", wall_cracks(lambda z: 2.4 + (z - 58.8) * 0.68, 59.2, 63.6, 4, OCT, seed=65, width=0.1, branch=False))
+    for k in range(6):
+        a = math.pi / 6 + k * math.pi / 3
+        pts = [_pt(3.6, a, 63.8), _pt(4.65, a, 66.0), _pt(4.85, a, 68.4), _pt(4.4, a, 70.6), _pt(3.75, a, 72.3)]
+        claw = bmesh.new()
+        sweep(claw, pts, 0.62, 6, radius_end=0.07)
+        b.add("Claws", [(claw, IRON, 0.0, False)])
+        knuckle = bmesh.new()
+        blob(knuckle, _pt(4.72, a, 66.6), (0.55, 0.55, 0.62), 1)
+        b.add("Claws", [(faceted(knuckle), IRON_DARK, 0.0, False)])
+        b.add("Claws", spike(_pt(4.95, a, 67.4), V(math.cos(a), math.sin(a), 0.3), 1.2, 0.2, IRON_DARK))
+    # the eclipsed sun: a black sphere (untextured black in game: build_templates.luau) with fire tongues in two
+    # crossed planes round it. Its corona is drawn in game (BuildingEffects: a camera-facing glow behind the sphere),
+    # so from anywhere it is a black disc rimmed with fire; rings in fixed planes would cross its face like an eye's lid.
+    sun = bmesh.new()
+    blob(sun, ECLIPSE, (ECLIPSE_R, ECLIPSE_R, ECLIPSE_R), 3)
+    b.add("Eclipse", [(sun, STONE_DEEP, 0.0, False)], organic=True)
+    rings = [Matrix.Rotation(0.0, 3, "Z") @ Matrix.Rotation(math.pi / 2 + 0.55, 3, "X"),
+             Matrix.Rotation(1.2, 3, "Z") @ Matrix.Rotation(math.pi / 2 - 0.5, 3, "X")]
+    count = 0
+    for ring_index, R in enumerate(rings):
+        for k in range(16):
+            th = 2 * math.pi * (k + 0.5 * ring_index) / 16
+            d = R @ V(math.cos(th), math.sin(th), 0)
+            if d.z < -0.5:
+                continue  # (the claws hold it there)
+            count += 1
+            length = 2.5 + 1.3 * ((k * 5 + ring_index) % 4) / 3
+            red = count % 3 == 0
+            tongue = flame_tongue(0.5, length, 2.4 if k % 2 else -2.4, RED if red else PURPLE, "FlameOrange" if red else PINK, 7, 6)
+            b.add("Flames", place(tongue, Matrix.Translation(ECLIPSE + d * (ECLIPSE_R + 0.15)) @ align_z(d)))
+    b.add("Flames", place(flame_tongue(0.75, 4.6, 2.6, PURPLE, PINK, 8, 7), Matrix.Translation(ECLIPSE + V(0, 0, ECLIPSE_R - 0.1))))
+    # floating rock shards round the upper shaft (they turn round the tower in game)
+    b.add("Shards", shard_ring(V(0, 0, 44.5), 7.2, 9, 1.25, seed=71))
+    # the job: an iron arm out of the front face holding a dark crystal lens that fires a purple beam at the ice
+    D = (ECLIPSE_HIT - LENS_AT).normalized()
+    arm = bmesh.new()
+    sweep(arm, [V(0, -4.0, 18.4), V(0, -5.0, 18.6), V(0, -5.9, 17.6), LENS_AT + V(0, 0.15, 0.9)], 0.3, 6)
+    b.add("Arm", [(arm, IRON, 0.0, False)])
+    b.add("Arm", place(battlement(0.0, 0.32, 5, 0.25, 0.35, 0.2, 0.0, 0.12, IRON, IRON, IRON_DARK, seed=81, sides=5), Matrix.Translation(V(0, -4.15, 18.1)) @ align_z((0, -1, 0))))
+    cradle = bmesh.new()
+    torus(cradle, Matrix.Translation(LENS_AT) @ align_z(D), 0.95, 0.13, 20, 4)
+    b.add("Arm", [(cradle, IRON, 0.0, False)])
+    for k in range(4):
+        a = k * math.pi / 2 + math.pi / 4
+        b.add("Arm", spike(Matrix.Translation(LENS_AT) @ align_z(D) @ V(1.0 * math.cos(a), 1.0 * math.sin(a), 0), (Matrix.Translation(LENS_AT) @ align_z(D)).to_3x3() @ V(math.cos(a), math.sin(a), -0.6), 0.7, 0.12, IRON))
+    b.add("Lens", place(dark_crystal(2.2, 0.62, 6), Matrix.Translation(LENS_AT - D * 1.1) @ align_z(D)))
+    b.add("Beam", light_beam(LENS_AT + D * 1.2, ECLIPSE_HIT, 0.38, 0.14, PURPLE, 10))
+    top = ECLIPSE + V(0, 0, ECLIPSE_R + 5.0)
+    return {"Work": frame(LENS_AT + D * 0.9, out=D), "Trail": frame(LENS_AT + D * 0.9, out=D),
+            "Hit": frame(ECLIPSE_HIT, out=(0, -1, 0.6)),
+            "Lamp1": up_((-3.2, -3.0, 31.9)), "Lamp2": up_((3.2, -3.0, 31.9)),
+            "Gear1": frame((-4.9, -0.6, 31.4), out=(-1, -0.3, 0.2)), "Gear2": frame((4.9, -0.6, 31.4), out=(1, -0.3, 0.2)),
+            "Steam1": up_((2.9, -2.9, 65.2)), "NamePlate": front((0, -7.95, 0.6)),
+            "Aura": up_((0, 0, 1.2)), "Top": up_(top), "Crown": up_(ECLIPSE), "Storm": up_((0, 0, 63.0)),
+            "Shards": up_((0, 0, 44.5))}
+
+
+TIER_FNS = [tier_scrappy, tier_workshop, tier_frosttech, tier_enchanted, tier_eclipse]
+
+
+def eclipse_upgrades(u, atts, b, fx):
+    work, hit = atts["Work"], atts["Hit"]
+    if u == 1:  # a polished lens: an obsidian mirror ring round the lens, gems, a second ring of spikes
+        W = work @ M((0, 0, -0.9))
+        ring = bmesh.new()
+        lathe(ring, [(1.1, -0.1), (1.6, -0.12), (1.7, 0.05), (1.15, 0.08)], 24, W)
+        b.add("PolishedLens", [(ring, STONE_DEEP, 0.0, False)])
+        rim = bmesh.new()
+        torus(rim, W @ M((0, 0, 0.06)), 1.66, 0.07, 32, 4)
+        b.add("PolishedLens", [(rim, CORONA, 0.0, True)])
+        for k in range(6):
+            a = k * math.pi / 3
+            b.add("PolishedLens", place(cut_gem(0.13, PURPLE if k % 2 else RED), W @ M((1.38 * math.cos(a), 1.38 * math.sin(a), 0.1))))
+            b.add("PolishedLens", spike(W @ V(1.75 * math.cos(a + 0.5), 1.75 * math.sin(a + 0.5), 0), W.to_3x3() @ V(math.cos(a + 0.5), math.sin(a + 0.5), -0.2), 0.55, 0.1, IRON))
+    elif u == 2:  # dark lanterns on the mid battlement
+        b.add("Beacon1", place(dark_lantern(0.36), atts["Lamp1"]))
+        b.add("Beacon2", place(dark_lantern(0.36), atts["Lamp2"]))
+    elif u == 3:  # small spiked dark mirrors on iron arms that turn to track the eclipse
+        for key in ("Gear1", "Gear2"):
+            g = atts[key]
+            arm = bmesh.new()
+            sweep(arm, [g @ V(0, 0, -0.2), g @ V(0, 0.5, 0.9), g @ V(0, 1.4, 1.6)], 0.12, 5)
+            b.add("Tracker" + key[-1], [(arm, IRON, 0.0, False)])
+            m = g @ M((0, 1.6, 1.8), (-0.6, 0, 0))
+            disc = bmesh.new()
+            lathe(disc, [(0, -0.08), (0.75, -0.08), (0.82, 0.0), (0.75, 0.08), (0, 0.1)], 16, m)
+            b.add("Tracker" + key[-1], [(disc, STONE_DEEP, 0.0, False)])
+            rim = bmesh.new()
+            torus(rim, m @ M((0, 0, 0.1)), 0.74, 0.05, 20, 4)
+            b.add("Tracker" + key[-1], [(rim, PURPLE, 0.0, True)])
+            for k in range(5):
+                a = k * 2 * math.pi / 5
+                b.add("Tracker" + key[-1], spike(m @ V(0.8 * math.cos(a), 0.8 * math.sin(a), 0), m.to_3x3() @ V(math.cos(a), math.sin(a), 0), 0.4, 0.08, IRON))
+        fx.add("Sparkle", place(tier_puff(5), atts["Steam1"]))
+    elif u == 4:  # a hotter beam (render-only stand-ins: particles and a Beam in game)
+        p0, p1 = work.to_translation(), hit.to_translation()
+        fx.add("HotBeam", light_beam(p0 + (p1 - p0).normalized() * 0.4, p1, 0.55, 0.2, PINK, 10))
+        for k in range(3):
+            ring = bmesh.new()
+            torus(ring, hit @ M((0, 0, 0.15 + 0.3 * k)), 0.5 + 0.28 * k, 0.05, 20, 4)
+            fx.add("Heat", [(ring, PURPLE if k % 2 else RED, 0.0, True)])
+        fx.add("Hit", place(hit_standin(5, PURPLE), hit))
+    else:  # the signature: a crown of iron spikes and red fire round the top battlement
+        for k in range(12):
+            a = k * math.pi / 6 + 0.13
+            b.add("SpikeCrown", spike(_pt(3.9, a, 64.9), V(math.cos(a), math.sin(a), 1.4), 1.7 + 0.5 * (k % 2), 0.2, IRON_DARK))
+        for k in range(8):
+            a = k * math.pi / 4 + 0.4
+            b.add("SpikeCrown", spike(_pt(2.75, a, 58.3), V(math.cos(a), math.sin(a), -0.35), 1.4, 0.18, IRON_DARK))
+        for k in range(6):
+            a = k * math.pi / 3 + 0.4
+            b.add("SpikeCrown", place(flame_tongue(0.4, 1.9, 1.5, RED, "FlameOrange", 5, 6), M(_pt(3.95, a, 65.0))))
+
+
+def UPGRADES(u, t, atts, b, fx):
+    if t == 5:
+        return eclipse_upgrades(u, atts, b, fx)
+    return _earlier_upgrades(u, t, atts, b, fx)
+
+
+# ---------- the Legendary's signature aura (render-only stand-ins: particles, lightning and a sky beam in game) ----------
 
 def AURA(atts, fx):
-    """Twinkling stars, a slow aurora ribbon round the observatory and glowing mini planets orbiting the sun."""
-    for k in range(16):
-        a = k * 2.39996
-        r = 5.0 + 1.6 * ((k * 7) % 5) / 4
-        p = V(r * math.cos(a) * 0.95, r * math.sin(a) * 0.7, 9.0 + 12.0 * ((k * 5) % 16) / 16)
-        fx.add("Stars", place(four_star(0.22 + 0.1 * (k % 3), "LampYellow" if k % 3 else "EyeWhite"), frame(p, out=(0, -1, 0.2))))
-    for band, (swatch, z0, h) in enumerate((("AuroraGreen", 10.5, 1.3), ("AuroraViolet", 11.8, 0.9))):
-        left, right = [], []
-        for k in range(33):  # a waving curtain arc behind the observatory
-            a = math.radians(15 + 150 * k / 32)
-            r = 6.9 + 0.35 * math.sin(4 * a)
-            z = z0 + 1.1 * math.sin(2.5 * a + 0.4)
-            left.append(V(r * math.cos(a), r * math.sin(a), z))
-            right.append(V(r * math.cos(a), r * math.sin(a), z + h))
-        bm = bmesh.new()
-        double_sided_strip(bm, left, right)
-        fx.add("AuroraRibbon", [(bm, swatch, 0.0, True)])
-    om = Matrix.Translation(SUN) @ align_z(Vector((0, -1, 0)))
-    for k, (r, swatch) in enumerate(((7.0, "PolarTeal"), (7.0, "MagicPink"), (7.0, "AuroraCyan"))):
-        a = 2.2 + k * 2.1
-        p = om @ Vector((r * math.cos(a) * 0.95, r * math.sin(a) * 0.85, 0.6 * (k - 1)))
-        ball = bmesh.new()
-        blob(ball, p, (0.42, 0.42, 0.42), 2)
-        fx.add("GlowPlanets", [(ball, swatch, 0.0, True)])
-        halo = bmesh.new()
-        torus(halo, Matrix.Translation(p) @ Matrix.Rotation(0.6, 4, "X"), 0.7, 0.04, 20, 4)
-        fx.add("GlowPlanets", [(halo, swatch, 0.0, True)])
-    ring = bmesh.new()
-    torus(ring, M((0, 0, 1.25)), 6.4, 0.07, 48, 4)
-    fx.add("AuraGround", [(ring, "AuroraGreen", 0.0, True)])
+    """Dark clouds swirling round the eclipse, crackling lightning, and a faint purple beam into the sky."""
+    storm = atts["Storm"].to_translation()
+    for k in range(14):
+        a = k * 2 * math.pi / 14
+        cloud = bmesh.new()
+        blob(cloud, storm + V(7.2 * math.cos(a), 7.2 * math.sin(a), 0.8 * math.sin(3 * a)), (2.2, 1.6, 1.1), 1, rotation=(0, 0, a))
+        fx.add("AuraClouds", [(cloud, ARCANE if k % 2 else STONE_DEEP, 0.0, False)])
+    for k in range(4):
+        a = k * math.pi / 2 + 0.5
+        pts = [storm + V(6.5 * math.cos(a + 0.08 * j * (-1) ** j), 6.5 * math.sin(a + 0.08 * j * (-1) ** j), 1.5 - 1.6 * j) for j in range(5)]
+        fx.add("AuraLightning", crack(pts, 0.09, PURPLE_HOT))
+    beam = bmesh.new()
+    lathe(beam, [(0, 0), (1.2, 0), (0.5, 22), (0, 22)], 10, Matrix.Translation(atts["Top"].to_translation()))
+    fx.add("AuraSkyBeam", [(beam, PURPLE, 0.0, True)])

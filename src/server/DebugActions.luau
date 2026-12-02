@@ -309,6 +309,23 @@ local ACTIONS = {
 		end,
 	},
 	{
+		Id = "EvolveBuilding", Group = "Save", Label = "Evolve a building to a tier now, with its moment (tier 5: a dark tower rises)",
+		Params = {
+			{ Name = "Building", Label = "Building", Kind = "choice", Choices = buildingChoices, Default = "SunMirrorTower" },
+			amountParam("Tier", "Tier (1-5: 1, 10, 25, 50, 100 owned)", 1, 5, 5),
+		},
+		Run = function(target, args)
+			local data = dataOf(target)
+			local owned = BuildingConfig.StationMilestones[args.Tier]
+			data.Buildings[args.Building] = owned
+			PlotService.RefreshBuildings(target, data)
+			PlayerData.MarkImportant(target)
+			PlayerData.Publish(target)
+			ReplicatedStorage.GameEvent:FireClient(target, "Built", { BuildingId = args.Building, Count = 1, Owned = owned, First = owned == 1 })
+			return `{target.Name}'s {args.Building} evolved to tier {args.Tier} ({owned} owned)`
+		end,
+	},
+	{
 		Id = "SetBlockHp", Group = "Ice block", Label = "Set the current block's HP left (crack stages: visual checks)",
 		Params = { amountParam("Percent", "HP left (%)", 1, 100, 50) },
 		Run = function(target, args)

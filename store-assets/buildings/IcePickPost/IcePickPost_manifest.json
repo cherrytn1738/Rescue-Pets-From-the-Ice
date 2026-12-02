@@ -117,6 +117,7 @@
     "top": 6.0,
     "target": 6.0,
     "short": false,
+    "lift": 0.0,
     "base": [
      "Base"
     ]
@@ -394,6 +395,7 @@
     "top": 9.0,
     "target": 9.0,
     "short": false,
+    "lift": 0.0,
     "base": [
      "Clutter",
      "Deck"
@@ -766,6 +768,7 @@
     "top": 12.0,
     "target": 12.0,
     "short": false,
+    "lift": 0.0,
     "base": [
      "Deck",
      "DeckGlow"
@@ -1201,6 +1204,7 @@
     "top": 15.0,
     "target": 15.0,
     "short": false,
+    "lift": 0.0,
     "base": [
      "Dais",
      "DaisCrystals",
@@ -1435,99 +1439,127 @@
   {
    "tier": 5,
    "theme": "Legendary",
-   "form": "Frost Golem: a giant ice-golem fist pounding the ice",
+   "form": "Shadow Spire: a jagged spire stabbing the ice with a dark crystal pick",
    "meshes": [
     [
-     "IcePickPostT5Plinth",
-     1564
+     "IcePickPostT5Platform",
+     28
     ],
     [
-     "IcePickPostT5PlinthTrim",
-     140
+     "IcePickPostT5PlinthCracksGlow",
+     196
     ],
     [
-     "IcePickPostT5PlinthTrimGlow",
-     140
+     "IcePickPostT5Rocks",
+     178
     ],
     [
-     "IcePickPostT5PlinthGlow",
+     "IcePickPostT5Crystals",
+     192
+    ],
+    [
+     "IcePickPostT5CrystalsGlow",
+     672
+    ],
+    [
+     "IcePickPostT5SpireA",
+     20
+    ],
+    [
+     "IcePickPostT5CracksAGlow",
+     368
+    ],
+    [
+     "IcePickPostT5SpireB",
+     20
+    ],
+    [
+     "IcePickPostT5CracksBGlow",
+     276
+    ],
+    [
+     "IcePickPostT5SpireC",
+     20
+    ],
+    [
+     "IcePickPostT5CracksCGlow",
      128
     ],
     [
-     "IcePickPostT5Legs",
-     3192
+     "IcePickPostT5Battlements",
+     1944
     ],
     [
-     "IcePickPostT5Joints",
-     3968
+     "IcePickPostT5Bands",
+     1280
     ],
     [
-     "IcePickPostT5Waist",
-     824
+     "IcePickPostT5Thorns",
+     320
     ],
     [
-     "IcePickPostT5Torso",
-     1728
+     "IcePickPostT5Windows",
+     1248
     ],
     [
-     "IcePickPostT5TorsoRock",
-     360
-    ],
-    [
-     "IcePickPostT5Core",
-     684
-    ],
-    [
-     "IcePickPostT5CoreGlow",
-     636
-    ],
-    [
-     "IcePickPostT5Shards",
-     144
-    ],
-    [
-     "IcePickPostT5ShardsGlow",
-     144
-    ],
-    [
-     "IcePickPostT5Back",
-     1540
-    ],
-    [
-     "IcePickPostT5ArmRest",
-     2800
-    ],
-    [
-     "IcePickPostT5ArmRaised",
-     1888
-    ],
-    [
-     "IcePickPostT5Head",
-     2724
-    ],
-    [
-     "IcePickPostT5Neck",
-     248
-    ],
-    [
-     "IcePickPostT5Eyes",
-     88
-    ],
-    [
-     "IcePickPostT5EyesGlow",
-     472
+     "IcePickPostT5WindowsGlow",
+     1120
     ],
     [
      "IcePickPostT5Crown",
-     1336
+     560
     ],
     [
-     "IcePickPostT5CrownGlow",
-     448
+     "IcePickPostT5TipCrystal",
+     48
     ],
     [
-     "IcePickPostT5Fist",
-     2748
+     "IcePickPostT5TipCrystalGlow",
+     192
+    ],
+    [
+     "IcePickPostT5Shards",
+     210
+    ],
+    [
+     "IcePickPostT5ShardsGlow",
+     140
+    ],
+    [
+     "IcePickPostT5Fins",
+     240
+    ],
+    [
+     "IcePickPostT5Horns",
+     312
+    ],
+    [
+     "IcePickPostT5PickBlade",
+     88
+    ],
+    [
+     "IcePickPostT5PickBladeGlow",
+     112
+    ],
+    [
+     "IcePickPostT5PickHead",
+     172
+    ],
+    [
+     "IcePickPostT5Haft",
+     300
+    ],
+    [
+     "IcePickPostT5Clamp",
+     1848
+    ],
+    [
+     "IcePickPostT5ImpactCracksGlow",
+     120
+    ],
+    [
+     "IcePickPostT5Rubble",
+     90
     ]
    ],
    "upgrades": [
@@ -1535,8 +1567,8 @@
      "upgrade": 1,
      "meshes": [
       [
-       "IcePickPostT5U1SpikesA",
-       720
+       "IcePickPostT5U1SteelHead",
+       224
       ]
      ]
     },
@@ -1545,19 +1577,19 @@
      "meshes": [
       [
        "IcePickPostT5U2Lamp1",
-       380
+       156
       ],
       [
        "IcePickPostT5U2Lamp1Glow",
-       88
+       84
       ],
       [
        "IcePickPostT5U2Lamp2",
-       380
+       156
       ],
       [
        "IcePickPostT5U2Lamp2Glow",
-       88
+       84
       ]
      ]
     },
@@ -1590,12 +1622,12 @@
      "upgrade": 5,
      "meshes": [
       [
-       "IcePickPostT5U5SpikesA",
-       720
+       "IcePickPostT5U5BackPick",
+       144
       ],
       [
-       "IcePickPostT5U5SpikesAGlow",
-       256
+       "IcePickPostT5U5BackPickGlow",
+       336
       ],
       [
        "IcePickPostT5U5NamePlate",
@@ -1607,15 +1639,15 @@
    "fx": [
     [
      "IcePickPostT5FxHit",
-     492
+     140
     ],
     [
      "IcePickPostT5FxHitGlow",
      40
     ],
     [
-     "IcePickPostT5FxTrailAGlow",
-     1488
+     "IcePickPostT5FxTrailGlow",
+     76
     ],
     [
      "IcePickPostT5FxSparklesGlow",
@@ -1623,68 +1655,86 @@
     ]
    ],
    "size": [
-    10.59,
-    8.77,
-    18.0
+    9.32,
+    9.24,
+    40.03
    ],
    "fitsPad": true,
    "growth": {
-    "scale": 1.4518,
-    "baseTop": 1.484,
+    "scale": 1.0,
+    "baseTop": 0.95,
     "centre": [
      0.0,
-     -0.043
+     0.0
     ],
-    "top": 18.0,
-    "target": 18.0,
+    "top": 40.0,
+    "target": 40.0,
     "short": false,
+    "lift": 0.0,
     "base": [
-     "Plinth",
-     "PlinthGlow",
-     "PlinthTrim",
-     "PlinthTrimGlow"
+     "ImpactCracksGlow",
+     "Platform",
+     "PlinthCracksGlow",
+     "Rubble"
     ]
    },
    "attachments": {
     "Work": {
      "position": [
-      3.92,
-      16.171,
-      1.834
+      -0.2,
+      5.0,
+      -3.45
      ],
      "out": [
-      -0.136,
-      -0.407,
-      -0.904
+      0.566,
+      -0.824,
+      0.008
      ],
      "up": [
-      -0.06,
-      0.914,
-      -0.402
+      0.824,
+      0.566,
+      0.012
      ]
     },
     "Trail": {
      "position": [
-      3.92,
-      16.171,
-      1.834
+      0.649,
+      3.763,
+      -3.437
      ],
      "out": [
-      -0.136,
-      -0.407,
-      -0.904
+      0.566,
+      -0.824,
+      0.008
      ],
      "up": [
-      -0.06,
-      0.914,
-      -0.402
+      0.824,
+      0.566,
+      0.012
+     ]
+    },
+    "Hit": {
+     "position": [
+      3.15,
+      0.35,
+      -3.4
+     ],
+     "out": [
+      -0.0,
+      0.514,
+      -0.857
+     ],
+     "up": [
+      -0.0,
+      0.857,
+      0.514
      ]
     },
     "Lamp1": {
      "position": [
-      3.15,
-      1.17,
-      -3.15
+      1.55,
+      14.65,
+      -1.05
      ],
      "out": [
       -0.0,
@@ -1699,9 +1749,9 @@
     },
     "Lamp2": {
      "position": [
-      -3.15,
-      1.17,
-      -3.15
+      -1.55,
+      14.65,
+      -1.05
      ],
      "out": [
       -0.0,
@@ -1716,43 +1766,43 @@
     },
     "Gear1": {
      "position": [
-      3.876,
-      11.815,
-      1.834
+      0.741,
+      11.802,
+      -2.293
      ],
      "out": [
-      0.191,
-      0.97,
-      0.147
+      -0.0,
+      1.0,
+      0.0
      ],
      "up": [
-      -0.769,
-      0.241,
-      -0.592
+      -0.0,
+      0.0,
+      1.0
      ]
     },
     "Gear2": {
      "position": [
-      -4.646,
-      11.017,
-      1.762
+      -0.759,
+      11.802,
+      -2.293
      ],
      "out": [
-      -0.159,
-      -0.981,
-      -0.106
+      -0.0,
+      1.0,
+      0.0
      ],
      "up": [
-      -0.817,
-      0.192,
-      -0.544
+      -0.0,
+      0.0,
+      1.0
      ]
     },
     "Steam1": {
      "position": [
-      -1.471,
-      11.366,
-      4.124
+      -0.0,
+      26.6,
+      -1.0
      ],
      "out": [
       -0.0,
@@ -1763,47 +1813,13 @@
       -0.0,
       0.0,
       1.0
-     ]
-    },
-    "Steam2": {
-     "position": [
-      0.6,
-      11.366,
-      4.124
-     ],
-     "out": [
-      -0.0,
-      1.0,
-      0.0
-     ],
-     "up": [
-      -0.0,
-      0.0,
-      1.0
-     ]
-    },
-    "Hit": {
-     "position": [
-      1.55,
-      1.1,
-      -3.4
-     ],
-     "out": [
-      -0.0,
-      0.514,
-      -0.857
-     ],
-     "up": [
-      -0.0,
-      0.857,
-      0.514
      ]
     },
     "NamePlate": {
      "position": [
-      -0.0,
-      0.45,
-      -3.92
+      -1.7,
+      0.48,
+      -3.9
      ],
      "out": [
       -0.0,
@@ -1819,7 +1835,24 @@
     "Aura": {
      "position": [
       -0.0,
-      1.05,
+      0.95,
+      0.0
+     ],
+     "out": [
+      -0.0,
+      1.0,
+      0.0
+     ],
+     "up": [
+      -0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "Top": {
+     "position": [
+      -0.0,
+      40.0,
       0.0
      ],
      "out": [
@@ -1835,9 +1868,9 @@
     },
     "Crown": {
      "position": [
-      -0.449,
-      15.8,
-      0.661
+      -0.0,
+      37.5,
+      0.0
      ],
      "out": [
       -0.0,
@@ -1850,28 +1883,28 @@
       1.0
      ]
     },
-    "Eyes": {
+    "Storm": {
      "position": [
-      -0.436,
-      14.646,
-      -1.045
+      -0.0,
+      37.0,
+      0.0
      ],
      "out": [
       -0.0,
-      0.0,
-      -1.0
+      1.0,
+      0.0
      ],
      "up": [
       -0.0,
-      1.0,
-      0.0
+      0.0,
+      1.0
      ]
     },
-    "Top": {
+    "Shards": {
      "position": [
-      -0.449,
-      18.05,
-      0.661
+      -0.0,
+      29.6,
+      0.0
      ],
      "out": [
       -0.0,

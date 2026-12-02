@@ -513,14 +513,18 @@ def render_masterwork(bid, path, eye=(0.78, -1.0, 0.5), lens=50):
 
 # ---------- export ----------
 
-def export_building(bid):
+def export_building(bid, tiers=(1, 2, 3, 4, 5)):
     """FBX per tier (the station) and per tier's upgrade sets, ready for tools/upload_models.py. Exported at
     a quarter scale (EXPORT_SCALE), so Studio's import arrives at 25x, not 100x: a grown tier's meshes can be
-    over 20 studs, and Roblox caps a part at 2048 studs on each axis."""
+    over 20 studs, and Roblox caps a part at 2048 studs on each axis. tiers: only these (run.py's export5 step
+    exports the Legendary alone, so unchanged tiers aren't uploaded again)."""
     global EXPORT_SCALE
     EXPORT_SCALE = 0.25
     out = os.path.join(OUT_ROOT, bid, "fbx")
-    for t in range(1, 6):
+    for t in tiers:
+        too_long = [o.name for o in bpy.data.objects["%sT%d" % (bid, t)].children if o.type == "MESH" and max(o.dimensions) * EXPORT_SCALE * 100 > 2048 * 0.98]
+        if too_long:
+            raise ValueError("over Roblox's 2048-stud part limit at the x25 import: %s" % too_long)
         root = bpy.data.objects["%sT%d" % (bid, t)]
         station = [o for o in root.children if o.type == "MESH"]
         ups = [o for u in range(1, 6) for ur in [bpy.data.objects.get("%sT%dU%d" % (bid, t, u))] if ur for o in ur.children if o.type == "MESH"]

@@ -1,6 +1,6 @@
 """far_versions.py - the far (low-detail) versions of the Legendary stations, for busy servers on phones.
 
-    blender -b --factory-startup --python tools/blender/buildings/far_versions.py -- [BuildingId ...] [--tier 5]
+    blender -b --factory-startup --python tools/blender/buildings/far_versions.py -- [BuildingId ...] [--tier 5] [--flat]
 
 For each building it imports the station exactly as uploaded (store-assets/buildings/<Id>/fbx/<Id>_T<tier>.fbx), joins
 its meshes into two (<Id>T<tier>Far: the body; <Id>T<tier>FarGlow: the "...Glow" meshes, Neon in game), decimates them
@@ -24,12 +24,16 @@ BUILDINGS = ["IcePickPost", "HeatLamp", "ChiselMill", "IceDrill", "WreckingCrane
 FAR_TRIANGLES = 3200  # the body's target
 GLOW_RATIO = 0.4  # glow meshes are small: keep more of them (their silhouette is what shows at night)
 MIN_GLOW = 120
+MAX_GLOW = 1500  # (a dark tower glows a lot: its far version keeps at most this much glow)
 
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 TIER = 5
 if "--tier" in argv:
     TIER = int(argv[argv.index("--tier") + 1])
     del argv[argv.index("--tier"):argv.index("--tier") + 2]
+FLAT = "--flat" in argv  # flat shading on the far meshes (the faceted dark towers: smooth normals after decimating look paler)
+if FLAT:
+    argv.remove("--flat")
 IDS = argv or BUILDINGS
 
 
@@ -99,6 +103,15 @@ def decimate(obj, ratio):
     bpy.ops.object.modifier_apply(modifier=modifier.name)
 
 
+def shade_flat(obj):
+    """Every face flat-shaded, any custom normals dropped (what the faceted stations look like)."""
+    for poly in obj.data.polygons:
+        poly.use_smooth = False
+    if obj.data.has_custom_normals:
+        bpy.context.view_layer.objects.active = obj
+        bpy.ops.mesh.customdata_custom_splitnormals_clear()
+
+
 def export(objects, path):
     for o in bpy.context.selected_objects:
         o.select_set(False)
@@ -137,15 +150,22 @@ def render_pair(full, far, path):
     size = max(hi2.x - lo2.x, hi2.z - lo2.z)
     camera_data = bpy.data.cameras.new("FarCamera")
     camera_data.type = "ORTHO"
-    camera_data.ortho_scale = size * 1.15
+    w, h = 520, 300
+    span_x, span_z = hi2.x - lo2.x, hi2.z - lo2.z
+    camera_data.ortho_scale = max(span_x, span_z * w / h) * 1.12
     camera = bpy.data.objects.new("FarCamera", camera_data)
     scene.collection.objects.link(camera)
-    direction = Vector((0.55, -1.0, 0.45)).normalized()
+    direction = Vector((0.3, -1.0, 0.25)).normalized()
     camera.location = centre + direction * size * 3
     camera.rotation_euler = (centre - camera.location).to_track_quat("-Z", "Y").to_euler()
     scene.camera = camera
-    scene.render.resolution_x, scene.render.resolution_y = 520, 300
+    scene.render.resolution_x, scene.render.resolution_y = w, h
     camera_data.sensor_fit = "HORIZONTAL"
+    world = bpy.data.worlds.get("FarSky") or bpy.data.worlds.new("FarSky")
+    world.use_nodes = True
+    next(n for n in world.node_tree.nodes if n.type == "BACKGROUND").inputs["Color"].default_value = (0.55, 0.68, 0.82, 1)
+    scene.world = world
+    shading.background_type = "WORLD"
     camera_data.clip_end = size * 10
     scene.render.filepath = path
     bpy.ops.render.render(write_still=True)
@@ -167,11 +187,13 @@ for bid in IDS:
     far = []
     body_obj = join(body, "%sT%dFar" % (bid, TIER))
     decimate(body_obj, FAR_TRIANGLES / max(triangles(body_obj), 1))
+    if FLAT:
+        shade_flat(body_obj)
     far.append(body_obj)
     if glow:
         glow_obj = join(glow, "%sT%dFarGlow" % (bid, TIER))
         glow_tris = triangles(glow_obj)
-        decimate(glow_obj, max(GLOW_RATIO, MIN_GLOW / max(glow_tris, 1)))
+        decimate(glow_obj, min(max(GLOW_RATIO, MIN_GLOW / max(glow_tris, 1)), MAX_GLOW / max(glow_tris, 1)))
         far.append(glow_obj)
     out = os.path.join(OUT_ROOT, bid, "fbx", "%s_T%d_Far.fbx" % (bid, TIER))
     export(far, out)

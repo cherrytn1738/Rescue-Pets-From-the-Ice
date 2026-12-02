@@ -168,9 +168,9 @@ Each building has one pad and grows through five looks as the player owns more c
 | 4 | 50 | Enchanted | Parts float, rune rings spin, gems glow |
 | 5 | 100 | Legendary | A creature or monument with a personality: eyes, a face, a crown, gold and aurora light |
 
-Each tier changes the silhouette, the materials and the glow, so players can tell tiers apart from across the plaza. Reaching a tier plays an evolution moment: the building shakes, glows white and bursts into its new form with a banner ("Your Ice Drill evolved!"). The Build card shows the next tier as a glowing silhouette, so players always know what they're chasing.
+Each tier changes the silhouette, the materials and the glow, so players can tell tiers apart from across the plaza. Reaching a tier plays an evolution moment: the building shakes, glows white and bursts into its new form with a banner ("Your Ice Drill evolved!"). Reaching a dark tower (the Legendary) is bigger: the sky over the plot darkens for a few seconds, a dark cloud gathers, lightning strikes the pad, and the tower erupts out of the ground with rubble and its banner ("The Eclipse Tower rises!"); with reduced effects, a short flash and the banner. The Build card shows the next tier as a glowing silhouette, so players always know what they're chasing.
 
-**Height grows fast with each tier.** A Legendary should tower over the plot and be visible from the plaza. Heights are measured to the top of the model; the avatar is 5.5 studs and the ice block 14–20 studs.
+**Height grows fast with each tier.** A Legendary should tower over the plot and be visible from the plaza. Heights are measured to the top of the model; the avatar is 5.5 studs and the ice block 14–20 studs. The Legendary tier is a dark-energy tower (since 2026-12-01): a dark lord's fortress feel (black stone and iron, sharp spikes and jagged battlements, tall and narrow, glowing purple and red energy cracks running up the walls), menacing but for kids (no skulls, blood or gore, no giant eye), each keeping its building's job; other players see them from the plaza and want them.
 
 | Tier | Back pads (5–8) | Side pads (3–4) | Front pads (1–2) |
 | --- | --- | --- | --- |
@@ -178,23 +178,23 @@ Each tier changes the silhouette, the materials and the glow, so players can tel
 | 2: Workshop | about 11 | about 10 | about 9 |
 | 3: Frost-tech | about 17 | about 15 | about 12 |
 | 4: Enchanted | about 25 | about 21 | about 15 |
-| 5: Legendary | about 34 | about 27 | about 18 |
+| 5: Legendary | about 80 | about 60 | about 40 |
 
 - **Taller, not wider:** the base stays the pad's size; only the structure above it grows. Characters may overhang their base a little, but never onto a neighbouring pad or the fence ring.
-- **The ice stays the centrepiece:** front pads stay lower than the ice block, so the open front never hides it from the plaza.
-- **Masterwork** keeps the Legendary height; its crown and extras may add a little on top.
+- **The ice stays the centrepiece:** up to tier 4, front pads stay lower than the ice block; their Legendary is a slim spire each side of the open front that frames the ice block and never hides it from the plaza.
+- **Masterwork** keeps the Legendary height, with a stronger aura; its crown and extras may add a little on top.
 - **Pedestals:** a back-row Legendary too wide to grow to its height in its room (the Titan Arm, Dragon Turret and Volcano Forge) keeps its shape and stands on a tall, narrow themed pedestal instead: a rock pillar, a stacked drum tower, a lava-rock column.
 
 | Building | 1: Scrappy | 10: Workshop | 25: Frost-tech | 50: Enchanted | 100: Legendary |
 | --- | --- | --- | --- | --- | --- |
-| Ice Pick Post | Wooden post with a pick | Brass clockwork hammer arm | Crystal-tipped piston picks with blue coils | Enchanted picks orbiting a rune pillar | Frost Golem: a giant ice-golem fist pounding the ice |
+| Ice Pick Post | Wooden post with a pick | Brass clockwork hammer arm | Crystal-tipped piston picks with blue coils | Enchanted picks orbiting a rune pillar | Shadow Spire: a jagged spire stabbing the ice with a dark crystal pick |
 | Heat Lamp | Camping lantern | Brass street lamp | Crystal heat-coil tower | A floating sun orb inside spinning rune rings | Captive Star: a tiny sun in a golden cage |
 | Chisel Mill | Wooden water wheel | Brass gear mill | Crystal turbine with glowing water | A waterwheel spinning in mid-air under a waterfall from nowhere | Kraken Mill: tentacles holding chisels |
 | Ice Drill | Hand drill on an A-frame | Steam drill rig with a brass boiler | Crystal drill tower with glowing coils | Floating drill inside rune rings | Mecha Mole Titan: a giant robot mole with a drill nose and glowing eyes |
 | Wrecking Crane | Small wooden crane | Steampunk crane | Crystal magnet crane on an energy chain | A floating crane arm swinging a storm-cloud ball | Titan Arm: a golem arm swinging a meteor |
 | Flamethrower Turret | Torch on a stand | Brass flamethrower | Blue-flame crystal cannon | Enchanted brazier with fire spirits | Dragon Turret: a dragon statue breathing fire |
 | Lava Pump | Hand pump and bucket | Steam pump and pipes | Crystal-cooled lava pipes | Volcano altar with floating lava orbs | Volcano Forge: a mini volcano with a lava heart |
-| Sun Mirror Tower | Polished shield on a pole | Brass telescope tower | Crystal prism tower splitting light | Mirrors orbiting a column of light | Celestial Observatory: a sun disk with orbiting planets |
+| Sun Mirror Tower | Polished shield on a pole | Brass telescope tower | Crystal prism tower splitting light | Mirrors orbiting a column of light | Eclipse Tower: the tallest of all, crowned by a black eclipsed sun ringed with fire |
 
 Upgrade parts for every building follow one pattern; see "Upgrade parts per building" under Detail levels. At higher tiers the same upgrade takes the tier's look: warning lamps become glowing gems, steam becomes magic sparkles.
 
@@ -278,21 +278,21 @@ Higher tiers don't just look different, they feel alive: each tier adds a layer 
 | 2: Workshop | Steam puffs, a warm lantern light | Dust and a few sparks |
 | 3: Frost-tech | Cold mist at the base, ice sparkles, pulsing blue light on coils and screens | Ice chips and blue sparks |
 | 4: Enchanted | A soft aura ring on the ground in the building's colour, floating crystal motes, slowly orbiting rune particles, light beams from gems | A rune flash and sparkle burst |
-| 5: Legendary | The building's signature aura (below), a glowing ground ring, an idle animation (blinking, breathing, turning) and a slow light pulse | A big themed burst and a small shockwave ring |
-| Masterwork | Adds a golden sparkle aura and floating gold motes on top of the Legendary effects | Gold sparks mixed into every hit |
+| 5: Legendary | A dark tower (below): swirling dark clouds and crackling purple lightning round the top, rock shards orbiting it, glowing cracks that pulse, a dark-purple ground ring, at most one real light, and a faint dark-purple beam into the sky so it shows from the plaza (the glow keeps it readable at night and in pink dusk); with reduced effects no particles or lightning, the glow, ring and beam stay | A big purple burst and a small shockwave ring |
+| Masterwork | Adds a golden sparkle aura and floating gold motes on top of the Legendary effects; a dark tower's storm grows stronger (more clouds and lightning) | Gold sparks mixed into every hit |
 
 **Signature auras for the Legendary forms.**
 
 | Building | Legendary form | Signature aura |
 | --- | --- | --- |
-| Ice Pick Post | Frost Golem | Swirling snow flurries and a frost ring that creeps across the ground |
+| Ice Pick Post | Shadow Spire | Dark clouds round its crystal tip, crackling purple lightning, orbiting rock shards and a faint purple beam into the sky |
 | Heat Lamp | Captive Star | Sun rays turning slowly, heat shimmer and orbiting embers |
 | Chisel Mill | Kraken Mill | Water droplets and bubbles spiralling around it in a teal mist |
 | Ice Drill | Mecha Mole Titan | Steam venting from its back, sparks from its claws and cyan energy rings around the drill |
 | Wrecking Crane | Titan Arm | Small rocks orbiting the meteor and a dust storm at its base |
 | Flamethrower Turret | Dragon Turret | Drifting embers, curling smoke and an ember ring on the ground |
 | Lava Pump | Volcano Forge | Lava sparks shooting up, heat haze and glowing smoke |
-| Sun Mirror Tower | Celestial Observatory | Twinkling stars, a slow aurora ribbon and orbiting mini planets that glow |
+| Sun Mirror Tower | Eclipse Tower | Dark clouds swirling round the eclipse, crackling purple lightning, orbiting rock shards and a faint purple beam into the sky |
 
 **How it's built.** Effects are Roblox particle emitters, beams, trails and lights placed on each tier's named attachment points, all described in an `EffectsConfig` (per building and tier: emitter textures, colours, rates, sizes and lights). Particle textures (soft glow, sparkle, snowflake, ember, smoke puff, rune glyphs, star) are a small shared set uploaded to the group.
 

@@ -11,11 +11,15 @@
 -- capped per second across all buildings; the reduced-effects setting turns hit effects off and halves
 -- the ambient particles. "Orbit" emitters ride a slowly turning ring of attachments.
 --
--- Far versions: another plot's station beyond EffectsRules.ShowFar's distance from the camera is drawn as its far
--- version (ReplicatedStorage.FarStations.<Id>_T<tier>: two meshes and a few thousand triangles, PlotService copies
--- them from BuildingTemplates) instead: a client-only copy in Workspace.FarStations at the station's pivot and scale,
--- the station's own parts hidden (LocalTransparencyModifier). A busy server of maxed plots draws far fewer triangles
--- and draw calls from the plaza. A tier without a far version always shows the station.
+-- Far versions: another plot's station beyond EffectsRules.ShowFar's distance from the camera, or not streamed in at
+-- all, is drawn as its far version (ReplicatedStorage.FarStations.<Id>_T<tier>: two meshes and a few thousand
+-- triangles, PlotService copies them from BuildingTemplates) instead: a client-only copy in Workspace.FarStations at
+-- the station's pivot and scale, the station's own parts hidden (LocalTransparencyModifier). A busy server of maxed
+-- plots draws far fewer triangles and draw calls from the plaza, and a Legendary tower is seen from anywhere. A tier
+-- without a far version always shows the station (when it is streamed in). See "Tower slots" below.
+--
+-- Dark towers (BuildingConfig.DarkTowers, tier 5): EffectsConfig.DarkTower's set, DarkTowers' lightning, orbiting
+-- shards and pulsing cracks while the station shows in full, and the faint sky beam from its top.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -25,6 +29,7 @@ local BuildingConfig = require(ReplicatedStorage.BuildingConfig)
 local BuildingModels = require(ReplicatedStorage.BuildingModels)
 local EffectsConfig = require(ReplicatedStorage.EffectsConfig)
 local EffectsRules = require(ReplicatedStorage.EffectsRules)
+local DarkTowers = require(script.Parent:WaitForChild("DarkTowers"))
 
 local player = Players.LocalPlayer
 local RULES = EffectsConfig.Rules
@@ -76,6 +81,10 @@ local function makeEmitter(spec, parent: Instance, k: number)
 end
 
 local function clear(station)
+	if station.dark then
+		DarkTowers.Detach(station.dark)
+		station.dark = nil
+	end
 	if station.folder then
 		station.folder:Destroy()
 	end
@@ -101,6 +110,9 @@ local function build(station)
 	local set = EffectsConfig.For(id, tier, detail >= 10)
 	-- the real stations grew to their tier heights (BuildingModels' Grow); their effects grow with them
 	local k = if station.real then (model.Grow or 1) * inst:GetScale() else 1
+	if set.Dark then
+		k *= set.Dark.Scales[id] or 1 -- (a dark set is made for an 80-stud tower)
+	end
 	local folder = Instance.new("Folder")
 	folder.Name = "Effects"
 	folder.Parent = part
@@ -138,16 +150,17 @@ local function build(station)
 			return { base }
 		end
 		local ring = {}
-		local radius = if station.real
-			then (spec.R or 2) * k
-			else (spec.R or 2) * math.min(part.Size.X, part.Size.Z) / math.max(model.Size.X, model.Size.Z, 0.1)
-		for k = 1, ORBIT_POINTS do
+		local scale = if station.real then k else math.min(part.Size.X, part.Size.Z) / math.max(model.Size.X, model.Size.Z, 0.1)
+		for index = 1, ORBIT_POINTS do
 			local att = Instance.new("Attachment")
-			att.Name = spec.Name .. "Orbit" .. k
+			att.Name = spec.Name .. "Orbit" .. index
 			att.Parent = part
 			table.insert(station.attachments, att)
 			table.insert(ring, att)
-			table.insert(station.orbits, { att = att, base = base, radius = radius, angle = (k - 1) / ORBIT_POINTS * math.pi * 2 })
+			-- (each point its own radius and height when given: a helix of points reads as a swirl, a flat ring as a disc)
+			local radius = (if spec.Radii then spec.Radii[index] else spec.R or 2) * scale
+			local lift = (if spec.Lifts then spec.Lifts[index] else 0) * scale
+			table.insert(station.orbits, { att = att, base = base, radius = radius, lift = lift, angle = (index - 1) / ORBIT_POINTS * math.pi * 2 })
 		end
 		return ring
 	end
@@ -222,67 +235,203 @@ local function build(station)
 			table.insert(station.ring, segment)
 		end
 	end
+	-- a dark tower: its lightning, orbiting shards and pulsing cracks (the real model only)
+	if set.Dark and station.real then
+		station.dark = DarkTowers.Attach(station, point(set.Dark.Lightning.Attachment), k, detail >= 10)
+	end
 	folder:SetAttribute("Tier", tier)
 	folder:SetAttribute("Masterwork", detail >= 10)
+	folder:SetAttribute("Dark", station.dark ~= nil)
 end
 
--- The far versions ------------------------------------------------------------------------------------------------
+-- Tower slots: far versions and sky beams ---------------------------------------------------------------------------
+--
+-- Every station is published on its plot (PlotService: the plot attributes Look_<Id> and Pivot_<Id>; the plot Model
+-- always replicates, a station streams in and out). Each one is a slot here:
+--  - another plot's station with a far version (FarStations.<Id>_T<tier>) shows it, a client-only copy in
+--    Workspace.FarStations, while the station isn't streamed in, or beyond EffectsRules.ShowFar's distance from the
+--    camera (then the station's own parts are hidden): a Legendary tower is seen from the plaza at any distance;
+--  - a dark tower that isn't faded has its faint sky beam (EffectsConfig.DarkTower.SkyBeam), between two attachments
+--    on the Terrain at its top, whatever streams in.
 
 local farFolder = Instance.new("Folder")
 farFolder.Name = "FarStations"
 farFolder.Parent = Workspace
 
--- The far template for a station: by its building and tier (PlotService's Look attribute: "tier:upgrades:faded:
--- template:fenced"); none for a fenced Ice Pick Post or a stand-in.
-local function farTemplate(inst: Instance): Model?
-	local look = inst:GetAttribute("Look")
-	if typeof(look) ~= "string" or string.sub(look, -5) == ":true" then
-		return nil
-	end
-	local tier = string.match(look, "^(%d+):")
+local slots = {} -- [plot] = { [building id] = slot }
+
+-- (PlotService's look: "tier:upgrades:faded:template:fenced")
+local function parseLook(look: string): (number, boolean, boolean)
+	local fields = string.split(look, ":")
+	return tonumber(fields[1]) or 0, fields[3] == "true", fields[5] == "true"
+end
+
+local function farTemplateFor(id: string, tier: number, fenced: boolean): Model?
 	local folder = ReplicatedStorage:FindFirstChild("FarStations")
-	local template = tier and folder and folder:FindFirstChild(inst.Name .. "_T" .. tier)
+	local template = not fenced and folder and folder:FindFirstChild(id .. "_T" .. tier)
 	return if template and template:IsA("Model") then template else nil
 end
 
--- Shows the station or its far version. The upgrade sets stay hidden while far (and otherwise follow their own rule).
-local function setFar(station, far: boolean)
-	local inst = station.inst :: Model
-	if far and not station.farModel then
-		local template = farTemplate(inst)
-		if not template then
-			far = false
-			station.noFar = true -- (this tier has none: a new tier is a new station)
-		else
-			local copy = template:Clone()
-			copy:PivotTo(inst:GetPivot()) -- (the template's pivot is the pad centre, like the station's)
-			local scale = inst:GetScale()
-			if math.abs(scale - 1) > 1e-3 then
-				copy:ScaleTo(scale) -- (a faded station: shrunk, its glow plain like PlotService's)
-			end
-			if inst:GetAttribute("Faded") == true then
-				for _, part in copy:GetDescendants() do
-					if part:IsA("BasePart") and part.Material == Enum.Material.Neon then
-						part.Material = Enum.Material.SmoothPlastic
-					end
+-- Hides the station's own parts (its far version shows instead), or shows them again; the upgrade sets keep their
+-- own rule (EffectsRules.ShowUpgrades) while it shows.
+local function hideStation(station, hidden: boolean)
+	if station.hidden == hidden then
+		return
+	end
+	station.hidden = hidden
+	local inst = station.inst
+	local sets = inst:FindFirstChild("Upgrades")
+	for _, item in inst:GetDescendants() do
+		if item:IsA("BasePart") then
+			local upgrade = sets ~= nil and item:IsDescendantOf(sets)
+			item.LocalTransparencyModifier = if hidden or (upgrade and station.upgradesHidden) then 1 else 0
+		end
+	end
+	if hidden and station.dark then
+		DarkTowers.Rest(station.dark)
+	end
+end
+
+local function slotTop(slot): Vector3
+	local model = BuildingModels.Buildings[slot.id] and BuildingModels.Buildings[slot.id][slot.tier]
+	local height = (model and model.Height or 10) * (if slot.faded then BuildingConfig.FadedScale else 1)
+	return slot.pivot.Position + Vector3.new(0, height, 0)
+end
+
+local function setSkyBeam(slot, on: boolean)
+	if on and not slot.beam then
+		local spec = EffectsConfig.DarkTower.SkyBeam
+		local top = slotTop(slot)
+		local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+		a0.Name, a1.Name = "SkyBeamFrom", "SkyBeamTo"
+		a0.WorldPosition, a1.WorldPosition = top, top + Vector3.new(0, spec.Height, 0)
+		a0.Parent, a1.Parent = Workspace.Terrain, Workspace.Terrain
+		local beam = Instance.new("Beam")
+		beam.Name = "SkyBeam"
+		beam.Attachment0, beam.Attachment1 = a0, a1
+		beam.Texture = EffectsConfig.Texture("SoftGlow")
+		beam.TextureMode = Enum.TextureMode.Stretch
+		beam.Color = ColorSequence.new(spec.Color)
+		beam.Width0, beam.Width1 = spec.Width[1], spec.Width[2]
+		beam.Transparency = NumberSequence.new(spec.Transparency[1], spec.Transparency[2])
+		beam.LightEmission = spec.LightEmission
+		beam.FaceCamera = true
+		beam.Segments = 1
+		beam.Parent = a0
+		slot.beam = { a0, a1 }
+	elseif not on and slot.beam then
+		for _, att in slot.beam do
+			att:Destroy()
+		end
+		slot.beam = nil
+	end
+end
+
+local function stationFor(slot)
+	local buildings = slot.plot:FindFirstChild("Buildings")
+	local inst = buildings and buildings:FindFirstChild(slot.id)
+	local station = inst and stations[inst]
+	return if station and station.real and inst:GetAttribute("Look") == slot.look then station else nil
+end
+
+local function reduced(): boolean
+	return player:GetAttribute("ReducedEffects") == true
+end
+
+local function updateSlot(slot)
+	local mine = slot.plot:GetAttribute("Owner") == player.UserId
+	local station = stationFor(slot)
+	local far = false
+	if slot.template and not mine then
+		local distance = (slot.pivot.Position - Workspace.CurrentCamera.CFrame.Position).Magnitude
+		far = station == nil or EffectsRules.ShowFar(mine, distance, slot.farModel ~= nil, reduced())
+	end
+	if far and not slot.farModel then
+		local copy = slot.template:Clone()
+		copy:PivotTo(slot.pivot) -- (the template's pivot is the pad centre, like the station's)
+		if slot.faded then -- (shrunk, its glow plain, like PlotService's faded station)
+			copy:ScaleTo(BuildingConfig.FadedScale)
+			for _, part in copy:GetDescendants() do
+				if part:IsA("BasePart") and part.Material == Enum.Material.Neon then
+					part.Material = Enum.Material.SmoothPlastic
+				elseif part:IsA("SurfaceAppearance") then
+					part:Destroy() -- (a dark tower's glow)
 				end
 			end
-			copy.Name = inst.Name .. "_" .. (station.plot and station.plot.Name or "")
-			copy.Parent = farFolder
-			station.farModel = copy
 		end
-	elseif not far and station.farModel then
-		station.farModel:Destroy()
-		station.farModel = nil
+		copy.Name = slot.id .. "_" .. slot.plot.Name
+		copy.Parent = farFolder
+		slot.farModel = copy
+	elseif not far and slot.farModel then
+		slot.farModel:Destroy()
+		slot.farModel = nil
 	end
-	station.far = far
-	local sets = inst:FindFirstChild("Upgrades")
-	for _, part in inst:GetDescendants() do
-		if part:IsA("BasePart") then
-			local upgrade = sets ~= nil and part:IsDescendantOf(sets)
-			part.LocalTransparencyModifier = if far or (upgrade and station.upgradesHidden) then 1 else 0
+	if station then
+		hideStation(station, far)
+	end
+	setSkyBeam(slot, slot.dark and not slot.faded)
+end
+
+local function dropSlot(slot)
+	if slot.farModel then
+		slot.farModel:Destroy()
+		slot.farModel = nil
+	end
+	setSkyBeam(slot, false)
+end
+
+local function refreshSlot(plot: Model, id: string)
+	local look, pivot = plot:GetAttribute("Look_" .. id), plot:GetAttribute("Pivot_" .. id)
+	local list = slots[plot]
+	if not list then
+		list = {}
+		slots[plot] = list
+	end
+	local slot = list[id]
+	if typeof(look) ~= "string" or typeof(pivot) ~= "CFrame" then
+		if slot then
+			dropSlot(slot)
+			list[id] = nil
+		end
+		return
+	end
+	if slot and slot.look == look and slot.pivot == pivot then
+		return
+	end
+	if slot then
+		dropSlot(slot)
+	end
+	local tier, faded, fenced = parseLook(look)
+	slot = {
+		plot = plot, id = id, look = look, pivot = pivot, tier = tier, faded = faded,
+		template = farTemplateFor(id, tier, fenced), dark = tier >= 5 and BuildingConfig.DarkTowers[id] == true and not fenced,
+	}
+	list[id] = slot
+	updateSlot(slot)
+end
+
+local function watchPlotSlots(plot: Model)
+	plot.AttributeChanged:Connect(function(name)
+		local id = string.match(name, "^Look_(.+)$") or string.match(name, "^Pivot_(.+)$")
+		if id then
+			refreshSlot(plot, id)
+		elseif name == "Owner" then
+			for _, slot in slots[plot] or {} do
+				updateSlot(slot)
+			end
+		end
+	end)
+	for name in plot:GetAttributes() do
+		local id = string.match(name, "^Look_(.+)$")
+		if id then
+			refreshSlot(plot, id)
 		end
 	end
+end
+
+local function slotOf(station)
+	local list = slots[station.plot]
+	return list and list[station.id]
 end
 
 local function watchStation(inst: Instance, plot: Model)
@@ -311,16 +460,22 @@ local function watchStation(inst: Instance, plot: Model)
 	inst.AncestryChanged:Connect(function()
 		if not inst.Parent then
 			stations[inst] = nil
-			if station.farModel then
-				station.farModel:Destroy()
-				station.farModel = nil
+			clear(station)
+			local slot = slotOf(station)
+			if slot then
+				updateSlot(slot) -- (streamed out: its far version, if it has one)
 			end
 		end
 	end)
 	rebuild()
+	local slot = slotOf(station)
+	if slot then
+		updateSlot(slot) -- (streamed in: the station, or its far version while far)
+	end
 end
 
 local function watchPlot(plot: Model)
+	watchPlotSlots(plot)
 	local buildings = plot:WaitForChild("Buildings", 10)
 	if not buildings then
 		return
@@ -343,11 +498,8 @@ for _, plot in plots:GetChildren() do
 	task.spawn(watchPlot, plot)
 end
 
-local function reduced(): boolean
-	return player:GetAttribute("ReducedEffects") == true
-end
-
--- The rules: every CheckSeconds, each station's ambient rate from where it is and whose plot it's on.
+-- The rules: every CheckSeconds, each station's ambient rate from where it is and whose plot it's on, and each
+-- tower slot's far version.
 local checkAt = 0
 RunService.Heartbeat:Connect(function(dt)
 	local now = os.clock()
@@ -356,6 +508,11 @@ RunService.Heartbeat:Connect(function(dt)
 	local recheck = now >= checkAt
 	if recheck then
 		checkAt = now + RULES.CheckSeconds
+		for _, list in slots do
+			for _, slot in list do
+				updateSlot(slot)
+			end
+		end
 	end
 	for _, station in stations do
 		local part = station.part
@@ -372,22 +529,18 @@ RunService.Heartbeat:Connect(function(dt)
 				if sets then
 					for _, item in sets:GetDescendants() do
 						if item:IsA("BasePart") then
-							item.LocalTransparencyModifier = if hide or station.far then 1 else 0
+							item.LocalTransparencyModifier = if hide or station.hidden then 1 else 0
 						end
 					end
 				end
-			end
-			-- far from the camera: the far version (EffectsRules.ShowFar)
-			local far = not station.noFar
-				and EffectsRules.ShowFar(mine, (part.Position - Workspace.CurrentCamera.CFrame.Position).Magnitude, station.far == true, reduced())
-			if far ~= (station.far == true) then
-				setFar(station, far)
 			end
 		end
 		if recheck then
 			local distance = (part.Position - here).Magnitude
 			local faded = station.inst:GetAttribute("Faded") == true
-			local scale = if faded then 0 else EffectsRules.AmbientScale(mine, distance, reduced())
+			station.faded = faded
+			-- (a dark tower with reduced effects: no particles at all; its glow, ring, light and sky beam stay)
+			local scale = if faded or (station.dark and reduced()) then 0 else EffectsRules.AmbientScale(mine, distance, reduced())
 			station.scale = scale
 			for _, light in station.lights do
 				light.Enabled = not faded
@@ -408,7 +561,7 @@ RunService.Heartbeat:Connect(function(dt)
 		-- orbiting emitters turn slowly round their centre
 		for _, orbit in station.orbits do
 			orbit.angle += dt * 0.6
-			orbit.att.CFrame = orbit.base.CFrame * CFrame.new(math.cos(orbit.angle) * orbit.radius, 0, math.sin(orbit.angle) * orbit.radius)
+			orbit.att.CFrame = orbit.base.CFrame * CFrame.new(math.cos(orbit.angle) * orbit.radius, orbit.lift, math.sin(orbit.angle) * orbit.radius)
 		end
 		-- pulsing lights
 		for _, light in station.lights do
@@ -416,6 +569,10 @@ RunService.Heartbeat:Connect(function(dt)
 			if pulse and pulse > 0 then
 				light.Brightness = light:GetAttribute("BaseBrightness") * (0.6 + 0.4 * math.sin(now * 2 * math.pi / pulse))
 			end
+		end
+		-- a dark tower's lightning, shards and cracks, while it shows in full (not far, not faded)
+		if station.dark and not station.hidden and not station.faded then
+			DarkTowers.Step(station.dark, dt, now, reduced())
 		end
 		-- hit bursts, at the building's pace, within the global cap
 		if station.hitsOn and #station.hits > 0 and now >= station.nextHit then

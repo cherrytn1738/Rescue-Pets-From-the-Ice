@@ -155,6 +155,17 @@ local function streamLook(model: Model)
 	model:SetAttribute("PlotLook", true)
 end
 
+local BADGE_MAX_HEIGHT = 14 -- (a station's name badge: at most this high, near eye level on a 40-80 stud tower)
+
+-- Every station is published on its plot (the plot Model always replicates; a station streams in and out): the
+-- attributes Look_<Id> (its look: "tier:upgrades:faded:template:fenced") and Pivot_<Id> (where it stands), so a
+-- client can draw another plot's Legendary tower as its far version when the station isn't streamed in, and give it
+-- its sky beam (BuildingEffects' tower slots): a tower is seen from the plaza.
+local function publishStation(plot: Model, buildingId: string, station: Model?)
+	plot:SetAttribute("Look_" .. buildingId, if station then station:GetAttribute("Look") else nil)
+	plot:SetAttribute("Pivot_" .. buildingId, if station then station:GetPivot() else nil)
+end
+
 local function setLookOwner(plot: Model, player: any, add: boolean)
 	if not (typeof(player) == "Instance" and player:IsA("Player")) then
 		return -- (a debug dummy plot: nobody to keep it loaded for)
@@ -395,6 +406,9 @@ function PlotService.Release(player: Player)
 			plot:SetAttribute("OwnerName", "")
 			setOwnerText(plot, "Free plot")
 			plot.Buildings:ClearAllChildren()
+			for _, building in BuildingConfig.Buildings do
+				publishStation(plot, building.Id, nil)
+			end
 			setLookOwner(plot, player, false)
 			local block = plot.Block
 			for name in block:GetAttributes() do
@@ -547,6 +561,8 @@ local function realStation(source: Model, upgrades, faded: boolean): Model
 		for _, d in model:GetDescendants() do
 			if d:IsA("BasePart") and d.Material == Enum.Material.Neon then
 				d.Material = Enum.Material.SmoothPlastic
+			elseif d:IsA("SurfaceAppearance") then
+				d:Destroy() -- (a dark tower's glow: build_templates' styleDarkTower)
 			end
 		end
 		model:ScaleTo(BuildingConfig.FadedScale)
@@ -629,6 +645,7 @@ function PlotService.RefreshBuildings(player: Player, data)
 			if station then
 				station:Destroy()
 			end
+			publishStation(plots[index], building.Id, nil)
 			continue
 		end
 		local tier = tierFor(owned)
@@ -677,9 +694,11 @@ function PlotService.RefreshBuildings(player: Player, data)
 			station.CFrame = cf * CFrame.new(building.Pad.X, 0.6 + size.Y / 2, building.Pad.Z)
 			height = size.Y / 2 -- (the badge sits on the stand-in's centre)
 		end
+		publishStation(plots[index], building.Id, if station:IsA("Model") then station else nil)
 		local badge = if station:IsA("Model") then station.PrimaryPart.Label else station.Label
 		local detail = EconomyRules.DetailLevel(data, building.Id)
-		badge.StudsOffsetWorldSpace = Vector3.new(0, height + 2, 0)
+		-- (a Legendary tower is 40-80 studs tall: its badge stays near eye level, not at its top)
+		badge.StudsOffsetWorldSpace = Vector3.new(0, math.min(height + 2, BADGE_MAX_HEIGHT), 0)
 		-- a star per building upgrade (docs/GAME_DESIGN.md: "add a star to its badge"); a Masterwork says so
 		local stars = EconomyRules.BuildingUpgradeCount(data, building.Id)
 		local masterwork = detail >= BuildingConfig.MaxDetailLevel

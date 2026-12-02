@@ -474,8 +474,8 @@
     "groupId": "921449746"
    },
    "moderationState": "Approved",
-   "sha256": "5e6b1682be2bd722c394be6f6ed236a270d79d23d48c0ddbf2962c4682efaf1e",
-   "updated": "2026-11-25T00:29:34+00:00"
+   "sha256": "09c951f8c068cc008f8d365d5c1a652a70efb3bd71a1fc1318ccfb2d6fb9e85b",
+   "updated": "2026-12-02T05:52:21+00:00"
   },
   "IcePickPost/fbx/IcePickPost_T5_Far.fbx": {
    "assetId": "92133442339270",
@@ -483,8 +483,8 @@
     "groupId": "921449746"
    },
    "moderationState": "Approved",
-   "sha256": "fcc46a9b64d920ca1ac465749569c40f58f6581b8d915e1d56087fd12b510b3e",
-   "updated": "2026-12-01T04:14:15+00:00"
+   "sha256": "256ac177acc1d3dd9f80a383929e51482607c75c065cbe2330dd7f296c2492f5",
+   "updated": "2026-12-02T05:52:35+00:00"
   },
   "IcePickPost/fbx/IcePickPost_T5_Upgrades.fbx": {
    "assetId": "77479325900648",
@@ -492,8 +492,8 @@
     "groupId": "921449746"
    },
    "moderationState": "Approved",
-   "sha256": "03ce32dd7371ec8419cdb511ab02e93de536454aa81123c694c944bc91d33d23",
-   "updated": "2026-11-25T00:29:48+00:00"
+   "sha256": "e0924c30a1c7252c04dfec0211b6e324a2ca6b31ee5389a9eebb460a4f261f24",
+   "updated": "2026-12-02T05:52:43+00:00"
   },
   "LavaPump/fbx/LavaPump_T1.fbx": {
    "assetId": "137211529329959",
@@ -672,8 +672,8 @@
     "groupId": "921449746"
    },
    "moderationState": "Approved",
-   "sha256": "13860815f408e867d385618972ab8d0f9c8f68e399fd58c627db5991e019e283",
-   "updated": "2026-11-25T00:33:56+00:00"
+   "sha256": "231dd9bbc83515d5d7230e648a8e12adddbc301c9841295243621b152310916c",
+   "updated": "2026-12-02T06:22:11+00:00"
   },
   "SunMirrorTower/fbx/SunMirrorTower_T5_Far.fbx": {
    "assetId": "127801124426783",
@@ -681,8 +681,8 @@
     "groupId": "921449746"
    },
    "moderationState": "Approved",
-   "sha256": "3bd77957669870361f34c0d98f9e86462002146a56eb72142c0ffb8844be677a",
-   "updated": "2026-12-01T04:14:42+00:00"
+   "sha256": "f5ad22c09378612ee1355945b1c65cefc0aaeda2a26e2bb131ea108d4635bce3",
+   "updated": "2026-12-02T06:22:32+00:00"
   },
   "SunMirrorTower/fbx/SunMirrorTower_T5_Upgrades.fbx": {
    "assetId": "88381654547929",
@@ -690,8 +690,8 @@
     "groupId": "921449746"
    },
    "moderationState": "Approved",
-   "sha256": "3393ed4c03a28d8065541ab589d7d52ec3b26c0de24c5c8c88049bded9e0b52e",
-   "updated": "2026-11-25T00:34:10+00:00"
+   "sha256": "4308740d4fc8416237739742605f744fb71ff59e32d3bb7a3a5d0096cfc597cf",
+   "updated": "2026-12-02T06:22:45+00:00"
   },
   "WreckingCrane/fbx/WreckingCrane_T1.fbx": {
    "assetId": "132537428999742",

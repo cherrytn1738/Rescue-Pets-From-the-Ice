@@ -38,7 +38,8 @@ Out:
 
 Every MeshPart (store-assets/buildings/IMPORT_NOTES.md): the palette texture, white, SmoothPlastic,
 RenderFidelity Automatic (Roblox's level of detail: a full server of maxed plots was 1.3M triangles at
-Precise, too much for phones); "...Glow" meshes Neon and no shadow; the base Box-collides, big body parts
+Precise, too much for phones); "...Glow" meshes Neon and no shadow (a dark tower's: an emissive SurfaceAppearance
+instead, styleDarkTower); the base Box-collides, big body parts
 Hull-collide, everything else Box and no collision. The import arrives 100x too big round the Blender
 origin (the pad centre), so every part is scaled back about the origin.
 ]]
@@ -216,6 +217,41 @@ local function buildFar(building, tier: number, out: Folder, stationParts, facto
 		(farFrame.Position - (low + high) / 2).Magnitude))
 end
 
+-- A dark tower's Legendary (BuildingConfig.DarkTowers), its upgrades and its far version: the "...Glow" meshes keep the
+-- palette's purples and reds but glow strongly (SmoothPlastic with a SurfaceAppearance: the palette as its colour map,
+-- an all-white emissive mask), so the cracks, the crown and the shards read at night and in pink dusk (under Neon the
+-- palette's purples wash out to a dim violet); the "...Eclipse" sphere is untextured near-black, so the dusk sun can't
+-- light it orange. PlotService destroys the SurfaceAppearances of a faded station (plain, like Neon made SmoothPlastic).
+local WHITE_MASK = "rbxassetid://117943537825703" -- assets/textures/WhiteMask.png (group 921449746): all of it glows
+local DARK_GLOW_STRENGTH = 6
+local DARK_BLACK = { Eclipse = Color3.fromRGB(8, 5, 14) }
+local function styleDarkTower(model: Instance): number
+	local glowing = 0
+	for _, p in model:GetDescendants() do
+		if not p:IsA("MeshPart") then
+			continue
+		end
+		if string.sub(p.Name, -4) == "Glow" then
+			p.Material = Enum.Material.SmoothPlastic
+			local appearance = Instance.new("SurfaceAppearance")
+			appearance.Name = "DarkGlow"
+			appearance.ColorMapContent = Content.fromUri(PALETTE)
+			appearance.EmissiveMaskContent = Content.fromUri(WHITE_MASK)
+			appearance.EmissiveStrength = DARK_GLOW_STRENGTH
+			appearance.Parent = p
+			glowing += 1
+		else
+			for role, colour in DARK_BLACK do
+				if string.sub(p.Name, -#role) == role then
+					p.TextureID = ""
+					p.Color = colour
+				end
+			end
+		end
+	end
+	return glowing
+end
+
 local function buildBuilding(building)
 	local ids = BuildingConfig.ModelIds[building.Id]
 	local out = folder(folder(ServerStorage, "BuildingTemplates"), building.Id)
@@ -270,6 +306,11 @@ local function buildBuilding(building)
 		model:SetAttribute("Tier", tier)
 		model.Parent = out
 		buildFar(building, tier, out, parts, factor)
+		if tier == 5 and BuildingConfig.DarkTowers and BuildingConfig.DarkTowers[building.Id] then
+			local glowing = styleDarkTower(model)
+			local far = out:FindFirstChild("T5Far")
+			say(`{building.Id} T5: a dark tower, {glowing} glowing meshes{if far then ", far " .. styleDarkTower(far) else ""}`)
+		end
 		local size = model:GetExtentsSize()
 		local missing = {}
 		for _, name in { "Work", "Hit", "Aura", "Top", "NamePlate" } do
@@ -548,6 +589,10 @@ if ONLY == "Far" then
 					end
 				end
 				buildFar(building, tier, out, parts, 25)
+				local far = out:FindFirstChild("T" .. tier .. "Far")
+				if far and tier == 5 and BuildingConfig.DarkTowers and BuildingConfig.DarkTowers[building.Id] then
+					say(`{building.Id} T5Far: a dark tower, {styleDarkTower(far)} glowing meshes`)
+				end
 			end
 		end
 		task.wait()

@@ -1,5 +1,6 @@
 # run.py - builds, renders and exports one building with the framework.
 #   blender -b --factory-startup --python tools/blender/buildings/run.py -- IceDrill build render export
+#   (export5 instead of export: only the Legendary tier's FBX)
 # (inside the Blender MCP: set REPO, BUILDING and STEPS, then exec this file)
 import os, sys
 if "REPO" not in globals():
@@ -21,4 +22,6 @@ if "render" in STEPS:
     render_masterwork(BUILDING, os.path.join(OUT_B, BUILDING + "_Masterwork.png"))
 if "export" in STEPS:
     export_building(BUILDING)
+elif "export5" in STEPS:
+    export_building(BUILDING, (5,))
 print("RUN_DONE", BUILDING, STEPS)
