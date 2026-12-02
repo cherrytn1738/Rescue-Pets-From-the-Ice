@@ -4645,6 +4645,534 @@ window.SHOTS = [
   "before": "../visual-review-before/final/plot_night_event_on.jpg"
  },
  {
+  "category": "auras",
+  "name": "ChiselMill_tiers",
+  "file": "auras/ChiselMill_tiers.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "ChiselMill_x100_U0_Day",
+  "file": "auras/ChiselMill_x100_U0_Day.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "ChiselMill_x100_U0_Night",
+  "file": "auras/ChiselMill_x100_U0_Night.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "ChiselMill_x10_U0_Day",
+  "file": "auras/ChiselMill_x10_U0_Day.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "ChiselMill_x10_U0_Night",
+  "file": "auras/ChiselMill_x10_U0_Night.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "ChiselMill_x1_U0_Day",
+  "file": "auras/ChiselMill_x1_U0_Day.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "ChiselMill_x1_U0_Night",
+  "file": "auras/ChiselMill_x1_U0_Night.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "ChiselMill_x25_U0_Day",
+  "file": "auras/ChiselMill_x25_U0_Day.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "ChiselMill_x25_U0_Night",
+  "file": "auras/ChiselMill_x25_U0_Night.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "ChiselMill_x50_U0_Day",
+  "file": "auras/ChiselMill_x50_U0_Day.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "ChiselMill_x50_U0_Night",
+  "file": "auras/ChiselMill_x50_U0_Night.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "FlamethrowerTurret_tiers",
+  "file": "auras/FlamethrowerTurret_tiers.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "FlamethrowerTurret_x100_U0_Day",
+  "file": "auras/FlamethrowerTurret_x100_U0_Day.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "FlamethrowerTurret_x100_U0_Night",
+  "file": "auras/FlamethrowerTurret_x100_U0_Night.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "FlamethrowerTurret_x10_U0_Day",
+  "file": "auras/FlamethrowerTurret_x10_U0_Day.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "FlamethrowerTurret_x10_U0_Night",
+  "file": "auras/FlamethrowerTurret_x10_U0_Night.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "FlamethrowerTurret_x1_U0_Day",
+  "file": "auras/FlamethrowerTurret_x1_U0_Day.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "FlamethrowerTurret_x1_U0_Night",
+  "file": "auras/FlamethrowerTurret_x1_U0_Night.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "FlamethrowerTurret_x25_U0_Day",
+  "file": "auras/FlamethrowerTurret_x25_U0_Day.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "FlamethrowerTurret_x25_U0_Night",
+  "file": "auras/FlamethrowerTurret_x25_U0_Night.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "FlamethrowerTurret_x50_U0_Day",
+  "file": "auras/FlamethrowerTurret_x50_U0_Day.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "FlamethrowerTurret_x50_U0_Night",
+  "file": "auras/FlamethrowerTurret_x50_U0_Night.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "HeatLamp_tiers",
+  "file": "auras/HeatLamp_tiers.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "HeatLamp_x100_U0_Day",
+  "file": "auras/HeatLamp_x100_U0_Day.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "HeatLamp_x100_U0_Night",
+  "file": "auras/HeatLamp_x100_U0_Night.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "HeatLamp_x10_U0_Day",
+  "file": "auras/HeatLamp_x10_U0_Day.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "HeatLamp_x10_U0_Night",
+  "file": "auras/HeatLamp_x10_U0_Night.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "HeatLamp_x1_U0_Day",
+  "file": "auras/HeatLamp_x1_U0_Day.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "HeatLamp_x1_U0_Night",
+  "file": "auras/HeatLamp_x1_U0_Night.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "HeatLamp_x25_U0_Day",
+  "file": "auras/HeatLamp_x25_U0_Day.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "HeatLamp_x25_U0_Night",
+  "file": "auras/HeatLamp_x25_U0_Night.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "HeatLamp_x50_U0_Day",
+  "file": "auras/HeatLamp_x50_U0_Day.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "HeatLamp_x50_U0_Night",
+  "file": "auras/HeatLamp_x50_U0_Night.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "IceDrill_tiers",
+  "file": "auras/IceDrill_tiers.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "IceDrill_x100_U0_Day",
+  "file": "auras/IceDrill_x100_U0_Day.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "IceDrill_x100_U0_Night",
+  "file": "auras/IceDrill_x100_U0_Night.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "IceDrill_x10_U0_Day",
+  "file": "auras/IceDrill_x10_U0_Day.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "IceDrill_x10_U0_Night",
+  "file": "auras/IceDrill_x10_U0_Night.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "IceDrill_x1_U0_Day",
+  "file": "auras/IceDrill_x1_U0_Day.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "IceDrill_x1_U0_Night",
+  "file": "auras/IceDrill_x1_U0_Night.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "IceDrill_x25_U0_Day",
+  "file": "auras/IceDrill_x25_U0_Day.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "IceDrill_x25_U0_Night",
+  "file": "auras/IceDrill_x25_U0_Night.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "IceDrill_x50_U0_Day",
+  "file": "auras/IceDrill_x50_U0_Day.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "IceDrill_x50_U0_Night",
+  "file": "auras/IceDrill_x50_U0_Night.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "IcePickPost_tiers",
+  "file": "auras/IcePickPost_tiers.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "IcePickPost_x100_U0_Day",
+  "file": "auras/IcePickPost_x100_U0_Day.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "IcePickPost_x100_U0_Night",
+  "file": "auras/IcePickPost_x100_U0_Night.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "IcePickPost_x10_U0_Day",
+  "file": "auras/IcePickPost_x10_U0_Day.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "IcePickPost_x10_U0_Night",
+  "file": "auras/IcePickPost_x10_U0_Night.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "IcePickPost_x1_U0_Day",
+  "file": "auras/IcePickPost_x1_U0_Day.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "IcePickPost_x1_U0_Night",
+  "file": "auras/IcePickPost_x1_U0_Night.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "IcePickPost_x25_U0_Day",
+  "file": "auras/IcePickPost_x25_U0_Day.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "IcePickPost_x25_U0_Night",
+  "file": "auras/IcePickPost_x25_U0_Night.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "IcePickPost_x50_U0_Day",
+  "file": "auras/IcePickPost_x50_U0_Day.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "IcePickPost_x50_U0_Night",
+  "file": "auras/IcePickPost_x50_U0_Night.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "LavaPump_tiers",
+  "file": "auras/LavaPump_tiers.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "LavaPump_x100_U0_Day",
+  "file": "auras/LavaPump_x100_U0_Day.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "LavaPump_x100_U0_Night",
+  "file": "auras/LavaPump_x100_U0_Night.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "LavaPump_x10_U0_Day",
+  "file": "auras/LavaPump_x10_U0_Day.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "LavaPump_x10_U0_Night",
+  "file": "auras/LavaPump_x10_U0_Night.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "LavaPump_x1_U0_Day",
+  "file": "auras/LavaPump_x1_U0_Day.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "LavaPump_x1_U0_Night",
+  "file": "auras/LavaPump_x1_U0_Night.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "LavaPump_x25_U0_Day",
+  "file": "auras/LavaPump_x25_U0_Day.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "LavaPump_x25_U0_Night",
+  "file": "auras/LavaPump_x25_U0_Night.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "LavaPump_x50_U0_Day",
+  "file": "auras/LavaPump_x50_U0_Day.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "LavaPump_x50_U0_Night",
+  "file": "auras/LavaPump_x50_U0_Night.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "SunMirrorTower_tiers",
+  "file": "auras/SunMirrorTower_tiers.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "SunMirrorTower_x100_U0_Day",
+  "file": "auras/SunMirrorTower_x100_U0_Day.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "SunMirrorTower_x100_U0_Night",
+  "file": "auras/SunMirrorTower_x100_U0_Night.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "SunMirrorTower_x10_U0_Day",
+  "file": "auras/SunMirrorTower_x10_U0_Day.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "SunMirrorTower_x10_U0_Night",
+  "file": "auras/SunMirrorTower_x10_U0_Night.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "SunMirrorTower_x1_U0_Day",
+  "file": "auras/SunMirrorTower_x1_U0_Day.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "SunMirrorTower_x1_U0_Night",
+  "file": "auras/SunMirrorTower_x1_U0_Night.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "SunMirrorTower_x25_U0_Day",
+  "file": "auras/SunMirrorTower_x25_U0_Day.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "SunMirrorTower_x25_U0_Night",
+  "file": "auras/SunMirrorTower_x25_U0_Night.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "SunMirrorTower_x50_U0_Day",
+  "file": "auras/SunMirrorTower_x50_U0_Day.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "SunMirrorTower_x50_U0_Night",
+  "file": "auras/SunMirrorTower_x50_U0_Night.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "WreckingCrane_tiers",
+  "file": "auras/WreckingCrane_tiers.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "WreckingCrane_x100_U0_Day",
+  "file": "auras/WreckingCrane_x100_U0_Day.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "WreckingCrane_x100_U0_Night",
+  "file": "auras/WreckingCrane_x100_U0_Night.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "WreckingCrane_x10_U0_Day",
+  "file": "auras/WreckingCrane_x10_U0_Day.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "WreckingCrane_x10_U0_Night",
+  "file": "auras/WreckingCrane_x10_U0_Night.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "WreckingCrane_x1_U0_Day",
+  "file": "auras/WreckingCrane_x1_U0_Day.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "WreckingCrane_x1_U0_Night",
+  "file": "auras/WreckingCrane_x1_U0_Night.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "WreckingCrane_x25_U0_Day",
+  "file": "auras/WreckingCrane_x25_U0_Day.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "WreckingCrane_x25_U0_Night",
+  "file": "auras/WreckingCrane_x25_U0_Night.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "WreckingCrane_x50_U0_Day",
+  "file": "auras/WreckingCrane_x50_U0_Day.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "WreckingCrane_x50_U0_Night",
+  "file": "auras/WreckingCrane_x50_U0_Night.jpg",
+  "before": null
+ },
+ {
   "category": "christmas",
   "name": "advent",
   "file": "christmas/advent.jpg",
@@ -4684,6 +5212,48 @@ window.SHOTS = [
   "category": "perf",
   "name": "busy_plaza_night_844x390",
   "file": "perf/busy_plaza_night_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "dark-towers",
+  "name": "cogs_day",
+  "file": "dark-towers/cogs_day.jpg",
+  "before": null
+ },
+ {
+  "category": "dark-towers",
+  "name": "cogs_night",
+  "file": "dark-towers/cogs_night.jpg",
+  "before": null
+ },
+ {
+  "category": "dark-towers",
+  "name": "colours_day",
+  "file": "dark-towers/colours_day.jpg",
+  "before": null
+ },
+ {
+  "category": "dark-towers",
+  "name": "colours_dusk",
+  "file": "dark-towers/colours_dusk.jpg",
+  "before": null
+ },
+ {
+  "category": "dark-towers",
+  "name": "colours_far_day",
+  "file": "dark-towers/colours_far_day.jpg",
+  "before": null
+ },
+ {
+  "category": "dark-towers",
+  "name": "colours_far_night",
+  "file": "dark-towers/colours_far_night.jpg",
+  "before": null
+ },
+ {
+  "category": "dark-towers",
+  "name": "colours_night",
+  "file": "dark-towers/colours_night.jpg",
   "before": null
  },
  {
@@ -4735,6 +5305,18 @@ window.SHOTS = [
   "before": null
  },
  {
+  "category": "auras",
+  "name": "hitpulse_off",
+  "file": "auras/hitpulse_off.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "hitpulse_on",
+  "file": "auras/hitpulse_on.jpg",
+  "before": null
+ },
+ {
   "category": "phone-camera",
   "name": "hud_tapping_667x375",
   "file": "phone-camera/hud_tapping_667x375.jpg",
@@ -4759,21 +5341,27 @@ window.SHOTS = [
   "before": null
  },
  {
-  "category": "dark-towers",
+  "category": "auras",
   "name": "maxed_plot_day",
-  "file": "dark-towers/maxed_plot_day.jpg",
+  "file": "auras/maxed_plot_day.jpg",
   "before": null
  },
  {
-  "category": "dark-towers",
+  "category": "auras",
   "name": "maxed_plot_dusk",
-  "file": "dark-towers/maxed_plot_dusk.jpg",
+  "file": "auras/maxed_plot_dusk.jpg",
   "before": null
  },
  {
-  "category": "dark-towers",
+  "category": "auras",
   "name": "maxed_plot_night",
-  "file": "dark-towers/maxed_plot_night.jpg",
+  "file": "auras/maxed_plot_night.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "maxed_plot_night_reduced",
+  "file": "auras/maxed_plot_night_reduced.jpg",
   "before": null
  },
  {
@@ -5189,6 +5777,18 @@ window.SHOTS = [
   "name": "spawn_event_on",
   "file": "christmas/spawn_event_on.jpg",
   "before": "../visual-review-before/christmas/spawn_event_on.jpg"
+ },
+ {
+  "category": "auras",
+  "name": "tier4_upgraded_night",
+  "file": "auras/tier4_upgraded_night.jpg",
+  "before": null
+ },
+ {
+  "category": "auras",
+  "name": "tier4_upgraded_night_reduced",
+  "file": "auras/tier4_upgraded_night_reduced.jpg",
+  "before": null
  },
  {
   "category": "phone-camera",

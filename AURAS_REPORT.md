@@ -1,6 +1,6 @@
 # Building auras: report
 
-Branch `building-auras` (from `main` at `d7e591e`). Updated after every step.
+Branch `building-auras` (from `main` at `d7e591e`), merged into `main` at the end with every spec passing. Updated after every step.
 
 ## Look at these first
 
@@ -103,8 +103,24 @@ parts, which are instanced Neon), frame times the same within 0.6 ms. Nothing tr
   Masterwork, the budget for plots of tier 3, 4 and 5, the distance and reduced-effects rules against the doc),
   `tests/BuildingConfig.spec.luau` (the signature auras by colour).
 - **Pictures:** `store-assets/visual-review/auras/` (80 tier shots, `AURAS.png` from `python tools/auras_sheet.py`),
-  `store-assets/buildings/Legendary_sheet.png` re-rendered (the Void Lantern's new violet). The buildings, world,
-  day-night and final shots and the FINAL_REVIEW sheets: retaken (see below).
+  `store-assets/buildings/Legendary_sheet.png` re-rendered (the Void Lantern's new violet). Retaken with
+  `tools/visual_review.py`: buildings (92), world (23), day-night (21) and final (8), 0 failed; the FINAL_REVIEW and
+  FINAL_REVIEW_PHONES sheets rebuilt from them (the phone sheet's pictures are unchanged: no window changed).
+  The review tool's tier-4 Chisel Mill shot has a wall post in the foreground: an old framing problem, not new.
+
+## Tests
+
+- **Specs:** 31 of 31 pass, 11,354 checks.
+- **Solo Play** (every building through every tier with upgrades, a Masterwork, reduced effects on and off, dummy
+  plots at tier 3 filled and freed): no errors on the client or the server. The one warning on both is the known
+  `rbxassetid://203785492` "Asset type does not match" from Roblox's built-in scripts.
+- **2-player test:** Player1 ran the same; Player2 built tier 4 with 4 upgrades and went to Player1's plot (it saw
+  280 ring segments: both plots' auras). No errors on the server or either client. Player2 also had "Setting
+  GuiService.SelectedObject to invalid GuiObject": the tutorial spotlight on a brand-new test player (files this
+  work didn't touch).
+- **End state:** Studio's Device Simulator on PS5, Fit to Window (my "Phone 844x390" device removed); Workspace has no
+  attributes and holds only Camera, Terrain, SpawnLocation and Scenery; the Studio test save is back to the Heat Lamp
+  at 25 and nothing else, reduced effects off.
 
 ## Decisions I made (you were asleep)
 
@@ -120,7 +136,9 @@ parts, which are instanced Neon), frame times the same within 0.6 ms. Nothing tr
 
 ## What you must do by hand
 
-- Save the place in Studio and back it up (templates live in the place file: the Heat Lamp's were rebuilt).
+- **Save the place in Studio and back it up**: the Heat Lamp's templates and far version were rebuilt with its new
+  violet palette (`ServerStorage.BuildingTemplates`), and they live only in the place file.
+- Nothing else: every upload (the Heat Lamp's palette, its icon) went to group 921449746 and is in the configs.
 
 ## What to look at by eye
 
