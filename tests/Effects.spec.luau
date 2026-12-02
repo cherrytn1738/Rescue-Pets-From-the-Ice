@@ -46,11 +46,10 @@ return function(sources)
 			for _, beam in set.Beams do
 				check(station.Attachments[beam.From] ~= nil and station.Attachments[beam.To] ~= nil, `{building.Id} tier {tier}: beam {beam.Name} from {beam.From} to {beam.To}`)
 			end
-			check(#set.Lights <= Effects.Rules.MaxLightsPerBuilding, `{building.Id} tier {tier}: at most 2 lights`)
-			check((set.Ring ~= nil) == (tier == 5), `{building.Id} tier {tier}: a ground ring only on the Legendary`)
-			if set.Ring then
-				check(station.Attachments[set.Ring.Spec.Attachment] ~= nil, `{building.Id} Legendary: its ground ring's {set.Ring.Spec.Attachment} point exists`)
-			end
+			check(#set.Lights <= Effects.Rules.MaxLightsPerBuilding, `{building.Id} tier {tier}: at most one real light`)
+			check(set.Aura ~= nil and set.Aura.Ring ~= nil and station.Attachments[set.Aura.Spec.Attachment] ~= nil,
+				`{building.Id} tier {tier}: an aura ring round its {Effects.Aura.Attachment} point, which the model has`)
+			check(set.Aura.Color == Effects.Accents[building.Id].Main, `{building.Id} tier {tier}: its aura in its accent`)
 			for _, group in { set.Ambient, set.Hit } do
 				for _, emitter in group do
 					check(Effects.TextureFiles[emitter.Texture] ~= nil, `{emitter.Name} uses a shared texture ({emitter.Texture})`)
@@ -81,7 +80,7 @@ return function(sources)
 			check(set.Dark == dark and #set.Lights == 1, `{id}: the dark set, one real light (Masterwork {masterwork})`)
 			local accent = dark.Accents[id]
 			check(accent ~= nil and set.Accent == accent, `{id}: the set carries the tower's own accent`)
-			check(#set.Beams == 0 and set.Ring ~= nil and set.Ring.Color == accent.Main and set.Lights[1].Color == accent.Main,
+			check(#set.Beams == 0 and set.Aura.Ring ~= nil and set.Aura.Color == accent.Main and set.Lights[1].Color == accent.Main,
 				`{id}: no beams of its own, a ground ring and a light in its accent`)
 			for _, list in { set.Ambient, set.Hit } do
 				for _, emitter in list do
@@ -167,15 +166,63 @@ return function(sources)
 	check(#rise.Strikes >= 2 and lastStrike < rise.EruptAt and rise.Lift >= rise.EruptAt + rise.EruptSeconds,
 		"the tier-5 moment: lightning strikes the pad, then the tower erupts, then the sky lightens")
 
-	-- The tier layers follow the doc's table.
-	check(#Effects.For("IceDrill", 1).Ambient == 0 and Effects.For("IceDrill", 1).Hit[1].Name == "Dust", "Scrappy: no ambient effects, a puff of dust on hits")
-	local workshop = Effects.For("IceDrill", 2)
-	check(workshop.Ambient[1].Name == "Steam" and workshop.Lights[1].Name == "Lantern", "Workshop: steam puffs and a warm lantern light")
-	local names = {}
-	for _, emitter in Effects.For("IceDrill", 4).Ambient do
-		names[emitter.Name] = true
+	-- The aura grows with each tier (the doc's table), in the building's colour.
+	local function names(set)
+		local out = {}
+		for _, group in { set.Ambient, set.Hit } do
+			for _, emitter in group do
+				out[emitter.Name] = true
+			end
+		end
+		return out
 	end
-	check(names.ColdMist and names.IceSparkles and names.AuraRing and names.Motes and names.Runes, "Enchanted keeps Frost-tech's mist and sparkles and adds the aura ring, motes and runes")
+	local scrappy = Effects.For("IceDrill", 1)
+	check(#scrappy.Ambient == 0 and names(scrappy).Sparks and scrappy.Aura.Ring and not scrappy.Aura.Seams,
+		"Scrappy: a faint ring on the ground and sparks on every hit")
+	local workshop = Effects.For("IceDrill", 2)
+	check(names(workshop).Embers and workshop.Aura.Seams and not workshop.Aura.Lines and workshop.Aura.Ring.Transparency < scrappy.Aura.Ring.Transparency,
+		"Workshop: glowing seams, drifting embers, a brighter ring")
+	local frost = Effects.For("IceDrill", 3)
+	check(names(frost).Rising and names(frost).OrbitMotes and frost.Aura.Lines and frost.Lights[1].Pulse and not frost.Aura.Shell,
+		"Frost-tech: an energy field: rising particles, pulsing glow lines, orbiting motes")
+	local enchanted = Effects.For("IceDrill", 4)
+	check(names(enchanted).Runes and names(enchanted).DarkWisps and enchanted.Aura.Shell and enchanted.Lights[1].Pulse < frost.Lights[1].Pulse,
+		"Enchanted: orbiting runes, a glowing aura shell, light pulses and the first wisps of dark energy")
+	for tier = 2, 4 do
+		local here, below = Effects.For("IceDrill", tier), Effects.For("IceDrill", tier - 1)
+		check(here.Aura.Ring.Transparency < below.Aura.Ring.Transparency and here.Aura.Ring.Width > below.Aura.Ring.Width
+			and Effects.LiveParticles(here) > Effects.LiveParticles(below), `tier {tier}: a stronger aura than tier {tier - 1}`)
+	end
+	check(Effects.Aura.Pulse.From == 3 and Effects.Aura.HitPulse.Depth > 0 and Effects.Aura.HitPulse.Seconds < 1, "the aura breathes from tier 3 and flares on every hit")
+	-- (the particles in the building's colour, but for the dust, the steam, the ice chips and the dark wisps)
+	local plain = { Dust = true, Steam = true, IceChips = true, DarkWisps = true }
+	for id, accent in Effects.Accents do
+		for tier = 1, 4 do
+			local set = Effects.For(id, tier)
+			for _, group in { set.Ambient, set.Hit } do
+				for _, emitter in group do
+					if not plain[emitter.Name] then
+						check((emitter.Color[1] == accent.Main or emitter.Color[1] == accent.Light) and (emitter.Color[2] == accent.Main or emitter.Color[2] == accent.Light),
+							`{id} tier {tier}: {emitter.Name} in its accent`)
+					end
+				end
+				for _, emitter in group do
+					if emitter.LiftShares then
+						check(#emitter.LiftShares == 6 and emitter.Orbit and emitter.RPad, `{emitter.Name}: a height for each of the 6 orbit points`)
+					end
+				end
+			end
+		end
+	end
+	-- each upgrade a step stronger, a Masterwork a last step on top
+	for tier = 1, 4 do
+		local plainSet, upgraded = Effects.For("SunMirrorTower", tier, false, 0), Effects.For("SunMirrorTower", tier, false, tier)
+		check(upgraded.Aura.Ring.Transparency < plainSet.Aura.Ring.Transparency and upgraded.Aura.Ring.Width > plainSet.Aura.Ring.Width
+			and Effects.LiveParticles(upgraded) >= Effects.LiveParticles(plainSet), `tier {tier}: its upgrades make the aura stronger`)
+	end
+	local upgraded4, upgraded5 = Effects.For("SunMirrorTower", 5, false, 4), Effects.For("SunMirrorTower", 5, true, 5)
+	check(upgraded5.Aura.Ring.Width > upgraded4.Aura.Ring.Width and upgraded5.Aura.Ring.Transparency <= upgraded4.Aura.Ring.Transparency,
+		"a Masterwork's aura: a last burst of intensity")
 	local master = Effects.For("IceDrill", 5, true)
 	local hasGold = false
 	for _, emitter in master.Ambient do
@@ -184,13 +231,28 @@ return function(sources)
 	check(hasGold, "a Masterwork adds a golden sparkle aura")
 
 	-- Performance rules (the doc's numbers).
-	check(string.find(text, "half rate within 60 studs and none beyond", 1, true) and Effects.Rules.OtherPlotDistance == 60 and Effects.Rules.OtherPlotRate == 0.5, "other plots: half rate within 60 studs")
+	check(string.find(text, "half rate within 70 studs", 1, true) and Effects.Rules.OtherPlotDistance == 70 and Effects.Rules.OtherPlotRate == 0.5,
+		"other plots: particles at half rate within 70 studs, only the glow beyond")
 	local upgradesNear = tonumber(string.match(text, "show their upgrade parts only within (%d+) studs of you"))
 	check(upgradesNear ~= nil and Effects.Rules.UpgradesDistance == upgradesNear, "other players' upgrade parts: within the doc's distance (" .. tostring(upgradesNear) .. ")")
-	check(string.find(text, "At most 2 lights per building", 1, true) and Effects.Rules.MaxLightsPerBuilding == 2, "at most 2 lights per building")
+	check(string.find(text, "At most one real light per building", 1, true) and Effects.Rules.MaxLightsPerBuilding == 1, "at most one real light per building")
 	check(Rules.AmbientScale(true, 500, false) == 1, "your own plot: everything")
-	check(Rules.AmbientScale(false, 59, false) == 0.5 and Rules.AmbientScale(false, 61, false) == 0, "another plot: half within 60 studs, none beyond")
-	check(Rules.AmbientScale(true, 0, true) == 0.5, "reduced effects halve ambient particles")
+	check(Rules.AmbientScale(false, 69, false) == 0.5 and Rules.AmbientScale(false, 71, false) == 0, "another plot: half within 70 studs, none beyond")
+	check(Rules.AmbientScale(true, 0, true) == 0.5, "reduced effects halve the ice blocks' aura particles")
+	check(Rules.BuildingScale(true, 0, true) == 0 and Rules.BuildingScale(true, 0, false) == 1 and Rules.BuildingScale(false, 71, false) == 0
+		and string.find(text, "Reduced effects keeps only the ring and the glow", 1, true) ~= nil,
+		"a building's particles: none with reduced effects (its ring and glow stay) or beyond 70 studs on another plot (doc)")
+	-- the particle budget per plot: a maxed plot of Masterwork dark towers, or of tier-4 buildings with every upgrade, fits
+	local budget = Effects.Rules.PlotParticleBudget
+	check(Rules.BudgetScale(budget) == 1 and math.abs(Rules.BudgetScale(budget * 2) - 0.5) < 1e-6, "a plot over its particle budget runs its rates down together")
+	for _, case in { { 5, true, 5 }, { 4, false, 4 }, { 3, false, 3 } } do
+		local total = 0
+		for _, building in BuildingConfig.Buildings do
+			total += Effects.LiveParticles(Effects.For(building.Id, case[1], case[2], case[3]))
+		end
+		check(total <= budget, `a plot of eight tier-{case[1]} buildings (upgrades {case[3]}) keeps {math.floor(total)} particles alive, within {budget}`)
+	end
+	check(string.find(text, "particle budget", 1, true) ~= nil, "the doc names the particle budget")
 	local near = Effects.Rules.UpgradesDistance
 	check(Rules.ShowUpgrades(true, 500, true) and Rules.ShowUpgrades(false, near - 1, false) and not Rules.ShowUpgrades(false, near + 1, false)
 		and not Rules.ShowUpgrades(false, 10, true), "upgrade parts: your own always, another player's near you only and never with reduced effects")

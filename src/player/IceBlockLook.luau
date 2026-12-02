@@ -19,7 +19,7 @@ squash it). On top:
    and down every side, a big bow on top and a gift tag (ReplicatedStorage.ChristmasTemplates: PresentBow, PresentTag;
    a bow of plain parts stands in without them), all squashing with the block; breaking it adds a festive burst of
    ribbon pieces and gold sparkles.
-Particles follow the effect rules (EffectsRules.AmbientScale: your plot at full rate, others at half within 60 studs,
+Particles follow the effect rules (EffectsRules.AmbientScale: your plot at full rate, others at half within 70 studs,
 none beyond; reduced effects halves them and drops the rays, flames and spirals). The beams (glow, ring, rays) are
 not particles and always show, so a rare block is seen from across the plaza.
 ]]

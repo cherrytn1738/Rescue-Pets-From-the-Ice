@@ -25,7 +25,31 @@ come out identical (checked pixel for pixel), so nothing needed re-uploading.
 
 ## Part 2: auras by tier
 
-In progress.
+**Done.** Every building's aura grows with its tier, in its colour (`EffectsConfig.Aura`, `tierLayers`,
+`BuildingEffects.client`):
+
+| Tier | Glow (any distance, reduced effects too) | Particles, light, hits |
+| --- | --- | --- |
+| 1 Scrappy | a faint ring of Neon segments on the plinth | sparks in its colour (and dust) on every hit |
+| 2 Workshop | a brighter ring, glowing seams across the plinth | embers drifting up, a little steam, a small light |
+| 3 Frost-tech | a bright ring and seams, glowing lines rising up the station; the glow breathes | sparks rising from the ring, motes orbiting the station, a pulsing light; a ripple of light on hits |
+| 4 Enchanted | the strongest ring, more seams and lines, a ForceField dome round the station | runes orbiting, dark-purple wisps creeping at its foot, a hard light pulse; a rune flash on hits |
+| 5 | the dark tower as it was, with its ring | (unchanged) |
+
+- Every hit: the ring, seams, lines and dome flare and the light flashes (`Aura.HitPulse`).
+- Every upgrade: a step stronger: the glow 0.1 less transparent and 16% wider, particles 30% more and 8% bigger, the
+  light 20% brighter (`Aura.Upgrade`); the Masterwork a last step (`Aura.Masterwork`) plus the gold.
+- Built on the Sun Mirror Tower first and adjusted from its shots, five rounds: the tier-1 ring made fainter, the
+  glow lines turned from soft additive beams (invisible on snow by day) into solid ones, the shell from a
+  cylinder (it read as a box with a lid) into a dome, the particles bigger, the runes in the main colour (they
+  glowed white), the dark wisps lighter (invisible at night), the upgrade step doubled (too small to see).
+- Then the other seven the same way. **One colour changed:** the Heat Lamp's violet read as magenta in Neon, so it
+  moved toward blue (115, 70, 255). Its dark palette was regenerated and uploaded as the group (a new asset), its
+  templates and far version rebuilt, its Legendary icon re-rendered and uploaded (new id in `UITheme`).
+- A Studio-only test switch, `StudioAuraFlare` (Workspace, set on the client), holds every aura at its hit flare for
+  still pictures (a capture lags the 0.45 s flare).
+- Reduced effects: the buildings' particles and hits off, their ring and glow stay (`EffectsRules.BuildingScale`;
+  the ice blocks' auras keep halving theirs).
 
 ## Part 3: phones and busy servers
 
@@ -48,7 +72,7 @@ Not started.
 
 ## What you must do by hand
 
-- Save the place in Studio and back it up (templates live in the place file).
+- Save the place in Studio and back it up (templates live in the place file: the Heat Lamp's were rebuilt).
 
 ## What to look at by eye
 

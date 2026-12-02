@@ -46,13 +46,14 @@
    "updated": "2026-12-02T10:44:44+00:00"
   },
   "dark-palettes/HeatLamp.png": {
-   "assetId": "112644548414567",
+   "assetId": "105010976550217",
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Approved",
-   "sha256": "0b22c54469201dd7f59b7fb7e215ba25bf37f80731824012a5b7e0c3d0b8c6f6",
-   "updated": "2026-12-02T10:44:46+00:00"
+   "moderationState": "Reviewing",
+   "previousAssetId": "112644548414567",
+   "sha256": "a03d0b5e0f73ce64df9f105fda439a6c8938efcba93776f6b31d8d41c3b1cd10",
+   "updated": "2026-12-02T11:40:51+00:00"
   },
   "dark-palettes/IceDrill.png": {
    "assetId": "115449088389787",

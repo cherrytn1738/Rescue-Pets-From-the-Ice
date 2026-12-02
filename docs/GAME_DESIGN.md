@@ -97,7 +97,7 @@ These are starting values. The economy simulation tunes them so a rescue comes e
 | Legendary | Pulsing amber, and the server is told | Amber ring, flickering flame wisps round the block, rising embers, a slow pulse, soft light rays from the top |
 | Mythic | Shifting rainbow, and the server is told | A large rainbow ring cycling colours, sparkles spiralling up, a bright pulse every few seconds |
 
-Auras follow the effect rules (your plot at full rate, others at half within 60 studs; the ring and rays show at any distance; reduced effects keeps the ring and fewer particles), never wash over the block or hide the creature, and fade quickly when the block shatters.
+Auras follow the effect rules (your plot at full rate, others at half within 70 studs; the ring and rays show at any distance; reduced effects keeps the ring and fewer particles), never wash over the block or hide the creature, and fade quickly when the block shatters.
 
 **Crack stages.** The ice shows its damage in five steps, and the creature gets clearer at each one:
 
@@ -205,12 +205,12 @@ Upgrade parts for every building follow one pattern; see "Upgrade parts per buil
 
 ## Detail levels
 
-Every building has a detail level from 0 to 10, and every point adds something visible. Copies owned build up the structure; upgrades add parts, lights and effects. A building the player has invested in looks busier, more mechanical and more alive than one they just bought.
+Every building has a detail level from 0 to 10, and every point adds something visible. Copies owned build up the structure; upgrades add parts, lights and effects, and each one makes the building's aura a step stronger (see Effects and auras). A building the player has invested in looks busier, more mechanical and more alive than one they just bought.
 
 | Track | Points come from | What each point adds |
 | --- | --- | --- |
 | Structure | Owning 1, 10, 25, 50 and 100 copies | A new themed form each time: Scrappy, Workshop, Frost-tech, Enchanted, then Legendary |
-| Parts and effects | Buying each of the 5 building upgrades | A better material on the working part, then lights, moving extras (gears, pistons, steam), hit particles, then a signature flourish |
+| Parts and effects | Buying each of the 5 building upgrades | A better material on the working part, then lights, moving extras (gears, pistons, steam), hit particles, then a signature flourish; and each a step up for the aura (brighter, wider glow, more particles) |
 
 **Example: the Ice Drill from detail 1 to 10.**
 
@@ -267,46 +267,51 @@ Every building has a detail level from 0 to 10, and every point adds something v
 - Build cards show the detail level as ten small pips, so players can see what's next ("3 more upgrades to Masterwork").
 - Order matters only for timing: the two tracks can be filled in any order, and the model always shows whatever has been earned.
 
-**How it's built.** Each building is one structure model per count milestone (5 per building, as before) with named attachment points. Each upgrade is a small part set that snaps onto those points, so the tracks combine automatically without a model for every combination. Lights, moving parts and particles run on the client; other players' plots show structure and lights but skip particles past 60 studs, and the reduced-effects setting turns hit particles off.
+**How it's built.** Each building is one structure model per count milestone (5 per building, as before) with named attachment points. Each upgrade is a small part set that snaps onto those points, so the tracks combine automatically without a model for every combination. Lights, moving parts and particles run on the client; other players' plots show structure, lights and the aura's glow but skip particles past 70 studs, and the reduced-effects setting turns all particles off.
 
 ## Effects and auras
 
-Higher tiers don't just look different, they feel alive: each tier adds a layer of effects on top of the one before, and every Legendary form gets a signature aura of its own. Effects are what make a maxed plot glow from across the plaza.
+Each building's aura is its main appeal, and it grows with every tier, up to the dark tower. Every building has one colour from its first station to its dark tower (the Ice Pick Post icy cyan, the Heat Lamp violet, the Chisel Mill toxic green, the Ice Drill deep electric blue, the Wrecking Crane electric yellow, the Flamethrower Turret crimson red, the Lava Pump molten orange, the Sun Mirror Tower gold and orange fire), so a plot reads as eight colours from across the map, by day, at pink dusk and at night. The tier 1-4 models keep their own look; the aura round them is what players notice.
 
-| Tier | Ambient effects (always on) | On every hit |
+| Tier | The aura (in the building's colour) | On every hit |
 | --- | --- | --- |
-| 1: Scrappy | None | A puff of dust |
-| 2: Workshop | Steam puffs, a warm lantern light | Dust and a few sparks |
-| 3: Frost-tech | Cold mist at the base, ice sparkles, pulsing blue light on coils and screens | Ice chips and blue sparks |
-| 4: Enchanted | A soft aura ring on the ground in the building's colour, floating crystal motes, slowly orbiting rune particles, light beams from gems | A rune flash and sparkle burst |
+| 1: Scrappy | A faint glowing ring on the ground round the station | A spray of sparks and a puff of dust |
+| 2: Workshop | A brighter ring, glowing seams across the plinth from the station to the ring, embers drifting up, a small light | Sparks and dust |
+| 3: Frost-tech | An energy field: a bright ring and seams, glowing lines rising up the station, sparks rising from the ring, small motes orbiting the station, a pulsing light; the glow breathes | Sparks, ice chips and a ripple of light |
+| 4: Enchanted | A strong aura: a glowing shell (a dome of light round the station), more lines and seams, runes orbiting it, a hard light pulse, and the first wisps of dark energy creeping in at its foot, a hint of the tower to come | A rune flash, sparks and a ripple of light |
 | 5: Legendary | A dark tower (below): swirling dark purple clouds and crackling lightning round the top, rock shards orbiting it, glowing cracks that pulse, a ground ring, at most one real light, and a faint beam into the sky so it shows from the plaza (the glow keeps it readable at night and in pink dusk), all but the clouds in the tower's own accent colour; with reduced effects no particles or lightning, the glow, ring and beam stay | A big burst and a small shockwave ring in its accent |
-| Masterwork | Adds a golden sparkle aura and floating gold motes on top of the Legendary effects; a dark tower's storm grows stronger (more clouds and lightning) | Gold sparks mixed into every hit |
+| Masterwork | A last burst of intensity: the ring wider and brighter, more of everything, and a golden sparkle aura and floating gold motes on top; a dark tower's storm grows stronger (more clouds and lightning) | Gold sparks mixed into every hit |
+
+- **Every hit:** the aura flares (its ring, seams, lines and shell brighten for a moment) and the light flashes, each time the building hits the ice.
+- **Every upgrade:** each of the 5 building upgrades makes the aura a step stronger: a brighter, wider ring and glow, more and bigger particles, a brighter light. A Masterwork is the last step.
+- **The dark energy:** the Enchanted tier's dark wisps are the first sign of the dark tower; at the Legendary tier the building becomes one.
 
 **Signature auras for the Legendary forms.**
 
 | Building | Legendary form | Signature aura |
 | --- | --- | --- |
-| Ice Pick Post | Shadow Spire | Dark clouds swirling below its crystal crown, crackling purple lightning, orbiting rock shards and a faint purple beam into the sky |
-| Heat Lamp | Void Lantern | Dark clouds swirling below its lantern, crackling purple lightning, orbiting rock shards and a faint purple beam into the sky |
-| Chisel Mill | Doom Mill | Dark clouds swirling below its sails, crackling purple lightning, orbiting rock shards and a faint purple beam into the sky |
-| Ice Drill | Abyss Drill | Dark clouds swirling below its drill, crackling purple lightning, orbiting rock shards and a faint purple beam into the sky |
-| Wrecking Crane | Dread Crane | Dark clouds swirling below its cab, crackling purple lightning, orbiting rock shards and a faint purple beam into the sky |
-| Flamethrower Turret | Darkfire Turret | Dark clouds swirling below its brazier, crackling purple lightning, orbiting rock shards and a faint purple beam into the sky |
-| Lava Pump | Shadow Forge | Dark clouds swirling below its crucible, crackling purple lightning, orbiting rock shards and a faint purple beam into the sky |
-| Sun Mirror Tower | Eclipse Tower | Dark clouds swirling below its eclipse, crackling purple lightning, orbiting rock shards and a faint purple beam into the sky |
+| Ice Pick Post | Shadow Spire | Dark clouds swirling below its crystal crown, crackling lightning, orbiting rock shards and a faint beam into the sky, in icy cyan |
+| Heat Lamp | Void Lantern | Dark clouds swirling below its lantern, crackling lightning, orbiting rock shards and a faint beam into the sky, in violet |
+| Chisel Mill | Doom Mill | Dark clouds swirling below its sails, crackling lightning, orbiting rock shards and a faint beam into the sky, in toxic green |
+| Ice Drill | Abyss Drill | Dark clouds swirling below its drill, crackling lightning, orbiting rock shards and a faint beam into the sky, in deep electric blue |
+| Wrecking Crane | Dread Crane | Dark clouds swirling below its cab, crackling lightning, orbiting rock shards and a faint beam into the sky, in electric yellow |
+| Flamethrower Turret | Darkfire Turret | Dark clouds swirling below its brazier, crackling lightning, orbiting rock shards and a faint beam into the sky, in crimson red |
+| Lava Pump | Shadow Forge | Dark clouds swirling below its crucible, crackling lightning, orbiting rock shards and a faint beam into the sky, in molten orange |
+| Sun Mirror Tower | Eclipse Tower | Dark clouds swirling below its eclipse, crackling lightning, orbiting rock shards and a faint beam into the sky, in gold and orange fire |
 
 **How it's built.** Effects are Roblox particle emitters, beams, trails and lights placed on each tier's named attachment points, all described in an `EffectsConfig` (per building and tier: emitter textures, colours, rates, sizes and lights). Particle textures (soft glow, sparkle, snowflake, ember, smoke puff, rune glyphs, star) are a small shared set uploaded to the group.
 
 **Performance rules.**
 
 - Effects run on the client only.
-- Your own plot shows everything; other plots show ambient effects at half rate within 60 studs and none beyond.
-- At most 2 lights per building, and hit effects are capped per second so a fast tick doesn't flood the screen.
-- The reduced-effects setting turns off hit effects and halves ambient particles.
+- Your own plot shows everything; other plots show particles at half rate within 70 studs, and beyond that only the glowing ring and glow (the aura's seams, lines and shell, and the light).
+- Each plot has a particle budget: its particles alive at once (about 1,500); a plot over it turns all its particle rates down together. A maxed plot of Masterwork dark towers is about 1,400.
+- At most one real light per building, and hit effects are capped per second so a fast tick doesn't flood the screen.
+- Reduced effects keeps only the ring and the glow on every tier: no particles and no hit effects.
 - Other players' stations show their upgrade parts only within 70 studs of you (and not with reduced effects): from the plaza, a busy server's maxed plots draw far fewer triangles and draw calls. Your own plot always shows them.
 - Other players' Legendary stations further than 80 studs from the camera show their far version: the same station in two meshes and about a third of the triangles, the same look at that distance (55 studs with reduced effects; back to full detail 10 studs nearer, so nothing flickers). Your own plot always shows the full stations.
 - A plot with all eight dark towers never fades them, so only its tallest tower (the highest building among the tallest) has the crackling lightning and the sky beam; the others keep their glow, cracks, clouds and light. From the plaza each maxed plot still reads as one tower reaching into the sky.
-- A Legendary's ground ring is a loop of small glowing parts on its plinth, not particles, so like the lights it shows at any distance and every Legendary reads from the plaza. A faded station loses it.
+- An aura's ring, seams and shell are glowing parts, not particles, so like the lights they show at any distance (a far dark tower keeps them too) and every building reads from the plaza. A faded station loses its aura.
 - Ambient particles use saturated, slightly dark colours so they read on snow and a pale sky; glow (light emission) is kept for embers, runes and aura rings.
 - The ice block's rarity auras follow the same rules: their particles (wisps, flames, embers, spiralling sparkles) by the plot and distance, while the ring of light behind the block and the Legendary rays are beams, so a rare block reads from across the plaza. Reduced effects keeps the ring and halves the particles, with no rays, flames or spirals.
 
@@ -768,7 +773,7 @@ Sound and effects carry most of the "every tap feels good" pillar. Every sound c
 
 Other players' plots are quiet: you hear only their Legendary and Mythic rescue jingles, quieter, within 60 studs. The Settings screen has separate Music and Sound effects volumes, saved with your progress.
 
-A "reduced effects" setting for low-end phones halves particles and turns off camera shake; it also leaves out the northern lights, keeps the lamps from casting light (their bulbs still glow), shows other plots' stations without their upgrade parts, and shows only your own pets and those of players within 60 studs of you. For everyone, pets further than 100 studs from the camera follow their owner without animating.
+A "reduced effects" setting for low-end phones halves particles (the buildings keep only their aura's ring and glow, no particles) and turns off camera shake; it also leaves out the northern lights, keeps the lamps from casting light (their bulbs still glow), shows other plots' stations without their upgrade parts, and shows only your own pets and those of players within 60 studs of you. For everyone, pets further than 100 studs from the camera follow their owner without animating.
 
 ## Technical design
 

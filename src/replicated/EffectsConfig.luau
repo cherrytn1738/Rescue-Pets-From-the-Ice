@@ -58,7 +58,8 @@ EffectsConfig.Rules = {
 	-- about 1,380.
 	PlotParticleBudget = 1500,
 	HitEffectsPerSecond = 8, -- across all your buildings: a fast tick never floods the screen
-	ReducedAmbient = 0, -- the reduced-effects setting: no ambient particles (the aura's ring and glow stay)...
+	ReducedAmbient = 0.5, -- the reduced-effects setting halves the ice blocks' aura particles...
+	ReducedBuildingAmbient = 0, -- ...and turns the buildings' off (their aura's ring and glow stay)...
 	ReducedHits = false, -- ...and no hit effects
 	HitIntervalSeconds = { 1.6, 0.6 }, -- a building's visible hits: every 1.6 s with one copy, faster as more are owned, down to 0.6 s
 	CheckSeconds = 0.5, -- how often the distance and setting rules are re-applied
@@ -84,7 +85,8 @@ end
 -- lightning); Deep: the second crack colour.
 EffectsConfig.Accents = {
 	IcePickPost = { Name = "icy cyan", Main = rgb(40, 225, 255), Light = rgb(160, 242, 255), Deep = rgb(0, 140, 215) },
-	HeatLamp = { Name = "violet", Main = rgb(150, 80, 255), Light = rgb(205, 170, 255), Deep = rgb(100, 30, 220) },
+	-- (a blue violet: in Neon, 150, 80, 255 read as magenta)
+	HeatLamp = { Name = "violet", Main = rgb(115, 70, 255), Light = rgb(185, 160, 255), Deep = rgb(80, 30, 215) },
 	ChiselMill = { Name = "toxic green", Main = rgb(110, 255, 40), Light = rgb(195, 255, 130), Deep = rgb(40, 190, 20) },
 	IceDrill = { Name = "deep electric blue", Main = rgb(40, 100, 255), Light = rgb(130, 175, 255), Deep = rgb(20, 50, 220) },
 	WreckingCrane = { Name = "electric yellow", Main = rgb(255, 240, 20), Light = rgb(255, 250, 150), Deep = rgb(240, 200, 0) },
@@ -110,7 +112,7 @@ local ICE = rgb(60, 165, 255)
 local ICE_DEEP = rgb(25, 110, 235)
 local STEAM = rgb(165, 182, 205) -- steam and mist: blue-grey, not white
 
-local VOID_WISP = rgb(52, 22, 92) -- (the dark energy creeping in at tier 4: the dark towers' storm colour)
+local VOID_WISP = rgb(85, 35, 140) -- (the dark energy creeping in at tier 4: a hint of the dark towers' storm)
 
 -- The particles, the light and the hit effects by tier (each tier keeps the layers below it), in the building's
 -- accent: the aura grows with the building (docs/GAME_DESIGN.md, "Effects and auras"). Its glowing parts (the ring,
@@ -127,7 +129,7 @@ local function tierLayers(tier: number, accent)
 		Size = { 0.5, 0.1 }, Lifetime = { 0.3, 0.55 }, Speed = { 8, 14 }, Spread = 60, LightEmission = 0.8, Acceleration = Vector3.new(0, -20, 0) })
 	if tier >= 2 then -- Workshop: embers drifting up round the ring, a little steam, a small light
 		table.insert(ambient, { Name = "Embers", Attachment = "Aura", Texture = "Ember", Color = { light, main }, Rate = 5,
-			Size = { 0.4, 0.1 }, Lifetime = { 2, 3 }, Speed = { 0.6, 1.2 }, Spread = 25, LightEmission = 1, Acceleration = Vector3.new(0, 0.5, 0),
+			Size = { 0.6, 0.15 }, Lifetime = { 2, 3 }, Speed = { 0.6, 1.2 }, Spread = 25, LightEmission = 1, Acceleration = Vector3.new(0, 0.5, 0),
 			Orbit = true, RPad = 0.38 })
 		table.insert(ambient, { Name = "Steam", Attachment = "Steam1", Texture = "SmokePuff", Color = { STEAM, rgb(195, 205, 220) }, Rate = 1.5,
 			Size = { 0.7, 2.4 }, Lifetime = { 1.2, 2 }, Speed = { 2, 3 }, Spread = 12, Transparency = { 0.2, 1 }, Acceleration = Vector3.new(0, 1.5, 0) })
@@ -135,9 +137,9 @@ local function tierLayers(tier: number, accent)
 	end
 	if tier >= 3 then -- Frost-tech: an energy field: sparks rising from the ring, motes orbiting the station, the light pulsing
 		table.insert(ambient, { Name = "Rising", Attachment = "Aura", Texture = "Sparkle", Color = { light, main }, Rate = 9,
-			Size = { 0.5, 0 }, Lifetime = { 1.6, 2.4 }, Speed = { 3, 5 }, Spread = 6, LightEmission = 1, Orbit = true, RPad = 0.42 })
+			Size = { 0.75, 0 }, Lifetime = { 1.6, 2.4 }, Speed = { 3, 5 }, Spread = 6, LightEmission = 1, Orbit = true, RPad = 0.42 })
 		table.insert(ambient, { Name = "OrbitMotes", Attachment = "Aura", Texture = "SoftGlow", Color = { light, main }, Rate = 6,
-			Size = { 0.7, 0.2 }, Lifetime = { 1.2, 1.8 }, Speed = { 0, 0.2 }, Spread = 180, LightEmission = 1,
+			Size = { 1.1, 0.3 }, Lifetime = { 1.2, 1.8 }, Speed = { 0, 0.2 }, Spread = 180, LightEmission = 1,
 			Orbit = true, RPad = 0.3, LiftShares = { 0.25, 0.45, 0.65, 0.5, 0.3, 0.55 } })
 		lights = { { Name = "AuraLight", Attachment = "Work", Color = main, Brightness = 1, Range = 10, Pulse = 1.6 } }
 		table.insert(hit, { Name = "IceChips", Attachment = "Hit", Texture = "Snowflake", Color = { ICE, ICE_DEEP }, Burst = 6,
@@ -146,11 +148,11 @@ local function tierLayers(tier: number, accent)
 			Lifetime = { 0.3, 0.45 }, Speed = { 9, 12 }, Spread = 90, LightEmission = 1, Orbit = true, R = 0.4 })
 	end
 	if tier >= 4 then -- Enchanted: a strong aura: runes orbiting, a hard light pulse, and the first wisps of dark energy
-		table.insert(ambient, { Name = "Runes", Attachment = "Aura", Texture = "Rune1", Color = { light, main }, Rate = 3,
-			Size = { 1, 0.7 }, Lifetime = { 2.5, 3.5 }, Speed = { 0.3, 0.6 }, Spread = 10, LightEmission = 1, Spin = 40,
+		table.insert(ambient, { Name = "Runes", Attachment = "Aura", Texture = "Rune1", Color = { main, main }, Rate = 3,
+			Size = { 1.5, 1 }, Lifetime = { 2.5, 3.5 }, Speed = { 0.3, 0.6 }, Spread = 10, LightEmission = 0.4, Spin = 40,
 			Orbit = true, RPad = 0.4, LiftShares = { 0.15, 0.35, 0.55, 0.75, 0.55, 0.35 } })
-		table.insert(ambient, { Name = "DarkWisps", Attachment = "Aura", Texture = "SmokePuff", Color = { VOID_WISP, rgb(30, 20, 45) }, Rate = 2,
-			Size = { 1.5, 3.5 }, Lifetime = { 2.5, 3.5 }, Speed = { 0.2, 0.5 }, Spread = 40, Transparency = { 0.5, 1 },
+		table.insert(ambient, { Name = "DarkWisps", Attachment = "Aura", Texture = "SmokePuff", Color = { VOID_WISP, rgb(40, 20, 70) }, Rate = 2,
+			Size = { 1.5, 3.5 }, Lifetime = { 2.5, 3.5 }, Speed = { 0.2, 0.5 }, Spread = 40, Transparency = { 0.35, 1 },
 			Acceleration = Vector3.new(0, 0.3, 0), Orbit = true, RPad = 0.3 })
 		lights = { { Name = "AuraLight", Attachment = "Work", Color = main, Brightness = 1.4, Range = 12, Pulse = 1.2 } }
 		hit = { hit[1], hit[2], { Name = "RuneFlash", Attachment = "Hit", Texture = "Rune2", Color = { light, main }, Burst = 2,
@@ -169,25 +171,25 @@ EffectsConfig.Signatures = {}
 -- accent. Glow, not particles: they show at any distance and with reduced effects, and cost no physics.
 --   Ring:  Neon segments on a circle round the Aura point on the plinth (PadShare of the pad's width across);
 --   Seams: glowing lines on the plinth from near the station (From, a share of the ring's radius) out to the ring;
---   Lines: soft glowing Beams from the ring up the station (Height: a share of its height);
---   Shell: a ForceField-material cylinder round the station (Height: a share of its height), the aura's shell.
+--   Lines: glowing Beams from the ring up the station, fading as they rise (Height: a share of its height);
+--   Shell: a ForceField-material dome round the station (an ellipsoid half in the ground; Height: a share of its height).
 -- Transparency and Width are for no upgrades: each upgrade (U1-U5) makes it a step stronger (Upgrade), a Masterwork a
 -- last step (Masterwork). From tier 3 the glow breathes (Pulse); on every hit it flares (HitPulse). A faded station
 -- loses its aura. Tier 5 (a dark tower): its ring; the glow is the tower's own.
 EffectsConfig.Aura = {
 	Attachment = "Aura", PadShare = 0.42, Segments = 20, Height = 0.25, Lift = 0.1,
 	Tiers = {
-		{ Ring = { Transparency = 0.55, Width = 0.35 } }, -- 1 Scrappy: a faint ring
+		{ Ring = { Transparency = 0.68, Width = 0.26 } }, -- 1 Scrappy: a faint ring
 		{ Ring = { Transparency = 0.35, Width = 0.45 }, Seams = { Count = 6, Transparency = 0.35, Width = 0.22, From = 0.5 } }, -- 2 Workshop
 		{ Ring = { Transparency = 0.2, Width = 0.55 }, Seams = { Count = 6, Transparency = 0.25, Width = 0.26, From = 0.45 }, -- 3 Frost-tech
-			Lines = { Count = 4, Height = 0.6, Width = 0.5, Transparency = 0.35 } },
+			Lines = { Count = 4, Height = 0.65, Width = 0.35, Transparency = 0.15 } },
 		{ Ring = { Transparency = 0.05, Width = 0.7 }, Seams = { Count = 8, Transparency = 0.15, Width = 0.3, From = 0.4 }, -- 4 Enchanted
-			Lines = { Count = 6, Height = 0.85, Width = 0.6, Transparency = 0.25 }, Shell = { Transparency = 0.55, Height = 1.08 } },
+			Lines = { Count = 6, Height = 0.9, Width = 0.45, Transparency = 0.05 }, Shell = { Transparency = 0.45, Height = 1.1 } },
 		{ Ring = { Transparency = 0, Width = 0.6 } }, -- 5 the dark tower
 	},
 	Pulse = { From = 3, Seconds = 2.4, Depth = 0.2 }, -- the glow breathes: Transparency swings by Depth
 	HitPulse = { Seconds = 0.45, Depth = 0.5 }, -- on every hit the glow flares: Transparency down by Depth, easing back
-	Upgrade = { Rate = 0.2, Size = 0.06, Glow = 0.06, Width = 0.08, Brightness = 0.15 }, -- per upgrade bought (U1-U5)
+	Upgrade = { Rate = 0.3, Size = 0.08, Glow = 0.1, Width = 0.16, Brightness = 0.2 }, -- per upgrade bought (U1-U5)
 	Masterwork = { Rate = 0.5, Glow = 0.15, Width = 0.5, Brightness = 0.5 }, -- a last burst of intensity on top
 }
 

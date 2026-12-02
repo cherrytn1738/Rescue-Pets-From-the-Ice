@@ -39,6 +39,8 @@ local DarkTowers = require(script.Parent:WaitForChild("DarkTowers"))
 
 local player = Players.LocalPlayer
 local RULES = EffectsConfig.Rules
+-- (Studio only: the Workspace attribute StudioAuraFlare holds every aura at its hit flare, for still pictures)
+local FLARE_SWITCH = RunService:IsStudio()
 local ORBIT_POINTS = 6
 local stations = {} -- [station Model or stand-in Part] = station
 local hitBucket = EffectsRules.NewHitBucket()
@@ -280,11 +282,10 @@ local function build(station)
 				local beam = Instance.new("Beam")
 				beam.Name = "AuraLine"
 				beam.Attachment0, beam.Attachment1 = a0, a1
-				beam.Texture = EffectsConfig.Texture("SoftGlow")
-				beam.TextureMode = Enum.TextureMode.Stretch
-				beam.Color = ColorSequence.new(aura.Light, aura.Color)
-				beam.Width0, beam.Width1 = lines.Width * instScale, lines.Width * 0.4 * instScale
-				beam.LightEmission, beam.LightInfluence = 1, 0
+				beam.Texture = "" -- (a solid line: a soft additive glow vanished against the snow by day)
+				beam.Color = ColorSequence.new(aura.Color, aura.Light)
+				beam.Width0, beam.Width1 = lines.Width * instScale, lines.Width * 0.5 * instScale
+				beam.LightEmission, beam.LightInfluence = 0.35, 0
 				beam.FaceCamera = true
 				beam.Segments = 1
 				beam.Transparency = NumberSequence.new(lines.Transparency, 1)
@@ -292,11 +293,13 @@ local function build(station)
 				table.insert(station.glow, { inst = beam, base = lines.Transparency, beam = true })
 			end
 		end
-		if aura.Shell then -- the aura's shell: a ForceField cylinder round the station
+		if aura.Shell then -- the aura's shell: a ForceField dome round the station (an ellipsoid, its lower half in the ground)
 			local shellHeight = aura.Shell.Height * height
-			glowPart("AuraShell", Vector3.new(shellHeight, radius * 2, radius * 2),
-				part.CFrame * ground * CFrame.new(0, shellHeight / 2, 0) * CFrame.Angles(0, 0, math.pi / 2), aura.Shell.Transparency,
+			local shell = glowPart("AuraShell", Vector3.new(radius * 2, shellHeight * 2, radius * 2), part.CFrame * ground, aura.Shell.Transparency,
 				Enum.Material.ForceField)
+			local mesh = Instance.new("SpecialMesh")
+			mesh.MeshType = Enum.MeshType.Sphere
+			mesh.Parent = shell
 		end
 	end
 	-- a dark tower: its lightning, orbiting shards and pulsing cracks (the real model only)
@@ -611,7 +614,7 @@ RunService.Heartbeat:Connect(function(dt)
 				local mine = station.plot:GetAttribute("Owner") == player.UserId
 				local faded = station.inst:GetAttribute("Faded") == true
 				local distance = (station.part.Position - here).Magnitude
-				local scale = if faded or (station.dark and reduced()) then 0 else EffectsRules.AmbientScale(mine, distance, reduced())
+				local scale = if faded then 0 else EffectsRules.BuildingScale(mine, distance, reduced())
 				station.scale = scale
 				totals[station.plot] = (totals[station.plot] or 0) + station.live * scale
 			end
@@ -686,7 +689,7 @@ RunService.Heartbeat:Connect(function(dt)
 		if aura and station.animate and #station.glow > 0 then
 			local spec = aura.Spec
 			local breathe = if aura.Tier >= spec.Pulse.From then spec.Pulse.Depth * (0.5 + 0.5 * math.sin(now * 2 * math.pi / spec.Pulse.Seconds)) else 0
-			local since = now - (station.hitAt or -100)
+			local since = if FLARE_SWITCH and Workspace:GetAttribute("StudioAuraFlare") == true then 0 else now - (station.hitAt or -100)
 			local flare = if since < spec.HitPulse.Seconds then spec.HitPulse.Depth * (1 - since / spec.HitPulse.Seconds) ^ 2 else 0
 			local shift = breathe - flare
 			if shift ~= station.glowShift then
