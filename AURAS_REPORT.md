@@ -4,7 +4,15 @@ Branch `building-auras` (from `main` at `d7e591e`). Updated after every step.
 
 ## Look at these first
 
-(filled in as the shots are taken)
+1. `store-assets/visual-review/auras/AURAS.png`: every building at every tier by day and at night, the hit pulse, the
+   upgrade steps, reduced effects, and the maxed plot (all eight dark towers in their colours) by day, dusk and night.
+2. `store-assets/visual-review/auras/SunMirrorTower_tiers.jpg` (the building I tuned first) and the other seven
+   `<Id>_tiers.jpg` strips, at full size.
+3. `store-assets/visual-review/auras/hitpulse_off.jpg` and `hitpulse_on.jpg`: a hit's flare.
+4. `store-assets/visual-review/auras/upgrades/SunMirrorTower_tiers.jpg`: tier 4 with 0 and 4 upgrades, tier 5 with 4 and
+   5 (the Masterwork).
+5. `store-assets/buildings/Legendary_sheet.png`: the eight dark towers with a pet and an avatar.
+6. `store-assets/visual-review/FINAL_REVIEW.png` and `FINAL_REVIEW_PHONES.png`.
 
 ## Part 1: accent colours
 
@@ -85,7 +93,18 @@ parts, which are instanced Neon), frame times the same within 0.6 ms. Nothing tr
 
 ## Part 4: docs and pictures
 
-Not started.
+- **Design doc:** "Effects and auras" rewritten (the tier table, every hit, every upgrade, the dark energy, the
+  signature auras in each tower's colour, the performance rules: 70 studs, the particle budget, one real light,
+  reduced effects); "Detail levels" (each upgrade a step up for the aura; particles past 70 studs); the ice auras'
+  distance (70) and the reduced-effects line in "Sound and effects".
+- **AGENTS.md:** a "Building auras" entry, the shared accents, reduced effects, the `StudioAuraFlare` switch.
+  `docs/VISUAL_PASS_GUIDE.md`: the effects rows.
+- **Specs:** `tests/Effects.spec.luau` (each tier's aura, accents on every particle, the upgrade steps, the
+  Masterwork, the budget for plots of tier 3, 4 and 5, the distance and reduced-effects rules against the doc),
+  `tests/BuildingConfig.spec.luau` (the signature auras by colour).
+- **Pictures:** `store-assets/visual-review/auras/` (80 tier shots, `AURAS.png` from `python tools/auras_sheet.py`),
+  `store-assets/buildings/Legendary_sheet.png` re-rendered (the Void Lantern's new violet). The buildings, world,
+  day-night and final shots and the FINAL_REVIEW sheets: retaken (see below).
 
 ## Decisions I made (you were asleep)
 
@@ -105,4 +124,10 @@ Not started.
 
 ## What to look at by eye
 
-(filled in as the shots are taken)
+- **By day the paler colours' tier-1 ring is faint on snow** (icy cyan, electric yellow): faint is what tier 1 asks
+  for, but say if you want it stronger (`EffectsConfig.Aura.Tiers[1].Ring`).
+- **Only the building you're working on shows its full aura** (and every dark tower): the design's fading rule
+  shrinks every station below your highest building and takes its glow, and its aura goes with it. I kept that rule
+  (the doc's decision); say if older buildings should keep their aura.
+- **The tier-4 dome** is a ForceField material: it shimmers in motion, which stills don't show.
+- **The hit flare** is short (0.45 s): judge it in Play, with buildings hitting the ice.
