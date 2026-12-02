@@ -68,7 +68,7 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "sha256": "57c2b317bd5c3856c2918320e0159694655941b2c9a33f84b5240554d6f1e6c5",
    "updated": "2026-12-02T08:28:18+00:00"
   },
@@ -77,7 +77,7 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "sha256": "42be14e51d4fca0e6f6e11529d21f27094d5242eac2af691d6260538f6f1f47d",
    "updated": "2026-12-02T08:28:20+00:00"
   },
@@ -86,7 +86,7 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "sha256": "7089b64045628e092e3cc0c4baa33f3cbb06afe82ec8982c605bf7d6b17760a3",
    "updated": "2026-12-02T08:28:22+00:00"
   },
@@ -95,7 +95,7 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "sha256": "0dc14cb76ec3dda1ac844ee722c80f2105c8c1e242b4cf8299c51b730cafedd8",
    "updated": "2026-12-02T08:28:24+00:00"
   },
@@ -113,7 +113,7 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "sha256": "dc02cef897f67429b136c69f0b2a3b570fb7153ee327a4032ea4fb4e7b7cee87",
    "updated": "2026-12-02T08:28:27+00:00"
   },
@@ -122,7 +122,7 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "sha256": "bd9daa7b938446a1cfe3fb4dab05aa05acbd7c3fe4b8a7f0d5d2174d6d42d09b",
    "updated": "2026-12-02T08:28:29+00:00"
   },
@@ -131,7 +131,7 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "sha256": "8a3660b270e47d9570c4ead04168fa48833c506133baca57b860c094ee63ac5e",
    "updated": "2026-12-02T08:28:31+00:00"
   },
@@ -140,7 +140,7 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "sha256": "98341f25210f1e5077d9f6ddea28d9ada8391fbfdc79a7c5a884b9606e458c62",
    "updated": "2026-12-02T08:28:33+00:00"
   },
@@ -158,7 +158,7 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "sha256": "7db209a2858c621016513c8547ba1235cc179fb9acc9d1f6f83aec510bb18f20",
    "updated": "2026-12-02T08:28:35+00:00"
   },
@@ -167,7 +167,7 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "sha256": "4bb282e0793ded0706ef92a981fbb20951f63e33a43295d7a35042be39a887f8",
    "updated": "2026-12-02T08:28:37+00:00"
   },
@@ -176,7 +176,7 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "sha256": "064d8af2346c3caf72cc5cbb193b07cc28579b72a3559ba773e521769721149a",
    "updated": "2026-12-02T08:28:39+00:00"
   },
@@ -185,7 +185,7 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "sha256": "87a8f928428a9981fbd1896a90b1156cc5c5e9fd4ca609bcf053fa67192b3479",
    "updated": "2026-12-02T08:28:41+00:00"
   },
@@ -203,7 +203,7 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "sha256": "c782a11f537034e37f713d9d45a1c8d927eca01c097cfe5a6bfe2eaa55f43b1e",
    "updated": "2026-12-02T08:28:43+00:00"
   },
@@ -212,7 +212,7 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "sha256": "562f98b0b8684886128bd841336f96dba3d94f237b6028320e90dc9da5d2f775",
    "updated": "2026-12-02T08:28:46+00:00"
   },
@@ -221,7 +221,7 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "sha256": "6bc48821d5c47cea6d6504a964255e58fae24f10525d0bed547fdf02b341a4f1",
    "updated": "2026-12-02T08:28:48+00:00"
   },
@@ -230,7 +230,7 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "sha256": "0a19349bf3073e94963703e4a03dfe7b52d4e2579b9c7235d4ebe8bd7c851090",
    "updated": "2026-12-02T08:28:50+00:00"
   },
@@ -248,7 +248,7 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "sha256": "27801da49e3b5bd491d407745be5fc8d0ca4b619a55dc05387987546188ef954",
    "updated": "2026-12-02T08:28:52+00:00"
   },
@@ -257,7 +257,7 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "sha256": "8c45bec70a65749a6f3a9584addebb632ac3c165fb41e84289860ce79592b6e1",
    "updated": "2026-12-02T08:28:54+00:00"
   },
@@ -266,7 +266,7 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "sha256": "b06d30637082aa38c842df4f7539d78dd869565d82fbfb4d8e73f97c5311c478",
    "updated": "2026-12-02T08:28:56+00:00"
   },
@@ -275,7 +275,7 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "sha256": "1425cad73df36bc6a7edeb0c73fd7e6936073e0d99dfa513e573910516fe5cbf",
    "updated": "2026-12-02T08:28:58+00:00"
   },
@@ -293,7 +293,7 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "sha256": "a7e0246c231f8f1230a6ba06de303f286d62545be86b0f8c77e0fe5111e49b99",
    "updated": "2026-12-02T08:29:00+00:00"
   },
@@ -302,7 +302,7 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "sha256": "d4746057ae0d0c96773ad13bdd5708e07fcc205d7a233afe8c7b22d0060b38db",
    "updated": "2026-12-02T08:29:02+00:00"
   },
@@ -311,7 +311,7 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "sha256": "b4dd2431ae7c69935ee130e5b8adf40fd7ddb658fd699d8dad7dbabfff63427a",
    "updated": "2026-12-02T08:29:04+00:00"
   },
@@ -320,7 +320,7 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "sha256": "9001f11be0d7870147b4b7df9143a80019f5581799f77a0d63db8c1335d4d869",
    "updated": "2026-12-02T08:29:06+00:00"
   },
@@ -338,7 +338,7 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "sha256": "cb75b6ae7698293972e28e592d69cd6695eba720e35542248dc5a325ca4dc297",
    "updated": "2026-12-02T08:29:09+00:00"
   },
@@ -347,7 +347,7 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "sha256": "02be808c058b5c6b75e7e88bbac524c91f3513b619ae56bdee904a9447bf0cca",
    "updated": "2026-12-02T08:29:11+00:00"
   },
@@ -356,7 +356,7 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "sha256": "d5edcb21080e2ff9a924726237f6c84bb195f5aa8d354f4b49005b8f0875ae53",
    "updated": "2026-12-02T08:29:13+00:00"
   },
@@ -365,7 +365,7 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "sha256": "ba825b8746a50ddbf4298d332b3d90b0b8510aa4baf7bf606f707500b7fa0c38",
    "updated": "2026-12-02T08:29:15+00:00"
   },
@@ -383,7 +383,7 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "sha256": "295c3cb2b8add7564320a9065bec2ff1e3917c99878abe11c55102c8ea136821",
    "updated": "2026-12-02T08:29:17+00:00"
   },
@@ -392,7 +392,7 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "sha256": "4348530a66b80d8c0fe633d69528d8812f04d1f20597646cb83bfa999ed1f911",
    "updated": "2026-12-02T08:29:19+00:00"
   },
@@ -401,7 +401,7 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "sha256": "3447f29f9fc3e04d47b34cdbb4d743ea8cd6cad3f7f84e0b2e272c4ca4a8d7d4",
    "updated": "2026-12-02T08:29:21+00:00"
   },
@@ -410,7 +410,7 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "sha256": "f2e88ec8b960b380d11ad62ad3bc0f9538477fb5bf8a91b26334298c3e2dde04",
    "updated": "2026-12-02T08:29:23+00:00"
   },
