@@ -6,10 +6,16 @@
 -- missing, a greybox stand-in Part: then the attachment points are mapped from the model's size onto the
 -- stand-in's box. A faded station (a higher building is owned) loses its ambient effects and lights.
 --
--- Performance rules (EffectsRules): your own plot shows everything; another plot shows ambient effects at
--- half rate within 60 studs and none beyond (lights stay); at most 2 lights per building; hit bursts are
--- capped per second across all buildings; the reduced-effects setting turns hit effects off and halves
--- the ambient particles. "Orbit" emitters ride a slowly turning ring of attachments.
+-- The aura (EffectsConfig.Aura, in the building's accent): glowing parts that grow with the tier: a ring on the plinth
+-- (tier 1), seams on the plinth (2), glow lines up the station (3), a ForceField shell round it (4); a step stronger per
+-- upgrade, and a last step for a Masterwork; from tier 3 it breathes, and it flares on every hit. They show at any
+-- distance and with reduced effects (no particles, no physics); a faded station loses them.
+--
+-- Performance rules (EffectsRules): your own plot shows everything; another plot shows ambient particles at
+-- half rate within 70 studs and none beyond (its aura's glow and light stay); at most 1 light per building; hit
+-- bursts are capped per second across all buildings; each plot's particles alive at once stay within
+-- Rules.PlotParticleBudget (all its rates turned down together); the reduced-effects setting turns hit effects and
+-- ambient particles off (the glow stays). "Orbit" emitters ride a slowly turning ring of attachments.
 --
 -- Far versions: another plot's station beyond EffectsRules.ShowFar's distance from the camera, or not streamed in at
 -- all, is drawn as its far version (ReplicatedStorage.FarStations.<Id>_T<tier>: two meshes and a few thousand
@@ -33,6 +39,8 @@ local DarkTowers = require(script.Parent:WaitForChild("DarkTowers"))
 
 local player = Players.LocalPlayer
 local RULES = EffectsConfig.Rules
+-- (Studio only: the Workspace attribute StudioAuraFlare holds every aura at its hit flare, for still pictures)
+local FLARE_SWITCH = RunService:IsStudio()
 local ORBIT_POINTS = 6
 local stations = {} -- [station Model or stand-in Part] = station
 local hitBucket = EffectsRules.NewHitBucket()
@@ -92,7 +100,8 @@ local function clear(station)
 		att:Destroy() -- (attachments must sit on the part itself, so they're tracked, not foldered)
 	end
 	station.folder, station.attachments = nil, {}
-	station.emitters, station.hits, station.lights, station.beams, station.orbits, station.ring = {}, {}, {}, {}, {}, {}
+	station.emitters, station.hits, station.lights, station.beams, station.orbits, station.glow = {}, {}, {}, {}, {}, {}
+	station.live, station.aura = 0, nil
 end
 
 -- (Re)builds a station's effects for its current tier and Masterwork state.
@@ -107,9 +116,14 @@ local function build(station)
 	if tier == 0 or not model or inst:GetAttribute("Fence") then -- (the fence ring of old Ice Pick Posts has no effects)
 		return
 	end
-	local set = EffectsConfig.For(id, tier, detail >= 10)
+	-- (Detail: a point per milestone reached and per upgrade bought, so the upgrades are what's above the tier)
+	local set = EffectsConfig.For(id, tier, detail >= 10, math.max(0, detail - tier))
+	station.live, station.aura = EffectsConfig.LiveParticles(set), set.Aura
 	-- the real stations grew to their tier heights (BuildingModels' Grow); their effects grow with them
 	local k = if station.real then (model.Grow or 1) * inst:GetScale() else 1
+	local building = BuildingConfig.Get(id)
+	local instScale = if station.real then inst:GetScale() else 1
+	local height = if station.real then model.Height * instScale else part.Size.Y
 	if set.Dark then
 		k *= set.Dark.Scales[id] or 1 -- (a dark set is made for an 80-stud tower)
 	end
@@ -158,8 +172,10 @@ local function build(station)
 			table.insert(station.attachments, att)
 			table.insert(ring, att)
 			-- (each point its own radius and height when given: a helix of points reads as a swirl, a flat ring as a disc)
-			local radius = (if spec.Radii then spec.Radii[index] else spec.R or 2) * scale
-			local lift = (if spec.Lifts then spec.Lifts[index] else 0) * scale
+			local radius = if spec.RPad then building.Pad.Size * spec.RPad * instScale
+				else (if spec.Radii then spec.Radii[index] else spec.R or 2) * scale
+			local lift = if spec.LiftShares then spec.LiftShares[index] * height
+				else (if spec.Lifts then spec.Lifts[index] else 0) * scale
 			table.insert(station.orbits, { att = att, base = base, radius = radius, lift = lift, angle = (index - 1) / ORBIT_POINTS * math.pi * 2 })
 		end
 		return ring
@@ -206,33 +222,84 @@ local function build(station)
 			table.insert(station.beams, beam)
 		end
 	end
-	-- a Legendary's ground ring: Neon segments on a circle round the Aura point, on the pad
-	local ringSet = set.Ring
-	local centre = ringSet and point(ringSet.Spec.Attachment)
-	if ringSet and centre then
-		local spec = ringSet.Spec
-		local building = BuildingConfig.Get(id)
-		local scale = if station.real then inst:GetScale() else 1
-		local radius = building.Pad.Size * spec.PadShare * scale
+	-- the aura's glowing parts (EffectsConfig.Aura): a ring, seams, lines and a shell round the Aura point, on the plinth
+	local aura = set.Aura
+	local spec = aura.Spec
+	local centre = point(spec.Attachment)
+	if centre then
+		local radius = building.Pad.Size * spec.PadShare * instScale
 		-- on the plinth, at the Aura point (the stand-in: on its base)
 		local ground = if station.real
-			then CFrame.new(centre.Position + Vector3.new(0, spec.Lift * scale, 0))
+			then CFrame.new(centre.Position + Vector3.new(0, spec.Lift * instScale, 0))
 			else CFrame.new(0, -part.Size.Y / 2 + spec.Lift, 0)
-		local length = 2 * radius * math.sin(math.pi / spec.Segments) + 0.05
-		for k = 1, spec.Segments do
-			local a = (k - 0.5) / spec.Segments * math.pi * 2
-			local at = Vector3.new(math.cos(a) * radius, 0, math.sin(a) * radius)
-			local segment = Instance.new("Part")
-			segment.Name = "LegendRing"
-			segment.Anchored = true
-			segment.CanCollide, segment.CanQuery, segment.CanTouch = false, false, false
-			segment.CastShadow = false
-			segment.Material = Enum.Material.Neon
-			segment.Color = ringSet.Color
-			segment.Size = Vector3.new(spec.Width * scale, spec.Height * scale, length)
-			segment.CFrame = part.CFrame * ground * CFrame.lookAt(at, at + Vector3.new(-math.sin(a), 0, math.cos(a)))
-			segment.Parent = folder
-			table.insert(station.ring, segment)
+		local function glowPart(name: string, size: Vector3, cframe: CFrame, transparency: number, material: Enum.Material?): BasePart
+			local piece = Instance.new("Part")
+			piece.Name = name
+			piece.Anchored = true
+			piece.CanCollide, piece.CanQuery, piece.CanTouch = false, false, false
+			piece.CastShadow = false
+			piece.Material = material or Enum.Material.Neon
+			piece.Color = aura.Color
+			piece.Size = size
+			piece.CFrame = cframe
+			piece.Transparency = transparency
+			piece.Parent = folder
+			table.insert(station.glow, { inst = piece, base = transparency })
+			return piece
+		end
+		if aura.Ring then
+			local length = 2 * radius * math.sin(math.pi / spec.Segments) + 0.05
+			for index = 1, spec.Segments do
+				local a = (index - 0.5) / spec.Segments * math.pi * 2
+				local at = Vector3.new(math.cos(a) * radius, 0, math.sin(a) * radius)
+				glowPart("AuraRing", Vector3.new(aura.Ring.Width * instScale, spec.Height * instScale, length),
+					part.CFrame * ground * CFrame.lookAt(at, at + Vector3.new(-math.sin(a), 0, math.cos(a))), aura.Ring.Transparency)
+			end
+		end
+		if aura.Seams then -- glowing seams on the plinth, from near the station out to the ring
+			local seams = aura.Seams
+			for index = 1, seams.Count do
+				local a = (index - 0.5) / seams.Count * math.pi * 2 + math.pi / seams.Count
+				local dir = Vector3.new(math.cos(a), 0, math.sin(a))
+				local inner, outer = radius * seams.From, radius - aura.Ring.Width * instScale * 0.5
+				local mid = dir * (inner + outer) / 2
+				glowPart("AuraSeam", Vector3.new(seams.Width * instScale, spec.Height * 0.8 * instScale, outer - inner),
+					part.CFrame * ground * CFrame.lookAt(mid, mid + dir), seams.Transparency)
+			end
+		end
+		if aura.Lines then -- soft glowing lines from the ring up the station
+			local lines = aura.Lines
+			for index = 1, lines.Count do
+				local a = (index - 0.5) / lines.Count * math.pi * 2
+				local at = Vector3.new(math.cos(a) * radius * 0.92, 0, math.sin(a) * radius * 0.92)
+				local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+				a0.Name, a1.Name = "AuraLineFrom", "AuraLineTo"
+				a0.CFrame = ground * CFrame.new(at)
+				a1.CFrame = ground * CFrame.new(at + Vector3.new(0, lines.Height * height, 0))
+				a0.Parent, a1.Parent = part, part
+				table.insert(station.attachments, a0)
+				table.insert(station.attachments, a1)
+				local beam = Instance.new("Beam")
+				beam.Name = "AuraLine"
+				beam.Attachment0, beam.Attachment1 = a0, a1
+				beam.Texture = "" -- (a solid line: a soft additive glow vanished against the snow by day)
+				beam.Color = ColorSequence.new(aura.Color, aura.Light)
+				beam.Width0, beam.Width1 = lines.Width * instScale, lines.Width * 0.5 * instScale
+				beam.LightEmission, beam.LightInfluence = 0.35, 0
+				beam.FaceCamera = true
+				beam.Segments = 1
+				beam.Transparency = NumberSequence.new(lines.Transparency, 1)
+				beam.Parent = folder
+				table.insert(station.glow, { inst = beam, base = lines.Transparency, beam = true })
+			end
+		end
+		if aura.Shell then -- the aura's shell: a ForceField dome round the station (an ellipsoid, its lower half in the ground)
+			local shellHeight = aura.Shell.Height * height
+			local shell = glowPart("AuraShell", Vector3.new(radius * 2, shellHeight * 2, radius * 2), part.CFrame * ground, aura.Shell.Transparency,
+				Enum.Material.ForceField)
+			local mesh = Instance.new("SpecialMesh")
+			mesh.MeshType = Enum.MeshType.Sphere
+			mesh.Parent = shell
 		end
 	end
 	-- a dark tower: its lightning, orbiting shards and pulsing cracks (the real model only)
@@ -306,7 +373,7 @@ local function hideStation(station, hidden: boolean)
 	local inst = station.inst
 	local sets = inst:FindFirstChild("Upgrades")
 	for _, item in inst:GetDescendants() do
-		if item:IsA("BasePart") then
+		if item:IsA("BasePart") and not (station.folder and item:IsDescendantOf(station.folder)) then -- (the aura's glow stays)
 			local upgrade = sets ~= nil and item:IsDescendantOf(sets)
 			item.LocalTransparencyModifier = if hidden or (upgrade and station.upgradesHidden) then 1 else 0
 		end
@@ -538,6 +605,24 @@ RunService.Heartbeat:Connect(function(dt)
 			end
 		end
 	end
+	-- each plot's particles alive at once within the budget: its rates turned down together (EffectsRules.BudgetScale)
+	local budget = {}
+	if recheck then
+		local totals = {}
+		for _, station in stations do
+			if station.folder then
+				local mine = station.plot:GetAttribute("Owner") == player.UserId
+				local faded = station.inst:GetAttribute("Faded") == true
+				local distance = (station.part.Position - here).Magnitude
+				local scale = if faded then 0 else EffectsRules.BuildingScale(mine, distance, reduced())
+				station.scale = scale
+				totals[station.plot] = (totals[station.plot] or 0) + station.live * scale
+			end
+		end
+		for plot, total in totals do
+			budget[plot] = EffectsRules.BudgetScale(total)
+		end
+	end
 	for _, station in stations do
 		local part = station.part
 		if not station.folder then
@@ -563,19 +648,30 @@ RunService.Heartbeat:Connect(function(dt)
 			local distance = (part.Position - here).Magnitude
 			local faded = station.inst:GetAttribute("Faded") == true
 			station.faded = faded
-			-- (a dark tower with reduced effects: no particles at all; its glow, ring, light and sky beam stay)
-			local scale = if faded or (station.dark and reduced()) then 0 else EffectsRules.AmbientScale(mine, distance, reduced())
-			station.scale = scale
+			-- (scale: from the budget pass above; a dark tower with reduced effects: no particles at all; its glow, ring,
+			-- light and sky beam stay)
+			local scale = station.scale or 0
 			for _, light in station.lights do
 				light.Enabled = not faded
 			end
-			for _, segment in station.ring do
-				segment.Transparency = if faded then 1 else 0 -- (at any distance, like the lights)
+			-- the aura's glow: at any distance and with reduced effects (a faded station has none); it breathes and flares
+			-- only where you'd see it move (your own plot, or another within OtherPlotDistance)
+			station.animate = not faded and (mine or distance <= RULES.OtherPlotDistance)
+			if faded ~= station.glowHidden then
+				station.glowHidden = faded
+				for _, piece in station.glow do
+					if piece.beam then
+						piece.inst.Enabled = not faded
+					else
+						piece.inst.Transparency = if faded then 1 else piece.base
+					end
+				end
 			end
 			station.hitsOn = EffectsRules.HitsAllowed(mine, distance, reduced())
+			local rate = scale * (budget[station.plot] or 1)
 			for _, emitter in station.emitters do
-				emitter.Rate = (emitter:GetAttribute("BaseRate") or 0) * scale
-				emitter.Enabled = scale > 0
+				emitter.Rate = (emitter:GetAttribute("BaseRate") or 0) * rate
+				emitter.Enabled = rate > 0
 			end
 			for _, beam in station.beams do
 				beam.Enabled = scale > 0
@@ -588,11 +684,32 @@ RunService.Heartbeat:Connect(function(dt)
 			orbit.angle += dt * 0.6
 			orbit.att.CFrame = orbit.base.CFrame * CFrame.new(math.cos(orbit.angle) * orbit.radius, orbit.lift, math.sin(orbit.angle) * orbit.radius)
 		end
-		-- pulsing lights
+		-- the aura's glow breathes (from Aura.Pulse.From) and flares on each hit (Aura.HitPulse)
+		local aura = station.aura
+		if aura and station.animate and #station.glow > 0 then
+			local spec = aura.Spec
+			local breathe = if aura.Tier >= spec.Pulse.From then spec.Pulse.Depth * (0.5 + 0.5 * math.sin(now * 2 * math.pi / spec.Pulse.Seconds)) else 0
+			local since = if FLARE_SWITCH and Workspace:GetAttribute("StudioAuraFlare") == true then 0 else now - (station.hitAt or -100)
+			local flare = if since < spec.HitPulse.Seconds then spec.HitPulse.Depth * (1 - since / spec.HitPulse.Seconds) ^ 2 else 0
+			local shift = breathe - flare
+			if shift ~= station.glowShift then
+				station.glowShift = shift
+				for _, piece in station.glow do
+					local t = math.clamp(piece.base + shift, 0, 0.97)
+					if piece.beam then
+						piece.inst.Transparency = NumberSequence.new(t, 1)
+					else
+						piece.inst.Transparency = t
+					end
+				end
+			end
+		end
+		-- pulsing lights (and a flash on each hit)
 		for _, light in station.lights do
 			local pulse = light:GetAttribute("Pulse")
 			if pulse and pulse > 0 then
 				light.Brightness = light:GetAttribute("BaseBrightness") * (0.6 + 0.4 * math.sin(now * 2 * math.pi / pulse))
+					* (if now - (station.hitAt or -100) < 0.3 then 1.6 else 1)
 			end
 		end
 		-- a dark tower's lightning (the plot's tallest only: DarkTower.TallestOnly), shards and cracks, while it shows in
@@ -608,6 +725,7 @@ RunService.Heartbeat:Connect(function(dt)
 					emitter:Emit(math.max(1, math.floor((emitter:GetAttribute("Burst") or 1) * (if mine then 1 else RULES.OtherPlotRate))))
 				end
 				station.inst:SetAttribute("HitsShown", (station.inst:GetAttribute("HitsShown") or 0) + 1)
+				station.hitAt = now -- (the aura flares)
 			end
 		end
 	end

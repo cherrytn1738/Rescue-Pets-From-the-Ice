@@ -3,7 +3,7 @@
     python tools/make_dark_palettes.py
 
 A copy of assets/textures/BuildingPalette.png (same 8 x 6 swatch layout, tools/blender/building_kit.py) with the
-glow swatches a dark tower's glow meshes use recoloured to the tower's accent (EffectsConfig.DarkTower.Accents, read
+glow swatches a dark tower's glow meshes use recoloured to the tower's accent (EffectsConfig.Accents, read
 from src/replicated/EffectsConfig.luau, so the game's effects and the glow never drift apart):
 
     RuneViolet -> Main      WarnRed -> Deep      AuroraViolet, MagicPink, FlameOrange -> Light
@@ -37,10 +37,10 @@ def swatches():
 
 def accents():
     text = open(CONFIG, encoding="utf-8").read()
-    block = text[text.index("Accents = {"):]
-    block = block[:block.index("\n\t},")]
+    block = text[text.index("EffectsConfig.Accents = {"):]
+    block = block[:block.index("\n}\n")]
     out = {}
-    for line in re.finditer(r"\n\t\t(\w+) = \{ Name = \"([^\"]+)\",(.*?)\},?\s*(?=\n\t\t[\w-]|\Z)", block + "\n", re.S):
+    for line in re.finditer(r"\n\t(\w+) = \{ Name = \"([^\"]+)\",(.*?)\},?\s*(?=\n\t[\w-]|\Z)", block + "\n", re.S):
         tones = {k: tuple(int(c) for c in v) for k, *v in re.findall(r"(\w+) = rgb\((\d+), (\d+), (\d+)\)", line.group(3))}
         out[line.group(1)] = (line.group(2), tones)
     return out
@@ -53,7 +53,7 @@ def main():
         sys.exit("BuildingPalette.png is %s, the kit says %dx%d" % (base.size, cols * px, rows * px))
     found = accents()
     if len(found) != 8:
-        sys.exit("expected 8 accents in EffectsConfig.DarkTower.Accents, found %d: %s" % (len(found), ", ".join(found)))
+        sys.exit("expected 8 accents in EffectsConfig.Accents, found %d: %s" % (len(found), ", ".join(found)))
     os.makedirs(OUT, exist_ok=True)
     for bid, (label, tones) in found.items():
         image = base.copy()

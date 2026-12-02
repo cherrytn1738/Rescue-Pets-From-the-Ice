@@ -8,7 +8,7 @@ Every uploaded asset of the game, created by the group 921449746 with `tools/upl
 | --- | --- | --- | --- | --- |
 | Image | Building palette texture | `assets/textures/BuildingPalette.png` | 132979269108969 | Approved |
 | Image | IcePickPost dark tower palette | `assets/textures/dark-palettes/IcePickPost.png` | 103077522136709 | Approved |
-| Image | HeatLamp dark tower palette | `assets/textures/dark-palettes/HeatLamp.png` | 112644548414567 | Approved |
+| Image | HeatLamp dark tower palette | `assets/textures/dark-palettes/HeatLamp.png` | 105010976550217 | Reviewing |
 | Image | ChiselMill dark tower palette | `assets/textures/dark-palettes/ChiselMill.png` | 75402350947667 | Approved |
 | Image | IceDrill dark tower palette | `assets/textures/dark-palettes/IceDrill.png` | 115449088389787 | Approved |
 | Image | WreckingCrane dark tower palette | `assets/textures/dark-palettes/WreckingCrane.png` | 93120476745001 | Approved |
@@ -152,4 +152,4 @@ Every uploaded asset of the game, created by the group 921449746 with `tools/upl
 | Image | Ice block texture Flame | `assets/textures/ice/IceFlame.png` | 71126004192467 | Approved |
 | Model | Ice block kit | `store-assets/ice-block/IceBlockKit.fbx` | 121512291794378 | Approved |
 
-Not approved yet: none.
+Not approved yet: HeatLamp dark tower palette (Reviewing)
