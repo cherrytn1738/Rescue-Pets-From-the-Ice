@@ -3,8 +3,10 @@ EffectsRules: the effects performance rules as pure functions (docs/GAME_DESIGN.
 "Performance rules"), used by BuildingEffects.client and tests/Effects.spec.luau.
 
   AmbientScale(isOwnPlot, distance, reduced)  0..1: how much of an emitter's Rate runs. Your own plot: 1;
-                                    another plot: OtherPlotRate within OtherPlotDistance studs, 0 beyond;
-                                    the reduced-effects setting halves it.
+                                    another plot: OtherPlotRate within OtherPlotDistance studs, 0 beyond (only
+                                    the aura's glow and light there); reduced effects: ReducedAmbient (0: none).
+  BudgetScale(total)                0..1: a plot's rates, so its particles alive at once stay within
+                                    PlotParticleBudget.
   HitsAllowed(isOwnPlot, distance, reduced)   whether hit bursts play at all (never with reduced effects,
                                     never on a plot beyond OtherPlotDistance).
   ShowUpgrades(isOwnPlot, distance, reduced)  whether a station shows its upgrade parts: your own always;
@@ -37,6 +39,15 @@ function EffectsRules.AmbientScale(isOwnPlot: boolean, distance: number, reduced
 		scale *= RULES.ReducedAmbient
 	end
 	return scale
+end
+
+-- How much of a plot's ambient particle rates to run so the particles alive at once (`total`: each station's
+-- EffectsConfig.LiveParticles x its AmbientScale, summed) stay within Rules.PlotParticleBudget: 1 under it, less over it.
+function EffectsRules.BudgetScale(total: number): number
+	if total <= RULES.PlotParticleBudget then
+		return 1
+	end
+	return RULES.PlotParticleBudget / total
 end
 
 function EffectsRules.HitsAllowed(isOwnPlot: boolean, distance: number, reduced: boolean): boolean
