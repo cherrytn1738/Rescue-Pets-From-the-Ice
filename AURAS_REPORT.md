@@ -53,7 +53,35 @@ come out identical (checked pixel for pixel), so nothing needed re-uploading.
 
 ## Part 3: phones and busy servers
 
-Not started.
+**Done.** The rules (`EffectsConfig.Rules`, `EffectsRules`):
+
+- **A particle budget per plot:** each plot's particles alive at once (rate x mean lifetime, summed over its stations)
+  stay within 1,500 (`PlotParticleBudget`); a plot over it turns all its rates down together (`BudgetScale`). A maxed
+  plot of Masterwork dark towers is about 1,380, eight tier-4 buildings with 4 upgrades about 1,000 (the spec checks
+  both, and tier 3).
+- **Distance:** other players' particles at half rate within **70** studs (was 60); beyond, only the aura's glow
+  (ring, seams, lines, dome) and the light. A far dark tower now keeps its ring (its station's parts hide behind
+  the far version, the aura's don't).
+- **Reduced effects:** no building particles or hits on any tier; the ring and glow stay (`BuildingScale`). The ice
+  blocks' auras keep their old rule (half their particles).
+- **One real light per building** (`MaxLightsPerBuilding` 1, was 2).
+- `FillDummyPlots` (debug) takes an "Owned" count now, so busy servers can be measured at any tier.
+
+**Measured** (`tools/studio/busy_server_perf.luau`, your plot plus 7 dummy plots, the 844x390 phone, night, Studio
+in front; triangles / draw calls / frame ms):
+
+| Scenario, view | Before | After |
+| --- | --- | --- |
+| A: all maxed (dark towers), your plot | 202k / 398 / 17.5 (last run) | 197k / 443 / 17.0 |
+| A: across the plots | 367k / 781 / 17.8 | 377k / 829 / 17.3 |
+| A: the plaza | 773-783k / 496-567 / 18-20 | 790-796k / 528-591 / 17.2-19.0 |
+| B: all at tier 4 with 4 upgrades (the heaviest auras), your plot | 264k / 417 / 16.7 (`main`'s effects, same session) | 247k / 402 / 16.7 |
+| B: across the plots | 586k / 704 / 16.6 | 587k / 741 / 16.7 |
+| B: the plaza (crowd / from the rim) | 886k / 652 / 17.4, 1.09M / 773 / 16.6 | 944k / 709 / 18.0, 1.09M / 804 / 16.7 |
+
+Not clearly heavier: draw calls up 4-11% where many plots show (the far dark towers' rings, the tier-4 auras' glow
+parts, which are instanced Neon), frame times the same within 0.6 ms. Nothing trimmed. (Scenario B's "before" ran
+`main`'s three effects files in the same Studio session, then this branch's were put back.)
 
 ## Part 4: docs and pictures
 
@@ -66,7 +94,8 @@ Not started.
   the models.
 - **"Glowing seams"** (tier 2) are glowing lines on the plinth, from the station out to the ring: the models stay as
   they are, so the seams can't be in their geometry.
-- **The aura shell** (tier 4) is a ForceField-material cylinder round the station, in the building's colour.
+- **The aura shell** (tier 4) is a ForceField-material dome round the station (an ellipsoid half in the ground), in the
+  building's colour: a cylinder read as a box with a lid.
 - **Upgrades:** building upgrade N unlocks at the N-th milestone (1, 10, 25, 50, 100 owned), so a tier holds at most as
   many upgrades as its number; "all five upgrades" is only possible at tier 5 (the Masterwork).
 

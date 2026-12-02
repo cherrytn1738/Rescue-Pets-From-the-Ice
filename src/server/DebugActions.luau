@@ -474,6 +474,7 @@ local ACTIONS = {
 			amountParam("Level", "Their blocks' level", 1, 1000, 400),
 			amountParam("Layer", "Their blocks' layer (1-6)", 1, 6, 5),
 			amountParam("Stage", "Their blocks' crack stage (0-4)", 0, 4, 2),
+			amountParam("Owned", "Each building's count (100: dark towers; 50: tier 4 with 4 upgrades)", 1, 100, 100),
 		},
 		Run = function(_, args)
 			studioOnly()
@@ -481,8 +482,8 @@ local ACTIONS = {
 			if not creature then
 				fail("Pick a creature")
 			end
-			local filled = PlotService.FillDummies(creature.Rarity, creature.Id, args.Level, args.Layer, args.Stage)
-			return `Filled {filled} empty plots with maxed dummies`
+			local filled = PlotService.FillDummies(creature.Rarity, creature.Id, args.Level, args.Layer, args.Stage, args.Owned)
+			return `Filled {filled} empty plots with dummies (every building at {args.Owned})`
 		end,
 	},
 	{
