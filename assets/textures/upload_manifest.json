@@ -130,6 +130,15 @@
    "sha256": "1a5140d53ec43b8e227c89f02d1e3f548cf55ac3436e37b5ea3ea0746d899a2e",
    "updated": "2026-11-27T12:42:24+00:00"
   },
+  "particles/corona.png": {
+   "assetId": "123528265798401",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "5e3a69b357404df75691beb0f69e98605ad77ca20661f7f6aab1eab64fe3be41",
+   "updated": "2026-12-02T07:45:42+00:00"
+  },
   "particles/ember.png": {
    "assetId": "87423984170712",
    "creator": {

@@ -1054,3 +1054,118 @@ def AURA(atts, fx):
         fx.add("AuraDust", [(puff, "StoneLight", 0.0, False)])
     for z, rad in ((0.35, 4.6), (0.95, 4.2), (1.6, 3.7)):
         fx.add("AuraDust", ring_at(Matrix.Translation(base + Vector((0, 0, z))) @ Matrix.Rotation(0.06, 4, "X"), rad, 0.04, "Cream", False, 32))
+
+
+# ========== tier 5: Legendary, a dark tower (dark_towers.py) ==========
+#
+# The Dread Crane (2026-12-02; it replaces the Titan Arm): a back-pad fortress tower (80 studs) topped by a stone cab
+# and a spired mast, a jagged iron lattice boom reaching out toward the ice with a spiked counterweight behind. Its job:
+# a chain from the boom's tip swings a spiked black wrecking ball with glowing cracks (Work at the ball, Hit at its
+# front).
+
+exec(open(os.path.join(REPO, "tools", "blender", "buildings", "dark_towers.py"), encoding="utf-8").read())
+
+DC_BODY = 56.0
+DC_TIP = V(0, -12.6, 69.0)
+DC_BALL = V(0, -12.6, 33.0)
+DC_BALL_R = 3.2
+
+
+def tier_dread_crane(b):
+    b = Merged(b)  # (a few big meshes: dark_towers.merged_role)
+    F = Fortress(b, 6.0, (13.0, 5.4, 4.95), [(13.0, 28.0, 4.5, 4.05), (28.0, 42.0, 3.35, 3.0), (42.0, DC_BODY, 2.45, 2.2)],
+                 turrets=(1.75, 25.0, 4.8), upper=(0.95, 9.5, 3.3), spires=(0.62, 6.5), seed=51, cracks=(6, 5, 4, 3),
+                 gate_w=2.4, front_clear=(30.0, 40.0))
+    # the cab: a battlement, a stone cab with red slits and its own battlement, a spired mast
+    b.add("Crown", battlement(DC_BODY, octagon_r(2.2), 8, 0.7, 0.9, 0.5, OCT, 0.7, STONE, IRON, STONE_DEEP, seed=61, sides=8))
+    b.add("Cab", shaft([(DC_BODY + 0.3, octagon_r(2.6)), (DC_BODY + 7.2, octagon_r(2.85))], 8, OCT, STONE, jag=0.03, seed=62))
+    b.add("Cab", battlement(DC_BODY + 7.2, octagon_r(2.85), 10, 0.75, 0.9, 0.5, OCT, 0.6, STONE, IRON, STONE_DEEP, seed=63, sides=8))
+    b.add("Cab", iron_band(DC_BODY + 3.6, octagon_r(2.7), 8, OCT, 0.35))
+    for a in (-math.pi / 2, 0.0, math.pi):
+        p = _pt(on_face(octagon_r(2.75), a, 8, OCT, 0.0), a, DC_BODY + 5.0)
+        b.add("Cab", place(slit_window(0.42, 1.5, RED, IRON, 0.1), frame(p, out=(math.cos(a), math.sin(a), 0), up=(0, 0, 1))))
+    b.add("Mast", twisted_spire(DC_BODY + 7.6, 80.0, 1.2, 0.0, 5, 0.7, 12, 0.08, STONE, seed=64))
+    b.add("Mast", iron_band(DC_BODY + 9.5, 1.08, 5, 0.0, 0.3, False))
+    cw_c = CRANE_CW = V(0, 7.4, 60.6)
+    # the boom: two iron rails with braces and spikes, a spiked sheave at its tip, a stay from the mast
+    root = V(0, -2.7, 61.4)
+    for sx in (-0.75, 0.75):
+        rail = bmesh.new()
+        sweep(rail, [root + V(sx, 0, 0), DC_TIP + V(sx * 0.6, 0.4, -0.2)], 0.36, 6)
+        b.add("Boom", [(rail, IRON, 0.0, False)])
+        low = bmesh.new()
+        sweep(low, [root + V(sx, 0.2, -1.6), DC_TIP + V(sx * 0.5, 0.6, -1.0)], 0.2, 5)
+        b.add("Boom", [(low, IRON_DARK, 0.0, False)])
+    for k in range(1, 7):
+        t = k / 7
+        p = root + (DC_TIP - root) * t
+        b.add("Boom", [box_piece((1.6 - 0.5 * t, 0.16, 1.5), Matrix.Translation(p + V(0, 0.2, -0.7)), 1.0, IRON)])
+        b.add("Boom", spike(p + V(0, 0, 0.25), (0, -0.2, 1), 0.9 - 0.3 * t, 0.15, IRON_DARK))
+    b.add("Boom", [box_piece((1.6, 1.2, 1.4), Matrix.Translation(DC_TIP + V(0, 0, -0.1)), 0.85, IRON_DARK)])
+    sheave = bmesh.new()
+    torus(sheave, Matrix.Translation(DC_TIP + V(0, -0.2, -0.6)) @ align_z((1, 0, 0)), 0.75, 0.18, 14, 4)
+    b.add("Boom", [(sheave, IRON, 0.0, False)])
+    b.add("Boom", spike(DC_TIP + V(0, -0.6, 0.3), (0, -1, 0.5), 1.4, 0.2, IRON_DARK))
+    stay = bmesh.new()
+    sweep(stay, [V(0, -0.6, 72.0), DC_TIP + V(0, 0.3, 0.6)], 0.1, 4)
+    b.add("Boom", [(stay, IRON_DARK, 0.0, False)])
+    b.add("BoomGlow", crack([root + V(0, -0.4, 0.45), root + (DC_TIP - root) * 0.5 + V(0, 0, 0.45), DC_TIP + V(0, 0.8, 0.4)], 0.1, RED))
+    # the counter-jib and its spiked counterweight
+    for sx in (-0.7, 0.7):
+        jib = bmesh.new()
+        sweep(jib, [V(sx, 2.6, 61.4), V(sx, 7.6, 62.2)], 0.24, 5)
+        b.add("CounterJib", [(jib, IRON, 0.0, False)])
+    b.add("CounterJib", [box_piece((2.6, 2.2, 2.8), Matrix.Translation(cw_c), 0.85, STONE_DEEP)])
+    for k in range(4):
+        a = k * math.pi / 2 + math.pi / 4
+        b.add("CounterJib", spike(cw_c + V(1.1 * math.cos(a), 0.9 * math.sin(a), -1.2), (math.cos(a), math.sin(a), -0.8), 0.9, 0.15, IRON_DARK))
+    b.add("CounterJib", crack([cw_c + V(-1.0, -1.12, 0.8), cw_c + V(-0.2, -1.12, 0.1), cw_c + V(0.4, -1.12, 0.6), cw_c + V(1.0, -1.12, -0.3)], 0.09, PURPLE))
+    # the chain and the spiked wrecking ball
+    top = DC_TIP + V(0, -0.2, -1.3)
+    end = DC_BALL + V(0, 0, DC_BALL_R * 0.92)
+    b.add("Chain", dark_chain(top, end, 0.55))
+    b.add("Ball", dark_ball(DC_BALL, DC_BALL_R, 16, RED, seed=7))
+    lug = bmesh.new()
+    torus(lug, Matrix.Translation(DC_BALL + V(0, 0, DC_BALL_R * 0.95)) @ align_z((1, 0, 0)), 0.42, 0.14, 10, 4)
+    b.add("Ball", [(lug, IRON, 0.0, False)])
+    b.add("Shards", shard_ring(V(0, 0, 36.0), 6.4, 9, 1.25, seed=81, tilt=0.14))
+    hit = DC_BALL + V(0, -DC_BALL_R - 0.4, 0)
+    return {"Work": frame(DC_BALL, out=(0, -1, 0)), "Trail": frame(DC_BALL + V(0, 0, -1.0), out=(0, -1, 0)), "Hit": frame(hit, out=(0, -1, 0.3)),
+            "Lamp1": up_((-2.4, -5.95, 13.3)), "Lamp2": up_((2.4, -5.95, 13.3)),
+            "Gear1": frame(V(-2.95, 0, DC_BODY + 2.0), out=(-1, 0, 0)), "Gear2": frame(V(2.95, 0, DC_BODY + 2.0), out=(1, 0, 0)),
+            "Steam1": up_(cw_c + V(0, 0, 1.4)), "NamePlate": front((2.8, -6.0, 0.5)),
+            "Aura": up_((0, 0, 1.0)), "Top": up_((0, 0, 80.0)), "Crown": up_((0, 0, DC_BODY + 4.0)), "Storm": up_((0, 0, DC_BODY + 0.6)),
+            "Shards": up_((0, 0, 36.0))}
+
+
+TIER_FNS = TIER_FNS[:4] + [tier_dread_crane]
+
+
+def _dc_better(atts, b, fx):
+    """Spiked steel ball: iron bands round the ball, more spikes."""
+    for axis in ((1, 0, 0), (0, 1, 0)):
+        band = bmesh.new()
+        torus(band, Matrix.Translation(DC_BALL) @ align_z(axis), DC_BALL_R * 1.01, 0.16, 20, 4)
+        b.add("SteelBall", [(band, IRON, 0.0, False)])
+    for d in fibonacci_dirs(10, 1.3):
+        b.add("SteelBall", spike(DC_BALL + d * DC_BALL_R * 0.95, d, DC_BALL_R * 0.5, DC_BALL_R * 0.12, IRON))
+
+
+def _dc_signature(atts, b, fx):
+    """A molten ball with a lava trail: molten cracks over the ball, a crown of spikes and fire, a trail (render-only)."""
+    b.add("MoltenBall", dark_ball(DC_BALL, DC_BALL_R * 1.02, 0, "FlameOrange", seed=19)[1:])
+    b.add("SpikeCrown", spike_crown(DC_BODY + 7.6, 3.2, 10, 1.6, flames=5))
+    trail = [DC_BALL + V(0, 1.2 * k, 0.6 * k * k * 0.1) for k in range(1, 7)]
+    fx.add("LavaTrail", crack(trail, 0.5, "FlameOrange"))
+
+
+_earlier_upgrades = UPGRADES
+
+
+def UPGRADES(u, t, atts, b, fx):
+    if t == 5:
+        return dark_upgrades(u, atts, b, fx, _dc_better, None, _dc_signature, 0.36)
+    return _earlier_upgrades(u, t, atts, b, fx)
+
+
+AURA = dark_aura

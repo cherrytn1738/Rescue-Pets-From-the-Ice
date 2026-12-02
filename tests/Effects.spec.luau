@@ -89,7 +89,32 @@ return function(sources)
 		check(height == rows.Back or height == rows.Side or height == rows.Front, `{id}: {height} studs, a Legendary height from the doc's table`)
 		check(Effects.For(id, 4).Dark == nil, `{id}: tiers 1-4 keep their own effects`)
 	end
-	check(darkCount >= 2, "the Eclipse Tower and the Shadow Spire are dark towers")
+	check(darkCount == #BuildingConfig.Buildings, "every building's Legendary is a dark tower")
+	check(dark.TallestOnly == true and string.find(text, "only its tallest tower", 1, true) ~= nil,
+		"a maxed plot's lightning and sky beam: its tallest tower only (doc)")
+	-- the storm swirls below each crown, never over it (the Eclipse Tower's sun stays clear)
+	for _, list in { dark.Ambient, dark.MasterworkAmbient } do
+		for _, emitter in list do
+			if emitter.Lifts then
+				local highest = -math.huge
+				for _, lift in emitter.Lifts do
+					highest = math.max(highest, lift)
+				end
+				check(emitter.Attachment == "Storm" and highest < 0, `{emitter.Name}: hangs down from the Storm point, under the crown`)
+			end
+		end
+	end
+	for id in BuildingConfig.DarkTowers do
+		local atts = Models.Buildings[id][5].Attachments
+		check(atts.Storm.Position.Y < atts.Crown.Position.Y and atts.Crown.Position.Y < atts.Top.Position.Y + 0.01,
+			`{id}: the storm point is below the crown, the crown below the top`)
+	end
+	local eclipse = dark.Coronas.SunMirrorTower
+	local rings = 0
+	for _, layer in eclipse.Layers do
+		rings += if layer.Texture == "Corona" and Effects.TextureFiles.Corona and layer.Brightness > 1 then 1 else 0
+	end
+	check(#eclipse.Layers >= 2 and rings == #eclipse.Layers, "the eclipse's corona: fiery rings round the sun (the Corona texture), bright enough to glow at night")
 	check(Models.Buildings.SunMirrorTower[5].Height == rows.Back and Models.Buildings.IcePickPost[5].Height == rows.Front,
 		"the Eclipse Tower (back pad) is 80 studs, the Shadow Spire (front pad) 40")
 	check(dark.SkyBeam.Height >= 150 and dark.SkyBeam.Transparency[1] >= 0.4, "a faint beam into the sky, tall enough to show from the plaza")
@@ -136,7 +161,8 @@ return function(sources)
 	check(Rules.AmbientScale(true, 500, false) == 1, "your own plot: everything")
 	check(Rules.AmbientScale(false, 59, false) == 0.5 and Rules.AmbientScale(false, 61, false) == 0, "another plot: half within 60 studs, none beyond")
 	check(Rules.AmbientScale(true, 0, true) == 0.5, "reduced effects halve ambient particles")
-	check(Rules.ShowUpgrades(true, 500, true) and Rules.ShowUpgrades(false, 89, false) and not Rules.ShowUpgrades(false, 91, false)
+	local near = Effects.Rules.UpgradesDistance
+	check(Rules.ShowUpgrades(true, 500, true) and Rules.ShowUpgrades(false, near - 1, false) and not Rules.ShowUpgrades(false, near + 1, false)
 		and not Rules.ShowUpgrades(false, 10, true), "upgrade parts: your own always, another player's near you only and never with reduced effects")
 	local farLine, reducedFarLine, farBack = string.match(text, "further than (%d+) studs from the camera show their far version.-%((%d+) studs with reduced effects; back to full detail (%d+) studs nearer")
 	check(farLine and tonumber(farLine) == Effects.Rules.FarDistance and tonumber(reducedFarLine) == Effects.Rules.ReducedFarDistance

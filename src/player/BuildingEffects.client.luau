@@ -259,6 +259,30 @@ farFolder.Name = "FarStations"
 farFolder.Parent = Workspace
 
 local slots = {} -- [plot] = { [building id] = slot }
+local ORDER = {} -- [building id] = its place in BuildingConfig.Buildings
+for order, building in BuildingConfig.Buildings do
+	ORDER[building.Id] = order
+end
+
+-- The plot's tallest dark tower that isn't faded (the highest building among the tallest): with
+-- EffectsConfig.DarkTower.TallestOnly, the only one with lightning and a sky beam. nil: none on that plot.
+local function tallestOf(plot: Model): string?
+	local best, bestKey = nil, -1
+	for id, slot in slots[plot] or {} do
+		if slot.dark and not slot.faded then
+			local model = BuildingModels.Buildings[id] and BuildingModels.Buildings[id][slot.tier]
+			local key = math.floor((model and model.Height or 0) + 0.5) * 100 + (ORDER[id] or 0)
+			if key > bestKey then
+				best, bestKey = id, key
+			end
+		end
+	end
+	return best
+end
+
+local function stormHere(plot: Model, id: string): boolean
+	return not EffectsConfig.DarkTower.TallestOnly or tallestOf(plot) == id
+end
 
 -- (PlotService's look: "tier:upgrades:faded:template:fenced")
 local function parseLook(look: string): (number, boolean, boolean)
@@ -369,7 +393,7 @@ local function updateSlot(slot)
 	if station then
 		hideStation(station, far)
 	end
-	setSkyBeam(slot, slot.dark and not slot.faded)
+	setSkyBeam(slot, slot.dark and not slot.faded and stormHere(slot.plot, slot.id))
 end
 
 local function dropSlot(slot)
@@ -557,6 +581,7 @@ RunService.Heartbeat:Connect(function(dt)
 				beam.Enabled = scale > 0
 			end
 			station.folder:SetAttribute("Scale", scale)
+			station.storm = station.dark ~= nil and stormHere(station.plot, station.id) -- (lightning: the plot's tallest tower)
 		end
 		-- orbiting emitters turn slowly round their centre
 		for _, orbit in station.orbits do
@@ -570,9 +595,10 @@ RunService.Heartbeat:Connect(function(dt)
 				light.Brightness = light:GetAttribute("BaseBrightness") * (0.6 + 0.4 * math.sin(now * 2 * math.pi / pulse))
 			end
 		end
-		-- a dark tower's lightning, shards and cracks, while it shows in full (not far, not faded)
+		-- a dark tower's lightning (the plot's tallest only: DarkTower.TallestOnly), shards and cracks, while it shows in
+		-- full (not far, not faded)
 		if station.dark and not station.hidden and not station.faded then
-			DarkTowers.Step(station.dark, dt, now, reduced())
+			DarkTowers.Step(station.dark, dt, now, reduced() or not station.storm)
 		end
 		-- hit bursts, at the building's pace, within the global cap
 		if station.hitsOn and #station.hits > 0 and now >= station.nextHit then

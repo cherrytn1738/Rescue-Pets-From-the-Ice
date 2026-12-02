@@ -861,3 +861,118 @@ def AURA(atts, fx):
             r = 0.12 + 0.05 * k
             curl = V(sx * (0.2 * k + 0.2 * math.cos(a)), -0.3 * k + 0.2 * math.sin(a), 0.1 + 0.3 * k)
             fx.add("AuraSmoke", ball(base + curl, (r, r, r * 0.85), "StoneLight" if k % 2 else "Stone", 2))
+
+
+# ========== tier 5: Legendary, a dark tower (dark_towers.py) ==========
+#
+# The Darkfire Turret (2026-12-02; it replaces the Dragon Turret): a back-pad fortress tower (80 studs) crowned by a
+# great spiked iron brazier on iron struts, burning with a tower of purple and red darkfire. Its job: a spiked turret
+# housing on the first stage aims twin iron cannons down at the ice and blasts it with purple flame (Work at the
+# muzzles, Hit where the flame lands).
+
+exec(open(os.path.join(REPO, "tools", "blender", "buildings", "dark_towers.py"), encoding="utf-8").read())
+
+DF_BODY = 60.0
+DF_BOWL_Z = 62.6
+DF_TURRET = V(0, -5.0, 17.6)
+DF_HIT = V(0, -11.0, 0.35)
+
+
+def _df_barrels():
+    """The two cannons: (start, direction) each."""
+    out = []
+    for sx in (-0.85, 0.85):
+        p0 = DF_TURRET + V(sx, -1.1, -0.3)
+        out.append((p0, (DF_HIT + V(sx * 1.2, 0, 0) - p0).normalized()))
+    return out
+
+
+def tier_darkfire_turret(b):
+    b = Merged(b)  # (a few big meshes: dark_towers.merged_role)
+    F = Fortress(b, 6.0, (13.0, 5.4, 4.95), [(13.0, 29.0, 4.5, 4.05), (29.0, 44.0, 3.35, 3.0), (44.0, DF_BODY, 2.5, 2.25)],
+                 turrets=(1.75, 25.0, 4.8), upper=(0.95, 9.5, 3.3), spires=(0.62, 6.5), seed=61, cracks=(6, 5, 4, 3),
+                 gate_w=2.4, front_clear=(14.0, 22.0))
+    # the brazier: a battlement, iron struts out to a wide spiked bowl, a glowing rim
+    b.add("Crown", battlement(DF_BODY, octagon_r(2.25), 8, 0.7, 0.9, 0.5, OCT, 0.7, STONE, IRON, STONE_DEEP, seed=71, sides=8))
+    for k in range(6):
+        a = k * math.pi / 3 + math.pi / 6
+        strut = bmesh.new()
+        sweep(strut, [_pt(2.2, a, DF_BODY + 0.5), _pt(3.2, a, DF_BODY + 2.0), _pt(3.7, a, DF_BOWL_Z + 1.4)], 0.3, 5)
+        b.add("Brazier", [(strut, IRON, 0.0, False)])
+    b.add("Brazier", fire_bowl(DF_BOWL_Z, 4.5, 2.9, IRON_DARK))
+    band = bmesh.new()
+    torus(band, M((0, 0, DF_BOWL_Z + 1.7)), 3.95, 0.2, 18, 4)
+    b.add("Brazier", [(band, IRON, 0.0, False)])
+    for k in range(12):
+        a = k * math.pi / 6 + 0.13
+        b.add("Brazier", spike(_pt(4.45, a, DF_BOWL_Z + 2.95), V(math.cos(a), math.sin(a), 0.9), 1.4 + 0.4 * (k % 2), 0.2, IRON_DARK))
+        if k % 2 == 0:
+            b.add("Brazier", spike(_pt(3.6, a + 0.26, DF_BOWL_Z + 0.9), V(math.cos(a + 0.26), math.sin(a + 0.26), -0.4), 1.0, 0.16, IRON))
+    rim = bmesh.new()
+    torus(rim, M((0, 0, DF_BOWL_Z + 2.98)), 4.35, 0.1, 20, 4)
+    b.add("Brazier", [(rim, PURPLE, 0.0, True)])
+    # the darkfire: a tall twisting flame rising to the top, a ring of purple and red tongues round it
+    floor = DF_BOWL_Z + 2.9 * 0.72
+    b.add("Darkfire", place(flame_tongue(2.3, 80.0 - floor, 2.0, PURPLE, PINK, 10, 8), M((0, 0, floor))))
+    for k in range(7):
+        a = k * 2 * math.pi / 7 + 0.3
+        red = k % 2 == 0
+        b.add("Darkfire", place(flame_tongue(1.0, 6.0 + 2.2 * (k % 3), -1.8 if red else 1.8, RED if red else PURPLE_HOT, "FlameOrange" if red else PINK, 6, 6),
+                                M(_pt(2.6, a, floor + 0.2))))
+    b.add("Shards", shard_ring(V(0, 0, 37.0), 6.4, 9, 1.25, seed=81, tilt=0.14))
+    # the job: a spiked turret housing on the first stage with twin cannons blasting purple flame at the ice
+    b.add("TurretHead", [box_piece((3.6, 2.4, 2.8), Matrix.Translation(DF_TURRET), 0.85, IRON)])
+    b.add("TurretHead", place(battlement(0.0, 1.35, 6, 0.4, 0.6, 0.3, 0.0, 0.25, IRON, IRON, IRON_DARK, seed=91, sides=6), M(DF_TURRET + V(0, 0, 1.4))))
+    for sx in (-1, 1):
+        b.add("TurretHead", spike(DF_TURRET + V(sx * 1.85, -0.2, 0.6), (sx, -0.3, 0.5), 1.1, 0.18, IRON_DARK))
+    wall = F.wall(DF_TURRET.z, -math.pi / 2, 0.0)[0]
+    b.add("TurretHead", [box_piece((1.6, abs(wall.y - DF_TURRET.y) + 0.4, 1.4), Matrix.Translation(V(0, (wall.y + DF_TURRET.y) / 2 + 0.6, DF_TURRET.z)), 1.0, IRON_DARK)])
+    for k, (p0, d) in enumerate(_df_barrels()):
+        b.add("Cannons", barrel(p0, d, 3.4, 0.46))
+        b.add("Flame", place(flame_tongue(0.55, 3.8, 2.0, PURPLE_HOT if k else PURPLE, PINK, 6, 6), Matrix.Translation(p0 + d * 3.3) @ align_z(d)))
+    p0, d = _df_barrels()[0]
+    q0, e = _df_barrels()[1]
+    muzzle = (p0 + d * 3.4 + q0 + e * 3.4) / 2
+    md = (d + e).normalized()
+    return {"Work": frame(muzzle, out=md), "Trail": frame(muzzle + md * 1.0, out=md), "Hit": frame(DF_HIT, out=(0, -1, 0.6)),
+            "Lamp1": up_((-2.4, -5.95, 13.3)), "Lamp2": up_((2.4, -5.95, 13.3)),
+            "Gear1": frame(DF_TURRET + V(-1.85, 0.2, -0.2), out=(-1, 0, 0)), "Gear2": frame(DF_TURRET + V(1.85, 0.2, -0.2), out=(1, 0, 0)),
+            "Steam1": up_((0, 1.6, DF_BOWL_Z + 4.0)), "NamePlate": front((2.8, -6.0, 0.5)),
+            "Aura": up_((0, 0, 1.0)), "Top": up_((0, 0, 80.0)), "Crown": up_((0, 0, DF_BOWL_Z + 4.5)), "Storm": up_((0, 0, DF_BODY + 0.6)),
+            "Shards": up_((0, 0, 37.0))}
+
+
+TIER_FNS = TIER_FNS[:4] + [tier_darkfire_turret]
+
+
+def _df_better(atts, b, fx):
+    """Steel nozzles: spiked iron rings round both muzzles."""
+    for p0, d in _df_barrels():
+        m = Matrix.Translation(p0 + d * 2.6) @ align_z(d)
+        ring = bmesh.new()
+        torus(ring, m, 0.62, 0.14, 14, 4)
+        b.add("SteelNozzles", [(ring, IRON, 0.0, False)])
+        for k in range(5):
+            a = k * 2 * math.pi / 5
+            b.add("SteelNozzles", spike(m @ V(0.66 * math.cos(a), 0.66 * math.sin(a), 0), m.to_3x3() @ V(math.cos(a), math.sin(a), 0.4), 0.55, 0.1, IRON_DARK))
+
+
+def _df_signature(atts, b, fx):
+    """A white-purple plasma flame: a white-hot heart in the darkfire, a crown of spikes and fire, plasma jets (render-only)."""
+    floor = DF_BOWL_Z + 2.9 * 0.72
+    b.add("PlasmaHeart", place(flame_tongue(1.2, 8.5, 1.6, PINK, PURPLE_HOT, 7, 7), M((0, 0, floor + 0.3))))
+    b.add("SpikeCrown", spike_crown(DF_BODY + 0.5, 2.85, 10, 1.6, flames=5))
+    for p0, d in _df_barrels():
+        fx.add("Plasma", dark_beam(p0 + d * 3.6, p0 + d * 9.0, 0.5, 0.15, PURPLE_HOT, 8))
+
+
+_earlier_upgrades = UPGRADES
+
+
+def UPGRADES(u, t, atts, b, fx):
+    if t == 5:
+        return dark_upgrades(u, atts, b, fx, _df_better, None, _df_signature, 0.36)
+    return _earlier_upgrades(u, t, atts, b, fx)
+
+
+AURA = dark_aura

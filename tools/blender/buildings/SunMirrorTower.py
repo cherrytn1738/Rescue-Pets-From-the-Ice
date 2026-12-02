@@ -533,7 +533,7 @@ def _earlier_upgrades(u, t, atts, b, fx):
     elif u == 3:  # mirrors that turn to track the sun
         for key in ("Gear1", "Gear2"):
             if key in atts:
-                b.add("Tracker" + key[-1], place(tracker(t), atts[key]))
+                b.add("Trackers", place(tracker(t), atts[key]))
         if t >= 4 and "Steam1" in atts:
             fx.add("Sparkle", place(tier_puff(t), atts["Steam1"]))
     elif u == 4:  # a brighter beam with heat glow (render-only stand-ins; particles and a Beam in game)
@@ -563,186 +563,99 @@ def _earlier_upgrades(u, t, atts, b, fx):
 
 # ---------- tier 5: Legendary - the Eclipse Tower (a dark-energy tower, dark_towers.py) ----------
 #
-# The tallest of the dark towers (80 studs, the back pads' Legendary height): a black stone fortress on an octagonal
-# plinth (buttress fins, an iron gate, two spiked side turrets), a tall faceted shaft in two stages with iron bands,
-# red arrow slits and purple and red energy cracks, jagged battlements, floating rock shards, and at the top iron
-# talons cradling a black eclipsed sun ringed with fire (glowing corona rings and purple and red flame tongues).
-# Its job: a dark crystal lens on an iron arm at the front gathers the eclipse's light and fires a purple beam at the
-# ice (Work at the lens, Hit at the pad's front edge).
+# The tallest of the dark towers (80 studs, the back pads' Legendary height): a black stone fortress (dark_towers.py's
+# Fortress: a battered keep filling the pad with stepped buttresses and an iron gate, four corner turrets, three
+# octagonal stages narrowing as they rise with jutting battlement ledges and small spires stepping up the sides,
+# purple and red energy cracks, red arrow slits, floating rock shards), crowned by a big black eclipsed sun held in iron
+# talons rising out of a jagged stone cup, ringed with fire tongues (its bright corona is drawn in game: DarkTowers'
+# Coronas). The storm swirls below the sun, never over it. Its job: a dark crystal lens on an iron arm at the front
+# gathers the eclipse's light and fires a purple beam at the ice (Work at the lens, Hit on the ground in front).
 
 exec(open(os.path.join(REPO, "tools", "blender", "buildings", "dark_towers.py"), encoding="utf-8").read())
 
-ECLIPSE = V(0, 0, 71.4)   # the black sun's centre
-ECLIPSE_R = 3.6
-LOW = (6.0, 4.6, 30.0, 3.95)    # the lower shaft: z0, corner radius, z1, corner radius
-HIGH = (33.0, 3.5, 57.0, 2.65)  # the upper shaft
-OCT = math.pi / 8               # an octagon turned so a flat face looks at the ice (-Y)
-LENS_AT = V(0, -6.15, 16.2)
-ECLIPSE_HIT = V(0, -7.55, 0.35)
-
-
-def _lerp_r(stage, z):
-    z0, r0, z1, r1 = stage
-    return r0 + (r1 - r0) * (z - z0) / (z1 - z0)
-
-
-def _face(r, z, a):
-    """The wall point of an octagon (corner radius r) at angle a, and its outward normal."""
-    n = V(math.cos(a), math.sin(a), 0)
-    return n * (r * math.cos(math.pi / 8) + 0.02) + V(0, 0, z), n
+ECLIPSE_R = 6.2
+ECLIPSE = V(0, 0, 71.0)            # the black sun's centre (its top 77.2; the top flame reaches 80)
+BODY_TOP = 60.0
+LENS_AT = V(0, -8.7, 19.6)
+ECLIPSE_HIT = V(0, -12.0, 0.35)
 
 
 def tier_eclipse(b):
-    # the plinth: an octagonal slab with a dark ledge, glowing cracks and purple crystals at the corners
-    b.add("Platform", shaft([(0.0, 8.0), (1.2, 7.85)], 8, OCT, STONE_DEEP))
-    b.add("Platform", place(iron_band(1.15, 7.7, 8, OCT, 0.22, False, STONE_EDGE), M()))
-    for k in range(8):
-        a = k * math.pi / 4
-        p, n = _face(7.9, 0.6, a)
-        if abs(a - 3 * math.pi / 2) < 0.1:
-            continue  # (the steps)
-        b.add("PlinthCracks", crack([p + V(-n.y, n.x, 0) * -1.6 + V(0, 0, -0.25), p + V(-n.y, n.x, 0) * -0.4 + V(0, 0, 0.15),
-                                     p + V(-n.y, n.x, 0) * 0.5 + V(0, 0, -0.2), p + V(-n.y, n.x, 0) * 1.7 + V(0, 0, 0.2)], 0.09, PURPLE if k % 2 else RED))
-        corner = V(math.cos(a + OCT), math.sin(a + OCT), 0)
-        b.add("Crystals", place(dark_crystal(1.5 + 0.5 * (k % 3), 0.34), Matrix.Translation(corner * 6.6 + V(0, 0, 1.15)) @ align_z(corner * 0.35 + V(0, 0, 1))))
-    # front steps up to the gate
-    for k, (y, z, w) in enumerate(((-7.75, 0.6, 3.6), (-7.2, 1.05, 3.2))):
-        b.add("Steps", place(block((w, 1.1, 0.45), STONE_EDGE, corner=0.15, edge=0.06), M((0, y + 0.5, z))))
-    # the foundation: a wide octagonal keep with four jagged buttress fins and a spiked battlement at 6 studs
-    b.add("Keep", shaft([(1.15, 6.7), (4.8, 6.4), (5.6, 6.2)], 8, OCT, STONE, jag=0.015, seed=2))
+    b = Merged(b)  # (a few big meshes: dark_towers.merged_role)
+    F = Fortress(b, 8.0, (16.0, 7.2, 6.6), [(16.0, 33.0, 6.0, 5.4), (33.0, 48.0, 4.4, 3.9), (48.0, BODY_TOP, 3.2, 2.9)],
+                 turrets=(2.3, 31.0, 6.0), upper=(1.3, 12.0, 4.0), spires=(0.8, 8.0), seed=3, cracks=(6, 6, 5, 4), gate_w=3.2,
+                 front_clear=(15.0, 26.0))
+    # purple crystals at the slab's corners
     for k in range(4):
         a = math.pi / 4 + k * math.pi / 2
-        prof = [(6.0, 1.15), (8.1, 1.15), (7.9, 2.2), (7.2, 2.5), (7.4, 3.6), (6.6, 4.0), (6.8, 5.2), (6.0, 6.8)]
-        b.add("Keep", fin(a, prof, 0.85, STONE_DEEP))
-        b.add("Keep", spike(V(math.cos(a), math.sin(a), 0) * 7.6 + V(0, 0, 2.35), V(math.cos(a), math.sin(a), 0.9), 1.3, 0.28, IRON))
-    b.add("Battlements", battlement(5.6, 6.2, 16, 1.0, 1.0, 0.7, OCT, 0.6, STONE, IRON, STONE_DEEP, seed=5, sides=8))
-    # the iron gate in the front face, studded, with a glowing seam and a spiked lintel
-    gate = front((0, -6.28, 1.15))
-    b.add("Gate", place(block((2.6, 3.6, 0.2), IRON_DARK, corner=0.12, edge=0.05), gate @ M((0, 1.8, 0))))
-    for x in (-0.62, 0.62):
-        for y in (0.6, 1.5, 2.4, 3.2):
-            b.add("Gate", place(rivet(0.09, IRON), gate @ M((x, y, 0.16))))
-    seam = bmesh.new()
-    rounded_block(seam, (0.12, 3.3, 0.06), gate @ M((0, 1.7, 0.13)), corner=0.04, edge=0.02, corner_seg=1, edge_seg=1)
-    b.add("Gate", [(seam, PURPLE, 0.0, True)])
-    arch = bmesh.new()
-    sweep(arch, [gate @ V(-1.55, 0, 0.05), gate @ V(-1.55, 3.7, 0.05), gate @ V(-0.8, 4.5, 0.05), gate @ V(0, 4.9, 0.05),
-                 gate @ V(0.8, 4.5, 0.05), gate @ V(1.55, 3.7, 0.05), gate @ V(1.55, 0, 0.05)], 0.28, 6)
-    b.add("Gate", [(arch, STONE_DEEP, 0.0, False)])
-    for x in (-1.0, 0.0, 1.0):
-        b.add("Gate", spike(gate @ V(x, 4.9 - 0.35 * abs(x), 0.15), gate.to_3x3() @ V(0, 1, 0.25), 1.1 - 0.25 * abs(x), 0.16, IRON))
-    # two small spiked turrets on the keep's back corners
-    for sx in (-1, 1):
-        c = V(sx * 4.3, 3.2, 0)
-        b.add("Turrets", place(shaft([(5.0, 1.35), (13.5, 1.15)], 6, 0.0, STONE, jag=0.03, seed=8 + sx), Matrix.Translation(c)))
-        b.add("Turrets", place(battlement(13.4, 1.15, 6, 0.6, 0.7, 0.45, 0.0, 0.35, STONE, IRON, STONE_DEEP, seed=9 + sx, sides=6), Matrix.Translation(c)))
-        roof = bmesh.new()
-        lathe(roof, [(0, 13.6), (1.25, 13.6), (0.55, 15.8), (0, 18.2)], 6, Matrix.Translation(c))
-        b.add("Turrets", [(faceted(roof), ARCANE, 0.0, False)])
-        b.add("Turrets", place(slit_window(0.3, 1.1, RED), frame(c + V(0, -1.27, 8.0), out=(0, -1, 0), up=(0, 0, 1))))
-    # the lower shaft: a tall octagon with bands, fins, arrow slits and cracks
-    z0, r0, z1, r1 = LOW
-    b.add("ShaftLow", shaft([(z0 - 0.4, r0 + 0.05), (z1, r1)], 8, OCT, STONE, jag=0.02, seed=12))
-    for z in (12.5, 20.0, 27.5):
-        b.add("Bands", iron_band(z, _lerp_r(LOW, z), 8, OCT, 0.5))
-    for k in range(4):
-        a = math.pi / 4 + k * math.pi / 2
-        prof = [(r0 - 0.2, z0), (r0 + 1.6, z0), (r0 + 1.1, z0 + 4.0), (r0 + 1.4, z0 + 4.6), (r0 + 0.7, z0 + 9.5),
-                (r0 + 1.0, z0 + 10.2), (r0 + 0.3, z0 + 15.5), (r0 - 0.2, z0 + 18.0)]
-        b.add("Fins", fin(a, prof, 0.6, STONE_DEEP))
-        b.add("Fins", spike(V(math.cos(a), math.sin(a), 0) * (r0 + 1.3) + V(0, 0, z0 + 4.4), V(math.cos(a), math.sin(a), 0.7), 1.2, 0.2, IRON))
-        b.add("Fins", spike(V(math.cos(a), math.sin(a), 0) * (r0 + 0.9) + V(0, 0, z0 + 10.0), V(math.cos(a), math.sin(a), 0.7), 1.0, 0.18, IRON))
-    for k, (a, z) in enumerate(((-math.pi / 2, 9.0), (0.0, 15.5), (math.pi, 15.5), (-math.pi / 2, 22.5), (math.pi / 2, 9.5), (0.0, 23.5), (math.pi, 23.5))):
-        p, n = _face(_lerp_r(LOW, z), z, a)
-        b.add("Windows", place(slit_window(0.42, 1.9, RED if k % 3 else PINK), frame(p, out=n, up=(0, 0, 1))))
-    b.add("CracksLow", wall_cracks(lambda z: _lerp_r(LOW, z), z0 + 0.4, z1 - 0.6, 6, OCT, seed=21, start=0.4))
-    # the mid battlement: a wide jagged crown with corbels below
-    b.add("Battlements", battlement(30.6, 4.0, 12, 1.1, 1.4, 0.65, OCT, 0.85, STONE, IRON, STONE_DEEP, seed=31, sides=8))
-    for k in range(8):
-        a = k * math.pi / 4
-        p, n = _face(r1, 29.7, a)
-        corbel = bmesh.new()
-        rounded_block(corbel, (0.7, 0.8, 1.3), frame(p + n * 0.3, out=n, up=(0, 0, 1)), corner=0.08, edge=0.05, corner_seg=1, edge_seg=1, taper=1.4)
-        b.add("Battlements", [(corbel, STONE_DEEP, 0.0, False)])
-    # the upper shaft
-    z0, r0, z1, r1 = HIGH
-    b.add("ShaftHigh", shaft([(z0 - 1.5, r0 + 0.1), (z1, r1), (z1 + 1.6, r1 * 0.92)], 8, OCT, STONE, jag=0.02, seed=41))
-    for z in (39.0, 46.0, 53.0):
-        b.add("Bands", iron_band(z, _lerp_r(HIGH, z), 8, OCT, 0.45))
-    for k in range(4):
-        a = k * math.pi / 2
-        prof = [(r0 - 0.2, z0), (r0 + 1.0, z0), (r0 + 0.6, z0 + 5.0), (r0 + 0.85, z0 + 5.6), (r0 + 0.3, z0 + 11.0), (r0 - 0.2, z0 + 14.0)]
-        b.add("Fins", fin(a + math.pi / 4, prof, 0.45, STONE_DEEP))
-    for k, (a, z) in enumerate(((-math.pi / 2, 37.0), (0.0, 42.5), (math.pi, 42.5), (-math.pi / 2, 49.5), (math.pi / 2, 44.0))):
-        p, n = _face(_lerp_r(HIGH, z), z, a)
-        b.add("Windows", place(slit_window(0.36, 1.6, PINK if k % 2 else RED), frame(p, out=n, up=(0, 0, 1))))
-    b.add("CracksHigh", wall_cracks(lambda z: _lerp_r(HIGH, z), z0 + 0.6, z1 - 0.4, 6, OCT, seed=51, start=0.9))
-    # the top battlement, a jagged stone cup on it, and six iron claws rising out of the cup to grip the eclipse
-    b.add("Crown", battlement(57.6, 2.7, 8, 0.9, 1.1, 0.55, OCT, 0.7, STONE, IRON, STONE_DEEP, seed=61, sides=8))
-    b.add("Cup", shaft([(58.8, 2.4), (61.2, 3.3), (63.4, 3.95), (64.6, 4.05)], 8, OCT, STONE, jag=0.05, seed=63))
-    b.add("Cup", battlement(64.4, 3.85, 8, 0.7, 0.9, 0.5, OCT, 0.35, STONE, IRON, STONE_DEEP, seed=64, sides=8))
-    b.add("CupCracks", wall_cracks(lambda z: 2.4 + (z - 58.8) * 0.68, 59.2, 63.6, 4, OCT, seed=65, width=0.1, branch=False))
+        d = V(math.cos(a), math.sin(a), 0)
+        b.add("Crystals", place(dark_crystal(1.6 + 0.3 * k, 0.36), Matrix.Translation(d * 9.4 + V(0, 0, 0.95)) @ align_z(d * 0.35 + V(0, 0, 1))))
+    # the crown: a battlement on the last stage, a jagged stone cup flaring out, and six iron talons gripping the sun
+    b.add("Crown", battlement(BODY_TOP, octagon_r(2.8), 8, 0.9, 1.2, 0.6, OCT, 0.8, STONE, IRON, STONE_DEEP, seed=61, sides=8))
+    b.add("Cup", shaft([(BODY_TOP + 1.0, octagon_r(2.6)), (BODY_TOP + 2.6, octagon_r(3.6)), (BODY_TOP + 4.2, octagon_r(4.6)), (BODY_TOP + 5.1, octagon_r(4.75))], 8, OCT, STONE, jag=0.05, seed=63))
+    b.add("Cup", battlement(BODY_TOP + 4.9, octagon_r(4.6), 12, 0.8, 1.2, 0.55, OCT, 0.45, STONE, IRON, STONE_DEEP, seed=64, sides=8))
+    b.add("CupCracks", wall_cracks(lambda z: octagon_r(2.6 + (z - BODY_TOP - 1.0) * 0.52), BODY_TOP + 1.4, BODY_TOP + 4.6, 6, OCT, seed=65, width=0.1, branch=False))
     for k in range(6):
         a = math.pi / 6 + k * math.pi / 3
-        pts = [_pt(3.6, a, 63.8), _pt(4.65, a, 66.0), _pt(4.85, a, 68.4), _pt(4.4, a, 70.6), _pt(3.75, a, 72.3)]
+        c = ECLIPSE
+        pts = [_pt(4.3, a, BODY_TOP + 4.6), _pt(6.4, a, BODY_TOP + 7.0), _pt(7.3, a, c.z - 1.5), _pt(6.9, a, c.z + 1.6), _pt(5.6, a, c.z + 4.2)]
         claw = bmesh.new()
-        sweep(claw, pts, 0.62, 6, radius_end=0.07)
+        sweep(claw, pts, 0.85, 6, radius_end=0.08)
         b.add("Claws", [(claw, IRON, 0.0, False)])
         knuckle = bmesh.new()
-        blob(knuckle, _pt(4.72, a, 66.6), (0.55, 0.55, 0.62), 1)
+        blob(knuckle, _pt(6.6, a, BODY_TOP + 7.6), (0.75, 0.75, 0.85), 1)
         b.add("Claws", [(faceted(knuckle), IRON_DARK, 0.0, False)])
-        b.add("Claws", spike(_pt(4.95, a, 67.4), V(math.cos(a), math.sin(a), 0.3), 1.2, 0.2, IRON_DARK))
-    # the eclipsed sun: a black sphere (untextured black in game: build_templates.luau) with fire tongues in two
-    # crossed planes round it. Its corona is drawn in game (BuildingEffects: a camera-facing glow behind the sphere),
-    # so from anywhere it is a black disc rimmed with fire; rings in fixed planes would cross its face like an eye's lid.
+        b.add("Claws", spike(_pt(7.1, a, BODY_TOP + 8.6), V(math.cos(a), math.sin(a), 0.35), 1.6, 0.26, IRON_DARK))
+    # the eclipsed sun: a big black sphere (untextured black in game: build_templates.luau), fire tongues round it in
+    # two crossed planes and one rising from its top. Its bright corona is drawn in game (a camera-facing ring), so from
+    # anywhere it is a black disc rimmed with fire.
     sun = bmesh.new()
     blob(sun, ECLIPSE, (ECLIPSE_R, ECLIPSE_R, ECLIPSE_R), 3)
     b.add("Eclipse", [(sun, STONE_DEEP, 0.0, False)], organic=True)
-    rings = [Matrix.Rotation(0.0, 3, "Z") @ Matrix.Rotation(math.pi / 2 + 0.55, 3, "X"),
-             Matrix.Rotation(1.2, 3, "Z") @ Matrix.Rotation(math.pi / 2 - 0.5, 3, "X")]
-    count = 0
-    for ring_index, R in enumerate(rings):
-        for k in range(16):
-            th = 2 * math.pi * (k + 0.5 * ring_index) / 16
-            d = R @ V(math.cos(th), math.sin(th), 0)
-            if d.z < -0.5:
-                continue  # (the claws hold it there)
-            count += 1
-            length = 2.5 + 1.3 * ((k * 5 + ring_index) % 4) / 3
-            red = count % 3 == 0
-            tongue = flame_tongue(0.5, length, 2.4 if k % 2 else -2.4, RED if red else PURPLE, "FlameOrange" if red else PINK, 7, 6)
-            b.add("Flames", place(tongue, Matrix.Translation(ECLIPSE + d * (ECLIPSE_R + 0.15)) @ align_z(d)))
-    b.add("Flames", place(flame_tongue(0.75, 4.6, 2.6, PURPLE, PINK, 8, 7), Matrix.Translation(ECLIPSE + V(0, 0, ECLIPSE_R - 0.1))))
-    # floating rock shards round the upper shaft (they turn round the tower in game)
-    b.add("Shards", shard_ring(V(0, 0, 44.5), 7.2, 9, 1.25, seed=71))
+    # (a crown of fire on its upper half only: tongues round its middle, seen end-on, glowed on its face like eyes)
+    for k in range(16):
+        th = 2 * math.pi * k / 16
+        lat = math.radians(56 + 14 * (k % 2))
+        d = V(math.cos(th) * math.cos(lat), math.sin(th) * math.cos(lat), math.sin(lat))
+        length = 2.4 + 1.3 * ((k * 5) % 4) / 3
+        red = k % 3 == 0
+        tongue = flame_tongue(0.62, length, 2.4 if k % 2 else -2.4, RED if red else PURPLE, "FlameOrange" if red else PINK, 6, 6)
+        b.add("Flames", place(tongue, Matrix.Translation(ECLIPSE + d * (ECLIPSE_R - 0.15)) @ align_z(d)))
+    b.add("Flames", place(flame_tongue(0.8, 80.0 - ECLIPSE.z - ECLIPSE_R + 0.3, 2.6, PURPLE, PINK, 8, 7), Matrix.Translation(ECLIPSE + V(0, 0, ECLIPSE_R - 0.3))))
+    # floating rock shards round the middle stage (they turn round the tower in game)
+    b.add("Shards", shard_ring(V(0, 0, 40.0), 7.4, 10, 1.35, seed=71))
     # the job: an iron arm out of the front face holding a dark crystal lens that fires a purple beam at the ice
     D = (ECLIPSE_HIT - LENS_AT).normalized()
+    wall, _ = F.wall(21.5, -math.pi / 2, 0.0)
     arm = bmesh.new()
-    sweep(arm, [V(0, -4.0, 18.4), V(0, -5.0, 18.6), V(0, -5.9, 17.6), LENS_AT + V(0, 0.15, 0.9)], 0.3, 6)
+    sweep(arm, [wall + V(0, 0.4, 0.2), wall + V(0, -1.4, 0.6), LENS_AT + V(0, 1.2, 1.3), LENS_AT + V(0, 0.2, 0.6)], 0.42, 6)
     b.add("Arm", [(arm, IRON, 0.0, False)])
-    b.add("Arm", place(battlement(0.0, 0.32, 5, 0.25, 0.35, 0.2, 0.0, 0.12, IRON, IRON, IRON_DARK, seed=81, sides=5), Matrix.Translation(V(0, -4.15, 18.1)) @ align_z((0, -1, 0))))
+    b.add("Arm", place(battlement(0.0, 0.45, 5, 0.3, 0.45, 0.25, 0.0, 0.15, IRON, IRON, IRON_DARK, seed=81, sides=5), Matrix.Translation(wall + V(0, -0.1, 0.2)) @ align_z((0, -1, 0))))
     cradle = bmesh.new()
-    torus(cradle, Matrix.Translation(LENS_AT) @ align_z(D), 0.95, 0.13, 20, 4)
+    torus(cradle, Matrix.Translation(LENS_AT) @ align_z(D), 1.2, 0.16, 20, 4)
     b.add("Arm", [(cradle, IRON, 0.0, False)])
     for k in range(4):
         a = k * math.pi / 2 + math.pi / 4
-        b.add("Arm", spike(Matrix.Translation(LENS_AT) @ align_z(D) @ V(1.0 * math.cos(a), 1.0 * math.sin(a), 0), (Matrix.Translation(LENS_AT) @ align_z(D)).to_3x3() @ V(math.cos(a), math.sin(a), -0.6), 0.7, 0.12, IRON))
-    b.add("Lens", place(dark_crystal(2.2, 0.62, 6), Matrix.Translation(LENS_AT - D * 1.1) @ align_z(D)))
-    b.add("Beam", light_beam(LENS_AT + D * 1.2, ECLIPSE_HIT, 0.38, 0.14, PURPLE, 10))
-    top = ECLIPSE + V(0, 0, ECLIPSE_R + 5.0)
-    return {"Work": frame(LENS_AT + D * 0.9, out=D), "Trail": frame(LENS_AT + D * 0.9, out=D),
+        m = Matrix.Translation(LENS_AT) @ align_z(D)
+        b.add("Arm", spike(m @ V(1.25 * math.cos(a), 1.25 * math.sin(a), 0), m.to_3x3() @ V(math.cos(a), math.sin(a), -0.6), 0.9, 0.15, IRON))
+    b.add("Lens", place(dark_crystal(2.8, 0.8, 6), Matrix.Translation(LENS_AT - D * 1.4) @ align_z(D)))
+    b.add("Beam", light_beam(LENS_AT + D * 1.5, ECLIPSE_HIT, 0.45, 0.16, PURPLE, 10))
+    return {"Work": frame(LENS_AT + D * 1.1, out=D), "Trail": frame(LENS_AT + D * 1.1, out=D),
             "Hit": frame(ECLIPSE_HIT, out=(0, -1, 0.6)),
-            "Lamp1": up_((-3.2, -3.0, 31.9)), "Lamp2": up_((3.2, -3.0, 31.9)),
-            "Gear1": frame((-4.9, -0.6, 31.4), out=(-1, -0.3, 0.2)), "Gear2": frame((4.9, -0.6, 31.4), out=(1, -0.3, 0.2)),
-            "Steam1": up_((2.9, -2.9, 65.2)), "NamePlate": front((0, -7.95, 0.6)),
-            "Aura": up_((0, 0, 1.2)), "Top": up_(top), "Crown": up_(ECLIPSE), "Storm": up_((0, 0, 63.0)),
-            "Shards": up_((0, 0, 44.5))}
+            # (the lanterns on the keep's front ledge, like the other towers': on the first setback the merlons and
+            # the corner turrets hid them)
+            "Lamp1": up_((-3.2, -7.5, 16.3)), "Lamp2": up_((3.2, -7.5, 16.3)),
+            "Gear1": frame(F.wall(41.0, math.pi, 0.0)[0], out=(-1, 0, 0.15)), "Gear2": frame(F.wall(41.0, 0.0, 0.0)[0], out=(1, 0, 0.15)),
+            "Steam1": up_((3.4, -3.4, BODY_TOP + 5.3)), "NamePlate": front((0, -8.0, 0.55)),
+            "Aura": up_((0, 0, 1.05)), "Top": up_((0, 0, 80.0)), "Crown": up_(ECLIPSE), "Storm": up_((0, 0, BODY_TOP + 2.0)),
+            "Shards": up_((0, 0, 40.0))}
 
 
 TIER_FNS = [tier_scrappy, tier_workshop, tier_frosttech, tier_enchanted, tier_eclipse]
 
 
 def eclipse_upgrades(u, atts, b, fx):
+    b = OneRole(b, SET_ROLES[u])  # (each set one mesh and its glow)
     work, hit = atts["Work"], atts["Hit"]
     if u == 1:  # a polished lens: an obsidian mirror ring round the lens, gems, a second ring of spikes
         W = work @ M((0, 0, -0.9))
@@ -756,25 +669,25 @@ def eclipse_upgrades(u, atts, b, fx):
             a = k * math.pi / 3
             b.add("PolishedLens", place(cut_gem(0.13, PURPLE if k % 2 else RED), W @ M((1.38 * math.cos(a), 1.38 * math.sin(a), 0.1))))
             b.add("PolishedLens", spike(W @ V(1.75 * math.cos(a + 0.5), 1.75 * math.sin(a + 0.5), 0), W.to_3x3() @ V(math.cos(a + 0.5), math.sin(a + 0.5), -0.2), 0.55, 0.1, IRON))
-    elif u == 2:  # dark lanterns on the mid battlement
-        b.add("Beacon1", place(dark_lantern(0.36), atts["Lamp1"]))
-        b.add("Beacon2", place(dark_lantern(0.36), atts["Lamp2"]))
+    elif u == 2:  # dark lanterns on the keep's front ledge (bigger than the other towers': an 80-stud tower)
+        b.add("Beacons", place(dark_lantern(0.5), atts["Lamp1"]))
+        b.add("Beacons", place(dark_lantern(0.5), atts["Lamp2"]))
     elif u == 3:  # small spiked dark mirrors on iron arms that turn to track the eclipse
         for key in ("Gear1", "Gear2"):
             g = atts[key]
             arm = bmesh.new()
             sweep(arm, [g @ V(0, 0, -0.2), g @ V(0, 0.5, 0.9), g @ V(0, 1.4, 1.6)], 0.12, 5)
-            b.add("Tracker" + key[-1], [(arm, IRON, 0.0, False)])
+            b.add("Trackers", [(arm, IRON, 0.0, False)])
             m = g @ M((0, 1.6, 1.8), (-0.6, 0, 0))
             disc = bmesh.new()
             lathe(disc, [(0, -0.08), (0.75, -0.08), (0.82, 0.0), (0.75, 0.08), (0, 0.1)], 16, m)
-            b.add("Tracker" + key[-1], [(disc, STONE_DEEP, 0.0, False)])
+            b.add("Trackers", [(disc, STONE_DEEP, 0.0, False)])
             rim = bmesh.new()
             torus(rim, m @ M((0, 0, 0.1)), 0.74, 0.05, 20, 4)
-            b.add("Tracker" + key[-1], [(rim, PURPLE, 0.0, True)])
+            b.add("Trackers", [(rim, PURPLE, 0.0, True)])
             for k in range(5):
                 a = k * 2 * math.pi / 5
-                b.add("Tracker" + key[-1], spike(m @ V(0.8 * math.cos(a), 0.8 * math.sin(a), 0), m.to_3x3() @ V(math.cos(a), math.sin(a), 0), 0.4, 0.08, IRON))
+                b.add("Trackers", spike(m @ V(0.8 * math.cos(a), 0.8 * math.sin(a), 0), m.to_3x3() @ V(math.cos(a), math.sin(a), 0), 0.4, 0.08, IRON))
         fx.add("Sparkle", place(tier_puff(5), atts["Steam1"]))
     elif u == 4:  # a hotter beam (render-only stand-ins: particles and a Beam in game)
         p0, p1 = work.to_translation(), hit.to_translation()
@@ -787,13 +700,12 @@ def eclipse_upgrades(u, atts, b, fx):
     else:  # the signature: a crown of iron spikes and red fire round the top battlement
         for k in range(12):
             a = k * math.pi / 6 + 0.13
-            b.add("SpikeCrown", spike(_pt(3.9, a, 64.9), V(math.cos(a), math.sin(a), 1.4), 1.7 + 0.5 * (k % 2), 0.2, IRON_DARK))
+            b.add("SpikeCrown", spike(_pt(4.9, a, BODY_TOP + 5.3), V(math.cos(a), math.sin(a), 1.4), 1.9 + 0.5 * (k % 2), 0.24, IRON_DARK))
         for k in range(8):
             a = k * math.pi / 4 + 0.4
-            b.add("SpikeCrown", spike(_pt(2.75, a, 58.3), V(math.cos(a), math.sin(a), -0.35), 1.4, 0.18, IRON_DARK))
-        for k in range(6):
-            a = k * math.pi / 3 + 0.4
-            b.add("SpikeCrown", place(flame_tongue(0.4, 1.9, 1.5, RED, "FlameOrange", 5, 6), M(_pt(3.95, a, 65.0))))
+            b.add("SpikeCrown", spike(_pt(3.9, a, BODY_TOP + 0.4), V(math.cos(a), math.sin(a), -0.35), 1.6, 0.2, IRON_DARK))
+        # (no fire on the cup's rim: seen from below, red tongues there glowed on the sun's face like eyes)
+
 
 
 def UPGRADES(u, t, atts, b, fx):
@@ -804,18 +716,4 @@ def UPGRADES(u, t, atts, b, fx):
 
 # ---------- the Legendary's signature aura (render-only stand-ins: particles, lightning and a sky beam in game) ----------
 
-def AURA(atts, fx):
-    """Dark clouds swirling round the eclipse, crackling lightning, and a faint purple beam into the sky."""
-    storm = atts["Storm"].to_translation()
-    for k in range(14):
-        a = k * 2 * math.pi / 14
-        cloud = bmesh.new()
-        blob(cloud, storm + V(7.2 * math.cos(a), 7.2 * math.sin(a), 0.8 * math.sin(3 * a)), (2.2, 1.6, 1.1), 1, rotation=(0, 0, a))
-        fx.add("AuraClouds", [(cloud, ARCANE if k % 2 else STONE_DEEP, 0.0, False)])
-    for k in range(4):
-        a = k * math.pi / 2 + 0.5
-        pts = [storm + V(6.5 * math.cos(a + 0.08 * j * (-1) ** j), 6.5 * math.sin(a + 0.08 * j * (-1) ** j), 1.5 - 1.6 * j) for j in range(5)]
-        fx.add("AuraLightning", crack(pts, 0.09, PURPLE_HOT))
-    beam = bmesh.new()
-    lathe(beam, [(0, 0), (1.2, 0), (0.5, 22), (0, 22)], 10, Matrix.Translation(atts["Top"].to_translation()))
-    fx.add("AuraSkyBeam", [(beam, PURPLE, 0.0, True)])
+AURA = dark_aura

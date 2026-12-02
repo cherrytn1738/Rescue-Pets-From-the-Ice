@@ -130,6 +130,7 @@ Every uploaded asset of the game, created by the group 921449746 with `tools/upl
 | Image | Particle texture Rune2 | `assets/textures/particles/rune_2.png` | 80847461207119 | Approved |
 | Image | Particle texture Rune3 | `assets/textures/particles/rune_3.png` | 138045371002432 | Approved |
 | Image | Particle texture Rune4 | `assets/textures/particles/rune_4.png` | 80271496086902 | Approved |
+| Image | Particle texture Corona | `assets/textures/particles/corona.png` | 123528265798401 | Approved |
 | Image | Ice block texture FreshSnow | `assets/textures/ice/IceFreshSnowAtlas.png` | 112783237432685 | Approved |
 | Image | Ice block texture BlueIce | `assets/textures/ice/IceBlueIceAtlas.png` | 97114150892897 | Approved |
 | Image | Ice block texture AncientIce | `assets/textures/ice/IceAncientIceAtlas.png` | 111223972877647 | Approved |

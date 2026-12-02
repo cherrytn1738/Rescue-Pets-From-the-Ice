@@ -109,6 +109,7 @@
     "top": 7.0,
     "target": 7.0,
     "short": false,
+    "lift": 0.0,
     "base": [
      "Planks"
     ]
@@ -407,6 +408,7 @@
     "top": 10.0,
     "target": 10.0,
     "short": false,
+    "lift": 0.0,
     "base": [
      "Deck",
      "Firebox",
@@ -743,6 +745,7 @@
     "top": 15.0,
     "target": 15.0,
     "short": false,
+    "lift": 0.0,
     "base": [
      "Deck",
      "DeckGlow"
@@ -1145,6 +1148,7 @@
     "top": 21.0,
     "target": 21.0,
     "short": false,
+    "lift": 0.0,
     "base": [
      "Dais",
      "DaisCrystals",
@@ -1327,99 +1331,43 @@
   {
    "tier": 5,
    "theme": "Legendary",
-   "form": "Mecha Mole Titan: a giant robot mole with a drill nose and glowing eyes",
+   "form": "Abyss Drill: a fortress rising into a giant spiralling drill, a dark drill boring under the ice",
    "meshes": [
     [
      "IceDrillT5Platform",
-     1464
-    ],
-    [
-     "IceDrillT5PlatformGlow",
-     128
-    ],
-    [
-     "IceDrillT5Trim",
-     140
-    ],
-    [
-     "IceDrillT5TrimGlow",
-     140
-    ],
-    [
-     "IceDrillT5Legs",
-     2944
-    ],
-    [
-     "IceDrillT5Fur",
-     880
+     28
     ],
     [
      "IceDrillT5Body",
-     3004
+     5382
     ],
     [
-     "IceDrillT5Armour",
-     896
+     "IceDrillT5PlinthCracksGlow",
+     196
     ],
     [
-     "IceDrillT5BodyTrim",
-     480
-    ],
-    [
-     "IceDrillT5BodyTrimGlow",
-     240
+     "IceDrillT5CracksGlow",
+     1188
     ],
     [
      "IceDrillT5BodyGlow",
-     192
+     320
     ],
     [
-     "IceDrillT5Back",
-     2432
+     "IceDrillT5Top",
+     1820
     ],
     [
-     "IceDrillT5Hoses",
-     728
+     "IceDrillT5TopGlow",
+     640
     ],
     [
-     "IceDrillT5Head",
-     4140
+     "IceDrillT5Shards",
+     240
     ],
     [
-     "IceDrillT5Helmet",
-     384
-    ],
-    [
-     "IceDrillT5Eyes",
-     96
-    ],
-    [
-     "IceDrillT5EyesGlow",
-     272
-    ],
-    [
-     "IceDrillT5Snout",
-     1612
-    ],
-    [
-     "IceDrillT5ArmL",
-     2648
-    ],
-    [
-     "IceDrillT5ArmLGear",
-     492
-    ],
-    [
-     "IceDrillT5ArmR",
-     2648
-    ],
-    [
-     "IceDrillT5ArmRGear",
-     492
-    ],
-    [
-     "IceDrillT5BitA",
-     668
+     "IceDrillT5ShardsGlow",
+     160
     ]
    ],
    "upgrades": [
@@ -1427,12 +1375,8 @@
      "upgrade": 1,
      "meshes": [
       [
-       "IceDrillT5U1BitA",
-       72
-      ],
-      [
-       "IceDrillT5U1BitAGlow",
-       596
+       "IceDrillT5U1Better",
+       16
       ]
      ]
     },
@@ -1440,20 +1384,12 @@
      "upgrade": 2,
      "meshes": [
       [
-       "IceDrillT5U2Beacon1",
-       408
+       "IceDrillT5U2Lights",
+       312
       ],
       [
-       "IceDrillT5U2Beacon1Glow",
-       96
-      ],
-      [
-       "IceDrillT5U2Beacon2",
-       408
-      ],
-      [
-       "IceDrillT5U2Beacon2Glow",
-       96
+       "IceDrillT5U2LightsGlow",
+       168
       ]
      ]
     },
@@ -1461,20 +1397,12 @@
      "upgrade": 3,
      "meshes": [
       [
-       "IceDrillT5U3Gear1Big",
-       564
+       "IceDrillT5U3Extra",
+       560
       ],
       [
-       "IceDrillT5U3Gear1Small",
-       420
-      ],
-      [
-       "IceDrillT5U3Gear2Big",
-       564
-      ],
-      [
-       "IceDrillT5U3Gear2Small",
-       420
+       "IceDrillT5U3ExtraGlow",
+       64
       ]
      ]
     },
@@ -1486,12 +1414,12 @@
      "upgrade": 5,
      "meshes": [
       [
-       "IceDrillT5U5Crown",
-       1636
+       "IceDrillT5U5SignatureGlow",
+       1252
       ],
       [
-       "IceDrillT5U5CrownGlow",
-       320
+       "IceDrillT5U5Signature",
+       160
       ],
       [
        "IceDrillT5U5NamePlate",
@@ -1502,14 +1430,6 @@
    ],
    "fx": [
     [
-     "IceDrillT5FxSteam1Glow",
-     60
-    ],
-    [
-     "IceDrillT5FxSteam2Glow",
-     60
-    ],
-    [
      "IceDrillT5FxHit",
      140
     ],
@@ -1518,60 +1438,89 @@
      40
     ],
     [
-     "IceDrillT5FxTrailGlow",
-     896
-    ],
-    [
      "IceDrillT5FxSparklesGlow",
      80
     ]
    ],
    "size": [
-    20.98,
-    21.45,
-    25.48
+    12.66,
+    14.58,
+    60.12
    ],
    "fitsPad": true,
    "growth": {
-    "scale": 2.179,
-    "baseTop": 1.678,
+    "scale": 1.0,
+    "baseTop": 1.0,
     "centre": [
      0.0,
-     -0.058
+     0.0
     ],
-    "top": 25.48,
-    "target": 27.0,
-    "short": true,
+    "top": 60.0,
+    "target": 60.0,
+    "short": false,
+    "lift": 0.0,
     "base": [
      "Platform",
-     "PlatformGlow",
-     "Trim",
-     "TrimGlow"
+     "PlinthCracksGlow"
     ]
    },
    "attachments": {
     "Work": {
      "position": [
       -0.0,
-      18.52,
-      -6.584
+      3.284,
+      -5.941
      ],
      "out": [
       -0.0,
-      -0.615,
-      -0.789
+      -0.93,
+      -0.367
      ],
      "up": [
       -0.0,
-      0.789,
-      -0.615
+      0.367,
+      -0.93
+     ]
+    },
+    "Trail": {
+     "position": [
+      -0.0,
+      2.912,
+      -6.088
+     ],
+     "out": [
+      -0.0,
+      -0.93,
+      -0.367
+     ],
+     "up": [
+      -0.0,
+      0.367,
+      -0.93
+     ]
+    },
+    "Hit": {
+     "position": [
+      -0.0,
+      0.35,
+      -7.1
+     ],
+     "out": [
+      -0.0,
+      0.514,
+      -0.857
+     ],
+     "up": [
+      -0.0,
+      0.857,
+      0.514
      ]
     },
     "Lamp1": {
      "position": [
-      -6.755,
-      13.601,
-      1.594
+      2.0,
+      11.3,
+      -4.95
      ],
      "out": [
       -0.0,
@@ -1586,9 +1535,9 @@
     },
     "Lamp2": {
      "position": [
-      6.755,
-      13.601,
-      1.594
+      -2.0,
+      11.3,
+      -4.95
      ],
      "out": [
       -0.0,
@@ -1603,111 +1552,43 @@
     },
     "Gear1": {
      "position": [
-      -8.389,
-      11.749,
-      1.594
+      2.85,
+      27.0,
+      0.0
      ],
      "out": [
-      -1.0,
-      0.0,
+      0.989,
+      0.148,
       0.0
      ],
      "up": [
-      -0.0,
-      1.0,
+      -0.148,
+      0.989,
       0.0
      ]
     },
     "Gear2": {
      "position": [
-      8.389,
-      11.749,
-      1.594
+      -2.85,
+      27.0,
+      0.0
      ],
      "out": [
-      1.0,
-      0.0,
+      -0.989,
+      0.148,
       0.0
      ],
      "up": [
-      -0.0,
-      1.0,
+      0.148,
+      0.989,
       0.0
      ]
     },
     "Steam1": {
      "position": [
-      -2.615,
-      17.523,
-      9.547
-     ],
-     "out": [
       -0.0,
-      1.0,
-      0.0
-     ],
-     "up": [
-      -0.0,
-      0.0,
-      1.0
-     ]
-    },
-    "Steam2": {
-     "position": [
-      2.615,
-      17.523,
-      9.547
-     ],
-     "out": [
-      -0.0,
-      1.0,
-      0.0
-     ],
-     "up": [
-      -0.0,
-      0.0,
-      1.0
-     ]
-    },
-    "Hit": {
-     "position": [
-      -0.0,
-      1.25,
-      -4.0
-     ],
-     "out": [
-      -0.0,
-      0.514,
-      -0.857
-     ],
-     "up": [
-      -0.0,
-      0.857,
-      0.514
-     ]
-    },
-    "Trail": {
-     "position": [
-      -0.0,
-      18.52,
-      -6.584
-     ],
-     "out": [
-      -0.0,
-      -0.615,
-      -0.789
-     ],
-     "up": [
-      -0.0,
-      0.789,
-      -0.615
-     ]
-    },
-    "Crown": {
-     "position": [
-      -0.0,
-      24.731,
-      0.286
+      41.4,
+      -1.9
      ],
      "out": [
       -0.0,
@@ -1722,9 +1603,9 @@
     },
     "NamePlate": {
      "position": [
-      -0.0,
-      0.45,
-      -4.82
+      -2.6,
+      0.5,
+      -5.0
      ],
      "out": [
       -0.0,
@@ -1740,7 +1621,7 @@
     "Aura": {
      "position": [
       -0.0,
-      1.2,
+      1.0,
       0.0
      ],
      "out": [
@@ -1757,8 +1638,59 @@
     "Top": {
      "position": [
       -0.0,
-      25.058,
-      0.286
+      60.0,
+      0.0
+     ],
+     "out": [
+      -0.0,
+      1.0,
+      0.0
+     ],
+     "up": [
+      -0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "Crown": {
+     "position": [
+      -0.0,
+      48.0,
+      0.0
+     ],
+     "out": [
+      -0.0,
+      1.0,
+      0.0
+     ],
+     "up": [
+      -0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "Storm": {
+     "position": [
+      -0.0,
+      40.8,
+      0.0
+     ],
+     "out": [
+      -0.0,
+      1.0,
+      0.0
+     ],
+     "up": [
+      -0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "Shards": {
+     "position": [
+      -0.0,
+      28.5,
+      0.0
      ],
      "out": [
       -0.0,

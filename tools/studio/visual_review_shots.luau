@@ -344,7 +344,7 @@ local function openWindows(): { string }
 end
 
 -- The spot in front of a building's pad, looking at it.
-local function padShot(buildingId: string, zoom: number?)
+local function padShot(buildingId: string, zoom: number?, height: number?)
 	local pad = BuildingConfig.Get(buildingId).Pad
 	local center = plotPoint(pad.X, pad.Z, 0)
 	local plotCenter = plotPoint(0, 0, 0)
@@ -353,8 +353,30 @@ local function padShot(buildingId: string, zoom: number?)
 	local size = pad.Size * (zoom or 1.25)
 	-- from the plot's middle side of the pad (stations face the ice), a little to the side
 	local side = out:Cross(Vector3.yAxis)
+	if height then
+		-- a tall station (a Legendary dark tower, 40-80 studs) seen whole from beside its pad, a little inwards (backing
+		-- towards the plot's middle would put the ice block in the way), on the side away from the gate
+		local gate = plotPoint(0, 60, 0)
+		local function at(sign: number): Vector3
+			return center + side * sign * (height * 0.75 + size) - out * height * 0.5 + Vector3.new(0, height * 0.4 + 4, 0)
+		end
+		local from = if (at(1) - gate).Magnitude >= (at(-1) - gate).Magnitude then at(1) else at(-1)
+		hold(from, center + Vector3.new(0, height * 0.47, 0), 62)
+		return
+	end
 	local from = center - out * (size * 2.4 + 8) + side * size * 0.6 + Vector3.new(0, size * 1.3 + 6, 0)
 	hold(from, center + Vector3.new(0, size * 0.75, 0), 55)
+end
+
+-- A building's Legendary height (BuildingConfig.TierHeights by its pad's group), for padShot.
+local function legendaryHeight(buildingId: string): number
+	for index, building in BuildingConfig.Buildings do
+		if building.Id == buildingId then
+			local heights = BuildingConfig.TierHeights[BuildingConfig.PadGroups[index]]
+			return heights[#heights]
+		end
+	end
+	return 40
 end
 
 local function rarityCreature(rarity: string): string
@@ -510,20 +532,20 @@ for _, building in BuildingConfig.Buildings do
 		shot(`buildings/{id}_T{tier}`, function()
 			onlyBuildings({ [id] = true })
 			dbg("SetBuilding", { Building = id, Count = owned, Upgrades = 0 })
-			padShot(id, TIER_ZOOM[tier])
+			padShot(id, TIER_ZOOM[tier], if tier == #BuildingConfig.StationMilestones then legendaryHeight(id) else nil)
 			return { Wait = 3 }
 		end)
 	end
 	for upgrades = 1, 4 do
 		shot(`buildings/{id}_T5_U{upgrades}`, function()
 			dbg("SetBuilding", { Building = id, Count = 100, Upgrades = upgrades })
-			padShot(id, TIER_ZOOM[5])
+			padShot(id, TIER_ZOOM[5], legendaryHeight(id))
 			return { Wait = 3 }
 		end)
 	end
 	shot(`buildings/{id}_Masterwork`, function()
 		dbg("SetBuilding", { Building = id, Count = 100, Upgrades = 5 })
-		padShot(id, TIER_ZOOM[5])
+		padShot(id, TIER_ZOOM[5], legendaryHeight(id))
 		return { Wait = 3 }
 	end)
 	shot(`buildings/{id}_Masterwork_close`, function()
@@ -533,9 +555,10 @@ for _, building in BuildingConfig.Buildings do
 	end)
 end
 shot("buildings/fence_ring", function()
-	-- a faded Ice Pick Post becomes the fence once the next building up is owned
+	-- a faded Ice Pick Post becomes the fence once the next building up is owned (below its Legendary: a dark tower
+	-- never fades)
 	onlyBuildings({ IcePickPost = true, HeatLamp = true })
-	dbg("SetBuilding", { Building = "IcePickPost", Count = 100, Upgrades = 5 })
+	dbg("SetBuilding", { Building = "IcePickPost", Count = 50, Upgrades = 5 })
 	dbg("SetBuilding", { Building = "HeatLamp", Count = 10, Upgrades = 0 })
 	hold(plotPoint(-46, 64, 46), plotPoint(0, 0, 2), 60)
 	return { Wait = 3 }
@@ -1398,6 +1421,16 @@ for _, window in WINDOWS do
 	shot(`ui/window_{string.lower(window)}`, function()
 		if window == "Pets" then
 			equipGiantsAndFriends() -- (every slot filled: the four giants and three smaller pets)
+		end
+		if window == "Build" then
+			-- the first cards at different tiers: each shows its tier's picture and the next tier's silhouette (the
+			-- Heat Lamp's next is its dark tower, lit purple); the block at level 400 is far too tough to break
+			for id, count in { IcePickPost = 30, HeatLamp = 60, ChiselMill = 12, IceDrill = 3 } do
+				dbg("SetBuilding", { Building = id, Count = count, Upgrades = 0 })
+			end
+			dbg("AddCrystals", { Amount = 5e6 })
+		else
+			onlyBuildings({}) -- (the other windows: a calm plot again)
 		end
 		home()
 		uiCamera()

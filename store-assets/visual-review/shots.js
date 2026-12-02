@@ -2278,19 +2278,19 @@ window.SHOTS = [
   "category": "world",
   "name": "ice_comet_fading",
   "file": "world/ice_comet_fading.jpg",
-  "before": null
+  "before": "../visual-review-before/world/ice_comet_fading.jpg"
  },
  {
   "category": "world",
   "name": "ice_comet_landing",
   "file": "world/ice_comet_landing.jpg",
-  "before": null
+  "before": "../visual-review-before/world/ice_comet_landing.jpg"
  },
  {
   "category": "world",
   "name": "ice_comet_standing",
   "file": "world/ice_comet_standing.jpg",
-  "before": null
+  "before": "../visual-review-before/world/ice_comet_standing.jpg"
  },
  {
   "category": "world",
@@ -2434,19 +2434,19 @@ window.SHOTS = [
   "category": "day-night",
   "name": "ice_comet_day",
   "file": "day-night/ice_comet_day.jpg",
-  "before": null
+  "before": "../visual-review-before/day-night/ice_comet_day.jpg"
  },
  {
   "category": "day-night",
   "name": "ice_comet_night",
   "file": "day-night/ice_comet_night.jpg",
-  "before": null
+  "before": "../visual-review-before/day-night/ice_comet_night.jpg"
  },
  {
   "category": "day-night",
   "name": "ice_comet_pinkdusk",
   "file": "day-night/ice_comet_pinkdusk.jpg",
-  "before": null
+  "before": "../visual-review-before/day-night/ice_comet_pinkdusk.jpg"
  },
  {
   "category": "day-night",
@@ -4600,49 +4600,49 @@ window.SHOTS = [
   "category": "final",
   "name": "plaza_day_event_off",
   "file": "final/plaza_day_event_off.jpg",
-  "before": null
+  "before": "../visual-review-before/final/plaza_day_event_off.jpg"
  },
  {
   "category": "final",
   "name": "plaza_day_event_on",
   "file": "final/plaza_day_event_on.jpg",
-  "before": null
+  "before": "../visual-review-before/final/plaza_day_event_on.jpg"
  },
  {
   "category": "final",
   "name": "plaza_night_event_off",
   "file": "final/plaza_night_event_off.jpg",
-  "before": null
+  "before": "../visual-review-before/final/plaza_night_event_off.jpg"
  },
  {
   "category": "final",
   "name": "plaza_night_event_on",
   "file": "final/plaza_night_event_on.jpg",
-  "before": null
+  "before": "../visual-review-before/final/plaza_night_event_on.jpg"
  },
  {
   "category": "final",
   "name": "plot_day_event_off",
   "file": "final/plot_day_event_off.jpg",
-  "before": null
+  "before": "../visual-review-before/final/plot_day_event_off.jpg"
  },
  {
   "category": "final",
   "name": "plot_day_event_on",
   "file": "final/plot_day_event_on.jpg",
-  "before": null
+  "before": "../visual-review-before/final/plot_day_event_on.jpg"
  },
  {
   "category": "final",
   "name": "plot_night_event_off",
   "file": "final/plot_night_event_off.jpg",
-  "before": null
+  "before": "../visual-review-before/final/plot_night_event_off.jpg"
  },
  {
   "category": "final",
   "name": "plot_night_event_on",
   "file": "final/plot_night_event_on.jpg",
-  "before": null
+  "before": "../visual-review-before/final/plot_night_event_on.jpg"
  },
  {
   "category": "christmas",
@@ -4687,6 +4687,24 @@ window.SHOTS = [
   "before": null
  },
  {
+  "category": "dark-towers",
+  "name": "eclipse_crown_day",
+  "file": "dark-towers/eclipse_crown_day.jpg",
+  "before": null
+ },
+ {
+  "category": "dark-towers",
+  "name": "eclipse_crown_dusk_sun",
+  "file": "dark-towers/eclipse_crown_dusk_sun.jpg",
+  "before": null
+ },
+ {
+  "category": "dark-towers",
+  "name": "eclipse_crown_night",
+  "file": "dark-towers/eclipse_crown_night.jpg",
+  "before": null
+ },
+ {
   "category": "first-15-minutes",
   "name": "eventoff_01_join",
   "file": "first-15-minutes/eventoff_01_join.jpg",
@@ -4702,6 +4720,72 @@ window.SHOTS = [
   "category": "first-15-minutes",
   "name": "eventoff_03_first_rescue",
   "file": "first-15-minutes/eventoff_03_first_rescue.jpg",
+  "before": null
+ },
+ {
+  "category": "perf",
+  "name": "far_stations_far_844x390",
+  "file": "perf/far_stations_far_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "perf",
+  "name": "far_stations_full_844x390",
+  "file": "perf/far_stations_full_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "phone-camera",
+  "name": "hud_tapping_667x375",
+  "file": "phone-camera/hud_tapping_667x375.jpg",
+  "before": null
+ },
+ {
+  "category": "phone-camera",
+  "name": "hud_tapping_844x390",
+  "file": "phone-camera/hud_tapping_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "dark-towers",
+  "name": "masterwork_LavaPump",
+  "file": "dark-towers/masterwork_LavaPump.jpg",
+  "before": null
+ },
+ {
+  "category": "dark-towers",
+  "name": "masterwork_SunMirrorTower",
+  "file": "dark-towers/masterwork_SunMirrorTower.jpg",
+  "before": null
+ },
+ {
+  "category": "dark-towers",
+  "name": "maxed_plot_day",
+  "file": "dark-towers/maxed_plot_day.jpg",
+  "before": null
+ },
+ {
+  "category": "dark-towers",
+  "name": "maxed_plot_dusk",
+  "file": "dark-towers/maxed_plot_dusk.jpg",
+  "before": null
+ },
+ {
+  "category": "dark-towers",
+  "name": "maxed_plot_night",
+  "file": "dark-towers/maxed_plot_night.jpg",
+  "before": null
+ },
+ {
+  "category": "phone-camera",
+  "name": "mythic_block_667x375",
+  "file": "phone-camera/mythic_block_667x375.jpg",
+  "before": null
+ },
+ {
+  "category": "phone-camera",
+  "name": "mythic_block_844x390",
+  "file": "phone-camera/mythic_block_844x390.jpg",
   "before": null
  },
  {
@@ -4867,6 +4951,12 @@ window.SHOTS = [
   "before": null
  },
  {
+  "category": "dark-towers",
+  "name": "phone_after_plot_maxed",
+  "file": "dark-towers/phone_after_plot_maxed.jpg",
+  "before": null
+ },
+ {
   "category": "christmas",
   "name": "player_hat_big_hair",
   "file": "christmas/player_hat_big_hair.jpg",
@@ -4927,6 +5017,24 @@ window.SHOTS = [
   "before": "../visual-review-before/christmas/plaza_pinkdusk.jpg"
  },
  {
+  "category": "dark-towers",
+  "name": "plaza_toward_plot_day",
+  "file": "dark-towers/plaza_toward_plot_day.jpg",
+  "before": null
+ },
+ {
+  "category": "dark-towers",
+  "name": "plaza_toward_plot_dusk",
+  "file": "dark-towers/plaza_toward_plot_dusk.jpg",
+  "before": null
+ },
+ {
+  "category": "dark-towers",
+  "name": "plaza_toward_plot_night",
+  "file": "dark-towers/plaza_toward_plot_night.jpg",
+  "before": null
+ },
+ {
   "category": "christmas",
   "name": "plot_day",
   "file": "christmas/plot_day.jpg",
@@ -4957,10 +5065,100 @@ window.SHOTS = [
   "before": null
  },
  {
+  "category": "dark-towers",
+  "name": "rise_AbyssDrill_1",
+  "file": "dark-towers/rise_AbyssDrill_1.jpg",
+  "before": null
+ },
+ {
+  "category": "dark-towers",
+  "name": "rise_AbyssDrill_2",
+  "file": "dark-towers/rise_AbyssDrill_2.jpg",
+  "before": null
+ },
+ {
+  "category": "dark-towers",
+  "name": "rise_AbyssDrill_3",
+  "file": "dark-towers/rise_AbyssDrill_3.jpg",
+  "before": null
+ },
+ {
+  "category": "dark-towers",
+  "name": "rise_AbyssDrill_4",
+  "file": "dark-towers/rise_AbyssDrill_4.jpg",
+  "before": null
+ },
+ {
+  "category": "dark-towers",
+  "name": "rise_AbyssDrill_5",
+  "file": "dark-towers/rise_AbyssDrill_5.jpg",
+  "before": null
+ },
+ {
+  "category": "dark-towers",
+  "name": "rise_reduced_1",
+  "file": "dark-towers/rise_reduced_1.jpg",
+  "before": null
+ },
+ {
+  "category": "dark-towers",
+  "name": "rise_reduced_2",
+  "file": "dark-towers/rise_reduced_2.jpg",
+  "before": null
+ },
+ {
   "category": "christmas",
   "name": "santa_hats",
   "file": "christmas/santa_hats.jpg",
   "before": "../visual-review-before/christmas/santa_hats.jpg"
+ },
+ {
+  "category": "dark-towers",
+  "name": "scale_ChiselMill",
+  "file": "dark-towers/scale_ChiselMill.jpg",
+  "before": null
+ },
+ {
+  "category": "dark-towers",
+  "name": "scale_FlamethrowerTurret",
+  "file": "dark-towers/scale_FlamethrowerTurret.jpg",
+  "before": null
+ },
+ {
+  "category": "dark-towers",
+  "name": "scale_HeatLamp",
+  "file": "dark-towers/scale_HeatLamp.jpg",
+  "before": null
+ },
+ {
+  "category": "dark-towers",
+  "name": "scale_IceDrill",
+  "file": "dark-towers/scale_IceDrill.jpg",
+  "before": null
+ },
+ {
+  "category": "dark-towers",
+  "name": "scale_IcePickPost",
+  "file": "dark-towers/scale_IcePickPost.jpg",
+  "before": null
+ },
+ {
+  "category": "dark-towers",
+  "name": "scale_LavaPump",
+  "file": "dark-towers/scale_LavaPump.jpg",
+  "before": null
+ },
+ {
+  "category": "dark-towers",
+  "name": "scale_SunMirrorTower",
+  "file": "dark-towers/scale_SunMirrorTower.jpg",
+  "before": null
+ },
+ {
+  "category": "dark-towers",
+  "name": "scale_WreckingCrane",
+  "file": "dark-towers/scale_WreckingCrane.jpg",
+  "before": null
  },
  {
   "category": "christmas",
@@ -4991,5 +5189,29 @@ window.SHOTS = [
   "name": "spawn_event_on",
   "file": "christmas/spawn_event_on.jpg",
   "before": "../visual-review-before/christmas/spawn_event_on.jpg"
+ },
+ {
+  "category": "phone-camera",
+  "name": "tutorial_ice_lit_667x375",
+  "file": "phone-camera/tutorial_ice_lit_667x375.jpg",
+  "before": null
+ },
+ {
+  "category": "phone-camera",
+  "name": "tutorial_ice_lit_844x390",
+  "file": "phone-camera/tutorial_ice_lit_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "dark-towers",
+  "name": "upgrades_lanterns",
+  "file": "dark-towers/upgrades_lanterns.jpg",
+  "before": null
+ },
+ {
+  "category": "dark-towers",
+  "name": "upgrades_moving_extras",
+  "file": "dark-towers/upgrades_moving_extras.jpg",
+  "before": null
  }
 ];

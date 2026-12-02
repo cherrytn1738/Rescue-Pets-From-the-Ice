@@ -121,7 +121,39 @@ def runes():
         save(ImageChops.lighter(a, glow), "rune_%d" % index)
 
 
+def corona():
+    """The eclipse's corona (DarkTowers' Coronas, a camera-facing Beam through the black sun): a bright ring at 62% of the
+    half-width (the sun's rim) with flame licks reaching out to 96%, 512 px. Premultiplied: its colour is its alpha
+    (black where it's clear), so an additive Beam adds nothing outside the fire: white-on-clear textures showed their
+    square's edge when a Beam's Brightness lifted them over a bright sky."""
+    size = 512
+    half = size / 2
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    px = img.load()
+    licks = [(17, 0.0, 1.0), (11, 1.3, 0.7), (29, 2.1, 0.45)]  # (count, phase, weight): flame licks round the ring
+    for y in range(size):
+        for x in range(size):
+            dx, dy = (x + 0.5 - half) / half, (y + 0.5 - half) / half
+            r = math.hypot(dx, dy)
+            if r < 0.56 or r > 0.97:
+                continue
+            a = math.atan2(dy, dx)
+            lick = sum(w * max(0.0, math.sin(n * a + p)) ** 3 for n, p, w in licks) / 2.15
+            reach = 0.7 + 0.26 * lick  # how far the fire reaches at this angle
+            if r < 0.62:
+                v = ((r - 0.56) / 0.06) ** 2
+            elif r < 0.665:
+                v = 1.0
+            else:
+                v = max(0.0, 1 - (r - 0.665) / max(0.01, reach - 0.665)) ** 1.6
+            v *= max(0.0, min(1.0, (0.97 - r) / 0.05))  # (nothing near the edge)
+            c = int(255 * v)
+            px[x, y] = (c, c, c, c)
+    img.save(os.path.join(OUT, "corona.png"))
+    print("wrote corona")
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    for make in (soft_glow, sparkle, snowflake, ember, smoke_puff, star, water_droplet, runes):
+    for make in (soft_glow, sparkle, snowflake, ember, smoke_puff, star, water_droplet, runes, corona):
         make()

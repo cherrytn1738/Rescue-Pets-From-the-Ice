@@ -156,6 +156,7 @@ local function streamLook(model: Model)
 end
 
 local BADGE_MAX_HEIGHT = 14 -- (a station's name badge: at most this high, near eye level on a 40-80 stud tower)
+local DARK_TOWER_BADGE_OUT = 3 -- studs past a dark tower's front name plate: its badge and Masterwork plate (clear of its front turrets)
 
 -- Every station is published on its plot (the plot Model always replicates; a station streams in and out): the
 -- attributes Look_<Id> (its look: "tier:upgrades:faded:template:fenced") and Pivot_<Id> (where it stands), so a
@@ -649,7 +650,7 @@ function PlotService.RefreshBuildings(player: Player, data)
 			continue
 		end
 		local tier = tierFor(owned)
-		local faded = order < topOrder
+		local faded = BuildingConfig.Fades(building.Id, tier, order, topOrder) -- (a dark tower never fades)
 		local upgrades, upgradeKey = ownedUpgrades(data, building.Id)
 		local source = template(building.Id, tier)
 		local fenced = faded and building.Id == BuildingConfig.Fence.Building
@@ -697,8 +698,17 @@ function PlotService.RefreshBuildings(player: Player, data)
 		publishStation(plots[index], building.Id, if station:IsA("Model") then station else nil)
 		local badge = if station:IsA("Model") then station.PrimaryPart.Label else station.Label
 		local detail = EconomyRules.DetailLevel(data, building.Id)
+		-- a dark tower is solid stone round its axis: its badge and Masterwork plate stand in front of it, over the gold
+		-- name plate at its foot (the station's NamePlate attachment), not inside its walls
+		local forward = Vector3.zero
+		local namePlate = station:IsA("Model") and not faded and BuildingConfig.DarkTowers[building.Id]
+			and tier >= #BuildingConfig.StationMilestones and station.PrimaryPart:FindFirstChild("NamePlate")
+		if namePlate and namePlate:IsA("Attachment") then
+			-- (StudsOffsetWorldSpace is in the adornee's own axes, the Root's: its front is -Z)
+			forward = Vector3.new(namePlate.Position.X, 0, namePlate.Position.Z - DARK_TOWER_BADGE_OUT)
+		end
 		-- (a Legendary tower is 40-80 studs tall: its badge stays near eye level, not at its top)
-		badge.StudsOffsetWorldSpace = Vector3.new(0, math.min(height + 2, BADGE_MAX_HEIGHT), 0)
+		badge.StudsOffsetWorldSpace = forward + Vector3.new(0, math.min(height + 2, BADGE_MAX_HEIGHT), 0)
 		-- a star per building upgrade (docs/GAME_DESIGN.md: "add a star to its badge"); a Masterwork says so
 		local stars = EconomyRules.BuildingUpgradeCount(data, building.Id)
 		local masterwork = detail >= BuildingConfig.MaxDetailLevel
@@ -711,7 +721,6 @@ function PlotService.RefreshBuildings(player: Player, data)
 			plate = Instance.new("BillboardGui")
 			plate.Name = "MasterworkPlate"
 			plate.Size = UDim2.fromScale(9, 1.4)
-			plate.StudsOffsetWorldSpace = Vector3.new(0, 1.5, 0)
 			plate.MaxDistance = 70
 			plate.LightInfluence = 0
 			local back = Instance.new("TextLabel")
@@ -731,6 +740,9 @@ function PlotService.RefreshBuildings(player: Player, data)
 			plate.Parent = holder
 		elseif not masterwork and plate then
 			plate:Destroy()
+		end
+		if plate and plate.Parent then
+			plate.StudsOffsetWorldSpace = forward + Vector3.new(0, 1.5, 0)
 		end
 		station:SetAttribute("Owned", owned)
 		station:SetAttribute("Detail", detail)

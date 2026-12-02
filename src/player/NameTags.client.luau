@@ -41,7 +41,7 @@ local function overlaps(gui: BillboardGui, camera: Camera, low: Vector2, high: V
 	if not adornee or not adornee:IsA("BasePart") then
 		return false
 	end
-	local centre = adornee.Position + gui.StudsOffsetWorldSpace
+	local centre = adornee.CFrame:PointToWorldSpace(gui.StudsOffsetWorldSpace) -- (the offset is in the adornee's axes)
 	local point = camera:WorldToViewportPoint(centre)
 	if point.Z <= 0 then
 		return false -- behind the camera

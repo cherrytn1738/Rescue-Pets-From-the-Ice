@@ -2006,155 +2006,43 @@
   {
    "tier": 5,
    "theme": "Legendary",
-   "form": "Volcano Forge: a mini volcano with a lava heart",
+   "form": "Shadow Forge: a fortress forge with a crucible of glowing lava and a lava cannon",
    "meshes": [
     [
-     "LavaPumpT5Plinth",
-     680
+     "LavaPumpT5Platform",
+     28
     ],
     [
-     "LavaPumpT5Trim",
-     140
+     "LavaPumpT5Body",
+     4864
     ],
     [
-     "LavaPumpT5TrimLightsGlow",
-     420
-    ],
-    [
-     "LavaPumpT5FloorCracksGlow",
-     416
-    ],
-    [
-     "LavaPumpT5Volcano",
-     3200
-    ],
-    [
-     "LavaPumpT5CraterLavaGlow",
-     188
-    ],
-    [
-     "LavaPumpT5LavaFlowsGlow",
-     2400
-    ],
-    [
-     "LavaPumpT5Ledges",
-     160
-    ],
-    [
-     "LavaPumpT5Boulders",
-     720
-    ],
-    [
-     "LavaPumpT5Basalt",
-     576
-    ],
-    [
-     "LavaPumpT5LavaCracksGlow",
-     400
-    ],
-    [
-     "LavaPumpT5Crown",
-     1640
-    ],
-    [
-     "LavaPumpT5CrownSpikes",
-     440
-    ],
-    [
-     "LavaPumpT5CrownGlow",
-     320
-    ],
-    [
-     "LavaPumpT5Face",
-     960
-    ],
-    [
-     "LavaPumpT5Eyes",
-     96
-    ],
-    [
-     "LavaPumpT5EyesGlow",
-     272
-    ],
-    [
-     "LavaPumpT5Mouth",
-     336
-    ],
-    [
-     "LavaPumpT5MouthLavaGlow",
-     80
-    ],
-    [
-     "LavaPumpT5Cage",
-     1112
-    ],
-    [
-     "LavaPumpT5LavaHeartGlow",
-     204
-    ],
-    [
-     "LavaPumpT5Pistons",
-     888
-    ],
-    [
-     "LavaPumpT5Stacks",
-     960
-    ],
-    [
-     "LavaPumpT5Bellows",
-     1404
-    ],
-    [
-     "LavaPumpT5Anvil",
-     888
-    ],
-    [
-     "LavaPumpT5IngotGlow",
-     92
-    ],
-    [
-     "LavaPumpT5Manifold",
-     1176
-    ],
-    [
-     "LavaPumpT5Port",
-     400
-    ],
-    [
-     "LavaPumpT5Arm",
-     448
-    ],
-    [
-     "LavaPumpT5Nozzle",
-     1356
-    ],
-    [
-     "LavaPumpT5NozzleGlow",
-     32
-    ],
-    [
-     "LavaPumpT5Hose",
-     992
-    ],
-    [
-     "LavaPumpT5Shelf",
-     52
-    ],
-    [
-     "LavaPumpT5ShelfTrim",
-     52
-    ],
-    [
-     "LavaPumpT5Column",
+     "LavaPumpT5PlinthCracksGlow",
      196
     ],
     [
-     "LavaPumpT5ColumnLavaGlow",
-     592
+     "LavaPumpT5CracksGlow",
+     1940
     ],
     [
-     "LavaPumpT5ColumnRocks",
-     120
+     "LavaPumpT5BodyGlow",
+     288
+    ],
+    [
+     "LavaPumpT5Top",
+     1778
+    ],
+    [
+     "LavaPumpT5TopGlow",
+     564
+    ],
+    [
+     "LavaPumpT5Shards",
+     300
+    ],
+    [
+     "LavaPumpT5ShardsGlow",
+     200
     ]
    ],
    "upgrades": [
@@ -2162,20 +2050,8 @@
      "upgrade": 1,
      "meshes": [
       [
-       "LavaPumpT5U1Reinforce",
-       788
-      ],
-      [
-       "LavaPumpT5U1ReinforceGlow",
-       128
-      ],
-      [
-       "LavaPumpT5U1Clamps",
-       1176
-      ],
-      [
-       "LavaPumpT5U1ClampsGlow",
-       192
+       "LavaPumpT5U1Better",
+       400
       ]
      ]
     },
@@ -2183,20 +2059,12 @@
      "upgrade": 2,
      "meshes": [
       [
-       "LavaPumpT5U2Lamp1",
-       408
+       "LavaPumpT5U2Lights",
+       312
       ],
       [
-       "LavaPumpT5U2Lamp1Glow",
-       96
-      ],
-      [
-       "LavaPumpT5U2Lamp2",
-       408
-      ],
-      [
-       "LavaPumpT5U2Lamp2Glow",
-       96
+       "LavaPumpT5U2LightsGlow",
+       168
       ]
      ]
     },
@@ -2204,20 +2072,12 @@
      "upgrade": 3,
      "meshes": [
       [
-       "LavaPumpT5U3Piston1",
-       528
+       "LavaPumpT5U3Extra",
+       560
       ],
       [
-       "LavaPumpT5U3Piston1Glow",
-       96
-      ],
-      [
-       "LavaPumpT5U3Piston2",
-       528
-      ],
-      [
-       "LavaPumpT5U3Piston2Glow",
-       96
+       "LavaPumpT5U3ExtraGlow",
+       64
       ]
      ]
     },
@@ -2229,16 +2089,12 @@
      "upgrade": 5,
      "meshes": [
       [
-       "LavaPumpT5U5Fountain",
-       320
+       "LavaPumpT5U5Signature",
+       340
       ],
       [
-       "LavaPumpT5U5GlowRocks",
-       120
-      ],
-      [
-       "LavaPumpT5U5GlowRocksGlow",
-       120
+       "LavaPumpT5U5SignatureGlow",
+       540
       ],
       [
        "LavaPumpT5U5NamePlate",
@@ -2249,28 +2105,16 @@
    ],
    "fx": [
     [
-     "LavaPumpT5FxSteam1Glow",
-     60
-    ],
-    [
-     "LavaPumpT5FxSteam2Glow",
-     60
-    ],
-    [
      "LavaPumpT5FxHit",
-     60
+     140
     ],
     [
      "LavaPumpT5FxHitGlow",
-     420
+     40
     ],
     [
      "LavaPumpT5FxFountainGlow",
-     1180
-    ],
-    [
-     "LavaPumpT5FxTrailGlow",
-     120
+     32
     ],
     [
      "LavaPumpT5FxSparklesGlow",
@@ -2278,52 +2122,84 @@
     ]
    ],
    "size": [
-    16.19,
-    18.17,
-    34.0
+    17.47,
+    21.84,
+    80.03
    ],
    "fitsPad": true,
    "growth": {
-    "scale": 1.7422,
-    "baseTop": 1.2,
+    "scale": 0.9938,
+    "baseTop": 1.0,
     "centre": [
      0.0,
-     -0.058
+     0.0
     ],
-    "top": 34.0,
-    "target": 34.0,
+    "top": 80.0,
+    "target": 80.0,
     "short": false,
-    "lift": 10.808,
+    "lift": 0.0,
     "base": [
-     "FloorCracksGlow",
-     "Plinth",
-     "Trim",
-     "TrimLightsGlow"
+     "Platform",
+     "PlinthCracksGlow"
     ]
    },
    "attachments": {
     "Work": {
      "position": [
-      -5.122,
-      16.015,
-      -6.542
+      -0.0,
+      6.575,
+      -8.352
      ],
      "out": [
       -0.0,
-      -0.447,
-      -0.894
+      -0.831,
+      -0.557
      ],
      "up": [
       -0.0,
-      0.894,
-      -0.447
+      0.557,
+      -0.831
+     ]
+    },
+    "Trail": {
+     "position": [
+      -0.0,
+      5.749,
+      -8.906
+     ],
+     "out": [
+      -0.0,
+      -0.831,
+      -0.557
+     ],
+     "up": [
+      -0.0,
+      0.557,
+      -0.831
+     ]
+    },
+    "Hit": {
+     "position": [
+      -0.0,
+      0.35,
+      -12.6
+     ],
+     "out": [
+      -0.0,
+      0.514,
+      -0.857
+     ],
+     "up": [
+      -0.0,
+      0.857,
+      0.514
      ]
     },
     "Lamp1": {
      "position": [
-      5.0,
-      1.2,
-      -5.0
+      2.783,
+      14.715,
+      -6.857
      ],
      "out": [
       -0.0,
@@ -2338,9 +2214,9 @@
     },
     "Lamp2": {
      "position": [
-      -5.0,
-      1.2,
-      -5.0
+      -2.783,
+      14.715,
+      -6.857
      ],
      "out": [
       -0.0,
@@ -2355,43 +2231,43 @@
     },
     "Gear1": {
      "position": [
-      4.348,
-      20.954,
-      0.182
+      3.98,
+      37.771,
+      0.0
      ],
      "out": [
-      0.913,
-      0.183,
-      -0.365
+      0.989,
+      0.148,
+      0.0
      ],
      "up": [
-      -0.17,
-      0.983,
-      0.068
+      -0.148,
+      0.989,
+      0.0
      ]
     },
     "Gear2": {
      "position": [
-      -4.348,
-      20.954,
-      0.182
+      -3.98,
+      37.771,
+      0.0
      ],
      "out": [
-      -0.913,
-      0.183,
-      -0.365
+      -0.989,
+      0.148,
+      0.0
      ],
      "up": [
-      0.17,
-      0.983,
-      0.068
+      0.148,
+      0.989,
+      0.0
      ]
     },
     "Steam1": {
      "position": [
-      -1.493,
-      29.168,
-      5.803
+      3.338,
+      79.71,
+      3.338
      ],
      "out": [
       -0.0,
@@ -2402,115 +2278,13 @@
       -0.0,
       0.0,
       1.0
-     ]
-    },
-    "Steam2": {
-     "position": [
-      1.493,
-      29.168,
-      5.803
-     ],
-     "out": [
-      -0.0,
-      1.0,
-      0.0
-     ],
-     "up": [
-      -0.0,
-      0.0,
-      1.0
-     ]
-    },
-    "Hit": {
-     "position": [
-      -2.94,
-      0.3,
-      -6.5
-     ],
-     "out": [
-      -0.0,
-      0.514,
-      -0.857
-     ],
-     "up": [
-      -0.0,
-      0.857,
-      0.514
-     ]
-    },
-    "Trail": {
-     "position": [
-      -5.122,
-      16.015,
-      -6.542
-     ],
-     "out": [
-      -0.0,
-      -0.447,
-      -0.894
-     ],
-     "up": [
-      -0.0,
-      0.894,
-      -0.447
-     ]
-    },
-    "Fountain": {
-     "position": [
-      -0.0,
-      30.625,
-      1.611
-     ],
-     "out": [
-      -0.0,
-      1.0,
-      0.0
-     ],
-     "up": [
-      -0.0,
-      0.0,
-      1.0
-     ]
-    },
-    "Crown": {
-     "position": [
-      -0.0,
-      31.717,
-      1.611
-     ],
-     "out": [
-      -0.0,
-      1.0,
-      0.0
-     ],
-     "up": [
-      -0.0,
-      0.0,
-      1.0
-     ]
-    },
-    "Eyes": {
-     "position": [
-      -0.0,
-      24.886,
-      -2.592
-     ],
-     "out": [
-      -0.0,
-      0.087,
-      -0.996
-     ],
-     "up": [
-      0.0,
-      0.996,
-      0.087
      ]
     },
     "NamePlate": {
      "position": [
-      -0.0,
-      0.45,
-      -5.85
+      -3.2,
+      0.5,
+      -7.0
      ],
      "out": [
       -0.0,
@@ -2526,7 +2300,7 @@
     "Aura": {
      "position": [
       -0.0,
-      1.2,
+      1.0,
       0.0
      ],
      "out": [
@@ -2543,8 +2317,8 @@
     "Top": {
      "position": [
       -0.0,
-      34.418,
-      1.611
+      79.512,
+      0.0
      ],
      "out": [
       -0.0,
@@ -2557,55 +2331,55 @@
       1.0
      ]
     },
-    "HoseA": {
+    "Crown": {
      "position": [
-      -5.884,
-      16.314,
-      -2.734
+      -0.0,
+      59.437,
+      0.0
      ],
      "out": [
-      -0.571,
-      -0.326,
-      -0.753
+      -0.0,
+      1.0,
+      0.0
      ],
      "up": [
-      -0.197,
-      0.945,
-      -0.26
+      -0.0,
+      0.0,
+      1.0
      ]
     },
-    "HoseB": {
+    "Storm": {
      "position": [
-      -6.558,
-      16.018,
-      -4.572
+      -0.0,
+      56.256,
+      0.0
      ],
      "out": [
-      0.643,
-      0.61,
-      -0.464
+      -0.0,
+      1.0,
+      0.0
      ],
      "up": [
-      -0.495,
-      0.793,
-      0.357
+      -0.0,
+      0.0,
+      1.0
      ]
     },
-    "HoseC": {
+    "Shards": {
      "position": [
-      -5.019,
-      17.094,
-      -5.356
+      -0.0,
+      37.771,
+      0.0
      ],
      "out": [
-      0.218,
-      -0.466,
-      -0.857
+      -0.0,
+      1.0,
+      0.0
      ],
      "up": [
-      0.115,
-      0.885,
-      -0.452
+      -0.0,
+      0.0,
+      1.0
      ]
     }
    }

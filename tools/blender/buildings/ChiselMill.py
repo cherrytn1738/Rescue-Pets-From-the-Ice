@@ -1022,3 +1022,166 @@ def AURA(atts, fx):
             mist = bmesh.new()
             blob(mist, (c.x + (5.0 + 0.3 * j) * math.cos(a + 0.12 * j), c.y + (5.0 + 0.3 * j) * math.sin(a + 0.12 * j), c.z - 0.2 + 0.25 * j), (r_m, r_m, r_m * 0.75), 2)
             fx.add("AuraMist", [(mist, "PolarTeal", 0.0, True)])
+
+
+# ========== tier 5: Legendary, a dark tower (dark_towers.py) ==========
+#
+# The Doom Mill (2026-12-02; it replaces the Kraken Mill): a side-pad fortress tower (60 studs) crowned by a dark mill
+# cap with four jagged iron sails, a spiked black water wheel turning on its side under a glowing purple stream. Its
+# job: the mill drives three obsidian chisel rams out of the keep's front that strike the snow toward the ice (Work at
+# the rams, Hit where they strike).
+
+exec(open(os.path.join(REPO, "tools", "blender", "buildings", "dark_towers.py"), encoding="utf-8").read())
+
+DM_BODY = 42.0
+DM_HUB = V(0, -3.05, 45.4)
+DM_HIT = V(0, -6.7, 0.35)
+
+
+def _dm_chisel(top, tip, r, swatch=ARCANE, core=PURPLE):
+    """A jagged obsidian chisel from top to its point at tip, with a glowing core line."""
+    d = tip - top
+    m = Matrix.Translation(top) @ align_z(d)
+    bm = bmesh.new()
+    lathe(bm, [(0, 0), (r, 0), (r * 1.08, d.length * 0.35), (r * 0.55, d.length * 0.8), (0, d.length)], 4, m)
+    pieces = [(faceted(bm), swatch, 0.0, False)]
+    pieces += crack([top + d * 0.1 + m.to_3x3() @ V(0, -r * 0.95, 0), top + d * 0.5 + m.to_3x3() @ V(0, -r * 0.9, 0), top + d * 0.85 + m.to_3x3() @ V(0, -r * 0.4, 0)], r * 0.16, core)
+    return pieces
+
+
+def tier_doom_mill(b):
+    b = Merged(b)  # (a few big meshes: dark_towers.merged_role)
+    F = Fortress(b, 5.0, (11.0, 4.5, 4.15), [(11.0, 23.0, 3.75, 3.4), (23.0, 33.0, 2.8, 2.5), (33.0, DM_BODY, 2.05, 1.85)],
+                 turrets=(1.45, 21.0, 4.0), upper=(0.8, 8.0, 2.8), spires=(0.52, 5.5), seed=31, cracks=(5, 5, 4, 3),
+                 front_clear=(2.0, 10.0), keep_merlons=12)
+    # the mill cap: a battlement, a stone cap house, a jagged dark roof with spiked eaves and a finial
+    b.add("Crown", battlement(DM_BODY, octagon_r(1.85), 8, 0.6, 0.8, 0.45, OCT, 0.6, STONE, IRON, STONE_DEEP, seed=41, sides=8))
+    b.add("CapHouse", shaft([(DM_BODY + 0.3, octagon_r(2.05)), (DM_BODY + 4.8, octagon_r(2.4))], 8, OCT, STONE, jag=0.03, seed=42))
+    b.add("CapHouse", iron_band(DM_BODY + 2.6, octagon_r(2.2), 8, OCT, 0.32))
+    roof = bmesh.new()
+    lathe(roof, [(0, DM_BODY + 4.7), (3.3, DM_BODY + 4.7), (3.1, DM_BODY + 5.2), (1.6, DM_BODY + 9.0), (0.35, DM_BODY + 13.0), (0, DM_BODY + 13.4)], 8, M(rotation=(0, 0, OCT)))
+    b.add("Roof", [(faceted(roof), ARCANE, 0.0, False)])
+    for k in range(8):
+        a = k * math.pi / 4 + OCT
+        b.add("Roof", spike(_pt(3.2, a, DM_BODY + 4.95), V(math.cos(a), math.sin(a), 0.3), 1.1, 0.16, IRON_DARK))
+    b.add("Roof", spike(V(0, 0, DM_BODY + 13.2), (0, 0, 1), 60.0 - DM_BODY - 13.2, 0.18, IRON))
+    for k, z in enumerate((DM_BODY + 1.6, DM_BODY + 3.3)):
+        a = math.pi / 2 if k % 2 else 0.0
+        for aa in (a, a + math.pi):
+            p = _pt(on_face(octagon_r(2.2), aa, 8, OCT, 0.0), aa, z)
+            b.add("CapHouse", place(slit_window(0.36, 1.3, RED, IRON, 0.1), frame(p, out=(math.cos(aa), math.sin(aa), 0), up=(0, 0, 1))))
+    # the sails: four jagged iron sails in an X on a spiked hub at the cap's front, facing the ice
+    hub_m = Matrix.Translation(DM_HUB) @ align_z((0, -1, 0))
+    boss = bmesh.new()
+    lathe(boss, [(0, -0.9), (0.85, -0.9), (0.95, -0.3), (0.6, 0.35), (0, 0.6)], 8, hub_m)
+    b.add("Hub", [(faceted(boss), IRON_DARK, 0.0, False)])
+    b.add("Hub", spike(DM_HUB + V(0, -0.55, 0), (0, -1, 0), 1.2, 0.22, IRON))
+    b.add("Hub", place(cut_gem(0.32, PURPLE_HOT), hub_m @ M((0, 0, 0.45))))
+    axle = bmesh.new()
+    sweep(axle, [DM_HUB + V(0, 1.4, 0), DM_HUB + V(0, -0.4, 0)], 0.32, 8)
+    b.add("Hub", [(axle, IRON, 0.0, False)])
+    for k in range(4):
+        th = math.pi / 4 + k * math.pi / 2
+        d = V(math.cos(th), 0, math.sin(th))
+        w = V(-math.sin(th), 0, math.cos(th))
+        y = V(0, -0.25, 0)
+        spar_len = 8.6
+        mid = DM_HUB + y + d * (0.6 + spar_len / 2)
+        spar_rot = Matrix((w, d, w.cross(d))).transposed().to_4x4()
+        b.add("Sails", [box_piece((0.34, spar_len, 0.34), Matrix.Translation(mid) @ spar_rot, 1.0, IRON)])
+        # the blade: a dark plate on one side of the spar's outer part, crossbars, a glowing edge and a barbed tip
+        p_in, p_out = DM_HUB + y + d * 2.4, DM_HUB + y + d * (spar_len + 0.4)
+        plate = bmesh.new()
+        outline = [p_in + w * 0.15, p_out + w * 0.15, p_out + w * 2.2 - d * 0.7, p_out + w * 1.45 - d * 1.6, p_in + w * 1.75 + d * 1.0, p_in + w * 1.1]
+        lo = [plate.verts.new(p + V(0, 0.08, 0)) for p in outline]
+        hi = [plate.verts.new(p + V(0, -0.08, 0)) for p in outline]
+        plate.faces.new(tuple(lo))
+        plate.faces.new(tuple(reversed(hi)))
+        for i in range(len(outline)):
+            j = (i + 1) % len(outline)
+            plate.faces.new((lo[j], lo[i], hi[i], hi[j]))
+        bmesh.ops.recalc_face_normals(plate, faces=plate.faces[:])
+        b.add("Sails", [(faceted(plate), STONE_DEEP, 0.0, False)])
+        for f in (0.25, 0.5, 0.75):
+            q = p_in + (p_out - p_in) * f
+            bar = bmesh.new()
+            sweep(bar, [q + V(0, -0.12, 0) - w * 0.2, q + V(0, -0.12, 0) + w * (2.0 - 0.45 * f)], 0.1, 4)
+            b.add("Sails", [(bar, IRON, 0.0, False)])
+        b.add("SailEdges", crack([p_in + w * 1.8 + d * 1.0 + V(0, -0.12, 0), p_out + w * 1.45 - d * 1.6 + V(0, -0.12, 0), p_out + w * 2.2 - d * 0.7 + V(0, -0.12, 0)], 0.11, PURPLE if k % 2 else RED))
+        b.add("Sails", spike(p_out, d, 1.3, 0.16, IRON_DARK))
+    # the water wheel on the keep's side: a spiked black wheel on an iron axle, fed by a glowing purple stream
+    wc = V(-5.7, 0.6, 6.2)
+    wm = Matrix.Translation(wc) @ align_z((1, 0, 0))
+    rim = bmesh.new()
+    torus(rim, wm, 2.9, 0.22, 20, 5)
+    b.add("Wheel", [(rim, IRON_DARK, 0.0, False)])
+    inner = bmesh.new()
+    torus(inner, wm, 1.1, 0.18, 12, 4)
+    b.add("Wheel", [(inner, IRON, 0.0, False)])
+    for k in range(8):
+        a = k * math.pi / 4
+        r_dir = wm.to_3x3() @ V(math.cos(a), math.sin(a), 0)
+        spoke = bmesh.new()
+        sweep(spoke, [wc + r_dir * 1.1, wc + r_dir * 2.8], 0.1, 4)
+        b.add("Wheel", [(spoke, IRON, 0.0, False)])
+        paddle = wc + r_dir * 3.05
+        b.add("Wheel", [box_piece((0.18, 0.95, 1.1), Matrix.Translation(paddle) @ align_z(r_dir), 0.85, STONE_DEEP)])
+        b.add("Wheel", spike(wc + r_dir * 3.4, r_dir, 0.8, 0.12, IRON))
+    hubw = bmesh.new()
+    sweep(hubw, [V(-4.3, 0.6, 6.2), V(-6.6, 0.6, 6.2)], 0.36, 8)
+    b.add("Wheel", [(hubw, IRON, 0.0, False)])
+    spout = F.wall(11.6, math.pi, 0.0)[0] + V(0, 1.6, 0)
+    trough = bmesh.new()
+    sweep(trough, [spout, spout + V(-1.6, 0, -0.4)], 0.32, 6)
+    b.add("Wheel", [(trough, IRON, 0.0, False)])
+    b.add("VoidWater", dark_beam(spout + V(-1.6, 0, -0.5), V(-5.7, 1.6, 9.1), 0.3, 0.42, PURPLE_HOT, 8))
+    b.add("Shards", shard_ring(V(0, 0, 29.0), 5.6, 8, 1.1, seed=51, tilt=0.14))
+    # the job: three obsidian chisel rams out of the keep's front, striking the snow toward the ice
+    for x in (-1.5, 0.0, 1.5):
+        top = V(x, -4.7, 5.6 + 0.4 * (x == 0))
+        tip = V(x * 1.1, -6.6, 0.15)
+        b.add("RamHousing", [box_piece((1.0, 1.3, 1.5), Matrix.Translation(V(x, -4.55, 6.1)), 0.9, IRON)])
+        b.add("RamHousing", spike(V(x, -5.1, 6.9), (0, -0.5, 1), 0.7, 0.14, IRON_DARK))
+        b.add("Chisels", _dm_chisel(top, tip, 0.42))
+    return {"Work": frame(V(0, -5.6, 3.0), out=(0, -0.45, -1)), "Trail": frame(V(0, -5.8, 2.4), out=(0, -0.45, -1)), "Hit": frame(DM_HIT, out=(0, -1, 0.6)),
+            "Lamp1": up_((-2.0, -4.95, 11.3)), "Lamp2": up_((2.0, -4.95, 11.3)),
+            "Gear1": frame(F.wall(28.0, math.pi, 0.0)[0], out=(-1, 0, 0.15)), "Gear2": frame(F.wall(28.0, 0.0, 0.0)[0], out=(1, 0, 0.15)),
+            "Steam1": up_((-5.7, 1.6, 9.0)), "NamePlate": front((2.6, -5.0, 0.5)),
+            "Aura": up_((0, 0, 1.0)), "Top": up_((0, 0, 60.0)), "Crown": up_((0, 0, DM_BODY + 5.0)), "Storm": up_((0, 0, DM_BODY + 0.8)),
+            "Shards": up_((0, 0, 29.0))}
+
+
+TIER_FNS = TIER_FNS[:4] + [tier_doom_mill]
+
+
+def _dm_better(atts, b, fx):
+    """Steel chisels: iron sheaths on the chisels' points."""
+    for x in (-1.5, 0.0, 1.5):
+        top = V(x, -4.7, 5.6 + 0.4 * (x == 0))
+        tip = V(x * 1.1, -6.6, 0.15)
+        d = tip - top
+        sheath = bmesh.new()
+        lathe(sheath, [(0, -0.05), (0.38, -0.05), (0.3, d.length * 0.18), (0, d.length * 0.32)], 4, Matrix.Translation(top + d * 0.68) @ align_z(d))
+        b.add("SteelChisels", [(faceted(sheath), IRON, 0.0, False)])
+
+
+def _dm_signature(atts, b, fx):
+    """Crystal chisels and glowing water: glowing crystal points, a second purple stream, a crown of spikes and fire."""
+    for x in (-1.5, 0.0, 1.5):
+        top = V(x, -4.7, 5.6 + 0.4 * (x == 0))
+        tip = V(x * 1.1, -6.6, 0.15)
+        b.add("CrystalChisels", place(dark_crystal(1.2, 0.3, 6, ARCANE, PINK), Matrix.Translation(top + (tip - top) * 0.55) @ align_z(top - tip)))
+    b.add("GlowWater", dark_beam(V(-5.7, 0.2, 9.1), V(-5.7, -0.4, 3.4), 0.24, 0.36, PURPLE, 8))
+    b.add("SpikeCrown", spike_crown(DM_BODY + 0.5, 2.5, 10, 1.5, flames=5))
+
+
+_earlier_upgrades = UPGRADES
+
+
+def UPGRADES(u, t, atts, b, fx):
+    if t == 5:
+        return dark_upgrades(u, atts, b, fx, _dm_better, None, _dm_signature, 0.34)
+    return _earlier_upgrades(u, t, atts, b, fx)
+
+
+AURA = dark_aura

@@ -63,36 +63,30 @@ function DarkTowers.Attach(station, storm: Attachment?, k: number, masterwork: b
 			state.bolts[index] = beam
 		end
 	end
-	-- the corona: square glows facing the camera, through the black sphere's centre (the sphere hides their middle);
-	-- a faded tower has none
+	-- the corona: rings facing the camera at the black sphere's centre (BillboardGuis: they face the camera from above and
+	-- below too, where a Beam only turns about its axis; the opaque sphere hides their middle); a faded tower has none
 	local corona = DARK.Coronas[station.id]
 	local crown = corona and root:FindFirstChild(corona.Attachment)
 	if crown and not inst:GetAttribute("Faded") then
 		state.corona = {}
 		for index, layer in corona.Layers do
-			local half = Vector3.new(0, layer.Size * k / 2, 0)
-			local low, high = Instance.new("Attachment"), Instance.new("Attachment")
-			low.Name, high.Name = "CoronaLow" .. index, "CoronaHigh" .. index
-			low.Position, high.Position = crown.Position - half, crown.Position + half
-			low.Parent, high.Parent = root, root
-			local beam = Instance.new("Beam")
-			beam.Name = "Corona" .. index
-			beam.Attachment0, beam.Attachment1 = low, high
-			beam.Texture = if layer.From == "IceLooks" then IceLooks.Textures[layer.Texture] else EffectsConfig.Texture(layer.Texture)
-			beam.TextureMode = Enum.TextureMode.Stretch
-			beam.TextureLength = 1
-			beam.Color = ColorSequence.new(layer.Color)
-			beam.Width0, beam.Width1 = layer.Size * k, layer.Size * k
-			beam.Brightness = layer.Brightness
-			beam.LightEmission = 1
-			beam.LightInfluence = 0
-			beam.Transparency = NumberSequence.new(layer.Transparency)
-			beam.FaceCamera = true
-			beam.Segments = 1
-			beam.Parent = root
-			table.insert(state.corona, low)
-			table.insert(state.corona, high)
-			table.insert(state.corona, beam)
+			local board = Instance.new("BillboardGui")
+			board.Name = "Corona" .. index
+			board.Adornee = crown
+			board.Size = UDim2.fromScale(layer.Size * k, layer.Size * k) -- (a BillboardGui's scale is in studs)
+			board.LightInfluence = 0
+			board.Brightness = layer.Brightness
+			board.AlwaysOnTop = false
+			local image = Instance.new("ImageLabel")
+			image.Name = "Ring"
+			image.BackgroundTransparency = 1
+			image.Size = UDim2.fromScale(1, 1)
+			image.Image = if layer.From == "IceLooks" then IceLooks.Textures[layer.Texture] else EffectsConfig.Texture(layer.Texture)
+			image.ImageColor3 = layer.Color
+			image.ImageTransparency = layer.Transparency or 0
+			image.Parent = board
+			board.Parent = root
+			table.insert(state.corona, board)
 		end
 	end
 	state.nextStrike = os.clock() + math.random() * 2

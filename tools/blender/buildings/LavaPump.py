@@ -1194,3 +1194,137 @@ def AURA(atts, fx):
             ember = bmesh.new()
             blob(ember, (dx, -r * 0.45, dz - r * 0.45), (r * 0.5, r * 0.4, r * 0.3), 1)
             fx.add("AuraSmoke", place([(ember, "Amber", 0.0, True)], m.copy()))
+
+
+# ========== tier 5: Legendary, a dark tower (dark_towers.py) ==========
+#
+# The Shadow Forge (2026-12-02; it replaces the Volcano Forge): a back-pad fortress tower (80 studs) crowned by a great
+# iron crucible of glowing lava between two forge chimneys, the lava spilling from its lip down the tower's front. Its
+# job: a forge mouth glows in the keep, and a lava cannon above it sprays the lava pumped from underground at the ice
+# (Work at the muzzle, Hit where the lava lands).
+
+exec(open(os.path.join(REPO, "tools", "blender", "buildings", "dark_towers.py"), encoding="utf-8").read())
+
+SF_BODY = 56.0
+SF_POT_Z = 56.8
+SF_CANNON = V(0, -6.4, 9.6)
+SF_HIT = V(0, -12.6, 0.35)
+LAVA = "FlameOrange"
+
+
+def tier_shadow_forge(b):
+    b = Merged(b)  # (a few big meshes: dark_towers.merged_role)
+    F = Fortress(b, 7.0, (14.5, 6.3, 5.8), [(14.5, 31.0, 5.2, 4.7), (31.0, 45.0, 3.9, 3.5), (45.0, SF_BODY, 2.9, 2.6)],
+                 turrets=(2.0, 28.0, 5.2), upper=(1.1, 10.5, 3.6), spires=None, seed=71, cracks=(6, 5, 4, 3),
+                 front_clear=(30.0, 60.0))
+    # the crucible: a battlement, a deep spiked iron pot with bands and a pouring lip, glowing lava and bubbles in it
+    b.add("Crown", battlement(SF_BODY, octagon_r(2.6), 8, 0.75, 0.9, 0.5, OCT, 0.7, STONE, IRON, STONE_DEEP, seed=81, sides=8))
+    b.add("Crucible", fire_bowl(SF_POT_Z, 3.9, 4.0, IRON_DARK))
+    for z, r in ((SF_POT_Z + 1.6, 3.0), (SF_POT_Z + 3.2, 3.7)):
+        band = bmesh.new()
+        torus(band, M((0, 0, z)), r, 0.18, 16, 4)
+        b.add("Crucible", [(band, IRON, 0.0, False)])
+    for k in range(10):
+        a = k * math.pi / 5 + 0.3
+        if abs(math.atan2(math.sin(a + math.pi / 2), math.cos(a + math.pi / 2))) < 0.4:
+            continue  # (the pouring lip)
+        b.add("Crucible", spike(_pt(3.85, a, SF_POT_Z + 4.05), V(math.cos(a), math.sin(a), 0.9), 1.3, 0.2, IRON))
+    lip = bmesh.new()
+    sweep(lip, [V(0, -3.2, SF_POT_Z + 3.7), V(0, -4.6, SF_POT_Z + 3.5)], 0.6, 6)
+    b.add("Crucible", [(faceted(lip), IRON_DARK, 0.0, False)])
+    lava = bmesh.new()
+    lathe(lava, [(0, SF_POT_Z + 3.55), (3.55, SF_POT_Z + 3.55), (3.5, SF_POT_Z + 3.75), (0, SF_POT_Z + 3.8)], 16)
+    b.add("Lava", [(lava, LAVA, 0.0, True)])
+    for k in range(5):
+        a = k * 1.3 + 0.4
+        bubble = bmesh.new()
+        blob(bubble, _pt(0.6 + 0.45 * k, a, SF_POT_Z + 3.9), (0.45, 0.45, 0.3), 1)
+        b.add("Lava", [(bubble, RED if k % 2 else LAVA, 0.0, True)])
+    # the lava pouring from the lip down the tower's front, onto the first setback
+    pour = [V(0, -4.6, SF_POT_Z + 3.4), V(0, -4.9, SF_POT_Z + 1.6), V(0, -3.55, SF_BODY - 2.0), V(0, -3.4, 49.0), V(0, -4.9, 45.6),
+            V(0, -4.4, 41.0), V(0, -4.2, 35.5), V(0, -5.6, 31.6), V(0, -6.4, 31.3)]
+    stream = bmesh.new()
+    sweep(stream, pour, 0.42, 6, radius_end=0.62)
+    b.add("Lava", [(stream, LAVA, 0.0, True)])
+    puddle = bmesh.new()
+    blob(puddle, V(0, -6.0, 31.35), (1.3, 0.9, 0.12), 1)
+    b.add("Lava", [(puddle, RED, 0.0, True)])
+    # two forge chimneys on the second setback's back corners, iron lips glowing red, smoke (particles in game)
+    for k, (a, top) in enumerate(((math.pi * 0.75, 80.0), (math.pi * 0.25, 76.5))):
+        c = (math.cos(a) * 4.75, math.sin(a) * 4.75)
+        m = Matrix.Translation(V(c[0], c[1], 0))
+        b.add("Chimneys", place(shaft([(45.2, 1.5), (52.0, 1.35), (top - 1.2, 1.1)], 6, 0.0, STONE, jag=0.03, seed=82 + k), m))
+        for z in (50.0, 57.0, 64.0, 71.0):
+            if z < top - 2:
+                b.add("Chimneys", place(iron_band(z, 1.4 - 0.009 * (z - 45), 6, 0.0, 0.35, False), m))
+        cap = bmesh.new()
+        lathe(cap, [(0.6, top - 1.4), (1.35, top - 1.4), (1.65, top - 0.45), (1.45, top), (0.8, top), (0.72, top - 0.9)], 6, m)
+        b.add("Chimneys", [(faceted(cap), IRON_DARK, 0.0, False)])
+        for j in range(3):
+            aa = j * 2 * math.pi / 3
+            b.add("Chimneys", spike(V(c[0], c[1], 0) + _pt(1.5, aa, top - 0.2), V(math.cos(aa), math.sin(aa), 1.2), 0.9, 0.12, IRON))
+        glow = bmesh.new()
+        torus(glow, M((c[0], c[1], top - 0.05)), 1.12, 0.14, 12, 4)
+        b.add("ChimneyGlow", [(glow, RED, 0.0, True)])
+        b.add("ChimneyGlow", crack([V(c[0], c[1], 0) + _pt(1.42, a + math.pi, 47.0), V(c[0], c[1], 0) + _pt(1.3, a + math.pi + 0.2, 55.0), V(c[0], c[1], 0) + _pt(1.15, a + math.pi - 0.1, top - 3)], 0.08, LAVA))
+    b.add("Shards", shard_ring(V(0, 0, 38.0), 7.4, 10, 1.3, seed=91, tilt=0.14))
+    # the job: a glowing forge mouth in the keep and a lava cannon above it spraying lava at the ice
+    mouth = front((0, -6.32, 2.9))
+    b.add("ForgeMouth", [box_piece((2.6, 2.6, 0.2), mouth @ M((0, 1.3, 0)), 1.0, STONE_DEEP)])
+    b.add("ForgeMouth", [box_piece((2.0, 2.1, 0.12), mouth @ M((0, 1.1, 0.08)), 1.0, LAVA, True)])
+    arch = bmesh.new()
+    sweep(arch, [mouth @ V(-1.5, 0, 0.1), mouth @ V(-1.5, 2.4, 0.1), mouth @ V(0, 3.4, 0.1), mouth @ V(1.5, 2.4, 0.1), mouth @ V(1.5, 0, 0.1)], 0.3, 5)
+    b.add("ForgeMouth", [(arch, IRON, 0.0, False)])
+    for x in (-0.6, 0.0, 0.6):
+        b.add("ForgeMouth", [box_piece((0.12, 2.0, 0.12), mouth @ M((x, 1.15, 0.22)), 1.0, IRON_DARK)])
+    D = (SF_HIT - SF_CANNON).normalized()
+    b.add("CannonMount", [box_piece((2.4, 1.8, 2.0), Matrix.Translation(SF_CANNON + V(0, 1.0, 0.2)), 0.85, IRON)])
+    b.add("CannonMount", place(battlement(0.0, 0.95, 6, 0.35, 0.55, 0.28, 0.0, 0.22, IRON, IRON, IRON_DARK, seed=95, sides=6), M(SF_CANNON + V(0, 1.0, 1.2))))
+    b.add("Cannon", barrel(SF_CANNON, D, 3.6, 0.6))
+    b.add("LavaJet", dark_beam(SF_CANNON + D * 3.5, SF_HIT, 0.42, 0.7, LAVA, 8))
+    return {"Work": frame(SF_CANNON + D * 3.6, out=D), "Trail": frame(SF_CANNON + D * 4.6, out=D), "Hit": frame(SF_HIT, out=(0, -1, 0.6)),
+            "Lamp1": up_((-2.8, -6.9, 14.8)), "Lamp2": up_((2.8, -6.9, 14.8)),
+            "Gear1": frame(F.wall(38.0, math.pi, 0.0)[0], out=(-1, 0, 0.15)), "Gear2": frame(F.wall(38.0, 0.0, 0.0)[0], out=(1, 0, 0.15)),
+            "Steam1": up_((math.cos(math.pi * 0.75) * 4.75, math.sin(math.pi * 0.75) * 4.75, 80.2)), "NamePlate": front((3.2, -7.0, 0.5)),
+            "Aura": up_((0, 0, 1.0)), "Top": up_((0, 0, 80.0)), "Crown": up_((0, 0, SF_POT_Z + 3.0)), "Storm": up_((0, 0, SF_BODY + 0.6)),
+            "Shards": up_((0, 0, 38.0))}
+
+
+TIER_FNS = TIER_FNS[:4] + [tier_shadow_forge]
+
+
+def _sf_better(atts, b, fx):
+    """Reinforced hoses: spiked iron rings round the lava cannon."""
+    D = (SF_HIT - SF_CANNON).normalized()
+    for f in (0.8, 1.9, 2.9):
+        m = Matrix.Translation(SF_CANNON + D * f) @ align_z(D)
+        ring = bmesh.new()
+        torus(ring, m, 0.72, 0.15, 14, 4)
+        b.add("Reinforced", [(ring, IRON_DARK, 0.0, False)])
+    for k in range(4):
+        a = k * math.pi / 2 + math.pi / 4
+        m = Matrix.Translation(SF_CANNON + D * 1.9) @ align_z(D)
+        b.add("Reinforced", spike(m @ V(0.78 * math.cos(a), 0.78 * math.sin(a), 0), m.to_3x3() @ V(math.cos(a), math.sin(a), 0.3), 0.6, 0.11, IRON))
+
+
+def _sf_signature(atts, b, fx):
+    """A lava fountain with glowing rocks: glowing rocks round the crucible's rim, a crown of spikes and fire, a fountain
+    stand-in (render-only)."""
+    for k in range(6):
+        a = k * math.pi / 3 + 0.5
+        rock = rock_shard(0.55, 200 + k, STONE_EDGE, LAVA)
+        b.add("GlowRocks", place(rock, Matrix.Translation(_pt(3.3, a, SF_POT_Z + 4.1)) @ Matrix.Rotation(1.4, 4, "X") @ Matrix.Rotation(a, 4, "Y")))
+    b.add("SpikeCrown", spike_crown(SF_BODY + 0.5, 3.2, 10, 1.6, flames=5))
+    fx.add("Fountain", dark_beam(V(0, 0, SF_POT_Z + 3.8), V(0, 0, SF_POT_Z + 11.0), 0.9, 0.2, LAVA, 8))
+
+
+_earlier_upgrades = UPGRADES
+
+
+def UPGRADES(u, t, atts, b, fx):
+    if t == 5:
+        return dark_upgrades(u, atts, b, fx, _sf_better, None, _sf_signature, 0.38)
+    return _earlier_upgrades(u, t, atts, b, fx)
+
+
+AURA = dark_aura

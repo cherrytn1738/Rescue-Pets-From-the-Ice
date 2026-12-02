@@ -108,6 +108,14 @@ return function(sources)
 	check(math.abs(BuildingConfig.CostOfNext(pick, 4, 3) - together) < 1e-6, "the cost of the next k is the sum of their costs")
 	check(tonumber(string.match(text, "A Masterwork also deals %+(%d+)%% damage")) / 100 == BuildingConfig.MasterworkBonus, "Masterwork +10% damage")
 	check(tonumber(string.match(text, "shrinks to (%d+)%%")) / 100 == BuildingConfig.FadedScale, "older stations shrink to 60%")
+	-- fading: everything below the highest building owned fades, but a dark tower (a Legendary) never does
+	check(string.find(text, "A dark tower (any building at its Legendary tier) never fades", 1, true) ~= nil, "the doc: a dark tower never fades")
+	for order, building in BuildingConfig.Buildings do
+		local dark = BuildingConfig.DarkTowers[building.Id] == true
+		check(BuildingConfig.Fades(building.Id, 4, order, 9) and not BuildingConfig.Fades(building.Id, 4, order, order),
+			building.Name .. ": a lower tier fades once a building further up is owned, not before")
+		check(BuildingConfig.Fades(building.Id, 5, order, 9) ~= dark, building.Name .. (if dark then ": its dark tower never fades" else ": its Legendary fades"))
+	end
 	check(tonumber(string.match(text, "Each plot is a (%d+) × %d+ stud square")) == BuildingConfig.PlotSize, "a 100 × 100 plot")
 	check(string.find(text, "detail level from 0 to 10", 1, true) and BuildingConfig.MaxDetailLevel == 10, "detail levels go to 10")
 

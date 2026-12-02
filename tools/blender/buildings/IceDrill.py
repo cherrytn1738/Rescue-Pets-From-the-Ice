@@ -772,3 +772,114 @@ def AURA(atts, fx):
     ring = bmesh.new()
     torus(ring, M((0, 0, 0.98)), 4.4, 0.06, 32, 4)
     fx.add("AuraGround", [(ring, "AuroraCyan", 0.0, True)])
+
+
+# ========== tier 5: Legendary, a dark tower (dark_towers.py) ==========
+#
+# The Abyss Drill (2026-12-02; it replaces the Mecha Mole Titan): a side-pad fortress tower (60 studs) that rises into a
+# giant spiralling drill of black stone, iron cutting ridges and glowing purple and red grooves winding up to its point.
+# Its job: a drill rig on the keep's front bores down into the snow toward the ice, where the ice is drilled from below
+# (Work at its bit, Hit where it bores).
+
+exec(open(os.path.join(REPO, "tools", "blender", "buildings", "dark_towers.py"), encoding="utf-8").read())
+
+AD_BODY = 40.0
+AD_TOP = 60.0
+AD_BIT = V(0, -5.5, 4.4)
+AD_HIT = V(0, -7.1, 0.35)
+
+
+def _ad_helix(z0, z1, r0, r1, turns, start, lift=0.0, steps=26):
+    """Points on a helix round the drill (its radius shrinking from r0 at z0 to r1 at z1)."""
+    out = []
+    for s in range(steps + 1):
+        t = s / steps
+        z = z0 + (z1 - z0) * t
+        r = r0 + (r1 - r0) * t ** 0.9 + lift
+        a = start + 2 * math.pi * turns * t
+        out.append(_pt(r, a, z))
+    return out
+
+
+def tier_abyss_drill(b):
+    b = Merged(b)  # (a few big meshes: dark_towers.merged_role)
+    F = Fortress(b, 5.0, (11.0, 4.5, 4.15), [(11.0, 22.0, 3.75, 3.4), (22.0, 31.0, 2.8, 2.5), (31.0, AD_BODY, 2.1, 1.9)],
+                 turrets=(1.45, 21.0, 4.0), upper=(0.8, 8.0, 2.8), spires=(0.52, 5.5), seed=41, cracks=(5, 5, 4, 3),
+                 front_clear=(2.0, 10.0), keep_merlons=12)
+    # the collar: a battlement, an iron ring with spikes and clamps round the drill's foot
+    b.add("Collar", battlement(AD_BODY, octagon_r(1.9), 8, 0.6, 0.8, 0.45, OCT, 0.6, STONE, IRON, STONE_DEEP, seed=51, sides=8))
+    ring = bmesh.new()
+    torus(ring, M((0, 0, AD_BODY + 1.0)), 2.75, 0.32, 16, 6)
+    b.add("Collar", [(ring, IRON_DARK, 0.0, False)])
+    for k in range(8):
+        a = k * math.pi / 4 + 0.2
+        b.add("Collar", spike(_pt(3.0, a, AD_BODY + 1.0), V(math.cos(a), math.sin(a), 0.35), 1.3, 0.18, IRON))
+    # the drill: a twisting black spire, two iron cutting ridges and two glowing grooves winding up between them
+    b.add("Drill", twisted_spire(AD_BODY + 0.6, AD_TOP, 2.6, 0.0, 5, 3.4, 22, 0.05, STONE, seed=52))
+    turns = 2.4
+    for k, (sw, start) in enumerate(((PURPLE, 0.0), (RED, math.pi))):
+        ridge = bmesh.new()
+        sweep(ridge, _ad_helix(AD_BODY + 1.4, AD_TOP - 0.8, 2.45, 0.05, turns, start + 0.9, 0.12), 0.3, 5, radius_end=0.04)
+        b.add("DrillRidges", [(ridge, IRON_DARK, 0.0, False)])
+        b.add("DrillGrooves", crack(_ad_helix(AD_BODY + 1.6, AD_TOP - 1.6, 2.3, 0.1, turns, start + 0.9 + math.pi / 2, 0.05), 0.13, sw))
+    b.add("Shards", shard_ring(V(0, 0, 28.5), 5.6, 8, 1.1, seed=61, tilt=0.14))
+    # the job: a drill rig on the keep's front: an iron housing, side pistons, a spiralling bit boring into the snow
+    b.add("Rig", [box_piece((2.2, 1.6, 2.6), Matrix.Translation(V(0, -4.85, 6.2)), 0.85, IRON)])
+    b.add("Rig", place(battlement(0.0, 0.85, 6, 0.3, 0.5, 0.25, 0.0, 0.2, IRON, IRON, IRON_DARK, seed=71, sides=6), M((0, -4.85, 7.55))))
+    for sx in (-1, 1):
+        piston = bmesh.new()
+        sweep(piston, [V(sx * 1.3, -4.4, 8.0), V(sx * 1.35, -5.6, 3.6)], 0.22, 6)
+        b.add("Rig", [(piston, IRON_DARK, 0.0, False)])
+        b.add("Rig", spike(V(sx * 1.2, -5.5, 6.9), (sx, -0.4, 0.6), 0.8, 0.14, IRON))
+    D = (AD_HIT - AD_BIT).normalized()
+    length = (AD_HIT - AD_BIT).length + 0.5
+    m = Matrix.Translation(AD_BIT) @ align_z(D)
+    b.add("Bit", place(twisted_spire(0.0, length, 0.6, 0.0, 4, 2.8, 12, 0.05, IRON_DARK, seed=72), m))
+    b.add("Bit", crack([m @ p for p in _ad_helix(0.3, length - 0.4, 0.55, 0.06, 1.6, 0.4, 0.04, 14)], 0.07, PURPLE_HOT))
+    collar = bmesh.new()
+    torus(collar, m, 0.72, 0.16, 12, 4)
+    b.add("Bit", [(collar, IRON, 0.0, False)])
+    T = AD_HIT
+    for k in range(5):  # glowing cracks in the snow where it bores
+        a = math.pi * 0.25 + k * 0.5
+        d = V(math.cos(a), -abs(math.sin(a)), 0)
+        t = V(-d.y, d.x, 0)
+        p0 = V(T.x, T.y, 0.05)
+        b.add("Bit", crack([p0 + d * 0.3, p0 + d * 0.8 + t * 0.15, p0 + d * 1.25 - t * 0.1], 0.07, PURPLE if k % 2 else RED))
+    return {"Work": frame(AD_BIT + D * 1.2, out=D), "Trail": frame(AD_BIT + D * 1.6, out=D), "Hit": frame(AD_HIT, out=(0, -1, 0.6)),
+            "Lamp1": up_((-2.0, -4.95, 11.3)), "Lamp2": up_((2.0, -4.95, 11.3)),
+            "Gear1": frame(F.wall(27.0, math.pi, 0.0)[0], out=(-1, 0, 0.15)), "Gear2": frame(F.wall(27.0, 0.0, 0.0)[0], out=(1, 0, 0.15)),
+            "Steam1": up_((0, -1.9, AD_BODY + 1.4)), "NamePlate": front((2.6, -5.0, 0.5)),
+            "Aura": up_((0, 0, 1.0)), "Top": up_((0, 0, AD_TOP)), "Crown": up_((0, 0, AD_BODY + 8.0)), "Storm": up_((0, 0, AD_BODY + 0.8)),
+            "Shards": up_((0, 0, 28.5))}
+
+
+TIER_FNS = TIER_FNS[:4] + [tier_abyss_drill]
+
+
+def _ad_better(atts, b, fx):
+    """Steel bits: an iron sheath on the rig's bit point."""
+    D = (AD_HIT - AD_BIT).normalized()
+    base = AD_BIT + D * ((AD_HIT - AD_BIT).length * 0.62)
+    sheath = bmesh.new()
+    lathe(sheath, [(0, -0.05), (0.42, -0.05), (0.3, 0.7), (0, 1.5)], 4, Matrix.Translation(base) @ align_z(D))
+    b.add("SteelBit", [(faceted(sheath), IRON, 0.0, False)])
+
+
+def _ad_signature(atts, b, fx):
+    """Diamond bits with a crystal trail: crystal teeth along the drill's ridges, a crown of spikes and fire."""
+    for k, p in enumerate(_ad_helix(AD_BODY + 2.5, AD_TOP - 3.0, 2.45, 0.3, 2.4, 0.9, 0.3, 12)):
+        b.add("CrystalTeeth", place(cut_gem(0.2 - 0.008 * k, PINK if k % 2 else PURPLE_HOT), M(p)))
+    b.add("SpikeCrown", spike_crown(AD_BODY + 0.5, 2.5, 10, 1.5, flames=5))
+
+
+_earlier_upgrades = UPGRADES
+
+
+def UPGRADES(u, t, atts, b, fx):
+    if t == 5:
+        return dark_upgrades(u, atts, b, fx, _ad_better, None, _ad_signature, 0.34)
+    return _earlier_upgrades(u, t, atts, b, fx)
+
+
+AURA = dark_aura

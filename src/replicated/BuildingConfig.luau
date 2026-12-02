@@ -23,7 +23,7 @@ BuildingConfig.Tiers = {
 	{ Tier = 2, Owned = 10, Theme = "Workshop", Look = "Brass and iron, gears, steam, rivets" },
 	{ Tier = 3, Owned = 25, Theme = "Frost-tech", Look = "Blue crystals power it, glowing coils, ice-blue light" },
 	{ Tier = 4, Owned = 50, Theme = "Enchanted", Look = "Parts float, rune rings spin, gems glow" },
-	{ Tier = 5, Owned = 100, Theme = "Legendary", Look = "A creature or monument with a personality: eyes, a face, a crown, gold and aurora light" },
+	{ Tier = 5, Owned = 100, Theme = "Legendary", Look = "A dark-energy fortress tower: black stone and iron, spikes and battlements, glowing purple and red cracks" },
 }
 BuildingConfig.MasterworkBonus = 0.10 -- +10% damage at detail level 10
 BuildingConfig.MaxDetailLevel = 10
@@ -39,8 +39,11 @@ BuildingConfig.TierHeights = {
 BuildingConfig.PadGroups = { "Front", "Front", "Side", "Side", "Back", "Back", "Back", "Back" } -- by pad index
 -- The buildings whose Legendary (tier 5) is a dark-energy tower (docs/GAME_DESIGN.md, "Height grows fast with each
 -- tier"; tools/blender/buildings/dark_towers.py): their effects (EffectsConfig.DarkTower), the storm and moving parts
--- (DarkTowers.client), and the bigger evolution moment (BuildMoments). All eight once every tower is built.
-BuildingConfig.DarkTowers = { IcePickPost = true, SunMirrorTower = true }
+-- (DarkTowers.client), the bigger evolution moment (BuildMoments); a dark tower never fades (BuildingConfig.Fades).
+BuildingConfig.DarkTowers = {
+	IcePickPost = true, HeatLamp = true, ChiselMill = true, IceDrill = true,
+	WreckingCrane = true, FlamethrowerTurret = true, LavaPump = true, SunMirrorTower = true,
+}
 -- Once faded, the Ice Pick Posts become the fence ring round the ice (docs: "the Ice Pick Posts become a fence
 -- around the ice"): posts made from the Scrappy station's post and pick, on a ring outside the mound, facing
 -- the ice, with the slots at the front left open (the tap spot is there).
@@ -66,44 +69,44 @@ BuildingConfig.NameTags = {
 BuildingConfig.Buildings = {
 	{ Id = "IcePickPost", Name = "Ice Pick Post", Breaks = "A spring-loaded ice pick on a post", BaseCost = 15, DamagePerSecond = 0.1,
 		Pad = { Index = 1, X = 24, Z = 38, Size = 8 },
-		Stations = { "Wooden post with a pick", "Brass clockwork hammer arm", "Crystal-tipped piston picks with blue coils", "Enchanted picks orbiting a rune pillar", "Shadow Spire: a jagged spire stabbing the ice with a dark crystal pick" },
+		Stations = { "Wooden post with a pick", "Brass clockwork hammer arm", "Crystal-tipped piston picks with blue coils", "Enchanted picks orbiting a rune pillar", "Shadow Spire: a jagged fortress spire stabbing the ice with a dark crystal pick" },
 		UpgradeParts = { "Steel pick heads", "Lantern on the post", "Spring that bounces with each swing", "Ice chips", "Diamond picks with a frost trail" },
-		LegendaryForm = "Shadow Spire", SignatureAura = "Dark clouds round its crystal tip, crackling purple lightning, orbiting rock shards and a faint purple beam into the sky" },
+		LegendaryForm = "Shadow Spire", SignatureAura = "Dark clouds swirling below its crystal crown, crackling purple lightning, orbiting rock shards and a faint purple beam into the sky" },
 	{ Id = "HeatLamp", Name = "Heat Lamp", Breaks = "Melts the surface", BaseCost = 120, DamagePerSecond = 1,
 		Pad = { Index = 2, X = -25, Z = 38, Size = 8 },
-		Stations = { "Camping lantern", "Brass street lamp", "Crystal heat-coil tower", "A floating sun orb inside spinning rune rings", "Captive Star: a tiny sun in a golden cage" },
+		Stations = { "Camping lantern", "Brass street lamp", "Crystal heat-coil tower", "A floating sun orb inside spinning rune rings", "Void Lantern: a fortress spire crowned by a spiked iron lantern of dark fire" },
 		UpgradeParts = { "Brighter bulbs", "Orange beacon", "Turning reflector", "Heat shimmer and sparks", "White-hot sun bulb with light rays" },
-		LegendaryForm = "Captive Star", SignatureAura = "Sun rays turning slowly, heat shimmer and orbiting embers" },
+		LegendaryForm = "Void Lantern", SignatureAura = "Dark clouds swirling below its lantern, crackling purple lightning, orbiting rock shards and a faint purple beam into the sky" },
 	{ Id = "ChiselMill", Name = "Chisel Mill", Breaks = "A water wheel drives a row of chisels", BaseCost = 1_300, DamagePerSecond = 8,
 		Pad = { Index = 3, X = -40, Z = 18, Size = 10 },
-		Stations = { "Wooden water wheel", "Brass gear mill", "Crystal turbine with glowing water", "A waterwheel spinning in mid-air under a waterfall from nowhere", "Kraken Mill: tentacles holding chisels" },
+		Stations = { "Wooden water wheel", "Brass gear mill", "Crystal turbine with glowing water", "A waterwheel spinning in mid-air under a waterfall from nowhere", "Doom Mill: a fortress mill with jagged iron sails, its black wheel driving obsidian chisels" },
 		UpgradeParts = { "Steel chisels", "Lamps on the frame", "Faster wheel with splashing water", "Chips and sparks", "Crystal chisels and glowing water" },
-		LegendaryForm = "Kraken Mill", SignatureAura = "Water droplets and bubbles spiralling around it in a teal mist" },
+		LegendaryForm = "Doom Mill", SignatureAura = "Dark clouds swirling below its sails, crackling purple lightning, orbiting rock shards and a faint purple beam into the sky" },
 	{ Id = "IceDrill", Name = "Ice Drill", Breaks = "Drills up from under the block", BaseCost = 14_000, DamagePerSecond = 50,
 		Pad = { Index = 4, X = -40, Z = -12, Size = 10 },
-		Stations = { "Hand drill on an A-frame", "Steam drill rig with a brass boiler", "Crystal drill tower with glowing coils", "Floating drill inside rune rings", "Mecha Mole Titan: a giant robot mole with a drill nose and glowing eyes" },
+		Stations = { "Hand drill on an A-frame", "Steam drill rig with a brass boiler", "Crystal drill tower with glowing coils", "Floating drill inside rune rings", "Abyss Drill: a fortress rising into a giant spiralling drill, a dark drill boring under the ice" },
 		UpgradeParts = { "Steel bits", "Warning lamps", "Gears and steam", "Chips and sparks", "Diamond bits with a crystal trail" },
-		LegendaryForm = "Mecha Mole Titan", SignatureAura = "Steam venting from its back, sparks from its claws and cyan energy rings around the drill" },
+		LegendaryForm = "Abyss Drill", SignatureAura = "Dark clouds swirling below its drill, crackling purple lightning, orbiting rock shards and a faint purple beam into the sky" },
 	{ Id = "WreckingCrane", Name = "Wrecking Crane", Breaks = "Swings a wrecking ball", BaseCost = 150_000, DamagePerSecond = 280,
 		Pad = { Index = 5, X = -25, Z = -38, Size = 12 },
-		Stations = { "Small wooden crane", "Steampunk crane", "Crystal magnet crane on an energy chain", "A floating crane arm swinging a storm-cloud ball", "Titan Arm: a golem arm swinging a meteor" },
+		Stations = { "Small wooden crane", "Steampunk crane", "Crystal magnet crane on an energy chain", "A floating crane arm swinging a storm-cloud ball", "Dread Crane: a fortress crane swinging a spiked black wrecking ball" },
 		UpgradeParts = { "Spiked steel ball", "Cab lights and beacon", "Swinging counterweight and pulleys", "Shockwave ring on impact", "Molten ball with a lava trail" },
-		LegendaryForm = "Titan Arm", SignatureAura = "Small rocks orbiting the meteor and a dust storm at its base" },
+		LegendaryForm = "Dread Crane", SignatureAura = "Dark clouds swirling below its cab, crackling purple lightning, orbiting rock shards and a faint purple beam into the sky" },
 	{ Id = "FlamethrowerTurret", Name = "Flamethrower Turret", Breaks = "Blasts it with fire", BaseCost = 1_600_000, DamagePerSecond = 1_500,
 		Pad = { Index = 6, X = 0, Z = -42, Size = 12 },
-		Stations = { "Torch on a stand", "Brass flamethrower", "Blue-flame crystal cannon", "Enchanted brazier with fire spirits", "Dragon Turret: a dragon statue breathing fire" },
+		Stations = { "Torch on a stand", "Brass flamethrower", "Blue-flame crystal cannon", "Enchanted brazier with fire spirits", "Darkfire Turret: a fortress crowned by a brazier of dark fire, its twin cannons blasting flame" },
 		UpgradeParts = { "Steel nozzles", "Pilot lights", "Rotating turret and fuel gauges", "Blue-hot flame", "White-purple plasma flame" },
-		LegendaryForm = "Dragon Turret", SignatureAura = "Drifting embers, curling smoke and an ember ring on the ground" },
+		LegendaryForm = "Darkfire Turret", SignatureAura = "Dark clouds swirling below its brazier, crackling purple lightning, orbiting rock shards and a faint purple beam into the sky" },
 	{ Id = "LavaPump", Name = "Lava Pump", Breaks = "Sprays lava from underground", BaseCost = 22_000_000, DamagePerSecond = 8_000,
 		Pad = { Index = 7, X = 26, Z = -39, Size = 14 },
-		Stations = { "Hand pump and bucket", "Steam pump and pipes", "Crystal-cooled lava pipes", "Volcano altar with floating lava orbs", "Volcano Forge: a mini volcano with a lava heart" },
+		Stations = { "Hand pump and bucket", "Steam pump and pipes", "Crystal-cooled lava pipes", "Volcano altar with floating lava orbs", "Shadow Forge: a fortress forge with a crucible of glowing lava and a lava cannon" },
 		UpgradeParts = { "Reinforced hoses", "Warning lamps", "Pumping pistons", "Lava splashes", "Lava fountain with glowing rocks" },
-		LegendaryForm = "Volcano Forge", SignatureAura = "Lava sparks shooting up, heat haze and glowing smoke" },
+		LegendaryForm = "Shadow Forge", SignatureAura = "Dark clouds swirling below its crucible, crackling purple lightning, orbiting rock shards and a faint purple beam into the sky" },
 	{ Id = "SunMirrorTower", Name = "Sun Mirror Tower", Breaks = "Focuses sunlight into a beam", BaseCost = 350_000_000, DamagePerSecond = 45_000,
 		Pad = { Index = 8, X = 40, Z = -9, Size = 16 },
-		Stations = { "Polished shield on a pole", "Brass telescope tower", "Crystal prism tower splitting light", "Mirrors orbiting a column of light", "Eclipse Tower: the tallest of all, crowned by a black eclipsed sun ringed with fire" },
+		Stations = { "Polished shield on a pole", "Brass telescope tower", "Crystal prism tower splitting light", "Mirrors orbiting a column of light", "Eclipse Tower: the tallest of all, a fortress crowned by a black eclipsed sun ringed with fire" },
 		UpgradeParts = { "Polished mirror", "Beacon on top", "Mirrors that turn to track the sun", "Brighter beam with heat glow", "Rainbow beam" },
-		LegendaryForm = "Eclipse Tower", SignatureAura = "Dark clouds swirling round the eclipse, crackling purple lightning, orbiting rock shards and a faint purple beam into the sky" },
+		LegendaryForm = "Eclipse Tower", SignatureAura = "Dark clouds swirling below its eclipse, crackling purple lightning, orbiting rock shards and a faint purple beam into the sky" },
 }
 
 -- The uploaded models (group 921449746): see ASSET_IDS.md. Studio builds the templates the game clones
@@ -147,6 +150,16 @@ end
 function BuildingConfig.CostOfNext(building, owned: number, count: number): number
 	local growth = BuildingConfig.CostGrowth
 	return building.BaseCost * growth ^ owned * (growth ^ count - 1) / (growth - 1)
+end
+
+-- Does a station fade (shrink to FadedScale and lose its glow, the Ice Pick Posts becoming the fence ring)? Once a
+-- building further up the list is owned (order < topOrder), a station fades, unless it is a dark tower: a building at
+-- its Legendary tier in DarkTowers never fades (docs/GAME_DESIGN.md, "Fading").
+function BuildingConfig.Fades(buildingId: string, tier: number, order: number, topOrder: number): boolean
+	if tier >= #BuildingConfig.StationMilestones and BuildingConfig.DarkTowers[buildingId] then
+		return false
+	end
+	return order < topOrder
 end
 
 return BuildingConfig

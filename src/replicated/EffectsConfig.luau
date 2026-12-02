@@ -37,6 +37,7 @@ EffectsConfig.Textures = {
 	Rune2 = "rbxassetid://80847461207119",
 	Rune3 = "rbxassetid://138045371002432",
 	Rune4 = "rbxassetid://80271496086902",
+	Corona = "rbxassetid://123528265798401",
 }
 -- END ASSET IDS
 -- Until the textures are uploaded (as group 921449746): Roblox's built-in particle texture.
@@ -45,6 +46,7 @@ EffectsConfig.TextureFiles = { -- for the upload: assets/textures/particles/<fil
 	SoftGlow = "soft_glow.png", Sparkle = "sparkle.png", Snowflake = "snowflake.png", Ember = "ember.png",
 	SmokePuff = "smoke_puff.png", Star = "star.png", WaterDroplet = "water_droplet.png",
 	Rune1 = "rune_1.png", Rune2 = "rune_2.png", Rune3 = "rune_3.png", Rune4 = "rune_4.png",
+	Corona = "corona.png", -- (premultiplied: the eclipse's fiery ring, DarkTower.Coronas)
 }
 
 EffectsConfig.Rules = {
@@ -58,12 +60,12 @@ EffectsConfig.Rules = {
 	CheckSeconds = 0.5, -- how often the distance and setting rules are re-applied
 	-- other players' stations show their upgrade parts only within this many studs of you (and never with reduced
 	-- effects): from the plaza, a busy server's maxed plots draw far fewer triangles and draw calls
-	UpgradesDistance = 90,
+	UpgradesDistance = 70,
 	-- ...and beyond this many studs from the camera they show their far version (low detail, two meshes:
 	-- tools/blender/buildings/far_versions.py) instead of the station; with reduced effects from ReducedFarDistance.
 	-- A station near the line doesn't flicker: it goes back to full detail only FarHysteresis studs nearer.
-	FarDistance = 110,
-	ReducedFarDistance = 70,
+	FarDistance = 80,
+	ReducedFarDistance = 55,
 	FarHysteresis = 10,
 }
 
@@ -138,61 +140,9 @@ local function tierLayers(tier: number, colour: Color3)
 	return ambient, hit, lights, beams
 end
 
--- The Legendary forms' signature auras (the doc's table), on top of the tier layers. A dark tower
--- (BuildingConfig.DarkTowers) has EffectsConfig.DarkTower instead.
-EffectsConfig.Signatures = {
-	HeatLamp = { -- Captive Star: sun rays turning slowly, heat shimmer and orbiting embers
-		{ Name = "SunRays", Attachment = "Work", Texture = "Star", Color = { rgb(255, 195, 40), rgb(255, 130, 10) }, Rate = 3, Size = { 3, 4.5 },
-			Lifetime = { 2, 2.5 }, Speed = { 0, 0 }, Spread = 0, LightEmission = 0.6, Transparency = { 0.25, 1 }, Spin = 15 },
-		{ Name = "HeatShimmer", Attachment = "Work", Texture = "SoftGlow", Color = { rgb(255, 170, 90), rgb(255, 130, 60) }, Rate = 4,
-			Size = { 1.5, 3 }, Lifetime = { 1, 1.5 }, Speed = { 1, 2 }, Spread = 30, Transparency = { 0.7, 1 }, Acceleration = Vector3.new(0, 2, 0) },
-		{ Name = "OrbitEmbers", Attachment = "Work", Texture = "Ember", Color = { rgb(255, 170, 30), rgb(240, 70, 10) }, Rate = 8, Size = { 0.45, 0.15 },
-			Lifetime = { 2, 3 }, Speed = { 0.5, 1 }, Spread = 180, LightEmission = 1, Orbit = true, R = 2.5 },
-	},
-	ChiselMill = { -- Kraken Mill: water droplets and bubbles spiralling around it in a teal mist
-		{ Name = "Droplets", Attachment = "Top", Texture = "WaterDroplet", Color = { rgb(0, 175, 205), rgb(0, 125, 175) }, Rate = 8,
-			Size = { 0.4, 0.25 }, Lifetime = { 1.5, 2.5 }, Speed = { 2, 3 }, Spread = 180, Orbit = true, R = 3, Acceleration = Vector3.new(0, -6, 0) },
-		{ Name = "Bubbles", Attachment = "Aura", Texture = "SoftGlow", Color = { rgb(60, 215, 225), rgb(0, 165, 185) }, Rate = 6, Size = { 0.4, 0.7 },
-			Lifetime = { 2, 3 }, Speed = { 1.5, 2.5 }, Spread = 10, LightEmission = 0.3, Transparency = { 0.1, 1 }, Orbit = true, R = 3.5 },
-		{ Name = "TealMist", Attachment = "Aura", Texture = "SmokePuff", Color = { rgb(0, 170, 160), rgb(0, 130, 150) }, Rate = 3, Size = { 2.5, 4 },
-			Lifetime = { 2.5, 3.5 }, Speed = { 0.3, 0.6 }, Spread = 90, Transparency = { 0.5, 1 }, Orbit = true, R = 3 },
-	},
-	IceDrill = { -- Mecha Mole Titan: steam from its back, sparks from its claws, cyan energy rings round the drill
-		{ Name = "BackSteam", Attachment = "Steam1", Texture = "SmokePuff", Color = { STEAM, rgb(195, 205, 220) }, Rate = 4, Size = { 0.9, 2.8 },
-			Lifetime = { 1, 1.8 }, Speed = { 3, 5 }, Spread = 15, Transparency = { 0.15, 1 }, Acceleration = Vector3.new(0, 2, 0) },
-		{ Name = "BackSteam2", Attachment = "Steam2", Texture = "SmokePuff", Color = { STEAM, rgb(195, 205, 220) }, Rate = 4, Size = { 0.9, 2.8 },
-			Lifetime = { 1, 1.8 }, Speed = { 3, 5 }, Spread = 15, Transparency = { 0.15, 1 }, Acceleration = Vector3.new(0, 2, 0) },
-		{ Name = "ClawSparks", Attachment = "Hit", Texture = "Sparkle", Color = { rgb(255, 230, 140), rgb(255, 160, 60) }, Rate = 3, Size = { 0.25, 0 },
-			Lifetime = { 0.3, 0.6 }, Speed = { 4, 8 }, Spread = 60, LightEmission = 1, Acceleration = Vector3.new(0, -20, 0) },
-		{ Name = "DrillRings", Attachment = "Work", Texture = "SoftGlow", Color = { rgb(0, 185, 255), rgb(0, 120, 235) }, Rate = 14, Size = { 0.7, 0.3 },
-			Lifetime = { 0.8, 1 }, Speed = { 2, 3 }, Spread = 0, LightEmission = 1, Orbit = true, R = 1.3 },
-	},
-	WreckingCrane = { -- Titan Arm: small rocks orbiting the meteor and a dust storm at its base
-		{ Name = "OrbitRocks", Attachment = "Work", Texture = "SmokePuff", Color = { rgb(95, 85, 80), rgb(60, 55, 50) }, Rate = 6, Size = { 0.6, 0.6 },
-			Lifetime = { 2, 3 }, Speed = { 0.5, 1 }, Spread = 180, Orbit = true, R = 2, Spin = 120 },
-		{ Name = "DustStorm", Attachment = "Aura", Texture = "SmokePuff", Color = { rgb(180, 148, 108), rgb(140, 115, 90) }, Rate = 10, Size = { 2.5, 5 },
-			Lifetime = { 1.5, 2.5 }, Speed = { 2, 4 }, Spread = 90, Transparency = { 0.3, 1 }, Orbit = true, R = 4 },
-		-- the meteor's molten trail: the particles stay where they're made, so a swinging meteor leaves a streak
-		{ Name = "MeteorTrail", Attachment = "Work", Texture = "Ember", Color = { rgb(255, 210, 90), rgb(255, 90, 30) }, Rate = 14, Size = { 1.2, 0.2 },
-			Lifetime = { 0.6, 1 }, Speed = { 0, 0.4 }, Spread = 40, LightEmission = 1 },
-	},
-	FlamethrowerTurret = { -- Dragon Turret: drifting embers, curling smoke and an ember ring on the ground
-		{ Name = "Embers", Attachment = "Top", Texture = "Ember", Color = { rgb(255, 170, 30), rgb(240, 60, 10) }, Rate = 10, Size = { 0.45, 0.15 },
-			Lifetime = { 2, 3 }, Speed = { 1, 2 }, Spread = 60, LightEmission = 1, Acceleration = Vector3.new(0, 1.5, 0) },
-		{ Name = "CurlingSmoke", Attachment = "Work", Texture = "SmokePuff", Color = { rgb(80, 75, 75), rgb(40, 40, 45) }, Rate = 3, Size = { 1, 3 },
-			Lifetime = { 2, 3 }, Speed = { 1, 2 }, Spread = 20, Transparency = { 0.5, 1 }, Spin = 40, Acceleration = Vector3.new(0, 2, 0) },
-		{ Name = "EmberRing", Attachment = "Aura", Texture = "Ember", Color = { rgb(255, 130, 20), rgb(230, 50, 10) }, Rate = 16, Size = { 0.9, 0.3 },
-			Lifetime = { 1.5, 2 }, Speed = { 0, 0.3 }, Spread = 0, LightEmission = 1, Orbit = true, R = 4.5 },
-	},
-	LavaPump = { -- Volcano Forge: lava sparks shooting up, heat haze and glowing smoke
-		{ Name = "LavaSparks", Attachment = "Top", Texture = "Ember", Color = { rgb(255, 220, 100), rgb(255, 80, 20) }, Rate = 10, Size = { 0.35, 0.1 },
-			Lifetime = { 1, 1.8 }, Speed = { 10, 16 }, Spread = 25, LightEmission = 1, Acceleration = Vector3.new(0, -20, 0) },
-		{ Name = "HeatHaze", Attachment = "Top", Texture = "SoftGlow", Color = { rgb(255, 150, 90), rgb(240, 110, 60) }, Rate = 4, Size = { 2, 4 },
-			Lifetime = { 1, 1.6 }, Speed = { 1, 2 }, Spread = 30, Transparency = { 0.7, 1 } },
-		{ Name = "GlowingSmoke", Attachment = "Top", Texture = "SmokePuff", Color = { rgb(255, 120, 50), rgb(70, 50, 50) }, Rate = 3, Size = { 1.5, 4 },
-			Lifetime = { 2, 3 }, Speed = { 2, 3 }, Spread = 20, LightEmission = 0.4, Transparency = { 0.4, 1 } },
-	},
-}
+-- The Legendary forms' signature auras, on top of the tier layers: none since every Legendary is a dark tower
+-- (BuildingConfig.DarkTowers: EffectsConfig.DarkTower instead). A Legendary that isn't one would list its emitters here.
+EffectsConfig.Signatures = {}
 
 -- A Legendary's glowing ground ring, seen from the plaza: a loop of small Neon segments on its plinth round the
 -- station (at the Aura point, PadShare of the pad's width across), in the building's colour. Like lights it stays on at any
@@ -225,22 +175,22 @@ local VOID_DEEP = rgb(52, 22, 92)
 local VOID_HOT = rgb(205, 150, 255)
 EffectsConfig.DarkTower = {
 	Colour = VOID,
-	-- (the storm swirls round the top 20 studs: its orbit points on a helix (Lifts, Radii: one per point, studs from the
-	-- Top), so the puffs read as wisps turning round the tower; a flat ring of puffs round the crown read as one dark
-	-- disc or ring behind it, like an eye)
+	-- (the storm swirls round the tower below its crown, never over it: its orbit points on a helix hanging down from the
+	-- Storm point under the crown (Lifts, Radii: one per point, studs from Storm), so the puffs read as wisps turning round
+	-- the tower; a flat ring of puffs round the crown read as one dark disc or ring behind it, like an eye)
 	Ambient = {
-		{ Name = "StormClouds", Attachment = "Top", Texture = "SmokePuff", Color = { rgb(58, 34, 96), rgb(30, 24, 44) }, Rate = 30, Size = { 3.5, 6.5 },
-			Lifetime = { 2.5, 4 }, Speed = { 0.3, 0.8 }, Spread = 80, Transparency = { 0.42, 1 }, Acceleration = Vector3.new(0, 0.5, 0), Spin = 30,
-			Orbit = true, Lifts = { 2, -2, -6, -10, -14, -18 }, Radii = { 5, 6.5, 8, 8.5, 8, 7 } },
+		{ Name = "StormClouds", Attachment = "Storm", Texture = "SmokePuff", Color = { rgb(46, 30, 72), rgb(24, 20, 32) }, Rate = 24, Size = { 3.5, 6.5 },
+			Lifetime = { 2.5, 4 }, Speed = { 0.2, 0.6 }, Spread = 80, Transparency = { 0.5, 1 }, Acceleration = Vector3.new(0, -0.15, 0), Spin = 30,
+			Orbit = true, Lifts = { -1.5, -4.5, -8, -11.5, -15, -18.5 }, Radii = { 5, 6.5, 7.5, 8, 7.5, 6.5 } },
 		{ Name = "VoidMotes", Attachment = "Storm", Texture = "Sparkle", Color = { VOID_HOT, VOID }, Rate = 6, Size = { 0.7, 0 },
 			Lifetime = { 1.5, 2.5 }, Speed = { 1, 2 }, Spread = 180, LightEmission = 1, Orbit = true, R = 5 },
 		{ Name = "GroundMist", Attachment = "Aura", Texture = "SmokePuff", Color = { VOID_DEEP, rgb(40, 30, 60) }, Rate = 4, Size = { 3, 6 },
 			Lifetime = { 2.5, 3.5 }, Speed = { 0.3, 0.7 }, Spread = 90, Transparency = { 0.45, 1 }, Orbit = true, R = 4 },
 	},
 	MasterworkAmbient = {
-		{ Name = "StormCloudsHigh", Attachment = "Top", Texture = "SmokePuff", Color = { VOID, VOID_DEEP }, Rate = 14, Size = { 4, 7.5 },
-			Lifetime = { 3, 4 }, Speed = { 0.6, 1.2 }, Spread = 80, LightEmission = 0.2, Transparency = { 0.45, 1 }, Acceleration = Vector3.new(0, 0.7, 0), Spin = 35,
-			Orbit = true, Lifts = { 6, 1, -4, -9, -14, -19 }, Radii = { 7, 9, 10.5, 11, 10.5, 9 } },
+		{ Name = "StormCloudsHigh", Attachment = "Storm", Texture = "SmokePuff", Color = { rgb(64, 38, 104), rgb(26, 20, 36) }, Rate = 12, Size = { 4, 7.5 },
+			Lifetime = { 3, 4 }, Speed = { 0.3, 0.7 }, Spread = 80, Transparency = { 0.52, 1 }, Acceleration = Vector3.new(0, -0.15, 0), Spin = 35,
+			Orbit = true, Lifts = { -2.5, -6, -10, -14, -18, -22 }, Radii = { 7, 9, 10.5, 11, 10.5, 9 } },
 	},
 	Hit = {
 		{ Name = "VoidBurst", Attachment = "Hit", Texture = "Sparkle", Color = { VOID_HOT, VOID }, Burst = 14, Size = { 0.7, 0 }, Lifetime = { 0.4, 0.7 },
@@ -256,7 +206,7 @@ EffectsConfig.DarkTower = {
 	Spin = { Match = "Shards", Speed = 0.25 }, -- radians a second round the tower's axis
 	Pulse = { Match = "Crack", Seconds = 2.2, Dim = 0.3 }, -- the cracks' Transparency swings 0..Dim
 	-- the dark set is made for an 80-stud tower: a smaller one's storm, lightning and light shrink by this (BuildingEffects)
-	Scales = { IcePickPost = 0.6 },
+	Scales = { IcePickPost = 0.6, HeatLamp = 0.6, ChiselMill = 0.8, IceDrill = 0.8 },
 	-- camera-facing glows through a black sphere's centre: a black disc rimmed with fire from every side (DarkTowers).
 	-- Layers: a tight bright ring at the sphere's edge (the ice aura's Halo: its ring peaks at 35% of the width, so
 	-- Size = the sphere's radius / 0.35 and a little). Sizes in studs. (A wide soft glow behind it showed its square's
@@ -264,11 +214,17 @@ EffectsConfig.DarkTower = {
 	Coronas = {
 		SunMirrorTower = {
 			Attachment = "Crown",
-			Layers = {
-				{ From = "IceLooks", Texture = "Halo", Size = 11.4, Color = rgb(255, 150, 255), Brightness = 4, Transparency = 0 },
+			Layers = { -- (the Corona texture's ring sits at 62% of its half-width: Size = the sun's radius 6.2 / 0.31)
+				-- (BillboardGuis: drawn over the sky, so they show against a bright day sky and toward the sun; Brightness above
+				-- 1 makes them bloom at dusk and at night) an orange fiery rim, a wider purple fire round it
+				{ Texture = "Corona", Size = 20.4, Color = rgb(255, 96, 40), Brightness = 1.6, Transparency = 0 },
+				{ Texture = "Corona", Size = 25, Color = rgb(150, 70, 255), Brightness = 2.2, Transparency = 0.1 },
 			},
 		},
 	},
+	-- dark towers never fade, so a maxed plot has eight: only its tallest (the highest building among the tallest) has the
+	-- lightning and the sky beam (BuildingEffects; a busy server's draw calls); the others keep glow, cracks, clouds, light
+	TallestOnly = true,
 	SkyBeam = { Height = 260, Width = { 4, 1.2 }, Color = VOID, Transparency = { 0.55, 1 }, LightEmission = 0.5 },
 	-- The tier-5 moment on your plot (BuildMoments): the sky darkens (a ColorCorrection), a dark cloud gathers over the
 	-- pad, lightning strikes it, then the tower erupts out of the ground with rubble and the banner. Seconds from the

@@ -813,3 +813,112 @@ def AURA(atts, fx):
     ring = bmesh.new()
     torus(ring, M((0, 0, 1.08)), 3.4, 0.06, 40, 4)
     fx.add("AuraGround", [(ring, "FlameOrange", 0.0, True)])
+
+
+# ========== tier 5: Legendary, a dark tower (dark_towers.py) ==========
+#
+# The Void Lantern (2026-12-02; it replaces the Captive Star): a front-pad fortress spire (40 studs) each side of the
+# plot's open front, crowned by a great spiked iron lantern whose cage holds a burning void flame round a dark crystal.
+# Its job: a dark lens on an iron arm out of its front focuses the lantern's heat into a red beam at the ice (Work at the
+# lens, Hit on the snow in front).
+
+exec(open(os.path.join(REPO, "tools", "blender", "buildings", "dark_towers.py"), encoding="utf-8").read())
+
+VL_BODY = 28.0
+VL_LENS = V(0, -5.3, 12.4)
+VL_HIT = V(0, -8.2, 0.35)
+
+
+def tier_void_lantern(b):
+    b = Merged(b)  # (a few big meshes: dark_towers.merged_role)
+    F = Fortress(b, 4.0, (8.0, 3.6, 3.3), [(8.0, 16.5, 3.0, 2.7), (16.5, 23.5, 2.2, 1.95), (23.5, VL_BODY, 1.6, 1.45)],
+                 turrets=(1.15, 15.0, 3.2), upper=(0.62, 5.8, 2.2), spires=(0.42, 4.0), seed=21, cracks=(4, 4, 3, 2),
+                 gate_w=1.5, front_clear=(9.0, 16.0), keep_merlons=12)
+    # the crown: a battlement, a flaring iron cup, six curved cage bars with spikes, a pointed roof and a finial
+    b.add("Crown", battlement(VL_BODY, octagon_r(1.45), 8, 0.5, 0.7, 0.35, OCT, 0.5, STONE, IRON, STONE_DEEP, seed=31, sides=8))
+    cup = bmesh.new()
+    lathe(cup, [(0, VL_BODY + 0.3), (1.3, VL_BODY + 0.3), (2.3, VL_BODY + 1.3), (2.75, VL_BODY + 1.9), (2.5, VL_BODY + 2.1), (0, VL_BODY + 1.9)], 6)
+    b.add("Cage", [(faceted(cup), IRON, 0.0, False)])
+    roof_z = VL_BODY + 8.2
+    for k in range(6):
+        a = k * math.pi / 3 + math.pi / 6
+        bar = bmesh.new()
+        sweep(bar, [_pt(2.55, a, VL_BODY + 1.9), _pt(3.05, a, VL_BODY + 4.2), _pt(2.85, a, VL_BODY + 6.4), _pt(2.25, a, roof_z)], 0.2, 5)
+        b.add("Cage", [(bar, IRON, 0.0, False)])
+        b.add("Cage", spike(_pt(3.05, a, VL_BODY + 4.2), V(math.cos(a), math.sin(a), 0.2), 1.0, 0.13, IRON_DARK))
+    ring = bmesh.new()
+    torus(ring, M((0, 0, VL_BODY + 4.6)), 3.02, 0.12, 18, 4)
+    b.add("Cage", [(ring, IRON_DARK, 0.0, False)])
+    roof = bmesh.new()
+    lathe(roof, [(0, roof_z - 0.2), (2.75, roof_z - 0.2), (2.6, roof_z + 0.25), (1.2, roof_z + 1.9), (0.3, 39.2), (0, 39.4)], 6)
+    b.add("Roof", [(faceted(roof), ARCANE, 0.0, False)])
+    for k in range(6):
+        a = k * math.pi / 3
+        b.add("Roof", spike(_pt(2.7, a, roof_z), V(math.cos(a), math.sin(a), 0.5), 1.0, 0.14, IRON_DARK))
+    b.add("Roof", spike(V(0, 0, 39.2), (0, 0, 1), 0.8, 0.12, IRON))
+    trim = bmesh.new()
+    torus(trim, M((0, 0, roof_z + 0.1)), 2.7, 0.08, 18, 4)
+    b.add("Roof", [(trim, PURPLE, 0.0, True)])
+    # the void flame inside: a big flame round a dark crystal core, red tongues round it
+    b.add("VoidFlame", place(flame_tongue(1.25, 5.4, 2.2, PURPLE, PINK, 8, 7), M((0, 0, VL_BODY + 1.9))))
+    for k in range(3):
+        a = k * 2 * math.pi / 3
+        b.add("VoidFlame", place(flame_tongue(0.6, 3.0, -1.8, RED, "FlameOrange", 6, 6), M(_pt(1.1, a, VL_BODY + 2.0))))
+    b.add("VoidCore", place(dark_crystal(2.6, 0.6, 6), M((0, 0, VL_BODY + 2.2))))
+    b.add("Shards", shard_ring(V(0, 0, 19.0), 4.3, 7, 0.95, seed=41, tilt=0.12))
+    # the job: an iron arm from the first stage holding a dark lens that focuses the heat into a red beam at the ice
+    D = (VL_HIT - VL_LENS).normalized()
+    wall, _ = F.wall(13.6, -math.pi / 2, 0.0)
+    arm = bmesh.new()
+    sweep(arm, [wall + V(0, 0.35, 0.2), wall + V(0, -1.0, 0.5), VL_LENS + V(0, 0.9, 0.9), VL_LENS + V(0, 0.15, 0.4)], 0.26, 6)
+    b.add("Arm", [(arm, IRON, 0.0, False)])
+    m = Matrix.Translation(VL_LENS) @ align_z(D)
+    rim = bmesh.new()
+    torus(rim, m, 0.82, 0.13, 18, 4)
+    b.add("Arm", [(rim, IRON, 0.0, False)])
+    for k in range(5):
+        a = k * 2 * math.pi / 5
+        b.add("Arm", spike(m @ V(0.85 * math.cos(a), 0.85 * math.sin(a), 0), m.to_3x3() @ V(math.cos(a), math.sin(a), -0.5), 0.6, 0.11, IRON))
+    lens = bmesh.new()
+    lathe(lens, [(0, -0.22), (0.72, -0.06), (0.72, 0.06), (0, 0.22)], 12, m)
+    b.add("Lens", [(faceted(lens), ARCANE, 0.0, False)])
+    b.add("Lens", place(cut_gem(0.28, RED), m @ M((0, 0, 0.2))))
+    b.add("Beam", dark_beam(VL_LENS + D * 0.4, VL_HIT, 0.36, 0.14, RED, 10))
+    return {"Work": frame(VL_LENS + D * 0.3, out=D), "Trail": frame(VL_LENS + D * 0.3, out=D), "Hit": frame(VL_HIT, out=(0, -1, 0.6)),
+            "Lamp1": up_((-1.55, -3.95, 8.3)), "Lamp2": up_((1.55, -3.95, 8.3)),
+            "Gear1": frame(F.wall(20.0, math.pi, 0.0)[0], out=(-1, 0, 0.15)), "Gear2": frame(F.wall(20.0, 0.0, 0.0)[0], out=(1, 0, 0.15)),
+            "Steam1": up_((0, -1.4, 26.0)), "NamePlate": front((1.7, -4.0, 0.5)),
+            "Aura": up_((0, 0, 1.0)), "Top": up_((0, 0, 40.0)), "Crown": up_((0, 0, VL_BODY + 4.6)), "Storm": up_((0, 0, VL_BODY + 0.8)),
+            "Shards": up_((0, 0, 19.0))}
+
+
+TIER_FNS = TIER_FNS[:4] + [tier_void_lantern]
+
+
+def _vl_better(atts, b, fx):
+    """Brighter bulbs: glowing gems set round the lens rim."""
+    m = atts["Work"] @ M((0, 0, -0.3))
+    for k in range(6):
+        a = k * math.pi / 3 + 0.3
+        b.add("LensGems", place(cut_gem(0.13, PINK if k % 2 else RED), m @ M((0.98 * math.cos(a), 0.98 * math.sin(a), 0.05))))
+
+
+def _vl_signature(atts, b, fx):
+    """A white-hot heart in the void flame, a crown of spikes and fire, and rays (render-only stand-ins)."""
+    b.add("HotHeart", place(flame_tongue(0.6, 3.6, 1.6, PINK, PURPLE_HOT, 6, 6), M((0, 0, VL_BODY + 2.4))))
+    b.add("SpikeCrown", spike_crown(VL_BODY + 0.5, 1.95, 8, 1.3, flames=4))
+    for k in range(6):
+        a = k * math.pi / 3
+        fx.add("Rays", dark_beam(V(0, 0, VL_BODY + 4.5), _pt(5.5, a, VL_BODY + 4.5), 0.15, 0.04, PINK, 4))
+
+
+_earlier_upgrades = UPGRADES
+
+
+def UPGRADES(u, t, atts, b, fx):
+    if t == 5:
+        return dark_upgrades(u, atts, b, fx, _vl_better, None, _vl_signature, 0.3)
+    return _earlier_upgrades(u, t, atts, b, fx)
+
+
+AURA = dark_aura

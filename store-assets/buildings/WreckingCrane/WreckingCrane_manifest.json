@@ -1607,171 +1607,43 @@
   {
    "tier": 5,
    "theme": "Legendary",
-   "form": "Titan Arm: a golem arm swinging a meteor",
+   "form": "Dread Crane: a fortress crane swinging a spiked black wrecking ball",
    "meshes": [
     [
-     "WreckingCraneT5Plinth",
-     664
-    ],
-    [
-     "WreckingCraneT5PlinthTrim",
-     1036
-    ],
-    [
-     "WreckingCraneT5PlinthTrimGlow",
-     516
-    ],
-    [
-     "WreckingCraneT5PlinthGlow",
-     120
-    ],
-    [
-     "WreckingCraneT5Rubble",
-     320
-    ],
-    [
-     "WreckingCraneT5Head",
-     2928
-    ],
-    [
-     "WreckingCraneT5Eyes",
-     96
-    ],
-    [
-     "WreckingCraneT5EyesGlow",
-     560
-    ],
-    [
-     "WreckingCraneT5HeadGlow",
-     116
-    ],
-    [
-     "WreckingCraneT5Snow",
-     80
-    ],
-    [
-     "WreckingCraneT5Crown",
-     520
-    ],
-    [
-     "WreckingCraneT5CrownGlow",
-     64
-    ],
-    [
-     "WreckingCraneT5UpperArmATrim",
-     380
-    ],
-    [
-     "WreckingCraneT5UpperArmAGlow",
-     228
-    ],
-    [
-     "WreckingCraneT5UpperArmA",
-     768
-    ],
-    [
-     "WreckingCraneT5UpperArmATrimGlow",
-     24
-    ],
-    [
-     "WreckingCraneT5UpperArmB",
-     768
-    ],
-    [
-     "WreckingCraneT5UpperArmBTrim",
-     188
-    ],
-    [
-     "WreckingCraneT5UpperArmBGlow",
-     36
-    ],
-    [
-     "WreckingCraneT5UpperArmBTrimGlow",
-     36
-    ],
-    [
-     "WreckingCraneT5Elbow",
-     320
-    ],
-    [
-     "WreckingCraneT5ElbowGlow",
-     384
-    ],
-    [
-     "WreckingCraneT5ForearmA",
-     768
-    ],
-    [
-     "WreckingCraneT5ForearmATrim",
-     188
-    ],
-    [
-     "WreckingCraneT5ForearmAGlow",
-     36
-    ],
-    [
-     "WreckingCraneT5ForearmATrimGlow",
-     24
-    ],
-    [
-     "WreckingCraneT5ForearmB",
-     768
-    ],
-    [
-     "WreckingCraneT5ForearmBTrim",
-     188
-    ],
-    [
-     "WreckingCraneT5ForearmBGlow",
-     36
-    ],
-    [
-     "WreckingCraneT5ForearmBTrimGlow",
-     36
-    ],
-    [
-     "WreckingCraneT5Bracer",
-     520
-    ],
-    [
-     "WreckingCraneT5Fist",
-     2464
-    ],
-    [
-     "WreckingCraneT5FistGlow",
+     "WreckingCraneT5Platform",
      28
     ],
     [
-     "WreckingCraneT5Ball",
-     2936
+     "WreckingCraneT5Body",
+     5748
     ],
     [
-     "WreckingCraneT5BallGlow",
-     424
+     "WreckingCraneT5PlinthCracksGlow",
+     196
     ],
     [
-     "WreckingCraneT5Fingers",
-     696
+     "WreckingCraneT5CracksGlow",
+     1680
     ],
     [
-     "WreckingCraneT5Pillar",
-     1536
+     "WreckingCraneT5BodyGlow",
+     316
     ],
     [
-     "WreckingCraneT5PillarGlow",
-     72
+     "WreckingCraneT5Top",
+     3458
     ],
     [
-     "WreckingCraneT5PillarTrimGlow",
-     188
+     "WreckingCraneT5TopGlow",
+     316
     ],
     [
-     "WreckingCraneT5PillarTrim",
-     636
+     "WreckingCraneT5Shards",
+     270
     ],
     [
-     "WreckingCraneT5PillarRubble",
-     240
+     "WreckingCraneT5ShardsGlow",
+     180
     ]
    ],
    "upgrades": [
@@ -1779,12 +1651,8 @@
      "upgrade": 1,
      "meshes": [
       [
-       "WreckingCraneT5U1Ball",
-       1592
-      ],
-      [
-       "WreckingCraneT5U1BallGlow",
-       368
+       "WreckingCraneT5U1Better",
+       480
       ]
      ]
     },
@@ -1792,20 +1660,12 @@
      "upgrade": 2,
      "meshes": [
       [
-       "WreckingCraneT5U2Lamp1",
-       248
+       "WreckingCraneT5U2Lights",
+       312
       ],
       [
-       "WreckingCraneT5U2Lamp1Glow",
-       192
-      ],
-      [
-       "WreckingCraneT5U2Lamp2",
-       248
-      ],
-      [
-       "WreckingCraneT5U2Lamp2Glow",
-       192
+       "WreckingCraneT5U2LightsGlow",
+       168
       ]
      ]
     },
@@ -1813,20 +1673,12 @@
      "upgrade": 3,
      "meshes": [
       [
-       "WreckingCraneT5U3Counterweight",
-       1680
+       "WreckingCraneT5U3Extra",
+       560
       ],
       [
-       "WreckingCraneT5U3CounterweightGlow",
-       72
-      ],
-      [
-       "WreckingCraneT5U3Pulley1",
-       392
-      ],
-      [
-       "WreckingCraneT5U3Pulley2",
-       392
+       "WreckingCraneT5U3ExtraGlow",
+       64
       ]
      ]
     },
@@ -1838,12 +1690,12 @@
      "upgrade": 5,
      "meshes": [
       [
-       "WreckingCraneT5U5Ball",
-       2360
+       "WreckingCraneT5U5SignatureGlow",
+       640
       ],
       [
-       "WreckingCraneT5U5BallGlow",
-       348
+       "WreckingCraneT5U5Signature",
+       160
       ],
       [
        "WreckingCraneT5U5NamePlate",
@@ -1854,10 +1706,6 @@
    ],
    "fx": [
     [
-     "WreckingCraneT5FxSteam1Glow",
-     60
-    ],
-    [
      "WreckingCraneT5FxHit",
      140
     ],
@@ -1866,12 +1714,8 @@
      40
     ],
     [
-     "WreckingCraneT5FxShockwaveGlow",
-     800
-    ],
-    [
-     "WreckingCraneT5FxTrailGlow",
-     180
+     "WreckingCraneT5FxLavaTrailGlow",
+     44
     ],
     [
      "WreckingCraneT5FxSparklesGlow",
@@ -1879,105 +1723,84 @@
     ]
    ],
    "size": [
-    18.33,
-    17.46,
-    34.0
+    15.04,
+    25.91,
+    80.0
    ],
    "fitsPad": true,
    "growth": {
-    "scale": 2.0179,
-    "baseTop": 1.634,
+    "scale": 1.0,
+    "baseTop": 1.0,
     "centre": [
      0.0,
      0.0
     ],
-    "top": 34.0,
-    "target": 34.0,
+    "top": 80.0,
+    "target": 80.0,
     "short": false,
-    "lift": 10.398,
+    "lift": 0.0,
     "base": [
-     "Fingers",
-     "Plinth",
-     "PlinthGlow",
-     "PlinthTrim",
-     "PlinthTrimGlow",
-     "Rubble"
+     "Platform",
+     "PlinthCracksGlow"
     ]
    },
    "attachments": {
     "Work": {
      "position": [
-      5.908,
-      18.772,
-      -7.235
+      -0.0,
+      33.0,
+      -12.6
      ],
      "out": [
-      -0.0,
-      -0.243,
-      -0.97
-     ],
-     "up": [
-      -0.0,
-      0.97,
-      -0.243
-     ]
-    },
-    "Pivot": {
-     "position": [
-      4.193,
-      28.761,
-      -5.721
-     ],
-     "out": [
-      -0.0,
-      -1.0,
-      0.0
-     ],
-     "up": [
       -0.0,
       0.0,
       -1.0
-     ]
-    },
-    "Hit": {
-     "position": [
-      2.928,
-      1.4,
-      -5.6
-     ],
-     "out": [
-      -0.0,
-      0.514,
-      -0.857
      ],
      "up": [
       -0.0,
-      0.857,
-      0.514
+      1.0,
+      0.0
      ]
     },
     "Trail": {
      "position": [
-      5.908,
-      18.772,
-      -4.208
+      -0.0,
+      32.0,
+      -12.6
      ],
      "out": [
       -0.0,
-      0.33,
-      0.944
+      0.0,
+      -1.0
      ],
      "up": [
       -0.0,
-      0.944,
-      -0.33
+      1.0,
+      0.0
+     ]
+    },
+    "Hit": {
+     "position": [
+      -0.0,
+      33.0,
+      -16.2
+     ],
+     "out": [
+      -0.0,
+      0.287,
+      -0.958
+     ],
+     "up": [
+      -0.0,
+      0.958,
+      0.287
      ]
     },
     "Lamp1": {
      "position": [
-      -4.35,
-      1.15,
-      -4.1
+      2.4,
+      13.3,
+      -5.95
      ],
      "out": [
       -0.0,
@@ -1992,9 +1815,9 @@
     },
     "Lamp2": {
      "position": [
-      4.35,
-      1.15,
-      3.6
+      -2.4,
+      13.3,
+      -5.95
      ],
      "out": [
       -0.0,
@@ -2009,9 +1832,26 @@
     },
     "Gear1": {
      "position": [
-      -9.182,
-      27.098,
-      2.724
+      2.95,
+      58.0,
+      0.0
+     ],
+     "out": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "up": [
+      -0.0,
+      1.0,
+      0.0
+     ]
+    },
+    "Gear2": {
+     "position": [
+      -2.95,
+      58.0,
+      0.0
      ],
      "out": [
       -1.0,
@@ -2024,79 +1864,11 @@
       0.0
      ]
     },
-    "Gear2": {
-     "position": [
-      -4.339,
-      27.098,
-      2.724
-     ],
-     "out": [
-      1.0,
-      0.0,
-      0.0
-     ],
-     "up": [
-      -0.0,
-      1.0,
-      0.0
-     ]
-    },
-    "Counter": {
-     "position": [
-      -6.76,
-      27.098,
-      5.045
-     ],
-     "out": [
-      -0.0,
-      0.0,
-      1.0
-     ],
-     "up": [
-      -0.0,
-      1.0,
-      0.0
-     ]
-    },
-    "Crown": {
-     "position": [
-      0.966,
-      21.331,
-      1.931
-     ],
-     "out": [
-      -0.0,
-      1.0,
-      0.0
-     ],
-     "up": [
-      -0.0,
-      0.0,
-      1.0
-     ]
-    },
-    "Eyes": {
-     "position": [
-      -1.513,
-      16.403,
-      -1.156
-     ],
-     "out": [
-      -0.0,
-      0.0,
-      -1.0
-     ],
-     "up": [
-      -0.0,
-      1.0,
-      0.0
-     ]
-    },
     "Steam1": {
      "position": [
-      -6.76,
-      28.914,
-      3.935
+      -0.0,
+      62.0,
+      7.4
      ],
      "out": [
       -0.0,
@@ -2111,9 +1883,9 @@
     },
     "NamePlate": {
      "position": [
-      -0.0,
-      0.45,
-      -5.42
+      -2.8,
+      0.5,
+      -6.0
      ],
      "out": [
       -0.0,
@@ -2129,7 +1901,7 @@
     "Aura": {
      "position": [
       -0.0,
-      1.15,
+      1.0,
       0.0
      ],
      "out": [
@@ -2145,9 +1917,60 @@
     },
     "Top": {
      "position": [
-      3.117,
-      34.244,
-      -4.892
+      -0.0,
+      80.0,
+      0.0
+     ],
+     "out": [
+      -0.0,
+      1.0,
+      0.0
+     ],
+     "up": [
+      -0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "Crown": {
+     "position": [
+      -0.0,
+      60.0,
+      0.0
+     ],
+     "out": [
+      -0.0,
+      1.0,
+      0.0
+     ],
+     "up": [
+      -0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "Storm": {
+     "position": [
+      -0.0,
+      56.6,
+      0.0
+     ],
+     "out": [
+      -0.0,
+      1.0,
+      0.0
+     ],
+     "up": [
+      -0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "Shards": {
+     "position": [
+      -0.0,
+      36.0,
+      0.0
      ],
      "out": [
       -0.0,

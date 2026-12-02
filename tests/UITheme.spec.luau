@@ -103,6 +103,13 @@ return function(sources)
 	for tier = 1, 18 do
 		check(UITheme.Icons["Tool" .. tier] ~= nil, "an icon for tool " .. tier)
 	end
+	-- the Build card: each building's picture at every station tier (the owned tier, and the next as a silhouette)
+	for _, id in { "IcePickPost", "HeatLamp", "ChiselMill", "IceDrill", "WreckingCrane", "FlamethrowerTurret", "LavaPump", "SunMirrorTower" } do
+		check(UITheme.Icons["Building_" .. id] ~= nil, "a tier-1 icon for " .. id)
+		for tier = 2, 5 do
+			check(UITheme.Icons[`Building_{id}_T{tier}`] ~= nil, `a tier-{tier} icon for {id}`)
+		end
+	end
 	check(UITheme.Icons.Pick1 == nil, "the retired ice picks' icons are gone")
 	-- the shop: every pass and product has its own picture and (unless hidden from the shop) a big badge
 	local Monetization = assert(loadstring(sources.MonetizationConfig, "MonetizationConfig"))()

@@ -564,6 +564,9 @@ UI_SPECS = {
 }
 for _b in UI_BUILDINGS:
     UI_SPECS['Building_' + _b] = dict(card='Window', what='The tier-1 %s station, three-quarter view' % _b, glow=(220, 240, 255), sparkles=0)
+    for _t in range(2, 6):  # the Build card: the owned tier's picture and the next tier's silhouette
+        UI_SPECS['Building_%s_T%d' % (_b, _t)] = dict(card='Window', what='The tier-%d %s station, three-quarter view' % (_t, _b),
+                                                      glow=(220, 240, 255), sparkles=0)
 # the pick tiers: each head pushed to its own colour (render_icons.PICK_HEADS), a glow of that colour behind the
 # head, and a round tier-number badge in the bottom-right corner. tier: (what, head glow, badge top, badge bottom)
 PICK_TIERS = {

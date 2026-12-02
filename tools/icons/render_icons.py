@@ -1206,7 +1206,9 @@ def add_building(bid, tier=1, loc=(0, 0, 0), yaw=0.0):
         rest = n[len(prefix):]
         if rest == '':
             return True
-        return not (rest[0].isdigit() or rest[0] == '_' or rest.startswith('Fx') or (rest[0] == 'U' and rest[1:2].isdigit()))
+        # (not the upgrade parts, nor the render-only stand-ins: the upgrade effects and a Legendary's aura)
+        return not (rest[0].isdigit() or rest[0] == '_' or rest.startswith('Fx') or rest.startswith('Aura')
+                    or (rest[0] == 'U' and rest[1:2].isdigit()))
 
     with bpy.data.libraries.load(path, link=False) as (src, dst):
         dst.objects = [n for n in src.objects if wanted(n)]
@@ -1229,14 +1231,24 @@ def add_building(bid, tier=1, loc=(0, 0, 0), yaw=0.0):
     return meshes
 
 
-def ui_building(bid):
-    objs = add_building(bid)
-    camera(objs, **BUILDING_VIEW)
-    render_layers(ui_out('Building_' + bid), [('main', objs)])
+def ui_building(bid, tier=1):
+    """Building_<Id> (tier 1) and Building_<Id>_T<tier>: the Build card shows the owned tier and the next one's silhouette"""
+    objs = add_building(bid, tier)
+    if tier == 5:
+        # a Legendary is a dark tower 40-80 studs tall: whole, it is a thin needle in a square card, so the card
+        # frames its upper part (the crown, the battlements and the job), a little from below
+        pts = world_points(objs)
+        top = max(p.z for p in pts)
+        camera(objs, yaw=BUILDING_VIEW['yaw'], pitch=14, lens=50, fill=0.94, points=[p for p in pts if p.z >= top * 0.45])
+    else:
+        camera(objs, **BUILDING_VIEW)
+    render_layers(ui_out('Building_' + bid + ('' if tier == 1 else '_T%d' % tier)), [('main', objs)])
 
 
 for _bid in BUILDING_IDS:
     globals()['ui_Building_' + _bid] = (lambda b: (lambda: ui_building(b)))(_bid)
+    for _t in range(2, 6):
+        globals()['ui_Building_%s_T%d' % (_bid, _t)] = (lambda b, t: (lambda: ui_building(b, t)))(_bid, _t)
 
 
 # The pick icons push each tier's head colour much further than the game models' palette swatches, so the six

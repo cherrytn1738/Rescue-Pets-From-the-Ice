@@ -24,7 +24,8 @@ TOOLS = ["Wooden Pick", "Stone Hammer", "Copper Axe", "Iron Pick", "Steel Sword"
          "Comet Hammer", "Cosmic Pick", "Starbreaker"]  # UpgradeConfig.Tools, by tier
 TEXTURE_KEYS = {"soft_glow.png": "SoftGlow", "sparkle.png": "Sparkle", "snowflake.png": "Snowflake", "ember.png": "Ember",
                 "smoke_puff.png": "SmokePuff", "star.png": "Star", "water_droplet.png": "WaterDroplet",
-                "rune_1.png": "Rune1", "rune_2.png": "Rune2", "rune_3.png": "Rune3", "rune_4.png": "Rune4"}
+                "rune_1.png": "Rune1", "rune_2.png": "Rune2", "rune_3.png": "Rune3", "rune_4.png": "Rune4",
+                "corona.png": "Corona"}
 ICE_LAYERS = ["FreshSnow", "BlueIce", "AncientIce", "CrystalIce", "PrimordialIce", "FrozenCore"]  # LayerConfig ids
 ICE_TEXTURES = dict([("Ice%sAtlas.png" % layer, layer) for layer in ICE_LAYERS]
                     + [("IceGlow.png", "Glow"), ("IceShimmer.png", "Shimmer"), ("IceHalo.png", "Halo"), ("IceRay.png", "Ray"), ("IceFlame.png", "Flame")])

@@ -121,6 +121,7 @@
     "top": 6.0,
     "target": 6.0,
     "short": false,
+    "lift": 0.0,
     "base": [
      "Junk",
      "Planks"
@@ -424,6 +425,7 @@
     "top": 9.0,
     "target": 9.0,
     "short": false,
+    "lift": 0.0,
     "base": [
      "Deck"
     ]
@@ -784,6 +786,7 @@
     "top": 12.0,
     "target": 12.0,
     "short": false,
+    "lift": 0.0,
     "base": [
      "Deck",
      "DeckGlow"
@@ -1181,6 +1184,7 @@
     "top": 15.0,
     "target": 15.0,
     "short": false,
+    "lift": 0.0,
     "base": [
      "Dais",
      "DaisCrystals",
@@ -1397,87 +1401,43 @@
   {
    "tier": 5,
    "theme": "Legendary",
-   "form": "Captive Star: a tiny sun in a golden cage",
+   "form": "Void Lantern: a fortress spire crowned by a spiked iron lantern of dark fire",
    "meshes": [
     [
-     "HeatLampT5Plinth",
-     2128
+     "HeatLampT5Platform",
+     28
     ],
     [
-     "HeatLampT5Trim",
+     "HeatLampT5Body",
+     5588
+    ],
+    [
+     "HeatLampT5PlinthCracksGlow",
+     196
+    ],
+    [
+     "HeatLampT5CracksGlow",
+     728
+    ],
+    [
+     "HeatLampT5BodyGlow",
+     316
+    ],
+    [
+     "HeatLampT5Top",
+     1376
+    ],
+    [
+     "HeatLampT5TopGlow",
+     904
+    ],
+    [
+     "HeatLampT5Shards",
+     210
+    ],
+    [
+     "HeatLampT5ShardsGlow",
      140
-    ],
-    [
-     "HeatLampT5TrimGlow",
-     420
-    ],
-    [
-     "HeatLampT5PlinthGlow",
-     128
-    ],
-    [
-     "HeatLampT5Pedestal",
-     984
-    ],
-    [
-     "HeatLampT5PedestalGlow",
-     300
-    ],
-    [
-     "HeatLampT5Controls",
-     1624
-    ],
-    [
-     "HeatLampT5ControlsGlow",
-     92
-    ],
-    [
-     "HeatLampT5CageRibs",
-     3120
-    ],
-    [
-     "HeatLampT5Cage",
-     5056
-    ],
-    [
-     "HeatLampT5CageGlow",
-     804
-    ],
-    [
-     "HeatLampT5Crown",
-     1902
-    ],
-    [
-     "HeatLampT5CrownGlow",
-     448
-    ],
-    [
-     "HeatLampT5SunGlow",
-     660
-    ],
-    [
-     "HeatLampT5SunRaysGlow",
-     368
-    ],
-    [
-     "HeatLampT5Face",
-     1180
-    ],
-    [
-     "HeatLampT5FaceGlow",
-     40
-    ],
-    [
-     "HeatLampT5Clamps",
-     1736
-    ],
-    [
-     "HeatLampT5Lens",
-     1780
-    ],
-    [
-     "HeatLampT5LensGlow",
-     184
     ]
    ],
    "upgrades": [
@@ -1485,12 +1445,8 @@
      "upgrade": 1,
      "meshes": [
       [
-       "HeatLampT5U1Bulbs",
-       1100
-      ],
-      [
-       "HeatLampT5U1BulbsGlow",
-       400
+       "HeatLampT5U1BetterGlow",
+       384
       ]
      ]
     },
@@ -1498,20 +1454,12 @@
      "upgrade": 2,
      "meshes": [
       [
-       "HeatLampT5U2Beacon1",
-       468
+       "HeatLampT5U2Lights",
+       312
       ],
       [
-       "HeatLampT5U2Beacon1Glow",
-       120
-      ],
-      [
-       "HeatLampT5U2Beacon2",
-       468
-      ],
-      [
-       "HeatLampT5U2Beacon2Glow",
-       120
+       "HeatLampT5U2LightsGlow",
+       168
       ]
      ]
     },
@@ -1519,20 +1467,12 @@
      "upgrade": 3,
      "meshes": [
       [
-       "HeatLampT5U3Reflector1",
-       860
+       "HeatLampT5U3Extra",
+       596
       ],
       [
-       "HeatLampT5U3Reflector1Glow",
-       100
-      ],
-      [
-       "HeatLampT5U3Reflector2",
-       860
-      ],
-      [
-       "HeatLampT5U3Reflector2Glow",
-       100
+       "HeatLampT5U3ExtraGlow",
+       64
       ]
      ]
     },
@@ -1544,12 +1484,12 @@
      "upgrade": 5,
      "meshes": [
       [
-       "HeatLampT5U5SunBulbGlow",
-       752
+       "HeatLampT5U5SignatureGlow",
+       432
       ],
       [
-       "HeatLampT5U5SunBulb",
-       240
+       "HeatLampT5U5Signature",
+       128
       ],
       [
        "HeatLampT5U5NamePlate",
@@ -1565,11 +1505,11 @@
     ],
     [
      "HeatLampT5FxHitGlow",
-     1000
+     40
     ],
     [
      "HeatLampT5FxRaysGlow",
-     56
+     96
     ],
     [
      "HeatLampT5FxSparklesGlow",
@@ -1577,53 +1517,84 @@
     ]
    ],
    "size": [
-    10.28,
-    10.2,
-    18.0
+    9.96,
+    13.31,
+    40.0
    ],
    "fitsPad": true,
    "growth": {
-    "scale": 1.4769,
-    "baseTop": 1.246,
+    "scale": 1.0,
+    "baseTop": 1.0,
     "centre": [
      0.0,
-     -0.063
+     0.0
     ],
-    "top": 18.0,
-    "target": 18.0,
+    "top": 40.0,
+    "target": 40.0,
     "short": false,
+    "lift": 0.0,
     "base": [
-     "ControlsGlow",
-     "PedestalGlow",
-     "Plinth",
-     "PlinthGlow",
-     "Trim",
-     "TrimGlow"
+     "Platform",
+     "PlinthCracksGlow"
     ]
    },
    "attachments": {
     "Work": {
      "position": [
       -0.0,
-      5.978,
-      -4.814
+      12.108,
+      -5.37
      ],
      "out": [
       -0.0,
-      -0.514,
+      -0.972,
+      -0.234
+     ],
+     "up": [
+      -0.0,
+      0.234,
+      -0.972
+     ]
+    },
+    "Trail": {
+     "position": [
+      -0.0,
+      12.108,
+      -5.37
+     ],
+     "out": [
+      -0.0,
+      -0.972,
+      -0.234
+     ],
+     "up": [
+      -0.0,
+      0.234,
+      -0.972
+     ]
+    },
+    "Hit": {
+     "position": [
+      -0.0,
+      0.35,
+      -8.2
+     ],
+     "out": [
+      -0.0,
+      0.514,
       -0.857
      ],
      "up": [
       -0.0,
       0.857,
-      -0.514
+      0.514
      ]
     },
     "Lamp1": {
      "position": [
-      -3.1,
-      1.05,
-      -3.1
+      1.55,
+      8.3,
+      -3.95
      ],
      "out": [
       -0.0,
@@ -1638,9 +1609,9 @@
     },
     "Lamp2": {
      "position": [
-      3.1,
-      1.05,
-      -3.1
+      -1.55,
+      8.3,
+      -3.95
      ],
      "out": [
       -0.0,
@@ -1655,43 +1626,43 @@
     },
     "Gear1": {
      "position": [
-      -4.874,
-      8.71,
-      0.03
+      2.246,
+      20.0,
+      0.0
      ],
      "out": [
-      -1.0,
-      0.0,
+      0.989,
+      0.148,
       0.0
      ],
      "up": [
-      -0.0,
-      1.0,
+      -0.148,
+      0.989,
       0.0
      ]
     },
     "Gear2": {
      "position": [
-      4.874,
-      8.71,
-      0.03
+      -2.246,
+      20.0,
+      0.0
      ],
      "out": [
-      1.0,
-      0.0,
+      -0.989,
+      0.148,
       0.0
      ],
      "up": [
-      -0.0,
-      1.0,
+      0.148,
+      0.989,
       0.0
      ]
     },
     "Steam1": {
      "position": [
-      -4.652,
-      2.655,
-      1.876
+      -0.0,
+      26.0,
+      -1.4
      ],
      "out": [
       -0.0,
@@ -1702,64 +1673,13 @@
       -0.0,
       0.0,
       1.0
-     ]
-    },
-    "Steam2": {
-     "position": [
-      4.652,
-      2.655,
-      1.876
-     ],
-     "out": [
-      -0.0,
-      1.0,
-      0.0
-     ],
-     "up": [
-      -0.0,
-      0.0,
-      1.0
-     ]
-    },
-    "Hit": {
-     "position": [
-      -0.0,
-      1.05,
-      -3.95
-     ],
-     "out": [
-      -0.0,
-      0.514,
-      -0.857
-     ],
-     "up": [
-      -0.0,
-      0.857,
-      0.514
-     ]
-    },
-    "Trail": {
-     "position": [
-      -0.0,
-      5.978,
-      -4.814
-     ],
-     "out": [
-      -0.0,
-      -0.514,
-      -0.857
-     ],
-     "up": [
-      -0.0,
-      0.857,
-      -0.514
      ]
     },
     "NamePlate": {
      "position": [
-      -0.0,
-      0.42,
-      -3.88
+      -1.7,
+      0.5,
+      -4.0
      ],
      "out": [
       -0.0,
@@ -1775,7 +1695,24 @@
     "Aura": {
      "position": [
       -0.0,
-      1.05,
+      1.0,
+      0.0
+     ],
+     "out": [
+      -0.0,
+      1.0,
+      0.0
+     ],
+     "up": [
+      -0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "Top": {
+     "position": [
+      -0.0,
+      40.0,
       0.0
      ],
      "out": [
@@ -1792,8 +1729,8 @@
     "Crown": {
      "position": [
       -0.0,
-      16.021,
-      0.03
+      32.6,
+      0.0
      ],
      "out": [
       -0.0,
@@ -1806,28 +1743,11 @@
       1.0
      ]
     },
-    "Eyes": {
+    "Storm": {
      "position": [
       -0.0,
-      9.331,
-      -2.858
-     ],
-     "out": [
-      -0.0,
-      0.0,
-      -1.0
-     ],
-     "up": [
-      -0.0,
-      1.0,
+      28.8,
       0.0
-     ]
-    },
-    "Sun": {
-     "position": [
-      -0.0,
-      8.71,
-      0.03
      ],
      "out": [
       -0.0,
@@ -1840,11 +1760,11 @@
       1.0
      ]
     },
-    "Top": {
+    "Shards": {
      "position": [
       -0.0,
-      17.719,
-      0.03
+      19.0,
+      0.0
      ],
      "out": [
       -0.0,

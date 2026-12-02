@@ -231,6 +231,11 @@ local function styleDarkTower(model: Instance): number
 		if not p:IsA("MeshPart") then
 			continue
 		end
+		-- (a dark tower's pieces are merged into a few meshes (dark_towers.merged_role): the crown and the job piece share
+		-- "...Top", whose hull would reach from a crown down to a pick at the tower's foot, so it never collides)
+		if string.find(p.Name, "T5Top", 1, true) or string.find(p.Name, "Shards", 1, true) then
+			p.CanCollide, p.CanQuery = false, false
+		end
 		if string.sub(p.Name, -4) == "Glow" then
 			p.Material = Enum.Material.SmoothPlastic
 			local appearance = Instance.new("SurfaceAppearance")

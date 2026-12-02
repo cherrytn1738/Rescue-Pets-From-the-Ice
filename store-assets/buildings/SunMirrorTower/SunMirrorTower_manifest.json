@@ -84,20 +84,12 @@
      "upgrade": 3,
      "meshes": [
       [
-       "SunMirrorTowerT1U3Tracker1",
-       718
+       "SunMirrorTowerT1U3Trackers",
+       1436
       ],
       [
-       "SunMirrorTowerT1U3Tracker1Glow",
-       60
-      ],
-      [
-       "SunMirrorTowerT1U3Tracker2",
-       718
-      ],
-      [
-       "SunMirrorTowerT1U3Tracker2Glow",
-       60
+       "SunMirrorTowerT1U3TrackersGlow",
+       120
       ]
      ]
     },
@@ -446,20 +438,12 @@
      "upgrade": 3,
      "meshes": [
       [
-       "SunMirrorTowerT2U3Tracker1",
-       1176
+       "SunMirrorTowerT2U3Trackers",
+       2352
       ],
       [
-       "SunMirrorTowerT2U3Tracker1Glow",
-       60
-      ],
-      [
-       "SunMirrorTowerT2U3Tracker2",
-       1176
-      ],
-      [
-       "SunMirrorTowerT2U3Tracker2Glow",
-       60
+       "SunMirrorTowerT2U3TrackersGlow",
+       120
       ]
      ]
     },
@@ -827,20 +811,12 @@
      "upgrade": 3,
      "meshes": [
       [
-       "SunMirrorTowerT3U3Tracker1",
-       336
+       "SunMirrorTowerT3U3Trackers",
+       672
       ],
       [
-       "SunMirrorTowerT3U3Tracker1Glow",
-       288
-      ],
-      [
-       "SunMirrorTowerT3U3Tracker2",
-       336
-      ],
-      [
-       "SunMirrorTowerT3U3Tracker2Glow",
-       288
+       "SunMirrorTowerT3U3TrackersGlow",
+       576
       ]
      ]
     },
@@ -1255,20 +1231,12 @@
      "upgrade": 3,
      "meshes": [
       [
-       "SunMirrorTowerT4U3Tracker1",
-       1340
+       "SunMirrorTowerT4U3Trackers",
+       2680
       ],
       [
-       "SunMirrorTowerT4U3Tracker1Glow",
-       604
-      ],
-      [
-       "SunMirrorTowerT4U3Tracker2",
-       1340
-      ],
-      [
-       "SunMirrorTowerT4U3Tracker2Glow",
-       604
+       "SunMirrorTowerT4U3TrackersGlow",
+       1208
       ]
      ]
     },
@@ -1532,131 +1500,47 @@
   {
    "tier": 5,
    "theme": "Legendary",
-   "form": "Eclipse Tower: the tallest of all, crowned by a black eclipsed sun ringed with fire",
+   "form": "Eclipse Tower: the tallest of all, a fortress crowned by a black eclipsed sun ringed with fire",
    "meshes": [
     [
      "SunMirrorTowerT5Platform",
-     60
+     28
+    ],
+    [
+     "SunMirrorTowerT5Body",
+     5780
     ],
     [
      "SunMirrorTowerT5PlinthCracksGlow",
      196
     ],
     [
-     "SunMirrorTowerT5Crystals",
-     336
+     "SunMirrorTowerT5CracksGlow",
+     2588
     ],
     [
-     "SunMirrorTowerT5CrystalsGlow",
-     1176
+     "SunMirrorTowerT5BodyGlow",
+     332
     ],
     [
-     "SunMirrorTowerT5Steps",
-     280
+     "SunMirrorTowerT5Top",
+     1962
     ],
     [
-     "SunMirrorTowerT5Keep",
-     220
-    ],
-    [
-     "SunMirrorTowerT5Battlements",
-     5584
-    ],
-    [
-     "SunMirrorTowerT5Gate",
-     524
-    ],
-    [
-     "SunMirrorTowerT5GateGlow",
-     140
-    ],
-    [
-     "SunMirrorTowerT5Turrets",
-     2344
-    ],
-    [
-     "SunMirrorTowerT5TurretsGlow",
-     280
-    ],
-    [
-     "SunMirrorTowerT5ShaftLow",
-     28
-    ],
-    [
-     "SunMirrorTowerT5Bands",
-     960
-    ],
-    [
-     "SunMirrorTowerT5Fins",
-     320
-    ],
-    [
-     "SunMirrorTowerT5Windows",
-     1872
-    ],
-    [
-     "SunMirrorTowerT5WindowsGlow",
-     1680
-    ],
-    [
-     "SunMirrorTowerT5CracksLowGlow",
-     1176
-    ],
-    [
-     "SunMirrorTowerT5ShaftHigh",
-     44
-    ],
-    [
-     "SunMirrorTowerT5CracksHighGlow",
-     1176
-    ],
-    [
-     "SunMirrorTowerT5Crown",
-     1296
-    ],
-    [
-     "SunMirrorTowerT5Cup",
-     1356
-    ],
-    [
-     "SunMirrorTowerT5CupCracksGlow",
-     144
-    ],
-    [
-     "SunMirrorTowerT5Claws",
-     552
+     "SunMirrorTowerT5TopGlow",
+     2584
     ],
     [
      "SunMirrorTowerT5Eclipse",
      320
     ],
     [
-     "SunMirrorTowerT5FlamesGlow",
-     2928
-    ],
-    [
      "SunMirrorTowerT5Shards",
-     270
+     300
     ],
     [
      "SunMirrorTowerT5ShardsGlow",
-     180
-    ],
-    [
-     "SunMirrorTowerT5Arm",
-     694
-    ],
-    [
-     "SunMirrorTowerT5Lens",
-     48
-    ],
-    [
-     "SunMirrorTowerT5LensGlow",
-     168
-    ],
-    [
-     "SunMirrorTowerT5BeamGlow",
-     40
+     200
     ]
    ],
    "upgrades": [
@@ -1664,11 +1548,11 @@
      "upgrade": 1,
      "meshes": [
       [
-       "SunMirrorTowerT5U1PolishedLens",
+       "SunMirrorTowerT5U1Better",
        252
       ],
       [
-       "SunMirrorTowerT5U1PolishedLensGlow",
+       "SunMirrorTowerT5U1BetterGlow",
        664
       ]
      ]
@@ -1677,20 +1561,12 @@
      "upgrade": 2,
      "meshes": [
       [
-       "SunMirrorTowerT5U2Beacon1",
-       156
+       "SunMirrorTowerT5U2Lights",
+       312
       ],
       [
-       "SunMirrorTowerT5U2Beacon1Glow",
-       84
-      ],
-      [
-       "SunMirrorTowerT5U2Beacon2",
-       156
-      ],
-      [
-       "SunMirrorTowerT5U2Beacon2Glow",
-       84
+       "SunMirrorTowerT5U2LightsGlow",
+       168
       ]
      ]
     },
@@ -1698,20 +1574,12 @@
      "upgrade": 3,
      "meshes": [
       [
-       "SunMirrorTowerT5U3Tracker1",
-       214
+       "SunMirrorTowerT5U3Extra",
+       428
       ],
       [
-       "SunMirrorTowerT5U3Tracker1Glow",
-       176
-      ],
-      [
-       "SunMirrorTowerT5U3Tracker2",
-       214
-      ],
-      [
-       "SunMirrorTowerT5U3Tracker2Glow",
-       176
+       "SunMirrorTowerT5U3ExtraGlow",
+       352
       ]
      ]
     },
@@ -1723,12 +1591,8 @@
      "upgrade": 5,
      "meshes": [
       [
-       "SunMirrorTowerT5U5SpikeCrown",
+       "SunMirrorTowerT5U5Signature",
        320
-      ],
-      [
-       "SunMirrorTowerT5U5SpikeCrownGlow",
-       504
       ],
       [
        "SunMirrorTowerT5U5NamePlate",
@@ -1764,14 +1628,14 @@
     ]
    ],
    "size": [
-    16.76,
-    15.67,
+    20.08,
+    22.16,
     80.0
    ],
    "fitsPad": true,
    "growth": {
-    "scale": 1.0064,
-    "baseTop": 1.26,
+    "scale": 0.998,
+    "baseTop": 1.0,
     "centre": [
      0.0,
      0.0
@@ -1782,50 +1646,49 @@
     "lift": 0.0,
     "base": [
      "Platform",
-     "PlinthCracksGlow",
-     "Steps"
+     "PlinthCracksGlow"
     ]
    },
    "attachments": {
     "Work": {
      "position": [
       -0.0,
-      15.393,
-      -6.269
+      18.48,
+      -8.868
      ],
      "out": [
       -0.0,
-      -0.996,
-      -0.088
+      -0.986,
+      -0.169
      ],
      "up": [
       -0.0,
-      0.088,
-      -0.996
+      0.169,
+      -0.986
      ]
     },
     "Trail": {
      "position": [
       -0.0,
-      15.393,
-      -6.269
+      18.48,
+      -8.868
      ],
      "out": [
       -0.0,
-      -0.996,
-      -0.088
+      -0.986,
+      -0.169
      ],
      "up": [
       -0.0,
-      0.088,
-      -0.996
+      0.169,
+      -0.986
      ]
     },
     "Hit": {
      "position": [
       -0.0,
       0.35,
-      -7.55
+      -12.0
      ],
      "out": [
       -0.0,
@@ -1840,9 +1703,9 @@
     },
     "Lamp1": {
      "position": [
-      3.22,
-      32.096,
-      -3.019
+      3.193,
+      16.269,
+      -7.485
      ],
      "out": [
       -0.0,
@@ -1857,9 +1720,9 @@
     },
     "Lamp2": {
      "position": [
-      -3.22,
-      32.096,
-      -3.019
+      -3.193,
+      16.269,
+      -7.485
      ],
      "out": [
       -0.0,
@@ -1874,43 +1737,43 @@
     },
     "Gear1": {
      "position": [
-      4.931,
-      31.593,
-      -0.604
+      4.465,
+      40.918,
+      0.0
      ],
      "out": [
-      0.941,
-      0.188,
-      -0.282
+      0.989,
+      0.148,
+      0.0
      ],
      "up": [
-      -0.18,
-      0.982,
-      0.054
+      -0.148,
+      0.989,
+      0.0
      ]
     },
     "Gear2": {
      "position": [
-      -4.931,
-      31.593,
-      -0.604
+      -4.465,
+      40.918,
+      0.0
      ],
      "out": [
-      -0.941,
-      0.188,
-      -0.282
+      -0.989,
+      0.148,
+      0.0
      ],
      "up": [
-      0.18,
-      0.982,
-      0.054
+      0.148,
+      0.989,
+      0.0
      ]
     },
     "Steam1": {
      "position": [
-      -2.919,
-      65.609,
-      -2.919
+      -3.393,
+      65.168,
+      -3.393
      ],
      "out": [
       -0.0,
@@ -1926,8 +1789,8 @@
     "NamePlate": {
      "position": [
       -0.0,
-      0.6,
-      -7.95
+      0.55,
+      -8.0
      ],
      "out": [
       -0.0,
@@ -1943,7 +1806,7 @@
     "Aura": {
      "position": [
       -0.0,
-      1.2,
+      1.05,
       0.0
      ],
      "out": [
@@ -1960,7 +1823,7 @@
     "Top": {
      "position": [
       -0.0,
-      80.503,
+      79.838,
       0.0
      ],
      "out": [
@@ -1977,7 +1840,7 @@
     "Crown": {
      "position": [
       -0.0,
-      71.848,
+      70.857,
       0.0
      ],
      "out": [
@@ -1994,7 +1857,7 @@
     "Storm": {
      "position": [
       -0.0,
-      63.395,
+      61.875,
       0.0
      ],
      "out": [
@@ -2011,7 +1874,7 @@
     "Shards": {
      "position": [
       -0.0,
-      44.776,
+      39.92,
       0.0
      ],
      "out": [

@@ -157,6 +157,7 @@
     "top": 7.0,
     "target": 7.0,
     "short": false,
+    "lift": 0.0,
     "base": [
      "Deck",
      "Tub"
@@ -551,6 +552,7 @@
     "top": 10.0,
     "target": 10.0,
     "short": false,
+    "lift": 0.0,
     "base": [
      "Base",
      "Floor",
@@ -974,6 +976,7 @@
     "top": 15.0,
     "target": 15.0,
     "short": false,
+    "lift": 0.0,
     "base": [
      "Deck",
      "DeckGlow",
@@ -1405,6 +1408,7 @@
     "top": 21.0,
     "target": 21.0,
     "short": false,
+    "lift": 0.0,
     "base": [
      "Dais",
      "DaisCrystals",
@@ -1625,131 +1629,43 @@
   {
    "tier": 5,
    "theme": "Legendary",
-   "form": "Kraken Mill: tentacles holding chisels",
+   "form": "Doom Mill: a fortress mill with jagged iron sails, its black wheel driving obsidian chisels",
    "meshes": [
     [
      "ChiselMillT5Platform",
-     976
-    ],
-    [
-     "ChiselMillT5PlatformTrim",
-     32
-    ],
-    [
-     "ChiselMillT5PlatformGlow",
-     192
-    ],
-    [
-     "ChiselMillT5PlatformTrimGlow",
-     280
-    ],
-    [
-     "ChiselMillT5Water",
-     632
+     28
     ],
     [
      "ChiselMillT5Body",
-     2160
+     5382
     ],
     [
-     "ChiselMillT5Spots",
-     560
+     "ChiselMillT5PlinthCracksGlow",
+     196
     ],
     [
-     "ChiselMillT5Eyes",
-     288
+     "ChiselMillT5CracksGlow",
+     1188
     ],
     [
-     "ChiselMillT5EyesGlow",
-     80
+     "ChiselMillT5BodyGlow",
+     320
     ],
     [
-     "ChiselMillT5Goggles",
-     1140
+     "ChiselMillT5Top",
+     1980
     ],
     [
-     "ChiselMillT5Bands",
-     1088
+     "ChiselMillT5TopGlow",
+     300
     ],
     [
-     "ChiselMillT5TempleHub",
-     976
+     "ChiselMillT5Shards",
+     240
     ],
     [
-     "ChiselMillT5GearHub",
-     540
-    ],
-    [
-     "ChiselMillT5Crown",
-     1020
-    ],
-    [
-     "ChiselMillT5CrownGlow",
-     448
-    ],
-    [
-     "ChiselMillT5Wheel",
-     1944
-    ],
-    [
-     "ChiselMillT5Axle",
-     112
-    ],
-    [
-     "ChiselMillT5MillFrame",
-     840
-    ],
-    [
-     "ChiselMillT5Belt",
-     280
-    ],
-    [
-     "ChiselMillT5Siphon",
-     900
-    ],
-    [
-     "ChiselMillT5LampPost",
-     336
-    ],
-    [
-     "ChiselMillT5TentacleFL",
-     1024
-    ],
-    [
-     "ChiselMillT5Mallets",
-     984
-    ],
-    [
-     "ChiselMillT5TentacleML",
-     1096
-    ],
-    [
-     "ChiselMillT5TentacleFR",
-     1024
-    ],
-    [
-     "ChiselMillT5TentacleMR",
-     1096
-    ],
-    [
-     "ChiselMillT5TentacleSide",
-     976
-    ],
-    [
-     "ChiselMillT5TentacleBack",
-     2000
-    ],
-    [
-     "ChiselMillT5TentacleBack2",
-     1000
-    ],
-    [
-     "ChiselMillT5Chisels",
-     200
-    ],
-    [
-     "ChiselMillT5Chisels2",
-     200
+     "ChiselMillT5ShardsGlow",
+     160
     ]
    ],
    "upgrades": [
@@ -1757,12 +1673,8 @@
      "upgrade": 1,
      "meshes": [
       [
-       "ChiselMillT5U1Chisels",
-       200
-      ],
-      [
-       "ChiselMillT5U1Chisels2",
-       200
+       "ChiselMillT5U1Better",
+       48
       ]
      ]
     },
@@ -1770,20 +1682,12 @@
      "upgrade": 2,
      "meshes": [
       [
-       "ChiselMillT5U2Lamp1",
-       408
+       "ChiselMillT5U2Lights",
+       312
       ],
       [
-       "ChiselMillT5U2Lamp1Glow",
-       96
-      ],
-      [
-       "ChiselMillT5U2Lamp2",
-       408
-      ],
-      [
-       "ChiselMillT5U2Lamp2Glow",
-       96
+       "ChiselMillT5U2LightsGlow",
+       168
       ]
      ]
     },
@@ -1791,20 +1695,12 @@
      "upgrade": 3,
      "meshes": [
       [
-       "ChiselMillT5U3Gear1",
-       408
+       "ChiselMillT5U3Extra",
+       560
       ],
       [
-       "ChiselMillT5U3Pinion1",
-       328
-      ],
-      [
-       "ChiselMillT5U3Gear2",
-       408
-      ],
-      [
-       "ChiselMillT5U3Pinion2",
-       328
+       "ChiselMillT5U3ExtraGlow",
+       64
       ]
      ]
     },
@@ -1816,24 +1712,12 @@
      "upgrade": 5,
      "meshes": [
       [
-       "ChiselMillT5U5Chisels",
-       140
+       "ChiselMillT5U5Signature",
+       304
       ],
       [
-       "ChiselMillT5U5ChiselsGlow",
-       60
-      ],
-      [
-       "ChiselMillT5U5Chisels2",
-       140
-      ],
-      [
-       "ChiselMillT5U5Chisels2Glow",
-       60
-      ],
-      [
-       "ChiselMillT5U5GlowWaterGlow",
-       184
+       "ChiselMillT5U5SignatureGlow",
+       956
       ],
       [
        "ChiselMillT5U5NamePlate",
@@ -1844,22 +1728,6 @@
    ],
    "fx": [
     [
-     "ChiselMillT5FxSplash1",
-     128
-    ],
-    [
-     "ChiselMillT5FxSplash1Glow",
-     288
-    ],
-    [
-     "ChiselMillT5FxSplash2",
-     128
-    ],
-    [
-     "ChiselMillT5FxSplash2Glow",
-     288
-    ],
-    [
      "ChiselMillT5FxHit",
      140
     ],
@@ -1868,115 +1736,72 @@
      40
     ],
     [
-     "ChiselMillT5FxHit2",
-     140
-    ],
-    [
-     "ChiselMillT5FxHit2Glow",
-     40
-    ],
-    [
      "ChiselMillT5FxSparklesGlow",
      80
     ]
    ],
    "size": [
-    20.27,
-    20.73,
-    27.0
+    14.86,
+    12.85,
+    60.0
    ],
    "fitsPad": true,
    "growth": {
-    "scale": 2.3006,
-    "baseTop": 0.92,
+    "scale": 1.0,
+    "baseTop": 1.0,
     "centre": [
      0.0,
-     0.065
+     0.0
     ],
-    "top": 27.0,
-    "target": 27.0,
+    "top": 60.0,
+    "target": 60.0,
     "short": false,
+    "lift": 0.0,
     "base": [
      "Platform",
-     "PlatformGlow",
-     "PlatformTrim",
-     "PlatformTrimGlow"
+     "PlinthCracksGlow"
     ]
    },
    "attachments": {
     "Work": {
      "position": [
-      2.876,
-      5.59,
-      -6.986
+      -0.0,
+      3.0,
+      -5.6
      ],
      "out": [
       -0.0,
-      -0.573,
-      -0.819
+      -0.912,
+      -0.41
      ],
      "up": [
       -0.0,
-      0.819,
-      -0.573
-     ]
-    },
-    "Work2": {
-     "position": [
-      -2.876,
-      5.59,
-      -6.986
-     ],
-     "out": [
-      -0.0,
-      -0.573,
-      -0.819
-     ],
-     "up": [
-      -0.0,
-      0.819,
-      -0.573
+      0.41,
+      -0.912
      ]
     },
     "Trail": {
      "position": [
-      2.876,
-      5.59,
-      -6.986
+      -0.0,
+      2.4,
+      -5.8
      ],
      "out": [
       -0.0,
-      -0.573,
-      -0.819
+      -0.912,
+      -0.41
      ],
      "up": [
       -0.0,
-      0.819,
-      -0.573
+      0.41,
+      -0.912
      ]
     },
     "Hit": {
      "position": [
-      1.25,
-      1.3,
-      -4.85
-     ],
-     "out": [
       -0.0,
-      0.514,
-      -0.857
-     ],
-     "up": [
-      -0.0,
-      0.857,
-      0.514
-     ]
-    },
-    "Hit2": {
-     "position": [
-      -1.25,
-      1.3,
-      -4.85
+      0.35,
+      -6.7
      ],
      "out": [
       -0.0,
@@ -1991,9 +1816,9 @@
     },
     "Lamp1": {
      "position": [
-      -10.238,
-      6.257,
-      4.057
+      2.0,
+      11.3,
+      -4.95
      ],
      "out": [
       -0.0,
@@ -2008,9 +1833,9 @@
     },
     "Lamp2": {
      "position": [
-      7.477,
-      6.556,
-      -7.331
+      -2.0,
+      11.3,
+      -4.95
      ],
      "out": [
       -0.0,
@@ -2025,43 +1850,43 @@
     },
     "Gear1": {
      "position": [
-      -7.724,
-      16.633,
-      1.296
+      2.868,
+      28.0,
+      0.0
      ],
      "out": [
-      -1.0,
-      0.0,
+      0.989,
+      0.148,
       0.0
      ],
      "up": [
-      -0.0,
-      1.0,
+      -0.148,
+      0.989,
       0.0
      ]
     },
     "Gear2": {
      "position": [
-      7.379,
-      16.633,
-      1.296
+      -2.868,
+      28.0,
+      0.0
      ],
      "out": [
-      1.0,
-      0.0,
+      -0.989,
+      0.148,
       0.0
      ],
      "up": [
-      -0.0,
-      1.0,
+      0.148,
+      0.989,
       0.0
      ]
     },
     "Steam1": {
      "position": [
-      -3.35,
-      0.95,
-      0.9
+      5.7,
+      9.0,
+      1.6
      ],
      "out": [
       -0.0,
@@ -2072,64 +1897,13 @@
       -0.0,
       0.0,
       1.0
-     ]
-    },
-    "Steam2": {
-     "position": [
-      -7.707,
-      9.616,
-      4.747
-     ],
-     "out": [
-      -0.0,
-      1.0,
-      0.0
-     ],
-     "up": [
-      -0.0,
-      0.0,
-      1.0
-     ]
-    },
-    "Eyes": {
-     "position": [
-      -0.0,
-      12.722,
-      -3.81
-     ],
-     "out": [
-      -0.0,
-      0.0,
-      -1.0
-     ],
-     "up": [
-      -0.0,
-      1.0,
-      0.0
-     ]
-    },
-    "Crown": {
-     "position": [
-      -0.23,
-      24.046,
-      1.181
-     ],
-     "out": [
-      -0.119,
-      0.991,
-      -0.059
-     ],
-     "up": [
-      0.886,
-      0.133,
-      0.443
      ]
     },
     "NamePlate": {
      "position": [
-      -0.0,
-      0.42,
-      -4.639
+      -2.6,
+      0.5,
+      -5.0
      ],
      "out": [
       -0.0,
@@ -2145,7 +1919,7 @@
     "Aura": {
      "position": [
       -0.0,
-      0.9,
+      1.0,
       0.0
      ],
      "out": [
@@ -2161,9 +1935,60 @@
     },
     "Top": {
      "position": [
-      -0.23,
-      27.036,
-      1.181
+      -0.0,
+      60.0,
+      0.0
+     ],
+     "out": [
+      -0.0,
+      1.0,
+      0.0
+     ],
+     "up": [
+      -0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "Crown": {
+     "position": [
+      -0.0,
+      47.0,
+      0.0
+     ],
+     "out": [
+      -0.0,
+      1.0,
+      0.0
+     ],
+     "up": [
+      -0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "Storm": {
+     "position": [
+      -0.0,
+      42.8,
+      0.0
+     ],
+     "out": [
+      -0.0,
+      1.0,
+      0.0
+     ],
+     "up": [
+      -0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "Shards": {
+     "position": [
+      -0.0,
+      29.0,
+      0.0
      ],
      "out": [
       -0.0,

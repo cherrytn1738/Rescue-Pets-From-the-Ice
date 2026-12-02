@@ -166,11 +166,11 @@ Each building has one pad and grows through five looks as the player owns more c
 | 2 | 10 | Workshop | Brass and iron, gears, steam, rivets |
 | 3 | 25 | Frost-tech | Blue crystals power it, glowing coils, ice-blue light |
 | 4 | 50 | Enchanted | Parts float, rune rings spin, gems glow |
-| 5 | 100 | Legendary | A creature or monument with a personality: eyes, a face, a crown, gold and aurora light |
+| 5 | 100 | Legendary | A dark-energy fortress tower: black stone and iron, spikes and battlements, glowing purple and red cracks |
 
-Each tier changes the silhouette, the materials and the glow, so players can tell tiers apart from across the plaza. Reaching a tier plays an evolution moment: the building shakes, glows white and bursts into its new form with a banner ("Your Ice Drill evolved!"). Reaching a dark tower (the Legendary) is bigger: the sky over the plot darkens for a few seconds, a dark cloud gathers, lightning strikes the pad, and the tower erupts out of the ground with rubble and its banner ("The Eclipse Tower rises!"); with reduced effects, a short flash and the banner. The Build card shows the next tier as a glowing silhouette, so players always know what they're chasing.
+Each tier changes the silhouette, the materials and the glow, so players can tell tiers apart from across the plaza. Reaching a tier plays an evolution moment: the building shakes, glows white and bursts into its new form with a banner ("Your Ice Drill evolved!"). Reaching a dark tower (the Legendary) is bigger: the sky over the plot darkens for a few seconds, a dark cloud gathers, lightning strikes the pad, and the tower erupts out of the ground with rubble and its banner ("The Eclipse Tower rises!"); with reduced effects, a short flash and the banner. The Build card shows the building at the tier the player owns and, once they own one, the next tier as a glowing silhouette with the count it arrives at ("at x25"; the light behind a dark tower is purple), so players always know what they're chasing.
 
-**Height grows fast with each tier.** A Legendary should tower over the plot and be visible from the plaza. Heights are measured to the top of the model; the avatar is 5.5 studs and the ice block 14–20 studs. The Legendary tier is a dark-energy tower (since 2026-12-01): a dark lord's fortress feel (black stone and iron, sharp spikes and jagged battlements, tall and narrow, glowing purple and red energy cracks running up the walls), menacing but for kids (no skulls, blood or gore, no giant eye), each keeping its building's job; other players see them from the plaza and want them.
+**Height grows fast with each tier.** A Legendary should tower over the plot and be visible from the plaza. Heights are measured to the top of the model; the avatar is 5.5 studs and the ice block 14–20 studs. The Legendary tier is a dark-energy tower (since 2026-12-01): a dark lord's fortress feel (black stone and iron, sharp spikes and jagged battlements, massive at the foot and narrowing as it rises, glowing purple and red energy cracks running up the walls), menacing but for kids (no skulls, blood or gore, no giant eye), each keeping its building's job; other players see them from the plaza and want them.
 
 | Tier | Back pads (5–8) | Side pads (3–4) | Front pads (1–2) |
 | --- | --- | --- | --- |
@@ -181,26 +181,26 @@ Each tier changes the silhouette, the materials and the glow, so players can tel
 | 5: Legendary | about 80 | about 60 | about 40 |
 
 - **Taller, not wider:** the base stays the pad's size; only the structure above it grows. Characters may overhang their base a little, but never onto a neighbouring pad or the fence ring.
-- **The ice stays the centrepiece:** up to tier 4, front pads stay lower than the ice block; their Legendary is a slim spire each side of the open front that frames the ice block and never hides it from the plaza.
+- **The ice stays the centrepiece:** up to tier 4, front pads stay lower than the ice block; their Legendary is a fortress spire each side of the open front that frames the ice block and never hides it from the plaza.
 - **Masterwork** keeps the Legendary height, with a stronger aura; its crown and extras may add a little on top.
-- **Pedestals:** a back-row Legendary too wide to grow to its height in its room (the Titan Arm, Dragon Turret and Volcano Forge) keeps its shape and stands on a tall, narrow themed pedestal instead: a rock pillar, a stacked drum tower, a lava-rock column.
+- **Mass, not needles:** a dark tower's base fills its pad (a battered keep with stepped buttresses, an iron gate and round corner towers) and the tower narrows as it rises in stages set back from one another, with jutting battlements and ledges, turrets and spires stepping up the sides, to a broad crown of its own (Since 2026-12-02; tools/blender/buildings/dark_towers.py's Fortress.)
 
 | Building | 1: Scrappy | 10: Workshop | 25: Frost-tech | 50: Enchanted | 100: Legendary |
 | --- | --- | --- | --- | --- | --- |
-| Ice Pick Post | Wooden post with a pick | Brass clockwork hammer arm | Crystal-tipped piston picks with blue coils | Enchanted picks orbiting a rune pillar | Shadow Spire: a jagged spire stabbing the ice with a dark crystal pick |
-| Heat Lamp | Camping lantern | Brass street lamp | Crystal heat-coil tower | A floating sun orb inside spinning rune rings | Captive Star: a tiny sun in a golden cage |
-| Chisel Mill | Wooden water wheel | Brass gear mill | Crystal turbine with glowing water | A waterwheel spinning in mid-air under a waterfall from nowhere | Kraken Mill: tentacles holding chisels |
-| Ice Drill | Hand drill on an A-frame | Steam drill rig with a brass boiler | Crystal drill tower with glowing coils | Floating drill inside rune rings | Mecha Mole Titan: a giant robot mole with a drill nose and glowing eyes |
-| Wrecking Crane | Small wooden crane | Steampunk crane | Crystal magnet crane on an energy chain | A floating crane arm swinging a storm-cloud ball | Titan Arm: a golem arm swinging a meteor |
-| Flamethrower Turret | Torch on a stand | Brass flamethrower | Blue-flame crystal cannon | Enchanted brazier with fire spirits | Dragon Turret: a dragon statue breathing fire |
-| Lava Pump | Hand pump and bucket | Steam pump and pipes | Crystal-cooled lava pipes | Volcano altar with floating lava orbs | Volcano Forge: a mini volcano with a lava heart |
-| Sun Mirror Tower | Polished shield on a pole | Brass telescope tower | Crystal prism tower splitting light | Mirrors orbiting a column of light | Eclipse Tower: the tallest of all, crowned by a black eclipsed sun ringed with fire |
+| Ice Pick Post | Wooden post with a pick | Brass clockwork hammer arm | Crystal-tipped piston picks with blue coils | Enchanted picks orbiting a rune pillar | Shadow Spire: a jagged fortress spire stabbing the ice with a dark crystal pick |
+| Heat Lamp | Camping lantern | Brass street lamp | Crystal heat-coil tower | A floating sun orb inside spinning rune rings | Void Lantern: a fortress spire crowned by a spiked iron lantern of dark fire |
+| Chisel Mill | Wooden water wheel | Brass gear mill | Crystal turbine with glowing water | A waterwheel spinning in mid-air under a waterfall from nowhere | Doom Mill: a fortress mill with jagged iron sails, its black wheel driving obsidian chisels |
+| Ice Drill | Hand drill on an A-frame | Steam drill rig with a brass boiler | Crystal drill tower with glowing coils | Floating drill inside rune rings | Abyss Drill: a fortress rising into a giant spiralling drill, a dark drill boring under the ice |
+| Wrecking Crane | Small wooden crane | Steampunk crane | Crystal magnet crane on an energy chain | A floating crane arm swinging a storm-cloud ball | Dread Crane: a fortress crane swinging a spiked black wrecking ball |
+| Flamethrower Turret | Torch on a stand | Brass flamethrower | Blue-flame crystal cannon | Enchanted brazier with fire spirits | Darkfire Turret: a fortress crowned by a brazier of dark fire, its twin cannons blasting flame |
+| Lava Pump | Hand pump and bucket | Steam pump and pipes | Crystal-cooled lava pipes | Volcano altar with floating lava orbs | Shadow Forge: a fortress forge with a crucible of glowing lava and a lava cannon |
+| Sun Mirror Tower | Polished shield on a pole | Brass telescope tower | Crystal prism tower splitting light | Mirrors orbiting a column of light | Eclipse Tower: the tallest of all, a fortress crowned by a black eclipsed sun ringed with fire |
 
 Upgrade parts for every building follow one pattern; see "Upgrade parts per building" under Detail levels. At higher tiers the same upgrade takes the tier's look: warning lamps become glowing gems, steam becomes magic sparkles.
 
 - **Placement:** small buildings sit at the front pads, big ones at the back (see Plot and map layout).
 - **Model budget:** five station models per building (40 in all), each with swappable upgrade parts. One model is shown per pad, never one per copy.
-- **Fading:** once the next building up is owned, the previous station shrinks to 60% and loses its glow; the Ice Pick Posts become the fence ring around the ice.
+- **Fading:** once the next building up is owned, the previous station shrinks to 60% and loses its glow; the Ice Pick Posts become the fence ring around the ice. A dark tower (any building at its Legendary tier) never fades: it stays full size with its glow, clouds and effects whatever else the player owns, so a maxed plot shows all eight.
 
 ## Detail levels
 
@@ -223,7 +223,7 @@ Every building has a detail level from 0 to 10, and every point adds something v
 | 6 | 3rd upgrade | Spinning gears and steam (magic sparkles from Enchanted on) |
 | 7 | 50 owned | Enchanted: the drill floats inside spinning rune rings |
 | 8 | 4th upgrade | Ice chips and sparks on every hit |
-| 9 | 100 owned | Legendary: Mecha Mole Titan, a giant robot mole with a drill nose and glowing eyes |
+| 9 | 100 owned | Legendary: the Abyss Drill, a fortress rising into a giant spiralling drill |
 | 10 | 5th upgrade | Diamond bits with a crystal trail: a Masterwork |
 
 **Upgrade parts per building.** Every building's five upgrades follow the same pattern: a better working part, then lights, then a moving extra, then a hit effect, then a signature flourish that completes the Masterwork.
@@ -285,14 +285,14 @@ Higher tiers don't just look different, they feel alive: each tier adds a layer 
 
 | Building | Legendary form | Signature aura |
 | --- | --- | --- |
-| Ice Pick Post | Shadow Spire | Dark clouds round its crystal tip, crackling purple lightning, orbiting rock shards and a faint purple beam into the sky |
-| Heat Lamp | Captive Star | Sun rays turning slowly, heat shimmer and orbiting embers |
-| Chisel Mill | Kraken Mill | Water droplets and bubbles spiralling around it in a teal mist |
-| Ice Drill | Mecha Mole Titan | Steam venting from its back, sparks from its claws and cyan energy rings around the drill |
-| Wrecking Crane | Titan Arm | Small rocks orbiting the meteor and a dust storm at its base |
-| Flamethrower Turret | Dragon Turret | Drifting embers, curling smoke and an ember ring on the ground |
-| Lava Pump | Volcano Forge | Lava sparks shooting up, heat haze and glowing smoke |
-| Sun Mirror Tower | Eclipse Tower | Dark clouds swirling round the eclipse, crackling purple lightning, orbiting rock shards and a faint purple beam into the sky |
+| Ice Pick Post | Shadow Spire | Dark clouds swirling below its crystal crown, crackling purple lightning, orbiting rock shards and a faint purple beam into the sky |
+| Heat Lamp | Void Lantern | Dark clouds swirling below its lantern, crackling purple lightning, orbiting rock shards and a faint purple beam into the sky |
+| Chisel Mill | Doom Mill | Dark clouds swirling below its sails, crackling purple lightning, orbiting rock shards and a faint purple beam into the sky |
+| Ice Drill | Abyss Drill | Dark clouds swirling below its drill, crackling purple lightning, orbiting rock shards and a faint purple beam into the sky |
+| Wrecking Crane | Dread Crane | Dark clouds swirling below its cab, crackling purple lightning, orbiting rock shards and a faint purple beam into the sky |
+| Flamethrower Turret | Darkfire Turret | Dark clouds swirling below its brazier, crackling purple lightning, orbiting rock shards and a faint purple beam into the sky |
+| Lava Pump | Shadow Forge | Dark clouds swirling below its crucible, crackling purple lightning, orbiting rock shards and a faint purple beam into the sky |
+| Sun Mirror Tower | Eclipse Tower | Dark clouds swirling below its eclipse, crackling purple lightning, orbiting rock shards and a faint purple beam into the sky |
 
 **How it's built.** Effects are Roblox particle emitters, beams, trails and lights placed on each tier's named attachment points, all described in an `EffectsConfig` (per building and tier: emitter textures, colours, rates, sizes and lights). Particle textures (soft glow, sparkle, snowflake, ember, smoke puff, rune glyphs, star) are a small shared set uploaded to the group.
 
@@ -302,8 +302,9 @@ Higher tiers don't just look different, they feel alive: each tier adds a layer 
 - Your own plot shows everything; other plots show ambient effects at half rate within 60 studs and none beyond.
 - At most 2 lights per building, and hit effects are capped per second so a fast tick doesn't flood the screen.
 - The reduced-effects setting turns off hit effects and halves ambient particles.
-- Other players' stations show their upgrade parts only within 90 studs of you (and not with reduced effects): from the plaza, a busy server's maxed plots draw far fewer triangles and draw calls. Your own plot always shows them.
-- Other players' Legendary stations further than 110 studs from the camera show their far version: the same station in two meshes and about a sixth of the triangles, the same look at that distance (70 studs with reduced effects; back to full detail 10 studs nearer, so nothing flickers). Your own plot always shows the full stations.
+- Other players' stations show their upgrade parts only within 70 studs of you (and not with reduced effects): from the plaza, a busy server's maxed plots draw far fewer triangles and draw calls. Your own plot always shows them.
+- Other players' Legendary stations further than 80 studs from the camera show their far version: the same station in two meshes and about a third of the triangles, the same look at that distance (55 studs with reduced effects; back to full detail 10 studs nearer, so nothing flickers). Your own plot always shows the full stations.
+- A plot with all eight dark towers never fades them, so only its tallest tower (the highest building among the tallest) has the crackling lightning and the sky beam; the others keep their glow, cracks, clouds and light. From the plaza each maxed plot still reads as one tower reaching into the sky.
 - A Legendary's ground ring is a loop of small glowing parts on its plinth, not particles, so like the lights it shows at any distance and every Legendary reads from the plaza. A faded station loses it.
 - Ambient particles use saturated, slightly dark colours so they read on snow and a pale sky; glow (light emission) is kept for embers, runes and aura rings.
 - The ice block's rarity auras follow the same rules: their particles (wisps, flames, embers, spiralling sparkles) by the plot and distance, while the ring of light behind the block and the Legendary rays are beams, so a rare block reads from across the plaza. Reduced effects keeps the ring and halves the particles, with no rays, flames or spirals.
@@ -530,7 +531,7 @@ Each plot is a 100 × 100 stud square of snow with the ice block in the middle, 
 - **Entrance gate:** a carved ice gate over the open front: chunky ice pillars with snow caps, a frosted lintel with icicles and a snowflake medallion, its beam 20 studs up so the ice stays in view beneath it from the plaza and the path.
 - **Name boards:** the owner's name, always shown, on two wooden boards standing on the front walls beside the gate (low and to the side, so from the plaza they never sit behind the HUD's block bar at the top).
 - **Ground:** snow terrain with a few low drifts against the walls, flat ice patches, and a trodden footpath from the open front to the ice, all clear of the pads.
-- **Building badges:** small, and shown only near the building or while the player is in (or looking at) their own plot; never over the HUD's block bar at the top centre.
+- **Building badges:** small, and shown only near the building or while the player is in (or looking at) their own plot; never over the HUD's block bar at the top centre. A dark tower's badge and its Masterwork name plate stand in front of its walls, over the gold plate at its foot.
 
 **The map.**
 

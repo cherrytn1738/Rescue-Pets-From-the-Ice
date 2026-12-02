@@ -1661,143 +1661,43 @@
   {
    "tier": 5,
    "theme": "Legendary",
-   "form": "Dragon Turret: a dragon statue breathing fire",
+   "form": "Darkfire Turret: a fortress crowned by a brazier of dark fire, its twin cannons blasting flame",
    "meshes": [
     [
      "FlamethrowerTurretT5Platform",
-     1576
-    ],
-    [
-     "FlamethrowerTurretT5Trim",
-     140
-    ],
-    [
-     "FlamethrowerTurretT5TrimGlow",
-     140
-    ],
-    [
-     "FlamethrowerTurretT5PlatformGlow",
-     256
-    ],
-    [
-     "FlamethrowerTurretT5Drum",
-     2176
-    ],
-    [
-     "FlamethrowerTurretT5TurretRing",
-     1236
-    ],
-    [
-     "FlamethrowerTurretT5Armour",
-     1776
-    ],
-    [
-     "FlamethrowerTurretT5Tanks",
-     1864
+     28
     ],
     [
      "FlamethrowerTurretT5Body",
-     1596
+     5780
     ],
     [
-     "FlamethrowerTurretT5Neck",
-     540
+     "FlamethrowerTurretT5PlinthCracksGlow",
+     196
     ],
     [
-     "FlamethrowerTurretT5NeckScales",
-     1120
+     "FlamethrowerTurretT5CracksGlow",
+     1904
     ],
     [
-     "FlamethrowerTurretT5NeckSpikes",
-     224
+     "FlamethrowerTurretT5BodyGlow",
+     332
     ],
     [
-     "FlamethrowerTurretT5NeckArmour",
-     704
+     "FlamethrowerTurretT5Top",
+     1608
     ],
     [
-     "FlamethrowerTurretT5Legs",
-     1896
+     "FlamethrowerTurretT5TopGlow",
+     1280
     ],
     [
-     "FlamethrowerTurretT5Tail",
-     580
+     "FlamethrowerTurretT5Shards",
+     270
     ],
     [
-     "FlamethrowerTurretT5Head",
-     2216
-    ],
-    [
-     "FlamethrowerTurretT5Jaw",
-     1736
-    ],
-    [
-     "FlamethrowerTurretT5Mouth",
-     80
-    ],
-    [
-     "FlamethrowerTurretT5Teeth",
-     288
-    ],
-    [
-     "FlamethrowerTurretT5Eyes",
-     416
-    ],
-    [
-     "FlamethrowerTurretT5EyesGlow",
-     232
-    ],
-    [
-     "FlamethrowerTurretT5Horns",
-     800
-    ],
-    [
-     "FlamethrowerTurretT5Frills",
-     256
-    ],
-    [
-     "FlamethrowerTurretT5Crown",
-     564
-    ],
-    [
-     "FlamethrowerTurretT5CrownGlow",
-     320
-    ],
-    [
-     "FlamethrowerTurretT5Nozzle",
-     1056
-    ],
-    [
-     "FlamethrowerTurretT5NozzleGlowGlow",
-     128
-    ],
-    [
-     "FlamethrowerTurretT5FlameGlow",
-     640
-    ],
-    [
-     "FlamethrowerTurretT5Hoses",
-     984
-    ],
-    [
-     "FlamethrowerTurretT5Deck",
-     72
-    ],
-    [
-     "FlamethrowerTurretT5DeckTrim",
-     72
-    ],
-    [
-     "FlamethrowerTurretT5Tower",
-     1124
-    ],
-    [
-     "FlamethrowerTurretT5TowerTrim",
-     576
-    ],
-    [
-     "FlamethrowerTurretT5TowerLightsGlow",
-     140
+     "FlamethrowerTurretT5ShardsGlow",
+     180
     ]
    ],
    "upgrades": [
@@ -1805,8 +1705,8 @@
      "upgrade": 1,
      "meshes": [
       [
-       "FlamethrowerTurretT5U1Nozzle",
-       608
+       "FlamethrowerTurretT5U1Better",
+       384
       ]
      ]
     },
@@ -1814,28 +1714,12 @@
      "upgrade": 2,
      "meshes": [
       [
-       "FlamethrowerTurretT5U2Lamp1",
-       408
+       "FlamethrowerTurretT5U2Lights",
+       312
       ],
       [
-       "FlamethrowerTurretT5U2Lamp1Glow",
-       96
-      ],
-      [
-       "FlamethrowerTurretT5U2Lamp2",
-       408
-      ],
-      [
-       "FlamethrowerTurretT5U2Lamp2Glow",
-       96
-      ],
-      [
-       "FlamethrowerTurretT5U2Pilot",
-       32
-      ],
-      [
-       "FlamethrowerTurretT5U2PilotGlow",
-       640
+       "FlamethrowerTurretT5U2LightsGlow",
+       168
       ]
      ]
     },
@@ -1843,24 +1727,12 @@
      "upgrade": 3,
      "meshes": [
       [
-       "FlamethrowerTurretT5U3Gear1Big",
-       564
+       "FlamethrowerTurretT5U3Extra",
+       560
       ],
       [
-       "FlamethrowerTurretT5U3Gear1Small",
-       444
-      ],
-      [
-       "FlamethrowerTurretT5U3Gear2Big",
-       564
-      ],
-      [
-       "FlamethrowerTurretT5U3Gear2Small",
-       444
-      ],
-      [
-       "FlamethrowerTurretT5U3Gauges",
-       992
+       "FlamethrowerTurretT5U3ExtraGlow",
+       64
       ]
      ]
     },
@@ -1872,20 +1744,12 @@
      "upgrade": 5,
      "meshes": [
       [
-       "FlamethrowerTurretT5U5PlasmaGlow",
-       256
-      ],
-      [
-       "FlamethrowerTurretT5U5Plasma",
+       "FlamethrowerTurretT5U5SignatureGlow",
        560
       ],
       [
-       "FlamethrowerTurretT5U5CrownGem",
-       224
-      ],
-      [
-       "FlamethrowerTurretT5U5CrownGemGlow",
-       64
+       "FlamethrowerTurretT5U5Signature",
+       160
       ],
       [
        "FlamethrowerTurretT5U5NamePlate",
@@ -1896,32 +1760,16 @@
    ],
    "fx": [
     [
-     "FlamethrowerTurretT5FxSmoke1",
-     240
-    ],
-    [
-     "FlamethrowerTurretT5FxSmoke2",
-     240
-    ],
-    [
-     "FlamethrowerTurretT5FxBlueFlameGlow",
-     640
-    ],
-    [
      "FlamethrowerTurretT5FxHit",
      140
     ],
     [
      "FlamethrowerTurretT5FxHitGlow",
-     680
+     40
     ],
     [
-     "FlamethrowerTurretT5FxPlasmaFlameGlow",
-     640
-    ],
-    [
-     "FlamethrowerTurretT5FxTrailGlow",
-     80
+     "FlamethrowerTurretT5FxPlasmaGlow",
+     64
     ],
     [
      "FlamethrowerTurretT5FxSparklesGlow",
@@ -1929,52 +1777,84 @@
     ]
    ],
    "size": [
-    20.27,
-    19.24,
-    34.0
+    15.04,
+    15.59,
+    80.0
    ],
    "fitsPad": true,
    "growth": {
-    "scale": 1.8802,
-    "baseTop": 1.408,
+    "scale": 1.0,
+    "baseTop": 1.0,
     "centre": [
      0.0,
-     -0.058
+     0.0
     ],
-    "top": 34.0,
-    "target": 34.0,
+    "top": 80.0,
+    "target": 80.0,
     "short": false,
-    "lift": 11.713,
+    "lift": 0.0,
     "base": [
      "Platform",
-     "PlatformGlow",
-     "Trim",
-     "TrimGlow"
+     "PlinthCracksGlow"
     ]
    },
    "attachments": {
     "Work": {
      "position": [
-      -0.0,
-      22.646,
-      -5.383
+      0.0,
+      14.034,
+      -7.044
      ],
      "out": [
       -0.0,
-      -0.758,
-      -0.652
+      -0.961,
+      -0.278
      ],
      "up": [
       -0.0,
-      0.652,
-      -0.758
+      0.278,
+      -0.961
+     ]
+    },
+    "Trail": {
+     "position": [
+      0.0,
+      13.073,
+      -7.322
+     ],
+     "out": [
+      -0.0,
+      -0.961,
+      -0.278
+     ],
+     "up": [
+      -0.0,
+      0.278,
+      -0.961
+     ]
+    },
+    "Hit": {
+     "position": [
+      -0.0,
+      0.35,
+      -11.0
+     ],
+     "out": [
+      -0.0,
+      0.514,
+      -0.857
+     ],
+     "up": [
+      -0.0,
+      0.857,
+      0.514
      ]
     },
     "Lamp1": {
      "position": [
-      -7.897,
-      20.533,
-      7.572
+      2.4,
+      13.3,
+      -5.95
      ],
      "out": [
       -0.0,
@@ -1989,9 +1869,9 @@
     },
     "Lamp2": {
      "position": [
-      7.897,
-      20.533,
-      7.572
+      -2.4,
+      13.3,
+      -5.95
      ],
      "out": [
       -0.0,
@@ -2006,9 +1886,26 @@
     },
     "Gear1": {
      "position": [
-      -7.201,
-      15.363,
-      1.179
+      1.85,
+      17.4,
+      -4.8
+     ],
+     "out": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "up": [
+      -0.0,
+      1.0,
+      0.0
+     ]
+    },
+    "Gear2": {
+     "position": [
+      -1.85,
+      17.4,
+      -4.8
      ],
      "out": [
       -1.0,
@@ -2021,62 +1918,11 @@
       0.0
      ]
     },
-    "Gear2": {
-     "position": [
-      7.201,
-      15.363,
-      1.179
-     ],
-     "out": [
-      1.0,
-      0.0,
-      0.0
-     ],
-     "up": [
-      -0.0,
-      1.0,
-      0.0
-     ]
-    },
-    "Gauge1": {
-     "position": [
-      7.897,
-      16.679,
-      5.842
-     ],
-     "out": [
-      -0.0,
-      0.0,
-      -1.0
-     ],
-     "up": [
-      -0.0,
-      1.0,
-      0.0
-     ]
-    },
-    "Gauge2": {
-     "position": [
-      -7.897,
-      16.679,
-      5.842
-     ],
-     "out": [
-      -0.0,
-      0.0,
-      -1.0
-     ],
-     "up": [
-      -0.0,
-      1.0,
-      0.0
-     ]
-    },
     "Steam1": {
      "position": [
-      -0.605,
-      26.989,
-      -7.328
+      -0.0,
+      66.6,
+      1.6
      ],
      "out": [
       -0.0,
@@ -2087,115 +1933,13 @@
       -0.0,
       0.0,
       1.0
-     ]
-    },
-    "Steam2": {
-     "position": [
-      0.605,
-      26.989,
-      -7.328
-     ],
-     "out": [
-      -0.0,
-      1.0,
-      0.0
-     ],
-     "up": [
-      -0.0,
-      0.0,
-      1.0
-     ]
-    },
-    "Hit": {
-     "position": [
-      -0.0,
-      1.25,
-      -5.5
-     ],
-     "out": [
-      -0.0,
-      0.514,
-      -0.857
-     ],
-     "up": [
-      -0.0,
-      0.857,
-      0.514
-     ]
-    },
-    "Trail": {
-     "position": [
-      -0.0,
-      22.646,
-      -5.383
-     ],
-     "out": [
-      -0.0,
-      -0.758,
-      -0.652
-     ],
-     "up": [
-      -0.0,
-      0.652,
-      -0.758
-     ]
-    },
-    "Crown": {
-     "position": [
-      -0.0,
-      30.326,
-      -3.238
-     ],
-     "out": [
-      -0.0,
-      0.878,
-      -0.479
-     ],
-     "up": [
-      -0.0,
-      0.479,
-      0.878
-     ]
-    },
-    "Eyes": {
-     "position": [
-      1.557,
-      27.749,
-      -6.502
-     ],
-     "out": [
-      0.432,
-      -0.187,
-      -0.882
-     ],
-     "up": [
-      -0.116,
-      0.959,
-      -0.26
-     ]
-    },
-    "Eyes2": {
-     "position": [
-      -1.557,
-      27.749,
-      -6.502
-     ],
-     "out": [
-      -0.432,
-      -0.187,
-      -0.882
-     ],
-     "up": [
-      0.116,
-      0.959,
-      -0.26
      ]
     },
     "NamePlate": {
      "position": [
-      -0.0,
-      0.45,
-      -5.72
+      -2.8,
+      0.5,
+      -6.0
      ],
      "out": [
       -0.0,
@@ -2211,7 +1955,7 @@
     "Aura": {
      "position": [
       -0.0,
-      1.2,
+      1.0,
       0.0
      ],
      "out": [
@@ -2228,8 +1972,59 @@
     "Top": {
      "position": [
       -0.0,
-      31.559,
-      -3.911
+      80.0,
+      0.0
+     ],
+     "out": [
+      -0.0,
+      1.0,
+      0.0
+     ],
+     "up": [
+      -0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "Crown": {
+     "position": [
+      -0.0,
+      67.1,
+      0.0
+     ],
+     "out": [
+      -0.0,
+      1.0,
+      0.0
+     ],
+     "up": [
+      -0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "Storm": {
+     "position": [
+      -0.0,
+      60.6,
+      0.0
+     ],
+     "out": [
+      -0.0,
+      1.0,
+      0.0
+     ],
+     "up": [
+      -0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "Shards": {
+     "position": [
+      -0.0,
+      37.0,
+      0.0
      ],
      "out": [
       -0.0,
