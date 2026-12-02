@@ -520,8 +520,10 @@ class Fortress:
         return _pt(on_face(octagon_r(f), a, 8, rot, lift), a, z), n
 
 
-def dark_cog(radius, teeth=10, thick=0.35, hub=PURPLE):
-    """A spiked iron cog with a glowing hub (the 3rd upgrade's moving extra: it turns about +Z), on z = 0."""
+def dark_cog(radius, teeth=10, thick=0.35, hub=PURPLE_HOT, edge=PURPLE):
+    """A spiked iron cog (the 3rd upgrade's moving extra: it turns about +Z), on z = 0, readable on black stone: a
+    glowing rim round its edge and a ring round each face (`edge`: the tower's accent, its palette's Main), and a big
+    bright hub (`hub`: the accent's Light) inside a glowing ring."""
     pieces = []
     disc = bmesh.new()
     lathe(disc, [(0, -thick / 2), (radius * 0.8, -thick / 2), (radius * 0.84, 0.0), (radius * 0.8, thick / 2), (0, thick / 2)], 12)
@@ -530,9 +532,19 @@ def dark_cog(radius, teeth=10, thick=0.35, hub=PURPLE):
         a = 2 * math.pi * k / teeth
         d = V(math.cos(a), math.sin(a), 0)
         pieces += spike(d * radius * 0.78, d + V(-d.y, d.x, 0) * 0.25, radius * 0.42, thick * 0.55, IRON_DARK)
+    rim = bmesh.new()  # the glowing edge, round the disc's rim
+    torus(rim, M((0, 0, 0)), radius * 0.83, thick * 0.32, 24, 4)
+    pieces.append((rim, edge, 0.0, True))
+    for side in (-1, 1):  # and a glowing ring on each face, so it reads face-on too
+        ring = bmesh.new()
+        torus(ring, M((0, 0, side * thick * 0.5)), radius * 0.66, thick * 0.16, 20, 4)
+        pieces.append((ring, edge, 0.0, True))
     core = bmesh.new()
-    lathe(core, [(0, -thick / 2 - 0.05), (radius * 0.3, -thick / 2 - 0.05), (radius * 0.3, thick / 2 + 0.05), (0, thick / 2 + 0.12)], 8)
+    lathe(core, [(0, -thick / 2 - 0.08), (radius * 0.4, -thick / 2 - 0.08), (radius * 0.4, thick / 2 + 0.08), (0, thick / 2 + 0.18)], 10)
     pieces.append((faceted(core), hub, 0.0, True))
+    collar = bmesh.new()  # a glowing collar round the hub
+    torus(collar, M((0, 0, 0)), radius * 0.44, thick * 0.22, 16, 4)
+    pieces.append((collar, edge, 0.0, True))
     for k in range(4):
         a = math.pi / 4 + k * math.pi / 2
         pieces.append(box_piece((radius * 0.12, radius * 0.5, thick * 1.1), Matrix.Translation(_pt(radius * 0.55, a, 0)) @ Matrix.Rotation(a + math.pi / 2, 4, "Z"), 1.0, IRON_DARK))

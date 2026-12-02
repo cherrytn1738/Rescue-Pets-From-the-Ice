@@ -115,6 +115,11 @@ return function(sources)
 		check(BuildingConfig.Fades(building.Id, 4, order, 9) and not BuildingConfig.Fades(building.Id, 4, order, order),
 			building.Name .. ": a lower tier fades once a building further up is owned, not before")
 		check(BuildingConfig.Fades(building.Id, 5, order, 9) ~= dark, building.Name .. (if dark then ": its dark tower never fades" else ": its Legendary fades"))
+		if dark then
+			local palette = BuildingConfig.DarkPaletteIds and BuildingConfig.DarkPaletteIds[building.Id]
+			check(type(palette) == "string" and string.match(palette, "^rbxassetid://%d+$") ~= nil and palette ~= BuildingConfig.PaletteTextureId,
+				building.Name .. ": its dark tower glows from its own accent palette")
+		end
 	end
 	check(tonumber(string.match(text, "Each plot is a (%d+) × %d+ stud square")) == BuildingConfig.PlotSize, "a 100 × 100 plot")
 	check(string.find(text, "detail level from 0 to 10", 1, true) and BuildingConfig.MaxDetailLevel == 10, "detail levels go to 10")

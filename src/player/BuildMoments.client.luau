@@ -136,7 +136,7 @@ local function tweenTo(instance: Instance, seconds: number, goal)
 end
 
 -- A jagged bolt of Neon parts from the cloud to the ground, shown for a flash, then once more after a gap.
-local function strike(from: Vector3, to: Vector3)
+local function strike(from: Vector3, to: Vector3, colour: Color3)
 	local spec = RISE.Bolt
 	local folder = Instance.new("Folder")
 	folder.Name = "TowerBolt"
@@ -155,7 +155,7 @@ local function strike(from: Vector3, to: Vector3)
 		part.CanCollide, part.CanQuery, part.CanTouch = false, false, false
 		part.CastShadow = false
 		part.Material = Enum.Material.Neon
-		part.Color = spec.Colour
+		part.Color = colour
 		part.Size = Vector3.new(width, width, (b - a).Magnitude + width)
 		part.CFrame = CFrame.lookAt((a + b) / 2, b)
 		part.Parent = folder
@@ -171,7 +171,7 @@ local function strike(from: Vector3, to: Vector3)
 	anchor.WorldPosition = to + Vector3.new(0, 3, 0)
 	anchor.Parent = Workspace.Terrain
 	local light = Instance.new("PointLight")
-	light.Color, light.Brightness, light.Range, light.Shadows = spec.Colour, 8, 45, false
+	light.Color, light.Brightness, light.Range, light.Shadows = colour, 8, 45, false
 	light.Parent = anchor
 	folder.Parent = Effects.Folder()
 	-- the whole screen flashes with it
@@ -214,11 +214,12 @@ end
 
 local function darkTowerRises(station: Model, building, owned: number)
 	local form = building.LegendaryForm or building.Name
+	local hot = EffectsConfig.DarkAccent(building.Id).Light -- (the lightning, the flash and the banner in the tower's accent)
 	local function banner()
-		Banners.Big(`The {form} rises!`, `Your {building.Name} evolved · {owned} owned`, RISE.Banner.Colour, RISE.Banner.Seconds)
+		Banners.Big(`The {form} rises!`, `Your {building.Name} evolved · {owned} owned`, hot, RISE.Banner.Seconds)
 	end
 	if Effects.Reduced() then
-		flash(station, 0.6, RISE.Bolt.Colour)
+		flash(station, 0.6, hot)
 		banner()
 		return
 	end
@@ -260,7 +261,7 @@ local function darkTowerRises(station: Model, building, owned: number)
 	for _, at in RISE.Strikes do
 		task.delay(at, function()
 			local from = top + Vector3.new((math.random() - 0.5) * 10, 0, (math.random() - 0.5) * 10)
-			strike(from, pad + Vector3.new((math.random() - 0.5) * 2, 0.4, (math.random() - 0.5) * 2))
+			strike(from, pad + Vector3.new((math.random() - 0.5) * 2, 0.4, (math.random() - 0.5) * 2), hot)
 			Effects.Shake(0.35, 0.25)
 			puff(pad, 2, 5)
 		end)
@@ -274,7 +275,7 @@ local function darkTowerRises(station: Model, building, owned: number)
 		banner()
 	end)
 	task.delay(RISE.EruptAt + RISE.EruptSeconds, function()
-		flash(station, 0.7, RISE.Bolt.Colour)
+		flash(station, 0.7, hot)
 	end)
 	-- the darkness lifts
 	task.delay(RISE.Lift, function()

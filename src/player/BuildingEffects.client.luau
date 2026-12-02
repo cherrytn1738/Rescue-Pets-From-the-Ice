@@ -335,7 +335,7 @@ local function setSkyBeam(slot, on: boolean)
 		beam.Attachment0, beam.Attachment1 = a0, a1
 		beam.Texture = EffectsConfig.Texture("SoftGlow")
 		beam.TextureMode = Enum.TextureMode.Stretch
-		beam.Color = ColorSequence.new(spec.Color)
+		beam.Color = ColorSequence.new(EffectsConfig.DarkAccent(slot.id).Main) -- (in the tower's accent)
 		beam.Width0, beam.Width1 = spec.Width[1], spec.Width[2]
 		beam.Transparency = NumberSequence.new(spec.Transparency[1], spec.Transparency[2])
 		beam.LightEmission = spec.LightEmission

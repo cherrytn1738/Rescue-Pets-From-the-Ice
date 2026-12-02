@@ -63,6 +63,13 @@ def main():
     pid, state = asset(textures, "BuildingPalette.png")
     rows.append(("Image", "Building palette texture", "assets/textures/BuildingPalette.png", pid, state))
     lines.append('BuildingConfig.PaletteTextureId = %s\n' % ('"rbxassetid://%s"' % pid if pid else "nil"))
+    lines.append("BuildingConfig.DarkPaletteIds = { -- each dark tower's glow palette (its accent: tools/make_dark_palettes.py)\n")
+    for bid in ORDER:
+        did, state = asset(textures, "dark-palettes/%s.png" % bid)
+        rows.append(("Image", "%s dark tower palette" % bid, "assets/textures/dark-palettes/%s.png" % bid, did, state))
+        if did:
+            lines.append('\t%s = "rbxassetid://%s",\n' % (bid, did))
+    lines.append("}\n")
     lines.append("BuildingConfig.ModelIds = { -- per building: the station for each tier, that tier's upgrade part sets, and the\n")
     lines.append("\t-- far (low-detail) stations by tier (tools/blender/buildings/far_versions.py)\n")
     for bid in ORDER:

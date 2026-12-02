@@ -1,5 +1,5 @@
-# legendary_sheet.py - one sheet with all eight Legendary forms together, each with its signature aura
-# stand-in, plus the 3-stud Snow Bunny and the 5.5-stud avatar for scale.
+# legendary_sheet.py - one sheet with all eight Legendary forms (the dark towers) together, each in its accent with its
+# aura stand-in (storm clouds, sky beam), plus the 3-stud Snow Bunny and the 5.5-stud avatar for scale.
 #   blender -b --factory-startup --python tools/blender/buildings/legendary_sheet.py
 # Writes store-assets/buildings/Legendary_sheet.png.
 import json, os
@@ -36,6 +36,7 @@ def legendary_sheet():
         module["AURA"](atts, fx)
         fx.finish()
         fx.root.parent = b.root
+        dark_glow_material(bid, b.made + fx.made)  # (its accent, as in game)
         # grow it as the pipeline did (the building's manifest records its Legendary's growth)
         manifest = json.load(open(os.path.join(REPO, "store-assets", "buildings", bid, bid + "_manifest.json"), encoding="utf-8"))
         g = manifest["tiers"][4]["growth"]

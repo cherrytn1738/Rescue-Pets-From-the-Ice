@@ -7,6 +7,14 @@ Every uploaded asset of the game, created by the group 921449746 with `tools/upl
 | Type | What | File | Asset id | Moderation |
 | --- | --- | --- | --- | --- |
 | Image | Building palette texture | `assets/textures/BuildingPalette.png` | 132979269108969 | Approved |
+| Image | IcePickPost dark tower palette | `assets/textures/dark-palettes/IcePickPost.png` | 103077522136709 | Approved |
+| Image | HeatLamp dark tower palette | `assets/textures/dark-palettes/HeatLamp.png` | 112644548414567 | Approved |
+| Image | ChiselMill dark tower palette | `assets/textures/dark-palettes/ChiselMill.png` | 75402350947667 | Approved |
+| Image | IceDrill dark tower palette | `assets/textures/dark-palettes/IceDrill.png` | 115449088389787 | Approved |
+| Image | WreckingCrane dark tower palette | `assets/textures/dark-palettes/WreckingCrane.png` | 93120476745001 | Approved |
+| Image | FlamethrowerTurret dark tower palette | `assets/textures/dark-palettes/FlamethrowerTurret.png` | 75477565857246 | Approved |
+| Image | LavaPump dark tower palette | `assets/textures/dark-palettes/LavaPump.png` | 85759012463029 | Approved |
+| Image | SunMirrorTower dark tower palette | `assets/textures/dark-palettes/SunMirrorTower.png` | 118466933134614 | Approved |
 | Model | IcePickPost tier 1 station | `store-assets/buildings/IcePickPost/fbx/IcePickPost_T1.fbx` | 77896942639386 | Approved |
 | Model | IcePickPost tier 1 upgrades | `store-assets/buildings/IcePickPost/fbx/IcePickPost_T1_Upgrades.fbx` | 73332373382120 | Approved |
 | Model | IcePickPost tier 2 station | `store-assets/buildings/IcePickPost/fbx/IcePickPost_T2.fbx` | 81774290760543 | Approved |

@@ -78,8 +78,8 @@
     "groupId": "921449746"
    },
    "moderationState": "Approved",
-   "sha256": "29bbf6de7974b51afbda422f95d08160c5f13dc094f21a926604543f703c87b0",
-   "updated": "2026-12-02T08:13:13+00:00"
+   "sha256": "419709fe8203c1b1bbc8ee27fd71f679a8d18208979ce06e86a1da590f7b6e0b",
+   "updated": "2026-12-02T10:46:26+00:00"
   },
   "ChiselMill/fbx/ChiselMill_T5_Far.fbx": {
    "assetId": "77009802183549",
@@ -96,8 +96,8 @@
     "groupId": "921449746"
    },
    "moderationState": "Approved",
-   "sha256": "b7ab0a612e2f5b015097e9e2084265be5195b1f6ef560b973d2c2032a6ff1aa5",
-   "updated": "2026-12-02T08:13:40+00:00"
+   "sha256": "39017067b88ee8377ac37715f93546a3f2b0d6b6551118be55c5aac52894917e",
+   "updated": "2026-12-02T10:46:34+00:00"
   },
   "FlamethrowerTurret/fbx/FlamethrowerTurret_T1.fbx": {
    "assetId": "133011827609063",
@@ -177,8 +177,8 @@
     "groupId": "921449746"
    },
    "moderationState": "Approved",
-   "sha256": "2c27b385406cebb0974bba67b3825149f564283bb819ef2d99c0eb8fecc08fe2",
-   "updated": "2026-12-02T08:13:48+00:00"
+   "sha256": "5a2bdea17bfb7d2fb55b8f9468d3d1287b190ee03577388e7af56b9d03f23fca",
+   "updated": "2026-12-02T10:46:47+00:00"
   },
   "FlamethrowerTurret/fbx/FlamethrowerTurret_T5_Far.fbx": {
    "assetId": "89990894779422",
@@ -195,8 +195,8 @@
     "groupId": "921449746"
    },
    "moderationState": "Approved",
-   "sha256": "1a1bdd07ba13282a5241cf2d08a014c0d00eade70216c0e8095b99e2a1afdb31",
-   "updated": "2026-12-02T08:14:09+00:00"
+   "sha256": "11ca9165280c5b120845e5b80d0e5ce19ec695dd5d1dd46488a071354f7f9acb",
+   "updated": "2026-12-02T10:47:09+00:00"
   },
   "HeatLamp/fbx/HeatLamp_T1.fbx": {
    "assetId": "86787464860708",
@@ -276,8 +276,8 @@
     "groupId": "921449746"
    },
    "moderationState": "Approved",
-   "sha256": "91a233155b3ca7ebfdc350886f08160e486337c102ae795e4ebf0fdc76ba6502",
-   "updated": "2026-12-02T08:14:23+00:00"
+   "sha256": "8934e511e823676e91fe185ff2af3321a00c0183dd7607d7687ed82b77cf8787",
+   "updated": "2026-12-02T10:47:30+00:00"
   },
   "HeatLamp/fbx/HeatLamp_T5_Far.fbx": {
    "assetId": "96988934217904",
@@ -294,8 +294,8 @@
     "groupId": "921449746"
    },
    "moderationState": "Approved",
-   "sha256": "3b066729a02c2419ead8ddcf405f1e4c24fc4a318a3287fcbfe2bae42df8070f",
-   "updated": "2026-12-02T08:14:39+00:00"
+   "sha256": "5338550740ea8c0163e90e02aa66c11b69cab23a8747da21a08e7cfc77e9f3a6",
+   "updated": "2026-12-02T10:47:51+00:00"
   },
   "IceDrill/fbx/IceDrill_T1.fbx": {
    "assetId": "80928276350038",
@@ -375,8 +375,8 @@
     "groupId": "921449746"
    },
    "moderationState": "Approved",
-   "sha256": "9335f46d403e80af16eb44c1f5e8f5b611af2b1fff6a496a223ae7f9430c3ef2",
-   "updated": "2026-12-02T08:14:43+00:00"
+   "sha256": "78b3d1e95d7f24bba1604460c97cf89f8022bcd7a53a206dbcd9ba0400bd6b32",
+   "updated": "2026-12-02T10:48:04+00:00"
   },
   "IceDrill/fbx/IceDrill_T5_Far.fbx": {
    "assetId": "100018400816263",
@@ -393,8 +393,8 @@
     "groupId": "921449746"
    },
    "moderationState": "Approved",
-   "sha256": "ed38699df5f93703e831e2d3f85452d05c1013a8bec4586fdaceff235e0e0b18",
-   "updated": "2026-12-02T08:15:05+00:00"
+   "sha256": "7b60252a7ccf5df27fa569dbd5ded6c4d834f43b3da97f681bcf13c708e6fe9d",
+   "updated": "2026-12-02T10:48:12+00:00"
   },
   "IcePickPost/fbx/IcePickPost_T1.fbx": {
    "assetId": "77896942639386",
@@ -474,8 +474,8 @@
     "groupId": "921449746"
    },
    "moderationState": "Approved",
-   "sha256": "cd43e9464febe0ac48b27f9cfd718727be28247f967f63cb86574209987d472a",
-   "updated": "2026-12-02T08:15:09+00:00"
+   "sha256": "38e077e79624094bdcf5f33d2b1c13840556edbe89142b10503b0381b271df5e",
+   "updated": "2026-12-02T10:48:17+00:00"
   },
   "IcePickPost/fbx/IcePickPost_T5_Far.fbx": {
    "assetId": "92133442339270",
@@ -492,8 +492,8 @@
     "groupId": "921449746"
    },
    "moderationState": "Approved",
-   "sha256": "6139c1b1e2e535756d157c6d0145174d7569c7d5badde4ba742d5b7eebe68931",
-   "updated": "2026-12-02T08:15:44+00:00"
+   "sha256": "f2e2b5ba69a7f3995bed955491721552925b91464f501c93037c545d54dcc682",
+   "updated": "2026-12-02T10:48:25+00:00"
   },
   "LavaPump/fbx/LavaPump_T1.fbx": {
    "assetId": "137211529329959",
@@ -573,8 +573,8 @@
     "groupId": "921449746"
    },
    "moderationState": "Approved",
-   "sha256": "91ca8ee44847777c0e18444d03dc4f553a1da163e7642a9e8f28f0c2fee1a950",
-   "updated": "2026-12-02T08:16:05+00:00"
+   "sha256": "126913000ee52ac28e75ffb1476261e503e5220d5336ddbbc31b7d91a4368bc0",
+   "updated": "2026-12-02T10:48:33+00:00"
   },
   "LavaPump/fbx/LavaPump_T5_Far.fbx": {
    "assetId": "106233988062762",
@@ -591,8 +591,8 @@
     "groupId": "921449746"
    },
    "moderationState": "Approved",
-   "sha256": "6a58f3d5fc11ffb5b6d05648766ee3d2d54529eef46285c7ecfd68a98423f954",
-   "updated": "2026-12-02T08:16:27+00:00"
+   "sha256": "4073e08234bf9255913f07eece135728d3b0f8df4855fc41f6d8a1247f42ee31",
+   "updated": "2026-12-02T10:48:46+00:00"
   },
   "SunMirrorTower/fbx/SunMirrorTower_T1.fbx": {
    "assetId": "96910763552517",
@@ -672,8 +672,8 @@
     "groupId": "921449746"
    },
    "moderationState": "Approved",
-   "sha256": "5508ec6b539996c46c88d8894c5a953cfdeb2c0507614202617862e951082e44",
-   "updated": "2026-12-02T09:08:15+00:00"
+   "sha256": "d6b511eb12f81bdef43026df82a3cc11ed125824b1f4b84c7667d3d55231068b",
+   "updated": "2026-12-02T10:48:55+00:00"
   },
   "SunMirrorTower/fbx/SunMirrorTower_T5_Far.fbx": {
    "assetId": "127801124426783",
@@ -690,8 +690,8 @@
     "groupId": "921449746"
    },
    "moderationState": "Approved",
-   "sha256": "8dc3119c0e6419a254f31e4ea7613fdcf5b533fc956eefeb3292385e655cf23a",
-   "updated": "2026-12-02T09:08:28+00:00"
+   "sha256": "2ada015395662c99ba11a16429e3f4f140b5bff7af7dc975aa2c953a65019589",
+   "updated": "2026-12-02T10:49:08+00:00"
   },
   "WreckingCrane/fbx/WreckingCrane_T1.fbx": {
    "assetId": "132537428999742",
@@ -771,8 +771,8 @@
     "groupId": "921449746"
    },
    "moderationState": "Approved",
-   "sha256": "dcbe86f2d4706e812a271d94f8191fdf0526d38cb06739b1b0c9b2e4d032bbef",
-   "updated": "2026-12-02T08:17:04+00:00"
+   "sha256": "d210ca3e707a3b03229724ba3d76fbfbc499264a04bbc0ce185b05ce66e15f2f",
+   "updated": "2026-12-02T10:49:16+00:00"
   },
   "WreckingCrane/fbx/WreckingCrane_T5_Far.fbx": {
    "assetId": "83729104861402",
@@ -789,8 +789,8 @@
     "groupId": "921449746"
    },
    "moderationState": "Approved",
-   "sha256": "fc20860e98d12a90860cbaf141c79985b3b6e8c9504288f1c746f720a3878ced",
-   "updated": "2026-12-02T08:17:26+00:00"
+   "sha256": "667d7e4ea262d7f506c3e5d31cbd3a29d0b5c3ff122381d0478a193f652eb954",
+   "updated": "2026-12-02T10:49:24+00:00"
   }
  },
  "creator": {

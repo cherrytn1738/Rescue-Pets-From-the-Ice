@@ -79,8 +79,23 @@ return function(sources)
 		for _, masterwork in { false, true } do
 			local set = Effects.For(id, 5, masterwork)
 			check(set.Dark == dark and #set.Lights == 1, `{id}: the dark set, one real light (Masterwork {masterwork})`)
-			check(#set.Beams == 0 and set.Ring ~= nil and set.Ring.Color == dark.Colour, `{id}: no beams of its own, a dark-purple ground ring`)
+			local accent = dark.Accents[id]
+			check(accent ~= nil and set.Accent == accent, `{id}: the set carries the tower's own accent`)
+			check(#set.Beams == 0 and set.Ring ~= nil and set.Ring.Color == accent.Main and set.Lights[1].Color == accent.Main,
+				`{id}: no beams of its own, a ground ring and a light in its accent`)
+			for _, list in { set.Ambient, set.Hit } do
+				for _, emitter in list do
+					if emitter.Name == "VoidMotes" or emitter.Name == "VoidBurst" then
+						check(emitter.Color[1] == accent.Light and emitter.Color[2] == accent.Main, `{id}: {emitter.Name} in its accent`)
+					elseif string.find(emitter.Name, "StormClouds", 1, true) then
+						check(emitter.Color[1].B > emitter.Color[1].R and emitter.Color[1].R < 0.3, `{id}: {emitter.Name} stay dark purple on every tower`)
+					end
+				end
+			end
 		end
+		local accent = dark.Accents[id]
+		check(typeof(accent.Main) == "Color3" and typeof(accent.Light) == "Color3" and typeof(accent.Deep) == "Color3"
+			and type(accent.Name) == "string" and string.find(text, accent.Name, 1, true) ~= nil, `{id}: an accent ({accent.Name}) with Main, Light and Deep, in the doc`)
 		check(#Effects.For(id, 5, true).Ambient > #Effects.For(id, 5, false).Ambient, `{id}: a Masterwork's storm is stronger`)
 		for _, name in { dark.Lightning.Attachment, dark.Light.Attachment, "Shards", "Top", "Aura" } do
 			check(station.Attachments[name] ~= nil, `{id}: the tower has its {name} point`)
@@ -90,6 +105,21 @@ return function(sources)
 		check(Effects.For(id, 4).Dark == nil, `{id}: tiers 1-4 keep their own effects`)
 	end
 	check(darkCount == #BuildingConfig.Buildings, "every building's Legendary is a dark tower")
+	-- the eight accents are told apart from across the map: their main colours' hues at least 15 degrees apart (the
+	-- Shadow Forge's molten orange and the Eclipse's gold the closest pair)
+	local hues = {}
+	for id, accent in dark.Accents do
+		local h = accent.Main:ToHSV()
+		table.insert(hues, { id = id, h = h * 360 })
+	end
+	check(#hues == darkCount, "an accent for every dark tower")
+	for i = 1, #hues do
+		for j = i + 1, #hues do
+			local d = math.abs(hues[i].h - hues[j].h)
+			d = math.min(d, 360 - d)
+			check(d >= 15, `{hues[i].id} and {hues[j].id}: accent hues {math.floor(d)} degrees apart`)
+		end
+	end
 	check(dark.TallestOnly == true and string.find(text, "only its tallest tower", 1, true) ~= nil,
 		"a maxed plot's lightning and sky beam: its tallest tower only (doc)")
 	-- the storm swirls below each crown, never over it (the Eclipse Tower's sun stays clear)

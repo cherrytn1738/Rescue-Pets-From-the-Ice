@@ -53,7 +53,7 @@ function DarkTowers.Attach(station, storm: Attachment?, k: number, masterwork: b
 			local beam = Instance.new("Beam")
 			beam.Name = "Lightning"
 			beam.Attachment0, beam.Attachment1 = state.points[index], state.points[index + 1]
-			beam.Color = ColorSequence.new(spec.Color)
+			beam.Color = ColorSequence.new(EffectsConfig.DarkAccent(station.id).Light) -- (in the tower's accent)
 			beam.LightEmission = 1
 			beam.FaceCamera = true
 			beam.Width0, beam.Width1 = spec.Width * k, spec.Width * k * 0.7

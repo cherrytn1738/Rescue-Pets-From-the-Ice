@@ -91,13 +91,14 @@
    "updated": "2026-12-02T08:28:22+00:00"
   },
   "Building_ChiselMill_T5.png": {
-   "assetId": "132801421094165",
+   "assetId": "121757475782332",
    "creator": {
     "groupId": "921449746"
    },
    "moderationState": "Approved",
-   "sha256": "0dc14cb76ec3dda1ac844ee722c80f2105c8c1e242b4cf8299c51b730cafedd8",
-   "updated": "2026-12-02T08:28:24+00:00"
+   "previousAssetId": "132801421094165",
+   "sha256": "88e6ea7a786b16237cd5bb8353c22126b4404dff3252ff3dbf69610f54389745",
+   "updated": "2026-12-02T10:54:55+00:00"
   },
   "Building_FlamethrowerTurret.png": {
    "assetId": "97345125768912",
@@ -136,13 +137,14 @@
    "updated": "2026-12-02T08:28:31+00:00"
   },
   "Building_FlamethrowerTurret_T5.png": {
-   "assetId": "113320518710672",
+   "assetId": "86749104596274",
    "creator": {
     "groupId": "921449746"
    },
    "moderationState": "Approved",
-   "sha256": "98341f25210f1e5077d9f6ddea28d9ada8391fbfdc79a7c5a884b9606e458c62",
-   "updated": "2026-12-02T08:28:33+00:00"
+   "previousAssetId": "113320518710672",
+   "sha256": "eb5e5a2d9521aa37222ad5b28c72027021cfa8d2a4dd1c3b032e444afd5167b8",
+   "updated": "2026-12-02T10:54:57+00:00"
   },
   "Building_HeatLamp.png": {
    "assetId": "118767728936322",
@@ -181,13 +183,14 @@
    "updated": "2026-12-02T08:28:39+00:00"
   },
   "Building_HeatLamp_T5.png": {
-   "assetId": "85579416605422",
+   "assetId": "135545347389812",
    "creator": {
     "groupId": "921449746"
    },
    "moderationState": "Approved",
-   "sha256": "87a8f928428a9981fbd1896a90b1156cc5c5e9fd4ca609bcf053fa67192b3479",
-   "updated": "2026-12-02T08:28:41+00:00"
+   "previousAssetId": "85579416605422",
+   "sha256": "2d16829ca8a49f30db1420d9aca9a0c95fbadc4bba228dc3559ab92b3cebea56",
+   "updated": "2026-12-02T10:54:59+00:00"
   },
   "Building_IceDrill.png": {
    "assetId": "78775902196885",
@@ -226,13 +229,14 @@
    "updated": "2026-12-02T08:28:48+00:00"
   },
   "Building_IceDrill_T5.png": {
-   "assetId": "89958127619442",
+   "assetId": "82746369699631",
    "creator": {
     "groupId": "921449746"
    },
    "moderationState": "Approved",
-   "sha256": "0a19349bf3073e94963703e4a03dfe7b52d4e2579b9c7235d4ebe8bd7c851090",
-   "updated": "2026-12-02T08:28:50+00:00"
+   "previousAssetId": "89958127619442",
+   "sha256": "641f60513d7ab08edbb91cc108b6234158a3be5b895bf86b028dfaae007c6a53",
+   "updated": "2026-12-02T10:55:02+00:00"
   },
   "Building_IcePickPost.png": {
    "assetId": "116570461396234",
@@ -271,13 +275,14 @@
    "updated": "2026-12-02T08:28:56+00:00"
   },
   "Building_IcePickPost_T5.png": {
-   "assetId": "75578858615498",
+   "assetId": "84876401913116",
    "creator": {
     "groupId": "921449746"
    },
    "moderationState": "Approved",
-   "sha256": "1425cad73df36bc6a7edeb0c73fd7e6936073e0d99dfa513e573910516fe5cbf",
-   "updated": "2026-12-02T08:28:58+00:00"
+   "previousAssetId": "75578858615498",
+   "sha256": "1c2396016a0cafde2b83710b533470bdfcc949a567acaa02efbae5b464d79772",
+   "updated": "2026-12-02T10:55:04+00:00"
   },
   "Building_LavaPump.png": {
    "assetId": "100257002467306",
@@ -316,13 +321,14 @@
    "updated": "2026-12-02T08:29:04+00:00"
   },
   "Building_LavaPump_T5.png": {
-   "assetId": "77860604861035",
+   "assetId": "140592509418709",
    "creator": {
     "groupId": "921449746"
    },
    "moderationState": "Approved",
-   "sha256": "9001f11be0d7870147b4b7df9143a80019f5581799f77a0d63db8c1335d4d869",
-   "updated": "2026-12-02T08:29:06+00:00"
+   "previousAssetId": "77860604861035",
+   "sha256": "8298611ad6ee29203540e55b95d120574e1f1ca8ba8ed1044dabf3c4b04f6828",
+   "updated": "2026-12-02T10:55:06+00:00"
   },
   "Building_SunMirrorTower.png": {
    "assetId": "132354686137893",
@@ -361,13 +367,14 @@
    "updated": "2026-12-02T08:29:13+00:00"
   },
   "Building_SunMirrorTower_T5.png": {
-   "assetId": "88709645804994",
+   "assetId": "135664920061297",
    "creator": {
     "groupId": "921449746"
    },
    "moderationState": "Approved",
-   "sha256": "ba825b8746a50ddbf4298d332b3d90b0b8510aa4baf7bf606f707500b7fa0c38",
-   "updated": "2026-12-02T08:29:15+00:00"
+   "previousAssetId": "88709645804994",
+   "sha256": "e5ec59834207faabbcb0e8423000b6b75f047a5ac679f0b5ea3f17dd903dd5ce",
+   "updated": "2026-12-02T10:55:08+00:00"
   },
   "Building_WreckingCrane.png": {
    "assetId": "110047670337897",
@@ -406,13 +413,14 @@
    "updated": "2026-12-02T08:29:21+00:00"
   },
   "Building_WreckingCrane_T5.png": {
-   "assetId": "125195965122457",
+   "assetId": "136039935288403",
    "creator": {
     "groupId": "921449746"
    },
    "moderationState": "Approved",
-   "sha256": "f2e88ec8b960b380d11ad62ad3bc0f9538477fb5bf8a91b26334298c3e2dde04",
-   "updated": "2026-12-02T08:29:23+00:00"
+   "previousAssetId": "125195965122457",
+   "sha256": "ef45287237b5b1c3959681b5531fa2baa3290eb5b3c20a0608857cd61e23beff",
+   "updated": "2026-12-02T10:55:10+00:00"
   },
   "Codes.png": {
    "assetId": "131827593577086",

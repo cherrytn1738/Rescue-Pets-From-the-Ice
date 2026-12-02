@@ -164,17 +164,35 @@ EffectsConfig.Masterwork = {
 }
 
 -- A dark-energy Legendary tower (BuildingConfig.DarkTowers): its own set in place of the tier layers and signature.
--- Swirling dark clouds and purple motes round its top (Storm), crackling purple lightning there (DarkTowers.client:
--- Lightning), rock shards orbiting it (its ...Shards meshes turn: Spin), its glowing cracks pulsing (its Neon
--- ...Crack... meshes: Pulse), a dark-purple ground ring, ONE real light (a slow purple pulse at its Crown) and a faint
--- dark-purple beam into the sky (BuildingEffects' tower slots: SkyBeam, shown whatever streams in, so the tower is
--- seen from the plaza; not on a faded tower). Reduced effects: no particles or lightning; the glow, ring and beam stay.
--- A Masterwork: a stronger storm (more clouds, more lightning) and the gold on top.
+-- Swirling dark clouds and motes round its top (Storm), crackling lightning there (DarkTowers.client: Lightning), rock
+-- shards orbiting it (its ...Shards meshes turn: Spin), its glowing cracks pulsing (its ...Crack...Glow meshes: Pulse),
+-- a ground ring, ONE real light (a slow pulse at its Crown) and a faint beam into the sky (BuildingEffects' tower slots:
+-- SkyBeam, shown whatever streams in, so the tower is seen from the plaza; not on a faded tower). Reduced effects: no
+-- particles or lightning; the glow, ring and beam stay. A Masterwork: a stronger storm (more clouds, more lightning)
+-- and the gold on top.
+-- Each tower has its own accent colour (Accents), so the eight are told apart from across the map: its glow (cracks,
+-- crown, lanterns: the tower's own palette, assets/textures/dark-palettes/<Id>.png, made from these by
+-- tools/make_dark_palettes.py: RuneViolet -> Main, WarnRed -> Deep, AuroraViolet/MagicPink/FlameOrange -> Light,
+-- Moonstone -> Rim or Light; the Masterwork's gold stays gold), and its motes, hit sparks, light, ground ring,
+-- lightning, sky beam and tier-5 moment. The black stone and the dark purple storm clouds are the same on all eight.
 local VOID = rgb(120, 40, 220)
 local VOID_DEEP = rgb(52, 22, 92)
 local VOID_HOT = rgb(205, 150, 255)
 EffectsConfig.DarkTower = {
 	Colour = VOID,
+	-- (Main: the energy; Light: its hot parts (flame tips, the lanterns' flames, lightning); Deep: the second crack colour)
+	Accents = {
+		IcePickPost = { Name = "icy cyan", Main = rgb(40, 225, 255), Light = rgb(160, 242, 255), Deep = rgb(0, 140, 215) },
+		HeatLamp = { Name = "violet", Main = rgb(150, 80, 255), Light = rgb(205, 170, 255), Deep = rgb(100, 30, 220) },
+		ChiselMill = { Name = "toxic green", Main = rgb(110, 255, 40), Light = rgb(195, 255, 130), Deep = rgb(40, 190, 20) },
+		IceDrill = { Name = "deep electric blue", Main = rgb(40, 100, 255), Light = rgb(130, 175, 255), Deep = rgb(20, 50, 220) },
+		WreckingCrane = { Name = "electric yellow", Main = rgb(255, 240, 20), Light = rgb(255, 250, 150), Deep = rgb(240, 200, 0) },
+		FlamethrowerTurret = { Name = "crimson red", Main = rgb(255, 30, 60), Light = rgb(255, 130, 140), Deep = rgb(180, 0, 30) },
+		LavaPump = { Name = "molten orange", Main = rgb(255, 100, 10), Light = rgb(255, 180, 90), Deep = rgb(220, 55, 0) },
+		-- (gold and orange fire; its corona keeps its purple edge: Coronas)
+		SunMirrorTower = { Name = "gold and orange fire", Main = rgb(255, 170, 0), Light = rgb(255, 222, 110), Deep = rgb(255, 95, 15),
+			Rim = rgb(255, 240, 190) },
+	},
 	-- (the storm swirls round the tower below its crown, never over it: its orbit points on a helix hanging down from the
 	-- Storm point under the crown (Lifts, Radii: one per point, studs from Storm), so the puffs read as wisps turning round
 	-- the tower; a flat ring of puffs round the crown read as one dark disc or ring behind it, like an eye)
@@ -228,7 +246,8 @@ EffectsConfig.DarkTower = {
 	SkyBeam = { Height = 260, Width = { 4, 1.2 }, Color = VOID, Transparency = { 0.55, 1 }, LightEmission = 0.5 },
 	-- The tier-5 moment on your plot (BuildMoments): the sky darkens (a ColorCorrection), a dark cloud gathers over the
 	-- pad, lightning strikes it, then the tower erupts out of the ground with rubble and the banner. Seconds from the
-	-- start. Reduced effects: a short purple flash on the tower and the banner.
+	-- start. Reduced effects: a short flash on the tower and the banner. (The bolts, the flash and the banner are in the tower's
+	-- accent: DarkAccent(id).Light.)
 	Rise = {
 		Darken = { Brightness = -0.22, Contrast = 0.12, Saturation = -0.45, Tint = rgb(200, 182, 240), Seconds = 0.5 },
 		Cloud = { Above = 14, Size = 34, Rate = 34, Color = { rgb(44, 26, 78), rgb(20, 16, 34) } },
@@ -243,13 +262,35 @@ EffectsConfig.DarkTower = {
 	},
 }
 
+-- A dark tower's accent (EffectsConfig.DarkTower.Accents), or the shared violet.
+function EffectsConfig.DarkAccent(buildingId: string)
+	return EffectsConfig.DarkTower.Accents[buildingId] or { Name = "violet", Main = VOID, Light = VOID_HOT, Deep = VOID_DEEP }
+end
+
+-- An emitter in a dark tower's accent: the motes and the hit sparks (the clouds and the mist keep their dark purple).
+local ACCENTED = { VoidMotes = "LightMain", VoidBurst = "LightMain", Shockwave = "MainMain" }
+local function accented(list, accent)
+	local out = {}
+	for _, emitter in list do
+		local how = ACCENTED[emitter.Name]
+		if how then
+			emitter = table.clone(emitter)
+			emitter.Color = if how == "LightMain" then { accent.Light, accent.Main } else { accent.Main, accent.Main }
+		end
+		table.insert(out, emitter)
+	end
+	return out
+end
+
 -- What runs on one building's station: its tier's layers, the Legendary signature at tier 5, and the
--- Masterwork's gold at detail 10. Lights are capped at Rules.MaxLightsPerBuilding. A dark tower: EffectsConfig.DarkTower.
+-- Masterwork's gold at detail 10. Lights are capped at Rules.MaxLightsPerBuilding. A dark tower: EffectsConfig.DarkTower,
+-- in its accent.
 function EffectsConfig.For(buildingId: string, tier: number, masterwork: boolean?)
 	local colour = EffectsConfig.BuildingColours[buildingId] or WHITE
 	if tier >= 5 and BuildingConfig.DarkTowers[buildingId] then
 		local dark = EffectsConfig.DarkTower
-		local ambient, hit = table.clone(dark.Ambient), table.clone(dark.Hit)
+		local accent = EffectsConfig.DarkAccent(buildingId)
+		local ambient, hit = accented(dark.Ambient, accent), accented(dark.Hit, accent)
 		if masterwork then
 			for _, list in { dark.MasterworkAmbient, EffectsConfig.Masterwork.Ambient } do
 				for _, emitter in list do
@@ -260,7 +301,10 @@ function EffectsConfig.For(buildingId: string, tier: number, masterwork: boolean
 				table.insert(hit, emitter)
 			end
 		end
-		return { Ambient = ambient, Hit = hit, Lights = { dark.Light }, Beams = {}, Ring = { Color = dark.Colour, Spec = EffectsConfig.LegendRing }, Dark = dark }
+		local light = table.clone(dark.Light)
+		light.Color = accent.Main
+		return { Ambient = ambient, Hit = hit, Lights = { light }, Beams = {}, Ring = { Color = accent.Main, Spec = EffectsConfig.LegendRing },
+			Dark = dark, Accent = accent }
 	end
 	local ambient, hit, lights, beams = tierLayers(tier, colour)
 	if tier >= 5 then

@@ -331,6 +331,32 @@ def footprint(objs):
     return lo, hi
 
 
+def dark_glow_material(bid, objs):
+    """A dark tower's glow meshes (names ending "Glow") get a copy of the glow material on the tower's own palette,
+    assets/textures/dark-palettes/<Id>.png (tools/make_dark_palettes.py: its accent), as build_templates.luau does in
+    game. Nothing happens for a building without one."""
+    path = os.path.join(REPO, "assets", "textures", "dark-palettes", bid + ".png")
+    if not os.path.exists(path):
+        return 0
+    name = "DarkPalette_" + bid
+    image = bpy.data.images.get(name)
+    if image is None:
+        image = bpy.data.images.load(path)
+        image.name = name
+    mat = bpy.data.materials.get("DarkGlow_" + bid)
+    if mat is None:
+        mat = palette_materials(bpy.data.images.get("BuildingPalette") or image)["BuildingPaletteGlow"].copy()
+        mat.name = "DarkGlow_" + bid
+        next(n for n in mat.node_tree.nodes if n.type == "TEX_IMAGE").image = image
+    done = 0
+    for o in objs:
+        if o.type == "MESH" and o.name.endswith("Glow"):
+            o.data.materials.clear()
+            o.data.materials.append(mat)
+            done += 1
+    return done
+
+
 def build_building(module, bid):
     """Builds the five tiers, their upgrade sets and the Legendary aura stand-in into scene B_<Id>.
     Returns the manifest dict (also written to store-assets/buildings/<Id>/<Id>_manifest.json)."""
@@ -407,6 +433,8 @@ def build_building(module, bid):
         for name, tris in counts(b.made) + [m for up in upgrades for m in up["meshes"]]:
             if tris > MESH_LIMIT:
                 print("WARNING mesh over %d: %s %d" % (MESH_LIMIT, name, tris))
+    # a dark tower's glow in its own accent, as in game (its tier-5 station, upgrade sets and stand-ins)
+    dark_glow_material(bid, [o for o in bpy.data.objects if o.type == "MESH" and o.name.startswith(bid + "T5")])
     rig, avatar, _ = reference(coll_in(scene, "Reference"))
     REFERENCE[bid] = (rig, avatar)
     out = os.path.join(OUT_ROOT, bid)

@@ -225,7 +225,12 @@ end
 local WHITE_MASK = "rbxassetid://117943537825703" -- assets/textures/WhiteMask.png (group 921449746): all of it glows
 local DARK_GLOW_STRENGTH = 6
 local DARK_BLACK = { Eclipse = Color3.fromRGB(8, 5, 14) }
-local function styleDarkTower(model: Instance): number
+local function styleDarkTower(model: Instance, buildingId: string): number
+	-- (its glow in its own accent: the tower's palette, tools/make_dark_palettes.py; the shared palette if it has none)
+	local palette = (BuildingConfig.DarkPaletteIds or {})[buildingId] or PALETTE
+	if palette == PALETTE then
+		say(`WARNING {buildingId}: no dark palette id yet (upload it, run write_asset_ids.py): its glow stays violet`)
+	end
 	local glowing = 0
 	for _, p in model:GetDescendants() do
 		if not p:IsA("MeshPart") then
@@ -240,7 +245,7 @@ local function styleDarkTower(model: Instance): number
 			p.Material = Enum.Material.SmoothPlastic
 			local appearance = Instance.new("SurfaceAppearance")
 			appearance.Name = "DarkGlow"
-			appearance.ColorMapContent = Content.fromUri(PALETTE)
+			appearance.ColorMapContent = Content.fromUri(palette)
 			appearance.EmissiveMaskContent = Content.fromUri(WHITE_MASK)
 			appearance.EmissiveStrength = DARK_GLOW_STRENGTH
 			appearance.Parent = p
@@ -312,9 +317,9 @@ local function buildBuilding(building)
 		model.Parent = out
 		buildFar(building, tier, out, parts, factor)
 		if tier == 5 and BuildingConfig.DarkTowers and BuildingConfig.DarkTowers[building.Id] then
-			local glowing = styleDarkTower(model)
+			local glowing = styleDarkTower(model, building.Id)
 			local far = out:FindFirstChild("T5Far")
-			say(`{building.Id} T5: a dark tower, {glowing} glowing meshes{if far then ", far " .. styleDarkTower(far) else ""}`)
+			say(`{building.Id} T5: a dark tower, {glowing} glowing meshes{if far then ", far " .. styleDarkTower(far, building.Id) else ""}`)
 		end
 		local size = model:GetExtentsSize()
 		local missing = {}
@@ -596,7 +601,7 @@ if ONLY == "Far" then
 				buildFar(building, tier, out, parts, 25)
 				local far = out:FindFirstChild("T" .. tier .. "Far")
 				if far and tier == 5 and BuildingConfig.DarkTowers and BuildingConfig.DarkTowers[building.Id] then
-					say(`{building.Id} T5Far: a dark tower, {styleDarkTower(far)} glowing meshes`)
+					say(`{building.Id} T5Far: a dark tower, {styleDarkTower(far, building.Id)} glowing meshes`)
 				end
 			end
 		end
