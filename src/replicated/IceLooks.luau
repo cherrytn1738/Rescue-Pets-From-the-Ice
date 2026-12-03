@@ -142,17 +142,20 @@ IceLooks.ToolAuraRules = {
 	FirstTier = 6, -- tiers below have no aura
 	OtherRate = 0.5, -- other players' tools: half rate within OtherDistance...
 	OtherDistance = 70, -- ...and no particles, beams or light beyond
-	NearCamera = 7, -- your own tool: its particles stop while its head is this close to the camera (a phone's close camera)
-	CentreRadius = 0.2, -- ...or while, in front of your ice block in view, its head covers the block or sits within this
-	-- share of the screen's height of the screen's centre: never over your view of the block or the creature
+	-- your own tool: its particles (and trail) stop only while its head overlaps your ice block on screen (in front of
+	-- it): never over your view of the block or the creature, and otherwise always on, close to the camera or not
+	OverlapMargin = 4, -- pixels of slack round the block's box on screen
 	HitFlare = { Seconds = 0.45, Rate = 3, Light = 2 }, -- every hit: rates x3, the light x2, easing back
 	NewToolFlare = { Seconds = 1.6, Rate = 5, Light = 2.6 }, -- the "New tool!" moment
 	Pulse = { Speed = 2.4, Depth = 0.4 }, -- tiers 11-18: the glow meshes breathe (Transparency 0 to Depth)
 	-- how strong each tier's aura is: its particles' sizes times this, their rates times 1 + (Grow - 1) * GrowRate (not
 	-- the Locked ones: the Starbreaker's star rays keep their size)
-	Grow = { [6] = 1.2, [7] = 1.2, [8] = 1.25, [9] = 1.25, [10] = 1.3, [11] = 1.5, [12] = 1.55, [13] = 1.6, [14] = 1.65,
-		[15] = 1.7, [16] = 1.75, [17] = 1.8, [18] = 1.9 },
-	GrowRate = 0.6,
+	Grow = { [6] = 1.5, [7] = 1.5, [8] = 1.55, [9] = 1.55, [10] = 1.6, [11] = 2.0, [12] = 2.05, [13] = 2.1, [14] = 2.2,
+		[15] = 2.25, [16] = 2.3, [17] = 2.4, [18] = 2.5 },
+	GrowRate = 0.7,
+	Moving = { Speed = 3, Rate = 2 }, -- while the holder moves faster than Speed (studs/s): rates x Rate, a trail of particles
+	-- tiers 11-18: a ribbon trail behind the striking end as the tool moves (walking, turning, swinging), in the tool's colour
+	Trail = { FromTier = 11, Lifetime = 0.45, Transparency = { 0.25, 1 }, Width = { 1, 0.1 }, Light = 0.5 },
 	Golden = { c(255, 245, 190), c(255, 190, 40) }, -- the golden skin: every aura colour gold
 	Candy = { c(255, 255, 255), c(230, 30, 50) }, -- the candy-cane skin: red and white sparkles
 	CandySparkles = { Texture = "Sparkle", From = "Head", Rate = 5, Life = { 0.4, 0.7 }, Size = { 0.6, 0 }, Speed = { 0.2, 0.8 },
@@ -203,8 +206,8 @@ IceLooks.ToolAuras = {
 	[14] = { Emitters = { -- Lava Axe: dripping lava sparks, smoke from the cracks
 		{ Texture = "Ember", From = "Head", Colours = { c(255, 210, 80), c(230, 50, 10) }, Rate = 11, Life = { 0.5, 0.9 },
 			Size = { 0.45, 0.15 }, Speed = { 0, 1 }, Spread = 180, Gravity = 22, Spin = 60, Light = 0.35 },
-		{ Texture = "SmokePuff", From = "Head", Colours = { c(90, 80, 80), c(50, 45, 50) }, Rate = 4, Life = { 1.0, 1.6 },
-			Size = { 0.8, 2.2 }, Speed = { 0.4, 1 }, Spread = 30, Gravity = -3, Spin = 40, Alpha = 0.55, Light = 0 },
+		{ Texture = "SmokePuff", From = "Head", Colours = { c(120, 105, 100), c(80, 70, 72) }, Rate = 2.5, Life = { 0.8, 1.2 },
+			Size = { 0.45, 1.1 }, Speed = { 0.4, 1 }, Spread = 30, Gravity = -3, Spin = 40, Alpha = 0.7, Light = 0 },
 	} },
 	[15] = { Emitters = { -- Starfall Spear: falling stars
 		{ Texture = "Star", From = "Head", Colours = { c(255, 250, 210), c(255, 210, 90) }, Rate = 9, Life = { 0.8, 1.2 },

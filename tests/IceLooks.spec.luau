@@ -119,7 +119,10 @@ return function(sources)
 	local rules = IceLooks.ToolAuraRules
 	check(rules.FirstTier == 6, "auras start at tier 6")
 	check(rules.OtherRate == 0.5 and rules.OtherDistance == 70, "other players' tools at half rate within 70 studs, none beyond")
-	check(rules.NearCamera > 0 and rules.CentreRadius > 0 and rules.CentreRadius < 0.5, "your own aura keeps off your view of the ice")
+	check(rules.NearCamera == nil and rules.CentreRadius == nil and rules.OverlapMargin >= 0,
+		"your own aura stops only while it overlaps your ice block on screen, never for being close to the camera")
+	check(rules.Moving.Speed > 0 and rules.Moving.Rate > 1, "moving leaves a trail of particles")
+	check(rules.Trail.FromTier == 11 and rules.Trail.Lifetime > 0 and rules.Trail.Lifetime < 1, "tiers 11-18 leave a ribbon trail as the tool moves")
 	check(rules.HitFlare.Rate > 1 and rules.HitFlare.Light > 1 and rules.HitFlare.Seconds <= 0.6, "every hit flares the aura briefly")
 	check(rules.NewToolFlare.Rate >= rules.HitFlare.Rate and rules.NewToolFlare.Seconds > rules.HitFlare.Seconds, "the New tool! moment flares more")
 	check(#rules.Golden == 2 and #rules.Candy == 2 and rules.CandySparkles.Texture == "Sparkle", "the skins recolour the aura")
@@ -148,13 +151,13 @@ return function(sources)
 			check(rules.Grow[tier] ~= nil and (tier == 6 or rules.Grow[tier] >= rules.Grow[tier - 1]), "tool " .. tier .. ": its aura is at least as strong as the tier below's")
 			local particles, perSecond = alive(spec, tier)
 			if tier <= 10 then
-				check(particles <= 12 and perSecond <= 8, "tool " .. tier .. ": a subtle aura (" .. math.floor(particles) .. " particles alive)")
+				check(particles >= 2 and particles <= 16 and perSecond <= 12, "tool " .. tier .. ": a subtle but visible aura (" .. math.floor(particles) .. " particles alive)")
 				local hit = IceLooks.MagicHits[spec.Hit]
 				check(hit ~= nil and hit.Count <= 12 and not kinds[spec.Hit] and not hitKinds[spec.Hit], "tool " .. tier .. ": a small hit of its own")
 				hitKinds[spec.Hit] = true
 				check(IceLooks.ToolHit(tier) == spec.Hit, "tool " .. tier .. ": ToolHit finds it")
 			else
-				check(perSecond >= 10 and particles <= 30, "tool " .. tier .. ": a strong aura within its budget (" .. math.floor(perSecond)
+				check(perSecond >= 14 and particles <= 45, "tool " .. tier .. ": a strong aura within its budget (" .. math.floor(perSecond)
 					.. " particles a second, " .. math.floor(particles) .. " alive)")
 				check(IceLooks.ToolHit(tier) == IceLooks.ToolMagic[tier].Hit, "tool " .. tier .. ": ToolHit finds its magic hit")
 			end

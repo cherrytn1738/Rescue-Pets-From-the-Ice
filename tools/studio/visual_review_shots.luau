@@ -811,6 +811,33 @@ for tier = 6, 18 do
 		return { Wait = 0.8 }
 	end, { "844x390" })
 end
+-- Frame strips (TOOL_AURAS.png): each tier walking past a three-quarter camera, three frames at night then two by day,
+-- so the particles and the trail show (a single still catches little of them).
+local STRIP_FRAMES = { { "Night", true }, { "Night", false }, { "Night", false }, { "Day", true }, { "Day", false } }
+for tier = 6, 18 do
+	for index, frameSpec in STRIP_FRAMES do
+		shot(`tools/aura_strip_t{tier}_{index}`, function()
+			local look, start = frameSpec[1], frameSpec[2]
+			if start then
+				unfreeze()
+				setReduced(false)
+				toolLook(look)
+				dbg("SetToolTier", { Tier = tier })
+				task.wait(1)
+				standAt(plotPoint(-26, 30, 4), plotPoint(26, 30, 4))
+				release()
+				local humanoid = me.Character and me.Character:FindFirstChildOfClass("Humanoid")
+				if humanoid then
+					humanoid:MoveTo(plotPoint(40, 30, 4))
+				end
+				follow(Vector3.new(9, 4.5, -10), Vector3.new(0.5, 2.8, 0), 50)
+				return { Wait = 0.9 }
+			end
+			follow(Vector3.new(9, 4.5, -10), Vector3.new(0.5, 2.8, 0), 50)
+			return { Wait = 0.12 }
+		end)
+	end
+end
 for _, tier in { 7, 10, 12, 14, 16, 18 } do
 	shot(`tools/aura_flare_tier{tier}`, function()
 		toolLook("Night")
@@ -951,6 +978,54 @@ for tier = SwingConfig.Weights.Heavy.FromTier, 18 do
 	end
 end
 shot("tools/tool_golden_skin_walk", walkShot)
+
+-- Choosing the tool you hold (the Tools tab's Equip, EquipTool): tools up to the Lava Axe owned, the Iron Pick held.
+local function equipSetup(held: number)
+	unfreeze()
+	setReduced(false)
+	dbg("SetToolTier", { Tier = 14 })
+	task.wait(0.8)
+	dbg("SetEquippedTool", { Tier = held })
+	task.wait(1.2)
+end
+shot("tools/equip/tools_tab", function()
+	equipSetup(4)
+	staging.hud = true
+	uiCamera()
+	return { Clicks = { menu("Upgrades"), guiPath("UpgradesWindow.Root.Panel.Box.Content.Tabs.ToolsTab") }, Close = { closeOf("Upgrades") }, Wait = 1.5 }
+end, PHONES)
+shot("tools/equip/held_iron_pick", function()
+	equipSetup(4)
+	standAt(plotPoint(0, 26, 4), plotPoint(0, 0, 4))
+	follow(Vector3.new(4.6, 3.0, -6.8), Vector3.new(0.9, 2.4, -0.2), 42)
+	return { Wait = 1.2 }
+end)
+shot("tools/equip/held_iron_pick_swing", function()
+	equipSetup(4)
+	return swingShot()
+end)
+shot("tools/equip/held_iron_pick_tap", function()
+	equipSetup(4)
+	freshBlock(400, "SnowBunny")
+	home()
+	staging.hud = true
+	hold(plotPoint(10, 34, 10), plotPoint(0, 8, 5), 50)
+	task.wait(1.5)
+	local block = MapConfig.BlockBase(plotIndex())
+	local point = camera:WorldToScreenPoint(block.Position + Vector3.new(0, 4, 0))
+	return { TapAt = { { math.floor(point.X), math.floor(point.Y) } }, Wait = 0.25 }
+end)
+shot("tools/equip/held_lava_axe_tap", function()
+	equipSetup(14)
+	freshBlock(400, "SnowBunny")
+	home()
+	staging.hud = true
+	hold(plotPoint(10, 34, 10), plotPoint(0, 8, 5), 50)
+	task.wait(1.5)
+	local block = MapConfig.BlockBase(plotIndex())
+	local point = camera:WorldToScreenPoint(block.Position + Vector3.new(0, 4, 0))
+	return { TapAt = { { math.floor(point.X), math.floor(point.Y) } }, Wait = 0.25 }
+end)
 
 -- Ice: every layer with every rarity, the crack stages, the shatter, the sled, the Mythic Block.
 for layer, level in LAYER_LEVELS do

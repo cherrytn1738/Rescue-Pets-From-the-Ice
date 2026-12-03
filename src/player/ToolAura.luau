@@ -189,6 +189,28 @@ function ToolAura.Dress(tool: Instance, own: boolean)
 		table.insert(state.beams, b)
 		return b
 	end
+	local trail = RULES.Trail
+	local a0, a1 = handle:FindFirstChild("TrailA"), handle:FindFirstChild("TrailB")
+	if tier >= trail.FromTier and a0 and a1 then
+		local sparks = IceLooks.ToolSparks[tier] or Color3.new(1, 1, 1)
+		local colours = coloursOf({ sparks:Lerp(Color3.new(1, 1, 1), 0.45), sparks })
+		local ribbon = Instance.new("Trail")
+		ribbon.Name = "ToolAuraTrail"
+		ribbon.Attachment0, ribbon.Attachment1 = a0, a1
+		ribbon.Color = sequence(colours)
+		ribbon.Lifetime = trail.Lifetime
+		ribbon.MinLength = 0.05
+		ribbon.Transparency = NumberSequence.new(trail.Transparency[1], trail.Transparency[2])
+		ribbon.WidthScale = NumberSequence.new(trail.Width[1], trail.Width[2])
+		ribbon.LightEmission = trail.Light
+		ribbon.FaceCamera = true
+		ribbon.Parent = handle
+		local tag = Instance.new("ObjectValue")
+		tag.Name = "Trail"
+		tag.Value = ribbon
+		tag.Parent = folder
+		state.trail = ribbon
+	end
 	if spec.Arcs then
 		local from = pointAt(handle, folder, spec.Arcs.From, "ToolAuraArcA")
 		local to = pointAt(handle, folder, spec.Arcs.To, "ToolAuraArcB")
@@ -236,33 +258,43 @@ function ToolAura.Own(): Instance?
 	return character and character:FindFirstChild("IceTool")
 end
 
--- Your own tool over your view of the ice: close to the camera, or in front of your ice block on screen (over the block
--- itself or the screen's centre while the block is in view).
-local function inTheWay(state, camera: Camera): boolean
-	local headAt = state.head.Position
-	local eye = camera.CFrame.Position
-	local distance = (headAt - eye).Magnitude
-	if distance < RULES.NearCamera then
-		return true
+-- Your own tool over your view of the ice: its head's box overlapping your ice block's box on screen, in front of it
+-- (the block holds the frozen creature). Only then do its particles stop: never just for being close to the camera.
+local function screenBox(camera: Camera, cf: CFrame, size: Vector3): (Vector2?, Vector2?, number)
+	local lo, hi, nearest = Vector2.new(math.huge, math.huge), Vector2.new(-math.huge, -math.huge), math.huge
+	for _, sx in { -0.5, 0.5 } do
+		for _, sy in { -0.5, 0.5 } do
+			for _, sz in { -0.5, 0.5 } do
+				local point = cf * Vector3.new(size.X * sx, size.Y * sy, size.Z * sz)
+				local view, visible = camera:WorldToViewportPoint(point)
+				if view.Z > 0 then
+					local at = Vector2.new(view.X, view.Y)
+					lo, hi = lo:Min(at), hi:Max(at)
+					nearest = math.min(nearest, view.Z)
+				end
+			end
+		end
 	end
+	if lo.X == math.huge then
+		return nil, nil, math.huge
+	end
+	return lo, hi, nearest
+end
+local function inTheWay(state, camera: Camera): boolean
 	local plot = player:GetAttribute("PlotIndex")
 	local ice = Workspace:FindFirstChild("ClientIce")
 	local viewFolder = ice and plot and ice:FindFirstChild("IceView" .. plot)
 	local block = viewFolder and viewFolder:FindFirstChild("IceBlock")
-	if not block or distance >= (block.Position - eye).Magnitude then
+	if not block then
 		return false
 	end
-	local blockView, blockOnScreen = camera:WorldToViewportPoint(block.Position)
-	local headView, headOnScreen = camera:WorldToViewportPoint(headAt)
-	if not blockOnScreen or not headOnScreen then
+	local blockLo, blockHi, blockNear = screenBox(camera, block.CFrame, block.Size)
+	local headLo, headHi, headNear = screenBox(camera, state.head.CFrame, state.head.Size)
+	if not blockLo or not headLo or headNear >= blockNear then
 		return false
 	end
-	local size = camera.ViewportSize
-	local edge = camera:WorldToViewportPoint(block.Position + camera.CFrame.UpVector * block.Size.Y / 2)
-	local blockRadius = (Vector2.new(edge.X, edge.Y) - Vector2.new(blockView.X, blockView.Y)).Magnitude
-	local head2 = Vector2.new(headView.X, headView.Y)
-	return (head2 - Vector2.new(blockView.X, blockView.Y)).Magnitude < blockRadius
-		or (head2 - size / 2).Magnitude < RULES.CentreRadius * size.Y
+	local m = RULES.OverlapMargin
+	return headHi.X > blockLo.X - m and headLo.X < blockHi.X + m and headHi.Y > blockLo.Y - m and headLo.Y < blockHi.Y + m
 end
 
 local function step()
@@ -282,7 +314,13 @@ local function step()
 		local flare = flareLeft * flareLeft
 		local live = near and not reduced
 		local particles = live and not (state.own and inTheWay(state, camera))
+		local root = state.tool.Parent and state.tool.Parent:FindFirstChild("HumanoidRootPart")
+		local moving = root and (root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude > RULES.Moving.Speed
 		local scale = (if state.own then 1 else RULES.OtherRate) * (1 + (state.flare.Rate - 1) * flare)
+			* (if moving then RULES.Moving.Rate else 1)
+		if state.trail then
+			state.trail.Enabled = particles
+		end
 		for _, item in state.emitters do
 			local rate = if particles then item.rate * scale else 0
 			if math.abs(rate - item.written) > 0.05 then

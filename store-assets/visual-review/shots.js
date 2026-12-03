@@ -602,6 +602,396 @@ window.SHOTS = [
  },
  {
   "category": "tools",
+  "name": "aura_strip_t10_1",
+  "file": "tools/aura_strip_t10_1.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t10_2",
+  "file": "tools/aura_strip_t10_2.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t10_3",
+  "file": "tools/aura_strip_t10_3.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t10_4",
+  "file": "tools/aura_strip_t10_4.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t10_5",
+  "file": "tools/aura_strip_t10_5.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t11_1",
+  "file": "tools/aura_strip_t11_1.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t11_2",
+  "file": "tools/aura_strip_t11_2.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t11_3",
+  "file": "tools/aura_strip_t11_3.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t11_4",
+  "file": "tools/aura_strip_t11_4.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t11_5",
+  "file": "tools/aura_strip_t11_5.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t12_1",
+  "file": "tools/aura_strip_t12_1.jpg",
+  "before": "../visual-review-before/tools/aura_strip_t12_1.jpg"
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t12_2",
+  "file": "tools/aura_strip_t12_2.jpg",
+  "before": "../visual-review-before/tools/aura_strip_t12_2.jpg"
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t12_3",
+  "file": "tools/aura_strip_t12_3.jpg",
+  "before": "../visual-review-before/tools/aura_strip_t12_3.jpg"
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t12_4",
+  "file": "tools/aura_strip_t12_4.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t12_5",
+  "file": "tools/aura_strip_t12_5.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t13_1",
+  "file": "tools/aura_strip_t13_1.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t13_2",
+  "file": "tools/aura_strip_t13_2.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t13_3",
+  "file": "tools/aura_strip_t13_3.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t13_4",
+  "file": "tools/aura_strip_t13_4.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t13_5",
+  "file": "tools/aura_strip_t13_5.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t14_1",
+  "file": "tools/aura_strip_t14_1.jpg",
+  "before": "../visual-review-before/tools/aura_strip_t14_1.jpg"
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t14_2",
+  "file": "tools/aura_strip_t14_2.jpg",
+  "before": "../visual-review-before/tools/aura_strip_t14_2.jpg"
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t14_3",
+  "file": "tools/aura_strip_t14_3.jpg",
+  "before": "../visual-review-before/tools/aura_strip_t14_3.jpg"
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t14_4",
+  "file": "tools/aura_strip_t14_4.jpg",
+  "before": "../visual-review-before/tools/aura_strip_t14_4.jpg"
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t14_5",
+  "file": "tools/aura_strip_t14_5.jpg",
+  "before": "../visual-review-before/tools/aura_strip_t14_5.jpg"
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t15_1",
+  "file": "tools/aura_strip_t15_1.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t15_2",
+  "file": "tools/aura_strip_t15_2.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t15_3",
+  "file": "tools/aura_strip_t15_3.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t15_4",
+  "file": "tools/aura_strip_t15_4.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t15_5",
+  "file": "tools/aura_strip_t15_5.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t16_1",
+  "file": "tools/aura_strip_t16_1.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t16_2",
+  "file": "tools/aura_strip_t16_2.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t16_3",
+  "file": "tools/aura_strip_t16_3.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t16_4",
+  "file": "tools/aura_strip_t16_4.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t16_5",
+  "file": "tools/aura_strip_t16_5.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t17_1",
+  "file": "tools/aura_strip_t17_1.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t17_2",
+  "file": "tools/aura_strip_t17_2.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t17_3",
+  "file": "tools/aura_strip_t17_3.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t17_4",
+  "file": "tools/aura_strip_t17_4.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t17_5",
+  "file": "tools/aura_strip_t17_5.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t18_1",
+  "file": "tools/aura_strip_t18_1.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t18_2",
+  "file": "tools/aura_strip_t18_2.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t18_3",
+  "file": "tools/aura_strip_t18_3.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t18_4",
+  "file": "tools/aura_strip_t18_4.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t18_5",
+  "file": "tools/aura_strip_t18_5.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t6_1",
+  "file": "tools/aura_strip_t6_1.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t6_2",
+  "file": "tools/aura_strip_t6_2.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t6_3",
+  "file": "tools/aura_strip_t6_3.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t6_4",
+  "file": "tools/aura_strip_t6_4.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t6_5",
+  "file": "tools/aura_strip_t6_5.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t7_1",
+  "file": "tools/aura_strip_t7_1.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t7_2",
+  "file": "tools/aura_strip_t7_2.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t7_3",
+  "file": "tools/aura_strip_t7_3.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t7_4",
+  "file": "tools/aura_strip_t7_4.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t7_5",
+  "file": "tools/aura_strip_t7_5.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t8_1",
+  "file": "tools/aura_strip_t8_1.jpg",
+  "before": "../visual-review-before/tools/aura_strip_t8_1.jpg"
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t8_2",
+  "file": "tools/aura_strip_t8_2.jpg",
+  "before": "../visual-review-before/tools/aura_strip_t8_2.jpg"
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t8_3",
+  "file": "tools/aura_strip_t8_3.jpg",
+  "before": "../visual-review-before/tools/aura_strip_t8_3.jpg"
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t8_4",
+  "file": "tools/aura_strip_t8_4.jpg",
+  "before": "../visual-review-before/tools/aura_strip_t8_4.jpg"
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t8_5",
+  "file": "tools/aura_strip_t8_5.jpg",
+  "before": "../visual-review-before/tools/aura_strip_t8_5.jpg"
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t9_1",
+  "file": "tools/aura_strip_t9_1.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t9_2",
+  "file": "tools/aura_strip_t9_2.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t9_3",
+  "file": "tools/aura_strip_t9_3.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t9_4",
+  "file": "tools/aura_strip_t9_4.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "aura_strip_t9_5",
+  "file": "tools/aura_strip_t9_5.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
   "name": "aura_tier10_day",
   "file": "tools/aura_tier10_day.jpg",
   "before": "../visual-review-before/tools/aura_tier10_day.jpg"

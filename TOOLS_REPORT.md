@@ -163,3 +163,41 @@ From the tapping spot (where players stand) no tool reaches the ice; these are t
   up); the Starfall Spear's heavy thrust differs least from its normal one (a spear has little wind-up to grow); the
   heavy nudge on a phone.
 - Save the place and back it up: `ServerStorage.ToolTemplates` was rebuilt again (tiers 1, 16, 17, 18).
+
+# Round 3 (2026-12-03)
+
+## Choosing the held tool (done)
+
+- `EquippedTool` in the save (a tier, or absent = the best owned; an unreadable one is dropped, one not owned after a
+  rebirth is kept and ignored). `EconomyRules.ToolTier` = the held tool (tap damage, `Economy.TapValue`, Auto Pick, the
+  model, swing, aura, hits, sparks); `BestToolTier` keeps the old meaning (the economy sim uses it). Buying a tool clears
+  the choice (`EconomyRules.ToolBought`), so the new tool is in hand for its "New tool!" flash.
+- New RemoteFunction `EquipTool` (no existing remote took a tier): `PickService.Equip` checks a whole tier owned this
+  run, one swap every 0.4 s, saves, swaps the tool at once. Debug "SetEquippedTool".
+- The Tools tab: each owned tool shows "N/tap" and EQUIP; the held one EQUIPPED (on an Ice card).
+- Checked in Play: owning 1-14, equipping the Steel Sword dropped TapValue from 188,800 to 113 and the tool became the
+  Sword family; refusals for an unowned tier (16), 2.5 and "5"; buying the Starfall Spear put it in hand (choice
+  cleared); rejoin kept the choice (tier 3); a rebirth fell back to the Wooden Pick with the old choice kept and
+  ignored. Gamepad audit of Upgrades on PC and at 844x390: 44 controls, all reached. Shots:
+  `store-assets/visual-review/tools/equip/` (the Tools tab on PC, 844x390 and 667x375; the Iron Pick held, swinging
+  and tapping while owning the Lava Axe; the Lava Axe tapping, "+132K").
+- Specs: `tests/EquipTool.spec.luau` (26 checks), `PlayerData.spec` (save, load, unreadable dropped, not-owned kept).
+
+## Auras that show (done)
+
+- Your own particles stop only while the tool's head overlaps your ice block on screen (in front of it); the
+  close-to-camera and screen-centre rules are gone.
+- Tiers 6-18 stronger (`Grow` 1.5-1.6 for 6-10, 2.0-2.5 for 11-18); walking doubles the rates (a particle trail);
+  tiers 11-18 leave a ribbon trail (`ToolAuraTrail`); every tool's glow meshes are emissive (SurfaceAppearance, strength
+  5) so the edges, cracks and runes read on snow by day; the skins remove it and colour the glow themselves. The Lava
+  Axe's smoke was turned down (it grew into a dark cloud).
+- 2-player test (code checks, since captures were down at the time): from Player2, Player1's Starbreaker 27 studs away
+  had its emitters at half rate standing and doubled while walking, its trail on and its light at 1.6.
+- Cost (`python tools/tool_aura_perf.py`, 844x390 phone, night, 10 stand-ins with tools 14-18): plaza_crowd 345 -> 365
+  draw calls (+5.8%), plaza_from_rim 379 -> 386 (+1.8%), plot_tapping and plots_across +0; triangles unchanged; frames at
+  the 16.7 ms cap. (The stand-ins stand still, so their trails cost nothing here; a moving tool's trail is one more
+  draw call.)
+- `TOOL_AURAS.png` is now frame strips: per tier three frames walking at night, two by day, and the phone at night.
+- Check by eye: the auras on another player walking past you in a real 2-player test (I could only check that in
+  code); the phone view while tapping (your aura stops while the tool covers the block, by design).
+- Save the place and back it up: `ServerStorage.ToolTemplates` were rebuilt with the emissive glow.
