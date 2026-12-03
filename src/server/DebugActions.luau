@@ -492,6 +492,31 @@ local ACTIONS = {
 		end,
 	},
 	{
+		Id = "CrowdTools", Group = "Testing switches",
+		Label = "Stand-in crowd: lend it tools 14-18 (Studio: copies the templates to ReplicatedStorage for StudioCrowd)",
+		NoTarget = true,
+		Run = function()
+			studioOnly()
+			local source = game:GetService("ServerStorage"):FindFirstChild("ToolTemplates")
+			local old = ReplicatedStorage:FindFirstChild("StudioCrowdTools")
+			if old then
+				old:Destroy()
+			end
+			local folder = Instance.new("Folder")
+			folder.Name = "StudioCrowdTools"
+			local count = 0
+			for tier = 14, 18 do
+				local template = source and source:FindFirstChild("Tool" .. tier)
+				if template then
+					template:Clone().Parent = folder
+					count += 1
+				end
+			end
+			folder.Parent = ReplicatedStorage
+			return `{count} tools lent to the stand-in crowd (set StudioCrowd again to rebuild it)`
+		end,
+	},
+	{
 		Id = "ClearDummyPlots", Group = "Testing switches", Label = "Free the dummy plots again",
 		NoTarget = true,
 		Run = function()

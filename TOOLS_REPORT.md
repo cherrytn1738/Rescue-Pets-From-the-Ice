@@ -107,3 +107,36 @@ From the tapping spot (where players stand) no tool reaches the ice; these are t
 - Both updated in place (same model ids, approved), templates rebuilt, icons Tool1 and Tool18 re-rendered and
   uploaded as new images, ids swapped into `UITheme.Icons`. Reach in Play: Wooden Pick 0 into the ice / 0.39 from the
   body; Starbreaker 0.46 / 0.12. `Tools_silhouettes.png` regenerated.
+
+## Part 2: held auras (done)
+
+- Config `IceLooks.ToolAuras` (tiers 6-18) and `IceLooks.ToolAuraRules`, next to `ToolMagic`; client `ToolAura`
+  (dressed by ToolFX on every player's tool).
+- Tiers 1-5: none. 6-10: subtle (Frost Spear mist and snowflakes, Gold Hammer glints, Crystal Axe sparkles, Ice Drill
+  frosty spray off the bit, Diamond Sword glints) and a small hit of their own (`MagicHits` Frost, GoldGlint,
+  CrystalShards, FrostSpray, DiamondGlint). 11-18: strong and growing (`Grow`): Flame Pick embers and heat shimmer,
+  Thunder Hammer crackling sparks and flickering arcs between the fins, Aurora Blade drifting aurora glow and a waving
+  ribbon, Lava Axe dripping lava sparks and smoke, Starfall Spear falling stars, Comet Hammer a streaming tail, Cosmic
+  Pick motes orbiting with the planets, Starbreaker radiant star rays and sparks; their glow meshes breathe (Pulse)
+  and the magic light now brightens from tier 11 (0.7) to 18 (1.6).
+- Flares on every hit (yours from TapFeedback, others' at their swing's impact) and on "New tool!".
+- Skins: golden turns the aura gold; candy-cane red and white with extra sparkles.
+- Readability: your own particles stop while the tool's head is within 7 studs of the camera, or (with your block in
+  view, the head in front of it) over the block on screen or within 20% of the screen's height of its centre.
+- Cost rules: others at half rate within 70 studs, nothing beyond; one light per tool (the magic light, 11-18);
+  reduced effects keeps only the glow meshes, still.
+- Measured (`python tools/tool_aura_perf.py`: 844x390 phone, night, 10 stand-ins holding tools 14-18, you the
+  Starbreaker; `StudioNoToolAura` for "without"):
+
+  | View | Draw calls without -> with | Triangles | Frame |
+  |---|---|---|---|
+  | plaza_crowd | 334 -> 360 (+7.8%) | 387,660 -> 387,766 | 16.7-16.8 ms (vsync cap) |
+  | plaza_from_rim | 368 -> 377 (+2.4%) | 457,922 -> 457,930 | 16.7 ms |
+  | plot_tapping | 187 -> 187 | 83,382 -> 83,378 | 16.7 ms |
+  | plots_across | 275 -> 275 | 151,236 -> 151,228 | 16.7 ms |
+
+  Under 10%: nothing turned down. (Studio's RenderCPU/GPU stats read 0 here; the frame time is at the 60 fps cap.)
+- New Studio-only switches: `StudioNoToolAura` (client) and the debug action "CrowdTools" (stand-ins hold tools 14-18).
+- Shots: `aura_*`, `phone_aura_*` in `store-assets/visual-review/tools/`; sheet `store-assets/visual-review/TOOL_AURAS.png`.
+- Check by eye: the auras at night in Play, walking round other players; the hit flare in motion (stills catch it
+  poorly); your own aura switching off when your tool covers the block (it should never hide the creature).

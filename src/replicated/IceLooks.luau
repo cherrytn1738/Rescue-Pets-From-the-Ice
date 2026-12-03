@@ -78,15 +78,16 @@ IceLooks.ToolSparks = {
 -- The magical tools (tiers 11-18; docs/GAME_DESIGN.md, "The tools' look"): a soft light in the tool's spark colour
 -- (Light: range in studs, brightness), the swing trail on every family (not only swords), and a hit effect in its
 -- theme at the strike (Hit: a MagicHits entry). Reduced effects keeps the tools and drops all three (ToolFX).
+-- The light grows brighter from tier 11 to tier 18 (the held aura's light: ToolAura).
 IceLooks.ToolMagic = {
-	[11] = { Hit = "Embers", Light = { 7, 1.1 } }, -- Flame Pick: fire
-	[12] = { Hit = "Lightning", Light = { 7, 1.2 } }, -- Thunder Hammer
-	[13] = { Hit = "Aurora", Light = { 7, 1.0 } }, -- Aurora Blade
-	[14] = { Hit = "Lava", Light = { 7, 1.2 } }, -- Lava Axe
+	[11] = { Hit = "Embers", Light = { 6, 0.7 } }, -- Flame Pick: fire
+	[12] = { Hit = "Lightning", Light = { 6.5, 0.8 } }, -- Thunder Hammer
+	[13] = { Hit = "Aurora", Light = { 7, 0.9 } }, -- Aurora Blade
+	[14] = { Hit = "Lava", Light = { 7.5, 1.0 } }, -- Lava Axe
 	[15] = { Hit = "Starfall", Light = { 8, 1.1 } }, -- Starfall Spear: falling stars
-	[16] = { Hit = "Comet", Light = { 8, 1.2 } }, -- Comet Hammer: comet fire
-	[17] = { Hit = "Cosmic", Light = { 8, 1.2 } }, -- Cosmic Pick: cosmic sparkles
-	[18] = { Hit = "Starburst", Light = { 10, 1.4 } }, -- Starbreaker: the big starburst
+	[16] = { Hit = "Comet", Light = { 8.5, 1.25 } }, -- Comet Hammer: comet fire
+	[17] = { Hit = "Cosmic", Light = { 9, 1.4 } }, -- Cosmic Pick: cosmic sparkles
+	[18] = { Hit = "Starburst", Light = { 10, 1.6 } }, -- Starbreaker: the big starburst
 }
 -- The themed hit effects: particles burst out of the strike point (EffectsConfig textures), along the face's normal.
 --   Texture, Colours (start, end), Count, Speed {min, max}, Spread (degrees), Size {start, end} (studs), Life {min, max}
@@ -112,7 +113,136 @@ IceLooks.MagicHits = {
 		Size = { 1.5, 0 }, Life = { 0.8, 1.2 }, Gravity = -3, Spin = 240, Light = 0.4, Flash = { 5, 0.2 } },
 	Starburst = { Texture = "Star", Colours = { c(255, 245, 200), c(255, 140, 230) }, Count = 26, Speed = { 14, 28 }, Spread = 180,
 		Size = { 3.2, 0 }, Life = { 0.6, 1.0 }, Gravity = 0, Spin = 200, Light = 0.5, Flash = { 11, 0.28 } },
+	-- the middle tiers' small hits (ToolAuras[6-10].Hit)
+	Frost = { Texture = "Snowflake", Colours = { c(240, 250, 255), c(150, 220, 255) }, Count = 9, Speed = { 4, 8 }, Spread = 70,
+		Size = { 0.9, 0.2 }, Life = { 0.5, 0.8 }, Gravity = 6, Spin = 120, Light = 0.2 },
+	GoldGlint = { Texture = "Sparkle", Colours = { c(255, 250, 200), c(255, 200, 50) }, Count = 8, Speed = { 5, 10 }, Spread = 60,
+		Size = { 1.1, 0 }, Life = { 0.3, 0.5 }, Gravity = 4, Spin = 0, Light = 0.4 },
+	CrystalShards = { Texture = "Sparkle", Colours = { c(220, 255, 255), c(90, 235, 255) }, Count = 10, Speed = { 6, 11 }, Spread = 70,
+		Size = { 0.9, 0 }, Life = { 0.35, 0.6 }, Gravity = 8, Spin = 90, Light = 0.35 },
+	FrostSpray = { Texture = "SoftGlow", Colours = { c(235, 248, 255), c(170, 215, 255) }, Count = 8, Speed = { 6, 10 }, Spread = 35,
+		Size = { 1.4, 0.2 }, Life = { 0.35, 0.6 }, Gravity = 3, Spin = 30, Light = 0.15 },
+	DiamondGlint = { Texture = "Star", Colours = { c(255, 255, 255), c(120, 210, 255) }, Count = 8, Speed = { 4, 9 }, Spread = 80,
+		Size = { 1.0, 0 }, Life = { 0.3, 0.55 }, Gravity = 0, Spin = 160, Light = 0.4 },
 }
+
+-- The held aura (docs/GAME_DESIGN.md, "The tools' look"; client ToolAura): a player's tool shows their progress while
+-- they walk round, like the buildings' auras. Tiers 1-5 none (plain materials); 6-10 a subtle aura in the tool's theme
+-- and a small hit of their own (Hit: a MagicHits entry, ToolFX.Hit); 11-18 a strong one growing with the tier, their
+-- glow meshes breathing (Pulse) and the magic light (ToolMagic.Light). It flares on each hit and on the "New tool!"
+-- moment. Emitters (tool space: the Handle's axes, +Y up the handle, the striking side toward -X):
+--   From "Head" (from the tool's biggest striking mesh: its whole volume) or "Point" (an attachment at Anchor, "Tip",
+--   "TrailA", "TrailB" or "Mid" between the trail's ends, plus At); Dir (the way it emits, default up the handle);
+--   Orbit { Radius, Normal, Speed } (the point circles the anchor: the Cosmic Pick's motes); Locked (to the tool);
+--   Texture, Colours (start, end), Rate (/s), Life {min, max}, Size {start, end}, Speed {min, max}, Spread (degrees),
+--   Gravity (+ pulls down, - floats up), Drag, Spin (degrees/s), Alpha (start transparency), Light (0-1 additive).
+-- Extras: Arcs (flickering Beams between two points: the Thunder Hammer's fins), Ribbon (a waving Beam along the blade:
+-- the Aurora Blade).
+IceLooks.ToolAuraRules = {
+	FirstTier = 6, -- tiers below have no aura
+	OtherRate = 0.5, -- other players' tools: half rate within OtherDistance...
+	OtherDistance = 70, -- ...and no particles, beams or light beyond
+	NearCamera = 7, -- your own tool: its particles stop while its head is this close to the camera (a phone's close camera)
+	CentreRadius = 0.2, -- ...or while, in front of your ice block in view, its head covers the block or sits within this
+	-- share of the screen's height of the screen's centre: never over your view of the block or the creature
+	HitFlare = { Seconds = 0.45, Rate = 3, Light = 2 }, -- every hit: rates x3, the light x2, easing back
+	NewToolFlare = { Seconds = 1.6, Rate = 5, Light = 2.6 }, -- the "New tool!" moment
+	Pulse = { Speed = 2.4, Depth = 0.4 }, -- tiers 11-18: the glow meshes breathe (Transparency 0 to Depth)
+	-- how strong each tier's aura is: its particles' sizes times this, their rates times 1 + (Grow - 1) * GrowRate (not
+	-- the Locked ones: the Starbreaker's star rays keep their size)
+	Grow = { [6] = 1.2, [7] = 1.2, [8] = 1.25, [9] = 1.25, [10] = 1.3, [11] = 1.5, [12] = 1.55, [13] = 1.6, [14] = 1.65,
+		[15] = 1.7, [16] = 1.75, [17] = 1.8, [18] = 1.9 },
+	GrowRate = 0.6,
+	Golden = { c(255, 245, 190), c(255, 190, 40) }, -- the golden skin: every aura colour gold
+	Candy = { c(255, 255, 255), c(230, 30, 50) }, -- the candy-cane skin: red and white sparkles
+	CandySparkles = { Texture = "Sparkle", From = "Head", Rate = 5, Life = { 0.4, 0.7 }, Size = { 0.6, 0 }, Speed = { 0.2, 0.8 },
+		Spread = 180, Light = 0.4 },
+}
+local V3 = Vector3.new
+IceLooks.ToolAuras = {
+	[6] = { Hit = "Frost", Emitters = { -- Frost Spear: frost mist and snowflakes
+		{ Texture = "SoftGlow", From = "Head", Colours = { c(225, 245, 255), c(170, 220, 255) }, Rate = 2.5, Life = { 1.2, 1.8 },
+			Size = { 1.0, 1.8 }, Speed = { 0.2, 0.6 }, Spread = 180, Gravity = 0.6, Alpha = 0.75, Light = 0.1 },
+		{ Texture = "Snowflake", From = "Head", Colours = { c(255, 255, 255), c(190, 230, 255) }, Rate = 3, Life = { 1.2, 1.8 },
+			Size = { 0.35, 0.15 }, Speed = { 0.4, 1 }, Spread = 180, Gravity = 2, Spin = 90, Light = 0.2 },
+	} },
+	[7] = { Hit = "GoldGlint", Emitters = { -- Gold Hammer: gold glints
+		{ Texture = "Sparkle", From = "Head", Colours = { c(255, 250, 210), c(255, 205, 60) }, Rate = 3, Life = { 0.4, 0.7 },
+			Size = { 0.7, 0 }, Speed = { 0, 0.2 }, Spread = 180, Light = 0.6 },
+	} },
+	[8] = { Hit = "CrystalShards", Emitters = { -- Crystal Axe: crystal sparkles
+		{ Texture = "Sparkle", From = "Head", Colours = { c(230, 255, 255), c(100, 235, 255) }, Rate = 4, Life = { 0.5, 0.9 },
+			Size = { 0.55, 0 }, Speed = { 0.2, 0.6 }, Spread = 180, Spin = 60, Light = 0.5 },
+	} },
+	[9] = { Hit = "FrostSpray", Emitters = { -- Ice Drill: a frosty spray off the bit
+		{ Texture = "Snowflake", From = "Point", Anchor = "Tip", Dir = V3(0, 1, 0), Colours = { c(255, 255, 255), c(180, 225, 255) },
+			Rate = 4, Life = { 0.4, 0.7 }, Size = { 0.35, 0.1 }, Speed = { 2, 4 }, Spread = 30, Gravity = 4, Spin = 120, Light = 0.2 },
+		{ Texture = "SoftGlow", From = "Point", Anchor = "Tip", Dir = V3(0, 1, 0), Colours = { c(235, 248, 255), c(190, 225, 255) },
+			Rate = 2, Life = { 0.5, 0.8 }, Size = { 0.6, 1.5 }, Speed = { 1, 2 }, Spread = 30, Alpha = 0.7, Light = 0.1 },
+	} },
+	[10] = { Hit = "DiamondGlint", Emitters = { -- Diamond Sword: diamond glints along the blade
+		{ Texture = "Star", From = "Head", Colours = { c(255, 255, 255), c(140, 215, 255) }, Rate = 4, Life = { 0.3, 0.6 },
+			Size = { 0.6, 0 }, Speed = { 0, 0.1 }, Spread = 180, Spin = 180, Light = 0.6 },
+	} },
+	[11] = { Emitters = { -- Flame Pick: embers and a heat shimmer
+		{ Texture = "Ember", From = "Head", Colours = { c(255, 215, 80), c(255, 70, 20) }, Rate = 9, Life = { 0.8, 1.3 },
+			Size = { 0.5, 0.1 }, Speed = { 0.8, 2.5 }, Spread = 40, Gravity = -6, Spin = 120, Light = 0.4 },
+		{ Texture = "SoftGlow", From = "Head", Colours = { c(255, 170, 90), c(255, 110, 40) }, Rate = 3, Life = { 0.8, 1.2 },
+			Size = { 1.0, 2.4 }, Speed = { 0.5, 1.2 }, Spread = 30, Gravity = -3, Alpha = 0.85, Light = 0.15 },
+	} },
+	[12] = { Emitters = { -- Thunder Hammer: crackling sparks, small arcs between the fins
+		{ Texture = "Sparkle", From = "Head", Colours = { c(255, 255, 220), c(255, 225, 60) }, Rate = 10, Life = { 0.15, 0.3 },
+			Size = { 0.7, 0 }, Speed = { 3, 7 }, Spread = 180, Light = 0.6 },
+	}, Arcs = { From = { Anchor = "TrailA", At = V3(1.35, 1.5, 0) }, To = { Anchor = "TrailA", At = V3(-0.35, 1.5, 0) },
+		Count = 2, Width = 0.08, Colour = c(255, 245, 150), Flicker = 0.08 } },
+	[13] = { Emitters = { -- Aurora Blade: drifting aurora ribbons
+		{ Texture = "SoftGlow", From = "Head", Colours = { c(90, 255, 170), c(180, 120, 255) }, Rate = 8, Life = { 1.4, 2.0 },
+			Size = { 1.2, 0 }, Speed = { 0.4, 1 }, Spread = 180, Gravity = -1.5, Spin = 30, Alpha = 0.2, Light = 0.3 },
+	}, Ribbon = { From = { Anchor = "TrailA", At = V3(0.4, 0, 0.3) }, To = { Anchor = "TrailB", At = V3(0.3, 0, 0.3) },
+		Width = 0.35, Colours = { c(90, 255, 170), c(180, 120, 255) }, Wave = 1.2 } },
+	[14] = { Emitters = { -- Lava Axe: dripping lava sparks, smoke from the cracks
+		{ Texture = "Ember", From = "Head", Colours = { c(255, 210, 80), c(230, 50, 10) }, Rate = 11, Life = { 0.5, 0.9 },
+			Size = { 0.45, 0.15 }, Speed = { 0, 1 }, Spread = 180, Gravity = 22, Spin = 60, Light = 0.35 },
+		{ Texture = "SmokePuff", From = "Head", Colours = { c(90, 80, 80), c(50, 45, 50) }, Rate = 4, Life = { 1.0, 1.6 },
+			Size = { 0.8, 2.2 }, Speed = { 0.4, 1 }, Spread = 30, Gravity = -3, Spin = 40, Alpha = 0.55, Light = 0 },
+	} },
+	[15] = { Emitters = { -- Starfall Spear: falling stars
+		{ Texture = "Star", From = "Head", Colours = { c(255, 250, 210), c(255, 210, 90) }, Rate = 9, Life = { 0.8, 1.2 },
+			Size = { 0.55, 0.15 }, Speed = { 0.5, 2 }, Spread = 180, Gravity = 10, Spin = 180, Light = 0.45 },
+		{ Texture = "Sparkle", From = "Head", Colours = { c(255, 255, 230), c(255, 220, 120) }, Rate = 5, Life = { 0.3, 0.6 },
+			Size = { 0.5, 0 }, Speed = { 0, 0.3 }, Spread = 180, Light = 0.5 },
+	} },
+	[16] = { Emitters = { -- Comet Hammer: a streaming comet tail
+		{ Texture = "SoftGlow", From = "Point", Anchor = "Tip", At = V3(2.3, 0.1, 0), Dir = V3(1, 0.35, 0),
+			Colours = { c(215, 245, 255), c(70, 150, 255) }, Rate = 16, Life = { 0.5, 0.8 }, Size = { 1.3, 0 }, Speed = { 5, 8 },
+			Spread = 10, Drag = 1, Light = 0.5 },
+		{ Texture = "Sparkle", From = "Head", Colours = { c(230, 250, 255), c(100, 180, 255) }, Rate = 8, Life = { 0.3, 0.6 },
+			Size = { 0.6, 0 }, Speed = { 0.3, 1 }, Spread = 180, Light = 0.5 },
+	} },
+	[17] = { Emitters = { -- Cosmic Pick: motes orbiting with the planets
+		{ Texture = "Star", From = "Point", Anchor = "TrailA", At = V3(0.3, -0.2, 0), Orbit = { Radius = 1.6, Normal = V3(0.3, 0.3, 1), Speed = 2.2 },
+			Colours = { c(240, 200, 255), c(140, 80, 255) }, Rate = 16, Life = { 0.5, 0.8 }, Size = { 0.45, 0 }, Speed = { 0, 0.2 },
+			Spread = 180, Spin = 200, Light = 0.5 },
+		{ Texture = "Sparkle", From = "Head", Colours = { c(255, 220, 255), c(180, 110, 255) }, Rate = 6, Life = { 0.4, 0.8 },
+			Size = { 0.6, 0 }, Speed = { 0, 0.4 }, Spread = 180, Light = 0.5 },
+	} },
+	[18] = { Emitters = { -- Starbreaker: radiant star rays and sparks along the blade (its glow pulses)
+		{ Texture = "Star", From = "Point", Anchor = "TrailA", At = V3(0, 0.75, 0), Locked = true, Colours = { c(255, 250, 220), c(255, 170, 235) },
+			Rate = 1.6, Life = { 1.0, 1.3 }, Size = { 1.8, 2.4 }, Speed = { 0, 0 }, Spread = 0, Spin = 25, Alpha = 0.5, Light = 0.6 },
+		{ Texture = "Sparkle", From = "Head", Colours = { c(255, 245, 210), c(255, 150, 230) }, Rate = 12, Life = { 0.4, 0.8 },
+			Size = { 0.6, 0 }, Speed = { 0.2, 0.8 }, Spread = 180, Spin = 120, Light = 0.6 },
+	} },
+}
+
+-- The hit effect a tier has (a MagicHits key): the magical tiers' (ToolMagic), else the middle tiers' (ToolAuras).
+function IceLooks.ToolHit(tier: number): string?
+	local magic = IceLooks.ToolMagic[tier]
+	if magic then
+		return magic.Hit
+	end
+	local aura = IceLooks.ToolAuras[tier]
+	return aura and aura.Hit
+end
 
 
 -- The crystals (the tap spray, building-hit pops and the rescue fountain) by how many ice upgrade tiers the
