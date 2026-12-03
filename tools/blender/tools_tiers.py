@@ -222,6 +222,13 @@ def wooden_pick(b, t, k):
     pts = [V(-0.32 * k, top + 0.02), V(0.05, top + 0.06), V(0.5 * k, top + 0.0), V(0.9 * k, top - 0.17 * k),
            V(1.18 * k, top - 0.44 * k), V(1.32 * k, top - 0.72 * k)]
     head.append(curve_tube(pts, 0.31 * k, 0.08 * k, "PineDark", 7, facets=True))
+    # a short stub point out the back, so it reads as a pick (not a sickle)
+    stub = [V(-0.2 * k, top + 0.03), V(-0.5 * k, top - 0.02), V(-0.74 * k, top - 0.16 * k), V(-0.86 * k, top - 0.3 * k)]
+    head.append(curve_tube(stub, 0.26 * k, 0.06 * k, "PineDark", 7, facets=True))
+    back = bmesh.new()
+    lathe(back, [(0, -0.02), (0.075 * k, 0.0), (0.05 * k, 0.1 * k), (0, 0.2 * k)], 5)
+    back.transform(frame(Vector((-0.85 * k, 0, top - 0.28 * k)), out=(-0.5, 0, -0.87)))
+    head.append((faceted(back), "StoneLight", 0.0, False))
     point = bmesh.new()  # a knapped flint point bound into the wood
     lathe(point, [(0, -0.02), (0.1 * k, 0.0), (0.075 * k, 0.16 * k), (0, 0.34 * k)], 5)
     tip = Vector((1.32 * k, 0, top - 0.72 * k)) + Vector((0.4, 0, -0.92)).normalized() * 0.3 * k
@@ -640,7 +647,8 @@ def aurora_blade(b, t, k):
 
 
 def starbreaker(b, t, k):
-    """A giant greatsword: a long two-handed grip, a star guard, a wide blade with a star cut through it."""
+    """A giant greatsword: a long two-handed grip, a star guard, a wide blade tapering to a sharp point, a star cut
+    through it."""
     guard_z = 1.45
     hilt(b, guard_z, "Gunmetal", "Gold", "Gold", rings=6, radius=0.16)
     b.add("Handle", star_points((0, 0, 0.0), (0, -1, 0), 0.22, 0.07, 4, 0.05, "LampYellow", True, spin=math.pi / 4))
@@ -650,18 +658,25 @@ def starbreaker(b, t, k):
         guard += star_points((0, sy * 0.2, guard_z + 0.05), (0, sy, 0), 0.5, 0.13, 4, 0.06, "LampYellow", True, spin=math.pi / 4)
     b.add("Head", guard)
     z0, length = guard_z + 0.1, 5.5
-    w = 0.86
-    outline = [(w * 0.82, z0), (w, z0 + 0.5), (w, length - 1.2), (w * 0.62, length - 0.5), (0, length), (-w * 0.62, length - 0.5),
-               (-w, length - 1.2), (-w, z0 + 0.5), (-w * 0.82, z0)]
+    w = 0.92  # widest just above the guard, then narrowing steadily all the way to a sharp point
+
+    def half_width(z):
+        u = (z - z0) / (length - z0)
+        if u < 0.06:
+            return w * (0.84 + 0.16 * u / 0.06)
+        return w * ((1 - u) / 0.94) ** 0.85
+    zs = [z0, z0 + 0.06 * (length - z0)] + [z0 + (length - z0) * (0.06 + 0.94 * i / 10) for i in range(1, 10)] + [length]
+    right = [(half_width(z), z) for z in zs[:-1]]
+    outline = right + [(0, length)] + [(-x, z) for x, z in reversed(right)]
     sz = z0 + 1.15
     hole = star_outline(0, sz, 0.5, 0.21)
-    b.add("Blade", bevelled_plate(outline, 0.22, "ArcaneDeep", 0.1, "Gold", holes=[hole]))
+    b.add("Blade", bevelled_plate(outline, 0.22, "ArcaneDeep", 0.07, "Gold", holes=[hole]))
     b.add("Blade", [plate(star_outline(0, sz, 0.62, 0.28), 0.26, "LampYellow", holes=[hole], glow=True)])
     ridge = [(0.05, sz + 0.65), (0.05, length - 0.55), (0, length - 0.3), (-0.05, length - 0.55), (-0.05, sz + 0.65)]
     b.add("Blade", [plate(ridge, 0.26, "LampYellow", glow=True)])
     # (held higher up its long two-handed grip: the pommel end reaches back past the hand, and the strike still
     # meets the ice's surface)
-    return sword_atts(w, length - 1.6, z0 + 0.4, length - 0.05, grip_z=0.9)
+    return sword_atts(half_width(length - 1.6), length - 1.6, z0 + 0.4, length - 0.05, grip_z=0.9)
 
 
 # ---------- spears: the point along +Z; a spear grows behind the hand (its grip moves up the shaft) ----------

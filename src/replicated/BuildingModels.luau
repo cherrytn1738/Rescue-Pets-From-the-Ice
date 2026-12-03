@@ -708,7 +708,7 @@ return {
 		} },
 		[18] = { Name = "Starbreaker", Family = "Sword", Attachments = {
 			Grip = { Position = Vector3.new(-0, 0.9, 0), Out = Vector3.new(-0, 1, 0), Up = Vector3.new(-0, 0, 1) },
-			Tip = { Position = Vector3.new(-0.86, 3.9, 0), Out = Vector3.new(-1, 0, 0), Up = Vector3.new(-0, 1, 0) },
+			Tip = { Position = Vector3.new(-0.45, 3.9, 0), Out = Vector3.new(-1, 0, 0), Up = Vector3.new(-0, 1, 0) },
 			TrailA = { Position = Vector3.new(-0, 1.95, 0), Out = Vector3.new(-0, 1, 0), Up = Vector3.new(-0, 0, 1) },
 			TrailB = { Position = Vector3.new(-0, 5.45, 0), Out = Vector3.new(-0, 1, 0), Up = Vector3.new(-0, 0, 1) },
 		} },

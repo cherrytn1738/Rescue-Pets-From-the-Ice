@@ -12,10 +12,10 @@
     ],
     [
      "ToolT1Head",
-     500
+     572
     ]
    ],
-   "triangles": 920,
+   "triangles": 992,
    "attachments": {
     "Grip": {
      "position": [
@@ -1576,14 +1576,14 @@
     ],
     [
      "ToolT18Blade",
-     152
+     264
     ],
     [
      "ToolT18BladeGlow",
      96
     ]
    ],
-   "triangles": 952,
+   "triangles": 1064,
    "attachments": {
     "Grip": {
      "position": [
@@ -1604,7 +1604,7 @@
     },
     "Tip": {
      "position": [
-      -0.86,
+      -0.45,
       3.9,
       0.0
      ],

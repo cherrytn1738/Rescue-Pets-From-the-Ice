@@ -145,7 +145,7 @@ UITheme.Icons = {
 	Building_WreckingCrane_T5 = "rbxassetid://136039935288403",
 	-- the Upgrades window (a building upgrade is its building's icon with UpgradeBadge on it)
 	-- the 18 tools (tools/icons: compose_icons.py --ui --render Tool1 ... Tool18)
-	Tool1 = "rbxassetid://126314228974600",
+	Tool1 = "rbxassetid://140016896062490",
 	Tool2 = "rbxassetid://134940316739730",
 	Tool3 = "rbxassetid://120150379016680",
 	Tool4 = "rbxassetid://132206226241696",
@@ -162,7 +162,7 @@ UITheme.Icons = {
 	Tool15 = "rbxassetid://138682543233207",
 	Tool16 = "rbxassetid://133148982566699",
 	Tool17 = "rbxassetid://125498810891838",
-	Tool18 = "rbxassetid://115170230766200",
+	Tool18 = "rbxassetid://124920086998466",
 	FrostTouch = "rbxassetid://83885185754286",
 	BiggerBurst = "rbxassetid://101644423518291",
 	CrystalYield = "rbxassetid://87468174560263",

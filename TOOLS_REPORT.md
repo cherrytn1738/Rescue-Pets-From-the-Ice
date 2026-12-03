@@ -94,3 +94,16 @@ From the tapping spot (where players stand) no tool reaches the ice; these are t
 - The Comet Hammer's tail and the Cosmic Pick's orbit while walking and turning the camera (big shapes near the head).
 - The Upgrades window's Tools tab and the "New tool!" banner with the new icons (all approved).
 - Save the place and back it up: `ServerStorage.ToolTemplates` (all 18) were rebuilt and live only in the place file.
+
+# Round 2 (2026-12-03)
+
+## Part 1: two shape fixes (done)
+
+- Starbreaker: the blade is widest just above the guard and narrows steadily to a sharp point (half width
+  0.92 * ((1 - u) / 0.94) ^ 0.85 along the blade; the top half about 35-40% narrower than before), a slimmer gold rim;
+  the star guard and the star cut through it stay, still the biggest tool. Golden and candy-cane skins checked
+  (`tool_golden_skin*`, `tool_candy_cane_skin*`).
+- Wooden Pick: a short stub point out the back of the head (with its own flint tip), so it reads as a pick.
+- Both updated in place (same model ids, approved), templates rebuilt, icons Tool1 and Tool18 re-rendered and
+  uploaded as new images, ids swapped into `UITheme.Icons`. Reach in Play: Wooden Pick 0 into the ice / 0.39 from the
+  body; Starbreaker 0.46 / 0.12. `Tools_silhouettes.png` regenerated.
