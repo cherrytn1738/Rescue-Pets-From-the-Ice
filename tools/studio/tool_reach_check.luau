@@ -9,6 +9,9 @@ then plays each of its family's swing variants from SwingConfig.AnimationIds, fr
  * Avatar: the smallest gap between the tool's parts (Handle excepted) and your torso and head boxes (negative =
    clipping through the body), measured over the whole swing every 0.03 s.
 Prints one line per tier and variant. Set TIERS before running (default: every tier).
+POSES = true returns JSON instead: the block, and the tool's Handle and the torso and head at impact and every 0.03 s
+of the swing, for tools/tool_reach.py, which measures with the tools' real points (a part's box overstates a big
+open head like the Cosmic Pick's orbit).
 ]]
 local TIERS = TIERS or { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18 }
 -- AT_RING: stand against the ring round the ice (MapConfig.BlockRing.Gap from the face: as close as a player gets)
@@ -59,7 +62,10 @@ local function corners(part: BasePart)
 	return out
 end
 
-local lines = {}
+local lines, records = {}, {}
+local function cf(c: CFrame)
+	return { c:GetComponents() }
+end
 for _, tier in TIERS do
 	dbg("SetToolTier", { Tier = tier })
 	task.wait(1.4)
@@ -95,12 +101,22 @@ for _, tier in TIERS do
 		track:Play(0)
 		track:AdjustSpeed(0)
 		local avatarGap, deepest = math.huge, 0
+		local record = { Tier = tier, Variant = variant, Block = { CFrame = cf(block.CFrame), Size = { block.Size.X, block.Size.Y, block.Size.Z } },
+			BodySizes = {}, Frames = {} }
+		for _, b in body do
+			table.insert(record.BodySizes, { b.Size.X, b.Size.Y, b.Size.Z })
+		end
 		local length = track.Length > 0 and track.Length or family.Length
 		local t = 0
 		while t <= length do
 			track.TimePosition = t
 			task.wait()
 			task.wait()
+			local frameBodies = {}
+			for _, b in body do
+				table.insert(frameBodies, cf(b.CFrame))
+			end
+			table.insert(record.Frames, { Handle = cf(tool.Handle.CFrame), Body = frameBodies })
 			for _, part in tool:GetDescendants() do
 				if part:IsA("BasePart") and part.Name ~= "Handle" and part.Transparency < 1 then
 					for _, c in corners(part) do
@@ -117,6 +133,8 @@ for _, tier in TIERS do
 		track.TimePosition = family.ImpactAt
 		task.wait()
 		task.wait()
+		record.Impact = cf(tool.Handle.CFrame)
+		table.insert(records, record)
 		local tip = tool:FindFirstChild("Tip", true)
 		local tipDist = tip and boxDistance(block.CFrame, block.Size, tip.WorldPosition) or 999
 		for _, part in tool:GetDescendants() do
@@ -129,5 +147,8 @@ for _, tier in TIERS do
 		track:Stop(0)
 		table.insert(lines, string.format("T%-2d %-15s %-13s tip %+5.2f  deepest %+5.2f  avatar %+5.2f", tier, info.Name, variant, tipDist, deepest, avatarGap))
 	end
+end
+if POSES then
+	return game:GetService("HttpService"):JSONEncode(records)
 end
 return table.concat(lines, "\n")

@@ -264,7 +264,7 @@ def iron_pick(b, t, k):
 
 def flame_pick(b, t, k):
     """A big swept blade sweeping forward and down, a crest of flame-shaped spikes, a flame hook behind."""
-    top = 3.78 * reach(k) + 0.05
+    top = 3.78 * reach(k) - 0.15
     shaft(b, top + 0.1, 0.18, "Gunmetal", "Rubber", "Copper", grip=(0.28, 1.2), bands=(1.45, top * 0.62, top - 0.45))
     head, glow = [], []
     # the blade: wide at the socket, sweeping out and down to a point (thick, flattened: a 6-sided tube)
@@ -276,7 +276,7 @@ def flame_pick(b, t, k):
     head.append(zigzag([(x, -0.17 * k * (1 - i / 4), z) for i, (x, _, z) in enumerate(edge)], 0.05, "FlameYellow"))
     head.append(zigzag([(x, 0.17 * k * (1 - i / 4), z) for i, (x, _, z) in enumerate(edge)], 0.05, "FlameYellow"))
     # flame-shaped spikes on top: wavy tongues leaning back, glowing
-    for x, h, lean in ((-0.05, 1.0, -0.45), (0.38, 1.25, -0.3), (0.78, 0.85, -0.2)):
+    for x, h, lean in ((-0.05, 0.9, -0.45), (0.38, 1.1, -0.3), (0.78, 0.78, -0.2)):
         pts = [V(x * k + lean * k * s + 0.12 * k * math.sin(s * 5.0), top + 0.2 * k + h * k * s) for s in frange(0, 1, 6)]
         head.append(curve_tube(pts, 0.19 * k, 0.02, "FlameOrange", 6, glow=True, facets=True))
     # the hook behind: a flame curling back and up
@@ -293,16 +293,16 @@ def flame_pick(b, t, k):
 
 def cosmic_pick(b, t, k):
     """A crescent-moon head (its horns are the points) with small planets and stars on a glowing orbit round it."""
-    top = 3.78 * reach(k) + 0.1
+    top = 3.78 * reach(k) - 0.4
     shaft(b, top + 0.1, 0.19, "ArcaneDeep", "Rubber", "RuneViolet", grip=(0.28, 1.2), bands=(1.45, top * 0.62, top - 0.45))
     head = []
-    centre = Vector((0.0, top - 0.5 * k))
+    centre = Vector((0.0, top - 0.75 * k))
     radius, width = 1.12 * k, 0.5 * k
     outer, inner, band = [], [], []
     steps = 20
     for i in range(steps + 1):
         u = i / steps
-        a = math.radians(205 - 230 * u)
+        a = math.radians(200 - 220 * u)
         w = width * max(0.0, math.sin(math.pi * u)) ** 0.75
         d = Vector((math.cos(a), math.sin(a)))
         o = centre + d * radius
@@ -318,10 +318,10 @@ def cosmic_pick(b, t, k):
     rounded_block(socket, (0.5, 0.5, 0.6), M((0, 0, top + 0.05)), corner=0.12, edge=0.08, corner_seg=2, edge_seg=1)
     head.append((socket, "ArcaneDeep", 0.0, False))
     for sy in (-1, 1):  # a star gem on each face of the crescent's crown
-        head += star_points((0, sy * 0.19 * k, top + 0.4 * k), (0, sy, 0), 0.26 * k, 0.08 * k, 4, 0.05, "LampYellow", True, spin=math.pi / 4)
+        head += star_points((0, sy * 0.19 * k, top + 0.13 * k), (0, sy, 0), 0.26 * k, 0.08 * k, 4, 0.05, "LampYellow", True, spin=math.pi / 4)
     # the orbit: a tilted glowing ring round the head with planets and stars riding it
-    orbit = M((0, 0, top + 0.15 * k), (math.radians(72), 0, math.radians(-18)))
-    o_r = 1.3 * k
+    orbit = M((0, 0, top - 0.15 * k), (math.radians(72), 0, math.radians(-18)))
+    o_r = 1.12 * k
     head += place([ring(0.0, o_r, 0.045, "RuneViolet", 0.0, 24, glow=True)], orbit.copy())
     for a, size, swatch, glow in ((0.5, 0.17, "MagicPink", True), (2.3, 0.13, "CrystalCyan", True), (3.9, 0.2, "AuroraViolet", False)):
         planet = bmesh.new()
@@ -404,7 +404,7 @@ def bolt_outline(h, w):
 
 def thunder_hammer(b, t, k):
     """A big hexagonal war hammer with lightning-bolt fins standing up off its head."""
-    top = 3.5 * reach(k)
+    top = 3.5 * reach(k) - 0.35
     shaft(b, top + 0.1, 0.19, "Gunmetal", "Rubber", "SteelLight", grip=(0.28, 1.2), bands=(1.45, top * 0.6))
     head = []
     h = 0.95 * k
@@ -423,7 +423,7 @@ def thunder_hammer(b, t, k):
         lathe(band, [(0.55 * k, z - 0.07), (0.58 * k, z - 0.07), (0.58 * k, z + 0.07), (0.55 * k, z + 0.07)], 6, hexframe)
         head.append((faceted(band), "LampYellow", 0.0, True))
     # the fins: two lightning bolts standing on the head, leaning out, glowing
-    for x, height, lean in ((-0.42, 1.25, 0.32), (0.42, 1.05, -0.28)):
+    for x, height, lean in ((-0.42, 0.9, 0.32), (0.42, 0.78, -0.28)):
         fin = plate(bolt_outline(height * k, 0.75 * k), 0.12, "LampYellow", glow=True)
         fin[0].transform(Matrix.Translation((x * k, 0, top + 0.45 * k)) @ Matrix.Rotation(lean, 4, "Y") @ Matrix.Scale(1 if x > 0 else -1, 4, (1, 0, 0)))
         if x < 0:
@@ -436,7 +436,7 @@ def thunder_hammer(b, t, k):
 
 def comet_hammer(b, t, k):
     """A huge round head with a comet's tail of glowing streaks sweeping back from it."""
-    top = 3.5 * reach(k)
+    top = 3.5 * reach(k) - 0.3
     shaft(b, top + 0.1, 0.19, "ArcaneDeep", "Rubber", "Moonstone", grip=(0.28, 1.2), bands=(1.45, top * 0.6))
     head = []
     r = 0.78 * k
@@ -563,8 +563,8 @@ def hilt(b, guard_z, wrap, band, pommel_swatch, grip_from=0.12, rings=5, radius=
     b.add("Handle", [(pommel, pommel_swatch, 0.0, False)])
 
 
-def sword_atts(edge_x, tip_z, blade_from, blade_to):
-    return {"Grip": frame((0, 0, 0.62)), "Tip": frame((edge_x, 0, tip_z), out=(1, 0, 0)),
+def sword_atts(edge_x, tip_z, blade_from, blade_to, grip_z=0.62):
+    return {"Grip": frame((0, 0, grip_z)), "Tip": frame((edge_x, 0, tip_z), out=(1, 0, 0)),
             "TrailA": frame((0, 0, blade_from)), "TrailB": frame((0, 0, blade_to))}
 
 
@@ -589,7 +589,7 @@ def diamond_sword(b, t, k):
     for sy in (-1, 1):
         guard += place(cut_gem(0.2 * k, "AuroraCyan", glow=True), frame((0, sy * 0.15, guard_z + 0.02), out=(0, sy, 0)))
     b.add("Head", guard)
-    z0, length = guard_z + 0.12, 4.55 * reach(k)
+    z0, length = guard_z + 0.12, 4.8
     w = 0.55 * k
     b.add("Blade", [loft_section([(z0, 0.3 * k, 0.11), (z0 + 0.55, w, 0.19), (z0 + 1.55, w, 0.19), (length - 1.0, 0.48 * k, 0.16), (length, 0.0, 0.0)],
                                  "Diamond", sides=6)])
@@ -611,7 +611,7 @@ def aurora_blade(b, t, k):
     for sy in (-1, 1):
         guard += place(gem_setting(0.11, "AuroraGreen", "Moonstone", 4), frame((0, sy * 0.16, guard_z), out=(0, sy, 0)))
     b.add("Head", guard)
-    z0, length = guard_z + 0.12, 4.6 * reach(k) + 0.25
+    z0, length = guard_z + 0.12, 5.1
     n = 24
     left, right, spine = [], [], []
     for i in range(n + 1):
@@ -643,13 +643,13 @@ def starbreaker(b, t, k):
     """A giant greatsword: a long two-handed grip, a star guard, a wide blade with a star cut through it."""
     guard_z = 1.45
     hilt(b, guard_z, "Gunmetal", "Gold", "Gold", rings=6, radius=0.16)
-    b.add("Handle", star_points((0, 0, -0.08), (0, -1, 0), 0.32, 0.09, 4, 0.06, "LampYellow", True, spin=math.pi / 4))
+    b.add("Handle", star_points((0, 0, 0.0), (0, -1, 0), 0.22, 0.07, 4, 0.05, "LampYellow", True, spin=math.pi / 4))
     guard = []
     for sy in (-1, 1):  # the guard: a big gold four-point star, a glowing one at its heart
         guard += star_points((0, sy * 0.12, guard_z + 0.05), (0, sy, 0), 1.25, 0.24, 4, 0.12, "Gold", False)
         guard += star_points((0, sy * 0.2, guard_z + 0.05), (0, sy, 0), 0.5, 0.13, 4, 0.06, "LampYellow", True, spin=math.pi / 4)
     b.add("Head", guard)
-    z0, length = guard_z + 0.1, 6.0
+    z0, length = guard_z + 0.1, 5.5
     w = 0.86
     outline = [(w * 0.82, z0), (w, z0 + 0.5), (w, length - 1.2), (w * 0.62, length - 0.5), (0, length), (-w * 0.62, length - 0.5),
                (-w, length - 1.2), (-w, z0 + 0.5), (-w * 0.82, z0)]
@@ -659,7 +659,9 @@ def starbreaker(b, t, k):
     b.add("Blade", [plate(star_outline(0, sz, 0.62, 0.28), 0.26, "LampYellow", holes=[hole], glow=True)])
     ridge = [(0.05, sz + 0.65), (0.05, length - 0.55), (0, length - 0.3), (-0.05, length - 0.55), (-0.05, sz + 0.65)]
     b.add("Blade", [plate(ridge, 0.26, "LampYellow", glow=True)])
-    return sword_atts(w, length - 1.6, z0 + 0.4, length - 0.05)
+    # (held higher up its long two-handed grip: the pommel end reaches back past the hand, and the strike still
+    # meets the ice's surface)
+    return sword_atts(w, length - 1.6, z0 + 0.4, length - 0.05, grip_z=0.9)
 
 
 # ---------- spears: the point along +Z; a spear grows behind the hand (its grip moves up the shaft) ----------
@@ -906,6 +908,24 @@ def build_tools():
                 o.hide_render = False
         render_views(scene, cam, tiers, out)
     if EXPORT:
+        # every tool's points in the game's model frame (Roblox axes: Blender (x, y, z) is (-x, z, y)), for
+        # tools/tool_reach.py: how deep a strike goes into the ice, and how close the tool comes to the avatar
+        points_path = os.path.join(out, "Tools_points.json")
+        points = json.load(open(points_path, encoding="utf-8")) if os.path.exists(points_path) else {}
+        bpy.context.view_layer.update()
+        for tier in tiers:
+            root = bpy.data.objects["ToolT%d" % tier]
+            root.location, root.rotation_euler = (0, 0, 0), (0, 0, 0)
+        bpy.context.view_layer.update()
+        for tier in tiers:
+            pts = set()
+            for o in bpy.data.objects["ToolT%d" % tier].children_recursive:
+                if o.type == "MESH":
+                    for v in o.data.vertices:
+                        q = o.matrix_world @ v.co
+                        pts.add((round(-q.x, 2), round(q.z, 2), round(q.y, 2)))
+            points[str(tier)] = sorted(pts)
+        json.dump(points, open(points_path, "w", encoding="utf-8"), separators=(",", ":"))
         for tier in tiers:
             root = bpy.data.objects["ToolT%d" % tier]
             root.location, root.rotation_euler = (0, 0, 0), (0, 0, 0)
