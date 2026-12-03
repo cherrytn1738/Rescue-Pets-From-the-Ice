@@ -475,6 +475,8 @@ local ACTIONS = {
 			amountParam("Layer", "Their blocks' layer (1-6)", 1, 6, 5),
 			amountParam("Stage", "Their blocks' crack stage (0-4)", 0, 4, 2),
 			amountParam("Owned", "Each building's count (100: dark towers; 50: tier 4 with 4 upgrades)", 1, 100, 100),
+			{ Name = "Mix", Label = "Or a mid-game plot (tiers 2-4, the lower ones faded)", Kind = "choice",
+				Choices = { { Label = "No: every building at Owned", Value = "Same" }, { Label = "Mid-game mix", Value = "MidGame" } }, Default = "Same" },
 		},
 		Run = function(_, args)
 			studioOnly()
@@ -482,8 +484,11 @@ local ACTIONS = {
 			if not creature then
 				fail("Pick a creature")
 			end
-			local filled = PlotService.FillDummies(creature.Rarity, creature.Id, args.Level, args.Layer, args.Stage, args.Owned)
-			return `Filled {filled} empty plots with dummies (every building at {args.Owned})`
+			-- (mid-game: the lower buildings at tier 4 and 3, the Lava Pump on top at tier 3, no Sun Mirror Tower)
+			local mid = { IcePickPost = 50, HeatLamp = 50, ChiselMill = 50, IceDrill = 25, WreckingCrane = 25, FlamethrowerTurret = 10, LavaPump = 25 }
+			local owned = if args.Mix == "MidGame" then mid else args.Owned
+			local filled = PlotService.FillDummies(creature.Rarity, creature.Id, args.Level, args.Layer, args.Stage, owned)
+			return `Filled {filled} empty plots with dummies ({if args.Mix == "MidGame" then "mid-game" else `every building at {args.Owned}`})`
 		end,
 	},
 	{

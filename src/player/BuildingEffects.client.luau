@@ -9,7 +9,7 @@
 -- The aura (EffectsConfig.Aura, in the building's accent): glowing parts that grow with the tier: a ring on the plinth
 -- (tier 1), seams on the plinth (2), glow lines up the station (3), a ForceField shell round it (4); a step stronger per
 -- upgrade, and a last step for a Masterwork; from tier 3 it breathes, and it flares on every hit. They show at any
--- distance and with reduced effects (no particles, no physics); a faded station loses them.
+-- distance and with reduced effects (no particles, no physics); a faded station keeps them at half strength.
 --
 -- Performance rules (EffectsRules): your own plot shows everything; another plot shows ambient particles at
 -- half rate within 70 studs and none beyond (its aura's glow and light stay); at most 1 light per building; hit
@@ -232,14 +232,14 @@ local function build(station)
 		local ground = if station.real
 			then CFrame.new(centre.Position + Vector3.new(0, spec.Lift * instScale, 0))
 			else CFrame.new(0, -part.Size.Y / 2 + spec.Lift, 0)
-		local function glowPart(name: string, size: Vector3, cframe: CFrame, transparency: number, material: Enum.Material?): BasePart
+		local function glowPart(name: string, size: Vector3, cframe: CFrame, transparency: number, material: Enum.Material?, color: Color3?): BasePart
 			local piece = Instance.new("Part")
 			piece.Name = name
 			piece.Anchored = true
 			piece.CanCollide, piece.CanQuery, piece.CanTouch = false, false, false
 			piece.CastShadow = false
 			piece.Material = material or Enum.Material.Neon
-			piece.Color = aura.Color
+			piece.Color = color or aura.Color
 			piece.Size = size
 			piece.CFrame = cframe
 			piece.Transparency = transparency
@@ -252,8 +252,13 @@ local function build(station)
 			for index = 1, spec.Segments do
 				local a = (index - 0.5) / spec.Segments * math.pi * 2
 				local at = Vector3.new(math.cos(a) * radius, 0, math.sin(a) * radius)
-				glowPart("AuraRing", Vector3.new(aura.Ring.Width * instScale, spec.Height * instScale, length),
-					part.CFrame * ground * CFrame.lookAt(at, at + Vector3.new(-math.sin(a), 0, math.cos(a))), aura.Ring.Transparency)
+				local along = part.CFrame * ground * CFrame.lookAt(at, at + Vector3.new(-math.sin(a), 0, math.cos(a)))
+				glowPart("AuraRing", Vector3.new(aura.Ring.Width * instScale, spec.Height * instScale, length), along, aura.Ring.Transparency)
+				local edge = aura.Ring.Edge
+				if edge then -- (a dark band under the ring, so a pale ring reads on snow by day)
+					glowPart("AuraRingEdge", Vector3.new(edge.Width * instScale, spec.Height * 0.6 * instScale, length), along * CFrame.new(0, -spec.Height * 0.25 * instScale, 0),
+						edge.Transparency, Enum.Material.SmoothPlastic, edge.Color)
+				end
 			end
 		end
 		if aura.Seams then -- glowing seams on the plinth, from near the station out to the ring
@@ -297,6 +302,7 @@ local function build(station)
 			local shellHeight = aura.Shell.Height * height
 			local shell = glowPart("AuraShell", Vector3.new(radius * 2, shellHeight * 2, radius * 2), part.CFrame * ground, aura.Shell.Transparency,
 				Enum.Material.ForceField)
+			station.glow[#station.glow].shell = true
 			local mesh = Instance.new("SpecialMesh")
 			mesh.MeshType = Enum.MeshType.Sphere
 			mesh.Parent = shell
@@ -654,16 +660,21 @@ RunService.Heartbeat:Connect(function(dt)
 			for _, light in station.lights do
 				light.Enabled = not faded
 			end
-			-- the aura's glow: at any distance and with reduced effects (a faded station has none); it breathes and flares
-			-- only where you'd see it move (your own plot, or another within OtherPlotDistance)
+			-- the aura's glow: at any distance and with reduced effects; a faded station keeps it at Aura.Faded's strength,
+			-- still and without its shell. It breathes and flares only where you'd see it move (your own plot, or another
+			-- within OtherPlotDistance), and never faded.
 			station.animate = not faded and (mine or distance <= RULES.OtherPlotDistance)
-			if faded ~= station.glowHidden then
-				station.glowHidden = faded
+			if faded ~= station.glowFaded then
+				station.glowFaded = faded
+				station.glowShift = nil
 				for _, piece in station.glow do
+					local t = if not faded then piece.base
+						elseif piece.shell and not EffectsConfig.Aura.Faded.Shell then 1
+						else EffectsRules.FadedTransparency(piece.base)
 					if piece.beam then
-						piece.inst.Enabled = not faded
+						piece.inst.Transparency = NumberSequence.new(t, 1)
 					else
-						piece.inst.Transparency = if faded then 1 else piece.base
+						piece.inst.Transparency = t
 					end
 				end
 			end

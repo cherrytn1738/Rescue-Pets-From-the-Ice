@@ -201,7 +201,7 @@ Upgrade parts for every building follow one pattern; see "Upgrade parts per buil
 
 - **Placement:** small buildings sit at the front pads, big ones at the back (see Plot and map layout).
 - **Model budget:** five station models per building (40 in all), each with swappable upgrade parts. One model is shown per pad, never one per copy.
-- **Fading:** once the next building up is owned, the previous station shrinks to 60% and loses its glow; the Ice Pick Posts become the fence ring around the ice. A dark tower (any building at its Legendary tier) never fades: it stays full size with its glow, clouds and effects whatever else the player owns, so a maxed plot shows all eight.
+- **Fading:** once the next building up is owned, the previous station shrinks to 60% and its aura dims to about half: its glowing ring, seams and lines stay in its colour, still, with no shell, particles, light or hit flare, so a plot glows more as the player builds up. The Ice Pick Posts become the fence ring around the ice, with no aura. A dark tower (any building at its Legendary tier) never fades: it stays full size with its glow, clouds and effects whatever else the player owns, so a maxed plot shows all eight.
 
 ## Detail levels
 
@@ -275,7 +275,7 @@ Each building's aura is its main appeal, and it grows with every tier, up to the
 
 | Tier | The aura (in the building's colour) | On every hit |
 | --- | --- | --- |
-| 1: Scrappy | A faint glowing ring on the ground round the station | A spray of sparks and a puff of dust |
+| 1: Scrappy | A thin glowing ring on the ground round the station, on a dark band in its own deep colour so it reads on snow by day | A spray of sparks and a puff of dust |
 | 2: Workshop | A brighter ring, glowing seams across the plinth from the station to the ring, embers drifting up, a small light | Sparks and dust |
 | 3: Frost-tech | An energy field: a bright ring and seams, glowing lines rising up the station, sparks rising from the ring, small motes orbiting the station, a pulsing light; the glow breathes | Sparks, ice chips and a ripple of light |
 | 4: Enchanted | A strong aura: a glowing shell (a dome of light round the station), more lines and seams, runes orbiting it, a hard light pulse, and the first wisps of dark energy creeping in at its foot, a hint of the tower to come | A rune flash, sparks and a ripple of light |
@@ -311,7 +311,7 @@ Each building's aura is its main appeal, and it grows with every tier, up to the
 - Other players' stations show their upgrade parts only within 70 studs of you (and not with reduced effects): from the plaza, a busy server's maxed plots draw far fewer triangles and draw calls. Your own plot always shows them.
 - Other players' Legendary stations further than 80 studs from the camera show their far version: the same station in two meshes and about a third of the triangles, the same look at that distance (55 studs with reduced effects; back to full detail 10 studs nearer, so nothing flickers). Your own plot always shows the full stations.
 - A plot with all eight dark towers never fades them, so only its tallest tower (the highest building among the tallest) has the crackling lightning and the sky beam; the others keep their glow, cracks, clouds and light. From the plaza each maxed plot still reads as one tower reaching into the sky.
-- An aura's ring, seams and shell are glowing parts, not particles, so like the lights they show at any distance (a far dark tower keeps them too) and every building reads from the plaza. A faded station loses its aura.
+- An aura's ring, seams and shell are glowing parts, not particles, so like the lights they show at any distance (a far dark tower keeps them too) and every building reads from the plaza. A faded station keeps its ring and glow at about half strength (no shell, particles, light or flare).
 - Ambient particles use saturated, slightly dark colours so they read on snow and a pale sky; glow (light emission) is kept for embers, runes and aura rings.
 - The ice block's rarity auras follow the same rules: their particles (wisps, flames, embers, spiralling sparkles) by the plot and distance, while the ring of light behind the block and the Legendary rays are beams, so a rare block reads from across the plaza. Reduced effects keeps the ring and halves the particles, with no rays, flames or spirals.
 

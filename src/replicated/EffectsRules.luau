@@ -59,6 +59,11 @@ function EffectsRules.BudgetScale(total: number): number
 	return RULES.PlotParticleBudget / total
 end
 
+-- A faded station's aura glow (EffectsConfig.Aura.Faded): the glow's opacity times Faded.Strength.
+function EffectsRules.FadedTransparency(transparency: number): number
+	return 1 - (1 - transparency) * EffectsConfig.Aura.Faded.Strength
+end
+
 function EffectsRules.HitsAllowed(isOwnPlot: boolean, distance: number, reduced: boolean): boolean
 	if reduced and not RULES.ReducedHits then
 		return false

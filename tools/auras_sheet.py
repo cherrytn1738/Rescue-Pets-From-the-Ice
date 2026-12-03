@@ -50,6 +50,7 @@ def main():
         ("Reduced effects: a maxed plot at night as it is and with reduced effects (no particles; the ring and glow stay)", ["maxed_plot_night.jpg", "maxed_plot_night_reduced.jpg"]),
         ("Reduced effects: tier 4 with 4 upgrades at night as it is and with reduced effects", ["tier4_upgraded_night.jpg", "tier4_upgraded_night_reduced.jpg"]),
         ("All eight dark towers in their colours on a maxed plot: day, pink dusk, night", ["maxed_plot_day.jpg", "maxed_plot_dusk.jpg", "maxed_plot_night.jpg"]),
+        ("Faded stations keep half their glow (a mid-game plot): at night before (none) and now; by day now", ["midgame_plot_night_before.jpg", "midgame_plot_night.jpg", "midgame_plot_day.jpg"]),
     ]
     for label, files in pairs:
         width = WIDTH // len(files)

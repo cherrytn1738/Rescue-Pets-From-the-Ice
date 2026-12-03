@@ -175,11 +175,15 @@ EffectsConfig.Signatures = {}
 --   Shell: a ForceField-material dome round the station (an ellipsoid half in the ground; Height: a share of its height).
 -- Transparency and Width are for no upgrades: each upgrade (U1-U5) makes it a step stronger (Upgrade), a Masterwork a
 -- last step (Masterwork). From tier 3 the glow breathes (Pulse); on every hit it flares (HitPulse). A faded station
--- loses its aura. Tier 5 (a dark tower): its ring; the glow is the tower's own.
+-- (a higher building is owned) keeps its ring, seams and lines at Faded.Strength (still, no shell, no particles, light
+-- or flare), so a plot glows more as it builds up; the fence ring of old Ice Pick Posts has none. Tier 5 (a dark
+-- tower): its ring; the glow is the tower's own.
 EffectsConfig.Aura = {
 	Attachment = "Aura", PadShare = 0.42, Segments = 20, Height = 0.25, Lift = 0.1,
 	Tiers = {
-		{ Ring = { Transparency = 0.68, Width = 0.26 } }, -- 1 Scrappy: a faint ring
+		-- 1 Scrappy: a thin ring on a dark band in its own deep colour (Edge: Width x the ring's, darkened by Darken), so
+		-- the pale colours (icy cyan, electric yellow) read against the snow by day
+		{ Ring = { Transparency = 0.45, Width = 0.34, Edge = { Width = 2.4, Transparency = 0.1, Darken = 0.45 } } },
 		{ Ring = { Transparency = 0.35, Width = 0.45 }, Seams = { Count = 6, Transparency = 0.35, Width = 0.22, From = 0.5 } }, -- 2 Workshop
 		{ Ring = { Transparency = 0.2, Width = 0.55 }, Seams = { Count = 6, Transparency = 0.25, Width = 0.26, From = 0.45 }, -- 3 Frost-tech
 			Lines = { Count = 4, Height = 0.65, Width = 0.35, Transparency = 0.15 } },
@@ -191,6 +195,7 @@ EffectsConfig.Aura = {
 	HitPulse = { Seconds = 0.45, Depth = 0.5 }, -- on every hit the glow flares: Transparency down by Depth, easing back
 	Upgrade = { Rate = 0.3, Size = 0.08, Glow = 0.1, Width = 0.16, Brightness = 0.2 }, -- per upgrade bought (U1-U5)
 	Masterwork = { Rate = 0.5, Glow = 0.15, Width = 0.5, Brightness = 0.5 }, -- a last burst of intensity on top
+	Faded = { Strength = 0.5, Shell = false }, -- a faded station's glow: this share of its opacity, and no shell
 }
 
 -- A Masterwork: a golden sparkle aura and floating gold motes, and gold sparks in every hit.
@@ -348,6 +353,11 @@ local function auraFor(tier: number, accent, upgrades: number, masterwork: boole
 			end
 			out[key] = piece
 		end
+	end
+	local edge = out.Ring and out.Ring.Edge
+	if edge then -- (the dark band under the ring: { Width, Transparency, Color })
+		out.Ring.Edge = { Width = out.Ring.Width * edge.Width, Transparency = edge.Transparency,
+			Color = (accent.Deep or accent.Main):Lerp(Color3.new(0, 0, 0), edge.Darken) }
 	end
 	return out
 end

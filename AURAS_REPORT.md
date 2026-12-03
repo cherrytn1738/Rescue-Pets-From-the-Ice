@@ -149,3 +149,22 @@ parts, which are instanced Neon), frame times the same within 0.6 ms. Nothing tr
   (the doc's decision); say if older buildings should keep their aura.
 - **The tier-4 dome** is a ForceField material: it shimmers in motion, which stills don't show.
 - **The hit flare** is short (0.45 s): judge it in Play, with buildings hitting the ice.
+
+## Follow-up (2026-12-02): faded stations keep a little aura; a readable tier-1 ring
+
+- **Faded stations** (a higher building owned) keep their ring, seams and lines at half strength (`EffectsConfig.Aura.Faded`, `EffectsRules.FadedTransparency`), in their colour, still: no shell, particles, light or hit flare. The fence ring of old Ice Pick Posts stays as it was (no aura). Shots: `auras/midgame_plot_night_before.jpg`, `midgame_plot_night.jpg`, `midgame_plot_day.jpg` (the last row of `AURAS.png`).
+- **Tier-1 ring**: Transparency 0.68 -> 0.45, width 0.26 -> 0.34, on a dark band in the building's deep colour (`Ring.Edge`: 2.4x the ring's width, darkened 45%), so icy cyan and electric yellow read on snow by day; at night the Neon ring stays clean. All eight tier-1 shots retaken (day and night) and the `<Id>_tiers.jpg` strips rebuilt.
+- Debug "Fill every empty plot..." has a "Mid-game mix" choice: the lower buildings at tiers 4 and 3 and faded, the Lava Pump on top at tier 3.
+
+Perf, the 844x390 phone at night (`busy_server_perf.luau`; triangles / draw calls / frame ms):
+
+| Scene | View | Before | After |
+|---|---|---|---|
+| Your maxed plot + 7 maxed (no faded stations: dark towers never fade) | your plot | 207k / 472 / 18.9 | 200k / 435 / 18.5 |
+| | across plots | 376k / 821 / 19.2 | 376k / 820 / 19.2 |
+| | plaza crowd / rim | 797k / 527 / 20.6, 789k / 589 / 19.5 | 786k / 538 / 20.6, 790k / 591 / 19.0 |
+| 8 mid-game plots (tiers 2-4, 5 faded stations each) | your plot | 210k / 371 / 16.7 | 206-232k / 392-433 / 16.8-19.0 |
+| | across plots | 492k / 687 / 16.7 | 494-496k / 765-768 / 17.6-21.2 |
+| | plaza crowd / rim | 832k / 623 / 19.5, 981k / 708 / 17.6 | 807k / 647 / 19.7, 981k / 782 / 19.4 |
+
+(After: two runs on the mid-game plots; a third run's plaza times were Studio in the background, 15 fps, and are left out.) The faded glow adds about 10-11% draw calls where many mid-game plots show, and frame times moved within the run-to-run noise (0-4 ms). Not trimmed; if it shows on real phones, the first cut is the faded stations' seams and lines (keep only the ring).

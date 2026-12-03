@@ -188,6 +188,15 @@ return function(sources)
 	local enchanted = Effects.For("IceDrill", 4)
 	check(names(enchanted).Runes and names(enchanted).DarkWisps and enchanted.Aura.Shell and enchanted.Lights[1].Pulse < frost.Lights[1].Pulse,
 		"Enchanted: orbiting runes, a glowing aura shell, light pulses and the first wisps of dark energy")
+	-- the tier-1 ring reads on snow by day: a thin ring on a wider, darker band in the building's deep colour, every colour
+	for id, accent in Effects.Accents do
+		local ring = Effects.For(id, 1).Aura.Ring
+		local edge = ring.Edge
+		local function luma(c: Color3) return 0.3 * c.R + 0.59 * c.G + 0.11 * c.B end
+		check(ring.Transparency <= 0.5 and edge ~= nil and edge.Width > ring.Width and edge.Transparency < ring.Transparency
+			and luma(edge.Color) < luma(accent.Main) * 0.7, `{id}: the tier-1 ring on a dark band in its colour`)
+	end
+	check(Effects.For("IceDrill", 2).Aura.Ring.Edge == nil, "Only the tier-1 ring has the dark band")
 	for tier = 2, 4 do
 		local here, below = Effects.For("IceDrill", tier), Effects.For("IceDrill", tier - 1)
 		check(here.Aura.Ring.Transparency < below.Aura.Ring.Transparency and here.Aura.Ring.Width > below.Aura.Ring.Width
@@ -239,6 +248,12 @@ return function(sources)
 	check(Rules.AmbientScale(true, 500, false) == 1, "your own plot: everything")
 	check(Rules.AmbientScale(false, 69, false) == 0.5 and Rules.AmbientScale(false, 71, false) == 0, "another plot: half within 70 studs, none beyond")
 	check(Rules.AmbientScale(true, 0, true) == 0.5, "reduced effects halve the ice blocks' aura particles")
+	-- a faded station keeps its ring and glow at about half strength, still and without its shell
+	local faded = Effects.Aura.Faded
+	check(faded.Strength >= 0.4 and faded.Strength <= 0.6 and faded.Shell == false
+		and string.find(text, "A faded station keeps its ring and glow at about half strength", 1, true) ~= nil, "A faded station's glow: about half, no shell (doc)")
+	check(math.abs(Rules.FadedTransparency(0) - (1 - faded.Strength)) < 1e-9 and math.abs(Rules.FadedTransparency(0.4) - (1 - 0.6 * faded.Strength)) < 1e-9
+		and Rules.FadedTransparency(1) == 1, "FadedTransparency: the glow's opacity times the faded strength")
 	check(Rules.BuildingScale(true, 0, true) == 0 and Rules.BuildingScale(true, 0, false) == 1 and Rules.BuildingScale(false, 71, false) == 0
 		and string.find(text, "Reduced effects keeps only the ring and the glow", 1, true) ~= nil,
 		"a building's particles: none with reduced effects (its ring and glow stay) or beyond 70 studs on another plot (doc)")

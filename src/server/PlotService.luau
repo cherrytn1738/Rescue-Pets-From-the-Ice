@@ -425,8 +425,9 @@ end
 -- layer 5 at crack stage 2 unless given). The dummy is a plain table, never a Player: nothing else treats it as
 -- one. ClearDummies frees them again.
 local dummies = {}
--- (owned: each building's count, 100 by default; its upgrades are as many as that count has unlocked)
-function PlotService.FillDummies(rarity: string, creatureId: string, level: number?, layer: number?, stage: number?, owned: number?): number
+-- (owned: each building's count, 100 by default, or a count per building id (missing: none); its upgrades are as many
+-- as that count has unlocked)
+function PlotService.FillDummies(rarity: string, creatureId: string, level: number?, layer: number?, stage: number?, owned: (number | { [string]: number })?): number
 	local filled = 0
 	for index = 1, MapConfig.PlotCount do
 		if owners[index] == nil then
@@ -438,12 +439,15 @@ function PlotService.FillDummies(rarity: string, creatureId: string, level: numb
 			plot:SetAttribute("OwnerName", dummy.DisplayName)
 			setOwnerText(plot, dummy.DisplayName)
 			local data = { Buildings = {}, Upgrades = {} }
-			local count = owned or 100
-			local upgrades = 0
-			for _, milestone in BuildingConfig.StationMilestones do
-				upgrades += if count >= milestone then 1 else 0
-			end
 			for _, building in BuildingConfig.Buildings do
+				local count = if type(owned) == "table" then owned[building.Id] or 0 else owned or 100
+				if count <= 0 then
+					continue
+				end
+				local upgrades = 0
+				for _, milestone in BuildingConfig.StationMilestones do
+					upgrades += if count >= milestone then 1 else 0
+				end
 				data.Buildings[building.Id] = count
 				for upgrade = 1, upgrades do
 					table.insert(data.Upgrades, building.Id .. "Upgrade" .. upgrade)
