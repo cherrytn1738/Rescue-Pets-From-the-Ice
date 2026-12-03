@@ -282,6 +282,18 @@ local ACTIONS = {
 		end,
 	},
 	{
+		Id = "SetEquippedTool", Group = "Save", Label = "Hold an owned tool (the Tools tab's Equip: must be owned this run)",
+		Params = { amountParam("Tier", "Tool tier", 1, 18, 1) },
+		Run = function(target, args)
+			dataOf(target)
+			local reply = PickService.Equip(target, args.Tier, true)
+			if not reply.ok then
+				fail(reply.message)
+			end
+			return `{target.Name} holds tool tier {args.Tier} (owns up to {EconomyRules.BestToolTier(PlayerData.Edit(target))})`
+		end,
+	},
+	{
 		Id = "SetBuilding", Group = "Save", Label = "Set one building's count and upgrades (tiers, Masterwork: visual checks)",
 		Params = {
 			{ Name = "Building", Label = "Building", Kind = "choice", Choices = buildingChoices, Default = buildingChoices[1].Value },

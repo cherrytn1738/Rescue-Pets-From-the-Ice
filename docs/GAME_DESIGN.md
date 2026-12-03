@@ -364,6 +364,8 @@ The bigger tools swing with more weight, never a different move: tiers 1–10 sw
 
 Tiers 1–10 are real materials, from wood to diamond; tiers 11–18 are magical, with a glow, a swing trail and a hit effect in their theme (fire, lightning, aurora light, lava, falling stars, comet fire, cosmic sparkles, and a big starburst for the Starbreaker). Each tier throws its own spark colour. Reduced effects keeps the tools and their glowing parts and drops the extra effects (particles, trails, lights, hits). Buying a tool shows a short "New tool! <name>" banner with the tool spinning in it (it waits its turn with the other banners and never blocks tapping), then the tool appears in the player's hand with a flash. The Upgrades panel's tool tile shows the next tool's icon, name, damage per tap and cost, and a Tools tab shows all 18: the ones owned this run, the next one, and silhouettes of the later ones.
 
+**Choosing the tool you hold.** Every tool owned this run can be held: the Tools tab shows each owned tool's tap damage big ("30/tap") with an Equip button, and the one in hand says Equipped. The held tool is the tool for everything: its tap damage (taps and Auto Pick; Frost Touch still adds on top), its model, swing (and heavy swing), aura, hit effect, spark colour and trail; the golden and candy-cane skins apply to it. Buying a new tool puts it in the hand. The choice is saved; after a rebirth (which resets the tools) the best tool owned is held until the chosen one is owned again. The server checks every request (a whole tier, owned this run, at most one swap every 0.4 seconds).
+
 **Frost Touch** keeps tapping worthwhile late in a run: each tier makes every tap also deal a share of the player's building damage per second.
 
 | Upgrade | Effect | Cost (crystals) | Unlocks when |
@@ -745,7 +747,7 @@ Every screen at launch, so the UI can be built from one list. All use the showca
 | Ice block bar | Top centre of the HUD while in your own plot | A round level badge with the layer's icon, the HP left inside the bar with notches at the four crack stages, the creature's silhouette framed in its rarity colour once 40% cracked; gold, bigger and sparking during Comet Power with a "×2" badge and the seconds left |
 | Ice Comet announcement | A comet lands | Cyan edge flash, "ICE COMET!", the comet's picture, "Tap it once for ×2 breaking!", a big green GO!; then a chip with the time left |
 | Build panel | Build button | Eight building cards, picture first (the building's picture, its name, "×12" owned, a pick and "8/s each", income share bar, detail pips, the price on the buy button), buy ×1/×10/×100/Max, locked buildings as a dark silhouette and the price |
-| Upgrades panel | Upgrades button | Grid of upgrade tiles sorted by price, dimmed until affordable: a big picture, a big number, the name small, the price on the button; a Tools tab (later tools as silhouettes with their price); an Owned tab ("Nothing yet" crate when empty) |
+| Upgrades panel | Upgrades button | Grid of upgrade tiles sorted by price, dimmed until affordable: a big picture, a big number, the name small, the price on the button; a Tools tab (each owned tool's damage per tap and an Equip button, the held one marked Equipped; later tools as silhouettes with their price); an Owned tab ("Nothing yet" crate when empty) |
 | Pets panel | Pets button | Inventory grid, equipped slots on top, Equip Best, lock, delete, Delete all below <rarity>, combine 5 into Golden; on a landscape phone smaller slots with the summary beside them, smaller cards and buttons, so at least one full row of pets shows |
 | Creature Book | Book button | Pages by rarity, silhouettes, rescue counts, page rewards, completion % |
 | Rescue reveal | Block shatters | A smaller banner: the creature's picture, "Name rescued! +X% breaking", then the rarity, "New!" and the crystal burst total; waits for an open window (or becomes a short message) |
@@ -822,6 +824,7 @@ A plan for Claude Code: what is saved, where the numbers live, and how the clien
 | currentBlock | { creatureId, hpLeft } | Yes |
 | buildings | map of buildingId → count | Yes |
 | upgrades | list of upgradeIds | Yes |
+| equippedTool | tool tier held, or none (the best owned) | Kept, but ignored until that tool is owned again (the best owned is held) |
 | pets | list of { uid, creatureId, golden } | No |
 | equipped | list of pet uids | No |
 | bookSeen | map of creatureId → rescue count | No |

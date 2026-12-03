@@ -674,6 +674,30 @@ return function(sources)
 	leave(saver)
 	check(type(record(9).Receipts) == "table", "...and leaving doesn't save it either")
 
+	-- EquippedTool: the tool tier held (absent = the best owned). Saved and loaded; one that can't be read is dropped
+	-- (the best is held) without failing the load; one not owned (after a rebirth) is kept and ignored (EconomyRules).
+	local holder = join(130)
+	check(PlayerData.Get(holder).EquippedTool == nil, "a new player has no tool choice (holds the best)")
+	PlayerData.Edit(holder).EquippedTool = 3
+	leave(holder)
+	check(record(130).EquippedTool == 3, "the tool choice is saved")
+	holder = join(130)
+	check(PlayerData.Get(holder).EquippedTool == 3, "...and loads again")
+	PlayerData.Edit(holder).EquippedTool = 2.5
+	check(not PlayerData.SaveNow(holder), "a broken tool choice at runtime is refused, like any invalid field")
+	leave(holder)
+	for userId, broken in { [131] = 0, [132] = 19, [133] = 2.5, [134] = "five", [135] = true } do
+		put(userId, { SchemaVersion = 1, EquippedTool = broken })
+		local player = join(userId)
+		check(PlayerData.IsReady(player) and PlayerData.Get(player).EquippedTool == nil,
+			`an unreadable tool choice is dropped, the load goes on ({tostring(broken)})`)
+		leave(player)
+	end
+	put(136, { SchemaVersion = 1, EquippedTool = 9, Upgrades = {} })
+	local reborn = join(136)
+	check(PlayerData.IsReady(reborn) and PlayerData.Get(reborn).EquippedTool == 9, "a choice not owned (after a rebirth) loads and waits (ToolTier falls back)")
+	leave(reborn)
+
 	-- Paid things the save holds: passes received as gifts, and Mythic Blocks not rolled yet.
 	local buyer = join(120)
 	data = PlayerData.Get(buyer)

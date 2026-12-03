@@ -5,9 +5,10 @@
 -- tool, the building with an up-arrow badge, Frost Touch, the ice upgrades; without the picture, its kind's emoji) and a
 -- big number (EconomyRules.Badge: "30/tap", "x2", "+10%", "-1 s"), its name small under it, and the price on its button.
 -- The bottom line shows your crystals, or for a few seconds the answer to a purchase.
--- The Tools tab shows all 18 tools in order: the ones you own this run (the one in your hand says HOLDING), the next one
--- (its price, or the block level it waits for, and a buy button), and dark silhouettes of the later ones with their
--- price. The Owned tab shows an empty crate ("Nothing yet") until something is bought this run.
+-- The Tools tab shows all 18 tools in order, each owned one with its tap damage big ("30/tap"): the one in your hand
+-- says EQUIPPED, every other one you own this run has an EQUIP button (the EquipTool remote: the server checks you own
+-- it and swaps the tool in your hand); then the next one (its price, or the block level it waits for, and a buy button),
+-- and dark silhouettes of the later ones with their price. The Owned tab shows an empty crate ("Nothing yet") until something is bought this run.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local EconomyRules = require(ReplicatedStorage.EconomyRules)
@@ -18,6 +19,7 @@ local UpgradeConfig = require(ReplicatedStorage.UpgradeConfig)
 local ClientState = require(script.Parent.ClientState)
 
 local remote = ReplicatedStorage:WaitForChild("BuyUpgrade") :: RemoteFunction
+local equipRemote = ReplicatedStorage:WaitForChild("EquipTool") :: RemoteFunction
 local Colors = UIKit.Colors
 
 local TILE = 196
@@ -97,14 +99,12 @@ emptyPicture = ShowcaseKit.Picture(empty, "Picture", "EmptyBox")
 emptyText = UIKit.Label(empty, "Text", "Nothing yet", 34, Colors.Muted)
 emptyText.TextXAlignment = Enum.TextXAlignment.Center
 
-local function buy(upgradeId: string)
+local function ask(call: () -> any, upgradeId: string)
 	if busy then
 		return
 	end
 	busy = true
-	local ok, reply = pcall(function()
-		return remote:InvokeServer(upgradeId)
-	end)
+	local ok, reply = pcall(call)
 	busy = false
 	messageUntil = os.clock() + MESSAGE_SECONDS
 	if ok and type(reply) == "table" then
@@ -127,6 +127,19 @@ local function buy(upgradeId: string)
 	end
 end
 
+local function buy(upgradeId: string)
+	ask(function()
+		return remote:InvokeServer(upgradeId)
+	end, upgradeId)
+end
+
+-- Hold another tool you own (the server checks and swaps it).
+local function equip(tier: number)
+	ask(function()
+		return equipRemote:InvokeServer(tier)
+	end, "Tools/Tool" .. tier)
+end
+
 -- Where a tile's parts go: the big picture, the big number, the name, the button (compact on a short window).
 function placeTile(tile)
 	local icon = tile.icon
@@ -146,7 +159,7 @@ end
 -- A tile (key: its own name in the grid; the Tools tab keeps its own tiles, "Tools/Tool<n>").
 local function tileFor(upgrade, key: string?)
 	key = key or upgrade.Id
-	local tile = tiles[key]
+	local tile = tiles[key] -- (and its button's action: nil buys, "Equip" holds an owned tool)
 	if tile then
 		return tile
 	end
@@ -204,7 +217,12 @@ local function tileFor(upgrade, key: string?)
 		item.ZIndex = 5
 	end
 	button.Activated:Connect(function()
-		if button.Active then
+		if not button.Active then
+			return
+		end
+		if tile.action == "Equip" then
+			equip(upgrade.Tier or 1)
+		else
 			buy(upgrade.Id)
 		end
 	end)
@@ -217,12 +235,14 @@ end
 -- The Tools tab: every tool in order, owned, next, or a silhouette.
 local function showTools(data)
 	local holding = EconomyRules.ToolTier(data)
+	local best = EconomyRules.BestToolTier(data)
 	for tier, info in UpgradeConfig.Tools do
 		local upgrade = UpgradeConfig.Get("Tool" .. tier) or { Id = "Tool1", Kind = "Tool", Name = info.Name, Tier = 1, Cost = 0 }
 		local tile = tileFor(upgrade, "Tools/Tool" .. tier)
 		tile.card.Visible = true
 		tile.card.LayoutOrder = tier
-		local later = tier > holding + 1
+		local later = tier > best + 1
+		tile.action = nil
 		-- a later tool: its silhouette and its price only
 		tile.name.Text = if later then "" else info.Name
 		tile.effect.Text = if later then "" else EconomyRules.Badge(upgrade)
@@ -232,12 +252,13 @@ local function showTools(data)
 			tile.icon.TextTransparency = if later then 0.6 else 0
 		end
 		if tier == holding then
-			UIKit.SetButton(tile.button, "HOLDING", "Gold", false)
+			UIKit.SetButton(tile.button, "EQUIPPED", "Gold", false)
+			ShowcaseKit.SetCardPalette(tile.card, "Ice") -- (the one in your hand stands out)
+		elseif tier <= best then
+			tile.action = "Equip"
+			UIKit.SetButton(tile.button, "EQUIP", "Go", true)
 			ShowcaseKit.SetCardPalette(tile.card, tile.palette)
-		elseif tier < holding then
-			UIKit.SetButton(tile.button, "OWNED", "Gold", false)
-			ShowcaseKit.SetCardPalette(tile.card, tile.palette)
-		elseif tier == holding + 1 then
+		elseif tier == best + 1 then
 			local unlocked, reason = EconomyRules.UpgradeUnlocked(data, upgrade.Id)
 			local affordable = unlocked and data.Crystals >= upgrade.Cost
 			local caption = if unlocked then "💎 " .. NumberFormat.Short(upgrade.Cost) else tostring(reason)

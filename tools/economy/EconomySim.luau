@@ -246,7 +246,7 @@ return function(sources)
 				tapCarry += taps * DT
 				local count = math.floor(tapCarry)
 				tapCarry -= count
-				local toolDamage = UpgradeConfig.Tools[EconomyRules.ToolTier(data)].TapDamage
+				local toolDamage = UpgradeConfig.Tools[EconomyRules.BestToolTier(data)].TapDamage
 				local tapDamage = EconomyRules.TapDamage(data)
 				local buildingDps = EconomyRules.TotalBuildingDps(data)
 				local damage = (count * tapDamage + buildingDps * DT) * damageMult(data)
@@ -312,7 +312,7 @@ return function(sources)
 		log.income = income(data, taps)
 		log.petBonus = EconomyRules.PetBonus(data)
 		log.crystalsThisRun = data.CrystalsThisRun
-		log.toolTier = EconomyRules.ToolTier(data)
+		log.toolTier = EconomyRules.BestToolTier(data)
 		return log
 	end
 

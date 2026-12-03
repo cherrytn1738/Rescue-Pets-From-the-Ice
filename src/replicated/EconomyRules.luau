@@ -16,7 +16,8 @@ CrystalMultiplier(data, extra) = Crystal Yield x Frost Cores x extra
   extra          what only the server knows: passes, Server Frost Rush, the group bonus (1 when omitted)
 
 Damage:
-  TapDamage(data)        the tool tier's damage, plus the Frost Touch share of building damage/s
+  TapDamage(data)        the HELD tool's damage (ToolTier: the one chosen, else the best owned), plus the Frost
+                         Touch share of building damage/s
   BuildingDps(data, id)  copies x base damage/s x 2^(its upgrades bought) x Masterwork (+10%)
   (both before the damage multiplier: IceBlockService applies it to every hit)
 ]]
@@ -38,8 +39,16 @@ EconomyRules.Owns = owns
 
 -- Upgrades --------------------------------------------------------------------------------------
 
+-- Is this tool tier owned this run (the Wooden Pick always is)? Anything but a whole tier number is not.
+function EconomyRules.OwnsTool(data, tier): boolean
+	if type(tier) ~= "number" or tier % 1 ~= 0 or not UpgradeConfig.Tools[tier] then
+		return false
+	end
+	return tier == 1 or owns(data, "Tool" .. tier)
+end
+
 -- The highest tool tier owned (1 = the Wooden Pick everyone starts with).
-function EconomyRules.ToolTier(data): number
+function EconomyRules.BestToolTier(data): number
 	local tier = 1
 	for _, tool in UpgradeConfig.Tools do
 		if tool.Tier > 1 and owns(data, "Tool" .. tool.Tier) then
@@ -47,6 +56,33 @@ function EconomyRules.ToolTier(data): number
 		end
 	end
 	return tier
+end
+
+-- The tool the player holds, which is the tool for everything (tap damage, its look, swing, aura, hits): the one
+-- they chose (data.EquippedTool) while they own it, else their best (a rebirth resets the tools, so a choice from
+-- the last run falls back here).
+function EconomyRules.ToolTier(data): number
+	local chosen = data.EquippedTool
+	if chosen ~= nil and EconomyRules.OwnsTool(data, chosen) then
+		return chosen
+	end
+	return EconomyRules.BestToolTier(data)
+end
+
+-- Can the player hold this tier? -> ok, a reason when not.
+function EconomyRules.CanEquipTool(data, tier): (boolean, string?)
+	if type(tier) ~= "number" or tier % 1 ~= 0 or not UpgradeConfig.Tools[tier] then
+		return false, "Unknown tool."
+	end
+	if not EconomyRules.OwnsTool(data, tier) then
+		return false, "You don't own the " .. UpgradeConfig.Tools[tier].Name .. " this run."
+	end
+	return true, nil
+end
+
+-- A tool bought goes straight into the hand: the choice clears, so the best owned (the new one) is held.
+function EconomyRules.ToolBought(data)
+	data.EquippedTool = nil
 end
 
 -- How many tiers of an ice upgrade (BiggerBurst, CrystalYield, FastSled) are owned.

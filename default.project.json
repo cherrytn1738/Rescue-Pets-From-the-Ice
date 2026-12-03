@@ -52,6 +52,9 @@
       },
       "AdventRequest": {
         "$className": "RemoteFunction"
+      },
+      "EquipTool": {
+        "$className": "RemoteFunction"
       }
     },
     "ServerScriptService": {

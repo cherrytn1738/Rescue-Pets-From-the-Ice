@@ -9,7 +9,9 @@ A tier whose model isn't made yet holds the nearest tool of the same family (or 
 Without any template the player simply holds nothing (the game still plays: taps don't need the tool).
 
 The tool is only a look: tapping stays in TapInput.client (TapBatch), which also plays the swing on each tap
-(PickSwing). The Tool's attributes say which it is: Tier, Family, Skin. SetTier is the debug menu's "Set tool
+(PickSwing). The Tool's attributes say which it is: Tier, Family, Skin. The tool held is the one the player chose
+(PickService.Equip, the EquipTool remote; saved as EquippedTool) while they own it, else their best (EconomyRules.ToolTier);
+buying a tool puts it in the hand (EconomyRules.ToolBought). SetTier is the debug menu's "Set tool
 tier". The Creature Book's Golden page (all 22 Golden) gives the golden skin: whatever tool you hold, in gold
 (attribute Skin "Golden"). The Book's Holiday tab (every holiday creature rescued, CreatureConfig.HolidayBook) gives the
 candy-cane skin (Skin "CandyCane": red and white, red stripes wound round the handle), kept forever; with both, the
@@ -94,6 +96,15 @@ local CANDY_WHITE = Color3.fromRGB(252, 248, 244)
 local CANDY_GLOW = Color3.fromRGB(255, 170, 185)
 local STRIPE_GAP = 0.5 -- studs between the stripes wound round the handle
 
+-- A skin colours the glow itself: the templates' emissive glow (a SurfaceAppearance, build_templates.luau) goes.
+local function plainGlow(tool: Tool)
+	for _, item in tool:GetDescendants() do
+		if item:IsA("SurfaceAppearance") and item.Name == "ToolGlow" then
+			item:Destroy()
+		end
+	end
+end
+
 -- The candy-cane skin: the handle candy white with red stripes wound round it, the rest glossy candy red.
 local function candyCane(tool: Tool)
 	for _, part in tool:GetDescendants() do
@@ -139,6 +150,9 @@ local function candyCane(tool: Tool)
 end
 
 local function applySkin(tool: Tool, skin: string)
+	if skin == "CandyCane" or skin == "Golden" then
+		plainGlow(tool)
+	end
 	if skin == "CandyCane" then
 		candyCane(tool)
 		return
@@ -199,6 +213,32 @@ function PickService.Refresh(player: Player)
 	humanoid:EquipTool(tool)
 end
 
+-- Hold another tool owned this run (the Upgrades window's Tools tab: EquipTool, the tier). The server checks it's a whole
+-- tier the player owns, at most one swap every EQUIP_COOLDOWN seconds, then saves the choice (EquippedTool) and swaps
+-- the tool in the hand at once. -> { ok, message }
+local EQUIP_COOLDOWN = 0.4
+local lastEquip = {}
+function PickService.Equip(player: Player, tier, skipCooldown: boolean?)
+	local now = os.clock()
+	if not skipCooldown and lastEquip[player] and now - lastEquip[player] < EQUIP_COOLDOWN then
+		return { ok = false, message = "Slow down a little." }
+	end
+	lastEquip[player] = now
+	local data = PlayerData.Edit(player)
+	if not data then
+		return { ok = false, message = "Your data isn't ready yet." }
+	end
+	local ok, reason = EconomyRules.CanEquipTool(data, tier)
+	if not ok then
+		return { ok = false, message = reason }
+	end
+	data.EquippedTool = tier
+	PlayerData.Publish(player)
+	PlayerData.MarkImportant(player)
+	PickService.Refresh(player)
+	return { ok = true, message = UpgradeConfig.Tools[tier].Name .. " in hand!" }
+end
+
 -- Debug: the player owns exactly the tool tiers up to `tier` (the Tool<n> upgrades; other upgrades stay), and holds
 -- that tool at once. Returns whether it changed anything.
 function PickService.SetTier(player: Player, tier: number): boolean
@@ -215,6 +255,7 @@ function PickService.SetTier(player: Player, tier: number): boolean
 	for n = 2, tier do
 		table.insert(kept, "Tool" .. n)
 	end
+	data.EquippedTool = nil -- (the best of them in hand)
 	table.clear(data.Upgrades) -- (in place: other systems hold this table)
 	for _, id in kept do
 		table.insert(data.Upgrades, id)
@@ -226,6 +267,12 @@ function PickService.SetTier(player: Player, tier: number): boolean
 end
 
 function PickService.Start()
+	ReplicatedStorage:WaitForChild("EquipTool").OnServerInvoke = function(player, tier)
+		return PickService.Equip(player, tier)
+	end
+	Players.PlayerRemoving:Connect(function(player)
+		lastEquip[player] = nil
+	end)
 	task.spawn(function()
 		while true do
 			task.wait(CHECK_SECONDS)

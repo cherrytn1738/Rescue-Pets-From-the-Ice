@@ -192,7 +192,8 @@ end
 --   1  The game (docs/GAME_DESIGN.md, "Data and code structure"): Crystals, CrystalsThisRun,
 --        CrystalsAllTime, BlockLevel, CurrentBlock ({ CreatureId, HpLeft, Mythic, Present } or none; Mythic true for a Mythic Block bought
 --        with Robux, Present true for a Present Block of the Christmas event), Buildings
---        ({ [building id] = count }), Upgrades (upgrade ids), Pets ({ Uid, CreatureId, Golden }),
+--        ({ [building id] = count }), Upgrades (upgrade ids), EquippedTool (the tool tier held, or absent: the best
+--        owned), Pets ({ Uid, CreatureId, Golden }),
 --        Equipped (pet uids), BookSeen ({ [creature id] = rescue count }), FrostCores, Rebirths,
 --        MaxLayerOpened, CreaturesRescued, TutorialStep, Advent (the Christmas advent calendar: { Year, Opened =
 --        door days }; another year's starts empty). The doc's codesRedeemed is Codes, lastOnline is
@@ -295,6 +296,12 @@ local function validate(record)
 		end
 	end
 	data.Upgrades = upgrades
+	-- EquippedTool: the tool tier the player chose to hold, or absent (their best). A choice, not progress: one that
+	-- can't be read is dropped (they hold their best); one they don't own (a rebirth reset the tools) stays and is
+	-- ignored until they own it again (EconomyRules.ToolTier).
+	if not isInteger(data.EquippedTool, 1, #UpgradeConfig.Tools) then
+		data.EquippedTool = nil
+	end
 
 	-- Pets: not a list fails closed; unreadable pets and repeated uids are dropped; at most MAX_PETS (a full inventory
 	-- plus the over-limit allowance). Equipped: uids of owned pets, no repeats, at most the maximum slots.
@@ -569,6 +576,7 @@ local function publish(player, session)
 	player:SetAttribute("Progress", HttpService:JSONEncode({
 		Buildings = data.Buildings,
 		Upgrades = data.Upgrades,
+		EquippedTool = data.EquippedTool,
 		Pets = data.Pets,
 		Equipped = data.Equipped,
 		BookSeen = data.BookSeen,
@@ -620,6 +628,9 @@ local function gameFieldsValid(data): boolean
 		if not BuildingConfig.Get(id) or not isInteger(count, 0, MAX_OWNED) then
 			return false
 		end
+	end
+	if data.EquippedTool ~= nil and not isInteger(data.EquippedTool, 1, #UpgradeConfig.Tools) then
+		return false
 	end
 	local seenUpgrades = {}
 	for _, id in data.Upgrades do
