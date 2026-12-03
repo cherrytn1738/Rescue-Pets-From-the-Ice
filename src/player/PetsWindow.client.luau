@@ -28,7 +28,11 @@ local SLOT = 92
 -- A short window (a landscape phone): smaller slots (the summary beside them, not under), cards and buttons, and the
 -- feedback line takes the summary's place while it shows, so at least one full row of pet cards is in view.
 local SHORT = 480
-local SHORT_TILE, SHORT_SLOT, SHORT_BUTTON = 112, 64, 50
+local SHORT_TILE, SHORT_SLOT, SHORT_BUTTON = 176, 64, 50 -- (SHORT_TILE: a phone's card at least this wide, so its name and
+-- bonus read at 13.5 px or more: the row's cards share the width)
+local CARD_TEXT = 56 -- a card's name (two lines) and bonus under its picture
+local MIN_TEXT = 18 -- on a phone, the card's text never smaller (13.5 px at its 0.75 window scale)
+local textLimits = {} -- every card's name and bonus UITextSizeConstraint: their minimum follows the layout
 local slotSize = SLOT
 local shortLayout = false
 
@@ -49,8 +53,16 @@ local window = ShowcaseKit.Window("PetsWindow", "Pets", {
 	onLayout = function(width, height)
 		local short = height < SHORT
 		shortLayout = short
+		for index = #textLimits, 1, -1 do
+			local limit = textLimits[index]
+			if limit.Parent then
+				limit.MinTextSize = if short then MIN_TEXT else 1
+			else
+				table.remove(textLimits, index) -- (its card is gone)
+			end
+		end
 		slotSize = if short then SHORT_SLOT else SLOT
-		local tile = if short then SHORT_TILE else TILE
+		local tile = TILE
 		local buttonHeight = if short then SHORT_BUTTON else 60
 		for _, frame in slotFrames do
 			frame.Size = UDim2.fromOffset(slotSize, slotSize)
@@ -72,7 +84,17 @@ local window = ShowcaseKit.Window("PetsWindow", "Pets", {
 			gridTop = slotSize + 42
 		end
 		actions.Position, actions.Size = UDim2.fromOffset(0, height - buttonHeight - 6), UDim2.fromOffset(width, buttonHeight + 4)
-		gridLayout.CellSize = UDim2.fromOffset(tile, tile + 34)
+		if short then
+			-- as many cards of at least SHORT_TILE as fit the row, sharing its width, and no taller than the grid shows
+			local pad = gridLayout.CellPadding.X.Offset
+			local usable = width - 34 -- (the list's padding, 10 + 16, and its scroll bar)
+			local columns = math.max(1, math.floor((usable + pad) / (SHORT_TILE + pad)))
+			tile = math.floor((usable - pad * (columns - 1)) / columns)
+			local gridHeight = height - gridTop - buttonHeight - 10
+			gridLayout.CellSize = UDim2.fromOffset(tile, math.max(120, math.min(tile + CARD_TEXT, gridHeight - 22)))
+		else
+			gridLayout.CellSize = UDim2.fromOffset(tile, tile + CARD_TEXT)
+		end
 		if short then
 			-- (the feedback line sits where the summary is, over it, while it shows)
 			feedback.Position, feedback.Size = summary.Position, summary.Size
@@ -159,7 +181,7 @@ local function setSummary(equipped: string, bonus: number, count: string, color:
 	countLabel.Text, countLabel.TextColor3 = count, color
 end
 grid, gridLayout = UIKit.Scroll(content, "Grid", "Grid")
-gridLayout.CellSize = UDim2.fromOffset(TILE, TILE + 36)
+gridLayout.CellSize = UDim2.fromOffset(TILE, TILE + CARD_TEXT)
 actions = Instance.new("Frame")
 actions.Name = "Actions"
 actions.BackgroundTransparency = 1
@@ -313,17 +335,27 @@ local function refresh()
 			local card = ShowcaseKit.Card(grid, pet.Uid, if pet.Golden then "Gold" else "Slate")
 			local holder = Instance.new("Frame")
 			holder.BackgroundTransparency = 1
-			holder.Position, holder.Size = UDim2.fromOffset(8, 6), UDim2.new(1, -16, 1, -56)
+			holder.Position, holder.Size = UDim2.fromOffset(8, 6), UDim2.new(1, -16, 1, -78)
 			holder.ZIndex = 4
 			holder.Parent = card
 			local view = PetViewport.new(holder, pet.CreatureId, if pet.Golden then "Golden" else "Normal")
-			local name = UIKit.Label(card, "Name", (if pet.Golden then "Golden " else "") .. creature.Name, 18, nil, true)
-			name.Position, name.Size = UDim2.new(0, 6, 1, -54), UDim2.new(1, -12, 0, 26)
+			local name = UIKit.Label(card, "Name", (if pet.Golden then "Golden " else "") .. creature.Name, 20, nil, true)
+			name.Position, name.Size = UDim2.new(0, 6, 1, -74), UDim2.new(1, -12, 0, 46)
 			name.TextScaled = true
+			local nameLimit = Instance.new("UITextSizeConstraint")
+			nameLimit.MaxTextSize, nameLimit.MinTextSize = 20, if shortLayout then MIN_TEXT else 1
+			nameLimit.Parent = name
+			table.insert(textLimits, nameLimit)
 			name.TextXAlignment = Enum.TextXAlignment.Center
 			name.ZIndex = 6
-			local bonus, setBonus = ShowcaseKit.BreakingBonus(card, "Bonus", 18, IceLooks.RarityColors[creature.Rarity], true)
-			bonus.Position, bonus.Size = UDim2.new(0, 4, 1, -28), UDim2.new(1, -8, 0, 22)
+			-- (the card's bonus: the pick and "+X%", big; the summary line above spells out "breaking")
+			local bonus, setBonus = ShowcaseKit.BreakingBonus(card, "Bonus", 24, IceLooks.RarityColors[creature.Rarity], true, true)
+			bonus.Position, bonus.Size = UDim2.new(0, 4, 1, -28), UDim2.new(1, -8, 0, 24)
+			local bonusLimit = bonus.Text:FindFirstChildWhichIsA("UITextSizeConstraint")
+			if bonusLimit then
+				bonusLimit.MinTextSize = if shortLayout then MIN_TEXT else 1
+				table.insert(textLimits, bonusLimit)
+			end
 			setBonus(EconomyRules.PetBonusOf(pet))
 			for _, child in bonus:GetChildren() do
 				if child:IsA("GuiObject") then

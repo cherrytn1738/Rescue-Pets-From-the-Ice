@@ -1,0 +1,78 @@
+Economy sim, building tiers (python tools/economy_sim.py --tiers; 2026-12-02)
+Normal (4 taps/s), 10 runs (--tier-runs=10 --tier-taps=4):
+== Building tiers: Normal (4 taps/s), seeds 1 | 2 | 3, each run (buildings reset on rebirth) ==
+  first building to reach each tier (owned 1, 10, 25, 50, 100), the minute in the run; T5 = the first dark tower
+run 1 (35 min, Frost Cores after it 0/0/0): T2 2:30 HeatLamp | 2:33 HeatLamp | 2:33 HeatLamp;  T3 16:47 HeatLamp | 17:57 HeatLamp | 17:31 HeatLamp;  T4 never | never | never;  T5 never | never | never
+run 2 (35 min, Frost Cores after it 4/5/4): T2 1:17 HeatLamp | 0:56 HeatLamp | 1:34 HeatLamp;  T3 10:23 HeatLamp | 5:05 HeatLamp | 10:05 HeatLamp;  T4 never | never | never;  T5 never | never | never
+run 3 (20 min, Frost Cores after it 15/16/15): T2 0:36 HeatLamp | 0:36 HeatLamp | 0:36 HeatLamp;  T3 2:02 HeatLamp | 2:22 IcePickPost | 2:02 HeatLamp;  T4 never | never | never;  T5 never | never | never
+run 4 (36 min, Frost Cores after it 28/29/28): T2 0:12 HeatLamp | 0:12 HeatLamp | 0:12 HeatLamp;  T3 0:52 IcePickPost | 0:51 HeatLamp | 0:52 IcePickPost;  T4 8:52 HeatLamp | 7:39 HeatLamp | 8:10 HeatLamp;  T5 never | never | never
+run 5 (27 min, Frost Cores after it 88/90/88): T2 0:09 IcePickPost | 0:09 IcePickPost | 0:09 IcePickPost;  T3 0:23 HeatLamp | 0:23 HeatLamp | 0:23 HeatLamp;  T4 0:59 HeatLamp | 0:59 HeatLamp | 0:59 HeatLamp;  T5 never | never | never
+run 6 (30 min, Frost Cores after it 212/218/212): T2 0:03 HeatLamp | 0:03 IcePickPost | 0:03 HeatLamp;  T3 0:15 HeatLamp | 0:14 IcePickPost | 0:15 HeatLamp;  T4 0:37 HeatLamp | 0:32 HeatLamp | 0:37 HeatLamp;  T5 never | never | never
+run 7 (23 min, Frost Cores after it 468/500/468): T2 0:02 IcePickPost | 0:02 IcePickPost | 0:02 IcePickPost;  T3 0:10 IcePickPost | 0:09 IcePickPost | 0:10 IcePickPost;  T4 0:21 IcePickPost | 0:18 HeatLamp | 0:21 IcePickPost;  T5 15:04 HeatLamp | 10:37 HeatLamp | 15:42 HeatLamp
+run 8 (25 min, Frost Cores after it 881/950/880): T2 0:01 IcePickPost | 0:01 IcePickPost | 0:01 IcePickPost;  T3 0:06 HeatLamp | 0:06 HeatLamp | 0:06 HeatLamp;  T4 0:13 HeatLamp | 0:13 HeatLamp | 0:13 HeatLamp;  T5 3:13 HeatLamp | 3:02 HeatLamp | 3:13 HeatLamp
+run 9 (24 min, Frost Cores after it 1436/1518/1435): T2 0:01 HeatLamp | 0:01 HeatLamp | 0:01 HeatLamp;  T3 0:05 IcePickPost | 0:05 IcePickPost | 0:05 IcePickPost;  T4 0:12 IcePickPost | 0:12 IcePickPost | 0:12 IcePickPost;  T5 1:32 HeatLamp | 1:28 HeatLamp | 1:32 HeatLamp
+run 10 (24 min, Frost Cores after it 2098/2193/2097): T2 0:01 IcePickPost | 0:01 IcePickPost | 0:01 IcePickPost;  T3 0:04 IcePickPost | 0:04 IcePickPost | 0:04 IcePickPost;  T4 0:09 HeatLamp | 0:09 IcePickPost | 0:09 HeatLamp;  T5 1:05 HeatLamp | 1:03 HeatLamp | 1:05 HeatLamp
+  run 1, each building: the average minute it reached tiers 2-5 (seeds that reached it)
+    IcePickPost         T2 3:26 (3/3)  T3 17:51 (3/3)  T4 never  T5 never
+    HeatLamp            T2 2:32 (3/3)  T3 17:25 (3/3)  T4 never  T5 never
+    ChiselMill          T2 6:31 (3/3)  T3 21:58 (3/3)  T4 never  T5 never
+    IceDrill            T2 11:23 (3/3)  T3 30:21 (3/3)  T4 never  T5 never
+    WreckingCrane       T2 21:00 (3/3)  T3 never  T4 never  T5 never
+    FlamethrowerTurret  T2 31:37 (1/3)  T3 never  T4 never  T5 never
+    LavaPump            T2 never  T3 never  T4 never  T5 never
+    SunMirrorTower      T2 never  T3 never  T4 never  T5 never
+  run 3, each building: the average minute it reached tiers 2-5 (seeds that reached it)
+    IcePickPost         T2 0:42 (3/3)  T3 2:25 (3/3)  T4 never  T5 never
+    HeatLamp            T2 0:36 (3/3)  T3 2:08 (3/3)  T4 never  T5 never
+    ChiselMill          T2 1:10 (3/3)  T3 2:40 (3/3)  T4 never  T5 never
+    IceDrill            T2 1:45 (3/3)  T3 4:18 (3/3)  T4 never  T5 never
+    WreckingCrane       T2 2:42 (3/3)  T3 10:32 (3/3)  T4 never  T5 never
+    FlamethrowerTurret  T2 5:32 (3/3)  T3 never  T4 never  T5 never
+    LavaPump            T2 15:04 (3/3)  T3 never  T4 never  T5 never
+    SunMirrorTower      T2 never  T3 never  T4 never  T5 never
+  run 10, each building: the average minute it reached tiers 2-5 (seeds that reached it)
+    IcePickPost         T2 0:01 (3/3)  T3 0:04 (3/3)  T4 0:10 (3/3)  T5 1:11 (3/3)
+    HeatLamp            T2 0:01 (3/3)  T3 0:04 (3/3)  T4 0:09 (3/3)  T5 1:04 (3/3)
+    ChiselMill          T2 0:01 (3/3)  T3 0:04 (3/3)  T4 0:11 (3/3)  T5 1:15 (3/3)
+    IceDrill            T2 0:04 (3/3)  T3 0:06 (3/3)  T4 0:11 (3/3)  T5 2:21 (3/3)
+    WreckingCrane       T2 0:04 (3/3)  T3 0:06 (3/3)  T4 0:13 (3/3)  T5 5:07 (3/3)
+    FlamethrowerTurret  T2 0:06 (3/3)  T3 0:09 (3/3)  T4 0:15 (3/3)  T5 22:16 (3/3)
+    LavaPump            T2 0:06 (3/3)  T3 0:11 (3/3)  T4 0:18 (3/3)  T5 never
+    SunMirrorTower      T2 0:09 (3/3)  T3 0:13 (3/3)  T4 0:22 (3/3)  T5 never
+
+Fast (7 taps/s), 6 runs (the default):
+== Building tiers: Fast (7 taps/s), seeds 1 | 2 | 3, each run (buildings reset on rebirth) ==
+  first building to reach each tier (owned 1, 10, 25, 50, 100), the minute in the run; T5 = the first dark tower
+run 1 (36 min, Frost Cores after it 0/0/0): T2 1:36 HeatLamp | 1:39 HeatLamp | 1:39 HeatLamp;  T3 12:46 HeatLamp | 13:43 HeatLamp | 13:22 HeatLamp;  T4 never | never | never;  T5 never | never | never
+run 2 (30 min, Frost Cores after it 4/12/4): T2 0:51 HeatLamp | 0:21 HeatLamp | 0:55 HeatLamp;  T3 7:50 HeatLamp | 2:10 HeatLamp | 7:52 HeatLamp;  T4 never | never | never;  T5 never | never | never
+run 3 (29 min, Frost Cores after it 17/27/17): T2 0:19 HeatLamp | 0:12 HeatLamp | 0:19 HeatLamp;  T3 1:42 IcePickPost | 1:12 HeatLamp | 1:42 IcePickPost;  T4 never | 16:31 HeatLamp | never;  T5 never | never | never
+run 4 (34 min, Frost Cores after it 44/57/44): T2 0:09 HeatLamp | 0:08 IcePickPost | 0:09 HeatLamp;  T3 0:33 IcePickPost | 0:29 HeatLamp | 0:33 IcePickPost;  T4 2:24 HeatLamp | 1:29 HeatLamp | 2:06 HeatLamp;  T5 never | never | never
+run 5 (28 min, Frost Cores after it 152/183/160): T2 0:02 HeatLamp | 0:02 IcePickPost | 0:02 HeatLamp;  T3 0:16 IcePickPost | 0:13 HeatLamp | 0:16 IcePickPost;  T4 0:43 HeatLamp | 0:33 HeatLamp | 0:38 HeatLamp;  T5 never | never | never
+run 6 (24 min, Frost Cores after it 417/473/451): T2 0:02 IcePickPost | 0:02 IcePickPost | 0:01 IcePickPost;  T3 0:09 HeatLamp | 0:09 HeatLamp | 0:09 HeatLamp;  T4 0:20 HeatLamp | 0:20 HeatLamp | 0:20 HeatLamp;  T5 15:41 HeatLamp | 15:10 HeatLamp | 12:34 HeatLamp
+  run 1, each building: the average minute it reached tiers 2-5 (seeds that reached it)
+    IcePickPost         T2 1:53 (3/3)  T3 16:14 (3/3)  T4 never  T5 never
+    HeatLamp            T2 1:38 (3/3)  T3 13:17 (3/3)  T4 never  T5 never
+    ChiselMill          T2 4:25 (3/3)  T3 17:45 (3/3)  T4 never  T5 never
+    IceDrill            T2 8:33 (3/3)  T3 24:13 (3/3)  T4 never  T5 never
+    WreckingCrane       T2 16:14 (3/3)  T3 35:02 (1/3)  T4 never  T5 never
+    FlamethrowerTurret  T2 29:22 (3/3)  T3 never  T4 never  T5 never
+    LavaPump            T2 never  T3 never  T4 never  T5 never
+    SunMirrorTower      T2 never  T3 never  T4 never  T5 never
+  run 3, each building: the average minute it reached tiers 2-5 (seeds that reached it)
+    IcePickPost         T2 0:27 (3/3)  T3 1:35 (3/3)  T4 never  T5 never
+    HeatLamp            T2 0:17 (3/3)  T3 1:32 (3/3)  T4 16:31 (1/3)  T5 never
+    ChiselMill          T2 0:43 (3/3)  T3 1:40 (3/3)  T4 never  T5 never
+    IceDrill            T2 1:10 (3/3)  T3 2:33 (3/3)  T4 never  T5 never
+    WreckingCrane       T2 1:45 (3/3)  T3 6:04 (3/3)  T4 never  T5 never
+    FlamethrowerTurret  T2 3:16 (3/3)  T3 17:27 (3/3)  T4 never  T5 never
+    LavaPump            T2 9:29 (3/3)  T3 never  T4 never  T5 never
+    SunMirrorTower      T2 never  T3 never  T4 never  T5 never
+  run 6, each building: the average minute it reached tiers 2-5 (seeds that reached it)
+    IcePickPost         T2 0:01 (3/3)  T3 0:11 (3/3)  T4 0:22 (3/3)  T5 18:18 (3/3)
+    HeatLamp            T2 0:01 (3/3)  T3 0:09 (3/3)  T4 0:20 (3/3)  T5 14:28 (3/3)
+    ChiselMill          T2 0:06 (3/3)  T3 0:11 (3/3)  T4 0:24 (3/3)  T5 21:35 (3/3)
+    IceDrill            T2 0:08 (3/3)  T3 0:11 (3/3)  T4 0:30 (3/3)  T5 never
+    WreckingCrane       T2 0:10 (3/3)  T3 0:14 (3/3)  T4 0:40 (3/3)  T5 never
+    FlamethrowerTurret  T2 0:13 (3/3)  T3 0:18 (3/3)  T4 0:44 (3/3)  T5 never
+    LavaPump            T2 0:16 (3/3)  T3 0:24 (3/3)  T4 0:55 (3/3)  T5 never
+    SunMirrorTower      T2 0:22 (3/3)  T3 0:32 (3/3)  T4 1:27 (3/3)  T5 never

@@ -98,6 +98,10 @@ SPECS = {
     # the Christmas event's game icon: concept 1 in a Santa hat, fairy lights and falling snow, on a festive red
     'icon_concept_1_christmas': dict(title='Christmas game icon', kind='launch', bg=((255, 120, 110), (150, 14, 44)), rays=(255, 235, 215),
                                      box=(40, 40, 984, 1024), anchor='bottom', glow=(255, 250, 235), sparkles=6, extras=['snowflakes', 'snowfall']),
+    # a Christmas icon option: the same, with the Eclipse Tower glowing gold behind the bunny
+    'icon_concept_1_christmas_tower': dict(title='Christmas game icon, dark tower', kind='launch', bg=((255, 120, 110), (150, 14, 44)),
+                                           rays=(255, 235, 215), box=(40, 40, 984, 1024), anchor='bottom', glow=(255, 214, 90),
+                                           glow_layer='tower', glow_radius=90, sparkles=6, extras=['snowflakes', 'snowfall']),
     'icon_concept_2': dict(title='Game icon concept 2', kind='launch', bg=((255, 150, 230), (70, 30, 170)), rays=(255, 230, 255),
                            box=(30, 60, 994, 1024), anchor='bottom', glow='rainbow', glow_radius=70, sparkles=8,
                            no_outline=['back']),

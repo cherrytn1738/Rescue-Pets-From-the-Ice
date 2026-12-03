@@ -103,6 +103,19 @@ MapConfig.PlotGround = {
 	},
 }
 
+-- The showcase dark tower (PlazaService): a full-size Legendary station near the spawn, on a plinth, owned by nobody,
+-- so a new player sees what 100 copies of a building become (the first dark tower comes hours in: docs/
+-- economy_sim_2026-12-02_tiers.txt). It stands in the gap between two plots' paths, beyond the plaza's edge and behind
+-- a leaderboard, in front of the spawn (which faces -Z): Degrees round the plaza (0 = +Z), Radius from its centre.
+-- Clear of the paths, the Christmas tree and the comet's crater (tests/World.spec.luau).
+MapConfig.Showcase = {
+	Building = "SunMirrorTower", -- the Eclipse Tower
+	Degrees = 157.5,
+	Radius = 100,
+	Plinth = { Radius = 14, Height = 1.6 },
+	Sign = { Size = Vector3.new(10, 4, 0.6), Out = 17, Bottom = 1.2, Text = "Build your own!" }, -- (Out: from the tower's centre, toward the plaza)
+}
+
 -- The plot ring: plot i's centre and facing. Returns a CFrame whose LookVector points AWAY from the
 -- plaza, so +Z (the open front) faces the plaza.
 function MapConfig.PlotCFrame(index: number): CFrame

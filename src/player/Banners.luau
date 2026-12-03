@@ -251,7 +251,12 @@ local function pictureRow(parts, color: Color3?, width: number, scale: number): 
 	local function shrink()
 		-- (AbsoluteContentSize is in screen pixels: back to the toast list's own units, before this row's fit)
 		local natural = layout.AbsoluteContentSize.X / math.max(fit.Scale * toastScale.Scale, 0.01)
-		fit.Scale = if natural > width then width / natural else 1
+		local scale = if natural > width then width / natural else 1
+		-- (only a real change: the new scale changes AbsoluteContentSize by a rounding pixel, which called this again
+		-- until Roblox's re-entrancy limit, an error in Output)
+		if math.abs(scale - fit.Scale) > 0.01 then
+			fit.Scale = scale
+		end
 	end
 	layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(shrink)
 	task.defer(shrink)

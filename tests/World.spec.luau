@@ -282,5 +282,31 @@ return function(sources)
 	check(GameConfig.Group.Bonus == 0.10 and GameConfig.Group.Id == 921449746, "the group reward: +10% for the game's group")
 	check(#modules.AnalyticsConfig.Onboarding == 7, "the onboarding funnel has the doc's seven steps")
 
+	-- the showcase dark tower: a dark tower building, beyond the plaza, clear of every path, plot, the tree and the crater
+	local show = MapConfig.Showcase
+	local BuildingConfig = modules.BuildingConfig
+	check(BuildingConfig.Get(show.Building) ~= nil and BuildingConfig.DarkTowers[show.Building] == true, "the showcase is a dark tower")
+	local a = math.rad(show.Degrees)
+	local centre = Vector3.new(math.sin(a) * show.Radius, 0, math.cos(a) * show.Radius)
+	local reach = math.max(show.Plinth.Radius + 1.5, show.Sign.Out + show.Sign.Size.X / 2) -- (the plinth's step and the sign)
+	check(centre.Magnitude - reach > MapConfig.PlazaRadius, "the showcase stands beyond the plaza's edge (the tree, the crater, the boards)")
+	local clearOfPaths, clearOfPlots = true, true
+	for index = 1, MapConfig.PlotCount do
+		local front = MapConfig.PlotPoint(index, 0, MapConfig.PlotSize / 2, 0)
+		local dir = Vector3.new(front.X, 0, front.Z).Unit
+		local along = centre:Dot(dir)
+		local across = (centre - dir * along).Magnitude
+		if along > MapConfig.PlazaRadius - reach and along < front.Magnitude + reach and across < 6 + reach + 2 then
+			clearOfPaths = false -- (a path is 12 studs wide, from the plaza to the plot's front)
+		end
+		local local_ = MapConfig.PlotCFrame(index):PointToObjectSpace(centre)
+		if math.abs(local_.X) < MapConfig.PlotSize / 2 + reach and math.abs(local_.Z) < MapConfig.PlotSize / 2 + reach then
+			clearOfPlots = false
+		end
+	end
+	check(clearOfPaths, "the showcase blocks no path")
+	check(clearOfPlots, "the showcase is outside every plot")
+	check(string.find(sources["GAME_DESIGN.md"] or "", "showcase dark tower", 1, true) ~= nil, "the design doc tells of the showcase dark tower")
+
 	return passed
 end

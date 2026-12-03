@@ -2232,6 +2232,64 @@ shot("thumbnails/xmas_plot_night", function()
 	hideWorldText()
 	return { Wait = 1 }
 end)
+-- Dark tower thumbnails (Christmas): a maxed plot's colour-coded skyline at night with you and the four giants in front,
+-- the same skyline from the plaza past the Christmas tree. (The rise moment: tools/thumbnail_rise.py.)
+local GIANTS = { "FrostDragonHatchling", "SnowPhoenix", "AuroraFox", "SpiritWhale" }
+local function maxedPlot()
+	for _, building in BuildingConfig.Buildings do
+		dbg("SetBuilding", { Building = building.Id, Count = 100, Upgrades = 5 })
+	end
+end
+shot("thumbnails/xmas_tower_skyline", function()
+	staging.hud = false
+	christmasOn()
+	thumbPets()
+	setLook("Night")
+	freshBlock(400, "GingerbreadPenguin")
+	maxedPlot()
+	equipFor(GIANTS)
+	home()
+	task.wait(2)
+	release()
+	local r = root()
+	if r then
+		r.CFrame = CFrame.lookAt(plotPoint(-2, 34, 4), plotPoint(-2, 0, 4)) -- (in front of the ice, looking in)
+	end
+	task.wait(3)
+	hideWorldText()
+	hold(plotPoint(5, 49, 8), plotPoint(-1, -24, 27), 64)
+	task.wait(2)
+	hideWorldText()
+	return { Wait = 1 }
+end)
+shot("thumbnails/xmas_skyline_from_plaza", function()
+	staging.hud = false
+	christmasOn()
+	thumbPets()
+	setLook("Night")
+	freshBlock(400, "GingerbreadPenguin")
+	maxedPlot()
+	equipFor(GIANTS)
+	home()
+	task.wait(2)
+	-- on the plaza's far side from your plot, the tree between: the tree on one side, your towers past it
+	local centre = MapConfig.PlotCFrame(plotIndex()).Position
+	local out = Vector3.new(centre.X, 0, centre.Z).Unit
+	local side = out:Cross(Vector3.yAxis)
+	-- (you and your pets behind the camera, out of the picture: a long lens from the plaza's far edge)
+	release()
+	local r = root()
+	if r then
+		r.CFrame = CFrame.lookAt(-out * 50 + side * 30 + Vector3.new(0, 4, 0), centre + Vector3.new(0, 4, 0))
+	end
+	task.wait(4)
+	hideWorldText()
+	-- (beside the tree on your plot's far side: the tree fills the left, your towers stand clear past it on the right)
+	hold(-out * 34 + side * 24 + Vector3.new(0, 5, 0), centre - side * 40 + Vector3.new(0, 62, 0), 48)
+	task.wait(3)
+	hideWorldText()
+	return { Wait = 1 }
+end)
 
 -- Running --------------------------------------------------------------------------------------------
 

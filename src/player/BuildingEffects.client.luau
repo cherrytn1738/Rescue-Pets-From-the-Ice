@@ -594,6 +594,16 @@ plots.ChildAdded:Connect(watchPlot)
 for _, plot in plots:GetChildren() do
 	task.spawn(watchPlot, plot)
 end
+-- the plaza's showcase dark tower (PlazaService, MapConfig.Showcase): published like a plot's station, owned by nobody
+local function watchShowcase(child: Instance)
+	if child.Name == "Showcase" and child:IsA("Model") then
+		task.spawn(watchPlot, child)
+	end
+end
+Workspace.ChildAdded:Connect(watchShowcase)
+for _, child in Workspace:GetChildren() do
+	watchShowcase(child)
+end
 
 -- The rules: every CheckSeconds, each station's ambient rate from where it is and whose plot it's on, and each
 -- tower slot's far version.

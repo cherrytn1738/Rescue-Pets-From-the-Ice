@@ -22,6 +22,7 @@ local Colors = UIKit.Colors
 
 local TILE = 196
 local SHORT = 420 -- a window shorter than this (a landscape phone): compact tiles, so a whole row shows with its buttons
+local MIN_NAME = 18 -- a compact tile's name never smaller (13.5 px at a phone's 0.75 window scale)
 local KIND_LOOK = {
 	Tool = { Emoji = "⛏️", Palette = "Teal" },
 	FrostTouch = { Emoji = "❄️", Palette = "Aurora" },
@@ -67,7 +68,7 @@ local window = ShowcaseKit.Window("UpgradesWindow", "Upgrades", {
 		local short = height < SHORT
 		if short ~= compact then
 			compact = short
-			gridLayout.CellSize = UDim2.fromOffset(TILE, if compact then 168 else TILE + 30)
+			gridLayout.CellSize = UDim2.fromOffset(TILE, if compact then 188 else TILE + 30)
 			for _, tile in tiles do
 				placeTile(tile)
 			end
@@ -135,7 +136,10 @@ function placeTile(tile)
 		icon.Position, icon.Size = UDim2.fromOffset(0, 6), UDim2.new(1, 0, 0, if compact then 58 else 80)
 	end
 	tile.effect.Position, tile.effect.Size = UDim2.fromOffset(8, if compact then 66 else 96), UDim2.new(1, -16, 0, if compact then 34 else 44)
-	tile.name.Position, tile.name.Size = UDim2.fromOffset(8, if compact then 98 else 138), UDim2.new(1, -16, 0, if compact then 20 else 24)
+	-- (on a phone the name wraps onto two lines at 13.5 px or more: "Flamethrower Turret upgrade 3" on one was 9 px)
+	tile.name.Position, tile.name.Size = UDim2.fromOffset(8, if compact then 96 else 138), UDim2.new(1, -16, 0, if compact then 42 else 24)
+	tile.name.TextWrapped = compact
+	tile.nameLimit.MinTextSize = if compact then MIN_NAME else 1
 	tile.button.Position, tile.button.Size = UDim2.new(0, 10, 1, if compact then -50 else -62), UDim2.new(1, -20, 0, if compact then 42 else 52)
 end
 
@@ -190,6 +194,10 @@ local function tileFor(upgrade, key: string?)
 	name.Position, name.Size = UDim2.fromOffset(8, 138), UDim2.new(1, -16, 0, 24)
 	name.TextXAlignment = Enum.TextXAlignment.Center
 	name.TextScaled = true
+	name.TextTruncate = Enum.TextTruncate.None
+	local nameLimit = Instance.new("UITextSizeConstraint")
+	nameLimit.MaxTextSize = 20
+	nameLimit.Parent = name
 	local button = UIKit.Button(card, "BuyButton", "", "Buy", 22)
 	button.Position, button.Size = UDim2.new(0, 10, 1, -62), UDim2.new(1, -20, 0, 52)
 	for _, item in { icon, name, effect, button } do
@@ -200,7 +208,7 @@ local function tileFor(upgrade, key: string?)
 			buy(upgrade.Id)
 		end
 	end)
-	tile = { card = card, button = button, palette = look.Palette, icon = icon, name = name, effect = effect, upgrade = upgrade }
+	tile = { card = card, button = button, palette = look.Palette, icon = icon, name = name, nameLimit = nameLimit, effect = effect, upgrade = upgrade }
 	tiles[key] = tile
 	placeTile(tile)
 	return tile

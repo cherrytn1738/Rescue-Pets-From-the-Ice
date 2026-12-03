@@ -5,6 +5,9 @@ Server only. Greybox, built at start in Workspace.Plaza:
  - three leaderboard boards (LeaderboardService fills them), the codes board (opens the Codes window),
    the daily chest and the group chest (RewardService), and a snow garden of pines, drifts and ice crystals; the Ice
    Comet lands at CometSpot (IceCometService);
+ - the showcase dark tower (MapConfig.Showcase): Workspace.Showcase, a full-size Eclipse Tower on a plinth beyond the
+   plaza's edge with a "Build your own!" sign, owned by nobody. It is published like a plot's station (the attributes
+   Look_<Id> and Pivot_<Id>, a Buildings folder), so BuildingEffects gives it its effects, far version and sky beam;
  - the PLOT button's request (GoHome): sends the player to their plot's tapping spot (TeleportRules decides,
    PlotService moves them), at most every GameConfig.Teleport.CooldownSeconds, and tells nearby clients to poof the
    snow where they left and arrived (GameEvent "Teleported"). GoHome "Comet" (GO! on the Ice Comet's announcement)
@@ -17,8 +20,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
 
+local BuildingConfig = require(ReplicatedStorage.BuildingConfig)
 local GameConfig = require(ReplicatedStorage.GameConfig)
 local MapConfig = require(ReplicatedStorage.MapConfig)
+local UITheme = require(ReplicatedStorage.UITheme)
 local PlayerEffects = require(script.Parent.PlayerEffects)
 local PlotService = require(script.Parent.PlotService)
 local TeleportRules = require(script.Parent.TeleportRules)
@@ -223,6 +228,93 @@ local function board(name: string, title: string, degrees: number)
 	return rows
 end
 
+-- The showcase dark tower (MapConfig.Showcase): the building's Legendary template with every upgrade set, full size,
+-- on a stone plinth, and a sign in front: the Build icon and "Build your own!". Nobody owns it (no Owner attribute):
+-- BuildingEffects treats it as another player's station, so its particles follow the distance rules. Skipped with a
+-- warning while the template is missing.
+local function showcaseTower()
+	local spec = MapConfig.Showcase
+	local building = BuildingConfig.Get(spec.Building)
+	local templates = ServerStorage:FindFirstChild("BuildingTemplates")
+	local tier = #BuildingConfig.StationMilestones
+	local source = building and templates and templates:FindFirstChild(spec.Building)
+	source = source and source:FindFirstChild("T" .. tier)
+	if not source then
+		warn(`[Plaza] no BuildingTemplates.{spec.Building}.T{tier}: no showcase tower`)
+		return
+	end
+	local model = Instance.new("Model")
+	model.Name = "Showcase"
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent -- (seen from the whole plaza, like the plaza itself)
+	local ground = spot(spec.Radius, spec.Degrees, 0) -- (facing the plaza's centre)
+	local stone, trim = Color3.fromRGB(48, 44, 62), Color3.fromRGB(255, 170, 0)
+	local plinth = part(model, "Plinth", Vector3.new(spec.Plinth.Height, spec.Plinth.Radius * 2, spec.Plinth.Radius * 2),
+		ground * CFrame.new(0, spec.Plinth.Height / 2, 0) * CFrame.Angles(0, 0, math.rad(90)), stone, Enum.Material.Slate, Enum.PartType.Cylinder)
+	part(model, "PlinthStep", Vector3.new(spec.Plinth.Height * 0.5, spec.Plinth.Radius * 2 + 3, spec.Plinth.Radius * 2 + 3),
+		ground * CFrame.new(0, spec.Plinth.Height * 0.25, 0) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(70, 66, 86), Enum.Material.Slate, Enum.PartType.Cylinder)
+	local glow = part(model, "PlinthTrim", Vector3.new(0.2, spec.Plinth.Radius * 2 + 0.4, spec.Plinth.Radius * 2 + 0.4),
+		ground * CFrame.new(0, spec.Plinth.Height - 0.05, 0) * CFrame.Angles(0, 0, math.rad(90)), trim, Enum.Material.Neon, Enum.PartType.Cylinder)
+	glow.CanCollide, glow.CanQuery = false, false
+	-- the tower, with every upgrade set (its best look); a station's attributes, as PlotService sets them
+	local buildings = Instance.new("Folder")
+	buildings.Name = "Buildings"
+	buildings.Parent = model
+	local station = source:Clone()
+	station.Name = spec.Building
+	local pivot = ground * CFrame.new(0, spec.Plinth.Height, 0)
+	station:PivotTo(pivot)
+	local look = `{tier}:12345:false:true:false` -- (PlotService's look: "tier:upgrades:faded:template:fenced")
+	station:SetAttribute("Look", look)
+	station:SetAttribute("Owned", BuildingConfig.StationMilestones[tier])
+	station:SetAttribute("Detail", BuildingConfig.MaxDetailLevel)
+	station:SetAttribute("Faded", false)
+	station:SetAttribute("Showcase", true)
+	station.Parent = buildings
+	model:SetAttribute("Look_" .. spec.Building, look)
+	model:SetAttribute("Pivot_" .. spec.Building, pivot)
+	-- the sign in front, toward the plaza: the Build icon and the line
+	local sign = spec.Sign
+	local board = part(model, "Sign", sign.Size, ground * CFrame.new(0, sign.Bottom + sign.Size.Y / 2, -sign.Out), Color3.fromRGB(40, 36, 56), Enum.Material.SmoothPlastic)
+	for _, x in { -1, 1 } do
+		part(model, "SignPost", Vector3.new(0.5, sign.Bottom + sign.Size.Y / 2, 0.5),
+			ground * CFrame.new(x * (sign.Size.X / 2 - 0.8), (sign.Bottom + sign.Size.Y / 2) / 2, -sign.Out + 0.4), Color3.fromRGB(70, 66, 86), Enum.Material.Slate)
+	end
+	local gui = Instance.new("SurfaceGui")
+	gui.Name = "Sign"
+	gui.Face = Enum.NormalId.Front
+	gui.CanvasSize = Vector2.new(500, 500 * sign.Size.Y / sign.Size.X)
+	gui.LightInfluence = 0
+	gui.Parent = board
+	local frame = Instance.new("Frame")
+	frame.BackgroundColor3 = Color3.fromRGB(28, 24, 44)
+	frame.Size = UDim2.fromScale(1, 1)
+	frame.Parent = gui
+	local stroke = Instance.new("UIStroke")
+	stroke.Color, stroke.Thickness = trim, 6
+	stroke.Parent = frame
+	local icon = Instance.new("ImageLabel")
+	icon.Name = "BuildIcon"
+	icon.BackgroundTransparency = 1
+	icon.Image = UITheme.Icons.Build
+	icon.Size = UDim2.fromScale(0.3, 0.86)
+	icon.Position = UDim2.fromScale(0.03, 0.07)
+	icon.ScaleType = Enum.ScaleType.Fit
+	icon.Parent = frame
+	local label = Instance.new("TextLabel")
+	label.Name = "Text"
+	label.BackgroundTransparency = 1
+	label.Size = UDim2.fromScale(0.64, 0.8)
+	label.Position = UDim2.fromScale(0.34, 0.1)
+	label.Font = Enum.Font.FredokaOne
+	label.TextScaled = true
+	label.TextColor3 = Color3.fromRGB(255, 225, 120)
+	label.TextStrokeTransparency = 0
+	label.Text = sign.Text
+	label.Parent = frame
+	model.PrimaryPart = plinth
+	model.Parent = Workspace
+end
+
 local function prompt(parent: BasePart, name: string, action: string, objectText: string)
 	local p = Instance.new("ProximityPrompt")
 	p.Name = name
@@ -277,6 +369,7 @@ function PlazaService.Start(boards)
 	-- pines from the world's scenery, drifts and ice crystals, so the spot doesn't look empty
 	snowGarden(spot(62, 22.5 + 45 * 7, 0))
 	-- (no title sign over the spawn: the welcome arch was removed on 2026-11-30)
+	showcaseTower()
 
 	local gameEvent = ReplicatedStorage:WaitForChild("GameEvent") :: RemoteEvent
 	ReplicatedStorage:WaitForChild("GoHome").OnServerEvent:Connect(function(player, destination)

@@ -28,6 +28,11 @@ local Colors = UIKit.Colors
 local TILE = 200 -- a card's width at most; narrower so a page of five fits on one row when the window allows
 local MIN_TILE = 150
 local PER_ROW = 5 -- (the Rare and Epic pages have five creatures)
+local CARD_TEXT = 84 -- under a card's picture: its name (two lines) and the detail line (up to three)
+local PHONE = 480 -- a window shorter than this (a landscape phone): the cards' text never under its minimums
+local MIN_NAME, MIN_DETAIL = 18, 17 -- (13.5 and 12.75 px at a phone's 0.75 window scale)
+local phone = false
+local gridWidth = 980
 local tileSize = TILE
 local TAB_WIDTH, TAB_GAP = 150, 8
 -- On the smallest phones the full names don't fit: the tabs shrink and take these short names (the
@@ -75,6 +80,19 @@ local tabs, header, rewardLine, grid, gridLayout
 local entries = {} -- [creature id] = tile, for the current page
 local revealed = {} -- [book entry] = true: new entries already filled in with colour this session
 
+-- The cards' size: as many to a row as the page has creatures (up to PER_ROW), so the Holiday page's two cards are
+-- wide enough for their odds line; a wide card's picture stays at most TILE tall.
+local creaturesOn
+local function layoutGrid()
+	if not gridLayout then
+		return
+	end
+	local count = math.clamp(if creaturesOn then #creaturesOn(page) else PER_ROW, 1, PER_ROW)
+	local widest = if count < PER_ROW then TILE * 2 else TILE
+	tileSize = math.clamp(math.floor((gridWidth - 24 - (count - 1) * UITheme.Sizes.Gap) / count), MIN_TILE, widest)
+	gridLayout.CellSize = UDim2.fromOffset(tileSize, math.min(tileSize, TILE) + CARD_TEXT)
+end
+
 local window = ShowcaseKit.Window("BookWindow", "Creature Book", {
 	width = 980,
 	height = 660,
@@ -84,8 +102,8 @@ local window = ShowcaseKit.Window("BookWindow", "Creature Book", {
 		header.Position, header.Size = UDim2.fromOffset(0, 62), UDim2.fromOffset(width, 30)
 		rewardLine.Position, rewardLine.Size = UDim2.fromOffset(0, 94), UDim2.fromOffset(width, 28)
 		grid.Position, grid.Size = UDim2.fromOffset(0, 128), UDim2.fromOffset(width, height - 128)
-		tileSize = math.clamp(math.floor((width - 24 - (PER_ROW - 1) * UITheme.Sizes.Gap) / PER_ROW), MIN_TILE, TILE)
-		gridLayout.CellSize = UDim2.fromOffset(tileSize, tileSize + 60)
+		gridWidth, phone = width, height < PHONE
+		layoutGrid()
 	end,
 })
 local content = window.content
@@ -101,12 +119,12 @@ header.TextXAlignment = Enum.TextXAlignment.Center
 rewardLine = UIKit.Label(content, "Reward", "", 22, Colors.Muted)
 rewardLine.TextXAlignment = Enum.TextXAlignment.Center
 grid, gridLayout = UIKit.Scroll(content, "Grid", "Grid")
-gridLayout.CellSize = UDim2.fromOffset(tileSize, tileSize + 60)
+gridLayout.CellSize = UDim2.fromOffset(tileSize, tileSize + CARD_TEXT)
 
 local rewardText = CreatureConfig.BookRewardText
 local completion = EconomyRules.BookCompletion
 
-local function creaturesOn(pageId: string)
+function creaturesOn(pageId: string)
 	if pageId == HOLIDAY then
 		return CreatureConfig.HolidayCreatures
 	end
@@ -132,6 +150,7 @@ function render()
 		page = "Common"
 		tabs.Select(page)
 	end
+	layoutGrid() -- (the page's own card width)
 	local pages = EconomyRules.BookPages(data)
 	local current
 	for _, bookPage in pages do
@@ -191,7 +210,7 @@ function render()
 		card.LayoutOrder = order
 		local holder = Instance.new("Frame")
 		holder.BackgroundTransparency = 1
-		holder.Position, holder.Size = UDim2.fromOffset(10, 6), UDim2.new(1, -20, 1, -94) -- (the card is its width + 60 tall)
+		holder.Position, holder.Size = UDim2.fromOffset(10, 6), UDim2.new(1, -20, 1, -(CARD_TEXT + 34)) -- (the text below it)
 		holder.ZIndex = 4
 		holder.Parent = card
 		local look = if not found then "Silhouette" elseif golden then "Golden" else "Normal"
@@ -200,8 +219,11 @@ function render()
 		local revealing = isNew and not revealed[entryId]
 		local view = PetViewport.new(holder, creature.Id, if revealing and not golden then "Silhouette" elseif revealing then "Normal" else look)
 		local name = UIKit.Label(card, "Name", if found then creature.Name else "???", 22, nil, true)
-		name.Position, name.Size = UDim2.new(0, 8, 1, -84), UDim2.new(1, -16, 0, 28)
+		name.Position, name.Size = UDim2.new(0, 8, 1, -(CARD_TEXT + 22)), UDim2.new(1, -16, 0, 46)
 		name.TextScaled = true
+		local nameLimit = Instance.new("UITextSizeConstraint")
+		nameLimit.MaxTextSize, nameLimit.MinTextSize = 22, if phone then MIN_NAME else 1
+		nameLimit.Parent = name
 		name.TextXAlignment = Enum.TextXAlignment.Center
 		name.ZIndex = 6
 		local layer = LayerConfig.Get(creature.FirstLayer)
@@ -216,8 +238,11 @@ function render()
 			detail = `Found in {layer.Name} or deeper`
 		end
 		local line = UIKit.Label(card, "Detail", detail, 16, if found then IceLooks.RarityColors[creature.Rarity] else Colors.Muted, true)
-		line.Position, line.Size = UDim2.new(0, 8, 1, -54), UDim2.new(1, -16, 0, 46)
+		line.Position, line.Size = UDim2.new(0, 8, 1, -58), UDim2.new(1, -16, 0, 54)
 		line.TextScaled = true
+		local lineLimit = Instance.new("UITextSizeConstraint")
+		lineLimit.MaxTextSize, lineLimit.MinTextSize = 20, if phone then MIN_DETAIL else 1
+		lineLimit.Parent = line
 		line.TextXAlignment = Enum.TextXAlignment.Center
 		line.ZIndex = 6
 		if isNew then

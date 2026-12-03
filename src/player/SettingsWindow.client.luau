@@ -57,7 +57,8 @@ local window = ShowcaseKit.Window("SettingsWindow", "Settings", {
 		local button = math.min(180, third - 16)
 		for column, pair in switches do
 			local left = third * (column - 1)
-			pair[1].Position, pair[1].Size = UDim2.fromOffset(left + 4, y(196)), UDim2.fromOffset(third - 8, y(32))
+			-- (two lines: "Auto-equip best pets" on one line in a quarter of a phone's window was 11 px)
+			pair[1].Position, pair[1].Size = UDim2.fromOffset(left + 4, y(176)), UDim2.fromOffset(third - 8, y(58))
 			pair[2].Position, pair[2].Size = UDim2.fromOffset(left + third / 2 - button / 2, y(236)), UDim2.fromOffset(button, y(64))
 		end
 	end,
@@ -94,8 +95,12 @@ hatsLabel = UIKit.Label(content, "SantaHatsLabel", "Santa hats", 24, Colors.Mute
 hatsLabel.TextXAlignment = Enum.TextXAlignment.Center
 hatsLabel.TextScaled = true
 for _, label in { effectsLabel, autoLabel, cycleLabel, hatsLabel } do
+	-- (wrapping onto a second line rather than shrinking: never under 18, 13.5 px on a phone)
+	label.TextWrapped = true
+	label.TextTruncate = Enum.TextTruncate.None
 	local limit = Instance.new("UITextSizeConstraint")
 	limit.MaxTextSize = 24
+	limit.MinTextSize = 18
 	limit.Parent = label
 end
 autoButton = UIKit.Button(content, "AutoEquip", "ON", "Go", 30)

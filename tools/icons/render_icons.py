@@ -928,6 +928,34 @@ def icon_concept_1():
 def icon_concept_1_christmas():
     """the Christmas event's game icon: concept 1 (the Snow Bunny bursting out of its ice) in a voxel Santa hat like the
     pets wear in game, a string of fairy lights swagged across the block's face (the snow is drawn in 2D: compose)"""
+    objs, pet, hat = _christmas_bunny()
+    frame_pts = world_points([pet, hat]) + bbox_points((-0.95, -0.9, 0.35), (0.95, 0.9, 1.0))
+    camera(objs + [pet, hat], yaw=-12, pitch=16, lens=40, fill=0.97, points=frame_pts)
+    render_layers('icon_concept_1_christmas', [('pet', [pet, hat]), ('ice', objs, [pet, hat])])
+
+
+def icon_concept_1_christmas_tower():
+    """a Christmas icon option: icon_concept_1_christmas with the Eclipse Tower (the Sun Mirror Tower's dark tower, its
+    gold glow from the dark palette) rising behind the bunny, its eclipse crown over the bunny's hat (compose glows it)"""
+    objs, pet, hat = _christmas_bunny()
+    tower = add_building('SunMirrorTower', 5, loc=(0.85, 2.6, -2.6), yaw=-25)
+    root = tower[0]
+    while root.parent is not None:
+        root = root.parent
+    root.scale = (TOWER_SCALE, TOWER_SCALE, TOWER_SCALE)
+    bpy.context.view_layer.update()
+    top = max(p.z for p in world_points(tower))
+    frame_pts = world_points([pet, hat]) + bbox_points((-0.95, -0.9, 0.35), (0.95, 0.9, 1.0)) + [Vector((0.85, 2.6, top))]
+    camera(objs + [pet, hat] + tower, yaw=-12, pitch=16, lens=40, fill=0.97, points=frame_pts)
+    render_layers('icon_concept_1_christmas_tower', [('tower', tower), ('pet', [pet, hat]), ('ice', objs, [pet, hat])])
+
+
+TOWER_SCALE = 0.075
+
+
+def _christmas_bunny():
+    """the festive icon's subject: the Snow Bunny bursting out of its ice in a Santa hat, fairy lights on the block
+    -> (the ice objects, the pet, the hat)"""
     block = ice_block((0, 0, 0), (1.45, 1.45, 0.75), cracks=1.0, seed=17)
     mat = ice_material('ShardIce', cracks=0, alpha=0.5, tint=(120, 200, 245))
     pet = add_pet('SnowBunny', (0, -0.05, -0.05), yaw=-14, size=1.85, clip='Cheer', frame=CHEER['SnowBunny'])
@@ -973,9 +1001,7 @@ def icon_concept_1_christmas():
             lights.append(blob('Bulb%d' % n_bulb, (x, y - 0.02, z - 0.05), 0.045, (1.0, 1.0, 1.4), bulb_mats[n_bulb % 4], segments=10))
             n_bulb += 1
     objs = block + rim + shards + gems + lights
-    frame_pts = world_points([pet, hat]) + bbox_points((-0.95, -0.9, 0.35), (0.95, 0.9, 1.0))
-    camera(objs + [pet, hat], yaw=-12, pitch=16, lens=40, fill=0.97, points=frame_pts)
-    render_layers('icon_concept_1_christmas', [('pet', [pet, hat]), ('ice', objs, [pet, hat])])
+    return objs, pet, hat
 
 
 HAT_WIDTH, HAT_NUDGE, HAT_SINK = 0.5, (-0.07, 0.0), 0.16

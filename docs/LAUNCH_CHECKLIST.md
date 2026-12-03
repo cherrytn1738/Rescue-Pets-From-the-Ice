@@ -2,24 +2,45 @@
 
 Every step you do by hand to launch Rescue Pets From the Ice, in order. Tick each box as you go. Ids, keys and prices are in `docs/ROBUX_PRODUCTS.md`; the game is universe 10778596196, start place 88645847284794, owned by group 921449746.
 
-## What's left, in order (2026-12-01)
+## What's left, in order (2026-12-02)
 
-1. Pull `main` (the `overnight-launch` run is merged), check `rojo serve` is running and the Studio plugin connected.
-2. **Save the place and back it up** (section 1): tonight removed `ServerStorage.PlazaTemplates.WelcomeArch` (the title
-   sign) from the place.
-3. Look at the review pictures first: `OVERNIGHT_LAUNCH_REPORT.md` ("Look at these first"), then
-   `store-assets/visual-review/FINAL_REVIEW.png` and `FINAL_REVIEW_PHONES.png`.
-4. **Listen to the two new music tracks** (`store-assets/audio/music/WinterPlaza.ogg`, `WinterPlot.ogg`; both approved
-   by Roblox; section 4, Music).
-5. Check every upload is approved (section 4), then the experience settings (section 6), publish (section 7), the
-   real test purchase (section 8) and the first hour live (section 9).
+1. Pull `main`, check `rojo serve` is running and the Studio plugin connected.
+2. **Save the place and back it up** (section 1). Since 2026-12-01 the place file holds new and rebuilt templates that
+   exist nowhere else:
+   - `ServerStorage.BuildingTemplates.<Id>.T5` and `T5Far` for all eight buildings: the dark towers and their far
+     versions (built 2026-12-01/02, rebuilt on 2026-12-02 with each tower's own accent palette, and the Heat Lamp's
+     once more for its bluer violet);
+   - if you saved before the Heat Lamp's violet changed (the building-auras run), save again: its `T5`/`T5Far` changed.
+   Optional while you're there: delete the unused `ServerStorage.PickTemplates`.
+3. Look at the pictures first:
+   - the dark towers: `store-assets/visual-review/dark-towers/DARK_TOWERS_COLOURS.png` and
+     `store-assets/buildings/Legendary_sheet.png`;
+   - the auras: `store-assets/visual-review/auras/AURAS.png` (every building at every tier, day and night; faded
+     stations keep half their glow; `AURAS_REPORT.md`, "Look at these first");
+   - the showcase dark tower by the spawn: `store-assets/visual-review/dark-towers/show_close_day.jpg`, `_night`,
+     `show_sign_day.jpg`, `show_spawn_day.jpg`;
+   - `store-assets/visual-review/FINAL_REVIEW.png` and `FINAL_REVIEW_PHONES.png`.
+4. **Pick the store art** (section 6b): the new festive thumbnails with the dark towers
+   (`store-assets/launch/thumb_xmas_4_tower_skyline.png` to lead, `thumb_xmas_5_skyline_from_plaza.png`,
+   `thumb_xmas_6_tower_rise.png`; phone previews `store-assets/launch/phone/phone_previews_xmas_towers.png`) beside
+   the first three, and the icon: `icon_concept_1_christmas.png` or the new option with the Eclipse Tower glowing behind
+   the bunny, `icon_concept_1_christmas_tower.png`.
+5. In a solo Play, walk to the showcase Eclipse Tower in front of the spawn (beyond the leaderboard, between two plots'
+   paths): it is nobody's, has a "Build your own!" sign, and blocks no path. A player's own first dark tower comes about
+   3 hours in (`docs/economy_sim_2026-12-02_tiers.txt`), so this is the one new players see.
+6. On a phone (or the Device Simulator at 844x390 / 667x375): the Settings switches, the Pets cards (four to a row, the
+   name and "+X%" under each) and the Book read well; `python tools/text_size_audit.py` checks every window (none under
+   13 px on 2026-12-02).
+7. Check every upload is approved (section 4: the dark tower models and far versions, the eight dark palettes and the
+   32 building tier icons were all approved on 2026-12-02), then the experience settings (section 6), publish
+   (section 7), the real test purchase (section 8) and the first hour live (section 9).
 
 ## 1. Before you start
 
 - [x] Merge the `overnight-launch-prep` branch into `main` (done in the launch fix pass). Pull, and make sure `rojo serve` is running and the Studio plugin is connected.
 - [ ] Save the place in Studio and keep a backup copy of the `.rbxl` (File > Save to File As...). The building, pick, plot and plaza templates, the world and the streaming settings live only in the place file.
 - [ ] The overnight runs are merged into `main` (the last one, `overnight-final`, on 2026-11-29: giant pets beside you, the rebuilt giants, four new pets, the VIP lounge removed, new thumbnails and store icons, the Video helpers; `OVERNIGHT_FINAL_REPORT.md`).
-- [ ] Run every spec: `python tools/run_specs.py` (Studio open in Edit mode). All 31 must pass (31 on 2026-12-01, 10,901 checks).
+- [ ] Run every spec: `python tools/run_specs.py` (Studio open in Edit mode). All 31 must pass (31 on 2026-12-02, 11,371 checks).
 - [x] Merge the `overnight-launch` branch into `main` (2026-12-01: no black shape behind windows on phones, the title sign removed, a Santa hat on every player, a clearer first 15 minutes, the security specs, faster pets in a busy server, the after-Christmas music; `OVERNIGHT_LAUNCH_REPORT.md`).
 - [x] Merge the `overnight-final` branch into `main` (merged 2026-11-26: soft shutdown, announcements, analytics, the visual review tools).
 - [ ] Workspace attributes: none of the Studio test switches may be set (`StudioFreshSave`, `StudioUseLiveSaves`, `StudioTimeAway`, `StudioPaidRandomRestricted`, `StudioIgnoreOwnedPasses`, `StudioAdventDay`; on clients `StudioCrowd`, `StudioCrowdAt`), nor the day-night debug ones (`DayCycleLook`, a `DayCycleSpeed` other than 1: they are set by the server at start, never saved on purpose); the client switches `StudioScreenSize`, `StudioGamepad` are never saved. Check Workspace > Attributes is empty of them.
@@ -76,7 +97,7 @@ Every step you do by hand to launch Rescue Pets From the Ice, in order. Tick eac
 - [ ] Before 1 December: the event's uploads are approved (`python tools/upload_models.py --check --manifest store-assets/audio/music/upload_manifest.json`, the same for `store-assets/audio/upload_manifest.json` and `store-assets/ui-icons/upload_manifest.json`; the decorations were approved at upload).
 - [ ] The place is saved with `ServerStorage.ChristmasTemplates` (the decorations; without them the event runs with no decorations).
 - [ ] Every player wears a Santa hat while the event is on (`PlayerHats`; their own hats come back when it ends). Join once with your real avatar and look at it from the side.
-- [ ] When the event goes live: the festive icon (`store-assets/launch/icon_concept_1_christmas.png`), thumbnails (`thumb_xmas_*`), title and description (`CHRISTMAS_REPORT.md`, "Store page text to paste"); announce the code **MERRYXMAS** (10 minutes of income, while the event is on).
+- [ ] When the event goes live: the festive icon (`store-assets/launch/icon_concept_1_christmas.png`, or the option with a dark tower behind the bunny, `icon_concept_1_christmas_tower.png`), thumbnails (`thumb_xmas_*`: lead with `thumb_xmas_4_tower_skyline.png`), title and description (`CHRISTMAS_REPORT.md`, "Store page text to paste"); announce the code **MERRYXMAS** (10 minutes of income, while the event is on).
 - [ ] When you switch it off: the normal icon, thumbnails, title and description back.
 
 ## 7. Publish

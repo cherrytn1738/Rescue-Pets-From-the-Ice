@@ -159,7 +159,7 @@ return function(sources)
 		local creature = BlockRules.RollCreature(layer.Number, rng:NextNumber(0, 100), rng:NextNumber())
 		local sledLeft = 0
 		local log = { firstBuilding = nil, firstRescue = nil, layers = {}, rescues = 0, levelAt = {}, coresAt = {},
-			tools = {}, share = {}, pace = {}, lastRescue = 0 }
+			tools = {}, share = {}, pace = {}, lastRescue = 0, tiers = {} }
 		local target = nil
 		local tapCarry = 0
 		local nextReview = 0
@@ -287,6 +287,16 @@ return function(sources)
 				if target.kind == "Building" and not log.firstBuilding then
 					log.firstBuilding = t
 				end
+				if target.kind == "Building" then
+					-- a station milestone reached (1, 10, 25, 50, 100 owned: tiers 1-5; 100 = the dark tower)
+					local owned = data.Buildings[target.id]
+					for tier, milestone in BuildingConfig.StationMilestones do
+						if owned == milestone then
+							log.tiers[target.id] = log.tiers[target.id] or {}
+							log.tiers[target.id][tier] = t
+						end
+					end
+				end
 				local upgrade = target.kind == "Upgrade" and UpgradeConfig.Get(target.id)
 				if upgrade and upgrade.Kind == "Tool" then
 					log.tools[upgrade.Tier] = { t = t, level = data.BlockLevel }
@@ -366,10 +376,91 @@ return function(sources)
 		say("tap share of damage by layer, with Frost Touch (the tool alone): " .. table.concat(parts, ", "))
 	end
 
-	local only = sources.SimOnly -- (optional) "first": the first runs only
+	local only = sources.SimOnly -- (optional) "first": the first runs only, "tiers": the building tiers only
 	local SEEDS = 3
 	local function seedRng(seed)
 		return Random.new(seed * 101)
+	end
+
+	-- 0. Building tiers: when a normal (4 taps/s) and a fast (7 taps/s) player first reach each station tier (1, 10, 25,
+	-- 50, 100 owned; 100 = the dark tower), run after run (buildings reset on rebirth), seeds 1-3.
+	local TIER_RUNS = tonumber(sources.SimTierRuns) or 6
+	local function sayTiers()
+		local milestones = BuildingConfig.StationMilestones
+		for _, scenario in { { name = "Normal (4 taps/s)", taps = 4 }, { name = "Fast (7 taps/s)", taps = 7 } } do
+			if sources.SimTierTaps and tonumber(sources.SimTierTaps) ~= scenario.taps then
+				continue
+			end
+			-- [run][building][tier] = { times over the seeds }, [run].any[tier] = { first time any building reached it }
+			local byRun, lengths = {}, {}
+			for seed = 1, SEEDS do
+				local data = newSave()
+				local rng = seedRng(seed)
+				local clock = { uid = 1 }
+				for runNumber = 1, TIER_RUNS do
+					local log = playRun(data, scenario, rng, clock)
+					local row = byRun[runNumber] or { any = {}, buildings = {}, frostCores = {} }
+					byRun[runNumber] = row
+					lengths[runNumber] = (lengths[runNumber] or 0) + log.length / SEEDS
+					table.insert(row.frostCores, data.FrostCores)
+					for tier = 1, #milestones do
+						local first, firstId = nil, nil
+						for id, times in log.tiers do
+							if times[tier] and (not first or times[tier] < first) then
+								first, firstId = times[tier], id
+							end
+							if times[tier] then
+								row.buildings[id] = row.buildings[id] or {}
+								row.buildings[id][tier] = row.buildings[id][tier] or {}
+								table.insert(row.buildings[id][tier], times[tier])
+							end
+						end
+						row.any[tier] = row.any[tier] or {}
+						table.insert(row.any[tier], if first then { t = first, id = firstId } else false)
+					end
+					if runNumber < TIER_RUNS then
+						rebirth(data)
+					end
+				end
+			end
+			say(`== Building tiers: {scenario.name}, seeds 1 | 2 | 3, each run (buildings reset on rebirth) ==`)
+			say("  first building to reach each tier (owned 1, 10, 25, 50, 100), the minute in the run; T5 = the first dark tower")
+			for runNumber = 1, TIER_RUNS do
+				local row = byRun[runNumber]
+				local parts = {}
+				for tier = 2, #milestones do
+					local cells = {}
+					for _, cell in row.any[tier] do
+						table.insert(cells, if cell then `{mmss(cell.t)} {cell.id}` else "never")
+					end
+					table.insert(parts, `T{tier} {table.concat(cells, " | ")}`)
+				end
+				say(string.format("run %d (%.0f min, Frost Cores after it %s): %s", runNumber, lengths[runNumber] / 60, table.concat(row.frostCores, "/"), table.concat(parts, ";  ")))
+			end
+			for _, runNumber in { 1, math.min(3, TIER_RUNS), TIER_RUNS } do
+				say(`  run {runNumber}, each building: the average minute it reached tiers 2-5 (seeds that reached it)`)
+				for _, building in BuildingConfig.Buildings do
+					local cells = {}
+					for tier = 2, #milestones do
+						local times = byRun[runNumber].buildings[building.Id] and byRun[runNumber].buildings[building.Id][tier]
+						if times and #times > 0 then
+							local total = 0
+							for _, value in times do
+								total += value
+							end
+							table.insert(cells, string.format("T%d %s (%d/%d)", tier, mmss(total / #times), #times, SEEDS))
+						else
+							table.insert(cells, `T{tier} never`)
+						end
+					end
+					say(string.format("    %-19s %s", building.Id, table.concat(cells, "  ")))
+				end
+			end
+		end
+	end
+	if only == "tiers" then
+		sayTiers()
+		return table.concat(lines, "\n")
 	end
 
 	-- 1. Every tap speed's first run, three seeds each (the same seeds as the normal player's runs below).
@@ -538,6 +629,9 @@ return function(sources)
 			end
 			say(string.format("T%-2d %-15s dmg %-9s cost %-9s %s", tool.Tier, tool.Name, NumberFormat.Short(tool.TapDamage), NumberFormat.Short(tool.Cost), table.concat(cells, " | ")))
 		end
+	end
+	if only ~= "first" then
+		sayTiers()
 	end
 	return table.concat(lines, "\n")
 end
