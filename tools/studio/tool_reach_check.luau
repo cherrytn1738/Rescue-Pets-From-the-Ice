@@ -3,7 +3,7 @@ tool_reach_check.luau - where every tool's strike lands on your ice block (a sol
 execute_luau; the client's Studio must be in Play with you on your plot's tapping spot).
 
 For each tier in TIERS: asks the debug menu for that tool tier, sends you home (the tapping spot, facing the ice),
-then plays each of its family's swing variants from SwingConfig.AnimationIds, freezes it at ImpactAt and measures:
+then plays each of its swing's variants (SwingConfig.Swing: the heavy ones for tiers 14-18) from SwingConfig.AnimationIds, freezes it at ImpactAt and measures:
  * Tip: the Tip attachment's distance to the block's surface (negative = inside the ice);
  * Deepest: how far the deepest corner of any of the tool's parts goes into the block (0 = never inside);
  * Avatar: the smallest gap between the tool's parts (Handle excepted) and your torso and head boxes (negative =
@@ -91,7 +91,7 @@ for _, tier in TIERS do
 	end
 	local animator = character.Humanoid:FindFirstChildOfClass("Animator")
 	local info = UpgradeConfig.Tools[tier]
-	local family = SwingConfig.Family(info.Family)
+	local family = SwingConfig.Swing(info.Family, tier) -- (the tier's own swing: 14-18 the heavy one)
 	local body = { character:FindFirstChild("UpperTorso"), character:FindFirstChild("LowerTorso"), character:FindFirstChild("Head") }
 	for _, variant in family.Variants do
 		local anim = Instance.new("Animation")

@@ -300,7 +300,7 @@ def flame_pick(b, t, k):
 
 def cosmic_pick(b, t, k):
     """A crescent-moon head (its horns are the points) with small planets and stars on a glowing orbit round it."""
-    top = 3.78 * reach(k) - 0.4
+    top = 3.78 * reach(k) - 0.52  # (its heavy overhead leans further in: tools/tool_reach.py)
     shaft(b, top + 0.1, 0.19, "ArcaneDeep", "Rubber", "RuneViolet", grip=(0.28, 1.2), bands=(1.45, top * 0.62, top - 0.45))
     head = []
     centre = Vector((0.0, top - 0.75 * k))
@@ -443,7 +443,7 @@ def thunder_hammer(b, t, k):
 
 def comet_hammer(b, t, k):
     """A huge round head with a comet's tail of glowing streaks sweeping back from it."""
-    top = 3.5 * reach(k) - 0.3
+    top = 3.5 * reach(k) - 0.55  # (its heavy slam leans further in: tools/tool_reach.py)
     shaft(b, top + 0.1, 0.19, "ArcaneDeep", "Rubber", "Moonstone", grip=(0.28, 1.2), bands=(1.45, top * 0.6))
     head = []
     r = 0.78 * k

@@ -33,9 +33,16 @@ def main():
     if not edit:
         sys.exit("No Studio in Edit mode found (stop any Play first).")
     code = open(os.path.join(HERE, "studio", "build_swing_animations.luau"), encoding="utf8").read()
-    result = mcp.call("execute_luau", {"code": code, "datamodel_type": "Edit", "studio_id": edit[0]["id"]}, 120)
-    start = result.find("{")
-    files = json.loads(result[start:result.rfind("}") + 1])
+
+    def run(prefix):
+        return mcp.call("execute_luau", {"code": prefix + chr(10) + code, "datamodel_type": "Edit", "studio_id": edit[0]["id"]}, 120)
+    listing = run('NAMES = "?list"')
+    names = json.loads(listing[listing.find("["):listing.rfind("]") + 1])
+    files = {}
+    for i in range(0, len(names), 6):  # (a batch at a time: MCP cuts a long answer off)
+        batch = names[i:i + 6]
+        result = run("NAMES = { %s }" % ", ".join('"%s"' % n for n in batch))
+        files.update(json.loads(result[result.find("{"):result.rfind("}") + 1]))
     os.makedirs(OUT, exist_ok=True)
     for name, data in sorted(files.items()):
         path = os.path.join(OUT, name + ".rbxm")

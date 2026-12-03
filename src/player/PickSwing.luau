@@ -10,6 +10,7 @@ character's animations replicate from its owner).
    (nearly) standing still, so walking legs stay free.
  * At the strike: the family's camera nudge (Effects.Nudge: none with reduced effects) and a drill's bit spinning
    (ToolFX.SpinBit).
+ * The bigger tools swing heavier (SwingConfig.Swing: tiers 11-13 a stronger nudge, 14-18 the family's Heavy swing).
  * Swords and the magical tools draw a trail during the slash (ToolFX.Trail: the tool's SwingTrail, in the tier's
    spark colour; not with reduced effects). Other players see both through ToolFX too.
  * An R6 avatar, or a variant with no uploaded animation, gets the default tool slash instead.
@@ -73,9 +74,12 @@ function PickSwing.Swing()
 	if not tool or not tool:IsA("Tool") then
 		return
 	end
-	local familyName = tool:GetAttribute("Family") or "Pick"
-	local family = SwingConfig.Family(familyName)
 	local tracks = tracksFor(character)
+	local family = SwingConfig.Swing(tool:GetAttribute("Family"), tool:GetAttribute("Tier")) -- (tiers 14-18: the heavy swing)
+	if tracks and not tracks[family.Variants[1]] then
+		family = SwingConfig.Family(tool:GetAttribute("Family")) -- (a heavy swing not uploaded yet: the family's own)
+	end
+	local familyName = (tool:GetAttribute("Family") or "Pick") .. family.Weight
 	local now = os.clock()
 	local sameFamily = lastFamily == familyName
 	local variant = SwingConfig.NextVariant(family, if sameFamily then lastVariant else nil)

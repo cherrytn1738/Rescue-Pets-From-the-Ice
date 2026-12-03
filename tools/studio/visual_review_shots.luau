@@ -612,7 +612,11 @@ local function unfreeze()
 end
 local function heldFamily()
 	local tool = me.Character and me.Character:FindFirstChild("IceTool")
-	return SwingConfig.Family(tool and tool:GetAttribute("Family"))
+	local swing = SwingConfig.Swing(tool and tool:GetAttribute("Family"), tool and tool:GetAttribute("Tier"))
+	if (SwingConfig.AnimationIds.R15[swing.Variants[1]] or 0) == 0 then
+		return SwingConfig.Family(tool and tool:GetAttribute("Family")) -- (a heavy swing not uploaded yet)
+	end
+	return swing
 end
 local function holdSwing(at: number?, variant: string?)
 	local animate = me.Character and me.Character:FindFirstChild("Animate")
@@ -762,6 +766,72 @@ for _, tier in TOOL_LOOKS do
 		return { Wait = 0.8 }
 	end, { "844x390" })
 end
+-- The held auras (IceLooks.ToolAuras, ToolAura: tiers 6-18), by day and at night: held (a little further out than the
+-- close-up, so the particles show), walking at night, on the phone at night mid-swing, the flare on real hits, reduced
+-- effects.
+local function toolLook(look: string)
+	dbg("SetDayLook", { Look = look })
+	waitFor(function()
+		return game:GetService("Lighting"):GetAttribute("LightingPreset") == look
+	end, 8)
+	task.wait(1.4)
+end
+local function auraHeld()
+	standAt(plotPoint(0, 26, 4), plotPoint(0, 0, 4))
+	follow(Vector3.new(5.5, 3.4, -8.5), Vector3.new(0.9, 3, -0.5), 46)
+	return { Wait = 1.6 }
+end
+for tier = 6, 18 do
+	for _, look in { "Day", "Night" } do
+		shot(`tools/aura_tier{tier}_{string.lower(look)}`, function()
+			unfreeze()
+			setReduced(false)
+			toolLook(look)
+			dbg("SetToolTier", { Tier = tier })
+			task.wait(1.2)
+			return auraHeld()
+		end)
+	end
+	shot(`tools/aura_tier{tier}_walk_night`, function()
+		toolLook("Night")
+		dbg("SetToolTier", { Tier = tier })
+		task.wait(1)
+		return walkShot()
+	end)
+	shot(`tools/phone_aura_tier{tier}_night`, function()
+		unfreeze()
+		toolLook("Night")
+		dbg("SetToolTier", { Tier = tier })
+		task.wait(1)
+		standAt(plotPoint(0, 26, 4), plotPoint(0, 0, 4))
+		staging.hud = true
+		follow(Vector3.new(1.5, 5.5, 11), Vector3.new(0, 3, -14), 70)
+		task.wait(0.6)
+		holdSwing()
+		return { Wait = 0.8 }
+	end, { "844x390" })
+end
+for _, tier in { 7, 10, 12, 14, 16, 18 } do
+	shot(`tools/aura_flare_tier{tier}`, function()
+		toolLook("Night")
+		local setup = magicShot(tier, false)
+		setup.Wait = 0.12 -- (the flare: just after the last hit)
+		return setup
+	end)
+end
+shot("tools/aura_tier18_reduced_night", function()
+	unfreeze()
+	toolLook("Night")
+	setReduced(true)
+	dbg("SetToolTier", { Tier = 18 })
+	task.wait(1.2)
+	local setup = auraHeld()
+	return setup
+end)
+shot("tools/aura_tier18_reduced_off_again", function()
+	setReduced(false)
+	return auraHeld()
+end)
 -- The Book's Holiday tab (both holiday creatures rescued): the candy-cane skin, before the golden one (which wins).
 shot("tools/tool_candy_cane_skin", function()
 	unfreeze()
@@ -783,6 +853,16 @@ shot("tools/tool_candy_cane_skin_tier12", function()
 	follow(Vector3.new(4.6, 3.0, -6.8), Vector3.new(0.9, 2.4, -0.2), 42)
 	return { Wait = 1.5 }
 end)
+shot("tools/aura_candy_cane_tier17_night", function()
+	unfreeze()
+	for _, creatureId in { "GingerbreadPenguin", "JingleReindeer" } do
+		petOf(creatureId, false)
+	end
+	toolLook("Night")
+	dbg("SetToolTier", { Tier = 17 })
+	task.wait(1.5)
+	return auraHeld()
+end)
 shot("tools/tool_golden_skin", function()
 	-- the Creature Book's Golden page: every creature Golden
 	for _, creature in CreatureConfig.Creatures do
@@ -796,6 +876,13 @@ shot("tools/tool_golden_skin", function()
 	return { Wait = 1.5 }
 end)
 shot("tools/tool_golden_skin_swing", swingShot)
+shot("tools/aura_golden_tier17_night", function()
+	unfreeze()
+	toolLook("Night")
+	dbg("SetToolTier", { Tier = 17 })
+	task.wait(1.5)
+	return auraHeld()
+end)
 -- Each family's variants (SwingConfig), held at the top of the wind-up and at the strike, from the play camera's side.
 for _, familyName in SwingConfig.FamilyOrder do
 	local family = SwingConfig.Families[familyName]
@@ -820,6 +907,49 @@ for _, familyName in SwingConfig.FamilyOrder do
 		end
 	end
 end -- (after the golden skin shot: the skin is already on)
+-- The heavy swings (tiers 14-18) next to their family's normal swing, the same tool, frame by frame: each held at six
+-- moments through the swing (STRIP: shares of its length), from the play camera's side (HEAVY_SWINGS.png).
+local STRIP = { 0.12, 0.25, 0.38, 0.5, 0.65, 0.85 }
+local function holdAt(variant: string, dip: string, at: number)
+	local animate = me.Character and me.Character:FindFirstChild("Animate")
+	local anim = animator()
+	if not (animate and anim) then
+		return
+	end
+	animate.Enabled = false
+	for _, name in { variant, dip } do
+		local id = SwingConfig.AnimationIds.R15[name] or 0
+		if id > 0 then
+			local animation = Instance.new("Animation")
+			animation.AnimationId = "rbxassetid://" .. id
+			local track = anim:LoadAnimation(animation)
+			track.Priority = Enum.AnimationPriority.Action
+			track:Play(0)
+			RunService.RenderStepped:Wait()
+			track.TimePosition = at
+			track:AdjustSpeed(0)
+		end
+	end
+end
+for tier = SwingConfig.Weights.Heavy.FromTier, 18 do
+	local familyName = UpgradeConfig.Tools[tier].Family
+	local family = SwingConfig.Family(familyName)
+	for _, weight in { "normal", "heavy" } do
+		local swing = if weight == "heavy" then family.Heavy else family
+		for index, share in STRIP do
+			shot(`tools/heavy_strip_t{tier}_{weight}_{index}`, function()
+				unfreeze()
+				dbg("SetToolTier", { Tier = tier })
+				task.wait(0.6)
+				standAt(plotPoint(0, 26, 4), plotPoint(0, 0, 4))
+				follow(Vector3.new(9, 4, 4), Vector3.new(0, 2.5, -2.5), 70)
+				task.wait(0.5)
+				holdAt(swing.Variants[1], swing.Dip, share * swing.Length)
+				return { Wait = 0.5 }
+			end)
+		end
+	end
+end
 shot("tools/tool_golden_skin_walk", walkShot)
 
 -- Ice: every layer with every rarity, the crack stages, the shatter, the sled, the Mythic Block.

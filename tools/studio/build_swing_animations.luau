@@ -58,8 +58,22 @@ local function hex(data: buffer): string
 	return table.concat(parts)
 end
 
+-- NAMES (set before the script by tools/make_swing_animations.py: a batch, since MCP cuts a long answer off): just
+-- these; "?list" returns every animation's name instead.
+local wanted = NAMES
+if wanted == "?list" then
+	local names = {}
+	for name in SwingConfig.R15 do
+		table.insert(names, name)
+	end
+	table.sort(names)
+	return HttpService:JSONEncode(names)
+end
 local out = {}
 for name, frames in SwingConfig.R15 do
+	if wanted and not table.find(wanted, name) then
+		continue
+	end
 	local sequence = build(name, frames, SwingConfig.R15Parents)
 	out["PickSwing" .. name] = hex(SerializationService:SerializeInstancesAsync({ sequence }))
 	sequence:Destroy()

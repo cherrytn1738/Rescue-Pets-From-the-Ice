@@ -556,25 +556,25 @@ window.SHOTS = [
   "category": "tools",
   "name": "aura_candy_cane_tier17_night",
   "file": "tools/aura_candy_cane_tier17_night.jpg",
-  "before": null
+  "before": "../visual-review-before/tools/aura_candy_cane_tier17_night.jpg"
  },
  {
   "category": "tools",
   "name": "aura_flare_tier10",
   "file": "tools/aura_flare_tier10.jpg",
-  "before": null
+  "before": "../visual-review-before/tools/aura_flare_tier10.jpg"
  },
  {
   "category": "tools",
   "name": "aura_flare_tier12",
   "file": "tools/aura_flare_tier12.jpg",
-  "before": null
+  "before": "../visual-review-before/tools/aura_flare_tier12.jpg"
  },
  {
   "category": "tools",
   "name": "aura_flare_tier14",
   "file": "tools/aura_flare_tier14.jpg",
-  "before": null
+  "before": "../visual-review-before/tools/aura_flare_tier14.jpg"
  },
  {
   "category": "tools",
@@ -586,25 +586,25 @@ window.SHOTS = [
   "category": "tools",
   "name": "aura_flare_tier18",
   "file": "tools/aura_flare_tier18.jpg",
-  "before": null
+  "before": "../visual-review-before/tools/aura_flare_tier18.jpg"
  },
  {
   "category": "tools",
   "name": "aura_flare_tier7",
   "file": "tools/aura_flare_tier7.jpg",
-  "before": null
+  "before": "../visual-review-before/tools/aura_flare_tier7.jpg"
  },
  {
   "category": "tools",
   "name": "aura_golden_tier17_night",
   "file": "tools/aura_golden_tier17_night.jpg",
-  "before": null
+  "before": "../visual-review-before/tools/aura_golden_tier17_night.jpg"
  },
  {
   "category": "tools",
   "name": "aura_tier10_day",
   "file": "tools/aura_tier10_day.jpg",
-  "before": null
+  "before": "../visual-review-before/tools/aura_tier10_day.jpg"
  },
  {
   "category": "tools",
@@ -616,13 +616,13 @@ window.SHOTS = [
   "category": "tools",
   "name": "aura_tier10_walk_night",
   "file": "tools/aura_tier10_walk_night.jpg",
-  "before": null
+  "before": "../visual-review-before/tools/aura_tier10_walk_night.jpg"
  },
  {
   "category": "tools",
   "name": "aura_tier11_day",
   "file": "tools/aura_tier11_day.jpg",
-  "before": null
+  "before": "../visual-review-before/tools/aura_tier11_day.jpg"
  },
  {
   "category": "tools",
@@ -634,13 +634,13 @@ window.SHOTS = [
   "category": "tools",
   "name": "aura_tier11_walk_night",
   "file": "tools/aura_tier11_walk_night.jpg",
-  "before": null
+  "before": "../visual-review-before/tools/aura_tier11_walk_night.jpg"
  },
  {
   "category": "tools",
   "name": "aura_tier12_day",
   "file": "tools/aura_tier12_day.jpg",
-  "before": null
+  "before": "../visual-review-before/tools/aura_tier12_day.jpg"
  },
  {
   "category": "tools",
@@ -652,13 +652,13 @@ window.SHOTS = [
   "category": "tools",
   "name": "aura_tier12_walk_night",
   "file": "tools/aura_tier12_walk_night.jpg",
-  "before": null
+  "before": "../visual-review-before/tools/aura_tier12_walk_night.jpg"
  },
  {
   "category": "tools",
   "name": "aura_tier13_day",
   "file": "tools/aura_tier13_day.jpg",
-  "before": null
+  "before": "../visual-review-before/tools/aura_tier13_day.jpg"
  },
  {
   "category": "tools",
@@ -670,13 +670,13 @@ window.SHOTS = [
   "category": "tools",
   "name": "aura_tier13_walk_night",
   "file": "tools/aura_tier13_walk_night.jpg",
-  "before": null
+  "before": "../visual-review-before/tools/aura_tier13_walk_night.jpg"
  },
  {
   "category": "tools",
   "name": "aura_tier14_day",
   "file": "tools/aura_tier14_day.jpg",
-  "before": null
+  "before": "../visual-review-before/tools/aura_tier14_day.jpg"
  },
  {
   "category": "tools",
@@ -688,13 +688,13 @@ window.SHOTS = [
   "category": "tools",
   "name": "aura_tier14_walk_night",
   "file": "tools/aura_tier14_walk_night.jpg",
-  "before": null
+  "before": "../visual-review-before/tools/aura_tier14_walk_night.jpg"
  },
  {
   "category": "tools",
   "name": "aura_tier15_day",
   "file": "tools/aura_tier15_day.jpg",
-  "before": null
+  "before": "../visual-review-before/tools/aura_tier15_day.jpg"
  },
  {
   "category": "tools",
@@ -706,7 +706,7 @@ window.SHOTS = [
   "category": "tools",
   "name": "aura_tier15_walk_night",
   "file": "tools/aura_tier15_walk_night.jpg",
-  "before": null
+  "before": "../visual-review-before/tools/aura_tier15_walk_night.jpg"
  },
  {
   "category": "tools",
@@ -724,13 +724,13 @@ window.SHOTS = [
   "category": "tools",
   "name": "aura_tier16_walk_night",
   "file": "tools/aura_tier16_walk_night.jpg",
-  "before": null
+  "before": "../visual-review-before/tools/aura_tier16_walk_night.jpg"
  },
  {
   "category": "tools",
   "name": "aura_tier17_day",
   "file": "tools/aura_tier17_day.jpg",
-  "before": null
+  "before": "../visual-review-before/tools/aura_tier17_day.jpg"
  },
  {
   "category": "tools",
@@ -742,13 +742,13 @@ window.SHOTS = [
   "category": "tools",
   "name": "aura_tier17_walk_night",
   "file": "tools/aura_tier17_walk_night.jpg",
-  "before": null
+  "before": "../visual-review-before/tools/aura_tier17_walk_night.jpg"
  },
  {
   "category": "tools",
   "name": "aura_tier18_day",
   "file": "tools/aura_tier18_day.jpg",
-  "before": null
+  "before": "../visual-review-before/tools/aura_tier18_day.jpg"
  },
  {
   "category": "tools",
@@ -760,25 +760,25 @@ window.SHOTS = [
   "category": "tools",
   "name": "aura_tier18_reduced_night",
   "file": "tools/aura_tier18_reduced_night.jpg",
-  "before": null
+  "before": "../visual-review-before/tools/aura_tier18_reduced_night.jpg"
  },
  {
   "category": "tools",
   "name": "aura_tier18_reduced_off_again",
   "file": "tools/aura_tier18_reduced_off_again.jpg",
-  "before": null
+  "before": "../visual-review-before/tools/aura_tier18_reduced_off_again.jpg"
  },
  {
   "category": "tools",
   "name": "aura_tier18_walk_night",
   "file": "tools/aura_tier18_walk_night.jpg",
-  "before": null
+  "before": "../visual-review-before/tools/aura_tier18_walk_night.jpg"
  },
  {
   "category": "tools",
   "name": "aura_tier6_day",
   "file": "tools/aura_tier6_day.jpg",
-  "before": null
+  "before": "../visual-review-before/tools/aura_tier6_day.jpg"
  },
  {
   "category": "tools",
@@ -790,13 +790,13 @@ window.SHOTS = [
   "category": "tools",
   "name": "aura_tier6_walk_night",
   "file": "tools/aura_tier6_walk_night.jpg",
-  "before": null
+  "before": "../visual-review-before/tools/aura_tier6_walk_night.jpg"
  },
  {
   "category": "tools",
   "name": "aura_tier7_day",
   "file": "tools/aura_tier7_day.jpg",
-  "before": null
+  "before": "../visual-review-before/tools/aura_tier7_day.jpg"
  },
  {
   "category": "tools",
@@ -808,7 +808,7 @@ window.SHOTS = [
   "category": "tools",
   "name": "aura_tier7_walk_night",
   "file": "tools/aura_tier7_walk_night.jpg",
-  "before": null
+  "before": "../visual-review-before/tools/aura_tier7_walk_night.jpg"
  },
  {
   "category": "tools",
@@ -826,13 +826,13 @@ window.SHOTS = [
   "category": "tools",
   "name": "aura_tier8_walk_night",
   "file": "tools/aura_tier8_walk_night.jpg",
-  "before": null
+  "before": "../visual-review-before/tools/aura_tier8_walk_night.jpg"
  },
  {
   "category": "tools",
   "name": "aura_tier9_day",
   "file": "tools/aura_tier9_day.jpg",
-  "before": null
+  "before": "../visual-review-before/tools/aura_tier9_day.jpg"
  },
  {
   "category": "tools",
@@ -844,6 +844,366 @@ window.SHOTS = [
   "category": "tools",
   "name": "aura_tier9_walk_night",
   "file": "tools/aura_tier9_walk_night.jpg",
+  "before": "../visual-review-before/tools/aura_tier9_walk_night.jpg"
+ },
+ {
+  "category": "tools",
+  "name": "heavy_strip_t14_heavy_1",
+  "file": "tools/heavy_strip_t14_heavy_1.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "heavy_strip_t14_heavy_2",
+  "file": "tools/heavy_strip_t14_heavy_2.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "heavy_strip_t14_heavy_3",
+  "file": "tools/heavy_strip_t14_heavy_3.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "heavy_strip_t14_heavy_4",
+  "file": "tools/heavy_strip_t14_heavy_4.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "heavy_strip_t14_heavy_5",
+  "file": "tools/heavy_strip_t14_heavy_5.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "heavy_strip_t14_heavy_6",
+  "file": "tools/heavy_strip_t14_heavy_6.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "heavy_strip_t14_normal_1",
+  "file": "tools/heavy_strip_t14_normal_1.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "heavy_strip_t14_normal_2",
+  "file": "tools/heavy_strip_t14_normal_2.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "heavy_strip_t14_normal_3",
+  "file": "tools/heavy_strip_t14_normal_3.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "heavy_strip_t14_normal_4",
+  "file": "tools/heavy_strip_t14_normal_4.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "heavy_strip_t14_normal_5",
+  "file": "tools/heavy_strip_t14_normal_5.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "heavy_strip_t14_normal_6",
+  "file": "tools/heavy_strip_t14_normal_6.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "heavy_strip_t15_heavy_1",
+  "file": "tools/heavy_strip_t15_heavy_1.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "heavy_strip_t15_heavy_2",
+  "file": "tools/heavy_strip_t15_heavy_2.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "heavy_strip_t15_heavy_3",
+  "file": "tools/heavy_strip_t15_heavy_3.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "heavy_strip_t15_heavy_4",
+  "file": "tools/heavy_strip_t15_heavy_4.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "heavy_strip_t15_heavy_5",
+  "file": "tools/heavy_strip_t15_heavy_5.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "heavy_strip_t15_heavy_6",
+  "file": "tools/heavy_strip_t15_heavy_6.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "heavy_strip_t15_normal_1",
+  "file": "tools/heavy_strip_t15_normal_1.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "heavy_strip_t15_normal_2",
+  "file": "tools/heavy_strip_t15_normal_2.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "heavy_strip_t15_normal_3",
+  "file": "tools/heavy_strip_t15_normal_3.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "heavy_strip_t15_normal_4",
+  "file": "tools/heavy_strip_t15_normal_4.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "heavy_strip_t15_normal_5",
+  "file": "tools/heavy_strip_t15_normal_5.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "heavy_strip_t15_normal_6",
+  "file": "tools/heavy_strip_t15_normal_6.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "heavy_strip_t16_heavy_1",
+  "file": "tools/heavy_strip_t16_heavy_1.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "heavy_strip_t16_heavy_2",
+  "file": "tools/heavy_strip_t16_heavy_2.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "heavy_strip_t16_heavy_3",
+  "file": "tools/heavy_strip_t16_heavy_3.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "heavy_strip_t16_heavy_4",
+  "file": "tools/heavy_strip_t16_heavy_4.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "heavy_strip_t16_heavy_5",
+  "file": "tools/heavy_strip_t16_heavy_5.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "heavy_strip_t16_heavy_6",
+  "file": "tools/heavy_strip_t16_heavy_6.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "heavy_strip_t16_normal_1",
+  "file": "tools/heavy_strip_t16_normal_1.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "heavy_strip_t16_normal_2",
+  "file": "tools/heavy_strip_t16_normal_2.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "heavy_strip_t16_normal_3",
+  "file": "tools/heavy_strip_t16_normal_3.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "heavy_strip_t16_normal_4",
+  "file": "tools/heavy_strip_t16_normal_4.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "heavy_strip_t16_normal_5",
+  "file": "tools/heavy_strip_t16_normal_5.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "heavy_strip_t16_normal_6",
+  "file": "tools/heavy_strip_t16_normal_6.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "heavy_strip_t17_heavy_1",
+  "file": "tools/heavy_strip_t17_heavy_1.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "heavy_strip_t17_heavy_2",
+  "file": "tools/heavy_strip_t17_heavy_2.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "heavy_strip_t17_heavy_3",
+  "file": "tools/heavy_strip_t17_heavy_3.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "heavy_strip_t17_heavy_4",
+  "file": "tools/heavy_strip_t17_heavy_4.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "heavy_strip_t17_heavy_5",
+  "file": "tools/heavy_strip_t17_heavy_5.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "heavy_strip_t17_heavy_6",
+  "file": "tools/heavy_strip_t17_heavy_6.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "heavy_strip_t17_normal_1",
+  "file": "tools/heavy_strip_t17_normal_1.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "heavy_strip_t17_normal_2",
+  "file": "tools/heavy_strip_t17_normal_2.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "heavy_strip_t17_normal_3",
+  "file": "tools/heavy_strip_t17_normal_3.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "heavy_strip_t17_normal_4",
+  "file": "tools/heavy_strip_t17_normal_4.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "heavy_strip_t17_normal_5",
+  "file": "tools/heavy_strip_t17_normal_5.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "heavy_strip_t17_normal_6",
+  "file": "tools/heavy_strip_t17_normal_6.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "heavy_strip_t18_heavy_1",
+  "file": "tools/heavy_strip_t18_heavy_1.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "heavy_strip_t18_heavy_2",
+  "file": "tools/heavy_strip_t18_heavy_2.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "heavy_strip_t18_heavy_3",
+  "file": "tools/heavy_strip_t18_heavy_3.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "heavy_strip_t18_heavy_4",
+  "file": "tools/heavy_strip_t18_heavy_4.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "heavy_strip_t18_heavy_5",
+  "file": "tools/heavy_strip_t18_heavy_5.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "heavy_strip_t18_heavy_6",
+  "file": "tools/heavy_strip_t18_heavy_6.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "heavy_strip_t18_normal_1",
+  "file": "tools/heavy_strip_t18_normal_1.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "heavy_strip_t18_normal_2",
+  "file": "tools/heavy_strip_t18_normal_2.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "heavy_strip_t18_normal_3",
+  "file": "tools/heavy_strip_t18_normal_3.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "heavy_strip_t18_normal_4",
+  "file": "tools/heavy_strip_t18_normal_4.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "heavy_strip_t18_normal_5",
+  "file": "tools/heavy_strip_t18_normal_5.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "heavy_strip_t18_normal_6",
+  "file": "tools/heavy_strip_t18_normal_6.jpg",
   "before": null
  },
  {
@@ -910,49 +1270,49 @@ window.SHOTS = [
   "category": "tools",
   "name": "phone_aura_tier10_night_844x390",
   "file": "tools/phone_aura_tier10_night_844x390.jpg",
-  "before": null
+  "before": "../visual-review-before/tools/phone_aura_tier10_night_844x390.jpg"
  },
  {
   "category": "tools",
   "name": "phone_aura_tier11_night_844x390",
   "file": "tools/phone_aura_tier11_night_844x390.jpg",
-  "before": null
+  "before": "../visual-review-before/tools/phone_aura_tier11_night_844x390.jpg"
  },
  {
   "category": "tools",
   "name": "phone_aura_tier12_night_844x390",
   "file": "tools/phone_aura_tier12_night_844x390.jpg",
-  "before": null
+  "before": "../visual-review-before/tools/phone_aura_tier12_night_844x390.jpg"
  },
  {
   "category": "tools",
   "name": "phone_aura_tier13_night_844x390",
   "file": "tools/phone_aura_tier13_night_844x390.jpg",
-  "before": null
+  "before": "../visual-review-before/tools/phone_aura_tier13_night_844x390.jpg"
  },
  {
   "category": "tools",
   "name": "phone_aura_tier14_night_844x390",
   "file": "tools/phone_aura_tier14_night_844x390.jpg",
-  "before": null
+  "before": "../visual-review-before/tools/phone_aura_tier14_night_844x390.jpg"
  },
  {
   "category": "tools",
   "name": "phone_aura_tier15_night_844x390",
   "file": "tools/phone_aura_tier15_night_844x390.jpg",
-  "before": null
+  "before": "../visual-review-before/tools/phone_aura_tier15_night_844x390.jpg"
  },
  {
   "category": "tools",
   "name": "phone_aura_tier16_night_844x390",
   "file": "tools/phone_aura_tier16_night_844x390.jpg",
-  "before": null
+  "before": "../visual-review-before/tools/phone_aura_tier16_night_844x390.jpg"
  },
  {
   "category": "tools",
   "name": "phone_aura_tier17_night_844x390",
   "file": "tools/phone_aura_tier17_night_844x390.jpg",
-  "before": null
+  "before": "../visual-review-before/tools/phone_aura_tier17_night_844x390.jpg"
  },
  {
   "category": "tools",
@@ -964,25 +1324,25 @@ window.SHOTS = [
   "category": "tools",
   "name": "phone_aura_tier6_night_844x390",
   "file": "tools/phone_aura_tier6_night_844x390.jpg",
-  "before": null
+  "before": "../visual-review-before/tools/phone_aura_tier6_night_844x390.jpg"
  },
  {
   "category": "tools",
   "name": "phone_aura_tier7_night_844x390",
   "file": "tools/phone_aura_tier7_night_844x390.jpg",
-  "before": null
+  "before": "../visual-review-before/tools/phone_aura_tier7_night_844x390.jpg"
  },
  {
   "category": "tools",
   "name": "phone_aura_tier8_night_844x390",
   "file": "tools/phone_aura_tier8_night_844x390.jpg",
-  "before": null
+  "before": "../visual-review-before/tools/phone_aura_tier8_night_844x390.jpg"
  },
  {
   "category": "tools",
   "name": "phone_aura_tier9_night_844x390",
   "file": "tools/phone_aura_tier9_night_844x390.jpg",
-  "before": null
+  "before": "../visual-review-before/tools/phone_aura_tier9_night_844x390.jpg"
  },
  {
   "category": "tools",

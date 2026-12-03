@@ -140,3 +140,26 @@ From the tapping spot (where players stand) no tool reaches the ice; these are t
 - Shots: `aura_*`, `phone_aura_*` in `store-assets/visual-review/tools/`; sheet `store-assets/visual-review/TOOL_AURAS.png`.
 - Check by eye: the auras at night in Play, walking round other players; the hit flare in motion (stills catch it
   poorly); your own aura switching off when your tool covers the block (it should never hide the creature).
+
+## Part 3: heavy swings (done)
+
+- `SwingConfig.Weights`, `SwingConfig.Swing(family, tier)`: tiers 1-10 the family's swing, 11-13 its Strong step (the
+  same animations, nudge x1.3, impact x1.25), 14-18 its Heavy swing: every variant and the dip as `<Name>Heavy`, made
+  from the family's poses: time x1.18, a 0.07 s hang at the top, the wind-up 1.25x further from the hold, the strike
+  and dip 1.1x, nudge x1.6 (at most 0.45; none with reduced effects), impact chips x1.6, size x1.2, sparks x1.4.
+  MaxSpeed grows with the length, so the quickest heavy swing is as quick as the family's: tapping speed unchanged,
+  a faster tap cuts in, never queues. R6 keeps the default slash; others see heavy swings by their animation (ToolFX).
+- 17 new animations (`store-assets/animations/PickSwing*Heavy.rbxm`, group 921449746, all approved), ids in
+  `SwingConfig.AnimationIds`. The normal swings' files are unchanged. `make_swing_animations.py` now fetches in batches.
+- Reach with the heavy swings (`python tools/tool_reach.py`): the heavy slam and overhead leaned the Comet Hammer
+  (0.70) and Cosmic Pick (0.56) too deep, so their handles were shortened a little (re-uploaded in place, templates
+  rebuilt; their icons were not re-rendered: the change is a few tenths of a stud). Final: at most 0.48 into the ice
+  (Thunder Hammer, Starbreaker), at least 0.17 from the body. Lava Axe 0 / 0.86, Starfall Spear 0 / 0.27, Comet Hammer
+  0.45 / 0.36, Cosmic Pick 0.45 / 0.36, Starbreaker 0.48 / 0.58.
+- Frame strips: `heavy_strip_t<tier>_<normal|heavy>_<n>` (six moments each, the same tool; taken after the golden-skin
+  shots, so the tools show gold), sheet `store-assets/visual-review/HEAVY_SWINGS.png`. `TOOLS_IN_HAND.png` regenerated.
+- Specs: 31/31, 13,846 checks (new: the aura config in IceLooks.spec, the strong and heavy swings in SwingConfig.spec).
+- Check by eye: each heavy swing in Play at normal speed and while tapping fast (it should feel weightier, still keep
+  up); the Starfall Spear's heavy thrust differs least from its normal one (a spear has little wind-up to grow); the
+  heavy nudge on a phone.
+- Save the place and back it up: `ServerStorage.ToolTemplates` was rebuilt again (tiers 1, 16, 17, 18).

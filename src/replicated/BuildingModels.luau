@@ -696,15 +696,15 @@ return {
 		} },
 		[16] = { Name = "Comet Hammer", Family = "Hammer", Attachments = {
 			Grip = { Position = Vector3.new(-0, 0.7, 0), Out = Vector3.new(-0, 1, 0), Up = Vector3.new(-0, 0, 1) },
-			Tip = { Position = Vector3.new(-1.58, 4.155, 0), Out = Vector3.new(-1, 0, 0), Up = Vector3.new(-0, 1, 0) },
-			TrailA = { Position = Vector3.new(-0.5, 4.075, 0), Out = Vector3.new(-0, 1, 0), Up = Vector3.new(-0, 0, 1) },
-			TrailB = { Position = Vector3.new(-1.58, 4.155, 0), Out = Vector3.new(-0, 1, 0), Up = Vector3.new(-0, 0, 1) },
+			Tip = { Position = Vector3.new(-1.58, 3.905, 0), Out = Vector3.new(-1, 0, 0), Up = Vector3.new(-0, 1, 0) },
+			TrailA = { Position = Vector3.new(-0.5, 3.825, 0), Out = Vector3.new(-0, 1, 0), Up = Vector3.new(-0, 0, 1) },
+			TrailB = { Position = Vector3.new(-1.58, 3.905, 0), Out = Vector3.new(-0, 1, 0), Up = Vector3.new(-0, 0, 1) },
 		} },
 		[17] = { Name = "Cosmic Pick", Family = "Pick", Attachments = {
 			Grip = { Position = Vector3.new(-0, 0.7, 0), Out = Vector3.new(-0, 1, 0), Up = Vector3.new(-0, 0, 1) },
-			Tip = { Position = Vector3.new(-1.579, 2.625, 0), Out = Vector3.new(-0.349, -0.937, 0), Up = Vector3.new(-0.937, 0.349, 0) },
-			TrailA = { Position = Vector3.new(-0.3, 4.325, 0), Out = Vector3.new(-0, 1, 0), Up = Vector3.new(-0, 0, 1) },
-			TrailB = { Position = Vector3.new(-1.579, 2.625, 0), Out = Vector3.new(-0, 1, 0), Up = Vector3.new(-0, 0, 1) },
+			Tip = { Position = Vector3.new(-1.579, 2.505, 0), Out = Vector3.new(-0.349, -0.937, 0), Up = Vector3.new(-0.937, 0.349, 0) },
+			TrailA = { Position = Vector3.new(-0.3, 4.205, 0), Out = Vector3.new(-0, 1, 0), Up = Vector3.new(-0, 0, 1) },
+			TrailB = { Position = Vector3.new(-1.579, 2.505, 0), Out = Vector3.new(-0, 1, 0), Up = Vector3.new(-0, 0, 1) },
 		} },
 		[18] = { Name = "Starbreaker", Family = "Sword", Attachments = {
 			Grip = { Position = Vector3.new(-0, 0.9, 0), Out = Vector3.new(-0, 1, 0), Up = Vector3.new(-0, 0, 1) },

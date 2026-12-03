@@ -107,5 +107,59 @@ return function(sources)
 	check(SwingConfig.Family("NoSuchFamily") == families.Pick and SwingConfig.Family(nil) == families.Pick, "an unknown family swings like a pick")
 	check(SwingConfig.BitSpin.Speed > 0 and SwingConfig.BitSpin.Seconds > 0 and SwingConfig.BitSpin.Seconds < 1, "a drill bit spins briefly on the hit")
 
+	-- Weightier swings: tiers 1-10 the family's own, 11-13 a stronger step, 14-18 the heavy version of the same moves
+	local weights = SwingConfig.Weights
+	check(weights.Strong.FromTier == 11 and weights.Heavy.FromTier == 14, "the strong step from tier 11, the heavy swing from tier 14")
+	for _, tool in UpgradeConfig.Tools do
+		local swing = SwingConfig.Swing(tool.Family, tool.Tier)
+		local expected = if tool.Tier >= 14 then "Heavy" elseif tool.Tier >= 11 then "Strong" else "Normal"
+		check(swing.Weight == expected, `{tool.Name} (tier {tool.Tier}) swings {expected}`)
+		check(swing.Grip == SwingConfig.Families[tool.Family].Grip, tool.Name .. ": held with its family's grip")
+	end
+	for _, familyName in SwingConfig.FamilyOrder do
+		local family = SwingConfig.Families[familyName]
+		local strong, heavy = family.Strong, family.Heavy
+		check(strong.Variants == family.Variants and strong.Length == family.Length, familyName .. ": the strong step plays the same animations")
+		check(strong.Nudge.Strength > family.Nudge.Strength and strong.Impact.Chips > family.Impact.Chips, familyName .. ": ...with a stronger nudge and impact")
+		check(#heavy.Variants == #family.Variants, familyName .. ": a heavy version of every variant")
+		for index, name in heavy.Variants do
+			check(name == family.Variants[index] .. "Heavy", familyName .. ": " .. name .. " is the heavy " .. family.Variants[index])
+		end
+		check(heavy.Length > family.Length and heavy.WindUpEnd > family.WindUpEnd and heavy.ImpactAt > family.ImpactAt,
+			familyName .. ": the heavy swing winds up longer")
+		check(heavy.WindUpEnd < heavy.ImpactAt and heavy.ImpactAt < heavy.Length, familyName .. ": heavy: wind-up, strike, rest")
+		check(heavy.Length / heavy.MaxSpeed <= family.Length / family.MaxSpeed + 1e-6,
+			familyName .. ": the quickest heavy swing is as quick as the family's (tapping speed never changes)")
+		check(SwingConfig.SpeedFor(heavy, heavy.Length / 2) > 1, familyName .. ": a tap halfway through a heavy swing cuts in, faster")
+		check(heavy.Nudge.Strength > strong.Nudge.Strength and heavy.Nudge.Strength < 0.5, familyName .. ": the heavy nudge is the strongest, still small")
+		check(heavy.Impact.Chips > strong.Impact.Chips and heavy.Impact.ChipSize > family.Impact.ChipSize and heavy.Impact.Sparks > family.Impact.Sparks,
+			familyName .. ": the heavy impact burst is the biggest")
+		for index, name in heavy.Variants do
+			local frames = checkAnimation(name, heavy.Length)
+			local normal = SwingConfig.R15[family.Variants[index]]
+			check(#frames == #normal + 1, name .. ": the same keyframes, plus the hang at the top")
+			local strike = false
+			for _, frame in frames do
+				if math.abs(frame.Time - heavy.ImpactAt) < 1e-6 then
+					strike = true
+				end
+			end
+			check(strike, name .. " has its strike keyframe at its ImpactAt")
+			-- the wind-up reaches further back: the arm turns more from the hold at the top than in the normal swing
+			local function reachAt(set, time)
+				for _, frame in set do
+					if math.abs(frame.Time - time) < 1e-6 then
+						return math.abs(frame.Poses.RightUpperArm[1] - set[1].Poses.RightUpperArm[1])
+					end
+				end
+				return 0
+			end
+			check(reachAt(frames, family.WindUpEnd * weights.Heavy.Stretch) > reachAt(normal, family.WindUpEnd), name .. ": a bigger wind-up")
+		end
+		local dip = SwingConfig.R15[heavy.Dip]
+		check(dip ~= nil and dip[1].Poses.LeftUpperLeg ~= nil, familyName .. ": its heavy dip moves the legs")
+		checkAnimation(heavy.Dip, SwingConfig.LengthOf(heavy.Dip))
+	end
+
 	return passed
 end
