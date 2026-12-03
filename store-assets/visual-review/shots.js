@@ -614,6 +614,114 @@ window.SHOTS = [
  },
  {
   "category": "tools",
+  "name": "phone_tier10_844x390",
+  "file": "tools/phone_tier10_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "phone_tier11_844x390",
+  "file": "tools/phone_tier11_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "phone_tier12_844x390",
+  "file": "tools/phone_tier12_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "phone_tier13_844x390",
+  "file": "tools/phone_tier13_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "phone_tier14_844x390",
+  "file": "tools/phone_tier14_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "phone_tier15_844x390",
+  "file": "tools/phone_tier15_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "phone_tier16_844x390",
+  "file": "tools/phone_tier16_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "phone_tier17_844x390",
+  "file": "tools/phone_tier17_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "phone_tier18_844x390",
+  "file": "tools/phone_tier18_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "phone_tier1_844x390",
+  "file": "tools/phone_tier1_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "phone_tier2_844x390",
+  "file": "tools/phone_tier2_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "phone_tier3_844x390",
+  "file": "tools/phone_tier3_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "phone_tier4_844x390",
+  "file": "tools/phone_tier4_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "phone_tier5_844x390",
+  "file": "tools/phone_tier5_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "phone_tier6_844x390",
+  "file": "tools/phone_tier6_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "phone_tier7_844x390",
+  "file": "tools/phone_tier7_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "phone_tier8_844x390",
+  "file": "tools/phone_tier8_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "phone_tier9_844x390",
+  "file": "tools/phone_tier9_844x390.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
   "name": "strike_at_ring_axe",
   "file": "tools/strike_at_ring_axe.jpg",
   "before": "../visual-review-before/tools/strike_at_ring_axe.jpg"
@@ -785,6 +893,24 @@ window.SHOTS = [
   "name": "swing_sword_slashright_windup",
   "file": "tools/swing_sword_slashright_windup.jpg",
   "before": "../visual-review-before/tools/swing_sword_slashright_windup.jpg"
+ },
+ {
+  "category": "tools",
+  "name": "tool_candy_cane_skin",
+  "file": "tools/tool_candy_cane_skin.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "tool_candy_cane_skin_swing",
+  "file": "tools/tool_candy_cane_skin_swing.jpg",
+  "before": null
+ },
+ {
+  "category": "tools",
+  "name": "tool_candy_cane_skin_tier12",
+  "file": "tools/tool_candy_cane_skin_tier12.jpg",
+  "before": null
  },
  {
   "category": "tools",
@@ -5734,624 +5860,6 @@ window.SHOTS = [
   "category": "dark-towers",
   "name": "rise_AbyssDrill_5",
   "file": "dark-towers/rise_AbyssDrill_5.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_a_1",
-  "file": "dark-towers/rise_a_1.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_a_2",
-  "file": "dark-towers/rise_a_2.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_a_3",
-  "file": "dark-towers/rise_a_3.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_a_4",
-  "file": "dark-towers/rise_a_4.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_a_5",
-  "file": "dark-towers/rise_a_5.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_a_6",
-  "file": "dark-towers/rise_a_6.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_b_1",
-  "file": "dark-towers/rise_b_1.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_b_2",
-  "file": "dark-towers/rise_b_2.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_b_3",
-  "file": "dark-towers/rise_b_3.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_b_4",
-  "file": "dark-towers/rise_b_4.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_b_5",
-  "file": "dark-towers/rise_b_5.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_b_6",
-  "file": "dark-towers/rise_b_6.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_b_7",
-  "file": "dark-towers/rise_b_7.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_b_8",
-  "file": "dark-towers/rise_b_8.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_c_1",
-  "file": "dark-towers/rise_c_1.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_c_2",
-  "file": "dark-towers/rise_c_2.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_c_3",
-  "file": "dark-towers/rise_c_3.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_c_4",
-  "file": "dark-towers/rise_c_4.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_c_5",
-  "file": "dark-towers/rise_c_5.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_c_6",
-  "file": "dark-towers/rise_c_6.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_c_7",
-  "file": "dark-towers/rise_c_7.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_c_8",
-  "file": "dark-towers/rise_c_8.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_d_1",
-  "file": "dark-towers/rise_d_1.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_d_2",
-  "file": "dark-towers/rise_d_2.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_d_3",
-  "file": "dark-towers/rise_d_3.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_d_4",
-  "file": "dark-towers/rise_d_4.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_d_5",
-  "file": "dark-towers/rise_d_5.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_d_6",
-  "file": "dark-towers/rise_d_6.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_d_7",
-  "file": "dark-towers/rise_d_7.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_d_8",
-  "file": "dark-towers/rise_d_8.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_e0_1",
-  "file": "dark-towers/rise_e0_1.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_e0_2",
-  "file": "dark-towers/rise_e0_2.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_e0_3",
-  "file": "dark-towers/rise_e0_3.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_e1_1",
-  "file": "dark-towers/rise_e1_1.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_e1_2",
-  "file": "dark-towers/rise_e1_2.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_e1_3",
-  "file": "dark-towers/rise_e1_3.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_e2_1",
-  "file": "dark-towers/rise_e2_1.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_e2_2",
-  "file": "dark-towers/rise_e2_2.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_e2_3",
-  "file": "dark-towers/rise_e2_3.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_e3_1",
-  "file": "dark-towers/rise_e3_1.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_e3_2",
-  "file": "dark-towers/rise_e3_2.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_e3_3",
-  "file": "dark-towers/rise_e3_3.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_f0_1",
-  "file": "dark-towers/rise_f0_1.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_f0_2",
-  "file": "dark-towers/rise_f0_2.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_f0_3",
-  "file": "dark-towers/rise_f0_3.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_f1_1",
-  "file": "dark-towers/rise_f1_1.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_f1_2",
-  "file": "dark-towers/rise_f1_2.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_f1_3",
-  "file": "dark-towers/rise_f1_3.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_f2_1",
-  "file": "dark-towers/rise_f2_1.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_f2_2",
-  "file": "dark-towers/rise_f2_2.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_f2_3",
-  "file": "dark-towers/rise_f2_3.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_f3_1",
-  "file": "dark-towers/rise_f3_1.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_f3_2",
-  "file": "dark-towers/rise_f3_2.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_f3_3",
-  "file": "dark-towers/rise_f3_3.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_g0_1",
-  "file": "dark-towers/rise_g0_1.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_g0_2",
-  "file": "dark-towers/rise_g0_2.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_g0_3",
-  "file": "dark-towers/rise_g0_3.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_g1_1",
-  "file": "dark-towers/rise_g1_1.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_g1_2",
-  "file": "dark-towers/rise_g1_2.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_g1_3",
-  "file": "dark-towers/rise_g1_3.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_g2_1",
-  "file": "dark-towers/rise_g2_1.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_g2_2",
-  "file": "dark-towers/rise_g2_2.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_g2_3",
-  "file": "dark-towers/rise_g2_3.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_g3_1",
-  "file": "dark-towers/rise_g3_1.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_g3_2",
-  "file": "dark-towers/rise_g3_2.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_g3_3",
-  "file": "dark-towers/rise_g3_3.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_h0_1",
-  "file": "dark-towers/rise_h0_1.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_h0_2",
-  "file": "dark-towers/rise_h0_2.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_h0_3",
-  "file": "dark-towers/rise_h0_3.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_h1_1",
-  "file": "dark-towers/rise_h1_1.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_h1_2",
-  "file": "dark-towers/rise_h1_2.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_h1_3",
-  "file": "dark-towers/rise_h1_3.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_h2_1",
-  "file": "dark-towers/rise_h2_1.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_h2_2",
-  "file": "dark-towers/rise_h2_2.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_h2_3",
-  "file": "dark-towers/rise_h2_3.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_h3_1",
-  "file": "dark-towers/rise_h3_1.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_h3_2",
-  "file": "dark-towers/rise_h3_2.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_h3_3",
-  "file": "dark-towers/rise_h3_3.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_i0_1",
-  "file": "dark-towers/rise_i0_1.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_i0_2",
-  "file": "dark-towers/rise_i0_2.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_i1_1",
-  "file": "dark-towers/rise_i1_1.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_i1_2",
-  "file": "dark-towers/rise_i1_2.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_i2_1",
-  "file": "dark-towers/rise_i2_1.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_i2_2",
-  "file": "dark-towers/rise_i2_2.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_i3_1",
-  "file": "dark-towers/rise_i3_1.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_i3_2",
-  "file": "dark-towers/rise_i3_2.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_i4_1",
-  "file": "dark-towers/rise_i4_1.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_i4_2",
-  "file": "dark-towers/rise_i4_2.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_i5_1",
-  "file": "dark-towers/rise_i5_1.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_i5_2",
-  "file": "dark-towers/rise_i5_2.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_j0_1",
-  "file": "dark-towers/rise_j0_1.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_j0_2",
-  "file": "dark-towers/rise_j0_2.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_j1_1",
-  "file": "dark-towers/rise_j1_1.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_j1_2",
-  "file": "dark-towers/rise_j1_2.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_j2_1",
-  "file": "dark-towers/rise_j2_1.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_j2_2",
-  "file": "dark-towers/rise_j2_2.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_j3_1",
-  "file": "dark-towers/rise_j3_1.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_j3_2",
-  "file": "dark-towers/rise_j3_2.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_j4_1",
-  "file": "dark-towers/rise_j4_1.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_j4_2",
-  "file": "dark-towers/rise_j4_2.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_j5_1",
-  "file": "dark-towers/rise_j5_1.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_j5_2",
-  "file": "dark-towers/rise_j5_2.jpg",
-  "before": null
- },
- {
-  "category": "dark-towers",
-  "name": "rise_pre",
-  "file": "dark-towers/rise_pre.jpg",
   "before": null
  },
  {

@@ -10,8 +10,8 @@ saved ids, swings, attachments, magic effects and skins are unchanged.
 | 1. Build in Blender, `store-assets/tools/Tools_silhouettes.png` | done |
 | 2. Export, upload, write ids, rebuild `ServerStorage.ToolTemplates` | done: the 18 models updated in place (same ids, all approved, group 921449746); new attachments in `BuildingModels.Tools`; templates rebuilt (in the place: save it) |
 | 3. UI icons Tool1-Tool18 | done: re-rendered (`--fresh-tools`: the icon renderer caches the tools' geometry), uploaded as new group images, ids swapped into `UITheme.Icons` |
-| 4. Play checks (PC and 844x390 phone), `store-assets/visual-review/tools/`, `TOOLS_IN_HAND.png` | |
-| 5. Docs, Tools_sheet renders, specs | |
+| 4. Play checks (PC and 844x390 phone), `store-assets/visual-review/tools/`, `TOOLS_IN_HAND.png` | done: 117 shots (`python tools/visual_review.py tools`, new: `phone_tier<n>_844x390`, `tool_candy_cane_skin*`), sheet `store-assets/visual-review/TOOLS_IN_HAND.png`; Output clean (only the known 203785492 warning) |
+| 5. Docs, Tools_sheet renders, specs | done: GAME_DESIGN "The tools' look", AGENTS.md, `Tools_sheet*.png`; 31/31 specs, 11,371 checks |
 
 ## Step 1: the shapes
 
@@ -65,6 +65,32 @@ player gets; from the tapping spot, 17 studs out, no tool reaches the ice at all
 picks +1.2 to +2.9, hammers +1.3 to +1.6, axes +1.8 to +2.8, swords +1.0 to +3.8, spears +0.2 to +0.8 (studs short of
 the ice); nothing went in deeper than 0.17.
 
+The first new shapes went too deep (Thunder Hammer 1.3, Cosmic Pick 1.5, Starbreaker 1.3, Aurora Blade 0.8, Comet
+Hammer 0.7, Flame Pick 0.5: in those swings the top of the head faces the ice), so their handles or crowns were
+shortened and the Starbreaker is held higher up its long two-handed grip (Grip 0.9). Final, measured in Play with the
+real shapes (`python tools/tool_reach.py`; deepest into the ice at impact / closest to the torso and head over the
+whole swing, studs):
+
+| Tier | Tool | Into the ice | Body gap |
+|---|---|---|---|
+| 1-10 | every one | 0 | 0.17-0.51 |
+| 11 | Flame Pick | 0.22 | 0.20 |
+| 12 | Thunder Hammer | 0.48 | 0.35 |
+| 13 | Aurora Blade | 0.21 | 0.41 |
+| 14 | Lava Axe | 0.15 | 0.19 |
+| 15 | Starfall Spear | 0 | 0.28 |
+| 16 | Comet Hammer | 0.40 | 0.36 |
+| 17 | Cosmic Pick | 0.45 | 0.22 |
+| 18 | Starbreaker | 0.51 | 0.12 |
+
+From the tapping spot (where players stand) no tool reaches the ice; these are the worst case, pressed against the ring.
+
 ## Still to check by eye
 
-(filled in at the end)
+- `store-assets/tools/Tools_silhouettes.png`: does every family's tools tell apart in black?
+- `store-assets/visual-review/TOOLS_IN_HAND.png`: the tools in the hand, mid-swing, on the phone, the skins, the magic.
+- In Play, swing the big ones close to the ice (Starbreaker, Cosmic Pick, Thunder Hammer, Comet Hammer): they touch
+  the face by about half a stud at most.
+- The Comet Hammer's tail and the Cosmic Pick's orbit while walking and turning the camera (big shapes near the head).
+- The Upgrades window's Tools tab and the "New tool!" banner with the new icons (all approved).
+- Save the place and back it up: `ServerStorage.ToolTemplates` (all 18) were rebuilt and live only in the place file.

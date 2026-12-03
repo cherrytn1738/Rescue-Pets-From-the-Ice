@@ -747,6 +747,42 @@ shot("tools/new_tool_banner", function()
 	return { Wait = 0.9 }
 end)
 local TOP_LOOK = TOOL_LOOKS[#TOOL_LOOKS] or 1
+-- Every tool from a phone's play camera (844x390, the HUD on), frozen at its family's strike: the tool must not fill
+-- the view or hide the block.
+for _, tier in TOOL_LOOKS do
+	shot(`tools/phone_tier{tier}`, function()
+		unfreeze()
+		dbg("SetToolTier", { Tier = tier })
+		task.wait(1)
+		standAt(plotPoint(0, 26, 4), plotPoint(0, 0, 4))
+		staging.hud = true
+		follow(Vector3.new(1.5, 5.5, 11), Vector3.new(0, 3, -14), 70)
+		task.wait(0.6)
+		holdSwing()
+		return { Wait = 0.8 }
+	end, { "844x390" })
+end
+-- The Book's Holiday tab (both holiday creatures rescued): the candy-cane skin, before the golden one (which wins).
+shot("tools/tool_candy_cane_skin", function()
+	unfreeze()
+	for _, creatureId in { "GingerbreadPenguin", "JingleReindeer" } do
+		petOf(creatureId, false)
+	end
+	dbg("SetToolTier", { Tier = TOP_LOOK })
+	task.wait(1.5)
+	standAt(plotPoint(0, 26, 4), plotPoint(0, 0, 4))
+	follow(Vector3.new(4.6, 3.0, -6.8), Vector3.new(0.9, 2.4, -0.2), 42)
+	return { Wait = 1.5 }
+end)
+shot("tools/tool_candy_cane_skin_swing", swingShot)
+shot("tools/tool_candy_cane_skin_tier12", function()
+	unfreeze()
+	dbg("SetToolTier", { Tier = 12 })
+	task.wait(1.5)
+	standAt(plotPoint(0, 26, 4), plotPoint(0, 0, 4))
+	follow(Vector3.new(4.6, 3.0, -6.8), Vector3.new(0.9, 2.4, -0.2), 42)
+	return { Wait = 1.5 }
+end)
 shot("tools/tool_golden_skin", function()
 	-- the Creature Book's Golden page: every creature Golden
 	for _, creature in CreatureConfig.Creatures do
