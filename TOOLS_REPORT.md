@@ -9,7 +9,7 @@ saved ids, swings, attachments, magic effects and skins are unchanged.
 |---|---|
 | 1. Build in Blender, `store-assets/tools/Tools_silhouettes.png` | done |
 | 2. Export, upload, write ids, rebuild `ServerStorage.ToolTemplates` | done: the 18 models updated in place (same ids, all approved, group 921449746); new attachments in `BuildingModels.Tools`; templates rebuilt (in the place: save it) |
-| 3. UI icons Tool1-Tool18 | |
+| 3. UI icons Tool1-Tool18 | done: re-rendered (`--fresh-tools`: the icon renderer caches the tools' geometry), uploaded as new group images, ids swapped into `UITheme.Icons` |
 | 4. Play checks (PC and 844x390 phone), `store-assets/visual-review/tools/`, `TOOLS_IN_HAND.png` | |
 | 5. Docs, Tools_sheet renders, specs | |
 
