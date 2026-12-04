@@ -597,7 +597,7 @@ A Mythic Block bought with Robux counts as a Robux item: one already on the moun
 | 6 | Core Keeper | Gold | 3rd pet slot |
 | 7 | Blizzard Warden | Cobalt | A free Mythic Block |
 | 8 | Avalanche Hero | Crimson | A free Mythic Block |
-| 9 | Polar Champion | Silver | A free Mythic Block |
+| 9 | Polar Champion | Platinum | A free Mythic Block |
 | 10 | Glacier Legend | Rainbow | 4th pet slot, and Layer 7 (update) |
 
 So rebirth isn't just starting over: it's how players reach places they couldn't before. A rank's free Mythic Block works like a bought one: it waits in the save and is the very next block (the one rolled straight after the rebirth), from the Mythic Block's own odds (Rare 50%, Epic 30%, Legendary 15%, Mythic 5%). The Rebirth window shows it as the next rank's reward (its picture and "+ Mythic Block"), and the rebirth moment follows the rank's banner with a "Free Mythic Block!" one.

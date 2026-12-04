@@ -623,10 +623,12 @@ RANK_BADGES = {0: ('no rank yet: a plain slate shield with a snowflake, no stars
                6: ('a gold shield, 4 white stars', (255, 240, 170), 1),
                7: ('a cobalt shield, 4 gold stars', (190, 210, 255), 1),
                8: ('a crimson shield, 4 gold stars', (255, 195, 200), 1),
-               9: ('a silver shield, 4 gold stars', (240, 245, 255), 1),
+               9: ('an icy platinum shield (white, glowing cyan), 4 white stars', (110, 225, 255), 3, 44),
                10: ('a rainbow shield, 5 white stars', (255, 235, 255), 2)}
-for _r, (_what, _glow, _sp) in RANK_BADGES.items():
-    UI_SPECS['Rank%d' % _r] = dict(card='Window', what='Rebirth rank %d badge: %s' % (_r, _what), glow=_glow, glow_radius=30, sparkles=_sp,
+# (an optional 4th value: the glow's radius, 30 by default; rank 9's bright cyan glow is wider)
+for _r, (_what, _glow, _sp, *_radius) in RANK_BADGES.items():
+    UI_SPECS['Rank%d' % _r] = dict(card='Window', what='Rebirth rank %d badge: %s' % (_r, _what), glow=_glow,
+                                   glow_radius=_radius[0] if _radius else 30, sparkles=_sp,
                                    inner_ring=11)      # a thin outline round the stars, so they stay apart at 48 px
 UI_SPECS.update({
     'UnlockPetSlot': dict(card='Rebirth', what='Arctic Fox Kit on a glowing ice pedestal, a green plus: a new pet slot opens',

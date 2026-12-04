@@ -914,7 +914,7 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "sha256": "d04e98648c0058662db0cc8e4707d94a5d17acd5d725005dbb827e480c81ca6b",
    "updated": "2026-12-04T03:37:49+00:00"
   },
@@ -923,7 +923,7 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "sha256": "25f1fbb4bb0a036df0bfb5160bd296934f3e6a24daf90d49f52c124c843754a4",
    "updated": "2026-12-04T03:37:51+00:00"
   },
@@ -941,7 +941,7 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "sha256": "60eefd5806b8234b566b93dbbc4cbde8e736afcdfcf4eef385ddd0898db84d9c",
    "updated": "2026-12-04T03:37:54+00:00"
   },
@@ -950,18 +950,19 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "sha256": "6d36023034d969c142039228cd70e7d808e73235d6baf3c6a7d4864a1cdd37dd",
    "updated": "2026-12-04T03:37:56+00:00"
   },
   "Rank9.png": {
-   "assetId": "130077523140434",
+   "assetId": "92746771998258",
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
-   "sha256": "b7afdafd0411d8b5664cca19f2357d328a146277cd9543b9163d48878eda0144",
-   "updated": "2026-12-04T03:37:58+00:00"
+   "moderationState": "Approved",
+   "previousAssetId": "130077523140434",
+   "sha256": "cfbe97589921ab9f5832fa52583c465d7972ba9124aee054b7952a2e4d9dcade",
+   "updated": "2026-12-04T09:21:22+00:00"
   },
   "Rebirth.png": {
    "assetId": "119002750297089",

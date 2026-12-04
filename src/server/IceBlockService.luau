@@ -126,8 +126,9 @@ local function publish(player: Player, data)
 	player:SetAttribute("BlockHpMax", hpMax)
 end
 
--- Rolls the creature for a new block at the player's current level.
-local function rollBlock(player: Player, data)
+-- Rolls the creature for a new block at the player's current level. quiet: no "Your Mythic Block arrived" notice
+-- (a rank's free Mythic Block, rolled straight after the rebirth: its "Free Mythic Block!" banner already says it).
+local function rollBlock(player: Player, data, quiet: boolean?)
 	local layer = layerFor(data)
 	local creature
 	local forced = rollOverride[player]
@@ -151,7 +152,9 @@ local function rollBlock(player: Player, data)
 		fromMythicBlock = true -- (the block looks the part: IceBlockLook's glowing corner crystals)
 		PlayerData.MarkImportant(player)
 		PlayerData.Publish(player)
-		gameEvent:FireClient(player, "Notice", { Text = `Your Mythic Block arrived: a {creature.Rarity} creature is inside!` })
+		if not quiet then
+			gameEvent:FireClient(player, "Notice", { Text = `Your Mythic Block arrived: a {creature.Rarity} creature is inside!` })
+		end
 	else
 		local atLeast = BlockRules.NeedsFirstRunGuarantee(data.Rebirths, data.CreaturesRescued, data.BookSeen, CreatureConfig.FirstRunGuarantee)
 		-- (a player's first Present Block comes early: EventRules.FirstPresentDue)
@@ -326,13 +329,14 @@ function IceBlockService.Shatter(player: Player): boolean
 end
 
 -- After something outside the block changed it (debug level set, rebirth): roll a new block now.
-function IceBlockService.Reroll(player: Player)
+-- quiet: a waiting Mythic Block rolled now arrives without its notice (a rebirth rank's free one).
+function IceBlockService.Reroll(player: Player, quiet: boolean?)
 	local data = PlayerData.Edit(player)
 	if not data or not states[player] then
 		return
 	end
 	states[player].arriveAt = nil
-	rollBlock(player, data)
+	rollBlock(player, data, quiet)
 	publish(player, data)
 end
 

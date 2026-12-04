@@ -1848,7 +1848,7 @@ def star_outline(r=0.5, inner=0.5, n=5, rot=90.0):
 # (the stars step up at the big unlocks: 3 for ranks 3-5, 4 for 6-9, 5 for 10; the shield is the rank's colour)
 RANK_LOOKS = {0: ((118, 134, 162), 0), 1: ((150, 215, 255), 1), 2: ((60, 210, 190), 2), 3: ((175, 110, 255), 3),
               4: ((120, 240, 170), 3), 5: ((255, 130, 170), 3), 6: ((255, 205, 60), 4), 7: ((80, 120, 255), 4),
-              8: ((235, 60, 80), 4), 9: ((215, 228, 245), 4), 10: ('rainbow', 5)}
+              8: ((235, 60, 80), 4), 9: ('platinum', 4), 10: ('rainbow', 5)}
 STAR_LAYOUTS = {1: [(0, 0.05, 0.5)],
                 2: [(-0.37, 0.08, 0.3), (0.37, 0.08, 0.3)],
                 3: [(0, 0.38, 0.25), (-0.4, -0.13, 0.25), (0.4, -0.13, 0.25)],
@@ -1860,23 +1860,28 @@ def _rank_badge(rank):
     colour, count = RANK_LOOKS[rank]
     outline = shield_outline()
     cy = -0.16
+    rim_emit = 0.15
     if colour == 'rainbow':
         face_mat, rim_col = rainbow_plastic('Face'), (245, 240, 255)
+    elif colour == 'platinum':    # icy platinum (rank 9): a white face glowing cyan, a bright cyan rim; reads above gold
+        face_mat = plastic('Face', (228, 244, 252), 0.22, metal=0.35, emit=0.32, emit_colour=(110, 225, 255), coat=0.9)
+        rim_col, rim_emit = (140, 232, 255), 0.45
     else:     # a darker base than the target colour: the icon lights are bright and would bleach it (gold less so)
         k = 0.88 if rank == 6 else 0.72
         face_mat = plastic('Face', tuple(int(c * k) for c in colour), 0.32, emit=0.14 if rank == 6 else 0.1, emit_colour=colour, coat=0.6)
         rim_col = tuple(int(c + (255 - c) * 0.5) for c in colour)
-    back = slab('ShieldRim', outline, 0.36, plastic('Rim', rim_col, 0.25, emit=0.15, coat=0.9), round_edge=0.1)
+    back = slab('ShieldRim', outline, 0.36, plastic('Rim', rim_col, 0.25, emit=rim_emit, coat=0.9), round_edge=0.1)
     inset = [(x * 0.79, cy + (y - cy) * 0.79) for x, y in outline]
     face = slab('ShieldFace', inset, 0.3, face_mat, round_edge=0.09, loc=(0, -0.08, 0))
     objs = [back, face]
     front_y = -0.08 - 0.15 - 0.04
-    star_mat = plastic('Star', (255, 255, 255), 0.3, emit=0.12) if rank in (6, 10) else \
+    star_mat = plastic('Star', (255, 255, 255), 0.3, emit=0.3, emit_colour=(190, 245, 255)) if colour == 'platinum' else         plastic('Star', (255, 255, 255), 0.3, emit=0.12) if rank in (6, 10) else \
         plastic('Star', (255, 212, 60), 0.25, metal=0.3, emit=0.15)
     stars = [slab('Star', star_outline(r, 0.5), 0.14, star_mat, round_edge=0.045, loc=(x, front_y, z))
              for x, z, r in STAR_LAYOUTS.get(count, [])]
     if count:
-        flake = snowflake('Flake', 0.17, (0, front_y + 0.02, -0.7), plastic('Flake', (255, 255, 255), 0.3, emit=0.15), thick=0.06)
+        flake_col = (40, 175, 235) if colour == 'platinum' else (255, 255, 255)    # (white vanished on platinum)
+        flake = snowflake('Flake', 0.17, (0, front_y + 0.02, -0.7), plastic('Flake', flake_col, 0.3, emit=0.15), thick=0.06)
     else:
         flake = snowflake('Flake', 0.5, (0, front_y + 0.02, cy + 0.06), plastic('Flake', (205, 218, 238), 0.3, emit=0.12), thick=0.09)
     objs.append(flake)

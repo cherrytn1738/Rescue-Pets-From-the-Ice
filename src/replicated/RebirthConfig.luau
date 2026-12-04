@@ -27,7 +27,7 @@ RebirthConfig.Ranks = {
 	{ Rank = 6, Title = "Core Keeper", Colour = "Gold", PetSlot = 3 },
 	{ Rank = 7, Title = "Blizzard Warden", Colour = "Cobalt", MythicBlocks = 1 },
 	{ Rank = 8, Title = "Avalanche Hero", Colour = "Crimson", MythicBlocks = 1 },
-	{ Rank = 9, Title = "Polar Champion", Colour = "Silver", MythicBlocks = 1 },
+	{ Rank = 9, Title = "Polar Champion", Colour = "Platinum", MythicBlocks = 1 },
 	{ Rank = 10, Title = "Glacier Legend", Colour = "Rainbow", PetSlot = 4, OpensLayer = 7 },
 }
 
@@ -41,7 +41,7 @@ RebirthConfig.ColourValues = {
 	Gold = Color3.fromRGB(255, 205, 60),
 	Cobalt = Color3.fromRGB(80, 120, 255),
 	Crimson = Color3.fromRGB(235, 60, 80),
-	Silver = Color3.fromRGB(215, 228, 245),
+	Platinum = Color3.fromRGB(205, 248, 255), -- (icy: white with a cyan glow, above Gold)
 	Rainbow = Color3.fromRGB(255, 120, 200),
 }
 

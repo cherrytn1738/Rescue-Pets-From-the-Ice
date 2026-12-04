@@ -10,7 +10,8 @@ RebirthService: rebirths and ranks (docs/GAME_DESIGN.md, "Rebirth"). Server only
    creature, at the new level's HP) instead of being rolled away with the block.
  - Ranks show as a title and colour on the player's name tag and their plot's border (RankService).
  - Ranks 4, 5, 7, 8 and 9 give a free Mythic Block (RebirthConfig.RewardsAt): it joins data.MythicBlocks, so the block
-   rolled straight after the rebirth is that Mythic Block (IceBlockService, the bought block's odds).
+   rolled straight after the rebirth is that Mythic Block (IceBlockService, the bought block's odds), without the
+   "Your Mythic Block arrived" notice: the rebirth moment's "Free Mythic Block!" banner says it.
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -88,7 +89,7 @@ function RebirthService.Handle(player: Player, action)
 	if data.CurrentBlock then
 		IceBlockService.Refresh(player) -- (a paid Mythic Block stays on the mound)
 	else
-		IceBlockService.Reroll(player)
+		IceBlockService.Reroll(player, freeBlocks > 0) -- (the rank's free block: its banner says it, no arrival notice)
 	end
 	PlotService.RefreshBuildings(player, data)
 	PetService.Publish(player, data)
