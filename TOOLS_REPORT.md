@@ -201,3 +201,18 @@ From the tapping spot (where players stand) no tool reaches the ice; these are t
 - Check by eye: the auras on another player walking past you in a real 2-player test (I could only check that in
   code); the phone view while tapping (your aura stops while the tool covers the block, by design).
 - Save the place and back it up: `ServerStorage.ToolTemplates` were rebuilt with the emissive glow.
+
+## Soft glow off the avatar, final checks (done)
+
+- The big soft particles that clouded the avatar's head and body are smaller and stay on the tool: the Aurora Blade's
+  (13) soft glow (rate 8, size 0.45, life 0.6-0.9, spread 25), the Starbreaker's (18) rays (size 0.9-1.15, life
+  0.8-1.0, fainter) and the Comet Hammer's (16) tail (rate 12, size 0.6, spread 8). Most of the cloud was the ribbon
+  trail running down the whole blade: it now starts 65% of the way up (`Trail.FromShare`, attachment
+  `ToolAuraTrailFrom`), shorter and fainter. Sparkles, ribbons, arcs and the trail stay. Re-shot (walking at night, by
+  day, the phone) and `TOOL_AURAS.png` rebuilt.
+- Pets window: the locked slots' caption on phones is just the price (it drew at 12 px).
+- Final checks: `run_specs.py` 32/32 (13,886 checks); `text_size_audit.py` at 844x390 and 667x375: nothing under 13 px;
+  `gamepad_audit.py` on PC: 0 screens with problems; at 844x390 every game window passes. The F2 debug menu reports 42
+  "never reached" on the phone: the audit's walk gives up on its 115-control list (on PC it finishes). Pressing Down by
+  hand from the first action walks every one of them to the last (AdventReset), and B closes it, so nothing is
+  unreachable.

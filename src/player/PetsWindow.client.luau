@@ -309,7 +309,12 @@ local function refresh()
 				local view = PetViewport.new(shows, pet.CreatureId, look)
 				view.frame.ZIndex = 5
 			elseif index > slots then
-				local lock = UIKit.Label(shows, "Lock", "🔒\n" .. (unlocks[index - 1] or ""), 16, Colors.Muted, true)
+				-- (on a phone the slot is small: the lock and the price only, which reads at 13.5 px; the pass name was 12)
+				local caption = unlocks[index - 1] or ""
+				if shortLayout then
+					caption = string.match(caption, "R%$[%d,]+") or caption
+				end
+				local lock = UIKit.Label(shows, "Lock", "🔒\n" .. caption, 16, Colors.Muted, true)
 				lock.Size = UDim2.fromScale(1, 1)
 				lock.TextXAlignment = Enum.TextXAlignment.Center
 				lock.TextScaled = true

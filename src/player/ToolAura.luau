@@ -196,7 +196,16 @@ function ToolAura.Dress(tool: Instance, own: boolean)
 		local colours = coloursOf({ sparks:Lerp(Color3.new(1, 1, 1), 0.45), sparks })
 		local ribbon = Instance.new("Trail")
 		ribbon.Name = "ToolAuraTrail"
-		ribbon.Attachment0, ribbon.Attachment1 = a0, a1
+		-- (only off the striking end's outer part: a trail across a whole long blade swept a sheet over the avatar)
+		local from = Instance.new("Attachment")
+		from.Name = "ToolAuraTrailFrom"
+		from.Position = a0.Position:Lerp(a1.Position, trail.FromShare)
+		from.Parent = handle
+		local fromTag = Instance.new("ObjectValue")
+		fromTag.Name = "TrailFrom"
+		fromTag.Value = from
+		fromTag.Parent = folder
+		ribbon.Attachment0, ribbon.Attachment1 = from, a1
 		ribbon.Color = sequence(colours)
 		ribbon.Lifetime = trail.Lifetime
 		ribbon.MinLength = 0.05

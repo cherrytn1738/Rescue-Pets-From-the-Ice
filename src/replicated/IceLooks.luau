@@ -155,7 +155,8 @@ IceLooks.ToolAuraRules = {
 	GrowRate = 0.7,
 	Moving = { Speed = 3, Rate = 2 }, -- while the holder moves faster than Speed (studs/s): rates x Rate, a trail of particles
 	-- tiers 11-18: a ribbon trail behind the striking end as the tool moves (walking, turning, swinging), in the tool's colour
-	Trail = { FromTier = 11, Lifetime = 0.45, Transparency = { 0.25, 1 }, Width = { 1, 0.1 }, Light = 0.5 },
+	Trail = { FromTier = 11, Lifetime = 0.35, Transparency = { 0.45, 1 }, Width = { 1, 0.1 }, Light = 0.5, FromShare = 0.65 }, -- (FromShare:
+	-- the trail runs from this share of the way along TrailA to TrailB, so only the outer third of a long blade trails)
 	Golden = { c(255, 245, 190), c(255, 190, 40) }, -- the golden skin: every aura colour gold
 	Candy = { c(255, 255, 255), c(230, 30, 50) }, -- the candy-cane skin: red and white sparkles
 	CandySparkles = { Texture = "Sparkle", From = "Head", Rate = 5, Life = { 0.4, 0.7 }, Size = { 0.6, 0 }, Speed = { 0.2, 0.8 },
@@ -199,8 +200,8 @@ IceLooks.ToolAuras = {
 	}, Arcs = { From = { Anchor = "TrailA", At = V3(1.35, 1.5, 0) }, To = { Anchor = "TrailA", At = V3(-0.35, 1.5, 0) },
 		Count = 2, Width = 0.08, Colour = c(255, 245, 150), Flicker = 0.08 } },
 	[13] = { Emitters = { -- Aurora Blade: drifting aurora ribbons
-		{ Texture = "SoftGlow", From = "Head", Colours = { c(90, 255, 170), c(180, 120, 255) }, Rate = 8, Life = { 1.4, 2.0 },
-			Size = { 1.2, 0 }, Speed = { 0.4, 1 }, Spread = 180, Gravity = -1.5, Spin = 30, Alpha = 0.2, Light = 0.3 },
+		{ Texture = "SoftGlow", From = "Head", Colours = { c(90, 255, 170), c(180, 120, 255) }, Rate = 8, Life = { 0.6, 0.9 },
+			Size = { 0.45, 0 }, Speed = { 0.1, 0.3 }, Spread = 25, Gravity = 0, Spin = 30, Alpha = 0.3, Light = 0.3 }, -- (small, on the blade: never a cloud over the avatar)
 	}, Ribbon = { From = { Anchor = "TrailA", At = V3(0.4, 0, 0.3) }, To = { Anchor = "TrailB", At = V3(0.3, 0, 0.3) },
 		Width = 0.35, Colours = { c(90, 255, 170), c(180, 120, 255) }, Wave = 1.2 } },
 	[14] = { Emitters = { -- Lava Axe: dripping lava sparks, smoke from the cracks
@@ -217,8 +218,8 @@ IceLooks.ToolAuras = {
 	} },
 	[16] = { Emitters = { -- Comet Hammer: a streaming comet tail
 		{ Texture = "SoftGlow", From = "Point", Anchor = "Tip", At = V3(2.3, 0.1, 0), Dir = V3(1, 0.35, 0),
-			Colours = { c(215, 245, 255), c(70, 150, 255) }, Rate = 16, Life = { 0.5, 0.8 }, Size = { 1.3, 0 }, Speed = { 5, 8 },
-			Spread = 10, Drag = 1, Light = 0.5 },
+			Colours = { c(215, 245, 255), c(70, 150, 255) }, Rate = 12, Life = { 0.35, 0.55 }, Size = { 0.6, 0 }, Speed = { 5, 8 },
+			Spread = 8, Drag = 1, Alpha = 0.15, Light = 0.5 }, -- (a thin tail off the head, not a glow over the avatar)
 		{ Texture = "Sparkle", From = "Head", Colours = { c(230, 250, 255), c(100, 180, 255) }, Rate = 8, Life = { 0.3, 0.6 },
 			Size = { 0.6, 0 }, Speed = { 0.3, 1 }, Spread = 180, Light = 0.5 },
 	} },
@@ -231,7 +232,7 @@ IceLooks.ToolAuras = {
 	} },
 	[18] = { Emitters = { -- Starbreaker: radiant star rays and sparks along the blade (its glow pulses)
 		{ Texture = "Star", From = "Point", Anchor = "TrailA", At = V3(0, 0.75, 0), Locked = true, Colours = { c(255, 250, 220), c(255, 170, 235) },
-			Rate = 1.6, Life = { 1.0, 1.3 }, Size = { 1.8, 2.4 }, Speed = { 0, 0 }, Spread = 0, Spin = 25, Alpha = 0.5, Light = 0.6 },
+			Rate = 1.6, Life = { 0.8, 1.0 }, Size = { 0.9, 1.15 }, Speed = { 0, 0 }, Spread = 0, Spin = 25, Alpha = 0.55, Light = 0.6 }, -- (on the blade's star)
 		{ Texture = "Sparkle", From = "Head", Colours = { c(255, 245, 210), c(255, 150, 230) }, Rate = 12, Life = { 0.4, 0.8 },
 			Size = { 0.6, 0 }, Speed = { 0.2, 0.8 }, Spread = 180, Spin = 120, Light = 0.6 },
 	} },
