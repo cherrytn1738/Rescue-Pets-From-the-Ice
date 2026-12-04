@@ -450,9 +450,31 @@ The chance of each rarity depends on the layer (see Glacier depth).
 - **A full inventory never loses a pet:** when a new pet arrives (a rescue, a Present Block, a bought Mythic Block, an advent door) and the inventory is full, the weakest pet that isn't locked, equipped or Golden makes room, lowest rarity first, and only if its rarity is the same as the new pet's or lower. A short toast with both pictures says so ("Made room: Snow Bunny → Frost Wyrm"), never over an open window. If nothing can make room, the new pet joins anyway, up to 5 pets over the limit (55); the Pets window then shows the count in red with "Too many pets" until the player is back under 50. Only past 55 does the game wait: the block holds on its last sliver (crystals still drop) and the advent door stays closed until a pet is deleted.
 - **Full warning:** from 45 pets a "!" shows on the PETS button and the count turns amber in the Pets window.
 - **Auto-equip:** after a rescue the best pets are equipped automatically (on by default, off in Settings), once the tutorial is done (its "Equip your new pet" step still teaches equipping by hand) or from the player's 3rd rescue, even with the tutorial unfinished, so nobody plays with no pet. A toast says when the new pet is the one equipped.
-- **Golden pets:** combine 5 of the same pet into a Golden version with double the bonus. While five copies of a pet could combine (not Golden, not locked; equipped ones count), a gold "!" bounces on PETS (the inventory warning comes first) and the first of them in the Pets window wears a "Golden ready" sticker. Locking a copy keeps the five and quiets the nudge.
+- **Golden pets:** combine 5 of the same pet (the same creature AND variant) into a Golden version with double the bonus. While five copies of a pet could combine (not Golden, not locked; equipped ones count), a gold "!" bounces on PETS (the inventory warning comes first) and the first of them in the Pets window wears a "Golden ready" sticker. Locking a copy keeps the five and quiets the nudge.
 - **Kept forever:** pets stay through rebirths.
 - **Announcements:** a server-wide message when a Legendary or Mythic block arrives, so other players can come and watch the rescue.
+
+## Variants
+
+Every rescue also rolls a variant, so the reveal shows real, huge odds. The server rolls the creature as before, then the variant (one roll).
+
+| Variant | Chance | Bonus multiplier |
+| --- | --- | --- |
+| Normal | the rest | x1 |
+| Frosted | 1 in 25 | x1.5 |
+| Crystal | 1 in 500 | x2 |
+| Aurora | 1 in 10,000 | x3 |
+| Prismatic | 1 in 250,000 | x5 |
+| Celestial | 1 in 10,000,000 | x10 |
+| Eternal | 1 in 1,000,000,000 | x25 |
+| Absolute Zero | 1 in 10,000,000,000,000 | x100 |
+
+- **Luck** multiplies every non-Normal variant's chance by the full luck multiplier (capped at x10), the extra taken from Normal. Variants roll on every block, Mythic Blocks and Present Blocks included (those without luck: their odds are fixed); the Mythic Block's info shows the variant odds too.
+- **The bonus:** the variant multiplies that pet's breaking bonus (a Frosted Seal Pup: 12% x 1.5 = 18%); Golden doubles on top. Equip Best and auto-equip use the real bonus.
+- **The real odds of a result** are the creature's odds (with luck) times the variant's (with luck), written with commas and words: "1 in 2,500", "1 in 50 million", "1 in 4 quadrillion".
+- **Inventory:** from Crystal up a pet is never removed to make room or by "Delete all below" (like a locked pet); Frosted behaves like Normal. A Golden combine needs 5 of the same creature and variant.
+- **Looks** (every pet, the four giants included, with the pet effect rules: others' at half rate nearby, none far away, far versions plain; reduced effects keeps the colour and drops the particles): Frosted a frost-white sheen and a few sparkles; Crystal translucent ice-blue; Aurora slowly shifting green, teal and purple; Prismatic a cycling rainbow; Celestial deep blue with drifting stars and a halo; Eternal radiant white-gold with light rays; Absolute Zero black ice with blue flame wisps and a frost aura on the ground. A variant badge on pet cards, the Pets window, the reveal and the rescue banner, and its name before the pet's ("Crystal Snow Bunny"). The Pets window can filter and sort by variant.
+- **Announcements:** Aurora and rarer to the whole server ("Kim found an AURORA Seal Pup! 1 in 80,000"), Celestial and rarer to every server, in the announcement style, never over an open window.
 
 ## Creature roster
 

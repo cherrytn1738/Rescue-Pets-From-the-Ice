@@ -34,8 +34,8 @@ for index, rarity in CreatureConfig.Rarities do
 	RARITY_ORDER[rarity.Id] = index
 end
 
--- The layer's odds as an ordered list { { Rarity, Percent } }, with the player's luck (a multiplier, 1 = none:
--- LuckRules.ApplyOdds).
+-- The layer's odds as an ordered list { { Rarity, Percent } }, with the player's luck (a multiplier, 1 = none): the
+-- rarities get its square root (LuckRules.RarityLuck, then LuckRules.ApplyOdds).
 function BlockRules.Odds(layer, luck: number?)
 	local list = {}
 	for _, rarity in CreatureConfig.Rarities do
@@ -44,7 +44,7 @@ function BlockRules.Odds(layer, luck: number?)
 			table.insert(list, { Rarity = rarity.Id, Percent = percent })
 		end
 	end
-	return LuckRules.ApplyOdds(list, luck)
+	return LuckRules.ApplyOdds(list, LuckRules.RarityLuck(luck))
 end
 
 function BlockRules.RollRarity(layer, roll: number, luck: number?): string

@@ -71,6 +71,10 @@ end
 -- Choice lists ---------------------------------------------------------------------------------
 
 local onOff = { { Value = "On", Label = "On" }, { Value = "Off", Label = "Off" } }
+local variantChoices = {}
+for _, variant in require(ReplicatedStorage.VariantConfig).Variants do
+	table.insert(variantChoices, { Value = variant.Id, Label = variant.Name })
+end
 local rarityChoices = {}
 for _, rarity in CreatureConfig.Rarities do
 	table.insert(rarityChoices, { Value = rarity.Id, Label = rarity.Id })
@@ -488,6 +492,36 @@ local ACTIONS = {
 				fail("Couldn't give any (too many pets, none that can make room)")
 			end
 			return `{target.Name} got {given} x {args.Creature}`
+		end,
+	},
+	-- Variants (VariantRules; docs/GAME_DESIGN.md "Variants")
+	{
+		Id = "GiveVariantPet", Group = "Ice block", Label = "Pets: give a creature with a variant (Golden optional)",
+		Params = {
+			{ Name = "Creature", Label = "Creature", Kind = "choice", Choices = creatureChoices, Default = creatureChoices[1].Value },
+			{ Name = "Variant", Label = "Variant", Kind = "choice", Choices = variantChoices, Default = "Crystal" },
+			{ Name = "Golden", Label = "Golden", Kind = "choice", Choices = onOff, Default = "Off" },
+		},
+		Run = function(target, args)
+			dataOf(target)
+			if not PetService.Give(target, args.Creature, args.Golden == "On", args.Variant) then
+				fail("No room (too many pets, none that can make room)")
+			end
+			return `{target.Name} got a {if args.Golden == "On" then "Golden " else ""}{args.Variant} {args.Creature}`
+		end,
+	},
+	{
+		Id = "ForceNextBlock", Group = "Ice block", Label = "Force the next block's creature and variant (it rolls now)",
+		Params = {
+			{ Name = "Creature", Label = "Creature", Kind = "choice", Choices = creatureChoices, Default = creatureChoices[1].Value },
+			{ Name = "Variant", Label = "Variant", Kind = "choice", Choices = variantChoices, Default = "Normal" },
+		},
+		Run = function(target, args)
+			dataOf(target)
+			IceBlockService.ForceNextCreature(target, args.Creature)
+			IceBlockService.ForceNextVariant(target, args.Variant)
+			IceBlockService.Reroll(target)
+			return `{target.Name}'s block now holds a {args.Variant} {args.Creature}`
 		end,
 	},
 	-- The rescue reveal (RescueReveal; docs/GAME_DESIGN.md "The rescue moment")

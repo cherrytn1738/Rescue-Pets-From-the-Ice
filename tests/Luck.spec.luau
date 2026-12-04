@@ -132,16 +132,24 @@ return function(sources)
 		check(near(of(BlockRules.Odds(layer, 1), "Common"), of(plain, "Common")), `{layer.Name}: x1 changes nothing`)
 	end
 	local layer5 = LayerConfig.Get(5) -- 40 / 30 / 18 / 8.5 / 3 / 0.5
-	local doubled = BlockRules.Odds(layer5, 2)
+	-- (the formula, on the plain odds with a full multiplier; BlockRules.Odds gives the rarities its square root)
+	local plain5 = BlockRules.Odds(layer5)
+	local doubled = modules.LuckRules.ApplyOdds(plain5, 2)
 	check(near(of(doubled, "Rare"), 36) and near(of(doubled, "Epic"), 17) and near(of(doubled, "Legendary"), 6) and near(of(doubled, "Mythic"), 1), "x2 doubles Rare, Epic, Legendary and Mythic")
 	check(near(of(doubled, "Common"), 10) and near(of(doubled, "Uncommon"), 30), "...the extra 30% taken from Common first")
-	local x25 = BlockRules.Odds(layer5, 2.5)
+	local x25 = modules.LuckRules.ApplyOdds(plain5, 2.5)
 	check(near(of(x25, "Common"), 0) and near(of(x25, "Uncommon"), 25), "x2.5: Common runs out, the rest comes from Uncommon")
-	local x10 = BlockRules.Odds(layer5, 10)
+	local x10 = modules.LuckRules.ApplyOdds(plain5, 10)
 	check(near(of(x10, "Common"), 0) and near(of(x10, "Uncommon"), 0), "x10: Common and Uncommon both gone")
 	check(near(of(x10, "Rare") / of(x10, "Mythic"), 18 / 0.5), "...and the rare ones share 100% in their own proportion")
 	local layer1 = LayerConfig.Get(1)
 	check(near(of(BlockRules.Odds(layer1, 10), "Common"), 75), "Fresh Snow has no Rare: luck changes nothing there")
+	-- the rebalance: the rarities get sqrt(L) (Lucky Ice: x1.41), variants the full L
+	check(near(LuckRules.RarityLuck(2), math.sqrt(2)) and near(LuckRules.RarityLuck(1), 1) and near(LuckRules.RarityLuck(50), math.sqrt(LuckConfig.Cap)),
+		"the rarities' luck: sqrt(L), capped like L")
+	local lucky5 = BlockRules.Odds(layer5, 2)
+	check(near(of(lucky5, "Mythic"), 0.5 * math.sqrt(2)) and near(of(lucky5, "Rare"), 18 * math.sqrt(2)), "Lucky Ice on Primordial Ice: Rare and up x1.41")
+	check(near(of(BlockRules.Odds(layer5, 4), "Mythic"), 1), "x4 luck doubles the rarities (sqrt 4)")
 
 	-- What luck doesn't touch ----------------------------------------------------------------------------------
 	check(LuckRules.ForBlock("Normal", 3) == 3, "a normal block rolls with the player's luck")

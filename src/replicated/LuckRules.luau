@@ -13,6 +13,7 @@ IceBlockService), the client (the Luck panel) and the specs.
   PotionAdd(left, seconds) -> left  a potion's seconds added to what's left (at most Potion.MaxSeconds)
   PotionTick(left, dt) -> left      the potion's time after dt seconds in the game (never below 0)
   RankOf(rebirths) -> number        the rebirth rank luck counts (0-10)
+  RarityLuck(L) -> number           the multiplier the rarities get: sqrt(L) (variants get the full L)
   ForBlock(kind, luck) -> number    the luck a block of this kind rolls with: a "Normal" block the player's luck; a
                                     "MythicBlock" (fixed, published odds), a "Present" and the first run's "Guarantee"
                                     none (1)
@@ -107,6 +108,12 @@ function LuckRules.ApplyOdds(list, luck: number?)
 		end
 	end
 	return out
+end
+
+-- The part of luck the rarity gets: its square root (Lucky Ice's x2 is x1.41 on the rarity), so paying for luck doesn't
+-- take players to the depth wall twice as fast; variants keep the full multiplier (VariantRules).
+function LuckRules.RarityLuck(luck: number?): number
+	return math.sqrt(math.clamp(tonumber(luck) or 1, 1, LuckConfig.Cap))
 end
 
 function LuckRules.ForBlock(kind: string, luck: number?): number

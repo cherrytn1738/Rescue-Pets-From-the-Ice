@@ -26,6 +26,7 @@ local Workspace = game:GetService("Workspace")
 local CreatureConfig = require(ReplicatedStorage.CreatureConfig)
 local EffectsConfig = require(ReplicatedStorage.EffectsConfig)
 local PetLooks = require(ReplicatedStorage.Pets.PetLooks)
+local PetVariants = require(script.Parent:WaitForChild("PetVariants"))
 local ClientState = require(script.Parent:WaitForChild("ClientState"))
 local Effects = require(script.Parent:WaitForChild("Effects"))
 local PetFade = require(script.Parent:WaitForChild("PetFade"))
@@ -106,6 +107,28 @@ end
 
 -- Effects on or off (reduced effects, far away), and the Mythic aura's colour sliding round the rainbow.
 local function updateEffects(pet, on: boolean, moving: boolean, now: number)
+	-- the variant's look: its colours cycling (Aurora, Prismatic) while it's near and shown; its particles with the rest
+	-- (others' at half rate)
+	local variant = pet.variant
+	if variant then
+		if on and now - (pet.variantAt or 0) > 0.05 then
+			pet.variantAt = now
+			variant.Step(now)
+		end
+		if pet.variantOn ~= on then
+			pet.variantOn = on
+			for _, e in variant.emitters do
+				e.Enabled = on
+				e.Rate = (e:GetAttribute("BaseRate") or e.Rate) * (if pet.mine then 1 else 0.5)
+				if not on then
+					e:Clear()
+				end
+			end
+			if variant.light then
+				variant.light.Enabled = on
+			end
+		end
+	end
 	if pet.fxOn ~= on then
 		pet.fxOn = on
 		for _, e in pet.emitters or {} do
@@ -185,10 +208,12 @@ end
 local function newPet(owner: Player, entry)
 	local root = owner.Character and owner.Character:FindFirstChild("HumanoidRootPart")
 	local start = if root then root.CFrame * CFrame.new(0, -2.8, 6) else CFrame.new(0, -500, 0)
-	local model = PetLooks.Build(entry.CreatureId, start, if entry.Golden then "Golden" else "Normal", { Strip = true })
+	local model = PetLooks.Build(entry.CreatureId, start, PetVariants.BuildLook(entry.Variant, entry.Golden), { Strip = true })
 	if not model then
 		return nil
 	end
+	-- its variant's look (before its parts are listed: a halo or a frost aura fades with the rest)
+	local variant = PetVariants.Apply(model, entry.CreatureId, entry.Variant, CreatureConfig.PetSize(entry.CreatureId))
 	model.Name = "Pet_" .. owner.Name .. "_" .. entry.CreatureId
 	for _, part in model:GetDescendants() do
 		if part:IsA("BasePart") then
@@ -217,6 +242,8 @@ local function newPet(owner: Player, entry)
 		glowParts = {},
 		nearParts = {},
 		farParts = {},
+		variant = variant,
+		mine = owner == localPlayer,
 	}
 	for _, part in model:GetDescendants() do
 		if part:IsA("BasePart") and (part.Transparency < 1 or part:GetAttribute("Set") == "Far") then
