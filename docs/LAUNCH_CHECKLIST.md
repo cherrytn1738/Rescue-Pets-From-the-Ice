@@ -48,8 +48,8 @@ Every step you do by hand to launch Rescue Pets From the Ice, in order. Tick eac
 
 ## 2. Robux items (all 29 created)
 
-- [x] All 29 items (6 passes, 9 products, 14 "Gift: <name>" products) were created on sale through Open Cloud by `python tools/create_products.py` on 2026-11-26 (the Giant Crystal Chest and the Mythic Block x3 later the same day; Double Welcome Back, 19, on 2026-11-28, with no gift twin), with the icons from `store-assets/icons/`. Their ids are in `src/replicated/MonetizationConfig.luau`, `docs/ROBUX_PRODUCTS.md` and `store-assets/icons/products_manifest.json`.
-- [x] Studio Play: `[PriceCheck] 29 items checked, 0 problems, 0 hidden`.
+- [x] All 33 items (6 passes, 11 products, 16 "Gift: <name>" products; the Luck Potion, Server Luck and their gift twins on 2026-12-04) were created on sale through Open Cloud by `python tools/create_products.py` on 2026-11-26 (the Giant Crystal Chest and the Mythic Block x3 later the same day; Double Welcome Back, 19, on 2026-11-28, with no gift twin), with the icons from `store-assets/icons/`. Their ids are in `src/replicated/MonetizationConfig.luau`, `docs/ROBUX_PRODUCTS.md` and `store-assets/icons/products_manifest.json`.
+- [x] Studio Play: `[PriceCheck] 33 items checked, 0 problems, 0 hidden`.
 - [ ] Double Welcome Back is sold only on the Welcome Back screen (not in the shop): check it once in a live server after being away (the x2 button with its 19 Robux badge, then Claim!).
 - [ ] Look at each item on the Creator Hub (Monetization > Passes / Developer Products): name, description, price, icon and On Sale as you want them. The script is safe to re-run; it never makes duplicates.
 - [ ] VIP gives +20% crystals and the gold name tag (the VIP lounge was removed on 2026-11-29): check both once in Play.

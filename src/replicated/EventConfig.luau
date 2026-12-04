@@ -57,19 +57,19 @@ EventConfig.Christmas = {
 			{ Kind = "CometPower", Seconds = 10 * 60 },
 			{ Kind = "CrystalBundle", Seconds = 8 * 60 },
 			{ Kind = "CrystalBundle", Seconds = 8 * 60 },
-			{ Kind = "CrystalBundle", Seconds = 9 * 60 },
+			{ Kind = "LuckPotion", Seconds = 15 * 60 }, -- 9: a 15-minute Luck Potion (LuckService)
 			{ Kind = "CrystalBundle", Seconds = 10 * 60 }, -- 10
 			{ Kind = "CrystalBundle", Seconds = 10 * 60 },
 			{ Kind = "CometPower", Seconds = 10 * 60 },
 			{ Kind = "CrystalBundle", Seconds = 12 * 60 },
 			{ Kind = "CrystalBundle", Seconds = 12 * 60 },
-			{ Kind = "CrystalBundle", Seconds = 13 * 60 }, -- 15
+			{ Kind = "LuckPotion", Seconds = 15 * 60 }, -- 15
 			{ Kind = "CrystalBundle", Seconds = 14 * 60 },
 			{ Kind = "CrystalBundle", Seconds = 15 * 60 },
 			{ Kind = "CometPower", Seconds = 10 * 60 },
 			{ Kind = "CrystalBundle", Seconds = 16 * 60 },
 			{ Kind = "CrystalBundle", Seconds = 18 * 60 }, -- 20
-			{ Kind = "CrystalBundle", Seconds = 20 * 60 },
+			{ Kind = "LuckPotion", Seconds = 15 * 60 }, -- 21
 			{ Kind = "CrystalBundle", Seconds = 22 * 60 },
 			{ Kind = "CrystalBundle", Seconds = 25 * 60 },
 			{ Kind = "CrystalBundle", Seconds = 30 * 60 },

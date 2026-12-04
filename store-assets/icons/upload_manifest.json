@@ -72,6 +72,15 @@
    "sha256": "0edfa0b789a91096fe25ecc3caa4ea60ce8d3fb48ddd795dea9158be0fc9a637",
    "updated": "2026-11-29T06:46:34+00:00"
   },
+  "LuckPotion.png": {
+   "assetId": "132581726799867",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Reviewing",
+   "sha256": "f004d365c9a035dfc164ed2a4df6e5bd654e89d5f58751a19332eb9f8bf92ed2",
+   "updated": "2026-12-04T11:54:02+00:00"
+  },
   "LuckyIce.png": {
    "assetId": "88816695781186",
    "creator": {
@@ -119,6 +128,15 @@
    "moderationState": "Approved",
    "sha256": "f5dedcbaf766d50a30cc46af11fc580edab5fc35dc178697a41538e27baed997",
    "updated": "2026-11-29T06:46:50+00:00"
+  },
+  "ServerLuck.png": {
+   "assetId": "76757575187793",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Reviewing",
+   "sha256": "6caf9a8a6531d345b93650b96aa353c4db36a06d24f034dc7816f9d3ce94a486",
+   "updated": "2026-12-04T11:54:07+00:00"
   },
   "ShatterNow.png": {
    "assetId": "86229998669122",

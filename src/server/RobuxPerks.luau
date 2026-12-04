@@ -12,8 +12,8 @@ never yields and never saves, the caller records the receipt and saves):
  * MythicBlock: Count (1 when left out) more Mythic Blocks waiting (data.MythicBlocks); IceBlockService rolls
    each next block from their odds.
 Pass perks (GamePasses.Owns, so a bought, gifted or Studio-given pass all count):
- * CrystalMultiplier (2x Crystals, VIP) through Economy.AddExtra; Lucky (Lucky Ice) through
-   IceBlockService.AddLuck; AutoTapsPerSecond (Auto Pick): every tick, the server taps for the player while
+ * CrystalMultiplier (2x Crystals, VIP) through Economy.AddExtra; Luck (Lucky Ice) is LuckService's;
+   AutoTapsPerSecond (Auto Pick): every tick, the server taps for the player while
    they're in their own plot (TapService.AutoTaps, inside the same 10-a-second cap). The VIP name tag is
    RankService's; pet slots PetService's.
 The Server Frost Rush is on Workspace attributes ServerRushEndsAt (server clock), ServerRushMultiplier and
@@ -58,15 +58,6 @@ function RobuxPerks.AutoTapsPerSecond(player: Player): number
 		end
 	end
 	return rate
-end
-
-function RobuxPerks.IsLucky(player: Player): boolean
-	for _, pass in MonetizationConfig.Passes do
-		if pass.Lucky and GamePasses.Owns(player, pass.Key) then
-			return true
-		end
-	end
-	return false
 end
 
 -- The Server Frost Rush's multiplier now (1 when none is running).
@@ -182,7 +173,6 @@ Kinds.MythicBlock = {
 function RobuxPerks.Start()
 	Economy.AddExtra(RobuxPerks.PassMultiplier)
 	Economy.AddExtra(RobuxPerks.ServerRushMultiplier, true, "ServerFrostRush")
-	IceBlockService.AddLuck(RobuxPerks.IsLucky)
 	-- Auto Pick: the server taps for you while you're in your own plot, inside the 10-a-second cap.
 	Economy.OnTick(function(player, _, dt)
 		local rate = RobuxPerks.AutoTapsPerSecond(player)

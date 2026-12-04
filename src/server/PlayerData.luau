@@ -32,6 +32,7 @@ local CreatureConfig = require(ReplicatedStorage.CreatureConfig)
 local EventConfig = require(ReplicatedStorage.EventConfig)
 local EventRules = require(ReplicatedStorage.EventRules)
 local LayerConfig = require(ReplicatedStorage.LayerConfig)
+local LuckConfig = require(ReplicatedStorage.LuckConfig)
 local MonetizationConfig = require(ReplicatedStorage.MonetizationConfig)
 local MonetizationRules = require(ReplicatedStorage.MonetizationRules)
 local UpgradeConfig = require(ReplicatedStorage.UpgradeConfig)
@@ -202,7 +203,8 @@ end
 --      Robux bookkeeping: Receipts ({ Id, Product, At, For }), PendingGifts ({ [product key] = intent }),
 --        GiftInbox (store only: gifts other players sent, not given yet), ReceivedGifts (gift ids given),
 --        GiftedPasses ({ [pass key] = true }: passes received as gifts; Roblox has no record of those, so
---        they are saved), MythicBlocks (Mythic Block products bought and not rolled yet); WelcomeBack (the
+--        they are saved), MythicBlocks (Mythic Block products bought and not rolled yet), LuckPotion (the Luck
+--        Potion's seconds left: it counts down only in the game, LuckService); WelcomeBack (the
 --        Welcome Back screen's x2 offer, { Amount, At, Prompted? }, or none: WelcomeBackRules);
 --        Codes (redeemed promo codes, CodeRules.Normalize's form); Funnels (how far the one-time
 --        analytics funnels are logged: onboarding, and the progression funnels' Layers, Ranks and the
@@ -447,6 +449,12 @@ local function validate(record)
 		return nil, "invalid MythicBlocks"
 	end
 	data.MythicBlocks = data.MythicBlocks or 0
+	-- LuckPotion: the potion's seconds left (bought, or an advent door). Not a number, or negative: fail closed;
+	-- more than a save keeps (LuckConfig.Potion.MaxSeconds): cut to that.
+	if data.LuckPotion ~= nil and not (type(data.LuckPotion) == "number" and data.LuckPotion == data.LuckPotion and data.LuckPotion >= 0) then
+		return nil, "invalid LuckPotion"
+	end
+	data.LuckPotion = math.min(data.LuckPotion or 0, LuckConfig.Potion.MaxSeconds)
 	-- WelcomeBack: the x2 offer (WelcomeBackRules.Clean). One that can't be read is no offer: it only ever pays a
 	-- receipt for a purchase made on it, so dropping a broken one never pays anything twice.
 	data.WelcomeBack = WelcomeBackRules.Clean(data.WelcomeBack)
@@ -592,6 +600,7 @@ local function publish(player, session)
 		Settings = data.Settings,
 		DailyClaimDay = data.DailyClaimDay,
 		MythicBlocks = data.MythicBlocks,
+		LuckPotion = data.LuckPotion,
 		Advent = data.Advent,
 	}))
 end
@@ -695,7 +704,8 @@ local function snapshot(session)
 	end
 	if type(data.Receipts) ~= "table" or #data.Receipts > MonetizationRules.MaxReceipts
 		or type(data.PendingGifts) ~= "table" or type(data.ReceivedGifts) ~= "table"
-		or type(data.GiftedPasses) ~= "table" or not isInteger(data.MythicBlocks, 0, MAX_AMOUNT) then
+		or type(data.GiftedPasses) ~= "table" or not isInteger(data.MythicBlocks, 0, MAX_AMOUNT)
+		or type(data.LuckPotion) ~= "number" or data.LuckPotion ~= data.LuckPotion or data.LuckPotion < 0 then
 		return nil
 	end
 	for _, receipt in data.Receipts do
@@ -944,8 +954,8 @@ function PlayerData.ResetToNew(player): boolean
 	local fresh = validate(nil)
 	fresh.GiftInbox = nil
 	-- Purchase bookkeeping survives a reset: it is what stops a receipt or a gift paying twice; and what
-	-- was paid for and not used up stays too (gifted passes, Mythic Blocks not rolled yet).
-	for _, field in { "Receipts", "PendingGifts", "ReceivedGifts", "GiftedPasses", "MythicBlocks" } do
+	-- was paid for and not used up stays too (gifted passes, Mythic Blocks not rolled yet, a Luck Potion's time).
+	for _, field in { "Receipts", "PendingGifts", "ReceivedGifts", "GiftedPasses", "MythicBlocks", "LuckPotion" } do
 		fresh[field] = session.data[field]
 	end
 	-- (and an x2 offer whose purchase may be on its way)

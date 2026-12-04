@@ -2,10 +2,10 @@
 BlockRules: the ice block's pure rules (docs/GAME_DESIGN.md, "Glacier depth" and "The ice block"),
 shared by the server (IceBlockService), the client's ice look and the specs.
 
-  RollRarity(layer, roll, lucky)   the rarity for a roll in [0, 100): walks the layer's odds table.
-                                   lucky (the Lucky Ice pass) doubles Legendary and Mythic, taken
-                                   from Common.
-  RollCreature(layerNumber, rarityRoll, pickRoll, lucky, atLeast)  the creature: the rarity (raised to
+  Odds(layer, luck)                the layer's odds { { Rarity, Percent } } with luck (a multiplier, 1 or nil
+                                   = none: LuckRules.ApplyOdds)
+  RollRarity(layer, roll, luck)    the rarity for a roll in [0, 100): walks the layer's odds with luck.
+  RollCreature(layerNumber, rarityRoll, pickRoll, luck, atLeast)  the creature: the rarity (raised to
                                    atLeast when given and the roll is lower), then one of the
                                    pool's creatures of that rarity (pickRoll in [0, 1)). A rarity
                                    with nobody in the pool falls back to the next rarity down.
@@ -25,6 +25,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CreatureConfig = require(ReplicatedStorage.CreatureConfig)
 local LayerConfig = require(ReplicatedStorage.LayerConfig)
+local LuckRules = require(ReplicatedStorage.LuckRules)
 
 local BlockRules = {}
 
@@ -33,8 +34,9 @@ for index, rarity in CreatureConfig.Rarities do
 	RARITY_ORDER[rarity.Id] = index
 end
 
--- The layer's odds as an ordered list { { Rarity, Percent } }, with Lucky Ice applied.
-function BlockRules.Odds(layer, lucky: boolean?)
+-- The layer's odds as an ordered list { { Rarity, Percent } }, with the player's luck (a multiplier, 1 = none:
+-- LuckRules.ApplyOdds).
+function BlockRules.Odds(layer, luck: number?)
 	local list = {}
 	for _, rarity in CreatureConfig.Rarities do
 		local percent = layer.Odds[rarity.Id]
@@ -42,25 +44,11 @@ function BlockRules.Odds(layer, lucky: boolean?)
 			table.insert(list, { Rarity = rarity.Id, Percent = percent })
 		end
 	end
-	if lucky then
-		local extra = 0
-		for _, entry in list do
-			if entry.Rarity == "Legendary" or entry.Rarity == "Mythic" then
-				extra += entry.Percent
-				entry.Percent *= 2
-			end
-		end
-		for _, entry in list do
-			if entry.Rarity == "Common" then
-				entry.Percent = math.max(0, entry.Percent - extra)
-			end
-		end
-	end
-	return list
+	return LuckRules.ApplyOdds(list, luck)
 end
 
-function BlockRules.RollRarity(layer, roll: number, lucky: boolean?): string
-	local odds = BlockRules.Odds(layer, lucky)
+function BlockRules.RollRarity(layer, roll: number, luck: number?): string
+	local odds = BlockRules.Odds(layer, luck)
 	local total = 0
 	for _, entry in odds do
 		total += entry.Percent
@@ -109,9 +97,9 @@ function BlockRules.NeedsFirstRunGuarantee(rebirths: number, rescued: number, bo
 	return guarantee.Rarity
 end
 
-function BlockRules.RollCreature(layerNumber: number, rarityRoll: number, pickRoll: number, lucky: boolean?, atLeast: string?)
+function BlockRules.RollCreature(layerNumber: number, rarityRoll: number, pickRoll: number, luck: number?, atLeast: string?)
 	local layer = LayerConfig.Get(layerNumber)
-	local rarity = BlockRules.RollRarity(layer, rarityRoll, lucky)
+	local rarity = BlockRules.RollRarity(layer, rarityRoll, luck)
 	if atLeast and RARITY_ORDER[atLeast] and RARITY_ORDER[rarity] < RARITY_ORDER[atLeast] then
 		rarity = atLeast
 	end

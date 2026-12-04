@@ -63,17 +63,15 @@ end
 -- The items of a section that this player is shown.
 local function sectionItems(sectionId: string): { { entry: any, isPass: boolean } }
 	local items = {}
-	if sectionId == "Passes" then
-		for _, pass in MonetizationConfig.Passes do
-			if shown(pass) then
-				table.insert(items, { entry = pass, isPass = true })
-			end
+	-- (a pass goes in "Passes" unless it names its own section: Lucky Ice in "Luck", first, before the products)
+	for _, pass in MonetizationConfig.Passes do
+		if (pass.Tab or "Passes") == sectionId and shown(pass) then
+			table.insert(items, { entry = pass, isPass = true })
 		end
-	else
-		for _, product in MonetizationConfig.Products do
-			if product.Tab == sectionId and shown(product) then
-				table.insert(items, { entry = product, isPass = false })
-			end
+	end
+	for _, product in MonetizationConfig.Products do
+		if product.Tab == sectionId and shown(product) then
+			table.insert(items, { entry = product, isPass = false })
 		end
 	end
 	return items

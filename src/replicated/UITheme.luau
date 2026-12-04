@@ -261,9 +261,17 @@ UITheme.ShopIcons = {
 	MythicBlock = "rbxassetid://100064408369280",
 	MythicBlock3 = "rbxassetid://124673337945227",
 	DoubleWelcomeBack = "rbxassetid://71508070739548",
+	LuckPotion = "rbxassetid://132581726799867",
+	ServerLuck = "rbxassetid://76757575187793",
 }
 -- A rank's free Mythic Block (the Rebirth screen) shows the product's own picture.
 UITheme.Icons.UnlockMythicBlock = UITheme.ShopIcons.MythicBlock
+-- Luck (the HUD readout, the Luck panel's sources, LuckConfig.Sources' Icon keys): the clover, the items' own pictures,
+-- the rank badge (Rank: the player's own, chosen by the panel) and the Book.
+UITheme.Icons.Luck = "rbxassetid://135303901705752"
+UITheme.Icons.LuckyIce = UITheme.ShopIcons.LuckyIce
+UITheme.Icons.LuckPotion = UITheme.ShopIcons.LuckPotion
+UITheme.Icons.ServerLuck = UITheme.ShopIcons.ServerLuck
 
 -- The showcase look (ShowcaseKit): window title, corner picture and close button sizes, in menu units.
 UITheme.Showcase = { TitleSize = 92, TitleRise = 50, TitleOutline = 8, CornerIcon = 170, CloseSize = 78, SectionSize = 44, CardTitle = 38 }

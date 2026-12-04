@@ -46,7 +46,7 @@ return function(sources)
 		return modules[name]
 	end
 	for _, name in {
-		"MonetizationConfig", "MonetizationRules", "AnalyticsConfig", "AnalyticsRules", "WelcomeBackRules",
+		"MonetizationConfig", "MonetizationRules", "AnalyticsConfig", "AnalyticsRules", "WelcomeBackRules", "LuckConfig",
 		-- the game configs PlayerData checks saved ids against
 		"LayerConfig", "CreatureConfig", "BuildingConfig", "UpgradeConfig", "EventConfig", "EventRules",
 	} do
@@ -59,7 +59,7 @@ return function(sources)
 	local DesignDoc = assert(loadstring(sources.DesignDoc))()
 	local doc = DesignDoc.new(sources["GAME_DESIGN.md"])
 	local docRows = doc:Table({ "Item", "Type" })
-	check(#docRows == 12, "the doc's Monetization table has its 12 rows")
+	check(#docRows == 14, "the doc's Monetization table has its 14 rows")
 	local BUNDLES = { { "CrystalPouch", 600 }, { "CrystalSack", 3600 }, { "CrystalChest", 21600 }, { "GiantCrystalChest", 86400 } }
 	for _, row in docRows do
 		if row.Item == "Crystal bundles" then
@@ -83,7 +83,7 @@ return function(sources)
 			check(item.ExpectedPrice == DesignDoc.Number(row["Price (Robux)"]), `{row.Item} costs the doc's {row["Price (Robux)"]} Robux`)
 		end
 	end
-	check(#Config.Passes == 6 and #Config.Products == 9, "6 passes and 9 products, nothing else")
+	check(#Config.Passes == 6 and #Config.Products == 11, "6 passes and 11 products, nothing else")
 	-- Every item exists on Roblox (tools/create_products.py): its Id and GiftId are the ones in
 	-- docs/ROBUX_PRODUCTS.md's Items tables, and no two items share an id.
 	local products = DesignDoc.new(sources["ROBUX_PRODUCTS.md"])
@@ -114,7 +114,7 @@ return function(sources)
 	check(Config.GetPass("ExtraPetSlot").PetSlots == 1 and Config.GetPass("PetSquad").PetSlots == 2, "Extra Pet Slot adds 1 slot and Pet Squad 2")
 	check(Config.GetPass("DoubleCrystals").CrystalMultiplier == 2 and Config.GetPass("VIP").CrystalMultiplier == 1.2, "2x Crystals doubles, VIP adds 20%")
 	check(Config.GetPass("VIP").GoldNameTag and Config.GetPass("VIP").Lounge == nil, "VIP has the gold name tag (and no lounge: removed 2026-11-29)")
-	check(Config.GetPass("AutoPick").AutoTapsPerSecond == 2 and Config.GetPass("LuckyIce").Lucky, "Auto Pick taps 2 a second; Lucky Ice is lucky")
+	check(Config.GetPass("AutoPick").AutoTapsPerSecond == 2 and Config.GetPass("LuckyIce").Luck == 1, "Auto Pick taps 2 a second; Lucky Ice is +100% luck")
 	local rush = Config.GetProduct("ServerFrostRush").Reward
 	check(rush.Kind == "ServerFrostRush" and rush.Multiplier == 2 and rush.Seconds == 900, "Server Frost Rush: x2 for 15 minutes")
 	local mythic = Config.GetProduct("MythicBlock")
@@ -128,7 +128,7 @@ return function(sources)
 	check(Config.GetGiftable("VIP") == Config.GetPass("VIP") and Config.GetGiftable("ShatterNow") == Config.GetProduct("ShatterNow"), "passes and products can both be gifted")
 	check(Config.GetProduct("Anything") == nil and Config.GetPass("Anything") == nil and Config.FindByProductId(1) == nil, "an unknown key or id finds nothing")
 	local priced, hidden = Config.AllPriced()
-	check(#priced == 29 and hidden == 0, "PriceCheck checks all 29 (15 items and 14 gift products: Double Welcome Back has none), none hidden")
+	check(#priced == 33 and hidden == 0, "PriceCheck checks all 33 (17 items and 16 gift products: Double Welcome Back has none), none hidden")
 	local double = Config.GetProduct("DoubleWelcomeBack")
 	check(double and double.ShopHidden and double.Tab == nil and double.NoGift and double.Reward.Kind == "WelcomeBackDouble" and double.ExpectedPrice == 19,
 		"Double Welcome Back: 19 Robux, only on the Welcome Back screen (not in the shop), never a gift")
@@ -137,9 +137,10 @@ return function(sources)
 	local kindB, itemB = Config.FindByProductId(Config.GetPass("VIP").GiftId)
 	check(kindA == "Product" and itemA == Config.GetProduct("ShatterNow") and kindB == "Gift" and itemB == Config.GetPass("VIP"),
 		"a receipt's product id finds its item, a pass's gift product too")
-	-- every reward kind the config names is registered by the game (RobuxPerks, RewardService's Crystals, WelcomeBack's)
+	-- every reward kind the config names is registered by the game (RobuxPerks, RewardService's Crystals, WelcomeBack's,
+	-- LuckService's LuckPotion and ServerLuck)
 	local registered = {}
-	for _, source in { sources.RobuxPerks, sources.RewardService, sources.WelcomeBack } do
+	for _, source in { sources.RobuxPerks, sources.RewardService, sources.WelcomeBack, sources.LuckService } do
 		for kindName in string.gmatch(source, "Kinds%.(%w+) = {") do
 			registered[kindName] = true
 		end
@@ -154,6 +155,9 @@ return function(sources)
 	check(Rules.BundleCrystals(0 / 0, 600) == 0 and Rules.BundleCrystals(math.huge, 600) == 0 and Rules.BundleCrystals(-5, 600) == 0, "...and nothing for an unreadable income")
 	check(Rules.RushEndsAt(100, 0, 900) == 1000 and Rules.RushEndsAt(100, 500, 900) == 1400, "a Server Frost Rush adds its time to one still running")
 	-- The Mythic Block rolls exactly its shown odds, on any layer, and only creatures of the rolled rarity
+	for _, name in { "RebirthConfig", "LuckConfig", "LuckRules" } do
+		loadPure(name)
+	end
 	local BlockRules = loadPure("BlockRules")
 	local counts, seenCreatures = {}, {}
 	for i = 0, 999 do

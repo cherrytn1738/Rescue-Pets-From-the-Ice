@@ -25,7 +25,7 @@ return function(sources)
 		modules[name] = chunk()
 		return modules[name]
 	end
-	for _, name in { "BuildingConfig", "CreatureConfig", "LayerConfig", "RebirthConfig", "UpgradeConfig", "GameConfig", "NumberFormat", "EconomyRules", "BlockRules", "PetRules" } do
+	for _, name in { "BuildingConfig", "CreatureConfig", "LayerConfig", "RebirthConfig", "UpgradeConfig", "GameConfig", "NumberFormat", "EconomyRules", "LuckConfig", "LuckRules", "BlockRules", "PetRules" } do
 		loadPure(name)
 	end
 	local R, B = modules.EconomyRules, modules.BlockRules
@@ -133,7 +133,7 @@ return function(sources)
 	check(B.RollRarity(layer1, 0) == "Common" and B.RollRarity(layer1, 74.9) == "Common" and B.RollRarity(layer1, 75) == "Uncommon", "Fresh Snow: 75% Common, then Uncommon")
 	local layer5 = LayerConfig.Get(5)
 	check(B.RollRarity(layer5, 99.6) == "Mythic", "Primordial Ice's last 0.5% is Mythic")
-	check(B.RollRarity(layer5, 99.0, true) == "Mythic", "Lucky Ice doubles Mythic (1%)")
+	check(B.RollRarity(layer5, 99.0, 2) == "Mythic", "x2 luck (Lucky Ice) doubles Mythic (1%)")
 	local counts = {}
 	for i = 0, 999 do
 		local creature = B.RollCreature(1, i / 10, (i % 7) / 7)

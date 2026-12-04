@@ -127,6 +127,8 @@ return function(sources)
 		if string.find(reward, "Ice Keeper", 1, true) then
 			check(page.Title == "Ice Keeper" and page.PickSkin == "Golden", name .. " page: Ice Keeper title and golden pick")
 		end
+		local luck = string.match(reward, "%+(%d+)%% luck")
+		check(page.Luck == (if luck then tonumber(luck) / 100 else nil), name .. " page luck: " .. reward)
 	end
 
 	return passed
