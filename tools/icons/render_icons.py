@@ -887,6 +887,89 @@ def icon_ServerFrostRush():
     render_layers('ServerFrostRush', [('pets', pets)])
 
 
+def heart_outline(size=1.0, steps=28):
+    """a heart (a clover leaf), its point at the origin, the lobes up +y"""
+    pts = []
+    for i in range(steps):
+        t = math.pi * 2 * (i + 0.5) / steps      # (no point on the notch: a bevelled sharp notch grows a spike)
+        x = 16 * math.sin(t) ** 3
+        y = 13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)
+        pts.append((x / 17 * size * 0.5, (y + 17) / 30 * size))
+    return pts
+
+
+def clover(name, size, loc, leaf_mat, rim_mat=None, depth=0.16, stem=True, rot=(90, 0, 0)):
+    """a chunky four-leaf clover facing -Y (before rot): four heart leaves round the middle (and a gold rim behind
+    each, slightly bigger, when rim_mat is given), a short curled stem"""
+    parts = []
+    for k in range(4):
+        a = 45 + k * 90
+        outline = [(x * math.cos(math.radians(a - 90)) - y * math.sin(math.radians(a - 90)),
+                    x * math.sin(math.radians(a - 90)) + y * math.cos(math.radians(a - 90))) for x, y in heart_outline(size * 0.56)]
+        parts.append(slab('%sLeaf%d' % (name, k), outline, depth, leaf_mat, round_edge=depth * 0.42, rot=(0, 0, 0)))
+        if rim_mat:
+            big = [(x * 1.16, y * 1.16) for x, y in outline]
+            parts.append(slab('%sRim%d' % (name, k), big, depth * 0.7, rim_mat, round_edge=depth * 0.3, loc=(0, 0, -depth * 0.5), rot=(0, 0, 0)))
+    if stem:
+        curve = [(0.0, 0.0), (0.04, -0.22), (0.12, -0.42), (0.24, -0.56)]
+        parts.append(slab(name + 'Stem', [(x * size, y * size, 0) for x, y in curve], 0, leaf_mat, round_edge=size * 0.05, tube=True, rot=(0, 0, 0)))
+    bpy.ops.object.select_all(action='DESELECT')
+    for p in parts:
+        p.select_set(True)
+    bpy.context.view_layer.objects.active = parts[0]
+    bpy.ops.object.join()
+    ob = parts[0]
+    ob.name = name
+    ob.location = loc
+    ob.rotation_euler = [math.radians(a) for a in rot]
+    bpy.context.view_layer.update()
+    return ob
+
+
+def icon_LuckPotion():
+    # a round glass potion bottle full of glowing green liquid, a four-leaf clover floating in it, a cork
+    glass = ice_material('PotionGlass', cracks=0, alpha=0.22, tint=(190, 255, 220))
+    liquid = plastic('PotionLiquid', (60, 215, 120), 0.15, emit=0.55, emit_colour=(110, 255, 160), coat=1.0)
+    bm = bmesh.new()
+    cyl_into(bm, 0.36, 0.7, loc=(0, 0, 2.15), segments=32)
+    cyl_into(bm, 0.46, 0.14, loc=(0, 0, 2.48), segments=32)
+    bottle = finish_mesh('PotionNeck', bm, [glass])
+    # (the round body is the glowing liquid itself, with a glossy coat: see-through glass round it read as milky)
+    bm = bmesh.new()
+    bmesh.ops.create_uvsphere(bm, u_segments=40, v_segments=24, radius=1.0, matrix=Matrix.Translation((0, 0, 1.0)))
+    juice = finish_mesh('PotionBody', bm, [liquid])
+    shine = finish_mesh('PotionShine', _sphere_bm(0.16, (-0.48, -0.72, 1.55)), [plastic('Shine', (255, 255, 255), 0.1, emit=1.5)])
+    bm = bmesh.new()
+    cyl_into(bm, 0.33, 0.42, loc=(0, 0, 2.7), segments=24, radius2=0.38)
+    cork = finish_mesh('PotionCork', bm, [plastic('Cork', (176, 120, 70), 0.7)], bevel=0.05)
+    leaf = plastic('CloverLeaf', (40, 170, 60), 0.32, emit=0.22, emit_colour=(90, 235, 110), coat=0.8)
+    gold = plastic('CloverRim', (255, 205, 60), 0.25, metal=0.4, emit=0.15)
+    emblem = clover('PotionClover', 1.0, (0.08, -1.04, 0.95), leaf, gold, depth=0.14)
+    bubbles = [finish_mesh('Bubble%d' % i, _sphere_bm(r, c), [glass]) for i, (r, c) in
+               enumerate([(0.12, (0.55, -0.6, 1.5)), (0.08, (-0.6, -0.5, 0.75)), (0.1, (0.35, -0.75, 0.45))])]
+    objs = [juice, bottle, cork, emblem, shine] + bubbles
+    camera(objs, yaw=-14, pitch=10, lens=55, fill=0.88)
+    render_layers('LuckPotion', [('main', objs)])
+
+
+def _sphere_bm(radius, centre):
+    bm = bmesh.new()
+    bmesh.ops.create_uvsphere(bm, u_segments=16, v_segments=10, radius=radius, matrix=Matrix.Translation(centre))
+    return bm
+
+
+def icon_ServerLuck():
+    # a big glowing four-leaf clover over three cheering pets (everyone in the server)
+    pets = [add_pet('PenguinChick', (-1.05, 0.3, 0), yaw=10, size=1.3, clip='Cheer', frame=CHEER['PenguinChick']),
+            add_pet('ArcticFoxKit', (0.0, -0.3, 0), yaw=-22, size=1.4, clip='Idle', frame=0),
+            add_pet('SealPup', (1.08, 0.3, 0), yaw=-30, size=1.3, clip='Cheer', frame=CHEER['SealPup'])]
+    leaf = plastic('CloverLeaf', (70, 220, 90), 0.3, emit=0.55, emit_colour=(120, 255, 140), coat=0.8)
+    gold = plastic('CloverRim', (255, 205, 60), 0.25, metal=0.4, emit=0.15)
+    big = clover('BigClover', 1.25, (0, -0.1, 2.45), leaf, gold, depth=0.2)
+    camera(pets + [big], yaw=-6, pitch=12, lens=55, fill=0.92)
+    render_layers('ServerLuck', [('clover', [big]), ('pets', pets)])
+
+
 def icon_MythicBlock():
     block = ice_block((0, 0, 0), (1.0, 1.0, 1.2), glow='rainbow', glow_strength=0.65, cracks=0.4, seed=12, inner=(80, 45, 200),
                       pet='SpiritWhale', pet_size=0.74, pet_yaw=-35, orb='rainbow', orb_strength=8.0, view=(-28, 20))
@@ -1892,6 +1975,15 @@ def _rank_badge(rank):
 
 for _r in RANK_LOOKS:
     globals()['ui_Rank%d' % _r] = (lambda r: (lambda: _rank_badge(r)))(_r)
+
+
+def ui_Luck():
+    leaf = plastic('CloverLeaf', (40, 170, 60), 0.32, emit=0.22, emit_colour=(90, 235, 110), coat=0.8)
+    gold = plastic('CloverRim', (255, 205, 60), 0.25, metal=0.4, emit=0.15)
+    c = clover('Clover', 1.6, (0, 0, 0), leaf, gold, depth=0.2)
+    turn([c], -14)
+    camera([c], yaw=-6, pitch=8, lens=60, fill=0.9)
+    render_layers(ui_out('Luck'), [('main', [c])])
 
 
 def ice_pedestal(radius=0.8, height=0.34):

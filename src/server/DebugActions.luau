@@ -44,6 +44,9 @@ local PlayerData = require(script.Parent.PlayerData)
 local Receipts = require(script.Parent.Receipts)
 local RobuxShop = require(script.Parent.RobuxShop)
 local RobuxPerks = require(script.Parent.RobuxPerks)
+local LuckService = require(script.Parent.LuckService)
+local BlockRules = require(ReplicatedStorage.BlockRules)
+local RevealRules = require(ReplicatedStorage.RevealRules)
 local Economy = require(script.Parent.Economy)
 local EconomyRules = require(ReplicatedStorage.EconomyRules)
 local AnalyticsConfig = require(ReplicatedStorage.AnalyticsConfig)
@@ -68,6 +71,10 @@ end
 -- Choice lists ---------------------------------------------------------------------------------
 
 local onOff = { { Value = "On", Label = "On" }, { Value = "Off", Label = "Off" } }
+local rarityChoices = {}
+for _, rarity in CreatureConfig.Rarities do
+	table.insert(rarityChoices, { Value = rarity.Id, Label = rarity.Id })
+end
 
 -- A choice list, or one placeholder when the config has nothing in it yet.
 local function choicesOr(list, emptyLabel: string)
@@ -483,6 +490,104 @@ local ACTIONS = {
 			return `{target.Name} got {given} x {args.Creature}`
 		end,
 	},
+	-- The rescue reveal (RescueReveal; docs/GAME_DESIGN.md "The rescue moment")
+	{
+		Id = "RevealReplay", Group = "Ice block", Label = "Reveal: replay the rescue cutscene on the target's block for a rarity, with or without luck (nothing is rescued)",
+		Params = {
+			{ Name = "Rarity", Label = "Rarity", Kind = "choice", Choices = rarityChoices, Default = "Mythic" },
+			{ Name = "Luck", Label = "With luck (x2.5, the clover)", Kind = "choice", Choices = onOff, Default = "Off" },
+		},
+		Run = function(target, args)
+			local data = dataOf(target)
+			local layer = LayerConfig.LayerForLevel(data.BlockLevel, data.MaxLayerOpened)
+			-- a creature of that rarity in this layer (its "1 in X" from the layer's odds), else from the whole roster
+			local pick
+			for _, creature in CreatureConfig.PoolForLayer(layer.Number) do
+				if creature.Rarity == args.Rarity then
+					pick = creature
+				end
+			end
+			local layerNumber = layer.Number
+			if not pick then
+				layerNumber = #LayerConfig.Layers
+				for _, creature in CreatureConfig.PoolForLayer(layerNumber) do
+					if creature.Rarity == args.Rarity then
+						pick = creature
+					end
+				end
+			end
+			if not pick then
+				fail(`no {args.Rarity} creature to show`)
+			end
+			local luck = if args.Luck == "On" then 2.5 else 1
+			local oneIn = RevealRules.OneIn(RevealRules.Chance("Normal", { Layer = layerNumber, Rarity = pick.Rarity, Luck = luck }))
+			ReplicatedStorage.GameEvent:FireClient(target, "RevealReplay", {
+				CreatureId = pick.Id,
+				Rarity = pick.Rarity,
+				OneIn = oneIn,
+				OneInLucky = RevealRules.LuckHelped("Normal", pick.Rarity, luck) or nil,
+			})
+			return `{target.Name}: the reveal of a {pick.Name} ({if oneIn then RevealRules.Format(oneIn) else "no odds"}{if args.Luck == "On" then ", with luck" else ""})`
+		end,
+	},
+	-- Luck (LuckService; docs/GAME_DESIGN.md "Luck")
+	{
+		Id = "LuckPrint", Group = "Luck", Label = "Luck: print the target's luck, its sources and this layer's odds with and without it",
+		Run = function(target)
+			local data = dataOf(target)
+			local luck = LuckService.Multiplier(target)
+			local parts = {}
+			for _, entry in LuckService.Bonuses(target) do
+				table.insert(parts, `{entry.Source} +{math.floor(entry.Bonus * 100 + 0.5)}%`)
+			end
+			local layer = LayerConfig.LayerForLevel(data.BlockLevel, data.MaxLayerOpened)
+			local without, with = BlockRules.Odds(layer), BlockRules.Odds(layer, luck)
+			local odds = {}
+			for index, entry in without do
+				table.insert(odds, string.format("%s %.2f%% -> %.2f%%", entry.Rarity, entry.Percent, with[index].Percent))
+			end
+			local text = string.format("%s: luck x%.2f [%s]; potion %d s left | %s: %s", target.Name, luck, table.concat(parts, ", "),
+				math.floor(data.LuckPotion or 0), layer.Name, table.concat(odds, "; "))
+			print("[Luck] " .. text)
+			return text
+		end,
+	},
+	{
+		Id = "LuckPotion", Group = "Luck", Label = "Luck: give the target N minutes of Luck Potion (0 = use it up)",
+		Params = { amountParam("Minutes", "Minutes", 0, 240, 15) },
+		Run = function(target, args)
+			local data = dataOf(target)
+			if args.Minutes == 0 then
+				data.LuckPotion = 0
+				PlayerData.MarkImportant(target)
+				LuckService.Refresh(target)
+				return `{target.Name}'s Luck Potion is used up`
+			end
+			LuckService.AddPotion(target, args.Minutes * 60)
+			return `{target.Name} has {math.floor(data.LuckPotion / 60 + 0.5)} minutes of Luck Potion (luck x{LuckService.Multiplier(target)})`
+		end,
+	},
+	{
+		Id = "ServerLuck", Group = "Luck", Label = "Luck: start Server Luck for N minutes, as if the target bought it (0 = stop it)",
+		Params = { amountParam("Minutes", "Minutes", 0, 60, 15) },
+		Run = function(target, args)
+			if args.Minutes == 0 then
+				LuckService.StopServerLuck()
+				return "Server Luck stopped"
+			end
+			LuckService.StartServerLuck(1, args.Minutes * 60, target.DisplayName)
+			return `Server Luck for {args.Minutes} minutes, by {target.DisplayName}`
+		end,
+	},
+	{
+		Id = "LuckBonus", Group = "Luck", Label = "Luck: an extra luck bonus for the target, this session (percent, 0 = none)",
+		Params = { amountParam("Percent", "Extra luck %", 0, 900, 100) },
+		Run = function(target, args)
+			dataOf(target)
+			LuckService.SetDebugBonus(target, args.Percent / 100)
+			return `{target.Name}: luck x{LuckService.Multiplier(target)}`
+		end,
+	},
 	{
 		Id = "PlaySound", Group = "Sound", Label = "Play a sound (on their client, full volume)",
 		Params = { { Name = "Sound", Label = "Sound", Kind = "choice", Choices = soundChoices, Default = soundChoices[1].Value } },
@@ -773,8 +878,8 @@ local ACTIONS = {
 			local pets = EconomyRules.DamageMultiplier(data, 1)
 			local damage = Economy.DamageMultiplier(target, data)
 			return string.format(
-				"%s: passes [%s]; Mythic Blocks waiting %d; Auto Pick %d taps/s; Lucky %s | damage: pets %.3f x Comet Power %.2f = %.3f | crystals per damage: save %.3f x passes %.2f x server rush %.2f x other extras (group) %.3f = %.3f",
-				target.Name, table.concat(owned, ", "), data.MythicBlocks, RobuxPerks.AutoTapsPerSecond(target), tostring(RobuxPerks.IsLucky(target)),
+				"%s: passes [%s]; Mythic Blocks waiting %d; Auto Pick %d taps/s; luck x%.2f | damage: pets %.3f x Comet Power %.2f = %.3f | crystals per damage: save %.3f x passes %.2f x server rush %.2f x other extras (group) %.3f = %.3f",
+				target.Name, table.concat(owned, ", "), data.MythicBlocks, RobuxPerks.AutoTapsPerSecond(target), LuckService.Multiplier(target),
 				pets, damage / pets, damage,
 				saveCrystals, RobuxPerks.PassMultiplier(target), RobuxPerks.ServerRushMultiplier(),
 				crystals / saveCrystals / (RobuxPerks.PassMultiplier(target) * RobuxPerks.ServerRushMultiplier()),

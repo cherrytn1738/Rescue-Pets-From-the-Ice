@@ -99,7 +99,7 @@ CreatureConfig.Book = {
 	{ Page = "Epic", Count = 5, BreakingBonus = 0.12, NameTagBorder = "Frosty" },
 	{ Page = "Legendary", Count = 2, BreakingBonus = 0.15, NameTagBorder = "Golden" },
 	{ Page = "Mythic", Count = 2, Trail = "Aurora" },
-	{ Page = "Golden", Count = 22, Title = "Ice Keeper", PickSkin = "Golden" }, -- a Golden version of every creature
+	{ Page = "Golden", Count = 22, Title = "Ice Keeper", PickSkin = "Golden", Luck = 0.10 }, -- a Golden version of every creature (Luck: LuckConfig.GoldenBook)
 }
 
 -- A Book page's reward in words ("+5% breaking", "+12% breaking and a frosty name-tag border").
@@ -119,6 +119,9 @@ function CreatureConfig.BookRewardText(page): string
 	end
 	if page.PickSkin then
 		table.insert(parts, `a {string.lower(page.PickSkin)} ice pick skin`)
+	end
+	if page.Luck then
+		table.insert(parts, `+{math.floor(page.Luck * 100 + 0.5)}% luck`)
 	end
 	return table.concat(parts, " and ")
 end

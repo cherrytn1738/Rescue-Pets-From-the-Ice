@@ -70,6 +70,7 @@ return function(sources)
 	testReplicated.MonetizationRules = MonetizationRules
 	testReplicated.AnalyticsRules = AnalyticsRules
 	testReplicated.WelcomeBackRules = loadShared("WelcomeBackRules")
+	testReplicated.LuckConfig = loadShared("LuckConfig")
 	-- The game's real configs (the save checks ids against them).
 	for _, name in { "LayerConfig", "CreatureConfig", "BuildingConfig", "UpgradeConfig", "EventConfig", "EventRules" } do
 		testReplicated[name] = loadShared(name)
@@ -265,7 +266,7 @@ return function(sources)
 	local doc = DesignDoc.new(sources["GAME_DESIGN.md"])
 	local renamed = { codesRedeemed = "Codes", lastOnline = "LeftAt", purchaseIds = "Receipts" }
 	local fieldRows = doc:Table({ "Field", "Type", "Reset on rebirth" })
-	check(#fieldRows == 15, "the doc's save table has its 15 rows")
+	check(#fieldRows == 16, "the doc's save table has its 16 rows")
 	for _, row in fieldRows do
 		for docName in string.gmatch(row.Field, "[%a]+") do
 			local name = renamed[docName] or (string.upper(string.sub(docName, 1, 1)) .. string.sub(docName, 2))
@@ -277,7 +278,7 @@ return function(sources)
 	-- Progress is saved and comes back.
 	local live = PlayerData.Edit(starter)
 	live.Crystals, live.CrystalsThisRun, live.CrystalsAllTime = 1234.5, 2000, 1e40
-	live.BlockLevel, live.CurrentBlock = 24, { CreatureId = "FrostDragonHatchling", HpLeft = 31.25 }
+	live.BlockLevel, live.CurrentBlock = 24, { CreatureId = "FrostDragonHatchling", HpLeft = 31.25, OneIn = 1200, OneInLucky = true }
 	live.Buildings.IcePickPost, live.Buildings.HeatLamp = 12, 3
 	table.insert(live.Upgrades, "Tool2")
 	table.insert(live.Upgrades, "IcePickPostUpgrade1")
@@ -294,11 +295,13 @@ return function(sources)
 	local saved = record(30)
 	check(saved.Crystals == 1234.5 and saved.CrystalsAllTime == 1e40 and saved.BlockLevel == 24, "crystals (fractional and huge) and the block level are saved")
 	check(saved.CurrentBlock.CreatureId == "FrostDragonHatchling" and saved.CurrentBlock.HpLeft == 31.25, "the block in progress is saved with its creature and HP")
+	check(saved.CurrentBlock.OneIn == 1200 and saved.CurrentBlock.OneInLucky == true, "...and its reveal's 1 in X (luck helped)")
 	check(saved.Buildings.IcePickPost == 12 and saved.Buildings.HeatLamp == 3, "building counts are saved")
 	starter = join(30)
 	data = PlayerData.Get(starter)
 	check(data.Crystals == 1234.5 and data.CrystalsThisRun == 2000 and data.BlockLevel == 24 and data.CurrentBlock.HpLeft == 31.25,
 		"rejoining loads the crystals, level and block")
+	check(data.CurrentBlock.OneIn == 1200 and data.CurrentBlock.OneInLucky == true, "...with its 1 in X")
 	check(data.Buildings.HeatLamp == 3 and data.Upgrades[2] == "IcePickPostUpgrade1" and #data.Pets == 2 and data.Pets[2].Golden == true,
 		"...the buildings, upgrades and pets")
 	check(data.Equipped[1] == "pet-2" and data.BookSeen.SnowBunny == 6 and data.FrostCores == 7 and data.Rebirths == 3
@@ -724,6 +727,40 @@ return function(sources)
 	check(PlayerData.IsReady(cleaned) and gifted.VIP and gifted.RetiredPass and gifted.AutoPick == nil and gifted["Bad Key!"] == nil and gifted[5] == nil,
 		"gifted passes: unreadable entries are dropped; a pass no longer sold is kept")
 	leave(cleaned)
+
+	-- The Luck Potion's time left (LuckPotion, seconds): saved, loaded, kept through a debug reset, capped, and a
+	-- broken one fails closed.
+	local drinker = join(1261)
+	check(PlayerData.Get(drinker).LuckPotion == 0, "a new player has no Luck Potion time")
+	PlayerData.Edit(drinker).LuckPotion = 600.5
+	leave(drinker)
+	check(record(1261).LuckPotion == 600.5, "the potion's seconds left are saved")
+	drinker = join(1261)
+	check(PlayerData.Get(drinker).LuckPotion == 600.5, "...and load again (it only counts down in the game)")
+	check(PlayerData.ResetToNew(drinker) and PlayerData.Get(drinker).LuckPotion == 600.5, "a debug reset keeps the potion's time (it was paid for)")
+	leave(drinker)
+	put(1262, { SchemaVersion = 1, LuckPotion = 10 ^ 9 })
+	local long = join(1262)
+	check(PlayerData.IsReady(long) and PlayerData.Get(long).LuckPotion == testReplicated.LuckConfig.Potion.MaxSeconds, "more potion time than a save keeps is cut to the most")
+	leave(long)
+	-- the block's reveal "1 in X": an unreadable one is left out (the rescue works it out again), the block is kept
+	put(1266, { SchemaVersion = 1, CurrentBlock = { CreatureId = "SnowBunny", HpLeft = 5, OneIn = -3, OneInLucky = "yes" } })
+	local oddBlock = join(1266)
+	local kept = PlayerData.Get(oddBlock).CurrentBlock
+	check(PlayerData.IsReady(oddBlock) and kept and kept.CreatureId == "SnowBunny" and kept.OneIn == nil and kept.OneInLucky == nil,
+		"an unreadable 1 in X is dropped; the block stays")
+	leave(oddBlock)
+	put(1267, { SchemaVersion = 1, CurrentBlock = { CreatureId = "SnowBunny", HpLeft = 5, OneIn = 12.5 } })
+	local fractional = join(1267)
+	check(PlayerData.Get(fractional).CurrentBlock.OneIn == nil, "...and a 1 in X that isn't a whole number")
+	leave(fractional)
+	for userId, broken in { [1263] = { LuckPotion = -5 }, [1264] = { LuckPotion = "lots" }, [1265] = { LuckPotion = 0 / 0 } } do
+		broken.SchemaVersion = 1
+		put(userId, broken)
+		local player = join(userId)
+		check(not PlayerData.IsReady(player), `an unreadable Luck Potion time fails closed ({userId})`)
+		leave(player)
+	end
 
 	-- The Welcome Back screen's x2 offer (WelcomeBack = { Amount, At, Prompted? }): saved and loaded as it is; an
 	-- unreadable one is simply no offer (it can only ever pay a receipt for a purchase made on it).

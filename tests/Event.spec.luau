@@ -44,7 +44,7 @@ return function(sources)
 	end
 	local doorRows = doc:Table({ "Advent door", "Reward" })
 	check(#doorRows == X.Advent.Days and #X.Advent.Doors == 25 and X.Advent.Month == 12, "25 doors, 1 to 25 December")
-	local lastCrystals, comets = 0, 0
+	local lastCrystals, comets, potions = 0, 0, 0
 	for index, row in doorRows do
 		local door = X.Advent.Doors[index]
 		check(DesignDoc.Number(row["Advent door"]) == index, "door " .. index .. " in order")
@@ -52,6 +52,9 @@ return function(sources)
 			check(string.find(row.Reward, "minutes of income", 1, true) and door.Seconds == DesignDoc.Number(row.Reward) * 60, `door {index}: {row.Reward}`)
 			check(door.Seconds >= lastCrystals, `door {index}: crystals grow towards Christmas`)
 			lastCrystals = door.Seconds
+		elseif door.Kind == "LuckPotion" then
+			potions += 1
+			check(row.Reward == "A 15-minute Luck Potion" and door.Seconds == 15 * 60, `door {index}: {row.Reward}`)
 		elseif door.Kind == "CometPower" then
 			comets += 1
 			check(string.find(row.Reward, "Comet Power", 1, true) and door.Seconds == DesignDoc.Number(row.Reward) * 60, `door {index}: {row.Reward}`)
@@ -59,7 +62,7 @@ return function(sources)
 			check(door.Kind == "Pet" and door.CreatureId == "GingerbreadPenguin" and door.Golden == true and row.Reward == "A Golden Gingerbread Penguin", "door 25: a Golden Gingerbread Penguin")
 		end
 	end
-	check(comets == 3 and X.Advent.Doors[25].Kind == "Pet", "three Comet Power doors, the pet on the 25th")
+	check(comets == 3 and potions == 3 and X.Advent.Doors[25].Kind == "Pet", "three Comet Power doors, three Luck Potions, the pet on the 25th")
 	check(X.Advent.Minimum == 100, "a crystal door is worth at least 100 crystals")
 
 	-- Dates -----------------------------------------------------------------------------------------
@@ -123,9 +126,18 @@ return function(sources)
 	check(CreatureConfig.HolidayBook.PickSkin == "CandyCane", "the Holiday tab gives the candy-cane skin")
 	check(not CreatureConfig.HolidayBookComplete({ GingerbreadPenguin = 3 }) and CreatureConfig.HolidayBookComplete({ GingerbreadPenguin = 1, JingleReindeer = 2 })
 		and not CreatureConfig.HolidayBookComplete(nil), "...once both are rescued")
+	local blockModules = { CreatureConfig = CreatureConfig, LayerConfig = LayerConfig }
+	for _, name in { "RebirthConfig", "LuckConfig", "LuckRules" } do
+		local chunk = assert(loadstring(sources[name], name))
+		setfenv(chunk, setmetatable({
+			game = { GetService = function() return blockModules end },
+			require = function(module) return module end,
+		}, { __index = getfenv() }))
+		blockModules[name] = chunk()
+	end
 	local BlockRules = assert(loadstring(sources.BlockRules))
 	setfenv(BlockRules, setmetatable({
-		game = { GetService = function() return { CreatureConfig = CreatureConfig, LayerConfig = LayerConfig } end },
+		game = { GetService = function() return blockModules end },
 		require = function(module) return module end,
 	}, { __index = getfenv() }))
 	BlockRules = BlockRules()

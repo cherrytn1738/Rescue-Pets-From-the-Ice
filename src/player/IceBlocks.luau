@@ -401,12 +401,21 @@ local function makeView(plot: Model)
 	return view
 end
 
-local function shatter(view, creatureId: string)
+-- The rescue reveal (RescueReveal): revealer(view, creatureId, rarity) starts your own block's cutscene and returns its
+-- state, or nil (no cutscene: the plain shatter). While view.reveal is set the broken block holds on the mound at its
+-- last look (trembling: reveal.shake) and the next block waits, out of sight; IceBlocks.Break ends the hold with the
+-- shatter.
+local revealer = nil
+function IceBlocks.SetRevealer(callback)
+	revealer = callback
+end
+
+local function shatter(view, creatureId: string, slow: number?)
 	local block = view.block
 	local size = block.Size
 	local look = IceLooks.Layers[view.layer or 1] or IceLooks.Layers[1]
 	local origin = block.Position
-	IceBlockLook.Shatter(view) -- (its own pre-cut pieces; the classic look's shards below only without it)
+	IceBlockLook.Shatter(view, slow) -- (its own pre-cut pieces; the classic look's shards below only without it)
 	for _ = 1, if view.look then 0 else Effects.Count(IceLooks.Particles.Shards) do
 		local offset = Vector3.new((math.random() - 0.5) * size.X, (math.random() - 0.5) * size.Y, (math.random() - 0.5) * size.Z)
 		local out = Vector3.new(offset.X, 0, offset.Z).Unit
@@ -467,6 +476,27 @@ end
 
 local function update(view, dt: number)
 	local attrs = view.attrs
+	local isMine = view.plot:GetAttribute("Owner") == player.UserId
+	-- a rescue: shatter (your own block: the reveal's cutscene first, if it plays)
+	local rescues = attrs:GetAttribute("RescueCount") or 0
+	if rescues ~= view.rescueCount then
+		local first = view.rescueCount == nil
+		view.rescueCount = rescues
+		if not first then
+			local rescued = attrs:GetAttribute("Rescued")
+			if isMine and revealer and view.built and rescued and not view.reveal then
+				local ok, state = pcall(revealer, view, rescued, view.built.rarity)
+				view.reveal = if ok then state else nil
+				if not ok then
+					warn("[Reveal] " .. tostring(state))
+				end
+			end
+			if not view.reveal then
+				shatter(view, rescued)
+			end
+		end
+	end
+	local reveal = view.reveal
 	local present = attrs:GetAttribute("Present") == true
 	local level = attrs:GetAttribute("Level") or 1
 	local layer = attrs:GetAttribute("Layer") or 1
@@ -474,25 +504,25 @@ local function update(view, dt: number)
 	local creatureId = attrs:GetAttribute("CreatureId")
 	local rarity = attrs:GetAttribute("Rarity") or "Common"
 	local stage = attrs:GetAttribute("Stage") or 0
-	local isMine = view.plot:GetAttribute("Owner") == player.UserId
+	if reveal then
+		-- (the broken block, as it was: the server's attributes already describe the next one)
+		present, level, layer, hp = true, view.built.level, view.built.layer, 0
+		creatureId, rarity, stage = view.built.creatureId, view.built.rarity, 4
+	elseif view.holdNext then
+		present = false -- (after the break, the reveal is still showing: the next block waits until it ends)
+	end
 	local look = IceLooks.Layers[layer] or IceLooks.Layers[1]
 	local height = BlockRules.Height(level)
 	local size = Vector3.new(height * IceLooks.BlockWidthShare, height, height * IceLooks.BlockWidthShare)
-
-	-- a rescue: shatter
-	local rescues = attrs:GetAttribute("RescueCount") or 0
-	if rescues ~= view.rescueCount then
-		view.rescueCount = rescues
-		shatter(view, attrs:GetAttribute("Rescued"))
-	end
 
 	-- a new block: its look, cracks, silhouette (the redesigned look when the Studio switch picks one)
 	local kitLook = IceBlockLook.Available()
 	local mythic = attrs:GetAttribute("MythicBlock") == true
 	local wrapped = attrs:GetAttribute("PresentBlock") == true -- (a Present Block: the Christmas event)
 	local key = `{level}:{creatureId}:{layer}:{mythic}:{kitLook}:{wrapped}`
-	if present and creatureId and key ~= view.key then
+	if present and creatureId and key ~= view.key and not reveal then
 		view.key = key
+		view.built = { level = level, layer = layer, creatureId = creatureId, rarity = rarity }
 		view.layer = layer
 		view.block.Size = size
 		view.block.CFrame = view.base * CFrame.new(0, height / 2 - 0.5, 0)
@@ -518,7 +548,7 @@ local function update(view, dt: number)
 
 	-- building hits make it shudder a little (taps shake it harder: Hit); on your own block, now and then a
 	-- quiet chip (none just after your own tap: its sound covers it)
-	if view.lastHp and hp < view.lastHp - 1e-9 and present then
+	if view.lastHp and hp < view.lastHp - 1e-9 and present and not reveal then
 		view.shake = math.max(view.shake, 0.08)
 		if chipGate:Allow(os.clock(), isMine, lastOwnTapAt) then
 			Audio.Play("BuildingChip")
@@ -543,7 +573,7 @@ local function update(view, dt: number)
 
 	-- the crack stage moment (owner: a louder crack and a camera nudge; chunks fall at 40%)
 	if stage ~= view.stage then
-		if stage > view.stage and present then
+		if stage > view.stage and present and not reveal then
 			if isMine then
 				Effects.Sound("Crack" .. math.clamp(stage, 1, 4))
 				Effects.Shake(0.35, 0.25)
@@ -562,7 +592,7 @@ local function update(view, dt: number)
 	end
 
 	-- where it is: on the mound, sliding in from behind, or out of sight
-	view.shake = math.max(0, view.shake - dt * 5)
+	view.shake = if reveal then reveal.shake or 0 else math.max(0, view.shake - dt * 5)
 	local now = os.clock()
 	local wobble = if view.shake > 0 then CFrame.Angles(math.rad(math.sin(now * 61) * view.shake * 2.5), 0, math.rad(math.cos(now * 53) * view.shake * 2.5)) else CFrame.identity
 	local slide = math.clamp((now - view.slideStart) / IceLooks.SledSeconds, 0, 1)
@@ -650,10 +680,27 @@ local function update(view, dt: number)
 	end
 
 	-- the heartbeat at 80% (your own block)
-	if isMine and present and stage >= 4 and now >= view.heartbeatAt then
+	if isMine and present and stage >= 4 and now >= view.heartbeatAt and not reveal then
 		view.heartbeatAt = now + 1.1
 		Effects.Sound("Heartbeat")
 	end
+end
+
+-- The reveal's break: the held block shatters (slow: the pieces in slow motion), the next block may come in.
+function IceBlocks.Break(view, slow: number?)
+	local reveal = view.reveal
+	if not reveal then
+		return
+	end
+	view.reveal = nil
+	view.present = false -- (the next block slides in on its sled when it shows)
+	view.holdNext = true -- (...once the reveal has ended: IceBlocks.Release)
+	shatter(view, reveal.creatureId, slow)
+end
+
+-- The reveal has ended: the next block may come in (straight away if it's already there).
+function IceBlocks.Release(view)
+	view.holdNext = nil
 end
 
 -- A tap or a building hit: the block shudders.

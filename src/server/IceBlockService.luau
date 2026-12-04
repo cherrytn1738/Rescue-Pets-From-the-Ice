@@ -3,11 +3,12 @@ IceBlockService: each player's ice block (docs/GAME_DESIGN.md, "The ice block", 
 "Technical design"). Server only.
 
  - A block has a level (the save's BlockLevel), HP (LayerConfig.BlockHp) and a creature inside,
-   rolled when the block arrives (BlockRules, from the layer's odds; Lucky Ice doubles Legendary and
-   Mythic; a Mythic Block bought and waiting (data.MythicBlocks) rolls from that product's own odds
+   rolled when the block arrives (BlockRules, from the layer's odds with the player's luck: LuckService,
+   SetLuck; a Mythic Block bought and waiting (data.MythicBlocks) rolls from that product's own odds
    instead) and saved as CurrentBlock, so a rejoin finds the same block with the same HP left. The roll
    is final. On the first run (0 rebirths), the block for rescue CreatureConfig.FirstRunGuarantee.ByRescue
-   holds at least a Rare if none has been rescued yet.
+   holds at least a Rare if none has been rescued yet. Luck never touches a Mythic Block, a Present Block or that
+   guaranteed Rare (LuckRules.ForBlock).
  - Damage(player, data, amount): taps and buildings hit the block for `amount` times the damage multiplier
    (Economy.DamageMultiplier: the pets' breaking bonus, Comet Power); every point of damage dealt pays one crystal
    times the crystal multiplier (Economy.CrystalMultiplier). Nothing is hit while the next block is on its sled.
@@ -41,6 +42,8 @@ local EconomyRules = require(ReplicatedStorage.EconomyRules)
 local EventConfig = require(ReplicatedStorage.EventConfig)
 local EventRules = require(ReplicatedStorage.EventRules)
 local LayerConfig = require(ReplicatedStorage.LayerConfig)
+local LuckRules = require(ReplicatedStorage.LuckRules)
+local RevealRules = require(ReplicatedStorage.RevealRules)
 local MapConfig = require(ReplicatedStorage.MapConfig)
 local MonetizationConfig = require(ReplicatedStorage.MonetizationConfig)
 local Economy = require(script.Parent.Economy)
@@ -57,7 +60,9 @@ local states = {} -- [player] = { arriveAt = os.clock() time or nil, layer = num
 local rollOverride = {} -- [player] = creature id (debug: "pick the creature inside")
 local presentOverride = {} -- [player] = true (debug: the next block is a Present Block)
 local CHRISTMAS = EventConfig.Christmas
-local luckSources = {} -- { function(player) -> boolean } (Lucky Ice)
+local luckOf = function(_: Player): number -- the player's luck multiplier (LuckService, through SetLuck)
+	return 1
+end
 local rescueListeners = {}
 local HELD_HP = 1 -- a block whose creature has no room waits with this much HP left
 local HELD_NOTICE_SECONDS = 20 -- at most one "delete a pet" notice this often
@@ -76,19 +81,19 @@ local function layerFor(data)
 	return LayerConfig.LayerForLevel(data.BlockLevel, data.MaxLayerOpened)
 end
 
-local function isLucky(player: Player): boolean
-	for _, callback in luckSources do
-		local ok, lucky = pcall(callback, player)
-		if ok and lucky then
-			return true
-		end
+-- The luck a block of this kind rolls with (LuckRules.ForBlock: only a "Normal" block has luck; a Mythic Block, a
+-- Present Block and the first run's guaranteed Rare roll without it).
+local function luckFor(player: Player, kind: string): number
+	if kind ~= "Normal" then
+		return 1
 	end
-	return false
+	local ok, luck = pcall(luckOf, player)
+	return LuckRules.ForBlock(kind, if ok then luck else 1)
 end
 
--- callback(player) -> true when the player's blocks roll with Lucky Ice.
-function IceBlockService.AddLuck(callback)
-	table.insert(luckSources, callback)
+-- luck(player) -> the player's luck multiplier (LuckService.Multiplier).
+function IceBlockService.SetLuck(callback)
+	luckOf = callback
 end
 
 -- callback(player, data, creatureId, pet, first) after every rescue.
@@ -126,6 +131,23 @@ local function publish(player: Player, data)
 	player:SetAttribute("BlockHpMax", hpMax)
 end
 
+-- The reveal's "1 in X" for a creature from a roll of this kind (RevealRules), and whether luck raised it.
+local function oneInFor(kind: string, creature, layerNumber: number, luck: number): (number?, boolean)
+	local args = { Layer = layerNumber, Rarity = creature.Rarity, Luck = luck }
+	if kind == "MythicBlock" then
+		local product = MonetizationConfig.GetProduct("MythicBlock")
+		args.Odds = product and product.Odds
+	elseif kind == "Present" then
+		for _, entry in EventRules.PresentChance(CHRISTMAS, layerNumber, CreatureConfig) do
+			if entry.Id == creature.Id then
+				args.Chance = entry.Chance
+			end
+		end
+	end
+	local oneIn = RevealRules.OneIn(RevealRules.Chance(kind, args))
+	return oneIn, oneIn ~= nil and RevealRules.LuckHelped(kind, creature.Rarity, luck)
+end
+
 -- Rolls the creature for a new block at the player's current level. quiet: no "Your Mythic Block arrived" notice
 -- (a rank's free Mythic Block, rolled straight after the rebirth: its "Free Mythic Block!" banner already says it).
 local function rollBlock(player: Player, data, quiet: boolean?)
@@ -135,6 +157,7 @@ local function rollBlock(player: Player, data, quiet: boolean?)
 	local mythicBlock = MonetizationConfig.GetProduct("MythicBlock")
 	local fromMythicBlock = false
 	local wrapped = false
+	local kind, rolledLuck = "Normal", 1 -- (how it was rolled, for the reveal's "1 in X")
 	if presentOverride[player] and EventService.IsOn(CHRISTMAS.Id) then
 		presentOverride[player] = nil
 		creature = CreatureConfig.Get(EventRules.PresentCreature(CHRISTMAS, layer.Number, random:NextNumber(), CreatureConfig) or "")
@@ -146,10 +169,12 @@ local function rollBlock(player: Player, data, quiet: boolean?)
 		creature = CreatureConfig.Get(forced)
 		rollOverride[player] = nil
 		wrapped = creature.Holiday ~= nil and EventService.IsOn(CHRISTMAS.Id) -- (a holiday creature only comes wrapped)
+		rolledLuck = luckFor(player, "Normal") -- (the debug menu's pick: shown as if the layer had rolled it)
 	elseif (data.MythicBlocks or 0) > 0 and mythicBlock and mythicBlock.Odds then
 		creature = BlockRules.RollMythicBlock(mythicBlock.Odds, random:NextNumber(), random:NextNumber())
 		data.MythicBlocks -= 1
 		fromMythicBlock = true -- (the block looks the part: IceBlockLook's glowing corner crystals)
+		kind = "MythicBlock"
 		PlayerData.MarkImportant(player)
 		PlayerData.Publish(player)
 		if not quiet then
@@ -163,13 +188,23 @@ local function rollBlock(player: Player, data, quiet: boolean?)
 			creature = CreatureConfig.Get(EventRules.PresentCreature(CHRISTMAS, layer.Number, random:NextNumber(), CreatureConfig) or "")
 			wrapped = creature ~= nil
 		end
-		creature = creature or BlockRules.RollCreature(layer.Number, random:NextNumber(0, 100), random:NextNumber(), isLucky(player), atLeast)
+		if not creature then
+			kind = if atLeast then "Guarantee" else "Normal"
+			rolledLuck = luckFor(player, kind)
+			creature = BlockRules.RollCreature(layer.Number, random:NextNumber(0, 100), random:NextNumber(), rolledLuck, atLeast)
+		end
 	end
+	if wrapped then
+		kind = "Present"
+	end
+	local oneIn, oneInLucky = oneInFor(kind, creature, layer.Number, rolledLuck)
 	data.CurrentBlock = {
 		CreatureId = creature.Id,
 		HpLeft = LayerConfig.BlockHp(data.BlockLevel),
 		Mythic = if fromMythicBlock then true else nil,
 		Present = if wrapped then true else nil,
+		OneIn = oneIn,
+		OneInLucky = if oneInLucky then true else nil,
 	}
 	local rarity = CreatureConfig.GetRarity(creature.Rarity)
 	if rarity.Announce then
@@ -193,8 +228,12 @@ local function unwrap(player: Player, data): boolean
 		return false
 	end
 	local atLeast = BlockRules.NeedsFirstRunGuarantee(data.Rebirths, data.CreaturesRescued, data.BookSeen, CreatureConfig.FirstRunGuarantee)
-	local creature = BlockRules.RollCreature(layerFor(data).Number, random:NextNumber(0, 100), random:NextNumber(), isLucky(player), atLeast)
-	data.CurrentBlock = { CreatureId = creature.Id, HpLeft = block.HpLeft }
+	local kind = if atLeast then "Guarantee" else "Normal"
+	local luck = luckFor(player, kind)
+	local layerNumber = layerFor(data).Number
+	local creature = BlockRules.RollCreature(layerNumber, random:NextNumber(0, 100), random:NextNumber(), luck, atLeast)
+	local oneIn, oneInLucky = oneInFor(kind, creature, layerNumber, luck)
+	data.CurrentBlock = { CreatureId = creature.Id, HpLeft = block.HpLeft, OneIn = oneIn, OneInLucky = if oneInLucky then true else nil }
 	PlayerData.MarkImportant(player)
 	return true
 end
@@ -222,6 +261,13 @@ local function rescue(player: Player, data)
 	-- the fountain: BurstSeconds of income (crystals/s as the HUD shows it), paid before the level rises
 	local burst = EconomyRules.BurstSeconds(data) * Economy.CrystalsPerSecond(player, data)
 	local first = (data.BookSeen[creature.Id] or 0) == 0
+	-- the reveal's "1 in X": from the roll; a block saved without it (a bought Mythic Block kept through a rebirth) is
+	-- worked out from its kind, without luck
+	local oneIn, oneInLucky = block.OneIn, block.OneInLucky == true
+	if not oneIn then
+		oneIn, oneInLucky = oneInFor(if block.Mythic then "MythicBlock" elseif block.Present then "Present" else "Guarantee", creature,
+			layerFor(data).Number, 1)
+	end
 	local pet = PetService.Rescue(player, data, creature.Id)
 	Economy.Grant(player, data, burst, "Rescue")
 	data.BlockLevel += 1
@@ -240,6 +286,8 @@ local function rescue(player: Player, data)
 		OverLimit = #data.Pets > CreatureConfig.Pets.InventorySize, -- (no room could be made: the window's red count)
 		Level = data.BlockLevel - 1,
 		Present = wasPresent,
+		OneIn = oneIn, -- (the reveal: "1 in X", RevealRules)
+		OneInLucky = oneInLucky or nil, -- (luck raised it: a small clover)
 	})
 	for _, callback in rescueListeners do
 		task.spawn(callback, player, data, creature.Id, pet, first)

@@ -275,6 +275,8 @@ return function(sources)
 	-- The invisible ring round the ice (IceBlocks): about 4 studs out from the biggest block, still on the mound, so it
 	-- never blocks the tap spot, the footpath or a pad; tall enough that nobody jumps over it.
 	local ring = MapConfig.BlockRing
+	loadPure("LuckConfig")
+	loadPure("LuckRules")
 	local tallest = loadPure("BlockRules").Height(500)
 	local biggest = tallest * loadPure("IceLooks").BlockWidthShare
 	local ringOut = biggest / 2 + ring.Gap + ring.Thickness

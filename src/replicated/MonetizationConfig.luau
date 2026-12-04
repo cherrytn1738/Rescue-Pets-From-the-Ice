@@ -50,7 +50,7 @@ local MonetizationConfig = {}
 --  * AutoTapsPerSecond: the server taps this often for you while you're in your own plot (Auto Pick);
 --    they share the 10-taps-a-second cap with your own taps (TapService).
 --  * GoldNameTag (VIP): a gold name tag.
---  * Lucky: doubles the chance of Legendary and Mythic blocks (BlockRules, Lucky Ice).
+--  * Luck: a permanent luck bonus (Lucky Ice: +100%, LuckConfig.LuckyIce; LuckService).
 --  * PetSlots: equip slots the pass adds (PetService).
 -- Created on Roblox by tools/create_products.py (ids also in docs/ROBUX_PRODUCTS.md and
 -- store-assets/icons/products_manifest.json).
@@ -65,8 +65,8 @@ MonetizationConfig.Passes = {
 		Description = "One more pet follows you." },
 	{ Key = "PetSquad", Name = "Pet Squad", Id = 2101811657, GiftId = 3736501785, ExpectedPrice = 699, PetSlots = 2,
 		Description = "Two more pets follow you (with Extra Pet Slot, +3 in all)." },
-	{ Key = "LuckyIce", Name = "Lucky Ice", Id = 2100576395, GiftId = 3736501801, ExpectedPrice = 349, Lucky = true,
-		Description = "Doubles your chance of Legendary and Mythic blocks." },
+	{ Key = "LuckyIce", Name = "Lucky Ice", Id = 2100576395, GiftId = 3736501801, ExpectedPrice = 349, Luck = 1.0, Tab = "Luck",
+		Description = "Doubles your luck, forever: Rare, Epic, Legendary and Mythic creatures come twice as often." },
 }
 -- A pass given as a gift: the "Pass" reward kind saves it for the recipient (RobuxPerks).
 for _, pass in MonetizationConfig.Passes do
@@ -77,7 +77,10 @@ end
 -- Reward kinds (RobuxPerks): CrystalBundle (Seconds of your current income: see BundleTapsPerSecond),
 -- ShatterNow (breaks the block on your mound now), ServerFrostRush (Multiplier for everyone in the server
 -- for Seconds, your name announced; another one adds Seconds), MythicBlock (your next block rolls from
--- Odds: a paid random item; Count of them, 1 when left out).
+-- Odds: a paid random item; Count of them, 1 when left out), LuckPotion (+100% luck for Seconds, counting down
+-- only in the game; another one adds Seconds), ServerLuck (+Bonus luck for everyone in the server for Seconds, your
+-- name announced; another one adds Seconds). The luck items aren't paid random items: like Lucky Ice they change the
+-- odds of a free roll, and their effect is shown before buying (LuckConfig, LuckService).
 local MYTHIC_BLOCK_ODDS = {
 	{ Name = "Rare", Chance = 0.50 },
 	{ Name = "Epic", Chance = 0.30 },
@@ -109,6 +112,12 @@ MonetizationConfig.Products = {
 		Description = "Your next three ice blocks roll with much better odds. Tap INFO for the odds.",
 		Reward = { Kind = "MythicBlock", Count = 3 }, PaidRandom = true,
 		Odds = MYTHIC_BLOCK_ODDS }, -- (each of the three rolls like a single Mythic Block)
+	{ Key = "LuckPotion", Name = "Luck Potion", Tab = "Luck", Id = 3739490580, GiftId = 3739490595, ExpectedPrice = 49,
+		Description = "Doubles your luck for 15 minutes of play. Another potion adds 15 minutes.",
+		Reward = { Kind = "LuckPotion", Seconds = 900 } },
+	{ Key = "ServerLuck", Name = "Server Luck", Tab = "Luck", Id = 3739490611, GiftId = 3739490632, ExpectedPrice = 99,
+		Description = "Doubles everyone's luck in the server for 15 minutes, with your name announced.",
+		Reward = { Kind = "ServerLuck", Bonus = 1, Seconds = 900 } },
 	-- Only on the Welcome Back screen, while its offer is open: pays the offline earnings just paid once more
 	-- (WelcomeBack, WelcomeBackRules). Not giftable: the offer is the buyer's own.
 	{ Key = "DoubleWelcomeBack", Name = "Double Welcome Back", ShopHidden = true, NoGift = true, Id = 3737277177, GiftId = 0, ExpectedPrice = 19,
@@ -123,10 +132,12 @@ MonetizationConfig.Products = {
 MonetizationConfig.BundleTapsPerSecond = 4
 
 MonetizationConfig.Shop = {
-	-- The shop's sections, in page order. Passes always go in "Passes"; a product names its Tab.
+	-- The shop's sections, in page order. A pass goes in "Passes" unless it names its Tab (Lucky Ice: "Luck"); a
+	-- product names its Tab.
 	Tabs = {
 		{ Id = "Passes", Name = "PASSES" },
 		{ Id = "Products", Name = "ITEMS" },
+		{ Id = "Luck", Name = "LUCK" },
 	},
 	-- Each card's big badge (picture-first: the item's icon and this; its sentence is behind INFO).
 	Badges = {
@@ -136,6 +147,8 @@ MonetizationConfig.Shop = {
 		ExtraPetSlot = "+1 slot",
 		PetSquad = "+2 slots",
 		LuckyIce = "LUCK x2",
+		LuckPotion = "x2 15 min",
+		ServerLuck = "x2 everyone",
 		CrystalPouch = "10 min",
 		CrystalSack = "1 h",
 		CrystalChest = "6 h",

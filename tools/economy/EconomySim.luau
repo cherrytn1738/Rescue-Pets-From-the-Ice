@@ -38,7 +38,7 @@ return function(sources)
 		modules[name] = chunk()
 		return modules[name]
 	end
-	for _, name in { "GameConfig", "BuildingConfig", "CreatureConfig", "LayerConfig", "RebirthConfig", "UpgradeConfig", "NumberFormat", "EconomyRules", "BlockRules", "PetRules", "MonetizationConfig" } do
+	for _, name in { "GameConfig", "BuildingConfig", "CreatureConfig", "LayerConfig", "RebirthConfig", "UpgradeConfig", "NumberFormat", "EconomyRules", "LuckConfig", "LuckRules", "BlockRules", "PetRules", "MonetizationConfig" } do
 		load(name)
 	end
 	local BuildingConfig, LayerConfig, RebirthConfig, UpgradeConfig = modules.BuildingConfig, modules.LayerConfig, modules.RebirthConfig, modules.UpgradeConfig
@@ -151,12 +151,35 @@ return function(sources)
 	-- IceBlockService; otherwise the layer's roll.
 	local MYTHIC_ODDS = modules.MonetizationConfig.GetProduct("MythicBlock").Odds
 	local RANK_BLOCKS = sources.SimNoRankBlocks == nil -- (--no-rank-blocks: the ranks' free Mythic Blocks left out)
-	local function rollNext(data, layer, rng)
+	-- Luck (LuckRules, as LuckService works it out): luckMode "none" (no luck at all), "free" (the ranks' +5% each and
+	-- the Golden page's +10%: every player's; the default), "lucky" (free + Lucky Ice) or "potion" (lucky + a Luck Potion
+	-- drunk at the start of every run: 15 minutes of play).
+	local luckMode = sources.SimLuck or "free"
+	local LuckRules = modules.LuckRules
+	local function goldenPage(data)
+		local count = 0
+		for _ in data.BookGolden or {} do
+			count += 1
+		end
+		return count >= #CreatureConfig.Creatures
+	end
+	local function luckOf(data, t)
+		if luckMode == "none" then
+			return 1
+		end
+		return LuckRules.Multiplier(LuckRules.Bonuses({
+			LuckyIce = luckMode == "lucky" or luckMode == "potion",
+			PotionLeft = if luckMode == "potion" and (t or 0) < modules.LuckConfig.Potion.Seconds then 1 else 0,
+			Rebirths = data.Rebirths,
+			GoldenBook = goldenPage(data),
+		}))
+	end
+	local function rollNext(data, layer, rng, t)
 		if (data.MythicBlocks or 0) > 0 then
 			data.MythicBlocks -= 1
 			return BlockRules.RollMythicBlock(MYTHIC_ODDS, rng:NextNumber(), rng:NextNumber())
 		end
-		return BlockRules.RollCreature(layer.Number, rng:NextNumber(0, 100), rng:NextNumber())
+		return BlockRules.RollCreature(layer.Number, rng:NextNumber(0, 100), rng:NextNumber(), luckOf(data, t))
 	end
 
 	-- RebirthService's rules: Frost Cores for the run, the rank's layers and slots, the run's fields reset, the rank's
@@ -182,7 +205,7 @@ return function(sources)
 		local t = 0
 		local hp = LayerConfig.BlockHp(1)
 		local layer = LayerConfig.LayerForLevel(1, data.MaxLayerOpened)
-		local creature = rollNext(data, layer, rng)
+		local creature = rollNext(data, layer, rng, 0)
 		local sledLeft = 0
 		local log = { firstBuilding = nil, firstRescue = nil, layers = {}, rescues = 0, levelAt = {}, coresAt = {},
 			tools = {}, share = {}, pace = {}, lastRescue = 0, tiers = {} }
@@ -196,6 +219,8 @@ return function(sources)
 
 		local function rescue()
 			log.rescues += 1
+			log.byRarity = log.byRarity or {}
+			log.byRarity[creature.Rarity] = (log.byRarity[creature.Rarity] or 0) + 1
 			log.firstRescue = log.firstRescue or t
 			local burst = EconomyRules.BurstSeconds(data) * (EconomyRules.TapDamage(data) * taps + EconomyRules.TotalBuildingDps(data)) * damageMult(data) * crystalMult(data)
 			-- the time since the last rescue (the sled ride included), under the layer this block was in
@@ -265,7 +290,7 @@ return function(sources)
 			end
 			sledLeft = EconomyRules.SledSeconds(data)
 			hp = LayerConfig.BlockHp(data.BlockLevel)
-			creature = rollNext(data, layer, rng)
+			creature = rollNext(data, layer, rng, t)
 			if not scenario.minutes and data.BlockLevel >= RebirthConfig.RequiredLevel then
 				local damage = (EconomyRules.TapDamage(data) * taps + EconomyRules.TotalBuildingDps(data)) * damageMult(data)
 				if hp / damage > REBIRTH_WHEN_BLOCK_OVER then
@@ -497,6 +522,50 @@ return function(sources)
 	end
 	if only == "tiers" then
 		sayTiers()
+		return table.concat(lines, "\n")
+	end
+
+	-- Luck: the normal player (4 taps/s), seeds 1-3, run after run, with no luck, the free luck (ranks, the Golden
+	-- page), Lucky Ice, and Lucky Ice with a Luck Potion every run: each run's length, deepest level and rescues by rarity.
+	if only == "luck" then
+		local LUCK_RUNS = tonumber(sources.SimRuns) or 8
+		local RARITIES = { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic" }
+		local names = { none = "No luck", free = "Free luck (ranks, Golden page)", lucky = "Free + Lucky Ice", potion = "Free + Lucky Ice + a Luck Potion every run" }
+		for _, mode in { "none", "free", "lucky", "potion" } do
+			luckMode = mode
+			local rows = {} -- [run] = { length, level, byRarity } averaged over the seeds
+			for seed = 1, SEEDS do
+				local data = newSave()
+				local rng = seedRng(seed)
+				local clock = { uid = 1 }
+				for runNumber = 1, LUCK_RUNS do
+					local log = playRun(data, { name = "Normal", taps = 4 }, rng, clock)
+					local row = rows[runNumber] or { length = 0, level = 0, byRarity = {}, lengths = {} }
+					rows[runNumber] = row
+					row.length += log.length / SEEDS
+					row.level += log.level / SEEDS
+					table.insert(row.lengths, `{log.length // 60}m L{log.level}`)
+					for rarity, count in log.byRarity or {} do
+						row.byRarity[rarity] = (row.byRarity[rarity] or 0) + count / SEEDS
+					end
+					if runNumber < LUCK_RUNS then
+						rebirth(data)
+					end
+				end
+			end
+			say(`== Luck: {names[mode]} (4 taps/s, seeds 1-3; the average run, then each seed) ==`)
+			local totalTime = 0
+			for runNumber = 1, LUCK_RUNS do
+				local row = rows[runNumber]
+				totalTime += row.length
+				local cells = {}
+				for _, rarity in RARITIES do
+					table.insert(cells, string.format("%s %.1f", string.sub(rarity, 1, 3), row.byRarity[rarity] or 0))
+				end
+				say(string.format("run %d: %d min, level %.0f; rescues %s  (%s)", runNumber, row.length // 60, row.level, table.concat(cells, " "), table.concat(row.lengths, ", ")))
+			end
+			say(string.format("  %d runs in %.0f min", LUCK_RUNS, totalTime / 60))
+		end
 		return table.concat(lines, "\n")
 	end
 

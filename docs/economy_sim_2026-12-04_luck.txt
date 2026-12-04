@@ -1,0 +1,40 @@
+== Luck: No luck (4 taps/s, seeds 1-3; the average run, then each seed) ==
+run 1: 35 min, level 32; rescues Com 20.0 Unc 7.7 Rar 2.3 Epi 0.7 Leg 0.0 Myt 0.0  (34m L31, 35m L33, 35m L31)
+run 2: 35 min, level 38; rescues Com 21.0 Unc 12.0 Rar 2.7 Epi 1.3 Leg 0.0 Myt 0.0  (37m L38, 30m L38, 37m L38)
+run 3: 20 min, level 38; rescues Com 20.7 Unc 12.7 Rar 2.3 Epi 1.3 Leg 0.0 Myt 0.0  (20m L38, 19m L38, 20m L38)
+run 4: 44 min, level 56; rescues Com 27.7 Unc 16.0 Rar 7.7 Epi 3.3 Leg 0.3 Myt 0.0  (37m L53, 59m L62, 35m L53)
+run 5: 37 min, level 69; rescues Com 31.0 Unc 21.3 Rar 9.3 Epi 5.3 Leg 1.3 Myt 0.0  (38m L68, 25m L70, 47m L70)
+run 6: 24 min, level 70; rescues Com 32.7 Unc 17.7 Rar 13.7 Epi 4.3 Leg 1.0 Myt 0.0  (27m L70, 24m L71, 22m L70)
+run 7: 23 min, level 72; rescues Com 35.3 Unc 18.3 Rar 10.3 Epi 6.0 Leg 1.3 Myt 0.0  (22m L72, 24m L73, 23m L72)
+run 8: 24 min, level 73; rescues Com 37.0 Unc 19.3 Rar 10.0 Epi 3.7 Leg 2.3 Myt 0.0  (23m L73, 23m L73, 25m L74)
+  8 runs in 244 min
+== Luck: Free luck (ranks, Golden page) (4 taps/s, seeds 1-3; the average run, then each seed) ==
+run 1: 35 min, level 32; rescues Com 20.0 Unc 7.7 Rar 2.3 Epi 0.7 Leg 0.0 Myt 0.0  (34m L31, 35m L33, 35m L31)
+run 2: 35 min, level 38; rescues Com 20.7 Unc 12.3 Rar 2.7 Epi 1.3 Leg 0.0 Myt 0.0  (37m L38, 30m L38, 37m L38)
+run 3: 20 min, level 38; rescues Com 20.3 Unc 12.7 Rar 2.7 Epi 1.3 Leg 0.0 Myt 0.0  (20m L38, 19m L38, 20m L38)
+run 4: 49 min, level 60; rescues Com 27.7 Unc 17.0 Rar 7.7 Epi 4.7 Leg 1.3 Myt 0.3  (37m L53, 53m L62, 57m L64)
+run 5: 28 min, level 71; rescues Com 29.0 Unc 19.7 Rar 13.3 Epi 5.7 Leg 2.0 Myt 0.3  (33m L69, 23m L70, 27m L74)
+run 6: 23 min, level 72; rescues Com 30.3 Unc 16.3 Rar 18.3 Epi 4.3 Leg 1.3 Myt 0.0  (23m L70, 24m L71, 23m L74)
+run 7: 23 min, level 74; rescues Com 30.0 Unc 21.3 Rar 14.3 Epi 5.7 Leg 1.3 Myt 0.0  (24m L73, 24m L73, 22m L75)
+run 8: 23 min, level 75; rescues Com 32.3 Unc 17.7 Rar 14.0 Epi 7.0 Leg 2.7 Myt 0.0  (22m L75, 23m L73, 24m L76)
+  8 runs in 239 min
+== Luck: Free + Lucky Ice (4 taps/s, seeds 1-3; the average run, then each seed) ==
+run 1: 36 min, level 32; rescues Com 16.3 Unc 8.3 Rar 5.7 Epi 1.0 Leg 0.0 Myt 0.0  (36m L32, 38m L34, 34m L31)
+run 2: 39 min, level 41; rescues Com 14.7 Unc 13.3 Rar 9.0 Epi 2.3 Leg 0.3 Myt 0.0  (34m L38, 45m L46, 37m L38)
+run 3: 36 min, level 51; rescues Com 15.7 Unc 16.0 Rar 13.3 Epi 4.0 Leg 1.3 Myt 0.0  (50m L54, 38m L61, 21m L39)
+run 4: 45 min, level 73; rescues Com 16.0 Unc 20.7 Rar 21.0 Epi 8.7 Leg 4.3 Myt 1.0  (34m L71, 31m L74, 68m L73)
+run 5: 24 min, level 74; rescues Com 13.3 Unc 20.0 Rar 25.0 Epi 9.7 Leg 4.7 Myt 0.3  (24m L74, 23m L74, 24m L74)
+run 6: 22 min, level 74; rescues Com 16.7 Unc 16.3 Rar 24.7 Epi 10.7 Leg 3.7 Myt 1.0  (22m L74, 22m L74, 22m L74)
+run 7: 25 min, level 77; rescues Com 16.0 Unc 18.3 Rar 27.3 Epi 10.3 Leg 3.3 Myt 0.7  (25m L77, 24m L77, 25m L77)
+run 8: 26 min, level 78; rescues Com 15.3 Unc 16.0 Rar 28.7 Epi 12.3 Leg 4.0 Myt 0.3  (24m L77, 31m L79, 24m L77)
+  8 runs in 256 min
+== Luck: Free + Lucky Ice + a Luck Potion every run (4 taps/s, seeds 1-3; the average run, then each seed) ==
+run 1: 38 min, level 35; rescues Com 15.7 Unc 8.7 Rar 7.7 Epi 1.3 Leg 0.3 Myt 0.0  (43m L39, 38m L34, 33m L31)
+run 2: 34 min, level 43; rescues Com 12.0 Unc 11.7 Rar 14.3 Epi 3.3 Leg 1.0 Myt 0.0  (25m L46, 45m L46, 33m L38)
+run 3: 31 min, level 54; rescues Com 11.3 Unc 14.0 Rar 18.7 Epi 7.3 Leg 2.0 Myt 0.0  (34m L63, 37m L61, 21m L39)
+run 4: 41 min, level 74; rescues Com 13.0 Unc 12.7 Rar 27.7 Epi 12.3 Leg 6.0 Myt 1.0  (24m L74, 31m L74, 68m L73)
+run 5: 23 min, level 74; rescues Com 10.0 Unc 11.0 Rar 31.3 Epi 14.3 Leg 6.0 Myt 0.3  (23m L74, 23m L74, 24m L74)
+run 6: 22 min, level 74; rescues Com 10.3 Unc 13.7 Rar 29.7 Epi 15.3 Leg 3.7 Myt 0.3  (22m L74, 22m L74, 22m L74)
+run 7: 24 min, level 77; rescues Com 11.3 Unc 10.3 Rar 37.3 Epi 12.3 Leg 4.3 Myt 0.3  (24m L77, 24m L77, 25m L77)
+run 8: 28 min, level 78; rescues Com 10.7 Unc 9.7 Rar 35.7 Epi 15.0 Leg 5.7 Myt 0.7  (29m L79, 31m L79, 24m L77)
+  8 runs in 246 min

@@ -64,9 +64,28 @@ The player never leaves their plot. When a new layer starts, the ground shakes, 
 
 - **Layer 5 is the floor** until rebirths open deeper layers. Blocks past level 50 stay Primordial Ice, with HP still rising.
 - **Each layer adds its own creatures** to the pool (see Creature roster), so a full Creature Book means going deep.
-- **Lucky Ice** and the Mythic Block product raise these odds; the server always rolls from the current layer's table.
+- **Luck** (see Luck) and the Mythic Block product raise these odds; the server always rolls from the current layer's table.
 - **First run's guaranteed Rare:** before the first rebirth, a player who hasn't rescued a Rare or better gets one by their 12th rescue (Rares first appear at level 11, so it lands on rescue 11 or 12). It keeps a bad streak from stretching the first run.
 - Odds are starting values for the economy simulation; the shop's info button shows the live table.
+
+## Luck
+
+Luck raises the chance of rarer creatures. It is a multiplier: x1 with no luck, 1 + the sum of every luck bonus the player has, capped at x10. On a normal block the chance of every rarity from Rare up is multiplied by it, and the extra is taken from Common (then from Uncommon if Common runs out), so the odds always add up to 100%; at very high luck, once Common and Uncommon are gone, the rare rarities share 100% in their own proportions. Each rarity's share is then split evenly among its creatures in the layer, as without luck. Fresh Snow has no Rare, so luck does nothing there.
+
+| Luck source | Luck |
+| --- | --- |
+| Lucky Ice (pass, 349 Robux) | +100%, forever |
+| Luck Potion (49 Robux, and three advent doors) | +100% for 15 minutes of play (another one adds 15 minutes) |
+| Server Luck (99 Robux) | +100% for everyone in the server for 15 minutes (another one adds 15 minutes) |
+| Each rebirth rank | +5% (rank 10: +50%) |
+| Creature Book, Golden page | +10% |
+
+- **What luck doesn't change:** a Mythic Block's and Mythic Block x3's odds (a paid random item with fixed, published odds), a Present Block's roll, and the first run's guaranteed Rare.
+- **The server owns luck:** it works out each player's luck and applies it when it rolls a block; the client only shows it.
+- **The Luck Potion's time** counts down only while the player is in the game and is saved, so a potion bought before leaving is still there next time. Buying more adds time; it never stacks to x3.
+- **Server Luck** works like Server Frost Rush: the buyer's name is announced, another one adds 15 minutes, and it isn't saved (it ends with the server).
+- **Showing it:** a clover readout on the HUD ("Luck x2.5") opens the Luck panel: where the luck comes from (pictures and numbers), this layer's odds per rarity with and without the player's luck, and buttons for the potion and Server Luck. The potion's and Server Luck's time left show as chips under the block bar. The shop has a Luck section: Lucky Ice, the Luck Potion and Server Luck.
+- **Paid random items:** like Lucky Ice, the Luck Potion and Server Luck aren't paid random items (they change the odds of a free roll and say exactly how), so they are on sale everywhere; only the Mythic Blocks are refused where paid random items are restricted.
 
 ## The ice block
 
@@ -112,6 +131,20 @@ Auras follow the effect rules (your plot at full rate, others at half within 70 
 [Concept image in the Claude doc: Crack stages: an Epic Mini Yeti gets clearer at 20, 40, 60 and 80 percent, then breaks free at 100 percent\]
 
 **Every hit.** The block squashes about 3% and springs back (a new tap restarts it, never stacking), a small white glint flashes where the tool strikes, and ice chips, crystal bits and the tool's sparks burst out of the exact spot the player clicked or touched (where that ray meets the block, out along the face and towards the camera; a tap that misses the block uses the nearest point of the face towards the camera, a gamepad the middle of that face), and a crunch plays. Its pitch rises slightly during fast tapping streaks. Where the player clicked or touched, a small white flash with a few short white streaks bursts out (about 0.25 s), and "+N" pops up 30-70 px away at a random angle: the crystals that tap earned (the server's figure, so it matches the counter), in the chunky UI font, white with a dark outline and short numbers (+6, +1.2K), popping in with a little jiggle, then floating up and fading in about 0.7 s. With a gamepad it shows at the ice block. Auto Pick's taps don't show it, and reduced effects keeps the number but drops the streaks.
+
+**The rescue reveal.** When your own block's HP reaches zero, the ice shatters in a short cutscene, and when it breaks the creature is revealed with "1 in X" (its real odds) floating over it. Every rarity gets one; length and drama grow with rarity:
+
+| Rarity | Cutscene | What it adds |
+| --- | --- | --- |
+| Common, Uncommon | about 2.5–3 s | A gentle camera push-in, cracks spreading over the shell with crunchy crackles, the block trembling, a brief freeze-frame before it breaks, a juicy pop of the pre-cut pieces, the creature hopping out with a squash and a bounce, and "1 in X" popping up with a bounce |
+| Rare | about 4 s | The same beats, bigger, with soft blue light bursting through the cracks |
+| Epic | about 5 s | Purple light, stronger trembling, a bigger burst |
+| Legendary, Mythic | about 7–8 s | The full cinematic: the camera moves in, cracks of light in the rarity's colour, the block trembles, a beat of silence, then it explodes in slow motion and the creature is revealed in a burst of its rarity's glow, with "1 in X" big in the rarity's colour |
+
+- **"1 in X"** is worked out by the server from how the block was really rolled, with the player's luck at that moment, and sent with the rescue: the rarity's chance in that layer after luck, divided by the creatures of that rarity in the layer's pool. A Mythic Block uses its own odds, a Present Block its own, the first run's guaranteed Rare its normal odds. It's rounded sensibly ("1 in 5", "1 in 67", "1 in 400", "1 in 1,200"), with a small clover when luck improved the odds, and is never smaller than 13 px on a phone.
+- **Skipping:** a tap, a click or a gamepad button skips straight to the reveal; opening a window ends it at once (no camera moves behind a window). Reduced effects plays the Common cutscene for every rarity, without camera moves.
+- **It never holds the game up:** it's your client's show only. The server's rescue, rewards and save don't wait; buildings, Auto Pick and taps keep working, and the next block shows as soon as it ends. The camera goes back exactly where you had it (on phones too). Other players see your block shatter as usual.
+- **Order:** the cutscene and the reveal first, then the rescue banner, confetti, the Book card and messages, so nothing draws over the reveal. Sound: a rising crackle and tension, a short silence, then the shatter and the rescue jingle on the reveal.
 
 **The rescue moment.** The block breaks into its own pre-cut pieces, which burst out and fade (a rare block also bursts in its aura's colour), with a crystal fountain worth about 30 seconds of the player's income. The creature shakes off the frost, a banner shows it, and it runs to the player. The banner is a modest one with the creature's picture and leads with what it gives: "Snow Bunny rescued! +5% breaking", with its rarity and the crystals as a smaller second line. It never draws over an open window: it waits for the window to close, or after a few seconds becomes a short message instead. A new, slightly bigger block then slides into the plot on a sled from the glacier.
 
@@ -482,7 +515,7 @@ The Creature Book is the long-term goal: every creature in the game, shown as a 
 | Epic (5) | +12% breaking and a frosty name-tag border |
 | Legendary (2) | +15% breaking and a golden name-tag border |
 | Mythic (2) | An aurora trail behind the player |
-| Golden (all 22) | The title "Ice Keeper" and a golden skin for whatever tool the player holds |
+| Golden (all 22) | The title "Ice Keeper", a golden skin for whatever tool the player holds and +10% luck |
 
 Completion shows as a percentage on the book button, and the leaderboards in the plaza include creatures rescued.
 
@@ -636,7 +669,7 @@ A launch event with no dates: it is on until the developer switches it off. One 
 - **The Book's Holiday tab** lists only these two. It doesn't count toward the main Book's % or its page rewards. Rescuing both gives a **candy-cane skin** for whatever tool you hold (red and white, kept forever; with the Golden page's golden skin too, the golden one shows). The tab shows while the event is on, and afterwards for anyone who rescued one; it shows the Present Block chances.
 - **Present Blocks:** while the event is on, 1 in 8 new blocks arrives as a Present Block: the normal block (normal HP) wrapped in a big red ribbon and bow with a gift tag, a holiday creature inside (the Penguin from Fresh Snow, the Reindeer from Ancient Ice: 75% / 25% where both can appear). Breaking it plays a festive burst (ribbon pieces, gold sparkles, sleigh bells). A player's first Present Block comes early: once they have freed 1 creature (the tutorial's), their next block is a Present Block until they find their first holiday creature, so every new player meets one in their first minutes. A Mythic Block bought with Robux is never a Present Block, and nor is the first run's guaranteed Rare. A Present Block still on the mound when the event is switched off is unwrapped: a normal creature of its layer, the same HP left.
 - **Santa hats:** every pet wears a small Santa hat during the event, sized to its head (giants included) and moving with it, and so does every player's avatar: a rounder Santa hat about the head's size (a puffy white rim just wider than the head, a red body tapering to a tip that flops to one side, a white pompom), sized to the head (R15 and R6, small and large heads) and sitting on big hair rather than inside it. An avatar's own hat is hidden while its Santa hat shows and comes back when the event ends; hair, faces and every other accessory stay. Nothing about an avatar is saved; a respawn puts the hat back on. Settings has a "Santa hats" switch (saved, on by default; it is what you see): off, you see no Santa hats on pets or players, and everyone's own hats again. The silhouette in the ice has no hat.
-- **Advent calendar** (a window from the HUD menu, a "!" on its button while a door is ready): 25 doors on the real December dates (UTC): before 1 December the window says "Opens 1 December" and no door opens (the server checks); then one new door a day from 1 to 25 December. Today's door unwraps with a shake, flying ribbons and the reward popping out. A missed door still opens, after the 25th too, until the event is switched off; a future one never opens early (the server checks). Crystal doors pay minutes of the player's own income (like the codes' bundles, at least 100 crystals), growing towards Christmas; three doors give 10 minutes of Comet Power; the 25th a Golden Gingerbread Penguin. When the event is switched off the button and window go away. A new calendar (all doors shut) starts each July.
+- **Advent calendar** (a window from the HUD menu, a "!" on its button while a door is ready): 25 doors on the real December dates (UTC): before 1 December the window says "Opens 1 December" and no door opens (the server checks); then one new door a day from 1 to 25 December. Today's door unwraps with a shake, flying ribbons and the reward popping out. A missed door still opens, after the 25th too, until the event is switched off; a future one never opens early (the server checks). Crystal doors pay minutes of the player's own income (like the codes' bundles, at least 100 crystals), growing towards Christmas; three doors give 10 minutes of Comet Power and three a 15-minute Luck Potion (see Luck); the 25th a Golden Gingerbread Penguin. When the event is switched off the button and window go away. A new calendar (all doors shut) starts each July.
 
 | Advent door | Reward |
 | --- | --- |
@@ -648,19 +681,19 @@ A launch event with no dates: it is on until the developer switches it off. One 
 | 6 | 10 minutes of Comet Power |
 | 7 | 8 minutes of income |
 | 8 | 8 minutes of income |
-| 9 | 9 minutes of income |
+| 9 | A 15-minute Luck Potion |
 | 10 | 10 minutes of income |
 | 11 | 10 minutes of income |
 | 12 | 10 minutes of Comet Power |
 | 13 | 12 minutes of income |
 | 14 | 12 minutes of income |
-| 15 | 13 minutes of income |
+| 15 | A 15-minute Luck Potion |
 | 16 | 14 minutes of income |
 | 17 | 15 minutes of income |
 | 18 | 10 minutes of Comet Power |
 | 19 | 16 minutes of income |
 | 20 | 18 minutes of income |
-| 21 | 20 minutes of income |
+| 21 | A 15-minute Luck Potion |
 | 22 | 22 minutes of income |
 | 23 | 25 minutes of income |
 | 24 | 30 minutes of income |
@@ -672,7 +705,7 @@ A launch event with no dates: it is on until the developer switches it off. One 
 
 ## Monetization
 
-Launch with 6 passes and 5 kinds of products. Prices were checked against 12 popular simulators on 2026-11-26 and set from that research (`OVERNIGHT_FINAL_REPORT.md`, Phase 4).
+Launch with 6 passes and 7 kinds of products. Prices were checked against 12 popular simulators on 2026-11-26 and set from that research (`OVERNIGHT_FINAL_REPORT.md`, Phase 4).
 
 | Item | Type | Price (Robux) | What it does |
 | --- | --- | --- | --- |
@@ -681,10 +714,12 @@ Launch with 6 passes and 5 kinds of products. Prices were checked against 12 pop
 | VIP | Pass | 299 | +20% crystals and a gold name tag |
 | Extra Pet Slot | Pass | 399 | One more pet follows you |
 | Pet Squad | Pass | 699 | Two more pets follow you (with Extra Pet Slot, +3 in all) |
-| Lucky Ice | Pass | 349 | Doubles the chance of Legendary and Mythic blocks |
+| Lucky Ice | Pass | 349 | Doubles your luck, forever (+100% luck: see Luck) |
 | Crystal bundles | Product | 29 / 99 / 499 / 999 | 10 minutes, 1 hour, 6 hours or 24 hours of your income (Crystal Pouch, Sack, Chest, Giant Crystal Chest) |
 | Shatter Now | Product | 29 | Breaks the current block instantly |
 | Server Frost Rush | Product | 99 | ×2 crystals for everyone in the server for 15 minutes, with your name announced |
+| Luck Potion | Product | 49 | +100% luck for 15 minutes of play (another one adds 15 minutes) |
+| Server Luck | Product | 99 | +100% luck for everyone in the server for 15 minutes, with your name announced |
 | Mythic Block | Product | 199 | Your next block rolls from a pool with better odds |
 | Mythic Block x3 | Product | 499 | Your next three blocks each roll like a Mythic Block |
 | Double Welcome Back | Product | 19 | On the Welcome Back screen only: the crystals earned while away, paid once more (x2) |
@@ -826,7 +861,7 @@ A plan for Claude Code: what is saved, where the numbers live, and how the clien
 | crystals | number | Yes |
 | crystalsThisRun, crystalsAllTime | number | This run only |
 | blockLevel | number | Yes (back to 1) |
-| currentBlock | { creatureId, hpLeft } | Yes |
+| currentBlock | { creatureId, hpLeft, oneIn (the reveal's "1 in X", from the roll), oneInLucky } | Yes |
 | buildings | map of buildingId → count | Yes |
 | upgrades | list of upgradeIds | Yes |
 | equippedTool | tool tier held, or none (the best owned) | Kept, but ignored until that tool is owned again (the best owned is held) |
@@ -838,11 +873,13 @@ A plan for Claude Code: what is saved, where the numbers live, and how the clien
 | creaturesRescued | number | No |
 | tutorialStep, codesRedeemed, lastOnline | various | No |
 | purchaseIds | list (receipt de-duplication) | No |
+| luckPotion | seconds of Luck Potion left (counts down only in the game) | No |
 
 **Config modules** (all numbers live here, never in gameplay code):
 
 - `LayerConfig`: layers, level ranges, ice look ids, rarity odds.
 - `CreatureConfig`: the 22 creatures, rarity, first layer, model ids.
+- `LuckConfig`: luck's cap, what it multiplies, every source's bonus and the potion's time; `RevealConfig`: the rescue reveal's cutscenes.
 - `BuildingConfig`: base cost, damage/s, pad, the five station models, upgrade parts.
 - `UpgradeConfig`: every upgrade, cost, effect, unlock rule.
 - `RebirthConfig`: Frost Core formula, rank titles and colours, which layer each rank opens.
