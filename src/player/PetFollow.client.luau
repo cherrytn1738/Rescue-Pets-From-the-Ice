@@ -635,6 +635,61 @@ local function refreshBlocks(now: number)
 	end
 end
 
+-- The plaza's props (the boards, the codes kiosk, the chests, the snow garden's pines and drifts, the lamps, the
+-- Christmas tree, candy canes and presents, the showcase tower and its sign), as circles on the ground, gathered now
+-- and then (an event switched on or off adds or removes some). A pet's spot keeps clear of them like an ice block, so
+-- a giant never stands inside a pine or a board. A model wider than PROP_SPLIT is a group: its parts count one by one.
+-- (The plots' walls, gates and stations need none: the layout keeps the pets beside you, inside the plot.)
+local PROP_FOLDERS = { { "Plaza" }, { "Christmas", "Plaza" }, { "Showcase" }, { "Lamps" } }
+local PROP_SPLIT = 40 -- studs
+local PROP_LOW = 1.5 -- studs: anything lower (paths, the ground, flat ice) isn't in a pet's way
+local PROP_NEAR = 60 -- studs from the group's middle: only props this near are in the layout (a giant's spots reach ~55)
+local PROP_CLEARANCE = 0.5 -- studs between a pet and a prop
+local props, propsAt = {}, -10
+local function addProp(item: Instance)
+	local centre, size
+	if item:IsA("Model") then
+		local ok, frame, extents = pcall(item.GetBoundingBox, item)
+		if not ok or extents.Magnitude < 0.1 then
+			return
+		end
+		centre, size = frame.Position, extents
+	elseif item:IsA("BasePart") then
+		if item.Transparency >= 1 and not item.CanCollide then
+			return
+		end
+		centre, size = item.Position, item.Size
+	else
+		for _, child in item:GetChildren() do
+			addProp(child)
+		end
+		return
+	end
+	if math.max(size.X, size.Z) > PROP_SPLIT then
+		for _, child in item:GetChildren() do
+			addProp(child)
+		end
+	elseif size.Y >= PROP_LOW then
+		table.insert(props, { centre = centre, reach = math.max(size.X, size.Z) / 2 })
+	end
+end
+local function refreshProps(now: number)
+	if now - propsAt < 5 then
+		return
+	end
+	propsAt = now
+	table.clear(props)
+	for _, path in PROP_FOLDERS do
+		local item: Instance? = Workspace
+		for _, name in path do
+			item = item and item:FindFirstChild(name)
+		end
+		if item then
+			addProp(item)
+		end
+	end
+end
+
 -- A target spot moved out of any ice block's reach (a safety net between layouts: a pet never stands on or in the ice).
 local function clearOfBlocks(target: Vector3, radius: number): Vector3
 	for _, b in blocks do
@@ -700,6 +755,12 @@ local function layoutContext(frame: CFrame, isMine: boolean, camera: Camera)
 			table.insert(context.obstacles, { p.X, p.Z, b.reach + BLOCK_CLEARANCE })
 		end
 	end
+	for _, prop in props do
+		local p = frame:PointToObjectSpace(Vector3.new(prop.centre.X, origin.Y, prop.centre.Z))
+		if p.Magnitude < prop.reach + PROP_NEAR then
+			table.insert(context.obstacles, { p.X, p.Z, prop.reach + PROP_CLEARANCE })
+		end
+	end
 	if isMine then
 		-- the camera's view, as the frame sees it: from straight behind (the frame turns after the camera), at least
 		-- CAMERA_BACK long, so zooming in and out of the usual range never moves a pet
@@ -723,6 +784,7 @@ RunService.RenderStepped:Connect(function(dt)
 	local myCharacter = localPlayer.Character
 	local myRoot = myCharacter and myCharacter:FindFirstChild("HumanoidRootPart")
 	refreshBlocks(now)
+	refreshProps(now)
 	PetFade.Frame(camera)
 	-- (every pet that moved this frame, moved together at the end: a pet is an anchored root with its parts welded on,
 	-- and moving them one model at a time was most of this script's time in a busy server)

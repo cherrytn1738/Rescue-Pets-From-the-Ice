@@ -240,7 +240,7 @@ Every building has a detail level from 0 to 10, and every point adds something v
 | Lava Pump | Reinforced hoses | Warning lamps | Pumping pistons | Lava splashes | Lava fountain with glowing rocks |
 | Sun Mirror Tower | Polished mirror | Beacon on top | Mirrors that turn to track the sun | Brighter beam with heat glow | Rainbow beam |
 
-**Pet size.** A following pet's size (its height, or its length for a long one) grows with its rarity, so the rarest pets are enormous: a Common pet is 3 studs (about half an avatar), and Legendary and Mythic pets tower over the player. Golden versions keep their size. Inside the ice the creature is shown filling about 60% of the block's height, and it pops to its follow size as it runs to the player.
+**Pet size.** A following pet's size (its height, or its length for a long one) grows with its rarity, so the rarest pets are enormous: a Common pet is 3 studs (about half an avatar), and Legendary and Mythic pets tower over the player: a Legendary is about 11 studs (two avatars), a Mythic 15 (almost three). Golden versions keep their size. Inside the ice the creature is shown filling about 60% of the block's height, and it pops to its follow size as it runs to the player (a Mythic grows out of its block).
 
 | Rarity | Pet size |
 | --- | --- |
@@ -248,12 +248,12 @@ Every building has a detail level from 0 to 10, and every point adds something v
 | Uncommon | x1.15 |
 | Rare | x1.35 |
 | Epic | x1.7 |
-| Legendary | x2.8 |
-| Mythic | x3.5 |
+| Legendary | x3.6 (about 11 studs) |
+| Mythic | x5 (15 studs, almost three avatars) |
 
 **Living with giant pets.**
 
-- Legendary and Mythic pets follow off to the sides of the player and slightly ahead, never across the camera's view of the player or of their ice block; your own turn with your camera, so they stay at the sides however you turn it. Smaller pets follow in an arc behind. Each pet is spaced by its real footprint (wings and tails included), so none overlap, and the group moves and turns as one. They never stand on or in an ice block, and nothing about a pet collides, so a pet never pushes or traps anyone.
+- Legendary and Mythic pets follow off to the sides of the player and slightly ahead, never across the camera's view of the player or of their ice block; your own turn with your camera, so they stay at the sides however you turn it. Smaller pets follow in an arc behind. Each pet is spaced by its real footprint (wings and tails included), so none overlap, and the group moves and turns as one. They never stand on or in an ice block or inside the plaza's props (boards, pines, the Christmas tree, the showcase tower), and nothing about a pet collides, so a pet never pushes or traps anyone.
 - Every frame, any pet within a few studs of the camera disappears completely, and a pet between your camera and you or your ice block, or behind an open window, fades to mostly see-through, all of it evenly (its Santa hat too), and its light and sparkles go out until it comes back. The same goes for the creature in your rescue moment (it runs to your side, not onto you) and the creature frozen in your ice block, which also turns see-through, without its frosty outline, while any window is open (the window's blur would otherwise leave it a sharp black shape).
 - The flying and floating ones (Frost Wyrm, Blizzard Phoenix, Aurora Kitsune) hover above the snow and gently flap or drift; the Glacier Titan stomps, with a small snow puff on each step (effects on only). Each has its own idle animation.
 - Rarity effects on the pet: Legendary pets glow a soft amber with drifting embers; Mythic pets have a slowly shifting rainbow aura and leave sparkles behind them. Reduced effects drops the particles.

@@ -1,7 +1,8 @@
 --[[
 RescueMoment (client): your own rescue (docs/GAME_DESIGN.md, "The rescue moment"). The shatter itself
 plays for everyone (IceBlocks); for the owner the creature then shakes off the frost, a banner shows its
-rarity, it shrinks from its size in the ice to pet size and runs to you. The server already gave the
+rarity, it changes from its size in the ice to pet size (a small pet shrinks; a Mythic, 15 studs, grows out of
+its block) and runs to you. The server already gave the
 pet (PetService); this is the show. New layers get their banner and the ground shakes.
 ]]
 local Players = game:GetService("Players")
@@ -102,7 +103,7 @@ local function play(creatureId: string, view)
 		fade = if want >= 1 then 1 else fade + (want - fade) * math.min(1, dt * (if want > fade then 40 else 8))
 		shown = PetFade.Set(parts, fade, shown)
 		if t < 1.1 then
-			-- shake off the frost, then shrink to pet size
+			-- shake off the frost, then shrink (or grow, a giant) to pet size
 			local shrink = math.clamp((t - 0.35) / 0.6, 0, 1)
 			local scale = bigScale + (baseScale - bigScale) * (1 - (1 - shrink) ^ 2)
 			if math.abs(model:GetScale() - scale) > 1e-3 then

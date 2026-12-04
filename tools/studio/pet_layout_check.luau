@@ -5,14 +5,22 @@ then the Pets window's Equip Best), standing at your plot (debug SendHome). It m
 and gives it back. At each sample, every pet:
   - any of it within 4 studs of the camera: must be hidden (its LocalTransparencyModifier near 1);
   - across the camera's line to your avatar or your ice block: must be faded;
-  - no part of it may overlap another pet's.
+  - no part of it may overlap another pet's;
+  - no part of it may sit inside the world: a visible part of the plots (walls, gate, stations), the plaza and its
+    props, the Christmas decorations, the scenery or the showcase tower (floors and the ground left out: anything whose
+    top is under the pet's feet + FLOOR_SLACK). Reported once per pet and thing, with how deep.
 MODE "orbit": the camera goes round you at 16 angles, at 12.5 studs, in first person and at 30 studs, then a fast full
-turn. "walk_fixed": you walk round your ice block with the camera's turn fixed (the default camera); "walk_follow":
-the camera stays behind you. SETTLE: seconds at each camera angle (0.35 = mid-move; 1.5 = settled).
+turn (and two samples once it settles). "walk_fixed": you walk round your ice block with the camera's turn fixed (the default camera); "walk_follow":
+the camera stays behind you. "plaza": you stand at 48 spots round the plaza (rings 20-62 studs out), facing in and
+out, the camera behind you. SETTLE: seconds at each camera angle or spot (0.35 = mid-move; 1.5 = settled). From MCP:
+python tools/run_studio_script.py tools/studio/pet_layout_check.luau --client --prepend 'local MODE_OVERRIDE = "plaza"
+local SETTLE_OVERRIDE = 1.5'.
 Returns how many samples, how many pets were hidden or faded, and every problem.
 ]]
-local MODE = "orbit"
-local SETTLE = 0.35
+local MODE = MODE_OVERRIDE or "orbit"
+local SETTLE = SETTLE_OVERRIDE or 0.35
+local FLOOR_SLACK = 1.2 -- studs: a world part whose top is this close above the pet's lowest point is a floor
+local WORLD_FOLDERS = { "Plots", "Plaza", "Christmas", "Scenery", "Showcase", "Lamps" }
 local me = game.Players.LocalPlayer
 local cam = workspace.CurrentCamera
 local char = me.Character
@@ -92,6 +100,7 @@ local function ltm(p)
 end
 
 local problems, samples, stats = {}, 0, { hidden = 0, faded = 0 }
+local worldCheck -- (below)
 local function sample(label)
 	samples += 1
 	local eye = cam.CFrame.Position
@@ -146,10 +155,73 @@ local function sample(label)
 			end
 		end
 	end
+	if worldCheck then
+		worldCheck(label)
+	end
+end
+
+-- the world: visible parts under the folders above, found round each pet part (a pet part's box shrunk to 80%:
+-- mesh boxes are loose)
+local worldRoots = {}
+for _, name in WORLD_FOLDERS do
+	local folder = workspace:FindFirstChild(name)
+	if folder then
+		table.insert(worldRoots, folder)
+	end
+end
+local overlap = OverlapParams.new()
+overlap.FilterType = Enum.RaycastFilterType.Include
+overlap.FilterDescendantsInstances = worldRoots
+local worldSeen = {}
+function worldCheck(label)
+	for _, p in pets() do
+		local low = math.huge
+		for _, part in p.parts do
+			low = math.min(low, part.Position.Y - part.Size.Magnitude * 0.5)
+		end
+		for _, part in p.parts do
+			for _, hit in workspace:GetPartBoundsInBox(part.CFrame, part.Size * 0.8, overlap) do
+				local top = hit.Position.Y + hit.Size.Y * 0.5
+				if hit.Transparency < 1 and hit.LocalTransparencyModifier < 1 and top > low + FLOOR_SLACK
+					and obbOverlap(part, hit) then
+					local owner = hit:FindFirstAncestorWhichIsA("Model") or hit
+					local key = p.name .. "|" .. owner:GetFullName()
+					if not worldSeen[key] then
+						worldSeen[key] = true
+						table.insert(problems, string.format("%s: %s (%s) inside %s (%s)", label, p.name, part.Name, owner:GetFullName(), hit.Name))
+					end
+				end
+			end
+		end
+	end
 end
 
 local results = {}
-if MODE == "orbit" then
+if MODE == "plaza" then
+	-- standing round the plaza (rings at 20, 35, 50 and 62 studs from its middle, 12 spots each), facing the middle with
+	-- the camera behind, then facing out: the pets settle, then every check runs (the world check finds the tree, the
+	-- boards, the kiosk, the chest, candy canes, presents and pines)
+	cam.CameraType = Enum.CameraType.Scriptable
+	local ground = root.Position.Y
+	for _, ring in { 20, 35, 50, 62 } do
+		for step = 0, 11 do
+			local a = step * math.pi / 6
+			local at = Vector3.new(math.sin(a) * ring, ground, math.cos(a) * ring)
+			for _, inward in { true, false } do
+				local face = if inward then Vector3.new(0, ground, 0) else at * 2 - Vector3.new(0, ground, 0)
+				root.CFrame = CFrame.lookAt(at, Vector3.new(face.X, ground, face.Z))
+				local look = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z).Unit
+				local t0 = os.clock()
+				while os.clock() - t0 < SETTLE do
+					cam.CFrame = CFrame.lookAt(root.Position - look * 12.5 + Vector3.new(0, 5, 0), root.Position + Vector3.new(0, 1.5, 0))
+					task.wait()
+				end
+				sample(string.format("plaza r%d %d° %s", ring, step * 30, if inward then "in" else "out"))
+			end
+		end
+	end
+	cam.CameraType = Enum.CameraType.Custom
+elseif MODE == "orbit" then
 	cam.CameraType = Enum.CameraType.Scriptable
 	local function place(yaw, pitch, distance)
 		local focus = root.Position + Vector3.new(0, 1.5, 0)
@@ -173,6 +245,15 @@ if MODE == "orbit" then
 		place(base + step * math.rad(6), math.rad(-20), 12.5)
 		task.wait()
 		if step % 3 == 0 then sample("fast turn " .. step * 6) end
+	end
+	-- (pets still gliding to their new spots just after the spin can pass each other; settled, none may overlap)
+	for _, wait in { 0.5, 1.5 } do
+		local t0 = os.clock()
+		while os.clock() - t0 < wait do
+			place(base + math.rad(360), math.rad(-20), 12.5)
+			task.wait()
+		end
+		sample(string.format("%.1f s after the fast turn", wait))
 	end
 	cam.CameraType = Enum.CameraType.Custom
 else

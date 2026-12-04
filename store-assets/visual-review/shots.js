@@ -5230,7 +5230,7 @@ window.SHOTS = [
   "category": "behind-windows",
   "name": "advent_close_day_844x390",
   "file": "behind-windows/advent_close_day_844x390.jpg",
-  "before": null
+  "before": "../visual-review-before/behind-windows/advent_close_day_844x390.jpg"
  },
  {
   "category": "behind-windows",
@@ -5248,7 +5248,7 @@ window.SHOTS = [
   "category": "behind-windows",
   "name": "advent_close_night_844x390",
   "file": "behind-windows/advent_close_night_844x390.jpg",
-  "before": null
+  "before": "../visual-review-before/behind-windows/advent_close_night_844x390.jpg"
  },
  {
   "category": "behind-windows",
@@ -5266,7 +5266,7 @@ window.SHOTS = [
   "category": "behind-windows",
   "name": "advent_far_day_844x390",
   "file": "behind-windows/advent_far_day_844x390.jpg",
-  "before": null
+  "before": "../visual-review-before/behind-windows/advent_far_day_844x390.jpg"
  },
  {
   "category": "behind-windows",
@@ -5284,7 +5284,7 @@ window.SHOTS = [
   "category": "behind-windows",
   "name": "advent_far_night_844x390",
   "file": "behind-windows/advent_far_night_844x390.jpg",
-  "before": null
+  "before": "../visual-review-before/behind-windows/advent_far_night_844x390.jpg"
  },
  {
   "category": "behind-windows",
@@ -5302,7 +5302,7 @@ window.SHOTS = [
   "category": "behind-windows",
   "name": "book_close_day_844x390",
   "file": "behind-windows/book_close_day_844x390.jpg",
-  "before": null
+  "before": "../visual-review-before/behind-windows/book_close_day_844x390.jpg"
  },
  {
   "category": "behind-windows",
@@ -5320,7 +5320,7 @@ window.SHOTS = [
   "category": "behind-windows",
   "name": "book_close_night_844x390",
   "file": "behind-windows/book_close_night_844x390.jpg",
-  "before": null
+  "before": "../visual-review-before/behind-windows/book_close_night_844x390.jpg"
  },
  {
   "category": "behind-windows",
@@ -5338,7 +5338,7 @@ window.SHOTS = [
   "category": "behind-windows",
   "name": "book_far_day_844x390",
   "file": "behind-windows/book_far_day_844x390.jpg",
-  "before": null
+  "before": "../visual-review-before/behind-windows/book_far_day_844x390.jpg"
  },
  {
   "category": "behind-windows",
@@ -5356,7 +5356,7 @@ window.SHOTS = [
   "category": "behind-windows",
   "name": "book_far_night_844x390",
   "file": "behind-windows/book_far_night_844x390.jpg",
-  "before": null
+  "before": "../visual-review-before/behind-windows/book_far_night_844x390.jpg"
  },
  {
   "category": "behind-windows",
@@ -5374,7 +5374,7 @@ window.SHOTS = [
   "category": "behind-windows",
   "name": "build_close_day_844x390",
   "file": "behind-windows/build_close_day_844x390.jpg",
-  "before": null
+  "before": "../visual-review-before/behind-windows/build_close_day_844x390.jpg"
  },
  {
   "category": "behind-windows",
@@ -5392,7 +5392,7 @@ window.SHOTS = [
   "category": "behind-windows",
   "name": "build_close_night_844x390",
   "file": "behind-windows/build_close_night_844x390.jpg",
-  "before": null
+  "before": "../visual-review-before/behind-windows/build_close_night_844x390.jpg"
  },
  {
   "category": "behind-windows",
@@ -5410,7 +5410,7 @@ window.SHOTS = [
   "category": "behind-windows",
   "name": "build_far_day_844x390",
   "file": "behind-windows/build_far_day_844x390.jpg",
-  "before": null
+  "before": "../visual-review-before/behind-windows/build_far_day_844x390.jpg"
  },
  {
   "category": "behind-windows",
@@ -5428,7 +5428,7 @@ window.SHOTS = [
   "category": "behind-windows",
   "name": "build_far_night_844x390",
   "file": "behind-windows/build_far_night_844x390.jpg",
-  "before": null
+  "before": "../visual-review-before/behind-windows/build_far_night_844x390.jpg"
  },
  {
   "category": "behind-windows",
@@ -5446,7 +5446,7 @@ window.SHOTS = [
   "category": "behind-windows",
   "name": "codes_close_day_844x390",
   "file": "behind-windows/codes_close_day_844x390.jpg",
-  "before": null
+  "before": "../visual-review-before/behind-windows/codes_close_day_844x390.jpg"
  },
  {
   "category": "behind-windows",
@@ -5464,7 +5464,7 @@ window.SHOTS = [
   "category": "behind-windows",
   "name": "codes_close_night_844x390",
   "file": "behind-windows/codes_close_night_844x390.jpg",
-  "before": null
+  "before": "../visual-review-before/behind-windows/codes_close_night_844x390.jpg"
  },
  {
   "category": "behind-windows",
@@ -5482,7 +5482,7 @@ window.SHOTS = [
   "category": "behind-windows",
   "name": "codes_far_day_844x390",
   "file": "behind-windows/codes_far_day_844x390.jpg",
-  "before": null
+  "before": "../visual-review-before/behind-windows/codes_far_day_844x390.jpg"
  },
  {
   "category": "behind-windows",
@@ -5500,7 +5500,7 @@ window.SHOTS = [
   "category": "behind-windows",
   "name": "codes_far_night_844x390",
   "file": "behind-windows/codes_far_night_844x390.jpg",
-  "before": null
+  "before": "../visual-review-before/behind-windows/codes_far_night_844x390.jpg"
  },
  {
   "category": "behind-windows",
@@ -5518,7 +5518,7 @@ window.SHOTS = [
   "category": "behind-windows",
   "name": "pets_close_day_844x390",
   "file": "behind-windows/pets_close_day_844x390.jpg",
-  "before": null
+  "before": "../visual-review-before/behind-windows/pets_close_day_844x390.jpg"
  },
  {
   "category": "behind-windows",
@@ -5536,7 +5536,7 @@ window.SHOTS = [
   "category": "behind-windows",
   "name": "pets_close_night_844x390",
   "file": "behind-windows/pets_close_night_844x390.jpg",
-  "before": null
+  "before": "../visual-review-before/behind-windows/pets_close_night_844x390.jpg"
  },
  {
   "category": "behind-windows",
@@ -5554,7 +5554,7 @@ window.SHOTS = [
   "category": "behind-windows",
   "name": "pets_far_day_844x390",
   "file": "behind-windows/pets_far_day_844x390.jpg",
-  "before": null
+  "before": "../visual-review-before/behind-windows/pets_far_day_844x390.jpg"
  },
  {
   "category": "behind-windows",
@@ -5572,7 +5572,7 @@ window.SHOTS = [
   "category": "behind-windows",
   "name": "pets_far_night_844x390",
   "file": "behind-windows/pets_far_night_844x390.jpg",
-  "before": null
+  "before": "../visual-review-before/behind-windows/pets_far_night_844x390.jpg"
  },
  {
   "category": "behind-windows",
@@ -5590,7 +5590,7 @@ window.SHOTS = [
   "category": "behind-windows",
   "name": "rebirth_close_day_844x390",
   "file": "behind-windows/rebirth_close_day_844x390.jpg",
-  "before": null
+  "before": "../visual-review-before/behind-windows/rebirth_close_day_844x390.jpg"
  },
  {
   "category": "behind-windows",
@@ -5608,7 +5608,7 @@ window.SHOTS = [
   "category": "behind-windows",
   "name": "rebirth_close_night_844x390",
   "file": "behind-windows/rebirth_close_night_844x390.jpg",
-  "before": null
+  "before": "../visual-review-before/behind-windows/rebirth_close_night_844x390.jpg"
  },
  {
   "category": "behind-windows",
@@ -5626,7 +5626,7 @@ window.SHOTS = [
   "category": "behind-windows",
   "name": "rebirth_far_day_844x390",
   "file": "behind-windows/rebirth_far_day_844x390.jpg",
-  "before": null
+  "before": "../visual-review-before/behind-windows/rebirth_far_day_844x390.jpg"
  },
  {
   "category": "behind-windows",
@@ -5644,7 +5644,7 @@ window.SHOTS = [
   "category": "behind-windows",
   "name": "rebirth_far_night_844x390",
   "file": "behind-windows/rebirth_far_night_844x390.jpg",
-  "before": null
+  "before": "../visual-review-before/behind-windows/rebirth_far_night_844x390.jpg"
  },
  {
   "category": "behind-windows",
@@ -5662,7 +5662,7 @@ window.SHOTS = [
   "category": "behind-windows",
   "name": "settings_close_day_844x390",
   "file": "behind-windows/settings_close_day_844x390.jpg",
-  "before": null
+  "before": "../visual-review-before/behind-windows/settings_close_day_844x390.jpg"
  },
  {
   "category": "behind-windows",
@@ -5680,7 +5680,7 @@ window.SHOTS = [
   "category": "behind-windows",
   "name": "settings_close_night_844x390",
   "file": "behind-windows/settings_close_night_844x390.jpg",
-  "before": null
+  "before": "../visual-review-before/behind-windows/settings_close_night_844x390.jpg"
  },
  {
   "category": "behind-windows",
@@ -5698,7 +5698,7 @@ window.SHOTS = [
   "category": "behind-windows",
   "name": "settings_far_day_844x390",
   "file": "behind-windows/settings_far_day_844x390.jpg",
-  "before": null
+  "before": "../visual-review-before/behind-windows/settings_far_day_844x390.jpg"
  },
  {
   "category": "behind-windows",
@@ -5716,7 +5716,7 @@ window.SHOTS = [
   "category": "behind-windows",
   "name": "settings_far_night_844x390",
   "file": "behind-windows/settings_far_night_844x390.jpg",
-  "before": null
+  "before": "../visual-review-before/behind-windows/settings_far_night_844x390.jpg"
  },
  {
   "category": "behind-windows",
@@ -5734,7 +5734,7 @@ window.SHOTS = [
   "category": "behind-windows",
   "name": "shop_close_day_844x390",
   "file": "behind-windows/shop_close_day_844x390.jpg",
-  "before": null
+  "before": "../visual-review-before/behind-windows/shop_close_day_844x390.jpg"
  },
  {
   "category": "behind-windows",
@@ -5752,7 +5752,7 @@ window.SHOTS = [
   "category": "behind-windows",
   "name": "shop_close_night_844x390",
   "file": "behind-windows/shop_close_night_844x390.jpg",
-  "before": null
+  "before": "../visual-review-before/behind-windows/shop_close_night_844x390.jpg"
  },
  {
   "category": "behind-windows",
@@ -5770,7 +5770,7 @@ window.SHOTS = [
   "category": "behind-windows",
   "name": "shop_far_day_844x390",
   "file": "behind-windows/shop_far_day_844x390.jpg",
-  "before": null
+  "before": "../visual-review-before/behind-windows/shop_far_day_844x390.jpg"
  },
  {
   "category": "behind-windows",
@@ -5788,7 +5788,7 @@ window.SHOTS = [
   "category": "behind-windows",
   "name": "shop_far_night_844x390",
   "file": "behind-windows/shop_far_night_844x390.jpg",
-  "before": null
+  "before": "../visual-review-before/behind-windows/shop_far_night_844x390.jpg"
  },
  {
   "category": "behind-windows",
@@ -5806,7 +5806,7 @@ window.SHOTS = [
   "category": "behind-windows",
   "name": "upgrades_close_day_844x390",
   "file": "behind-windows/upgrades_close_day_844x390.jpg",
-  "before": null
+  "before": "../visual-review-before/behind-windows/upgrades_close_day_844x390.jpg"
  },
  {
   "category": "behind-windows",
@@ -5824,7 +5824,7 @@ window.SHOTS = [
   "category": "behind-windows",
   "name": "upgrades_close_night_844x390",
   "file": "behind-windows/upgrades_close_night_844x390.jpg",
-  "before": null
+  "before": "../visual-review-before/behind-windows/upgrades_close_night_844x390.jpg"
  },
  {
   "category": "behind-windows",
@@ -5842,7 +5842,7 @@ window.SHOTS = [
   "category": "behind-windows",
   "name": "upgrades_far_day_844x390",
   "file": "behind-windows/upgrades_far_day_844x390.jpg",
-  "before": null
+  "before": "../visual-review-before/behind-windows/upgrades_far_day_844x390.jpg"
  },
  {
   "category": "behind-windows",
@@ -5860,7 +5860,7 @@ window.SHOTS = [
   "category": "behind-windows",
   "name": "upgrades_far_night_844x390",
   "file": "behind-windows/upgrades_far_night_844x390.jpg",
-  "before": null
+  "before": "../visual-review-before/behind-windows/upgrades_far_night_844x390.jpg"
  },
  {
   "category": "final",
@@ -6571,6 +6571,18 @@ window.SHOTS = [
   "before": null
  },
  {
+  "category": "rebirth-ranks",
+  "name": "golden_nudge_hud",
+  "file": "rebirth-ranks/golden_nudge_hud.jpg",
+  "before": null
+ },
+ {
+  "category": "rebirth-ranks",
+  "name": "golden_nudge_pets_window",
+  "file": "rebirth-ranks/golden_nudge_pets_window.jpg",
+  "before": null
+ },
+ {
   "category": "auras",
   "name": "hitpulse_off",
   "file": "auras/hitpulse_off.jpg",
@@ -6952,6 +6964,36 @@ window.SHOTS = [
   "category": "christmas",
   "name": "present_burst",
   "file": "christmas/present_burst.jpg",
+  "before": null
+ },
+ {
+  "category": "rebirth-ranks",
+  "name": "rebirth_moment_free_mythic_block",
+  "file": "rebirth-ranks/rebirth_moment_free_mythic_block.jpg",
+  "before": null
+ },
+ {
+  "category": "rebirth-ranks",
+  "name": "rebirth_window_rank3",
+  "file": "rebirth-ranks/rebirth_window_rank3.jpg",
+  "before": null
+ },
+ {
+  "category": "rebirth-ranks",
+  "name": "rebirth_window_rank4",
+  "file": "rebirth-ranks/rebirth_window_rank4.jpg",
+  "before": null
+ },
+ {
+  "category": "rebirth-ranks",
+  "name": "rebirth_window_rank7_phone_667x375",
+  "file": "rebirth-ranks/rebirth_window_rank7_phone_667x375.jpg",
+  "before": null
+ },
+ {
+  "category": "rebirth-ranks",
+  "name": "rebirth_window_rank9",
+  "file": "rebirth-ranks/rebirth_window_rank9.jpg",
   "before": null
  },
  {
