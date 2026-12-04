@@ -4,17 +4,18 @@
    "tier": 1,
    "name": "Wooden Pick",
    "family": "Pick",
+   "size": 0.85,
    "meshes": [
     [
      "ToolT1Handle",
-     1280
+     420
     ],
     [
      "ToolT1Head",
-     848
+     572
     ]
    ],
-   "triangles": 2128,
+   "triangles": 992,
    "attachments": {
     "Grip": {
      "position": [
@@ -35,25 +36,25 @@
     },
     "Tip": {
      "position": [
-      -1.38,
-      3.16,
+      -1.224,
+      2.371,
       0.0
      ],
      "out": [
-      -0.86,
-      -0.51,
+      -0.399,
+      -0.917,
       0.0
      ],
      "up": [
-      -0.51,
-      0.86,
+      -0.917,
+      0.399,
       0.0
      ]
     },
     "TrailA": {
      "position": [
       -0.3,
-      3.78,
+      3.217,
       0.0
      ],
      "out": [
@@ -69,8 +70,8 @@
     },
     "TrailB": {
      "position": [
-      -1.38,
-      3.16,
+      -1.224,
+      2.371,
       0.0
      ],
      "out": [
@@ -90,17 +91,18 @@
    "tier": 2,
    "name": "Stone Hammer",
    "family": "Hammer",
+   "size": 0.89,
    "meshes": [
     [
      "ToolT2Handle",
-     1152
+     400
     ],
     [
      "ToolT2Head",
-     708
+     388
     ]
    ],
-   "triangles": 1860,
+   "triangles": 788,
    "attachments": {
     "Grip": {
      "position": [
@@ -121,8 +123,8 @@
     },
     "Tip": {
      "position": [
-      -1.04,
-      3.5,
+      -0.926,
+      3.207,
       0.0
      ],
      "out": [
@@ -139,7 +141,7 @@
     "TrailA": {
      "position": [
       -0.5,
-      3.5,
+      3.158,
       0.0
      ],
      "out": [
@@ -155,8 +157,8 @@
     },
     "TrailB": {
      "position": [
-      -1.04,
-      3.5,
+      -0.926,
+      3.207,
       0.0
      ],
      "out": [
@@ -176,17 +178,18 @@
    "tier": 3,
    "name": "Copper Axe",
    "family": "Axe",
+   "size": 0.94,
    "meshes": [
     [
      "ToolT3Handle",
-     1152
+     608
     ],
     [
      "ToolT3Head",
-     620
+     264
     ]
    ],
-   "triangles": 1772,
+   "triangles": 872,
    "attachments": {
     "Grip": {
      "position": [
@@ -207,8 +210,8 @@
     },
     "Tip": {
      "position": [
-      -1.58,
-      3.5,
+      -1.034,
+      2.82,
       0.0
      ],
      "out": [
@@ -224,8 +227,8 @@
     },
     "TrailA": {
      "position": [
-      -0.4,
-      3.5,
+      -0.35,
+      2.9,
       0.0
      ],
      "out": [
@@ -241,8 +244,8 @@
     },
     "TrailB": {
      "position": [
-      -1.58,
-      3.5,
+      -1.034,
+      2.82,
       0.0
      ],
      "out": [
@@ -262,17 +265,18 @@
    "tier": 4,
    "name": "Iron Pick",
    "family": "Pick",
+   "size": 0.98,
    "meshes": [
     [
      "ToolT4Handle",
-     1280
+     880
     ],
     [
      "ToolT4Head",
-     732
+     652
     ]
    ],
-   "triangles": 2012,
+   "triangles": 1532,
    "attachments": {
     "Grip": {
      "position": [
@@ -293,8 +297,8 @@
     },
     "Tip": {
      "position": [
-      -1.38,
-      3.28,
+      -1.728,
+      3.156,
       0.0
      ],
      "out": [
@@ -311,7 +315,7 @@
     "TrailA": {
      "position": [
       -0.3,
-      3.78,
+      3.842,
       0.0
      ],
      "out": [
@@ -327,8 +331,8 @@
     },
     "TrailB": {
      "position": [
-      -1.38,
-      3.28,
+      -1.728,
+      3.156,
       0.0
      ],
      "out": [
@@ -348,21 +352,22 @@
    "tier": 5,
    "name": "Steel Sword",
    "family": "Sword",
+   "size": 1.0,
    "meshes": [
     [
      "ToolT5Handle",
-     728
+     544
     ],
     [
      "ToolT5Head",
-     260
+     140
     ],
     [
      "ToolT5Blade",
-     56
+     48
     ]
    ],
-   "triangles": 1044,
+   "triangles": 732,
    "attachments": {
     "Grip": {
      "position": [
@@ -383,8 +388,8 @@
     },
     "Tip": {
      "position": [
-      -0.33,
-      3.6,
+      -0.28,
+      2.85,
       0.0
      ],
      "out": [
@@ -401,7 +406,7 @@
     "TrailA": {
      "position": [
       -0.0,
-      1.64,
+      1.45,
       0.0
      ],
      "out": [
@@ -418,7 +423,7 @@
     "TrailB": {
      "position": [
       -0.0,
-      4.55,
+      3.7,
       0.0
      ],
      "out": [
@@ -438,22 +443,23 @@
    "tier": 6,
    "name": "Frost Spear",
    "family": "Spear",
+   "size": 1.06,
    "meshes": [
     [
      "ToolT6Handle",
-     1152
+     784
     ],
     [
      "ToolT6Head",
-     480
+     396
     ]
    ],
-   "triangles": 1632,
+   "triangles": 1180,
    "attachments": {
     "Grip": {
      "position": [
       -0.0,
-      0.75,
+      1.1,
       0.0
      ],
      "out": [
@@ -470,7 +476,7 @@
     "Tip": {
      "position": [
       -0.0,
-      4.8,
+      5.15,
       0.0
      ],
      "out": [
@@ -487,7 +493,7 @@
     "TrailA": {
      "position": [
       -0.0,
-      3.38,
+      3.45,
       0.0
      ],
      "out": [
@@ -504,7 +510,7 @@
     "TrailB": {
      "position": [
       -0.0,
-      4.8,
+      5.15,
       0.0
      ],
      "out": [
@@ -524,21 +530,22 @@
    "tier": 7,
    "name": "Gold Hammer",
    "family": "Hammer",
+   "size": 1.11,
    "meshes": [
     [
      "ToolT7Handle",
-     1152
+     784
     ],
     [
      "ToolT7Head",
-     1508
+     1916
     ],
     [
      "ToolT7HeadGlow",
      128
     ]
    ],
-   "triangles": 2788,
+   "triangles": 2828,
    "attachments": {
     "Grip": {
      "position": [
@@ -559,8 +566,8 @@
     },
     "Tip": {
      "position": [
-      -1.04,
-      3.5,
+      -1.155,
+      3.693,
       0.0
      ],
      "out": [
@@ -577,7 +584,7 @@
     "TrailA": {
      "position": [
       -0.5,
-      3.5,
+      3.693,
       0.0
      ],
      "out": [
@@ -593,8 +600,8 @@
     },
     "TrailB": {
      "position": [
-      -1.04,
-      3.5,
+      -1.155,
+      3.693,
       0.0
      ],
      "out": [
@@ -614,17 +621,18 @@
    "tier": 8,
    "name": "Crystal Axe",
    "family": "Axe",
+   "size": 1.15,
    "meshes": [
     [
      "ToolT8Handle",
-     1152
+     784
     ],
     [
      "ToolT8Head",
-     576
+     556
     ]
    ],
-   "triangles": 1728,
+   "triangles": 1340,
    "attachments": {
     "Grip": {
      "position": [
@@ -645,25 +653,25 @@
     },
     "Tip": {
      "position": [
-      -1.58,
-      3.5,
+      -2.023,
+      3.496,
       0.0
      ],
      "out": [
-      -1.0,
-      0.0,
+      -0.987,
+      -0.158,
       0.0
      ],
      "up": [
-      -0.0,
-      1.0,
+      -0.158,
+      0.987,
       0.0
      ]
     },
     "TrailA": {
      "position": [
       -0.4,
-      3.5,
+      3.781,
       0.0
      ],
      "out": [
@@ -679,8 +687,8 @@
     },
     "TrailB": {
      "position": [
-      -1.58,
-      3.5,
+      -2.023,
+      3.496,
       0.0
      ],
      "out": [
@@ -700,26 +708,27 @@
    "tier": 9,
    "name": "Ice Drill",
    "family": "Drill",
+   "size": 1.19,
    "meshes": [
     [
      "ToolT9Handle",
-     868
+     648
     ],
     [
      "ToolT9Head",
-     1056
+     972
     ],
     [
      "ToolT9Bit",
-     916
+     844
     ]
    ],
-   "triangles": 2840,
+   "triangles": 2464,
    "attachments": {
     "Grip": {
      "position": [
       -0.0,
-      0.75,
+      0.754,
       0.0
      ],
      "out": [
@@ -736,7 +745,7 @@
     "Tip": {
      "position": [
       -0.0,
-      4.2,
+      4.704,
       0.0
      ],
      "out": [
@@ -753,7 +762,7 @@
     "TrailA": {
      "position": [
       -0.0,
-      2.6,
+      2.912,
       0.0
      ],
      "out": [
@@ -770,7 +779,7 @@
     "TrailB": {
      "position": [
       -0.0,
-      4.2,
+      4.704,
       0.0
      ],
      "out": [
@@ -787,7 +796,7 @@
     "Bit": {
      "position": [
       -0.0,
-      2.7,
+      3.024,
       0.0
      ],
      "out": [
@@ -807,14 +816,15 @@
    "tier": 10,
    "name": "Diamond Sword",
    "family": "Sword",
+   "size": 1.24,
    "meshes": [
     [
      "ToolT10Handle",
-     792
+     544
     ],
     [
      "ToolT10Head",
-     820
+     12
     ],
     [
      "ToolT10HeadGlow",
@@ -822,10 +832,10 @@
     ],
     [
      "ToolT10Blade",
-     56
+     76
     ]
    ],
-   "triangles": 1796,
+   "triangles": 760,
    "attachments": {
     "Grip": {
      "position": [
@@ -846,752 +856,8 @@
     },
     "Tip": {
      "position": [
-      -0.33,
-      3.6,
-      0.0
-     ],
-     "out": [
-      -1.0,
-      0.0,
-      0.0
-     ],
-     "up": [
-      -0.0,
-      1.0,
-      0.0
-     ]
-    },
-    "TrailA": {
-     "position": [
-      -0.0,
-      1.64,
-      0.0
-     ],
-     "out": [
-      -0.0,
-      1.0,
-      0.0
-     ],
-     "up": [
-      -0.0,
-      0.0,
-      1.0
-     ]
-    },
-    "TrailB": {
-     "position": [
-      -0.0,
-      4.55,
-      0.0
-     ],
-     "out": [
-      -0.0,
-      1.0,
-      0.0
-     ],
-     "up": [
-      -0.0,
-      0.0,
-      1.0
-     ]
-    }
-   }
-  },
-  {
-   "tier": 11,
-   "name": "Flame Pick",
-   "family": "Pick",
-   "meshes": [
-    [
-     "ToolT11Handle",
-     1280
-    ],
-    [
-     "ToolT11Head",
-     596
-    ],
-    [
-     "ToolT11HeadGlow",
-     952
-    ]
-   ],
-   "triangles": 2828,
-   "attachments": {
-    "Grip": {
-     "position": [
-      -0.0,
-      0.7,
-      0.0
-     ],
-     "out": [
-      -0.0,
-      1.0,
-      0.0
-     ],
-     "up": [
-      -0.0,
-      0.0,
-      1.0
-     ]
-    },
-    "Tip": {
-     "position": [
-      -1.38,
-      3.28,
-      0.0
-     ],
-     "out": [
-      -0.86,
-      -0.51,
-      0.0
-     ],
-     "up": [
-      -0.51,
-      0.86,
-      0.0
-     ]
-    },
-    "TrailA": {
-     "position": [
-      -0.3,
-      3.78,
-      0.0
-     ],
-     "out": [
-      -0.0,
-      1.0,
-      0.0
-     ],
-     "up": [
-      -0.0,
-      0.0,
-      1.0
-     ]
-    },
-    "TrailB": {
-     "position": [
-      -1.38,
-      3.28,
-      0.0
-     ],
-     "out": [
-      -0.0,
-      1.0,
-      0.0
-     ],
-     "up": [
-      -0.0,
-      0.0,
-      1.0
-     ]
-    }
-   }
-  },
-  {
-   "tier": 12,
-   "name": "Thunder Hammer",
-   "family": "Hammer",
-   "meshes": [
-    [
-     "ToolT12Handle",
-     1152
-    ],
-    [
-     "ToolT12Head",
-     660
-    ],
-    [
-     "ToolT12HeadGlow",
-     512
-    ]
-   ],
-   "triangles": 2324,
-   "attachments": {
-    "Grip": {
-     "position": [
-      -0.0,
-      0.7,
-      0.0
-     ],
-     "out": [
-      -0.0,
-      1.0,
-      0.0
-     ],
-     "up": [
-      -0.0,
-      0.0,
-      1.0
-     ]
-    },
-    "Tip": {
-     "position": [
-      -1.04,
-      3.5,
-      0.0
-     ],
-     "out": [
-      -1.0,
-      0.0,
-      0.0
-     ],
-     "up": [
-      -0.0,
-      1.0,
-      0.0
-     ]
-    },
-    "TrailA": {
-     "position": [
-      -0.5,
-      3.5,
-      0.0
-     ],
-     "out": [
-      -0.0,
-      1.0,
-      0.0
-     ],
-     "up": [
-      -0.0,
-      0.0,
-      1.0
-     ]
-    },
-    "TrailB": {
-     "position": [
-      -1.04,
-      3.5,
-      0.0
-     ],
-     "out": [
-      -0.0,
-      1.0,
-      0.0
-     ],
-     "up": [
-      -0.0,
-      0.0,
-      1.0
-     ]
-    }
-   }
-  },
-  {
-   "tier": 13,
-   "name": "Aurora Blade",
-   "family": "Sword",
-   "meshes": [
-    [
-     "ToolT13Handle",
-     728
-    ],
-    [
-     "ToolT13HandleGlow",
-     64
-    ],
-    [
-     "ToolT13Head",
-     820
-    ],
-    [
-     "ToolT13HeadGlow",
-     216
-    ],
-    [
-     "ToolT13Blade",
-     36
-    ],
-    [
-     "ToolT13BladeGlow",
-     20
-    ]
-   ],
-   "triangles": 1884,
-   "attachments": {
-    "Grip": {
-     "position": [
-      -0.0,
-      0.62,
-      0.0
-     ],
-     "out": [
-      -0.0,
-      1.0,
-      0.0
-     ],
-     "up": [
-      -0.0,
-      0.0,
-      1.0
-     ]
-    },
-    "Tip": {
-     "position": [
-      -0.33,
-      3.6,
-      0.0
-     ],
-     "out": [
-      -1.0,
-      0.0,
-      0.0
-     ],
-     "up": [
-      -0.0,
-      1.0,
-      0.0
-     ]
-    },
-    "TrailA": {
-     "position": [
-      -0.0,
-      1.64,
-      0.0
-     ],
-     "out": [
-      -0.0,
-      1.0,
-      0.0
-     ],
-     "up": [
-      -0.0,
-      0.0,
-      1.0
-     ]
-    },
-    "TrailB": {
-     "position": [
-      -0.0,
-      4.55,
-      0.0
-     ],
-     "out": [
-      -0.0,
-      1.0,
-      0.0
-     ],
-     "up": [
-      -0.0,
-      0.0,
-      1.0
-     ]
-    }
-   }
-  },
-  {
-   "tier": 14,
-   "name": "Lava Axe",
-   "family": "Axe",
-   "meshes": [
-    [
-     "ToolT14Handle",
-     1152
-    ],
-    [
-     "ToolT14Head",
-     492
-    ],
-    [
-     "ToolT14HeadGlow",
-     344
-    ]
-   ],
-   "triangles": 1988,
-   "attachments": {
-    "Grip": {
-     "position": [
-      -0.0,
-      0.7,
-      0.0
-     ],
-     "out": [
-      -0.0,
-      1.0,
-      0.0
-     ],
-     "up": [
-      -0.0,
-      0.0,
-      1.0
-     ]
-    },
-    "Tip": {
-     "position": [
-      -1.58,
-      3.5,
-      0.0
-     ],
-     "out": [
-      -1.0,
-      0.0,
-      0.0
-     ],
-     "up": [
-      -0.0,
-      1.0,
-      0.0
-     ]
-    },
-    "TrailA": {
-     "position": [
-      -0.4,
-      3.5,
-      0.0
-     ],
-     "out": [
-      -0.0,
-      1.0,
-      0.0
-     ],
-     "up": [
-      -0.0,
-      0.0,
-      1.0
-     ]
-    },
-    "TrailB": {
-     "position": [
-      -1.58,
-      3.5,
-      0.0
-     ],
-     "out": [
-      -0.0,
-      1.0,
-      0.0
-     ],
-     "up": [
-      -0.0,
-      0.0,
-      1.0
-     ]
-    }
-   }
-  },
-  {
-   "tier": 15,
-   "name": "Starfall Spear",
-   "family": "Spear",
-   "meshes": [
-    [
-     "ToolT15Handle",
-     1152
-    ],
-    [
-     "ToolT15Head",
-     292
-    ],
-    [
-     "ToolT15HeadGlow",
-     140
-    ]
-   ],
-   "triangles": 1584,
-   "attachments": {
-    "Grip": {
-     "position": [
-      -0.0,
-      0.75,
-      0.0
-     ],
-     "out": [
-      -0.0,
-      1.0,
-      0.0
-     ],
-     "up": [
-      -0.0,
-      0.0,
-      1.0
-     ]
-    },
-    "Tip": {
-     "position": [
-      -0.0,
-      4.8,
-      0.0
-     ],
-     "out": [
-      -0.0,
-      1.0,
-      0.0
-     ],
-     "up": [
-      -0.0,
-      0.0,
-      1.0
-     ]
-    },
-    "TrailA": {
-     "position": [
-      -0.0,
-      3.38,
-      0.0
-     ],
-     "out": [
-      -0.0,
-      1.0,
-      0.0
-     ],
-     "up": [
-      -0.0,
-      0.0,
-      1.0
-     ]
-    },
-    "TrailB": {
-     "position": [
-      -0.0,
-      4.8,
-      0.0
-     ],
-     "out": [
-      -0.0,
-      1.0,
-      0.0
-     ],
-     "up": [
-      -0.0,
-      0.0,
-      1.0
-     ]
-    }
-   }
-  },
-  {
-   "tier": 16,
-   "name": "Comet Hammer",
-   "family": "Hammer",
-   "meshes": [
-    [
-     "ToolT16Handle",
-     1152
-    ],
-    [
-     "ToolT16Head",
-     1428
-    ],
-    [
-     "ToolT16HeadGlow",
-     428
-    ]
-   ],
-   "triangles": 3008,
-   "attachments": {
-    "Grip": {
-     "position": [
-      -0.0,
-      0.7,
-      0.0
-     ],
-     "out": [
-      -0.0,
-      1.0,
-      0.0
-     ],
-     "up": [
-      -0.0,
-      0.0,
-      1.0
-     ]
-    },
-    "Tip": {
-     "position": [
-      -1.04,
-      3.5,
-      0.0
-     ],
-     "out": [
-      -1.0,
-      0.0,
-      0.0
-     ],
-     "up": [
-      -0.0,
-      1.0,
-      0.0
-     ]
-    },
-    "TrailA": {
-     "position": [
-      -0.5,
-      3.5,
-      0.0
-     ],
-     "out": [
-      -0.0,
-      1.0,
-      0.0
-     ],
-     "up": [
-      -0.0,
-      0.0,
-      1.0
-     ]
-    },
-    "TrailB": {
-     "position": [
-      -1.04,
-      3.5,
-      0.0
-     ],
-     "out": [
-      -0.0,
-      1.0,
-      0.0
-     ],
-     "up": [
-      -0.0,
-      0.0,
-      1.0
-     ]
-    }
-   }
-  },
-  {
-   "tier": 17,
-   "name": "Cosmic Pick",
-   "family": "Pick",
-   "meshes": [
-    [
-     "ToolT17Handle",
-     1280
-    ],
-    [
-     "ToolT17Head",
-     1044
-    ],
-    [
-     "ToolT17HeadGlow",
-     504
-    ]
-   ],
-   "triangles": 2828,
-   "attachments": {
-    "Grip": {
-     "position": [
-      -0.0,
-      0.7,
-      0.0
-     ],
-     "out": [
-      -0.0,
-      1.0,
-      0.0
-     ],
-     "up": [
-      -0.0,
-      0.0,
-      1.0
-     ]
-    },
-    "Tip": {
-     "position": [
-      -1.38,
-      3.28,
-      0.0
-     ],
-     "out": [
-      -0.86,
-      -0.51,
-      0.0
-     ],
-     "up": [
-      -0.51,
-      0.86,
-      0.0
-     ]
-    },
-    "TrailA": {
-     "position": [
-      -0.3,
-      3.78,
-      0.0
-     ],
-     "out": [
-      -0.0,
-      1.0,
-      0.0
-     ],
-     "up": [
-      -0.0,
-      0.0,
-      1.0
-     ]
-    },
-    "TrailB": {
-     "position": [
-      -1.38,
-      3.28,
-      0.0
-     ],
-     "out": [
-      -0.0,
-      1.0,
-      0.0
-     ],
-     "up": [
-      -0.0,
-      0.0,
-      1.0
-     ]
-    }
-   }
-  },
-  {
-   "tier": 18,
-   "name": "Starbreaker",
-   "family": "Sword",
-   "meshes": [
-    [
-     "ToolT18Handle",
-     728
-    ],
-    [
-     "ToolT18HandleGlow",
-     64
-    ],
-    [
-     "ToolT18Head",
-     404
-    ],
-    [
-     "ToolT18HeadGlow",
-     32
-    ],
-    [
-     "ToolT18Blade",
-     36
-    ],
-    [
-     "ToolT18BladeGlow",
-     116
-    ]
-   ],
-   "triangles": 1380,
-   "attachments": {
-    "Grip": {
-     "position": [
-      -0.0,
-      0.62,
-      0.0
-     ],
-     "out": [
-      -0.0,
-      1.0,
-      0.0
-     ],
-     "up": [
-      -0.0,
-      0.0,
-      1.0
-     ]
-    },
-    "Tip": {
-     "position": [
-      -0.396,
-      3.8,
+      -0.682,
+      3.55,
       0.0
      ],
      "out": [
@@ -1626,6 +892,754 @@
      "position": [
       -0.0,
       4.75,
+      0.0
+     ],
+     "out": [
+      -0.0,
+      1.0,
+      0.0
+     ],
+     "up": [
+      -0.0,
+      0.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "tier": 11,
+   "name": "Flame Pick",
+   "family": "Pick",
+   "size": 1.28,
+   "meshes": [
+    [
+     "ToolT11Handle",
+     880
+    ],
+    [
+     "ToolT11Head",
+     360
+    ],
+    [
+     "ToolT11HeadGlow",
+     292
+    ]
+   ],
+   "triangles": 1532,
+   "attachments": {
+    "Grip": {
+     "position": [
+      -0.0,
+      0.7,
+      0.0
+     ],
+     "out": [
+      -0.0,
+      1.0,
+      0.0
+     ],
+     "up": [
+      -0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "Tip": {
+     "position": [
+      -2.278,
+      2.726,
+      0.0
+     ],
+     "out": [
+      -0.301,
+      -0.954,
+      0.0
+     ],
+     "up": [
+      -0.954,
+      0.301,
+      0.0
+     ]
+    },
+    "TrailA": {
+     "position": [
+      -0.3,
+      4.159,
+      0.0
+     ],
+     "out": [
+      -0.0,
+      1.0,
+      0.0
+     ],
+     "up": [
+      -0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "TrailB": {
+     "position": [
+      -2.278,
+      2.726,
+      0.0
+     ],
+     "out": [
+      -0.0,
+      1.0,
+      0.0
+     ],
+     "up": [
+      -0.0,
+      0.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "tier": 12,
+   "name": "Thunder Hammer",
+   "family": "Hammer",
+   "size": 1.33,
+   "meshes": [
+    [
+     "ToolT12Handle",
+     784
+    ],
+    [
+     "ToolT12Head",
+     132
+    ],
+    [
+     "ToolT12HeadGlow",
+     120
+    ]
+   ],
+   "triangles": 1036,
+   "attachments": {
+    "Grip": {
+     "position": [
+      -0.0,
+      0.7,
+      0.0
+     ],
+     "out": [
+      -0.0,
+      1.0,
+      0.0
+     ],
+     "up": [
+      -0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "Tip": {
+     "position": [
+      -1.363,
+      3.727,
+      0.0
+     ],
+     "out": [
+      -1.0,
+      0.0,
+      0.0
+     ],
+     "up": [
+      -0.0,
+      1.0,
+      0.0
+     ]
+    },
+    "TrailA": {
+     "position": [
+      -0.5,
+      3.727,
+      0.0
+     ],
+     "out": [
+      -0.0,
+      1.0,
+      0.0
+     ],
+     "up": [
+      -0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "TrailB": {
+     "position": [
+      -1.363,
+      3.727,
+      0.0
+     ],
+     "out": [
+      -0.0,
+      1.0,
+      0.0
+     ],
+     "up": [
+      -0.0,
+      0.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "tier": 13,
+   "name": "Aurora Blade",
+   "family": "Sword",
+   "size": 1.37,
+   "meshes": [
+    [
+     "ToolT13Handle",
+     544
+    ],
+    [
+     "ToolT13Head",
+     588
+    ],
+    [
+     "ToolT13HeadGlow",
+     248
+    ],
+    [
+     "ToolT13Blade",
+     192
+    ],
+    [
+     "ToolT13BladeGlow",
+     508
+    ]
+   ],
+   "triangles": 2080,
+   "attachments": {
+    "Grip": {
+     "position": [
+      -0.0,
+      0.62,
+      0.0
+     ],
+     "out": [
+      -0.0,
+      1.0,
+      0.0
+     ],
+     "up": [
+      -0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "Tip": {
+     "position": [
+      -0.693,
+      3.951,
+      0.0
+     ],
+     "out": [
+      -1.0,
+      0.0,
+      0.0
+     ],
+     "up": [
+      -0.0,
+      1.0,
+      0.0
+     ]
+    },
+    "TrailA": {
+     "position": [
+      -0.0,
+      1.67,
+      0.0
+     ],
+     "out": [
+      -0.0,
+      1.0,
+      0.0
+     ],
+     "up": [
+      -0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "TrailB": {
+     "position": [
+      -0.0,
+      5.05,
+      0.0
+     ],
+     "out": [
+      -0.0,
+      1.0,
+      0.0
+     ],
+     "up": [
+      -0.0,
+      0.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "tier": 14,
+   "name": "Lava Axe",
+   "family": "Axe",
+   "size": 1.41,
+   "meshes": [
+    [
+     "ToolT14Handle",
+     784
+    ],
+    [
+     "ToolT14Head",
+     740
+    ],
+    [
+     "ToolT14HeadGlow",
+     592
+    ]
+   ],
+   "triangles": 2116,
+   "attachments": {
+    "Grip": {
+     "position": [
+      -0.0,
+      0.7,
+      0.0
+     ],
+     "out": [
+      -0.0,
+      1.0,
+      0.0
+     ],
+     "up": [
+      -0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "Tip": {
+     "position": [
+      -1.946,
+      4.419,
+      0.0
+     ],
+     "out": [
+      -1.0,
+      0.0,
+      0.0
+     ],
+     "up": [
+      -0.0,
+      1.0,
+      0.0
+     ]
+    },
+    "TrailA": {
+     "position": [
+      -0.4,
+      4.419,
+      0.0
+     ],
+     "out": [
+      -0.0,
+      1.0,
+      0.0
+     ],
+     "up": [
+      -0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "TrailB": {
+     "position": [
+      -1.946,
+      4.419,
+      0.0
+     ],
+     "out": [
+      -0.0,
+      1.0,
+      0.0
+     ],
+     "up": [
+      -0.0,
+      0.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "tier": 15,
+   "name": "Starfall Spear",
+   "family": "Spear",
+   "size": 1.46,
+   "meshes": [
+    [
+     "ToolT15Handle",
+     880
+    ],
+    [
+     "ToolT15Head",
+     236
+    ],
+    [
+     "ToolT15HeadGlow",
+     68
+    ]
+   ],
+   "triangles": 1184,
+   "attachments": {
+    "Grip": {
+     "position": [
+      -0.0,
+      2.05,
+      0.0
+     ],
+     "out": [
+      -0.0,
+      1.0,
+      0.0
+     ],
+     "up": [
+      -0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "Tip": {
+     "position": [
+      -0.0,
+      6.1,
+      0.0
+     ],
+     "out": [
+      -0.0,
+      1.0,
+      0.0
+     ],
+     "up": [
+      -0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "TrailA": {
+     "position": [
+      -0.0,
+      4.45,
+      0.0
+     ],
+     "out": [
+      -0.0,
+      1.0,
+      0.0
+     ],
+     "up": [
+      -0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "TrailB": {
+     "position": [
+      -0.0,
+      6.1,
+      0.0
+     ],
+     "out": [
+      -0.0,
+      1.0,
+      0.0
+     ],
+     "up": [
+      -0.0,
+      0.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "tier": 16,
+   "name": "Comet Hammer",
+   "family": "Hammer",
+   "size": 1.5,
+   "meshes": [
+    [
+     "ToolT16Handle",
+     784
+    ],
+    [
+     "ToolT16Head",
+     452
+    ],
+    [
+     "ToolT16HeadGlow",
+     516
+    ]
+   ],
+   "triangles": 1752,
+   "attachments": {
+    "Grip": {
+     "position": [
+      -0.0,
+      0.7,
+      0.0
+     ],
+     "out": [
+      -0.0,
+      1.0,
+      0.0
+     ],
+     "up": [
+      -0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "Tip": {
+     "position": [
+      -1.58,
+      3.905,
+      0.0
+     ],
+     "out": [
+      -1.0,
+      0.0,
+      0.0
+     ],
+     "up": [
+      -0.0,
+      1.0,
+      0.0
+     ]
+    },
+    "TrailA": {
+     "position": [
+      -0.5,
+      3.825,
+      0.0
+     ],
+     "out": [
+      -0.0,
+      1.0,
+      0.0
+     ],
+     "up": [
+      -0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "TrailB": {
+     "position": [
+      -1.58,
+      3.905,
+      0.0
+     ],
+     "out": [
+      -0.0,
+      1.0,
+      0.0
+     ],
+     "up": [
+      -0.0,
+      0.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "tier": 17,
+   "name": "Cosmic Pick",
+   "family": "Pick",
+   "size": 1.5,
+   "meshes": [
+    [
+     "ToolT17Handle",
+     880
+    ],
+    [
+     "ToolT17Head",
+     316
+    ],
+    [
+     "ToolT17HeadGlow",
+     460
+    ]
+   ],
+   "triangles": 1656,
+   "attachments": {
+    "Grip": {
+     "position": [
+      -0.0,
+      0.7,
+      0.0
+     ],
+     "out": [
+      -0.0,
+      1.0,
+      0.0
+     ],
+     "up": [
+      -0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "Tip": {
+     "position": [
+      -1.579,
+      2.505,
+      0.0
+     ],
+     "out": [
+      -0.349,
+      -0.937,
+      0.0
+     ],
+     "up": [
+      -0.937,
+      0.349,
+      0.0
+     ]
+    },
+    "TrailA": {
+     "position": [
+      -0.3,
+      4.205,
+      0.0
+     ],
+     "out": [
+      -0.0,
+      1.0,
+      0.0
+     ],
+     "up": [
+      -0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "TrailB": {
+     "position": [
+      -1.579,
+      2.505,
+      0.0
+     ],
+     "out": [
+      -0.0,
+      1.0,
+      0.0
+     ],
+     "up": [
+      -0.0,
+      0.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "tier": 18,
+   "name": "Starbreaker",
+   "family": "Sword",
+   "size": 1.6,
+   "meshes": [
+    [
+     "ToolT18Handle",
+     624
+    ],
+    [
+     "ToolT18HandleGlow",
+     16
+    ],
+    [
+     "ToolT18Head",
+     32
+    ],
+    [
+     "ToolT18HeadGlow",
+     32
+    ],
+    [
+     "ToolT18Blade",
+     264
+    ],
+    [
+     "ToolT18BladeGlow",
+     96
+    ]
+   ],
+   "triangles": 1064,
+   "attachments": {
+    "Grip": {
+     "position": [
+      -0.0,
+      0.9,
+      0.0
+     ],
+     "out": [
+      -0.0,
+      1.0,
+      0.0
+     ],
+     "up": [
+      -0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "Tip": {
+     "position": [
+      -0.45,
+      3.9,
+      0.0
+     ],
+     "out": [
+      -1.0,
+      0.0,
+      0.0
+     ],
+     "up": [
+      -0.0,
+      1.0,
+      0.0
+     ]
+    },
+    "TrailA": {
+     "position": [
+      -0.0,
+      1.95,
+      0.0
+     ],
+     "out": [
+      -0.0,
+      1.0,
+      0.0
+     ],
+     "up": [
+      -0.0,
+      0.0,
+      1.0
+     ]
+    },
+    "TrailB": {
+     "position": [
+      -0.0,
+      5.45,
       0.0
      ],
      "out": [

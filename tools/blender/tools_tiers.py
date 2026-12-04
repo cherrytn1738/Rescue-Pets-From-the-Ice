@@ -1,18 +1,20 @@
-# tools_tiers.py - the player's tools (docs/GAME_DESIGN.md, "Tools"): 18 tiers in five families (Pick, Hammer,
-# Axe, Sword, Spear: the Ice Drill is a spear), on the building kit (same palette texture, bevels, weighted
-# normals, glow meshes). About 20% bigger in the hand than the old ice picks (3.5 studs): picks and axes 4.2,
-# hammers 4.0 with a chunkier head, swords 4.6 (the Starbreaker 4.8), the drill 4.2, spears 4.8.
+# tools_tiers.py - the player's tools (docs/GAME_DESIGN.md, "The tools' look"): 18 tiers in five families (Pick,
+# Hammer, Axe, Sword, Spear: the Ice Drill is a spear), on the building kit (same palette texture, bevels, weighted
+# normals, glow meshes). Every tool has its own shape (its own builder below), and tools grow with the tier (SIZE).
 #   blender -b --factory-startup --python tools/blender/tools_tiers.py
-# or in the Blender MCP: REPO = r"..."; ONLY_TIERS = (4, 7); exec(open(REPO + r"\tools\blender\tools_tiers.py").read())
-# Writes store-assets/tools/: Tools_sheet.png (the tools built, with the 3-stud pet and the 5.5-stud avatar),
-# Tools_manifest.json (meshes, triangles, attachments; entries for tiers not rebuilt are kept), fbx/Tool_T<n>.fbx.
+# or in the Blender MCP: REPO = r"..."; ONLY_TIERS = (4, 7); RENDER = False; EXPORT = False
+#   exec(open(REPO + r"\tools\blender\tools_tiers.py").read())
+# Writes store-assets/tools/: Tools_sheet.png, _2, _3 (the tools built, with the 3-stud pet and the 5.5-stud avatar),
+# views/<Family>.png and views/layout.json (side views at one scale; python tools/tools_silhouettes.py makes
+# Tools_silhouettes.png from them), Tools_manifest.json (meshes, triangles, attachments; entries for tiers not rebuilt
+# are kept), fbx/Tool_T<n>.fbx.
 #
 # Every tool: the handle along +Z from its butt (z = 0); the striking side toward +X (Roblox -X: the families' grips
 # in SwingConfig turn it into the swing). Meshes: Tool<T>Handle, Tool<T>Head (or Blade), Tool<T>Bit (a drill's bit,
 # its own mesh, round its axis: it spins), "...Glow" for glowing pieces. Attachments: Grip (where the hand holds
 # it), Tip (the striking point), TrailA and TrailB (a swing trail runs between them), Bit (a drill bit's spin axis).
-# Tiers 1-10 are real materials (no glow); tiers 11-18 are magical: their "magic" key adds glowing pieces (Neon in
-# game), and the game adds their light, trail and hit effect (IceLooks.ToolMagic).
+# Tiers 1-10 are real materials (no glow but the Diamond Sword's gems); tiers 11-18 are magical, with glowing pieces
+# (Neon in game), and the game adds their light, trail and hit effect (IceLooks.ToolMagic).
 import os, sys, math, json
 if "REPO" not in globals():
     REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -21,69 +23,90 @@ exec(open(os.path.join(REPO, "tools", "blender", "buildings", "framework.py"), e
 
 ONLY_TIERS = globals().get("ONLY_TIERS")  # e.g. (4, 7): just these (the rest of the manifest is kept)
 EXPORT = globals().get("EXPORT", True)
+RENDER = globals().get("RENDER", True)
+from mathutils.geometry import tessellate_polygon
 
-# tier: name, family, looks (palette swatches) and shape options (each builder's defaults are the approved samples:
-# the Iron Pick, Gold Hammer, Crystal Axe, Ice Drill and Diamond Sword)
+# Each tool has its own builder and its own silhouette (a family's tools differ in shape, not only in colour), and
+# tools grow with the tier: SIZE is the head's scale against the old tools (0.85 at tier 1 to 1.5 at 16-17, the
+# Starbreaker 1.6); handles grow only half as fast (reach()), so a strike still meets the ice's surface when the
+# player stands against the ring round the ice (tools/studio/tool_reach_check.luau), and spears grow behind the hand
+# (their Grip moves up the shaft, keeping the reach in front of it).
 TOOLS = {
-    1: dict(name="Wooden Pick", family="Pick", wood="Pine", wrap="PineLight", band="PineDark", head="PineDark", edge="StoneLight",
-            collar="PineLight", lash=True, rivet="PineLight", bend=0.62),
-    2: dict(name="Stone Hammer", family="Hammer", wood="Pine", wrap="PineLight", band="PineDark", head="Stone", face="StoneLight",
-            ring="PineLight", shape="stone"),
-    3: dict(name="Copper Axe", family="Axe", wood="Pine", wrap="Rubber", band="Copper", blade="Copper", edge="PineLight", socket="Copper",
-            back="poll"),
-    4: dict(name="Iron Pick", family="Pick", wood="PineDark", wrap="Rubber", band="Iron", head="Iron", edge="SteelLight", collar="SteelLight"),
-    5: dict(name="Steel Sword", family="Sword", wrap="Rubber", band="Steel", blade="SteelLight", ridge="Steel", guard="Steel", gem=None,
-            curls=False, pommel_gem=False),
-    6: dict(name="Frost Spear", family="Spear", wood="NavyIce", wrap="Rubber", band="SteelLight", head="IceBlue", edge="Diamond",
-            socket="SteelLight", frost="FrostLight"),
-    7: dict(name="Gold Hammer", family="Hammer", wood="PineDark", wrap="Rubber", band="Brass", head="Gold", face="Brass", ring="Brass", gem="WarnRed"),
-    8: dict(name="Crystal Axe", family="Axe", wood="NavyIce", wrap="Rubber", band="SteelLight", blade="CrystalCyan", edge="Diamond", socket="SteelLight"),
-    9: dict(name="Ice Drill", family="Drill", wrap="Rubber", core="SteelDark", body="IceBlue", cap="SteelLight", bit="SteelLight", tip="Diamond", stripe="SnowWhite"),
-    10: dict(name="Diamond Sword", family="Sword", wrap="NavyIce", band="Gold", blade="Diamond", ridge="AuroraCyan", guard="Gold", gem="AuroraCyan"),
+    1: dict(name="Wooden Pick", family="Pick"),
+    2: dict(name="Stone Hammer", family="Hammer"),
+    3: dict(name="Copper Axe", family="Axe"),
+    4: dict(name="Iron Pick", family="Pick"),
+    5: dict(name="Steel Sword", family="Sword"),
+    6: dict(name="Frost Spear", family="Spear"),
+    7: dict(name="Gold Hammer", family="Hammer"),
+    8: dict(name="Crystal Axe", family="Axe"),
+    9: dict(name="Ice Drill", family="Drill"),
+    10: dict(name="Diamond Sword", family="Sword"),
     # the magical tiers
-    11: dict(name="Flame Pick", family="Pick", wood="Gunmetal", wrap="Rubber", band="Copper", head="Iron", edge="FlameOrange", collar="Gunmetal",
-             magic="flame", glow_edge=True),
-    12: dict(name="Thunder Hammer", family="Hammer", wood="Gunmetal", wrap="Rubber", band="SteelLight", head="SteelDark", face="SteelLight",
-             ring="LampYellow", gem=None, magic="thunder"),
-    13: dict(name="Aurora Blade", family="Sword", wrap="ArcaneDeep", band="Moonstone", blade="AuroraCyan", ridge="AuroraGreen", guard="Moonstone",
-             gem="AuroraViolet", magic="aurora"),
-    14: dict(name="Lava Axe", family="Axe", wood="Gunmetal", wrap="Rubber", band="Iron", blade="Gunmetal", edge="FlameOrange", socket="Iron",
-             magic="lava", back="blade"),
-    15: dict(name="Starfall Spear", family="Spear", wood="ArcaneDeep", wrap="Rubber", band="Gold", head="Moonstone", edge="LampYellow",
-             socket="Gold", magic="star"),
-    16: dict(name="Comet Hammer", family="Hammer", wood="ArcaneDeep", wrap="Rubber", band="Moonstone", head="ArcaneDeep", face="CrystalCyan",
-             ring="Moonstone", gem="CrystalCyan", magic="comet"),
-    17: dict(name="Cosmic Pick", family="Pick", wood="ArcaneDeep", wrap="Rubber", band="RuneViolet", head="ArcaneDeep", edge="RuneGlow",
-             collar="RuneViolet", magic="cosmic", glow_edge=True),
-    18: dict(name="Starbreaker", family="Sword", wrap="Gunmetal", band="Gold", blade="ArcaneDeep", ridge="LampYellow", guard="Gold",
-             gem=None, magic="starbreaker", length=4.8, width=1.2),
+    11: dict(name="Flame Pick", family="Pick"),
+    12: dict(name="Thunder Hammer", family="Hammer"),
+    13: dict(name="Aurora Blade", family="Sword"),
+    14: dict(name="Lava Axe", family="Axe"),
+    15: dict(name="Starfall Spear", family="Spear"),
+    16: dict(name="Comet Hammer", family="Hammer"),
+    17: dict(name="Cosmic Pick", family="Pick"),
+    18: dict(name="Starbreaker", family="Sword"),
 }
+SIZE = {1: 0.85, 2: 0.89, 3: 0.94, 4: 0.98, 5: 1.0, 6: 1.06, 7: 1.11, 8: 1.15, 9: 1.19, 10: 1.24, 11: 1.28, 12: 1.33,
+        13: 1.37, 14: 1.41, 15: 1.46, 16: 1.5, 17: 1.5, 18: 1.6}
 
 
-def ring(z, radius, minor, swatch, tilt=0.0, segments=14, glow=False):
+def reach(k):
+    """How much longer a handle gets for a head scale k (half as fast as the head)."""
+    return 1 + (k - 1) * 0.5
+
+
+def V(x, z, y=0.0):
+    return Vector((x, y, z))
+
+
+def frange(a, b, n):
+    return [a + (b - a) * i / (n - 1) for i in range(n)]
+
+
+def ring(z, radius, minor, swatch, tilt=0.0, segments=12, glow=False):
     bm = bmesh.new()
     torus(bm, M((0, 0, z), (tilt, 0, 0)), radius, minor, segments, 4)
     return (bm, swatch, 0.0, glow)
 
 
-def shaft(b, top, radius, wood, wrap, band, grip=(0.25, 1.15), bands=(), wraps=6, pommel=None, glow=False):
-    """The handle: a slightly waisted shaft from z = 0 to top, wrapped grip, trim bands, a pommel."""
+def shaft(b, top, radius, wood, wrap, band, grip=(0.25, 1.15), bands=(), wraps=5, pommel=None, base=0.0):
+    """A turned handle: a slightly waisted shaft from z = base to top, a wrapped grip, trim bands, a pommel."""
     bm = bmesh.new()
-    lathe(bm, [(0, 0.06), (radius * 0.9, 0.06), (radius, 0.35), (radius * 0.86, top * 0.55), (radius * 0.95, top - 0.35),
-               (radius * 1.04, top), (0, top)], 14)
+    lathe(bm, [(0, base + 0.06), (radius * 0.9, base + 0.06), (radius, base + 0.35), (radius * 0.86, base + (top - base) * 0.55),
+               (radius * 0.95, top - 0.35), (radius * 1.04, top), (0, top)], 12)
     b.add("Handle", [(bm, wood, 0.0, False)])
     p = bmesh.new()
-    lathe(p, [(0, -0.04), (radius * 1.2, -0.04), (radius * 1.38, 0.08), (radius * 1.2, 0.2), (0, 0.2)], 14)
+    lathe(p, [(0, base - 0.04), (radius * 1.2, base - 0.04), (radius * 1.38, base + 0.08), (radius * 1.2, base + 0.2), (0, base + 0.2)], 12)
     b.add("Handle", [(p, pommel or band, 0.0, False)])
     step = (grip[1] - grip[0]) / max(1, wraps - 1)
     for k in range(wraps):
-        b.add("Handle", [ring(grip[0] + k * step, radius * 1.02, 0.05, wrap, 0.22)])
+        b.add("Handle", [ring(grip[0] + k * step, radius * 1.02, 0.05, wrap, 0.22, 10)])
     for z in bands:
-        b.add("Handle", [ring(z, radius * 1.05, 0.045, band, 0.0, 16)])
+        b.add("Handle", [ring(z, radius * 1.05, 0.045, band, 0.0, 12)])
+
+
+def stick(b, top, radius, swatch, wrap, wobble=0.05, knots=(), grip=(0.3, 1.1)):
+    """A rough branch for a handle: a little crooked, with knots, a cord wound round the grip."""
+    pts = [V(wobble * math.sin(z * 1.9 + 0.5), z, wobble * 0.4 * math.sin(z * 1.3)) for z in frange(0, top, 8)]
+    bm = bmesh.new()
+    sweep(bm, pts, radius, 8, radius_end=radius * 0.85)
+    b.add("Handle", [(faceted(bm), swatch, 0.0, False)])
+    for z, side in knots:
+        knot = bmesh.new()
+        blob(knot, (side * radius * 0.8 + wobble * math.sin(z * 1.9 + 0.5), 0, z), (radius * 0.55, radius * 0.5, radius * 0.7), 1)
+        b.add("Handle", [(faceted(knot), swatch, 0.0, False)])
+    for z in frange(grip[0], grip[1], 4):
+        b.add("Handle", [ring(z, radius * 1.05, 0.045, wrap, 0.3, 8)])
 
 
 def star_points(centre, normal, outer, inner, points=4, depth=0.12, swatch="Gold", glow=False, spin=0.0):
-    """A flat faceted star facing `normal`: `points` diamond rays from the centre (a 4-point star by default)."""
+    """A flat faceted star facing `normal`: `points` diamond rays from the centre."""
     pieces = []
     m = frame(centre, out=normal)
     for k in range(points):
@@ -108,133 +131,67 @@ def zigzag(points, radius, swatch, glow=True):
     return (bm, swatch, 0.0, glow)
 
 
-def pick(b, t, look):
-    length = 4.2
-    top = length - 0.42
-    shaft(b, top + 0.1, 0.17, look["wood"], look["wrap"], look["band"], grip=(0.28, 1.2), bands=(1.45, length * 0.62, top - 0.45))
-    pieces = []
-    bend = look.get("bend", 0.5)
-    glow_edge = look.get("glow_edge", False)
-    for side in (-1, 1):  # the double-ended head: a thick middle tapering to two curved points
-        points = [Vector((side * (0.14 + 1.24 * s), 0, top - bend * s * s)) for s in [k / 8 for k in range(9)]]
-        arm = bmesh.new()
-        sweep(arm, points[:7], 0.27, 12, radius_end=0.11)
-        pieces.append((arm, look["head"], 0.0, False))
-        point = bmesh.new()  # the bright steel point
-        sweep(point, points[6:], 0.11, 12, radius_end=0.025)
-        pieces.append((point, look["edge"], 0.0, glow_edge))
-    if look.get("lash"):  # a wooden head lashed on with rope, crossed over where the handle goes through
-        for x, lean in ((-0.24, 0.0), (-0.1, 0.35), (0.1, -0.35), (0.24, 0.0)):
-            lash = bmesh.new()
-            torus(lash, M((x, 0, top), (0, math.pi / 2, lean)), 0.3, 0.055, 12, 4)
-            pieces.append((lash, look["collar"], 0.0, False))
-    else:
-        collar = bmesh.new()
-        rounded_block(collar, (0.58, 0.48, 0.66), M((0, 0, top)), corner=0.12, edge=0.08, corner_seg=2, edge_seg=2)
-        pieces.append((collar, look["collar"], 0.0, False))
-        for sx in (-1, 1):
-            for sy in (-1, 1):
-                pieces += place(rivet(0.07, look.get("rivet", "SteelDark")), frame((sx * 0.16, sy * 0.24, top + 0.12), out=(0, sy, 0)))
-    magic = look.get("magic")
-    if magic == "flame":  # a flame burning on top of the head, and glowing cracks along both sides of both arms
-        pieces += place(flame(0.2, 0.75), M((0, 0, top + 0.3)))
-        for side in (-1, 1):
-            for sy in (-1, 1):
-                crack = []
-                for k, s in enumerate((0.16, 0.3, 0.44, 0.58)):
-                    r = 0.27 - 0.16 * s / 0.75  # the arm's radius there
-                    crack.append((side * (0.14 + 1.24 * s), sy * (r - 0.01), top - bend * s * s + (0.06 if k % 2 else -0.05)))
-                pieces.append(zigzag(crack, 0.035, "FlameYellow"))
-    elif magic == "cosmic":  # a glowing orbit ring round the head, with small stars riding it, and a star gem
-        pieces += place([ring(0.0, 0.62, 0.035, "RuneGlow", 0.0, 24, glow=True)], M((0, 0, top), (math.radians(70), 0, math.radians(20))))
-        orbit = M((0, 0, top), (math.radians(70), 0, math.radians(20)))
-        for k, a in enumerate((0.4, 2.5, 4.4)):
-            pieces += star_points(orbit @ Vector((0.62 * math.cos(a), 0.62 * math.sin(a), 0)), (0, -1, 0), 0.16, 0.05, 4, 0.04, "Moonstone", True, spin=k)
-        for sy in (-1, 1):
-            pieces += place(gem_setting(0.13, "MagicPink", look["collar"], 4), frame((0, sy * 0.25, top), out=(0, sy, 0)))
-    b.add("Head", pieces)
-    tip = Vector((1.38, 0, top - bend))
-    return {"Grip": frame((0, 0, 0.7)), "Tip": frame(tip, out=(0.86, 0, -0.51)),
-            "TrailA": frame((0.3, 0, top)), "TrailB": frame(tip)}
-
-
-def hammer(b, t, look):
-    length = 4.0
-    top = length - 0.5
-    shaft(b, top + 0.1, 0.18, look["wood"], look["wrap"], look["band"], grip=(0.28, 1.2), bands=(1.45, length * 0.6))
-    pieces = []
-    shape = look.get("shape", "barrel")
-    magic = look.get("magic")
-    if shape == "stone":  # a rough stone block lashed on with rope
-        body = bmesh.new()
-        rounded_block(body, (1.84, 0.9, 0.98), M((0, 0, top)), corner=0.34, edge=0.22, corner_seg=2, edge_seg=1)
-        for v in body.verts:  # knock the block about a little: a hand-shaped stone
-            v.co.x += 0.05 * math.sin(v.co.z * 7 + v.co.y * 3)
-            v.co.z += 0.04 * math.sin(v.co.x * 5)
-        pieces.append((faceted(body), look["head"], 0.0, False))
-        for side in (-1, 1):
-            face = bmesh.new()
-            rounded_block(face, (0.16, 0.74, 0.8), M((side * 0.9, 0, top)), corner=0.12, edge=0.06, corner_seg=1, edge_seg=1)
-            pieces.append((faceted(face), look["face"], 0.0, False))
-        for x in (-0.24, 0.0, 0.24):  # the rope lashing round the head, where the handle goes through
-            lash = bmesh.new()
-            torus(lash, M((x, 0, top), (0, math.pi / 2, 0)), 0.55, 0.07, 12, 4)
-            pieces.append((lash, look["ring"], 0.0, False))
-    else:
-        body = bmesh.new()  # the chunky head, a barrel across X with flared striking faces
-        lathe(body, [(0, -0.92), (0.47, -0.92), (0.53, -0.83), (0.47, -0.68), (0.41, -0.36), (0.39, 0.0), (0.41, 0.36), (0.47, 0.68),
-                     (0.53, 0.83), (0.47, 0.92), (0, 0.92)], 20, M((0, 0, top), (0, math.pi / 2, 0)))
-        pieces.append((body, look["head"], 0.0, False))
-        for side in (-1, 1):
-            face = bmesh.new()
-            cylinder(face, (side * 0.92, 0, top), 0.45, 0.12 * side, 20, direction=(1, 0, 0))
-            pieces.append((face, look["face"], 0.03, magic == "comet" and side == 1))
-            r = bmesh.new()
-            torus(r, M((side * 0.57, 0, top), (0, math.pi / 2, 0)), 0.43, 0.065, 20, 5)
-            pieces.append((r, look["ring"], 0.0, magic == "thunder"))
-        socket = bmesh.new()
-        rounded_block(socket, (0.5, 0.62, 1.12), M((0, 0, top)), corner=0.14, edge=0.1, corner_seg=2, edge_seg=2)
-        pieces.append((socket, look["ring"] if magic != "thunder" else look["band"], 0.0, False))
-        if look.get("gem"):
-            for sy in (-1, 1):
-                pieces += place(gem_setting(0.15, look["gem"], look["ring"] if magic != "thunder" else look["band"], 4),
-                                frame((0, sy * 0.31, top), out=(0, sy, 0)))
-    if magic == "thunder":  # lightning bolts on both sides of the barrel, hugging it
-        def barrel(x):  # the barrel's radius along it (its lathe profile)
-            x = abs(x)
-            return 0.39 + 0.02 * min(1, x / 0.36) + 0.06 * max(0, min(1, (x - 0.36) / 0.32))
-        for sy in (-1, 1):
-            bolt = [(x, 0, dz) for x, dz in ((-0.72, 0.16), (-0.36, -0.1), (-0.06, 0.14), (0.3, -0.12), (0.7, 0.1))]
-            points = []
-            for x, _, dz in bolt:
-                r = barrel(x) + 0.02
-                y = math.sqrt(max(0.0, r * r - dz * dz))
-                points.append((x, sy * y, top + dz))
-            pieces.append(zigzag(points, 0.05, "LampYellow"))
-    elif magic == "comet":  # the comet: its glowing face up front, a swept tail of glowing fins behind
-        for k, (dz, dy) in enumerate(((0.0, 0.0), (0.28, 0.18), (-0.28, -0.18), (0.22, -0.26), (-0.22, 0.26))):
-            fin = bmesh.new()
-            sweep(fin, [Vector((-0.95, dy * 0.6, top + dz * 0.6)), Vector((-1.25, dy, top + dz)), Vector((-1.55 - 0.1 * (k == 0), dy * 1.3, top + dz * 1.3))],
-                  0.16 if k == 0 else 0.1, 8, radius_end=0.02)
-            pieces.append((fin, "CrystalCyan" if k == 0 else "AuroraCyan", 0.0, True))
-    b.add("Head", pieces)
-    return {"Grip": frame((0, 0, 0.7)), "Tip": frame((1.04, 0, top), out=(1, 0, 0)),
-            "TrailA": frame((0.5, 0, top)), "TrailB": frame((1.04, 0, top))}
-
-
-def slab(outline, thickness_at, swatch, edge_y=0.0, glow=False):
-    """A flat blade from an outline in the XZ plane (convex, counter-clockwise), thickness per point; faceted."""
+def plate(outline, thickness, swatch, holes=(), glow=False, y=0.0):
+    """A flat plate in the XZ plane (the silhouette plane), any outline ((x, z) points, concave is fine) with holes
+    cut through, `thickness` along Y; flat-shaded."""
+    loops = [list(outline)] + [list(h) for h in holes]
+    tris = tessellate_polygon([[Vector((x, z, 0)) for x, z in loop] for loop in loops])
+    flat = [p for loop in loops for p in loop]
     bm = bmesh.new()
-    front = [bm.verts.new((x, -thickness_at(x, z) / 2 - edge_y, z)) for x, z in outline]
-    back = [bm.verts.new((x, thickness_at(x, z) / 2 + edge_y, z)) for x, z in outline]
-    n = len(outline)
-    bm.faces.new(front[::-1])
-    bm.faces.new(back)
-    for i in range(n):
-        j = (i + 1) % n
-        bm.faces.new((front[i], front[j], back[j], back[i]))
+    front = [bm.verts.new((x, y - thickness / 2, z)) for x, z in flat]
+    back = [bm.verts.new((x, y + thickness / 2, z)) for x, z in flat]
+    for a, c, d in tris:
+        for face in ((front[a], front[c], front[d]), (back[d], back[c], back[a])):
+            try:
+                bm.faces.new(face)
+            except ValueError:
+                pass
+    start = 0
+    for loop in loops:
+        n = len(loop)
+        for i in range(n):
+            j = (i + 1) % n
+            bm.faces.new((front[start + i], front[start + j], back[start + j], back[start + i]))
+        start += n
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    bmesh.ops.triangulate(bm, faces=bm.faces[:])
+    return (faceted(bm), swatch, 0.0, glow)
+
+
+def bevelled_plate(outline, thickness, swatch, rim, rim_swatch, holes=(), glow=False, rim_glow=False):
+    """A plate with a second, larger and thinner plate behind it showing as a rim round the outline (a cutting edge
+    in another colour, or a glowing edge). `rim` grows the outline away from its centre, in studs."""
+    cx = sum(x for x, _ in outline) / len(outline)
+    cz = sum(z for _, z in outline) / len(outline)
+    grown = []
+    for x, z in outline:
+        d = Vector((x - cx, z - cz))
+        grown.append((x + d.normalized().x * rim, z + d.normalized().y * rim) if d.length > 1e-4 else (x, z))
+    return [plate(outline, thickness, swatch, holes, glow), plate(grown, thickness * 0.55, rim_swatch, holes, rim_glow)]
+
+
+def star_outline(cx, cz, outer, inner, points=5, spin=math.pi / 2):
+    out = []
+    for k in range(points * 2):
+        a = spin + math.pi * k / points
+        r = outer if k % 2 == 0 else inner
+        out.append((cx + r * math.cos(a), cz + r * math.sin(a)))
+    return out
+
+
+def loft_section(sections, swatch, glow=False, sides=4):
+    """A faceted solid along Z: sections of (z, half width along X, half thickness along Y, x offset). sides 4 = a
+    rhombus section (a blade), 6 = a cut gem's (a flat top facet on each face)."""
+    bm = bmesh.new()
+    loops = []
+    for sec in sections:
+        z, w, th = sec[:3]
+        dx = sec[3] if len(sec) > 3 else 0.0
+        if sides == 6:
+            pts = [(w, 0), (w * 0.45, th), (-w * 0.45, th), (-w, 0), (-w * 0.45, -th), (w * 0.45, -th)]
+        else:
+            pts = [(w, 0), (0, th), (-w, 0), (0, -th)]
+        loops.append([Vector((dx + x, y, z)) for x, y in pts])
+    loft(bm, loops)
     return (faceted(bm), swatch, 0.0, glow)
 
 
@@ -245,218 +202,665 @@ def mirror_x(piece):
     return piece
 
 
-def axe(b, t, look):
-    length = 4.2
-    top = length - 0.45
-    shaft(b, top + 0.15, 0.17, look["wood"], look["wrap"], look["band"], grip=(0.28, 1.2), bands=(1.45, length * 0.62))
-    pieces = []
-    head_z = top - 0.25
-    magic = look.get("magic")
-    # the blade: a fan from the socket to a curved edge, thick at the spine, thin at the edge
-    edge = [(1.36 + 0.22 * math.sin(math.pi * k / 10), head_z - 0.86 + 1.72 * k / 10 + 0.12 * math.sin(math.pi * k / 10)) for k in range(11)]
-    outline = [(0.24, head_z - 0.3)] + edge + [(0.24, head_z + 0.42)]
-    outline = [(x, z) for x, z in outline]
-    # counter-clockwise seen from -Y: bottom-left, along the edge upward, top-left
-    pieces.append(slab(outline, lambda x, z: 0.32 - 0.24 * min(1, max(0, (x - 0.24) / 1.3)), look["blade"]))
-    # the bright cut edge: a thin facet band along the curve
-    inner = [(x - 0.2, z) for x, z in reversed(edge)]
-    band = edge + inner
-    pieces.append(slab(band, lambda x, z: 0.08, look["edge"], edge_y=0.012, glow=magic == "lava"))
-    socket = bmesh.new()
-    rounded_block(socket, (0.52, 0.5, 1.05), M((0, 0, head_z + 0.05)), corner=0.13, edge=0.09, corner_seg=2, edge_seg=2)
-    pieces.append((socket, look["socket"], 0.0, False))
-    for z in (head_z - 0.38, head_z + 0.48):
-        pieces.append(ring(z, 0.27, 0.05, look["band"], 0.0, 16))
-    back = look.get("back", "spike")
-    if back == "spike":
-        spike = cut_crystal(0.62, 0.17, look["blade"], tilt=(0, 0), sides=6, glow=False)  # a crystal spike out the back
-        pieces += place(spike, frame((-0.2, 0, head_z + 0.05), out=(-1, 0, 0.15)))
-    elif back == "poll":  # a flat hammer poll out the back
-        poll = bmesh.new()
-        rounded_block(poll, (0.42, 0.42, 0.5), M((-0.38, 0, head_z + 0.05)), corner=0.1, edge=0.06, corner_seg=2, edge_seg=1)
-        pieces.append((poll, look["blade"], 0.0, False))
-    elif back == "blade":  # a double-bit axe: a smaller blade out the back
-        small = [(0.24 + (x - 0.24) * 0.62, head_z + (z - head_z) * 0.7) for x, z in outline]
-        pieces.append(mirror_x(slab(small, lambda x, z: 0.3 - 0.22 * min(1, max(0, (x - 0.24) / 0.8)), look["blade"])))
-        small_edge = [(0.24 + (x - 0.24) * 0.62, head_z + (z - head_z) * 0.7) for x, z in edge]
-        small_band = small_edge + [(x - 0.14, z) for x, z in reversed(small_edge)]
-        pieces.append(mirror_x(slab(small_band, lambda x, z: 0.07, look["edge"], edge_y=0.012, glow=magic == "lava")))
-    if magic == "lava":  # glowing cracks of lava across both faces of the blade
-        for sy in (-1, 1):
-            for crack in ([(0.4, head_z + 0.2), (0.7, head_z + 0.05), (0.95, head_z + 0.28), (1.25, head_z + 0.12)],
-                          [(0.45, head_z - 0.15), (0.75, head_z - 0.32), (1.05, head_z - 0.2), (1.3, head_z - 0.45)]):
-                pieces.append(zigzag([(x, sy * (0.32 - 0.24 * min(1, max(0, (x - 0.24) / 1.3))) / 2 * 1.04, z) for x, z in crack], 0.032, "FlameYellow"))
-    b.add("Head", pieces)
-    tip = Vector((1.58, 0, head_z))
-    return {"Grip": frame((0, 0, 0.7)), "Tip": frame(tip, out=(1, 0, 0)),
-            "TrailA": frame((0.4, 0, head_z)), "TrailB": frame(tip)}
-
-
-def loft_rhombus(sections, swatch, glow=False):
-    """A faceted rhombus-section solid along Z: sections of (z, half width along X, half thickness along Y)."""
+def curve_tube(points, r0, r1, swatch, segments=8, glow=False, facets=False):
     bm = bmesh.new()
-    loops = []
-    for z, w, th in sections:
-        loops.append([Vector((w, 0, z)), Vector((0, th, z)), Vector((-w, 0, z)), Vector((0, -th, z))])
-    loft(bm, loops)
-    return (faceted(bm), swatch, 0.0, glow)
+    sweep(bm, [Vector(p) for p in points], r0, segments, radius_end=r1)
+    return ((faceted(bm) if facets else bm), swatch, 0.0, glow)
 
 
-def sword(b, t, look):
-    length = look.get("length", 4.6)
-    big = look.get("width", 1.0)  # the Starbreaker's blade is longer and wider
-    guard_z = 1.12
-    magic = look.get("magic")
-    # grip and pommel
+def pick_atts(top, tip, tip_out, trail_from=0.3):
+    return {"Grip": frame((0, 0, 0.7)), "Tip": frame(tip, out=tip_out), "TrailA": frame((trail_from, 0, top)), "TrailB": frame(tip)}
+
+
+# ---------- picks: a strike point forward and down from the top of the handle ----------
+
+def wooden_pick(b, t, k):
+    """A small sharpened wooden point lashed to a branch with rope: one point, no back arm."""
+    top = 3.78 * reach(k) * 0.92
+    stick(b, top + 0.12, 0.15, "Pine", "PineLight", knots=((1.7, 1), (2.6, -1)))
+    head = []
+    pts = [V(-0.32 * k, top + 0.02), V(0.05, top + 0.06), V(0.5 * k, top + 0.0), V(0.9 * k, top - 0.17 * k),
+           V(1.18 * k, top - 0.44 * k), V(1.32 * k, top - 0.72 * k)]
+    head.append(curve_tube(pts, 0.31 * k, 0.08 * k, "PineDark", 7, facets=True))
+    # a short stub point out the back, so it reads as a pick (not a sickle)
+    stub = [V(-0.2 * k, top + 0.03), V(-0.5 * k, top - 0.02), V(-0.74 * k, top - 0.16 * k), V(-0.86 * k, top - 0.3 * k)]
+    head.append(curve_tube(stub, 0.26 * k, 0.06 * k, "PineDark", 7, facets=True))
+    back = bmesh.new()
+    lathe(back, [(0, -0.02), (0.075 * k, 0.0), (0.05 * k, 0.1 * k), (0, 0.2 * k)], 5)
+    back.transform(frame(Vector((-0.85 * k, 0, top - 0.28 * k)), out=(-0.5, 0, -0.87)))
+    head.append((faceted(back), "StoneLight", 0.0, False))
+    point = bmesh.new()  # a knapped flint point bound into the wood
+    lathe(point, [(0, -0.02), (0.1 * k, 0.0), (0.075 * k, 0.16 * k), (0, 0.34 * k)], 5)
+    tip = Vector((1.32 * k, 0, top - 0.72 * k)) + Vector((0.4, 0, -0.92)).normalized() * 0.3 * k
+    point.transform(frame(Vector((1.3 * k, 0, top - 0.68 * k)), out=(0.4, 0, -0.92)))
+    head.append((faceted(point), "StoneLight", 0.0, False))
+    for x, lean in ((-0.18, 0.5), (-0.02, -0.5), (0.13, 0.5)):  # rope crossed over the joint
+        lash = bmesh.new()
+        torus(lash, M((x * k, 0, top), (0, math.pi / 2 + lean * 0.5, 0)), 0.27 * k, 0.05, 10, 4)
+        head.append((lash, "Cream", 0.0, False))
+    for z in (top - 0.32, top - 0.45):
+        head.append(ring(z, 0.18, 0.05, "Cream", 0.0, 10))
+    b.add("Head", head)
+    return pick_atts(top, tip, (0.4, 0, -0.92))
+
+
+def iron_pick(b, t, k):
+    """A proper double-ended pickaxe: two long curved arms with steel points, a riveted collar."""
+    top = 3.78 * reach(k) + 0.1
+    shaft(b, top + 0.1, 0.17, "PineDark", "Rubber", "Iron", grip=(0.28, 1.2), bands=(1.45, top * 0.62, top - 0.45))
+    head = []
+    span, bend = 1.62 * k, 0.7 * k
+    for side in (-1, 1):
+        pts = [Vector((side * (0.14 + span * s), 0, top - bend * s * s)) for s in [i / 8 for i in range(9)]]
+        arm = bmesh.new()
+        sweep(arm, pts[:7], 0.28 * k, 10, radius_end=0.11 * k)
+        head.append((arm, "Iron", 0.0, False))
+        point = bmesh.new()
+        sweep(point, pts[6:], 0.11 * k, 10, radius_end=0.02)
+        head.append((point, "SteelLight", 0.0, False))
+    collar = bmesh.new()
+    rounded_block(collar, (0.6, 0.5, 0.7), M((0, 0, top)), corner=0.12, edge=0.08, corner_seg=2, edge_seg=2)
+    head.append((collar, "SteelLight", 0.0, False))
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            head += place(rivet(0.07, "SteelDark"), frame((sx * 0.17, sy * 0.25, top + 0.13), out=(0, sy, 0)))
+    b.add("Head", head)
+    tip = Vector((0.14 + span, 0, top - bend))
+    return pick_atts(top, tip, (0.86, 0, -0.51))
+
+
+def flame_pick(b, t, k):
+    """A big swept blade sweeping forward and down, a crest of flame-shaped spikes, a flame hook behind."""
+    top = 3.78 * reach(k) - 0.15
+    shaft(b, top + 0.1, 0.18, "Gunmetal", "Rubber", "Copper", grip=(0.28, 1.2), bands=(1.45, top * 0.62, top - 0.45))
+    head, glow = [], []
+    # the blade: wide at the socket, sweeping out and down to a point (thick, flattened: a 6-sided tube)
+    blade_pts = [V(0.0, top + 0.05), V(0.5 * k, top + 0.08 * k), V(1.0 * k, top - 0.05 * k), V(1.4 * k, top - 0.35 * k),
+                 V(1.66 * k, top - 0.75 * k), V(1.78 * k, top - 1.12 * k)]
+    head.append(curve_tube(blade_pts, 0.34 * k, 0.03, "Iron", 6, facets=True))
+    # its glowing cutting edge: a crack of fire along the underside
+    edge = [(p.x, 0, p.z - 0.2 * k * (1 - i / 5) - 0.02) for i, p in enumerate(blade_pts[1:-1])]
+    head.append(zigzag([(x, -0.17 * k * (1 - i / 4), z) for i, (x, _, z) in enumerate(edge)], 0.05, "FlameYellow"))
+    head.append(zigzag([(x, 0.17 * k * (1 - i / 4), z) for i, (x, _, z) in enumerate(edge)], 0.05, "FlameYellow"))
+    # flame-shaped spikes on top: wavy tongues leaning back, glowing
+    for x, h, lean in ((-0.05, 0.9, -0.45), (0.38, 1.1, -0.3), (0.78, 0.78, -0.2)):
+        pts = [V(x * k + lean * k * s + 0.12 * k * math.sin(s * 5.0), top + 0.2 * k + h * k * s) for s in frange(0, 1, 6)]
+        head.append(curve_tube(pts, 0.19 * k, 0.02, "FlameOrange", 6, glow=True, facets=True))
+    # the hook behind: a flame curling back and up
+    hook = [V(-0.1, top + 0.05), V(-0.55 * k, top + 0.15 * k), V(-0.9 * k, top + 0.5 * k), V(-0.88 * k, top + 0.85 * k), V(-0.65 * k, top + 1.05 * k)]
+    head.append(curve_tube(hook, 0.2 * k, 0.02, "Iron", 6, facets=True))
+    socket = bmesh.new()
+    rounded_block(socket, (0.56, 0.5, 0.72), M((0, 0, top)), corner=0.12, edge=0.08, corner_seg=2, edge_seg=1)
+    head.append((socket, "Gunmetal", 0.0, False))
+    head.append(ring(top - 0.3, 0.27, 0.05, "Copper", 0.0, 12))
+    b.add("Head", head)
+    tip = blade_pts[-1]
+    return pick_atts(top, tip, (0.3, 0, -0.95))
+
+
+def cosmic_pick(b, t, k):
+    """A crescent-moon head (its horns are the points) with small planets and stars on a glowing orbit round it."""
+    top = 3.78 * reach(k) - 0.52  # (its heavy overhead leans further in: tools/tool_reach.py)
+    shaft(b, top + 0.1, 0.19, "ArcaneDeep", "Rubber", "RuneViolet", grip=(0.28, 1.2), bands=(1.45, top * 0.62, top - 0.45))
+    head = []
+    centre = Vector((0.0, top - 0.75 * k))
+    radius, width = 1.12 * k, 0.5 * k
+    outer, inner, band = [], [], []
+    steps = 20
+    for i in range(steps + 1):
+        u = i / steps
+        a = math.radians(200 - 220 * u)
+        w = width * max(0.0, math.sin(math.pi * u)) ** 0.75
+        d = Vector((math.cos(a), math.sin(a)))
+        o = centre + d * radius
+        outer.append((o.x, o.y))
+        inner.append(((o - d * w).x, (o - d * w).y))
+        band.append(((o - d * w * 0.3).x, (o - d * w * 0.3).y))
+    crescent = outer + list(reversed(inner[1:-1]))
+    head.append(plate(crescent, 0.34 * k, "ArcaneDeep"))
+    # the inner edge glows: a slightly thicker band along the inside curve
+    glow_band = inner[1:-1] + list(reversed(band[1:-1]))
+    head.append(plate(glow_band, 0.4 * k, "RuneGlow", glow=True))
+    socket = bmesh.new()
+    rounded_block(socket, (0.5, 0.5, 0.6), M((0, 0, top + 0.05)), corner=0.12, edge=0.08, corner_seg=2, edge_seg=1)
+    head.append((socket, "ArcaneDeep", 0.0, False))
+    for sy in (-1, 1):  # a star gem on each face of the crescent's crown
+        head += star_points((0, sy * 0.19 * k, top + 0.13 * k), (0, sy, 0), 0.26 * k, 0.08 * k, 4, 0.05, "LampYellow", True, spin=math.pi / 4)
+    # the orbit: a tilted glowing ring round the head with planets and stars riding it
+    orbit = M((0, 0, top - 0.15 * k), (math.radians(72), 0, math.radians(-18)))
+    o_r = 1.12 * k
+    head += place([ring(0.0, o_r, 0.045, "RuneViolet", 0.0, 24, glow=True)], orbit.copy())
+    for a, size, swatch, glow in ((0.5, 0.17, "MagicPink", True), (2.3, 0.13, "CrystalCyan", True), (3.9, 0.2, "AuroraViolet", False)):
+        planet = bmesh.new()
+        blob(planet, orbit @ Vector((o_r * math.cos(a), o_r * math.sin(a), 0)), (size * k, size * k, size * k), 1)
+        head.append((planet, swatch, 0.0, glow))
+    for a in (1.4, 3.0, 5.2):
+        head += star_points(orbit @ Vector((o_r * math.cos(a), o_r * math.sin(a), 0)), (0, -1, 0), 0.14 * k, 0.04 * k, 4, 0.04, "Moonstone", True)
+    b.add("Head", head)
+    tip = Vector((outer[-1][0], 0, outer[-1][1]))
+    return pick_atts(top, tip, (0.35, 0, -0.94))
+
+
+# ---------- hammers: the striking face toward +X ----------
+
+def stone_hammer(b, t, k):
+    """A rough boulder lashed to a crooked stick."""
+    top = 3.5 * reach(k) - 0.15
+    stick(b, top + 0.45, 0.16, "Pine", "PineLight", knots=((1.8, -1),))
+    head = []
+    rock = bmesh.new()
+    blob(rock, (0.12 * k, 0, top + 0.05), (0.92 * k, 0.6 * k, 0.66 * k), 2)
+    for v in rock.verts:  # knock it about: a hand-picked stone, lumpy and chipped
+        n = v.co - Vector((0.12 * k, 0, top + 0.05))
+        bump = 0.08 * math.sin(v.co.x * 6.1 + v.co.z * 3.3) + 0.06 * math.sin(v.co.y * 9.0 + v.co.x * 2.0)
+        v.co += n.normalized() * bump * k
+    head.append((faceted(rock), "Stone", 0.0, False))
+    chip = bmesh.new()  # a paler chipped face where it strikes
+    blob(chip, (0.95 * k, 0, top + 0.08), (0.12 * k, 0.4 * k, 0.4 * k), 1)
+    head.append((faceted(chip), "StoneLight", 0.0, False))
+    for x, lean in ((-0.25, 0.35), (0.02, -0.35), (0.28, 0.0)):  # rope round the stone and the stick
+        lash = bmesh.new()
+        torus(lash, M((x * k, 0, top + 0.05), (0, math.pi / 2 + lean, 0)), 0.64 * k, 0.065, 12, 4)
+        head.append((lash, "Cream", 0.0, False))
+    b.add("Head", head)
+    return {"Grip": frame((0, 0, 0.7)), "Tip": frame((1.04 * k, 0, top + 0.05), out=(1, 0, 0)),
+            "TrailA": frame((0.5, 0, top)), "TrailB": frame((1.04 * k, 0, top + 0.05))}
+
+
+def gold_hammer(b, t, k):
+    """An ornate banded mallet: a flared barrel with three bands, gems, and a crown finial on top."""
+    top = 3.5 * reach(k)
+    shaft(b, top + 0.1, 0.18, "PineDark", "Rubber", "Brass", grip=(0.28, 1.2), bands=(1.45, top * 0.6))
+    head = []
+    h = 0.95 * k
+    body = bmesh.new()
+    lathe(body, [(0, -h), (0.5 * k, -h), (0.6 * k, -0.86 * h), (0.5 * k, -0.7 * h), (0.42 * k, -0.38 * h), (0.4 * k, 0.0),
+                 (0.42 * k, 0.38 * h), (0.5 * k, 0.7 * h), (0.6 * k, 0.86 * h), (0.5 * k, h), (0, h)], 18, M((0, 0, top), (0, math.pi / 2, 0)))
+    head.append((body, "Gold", 0.0, False))
+    for side in (-1, 1):
+        face = bmesh.new()
+        cylinder(face, (side * h, 0, top), 0.46 * k, 0.1 * side, 18, direction=(1, 0, 0))
+        head.append((face, "Brass", 0.03, False))
+        for x in (0.55, 0.8):
+            r = bmesh.new()
+            torus(r, M((side * x * h, 0, top), (0, math.pi / 2, 0)), (0.44 + 0.08 * (x - 0.55) / 0.25) * k, 0.055, 18, 4)
+            head.append((r, "Brass", 0.0, False))
+    r = bmesh.new()
+    torus(r, M((0, 0, top), (0, math.pi / 2, 0)), 0.42 * k, 0.07, 18, 4)
+    head.append((r, "Brass", 0.0, False))
+    for sy in (-1, 1):
+        head += place(gem_setting(0.15 * k, "WarnRed", "Brass", 4), frame((0, sy * 0.4 * k, top), out=(0, sy, 0)))
+    crown = bmesh.new()  # a crown finial standing on the barrel
+    lathe(crown, [(0, top + 0.36 * k), (0.2 * k, top + 0.36 * k), (0.26 * k, top + 0.5 * k), (0.14 * k, top + 0.62 * k),
+                  (0.18 * k, top + 0.78 * k), (0, top + 1.05 * k)], 8)
+    head.append((faceted(crown), "Brass", 0.0, False))
+    for side in (-1, 1):  # scroll curls on the crown's shoulders
+        curl = bmesh.new()
+        sweep(curl, [V(side * (0.18 + 0.16 * math.sin(a)) * k, top + (0.42 + 0.16 * (1 - math.cos(a))) * k) for a in frange(0, 4.2, 7)], 0.06 * k, 8, radius_end=0.04 * k)
+        head.append((curl, "Gold", 0.0, False))
+    b.add("Head", head)
+    return {"Grip": frame((0, 0, 0.7)), "Tip": frame((h + 0.1, 0, top), out=(1, 0, 0)),
+            "TrailA": frame((0.5, 0, top)), "TrailB": frame((h + 0.1, 0, top))}
+
+
+def bolt_outline(h, w):
+    """A lightning bolt standing on (0, 0): a zigzag flash, `h` tall, about `w` wide."""
+    return [(-0.18 * w, 0.0), (0.22 * w, 0.0), (0.12 * w, 0.32 * h), (0.5 * w, 0.32 * h), (0.0, 1.0 * h), (0.08 * w, 0.55 * h),
+            (-0.35 * w, 0.55 * h), (-0.18 * w, 0.0)][:-1]
+
+
+def thunder_hammer(b, t, k):
+    """A big hexagonal war hammer with lightning-bolt fins standing up off its head."""
+    top = 3.5 * reach(k) - 0.35
+    shaft(b, top + 0.1, 0.19, "Gunmetal", "Rubber", "SteelLight", grip=(0.28, 1.2), bands=(1.45, top * 0.6))
+    head = []
+    h = 0.95 * k
+    hexframe = Matrix.Translation((0, 0, top)) @ Matrix.Rotation(math.pi / 2, 4, "Y") @ Matrix.Rotation(math.pi / 6, 4, "Z")
+    body = bmesh.new()
+    lathe(body, [(0, -h), (0.6 * k, -h), (0.68 * k, -0.85 * h), (0.56 * k, -0.7 * h), (0.52 * k, 0.0), (0.56 * k, 0.7 * h),
+                 (0.68 * k, 0.85 * h), (0.6 * k, h), (0, h)], 6, hexframe)
+    head.append((faceted(body), "SteelDark", 0.0, False))
+    for side in (-1, 1):
+        face = bmesh.new()  # (the lathe's axis is its Z: after the turn, -Z is +X)
+        z0, z1 = -side * h, -side * (h + 0.1)
+        lathe(face, [(0, min(z0, z1)), (0.48 * k, min(z0, z1)), (0.48 * k, max(z0, z1)), (0, max(z0, z1))], 6, hexframe)
+        head.append((faceted(face), "SteelLight", 0.0, False))
+        band = bmesh.new()
+        z = -side * 0.42 * h
+        lathe(band, [(0.55 * k, z - 0.07), (0.58 * k, z - 0.07), (0.58 * k, z + 0.07), (0.55 * k, z + 0.07)], 6, hexframe)
+        head.append((faceted(band), "LampYellow", 0.0, True))
+    # the fins: two lightning bolts standing on the head, leaning out, glowing
+    for x, height, lean in ((-0.42, 0.9, 0.32), (0.42, 0.78, -0.28)):
+        fin = plate(bolt_outline(height * k, 0.75 * k), 0.12, "LampYellow", glow=True)
+        fin[0].transform(Matrix.Translation((x * k, 0, top + 0.45 * k)) @ Matrix.Rotation(lean, 4, "Y") @ Matrix.Scale(1 if x > 0 else -1, 4, (1, 0, 0)))
+        if x < 0:
+            bmesh.ops.reverse_faces(fin[0], faces=fin[0].faces[:])
+        head.append(fin)
+    b.add("Head", head)
+    return {"Grip": frame((0, 0, 0.7)), "Tip": frame((h + 0.1, 0, top), out=(1, 0, 0)),
+            "TrailA": frame((0.5, 0, top)), "TrailB": frame((h + 0.1, 0, top))}
+
+
+def comet_hammer(b, t, k):
+    """A huge round head with a comet's tail of glowing streaks sweeping back from it."""
+    top = 3.5 * reach(k) - 0.55  # (its heavy slam leans further in: tools/tool_reach.py)
+    shaft(b, top + 0.1, 0.19, "ArcaneDeep", "Rubber", "Moonstone", grip=(0.28, 1.2), bands=(1.45, top * 0.6))
+    head = []
+    r = 0.78 * k
+    c = Vector((0.22 * k, 0, top + 0.08))
+    ball = bmesh.new()
+    lathe(ball, [(r * math.sin(a), r * math.cos(a)) for a in frange(math.pi, 0, 9)], 14, Matrix.Translation(c) @ Matrix.Rotation(math.pi / 2, 4, "Y"))
+    head.append((ball, "NavyIce", 0.0, False))
+    face = bmesh.new()  # the glowing front where it strikes
+    cylinder(face, (c.x + r * 0.84, 0, c.z), 0.46 * k, 0.16, 14, direction=(1, 0, 0))
+    head.append((face, "CrystalCyan", 0.0, True))
+    for x, rr in ((0.55, 0.88), (-0.2, 0.98)):  # moonstone bands round the ball
+        band = bmesh.new()
+        torus(band, M((c.x + x * r, 0, c.z), (0, math.pi / 2, 0)), r * rr, 0.06, 16, 4)
+        head.append((band, "Moonstone", 0.0, False))
+    # the tail: streaks fanning back and up from behind the ball, thick to thin
+    for dz, dy, length, rad, swatch in ((0.0, 0.0, 2.3, 0.42, "CrystalCyan"), (0.36, 0.2, 1.9, 0.26, "AuroraCyan"),
+                                        (-0.34, -0.2, 1.8, 0.26, "AuroraCyan"), (0.22, -0.34, 1.5, 0.18, "Moonstone"),
+                                        (-0.2, 0.34, 1.5, 0.18, "Moonstone")):
+        pts = []
+        for s in frange(0, 1, 6):
+            pts.append((c.x - (0.45 + length * s) * k, (dy * (0.6 + s)) * k, c.z + (dz * (0.6 + 0.6 * s) + 0.55 * s * s) * k))
+        head.append(curve_tube(pts, rad * k, 0.02, swatch, 8, glow=True))
+    b.add("Head", head)
+    tip_x = c.x + r + 0.08
+    return {"Grip": frame((0, 0, 0.7)), "Tip": frame((tip_x, 0, c.z), out=(1, 0, 0)),
+            "TrailA": frame((0.5, 0, top)), "TrailB": frame((tip_x, 0, c.z))}
+
+
+# ---------- axes: the blade toward +X ----------
+
+def copper_axe(b, t, k):
+    """A small hatchet: a short handle, a little bearded blade, a flat poll behind."""
+    top = 3.1
+    shaft(b, top + 0.12, 0.16, "Pine", "Rubber", "Copper", grip=(0.28, 1.05), bands=(1.3,), wraps=4)
+    head = []
+    hz = top - 0.2
+    outline = [(0.2, hz + 0.28), (0.62 * k, hz + 0.3 * k), (0.95 * k, hz + 0.42 * k), (1.06 * k, hz + 0.12 * k),
+               (1.04 * k, hz - 0.28 * k), (0.92 * k, hz - 0.55 * k), (0.62 * k, hz - 0.42 * k), (0.42 * k, hz - 0.2 * k), (0.2, hz - 0.18)]
+    head += bevelled_plate(outline, 0.2, "Copper", 0.07, "PineLight")
+    socket = bmesh.new()
+    rounded_block(socket, (0.46, 0.42, 0.72), M((0, 0, hz + 0.05)), corner=0.12, edge=0.08, corner_seg=2, edge_seg=1)
+    head.append((socket, "Copper", 0.0, False))
+    poll = bmesh.new()
+    rounded_block(poll, (0.3, 0.36, 0.42), M((-0.32, 0, hz + 0.05)), corner=0.08, edge=0.05, corner_seg=1, edge_seg=1)
+    head.append((poll, "Copper", 0.0, False))
+    b.add("Head", head)
+    tip = Vector((1.1 * k, 0, hz - 0.08))
+    return {"Grip": frame((0, 0, 0.7)), "Tip": frame(tip, out=(1, 0, 0)), "TrailA": frame((0.35, 0, hz)), "TrailB": frame(tip)}
+
+
+def crystal_axe(b, t, k):
+    """A blade made of a fan of crystal shards growing out of the socket."""
+    top = 3.75 * reach(k)
+    shaft(b, top + 0.15, 0.17, "NavyIce", "Rubber", "SteelLight", grip=(0.28, 1.2), bands=(1.45, top * 0.62))
+    head = []
+    hz = top - 0.25
+    socket = bmesh.new()
+    rounded_block(socket, (0.52, 0.5, 0.9), M((0, 0, hz + 0.05)), corner=0.13, edge=0.09, corner_seg=2, edge_seg=1)
+    head.append((socket, "SteelLight", 0.0, False))
+    shards = ((-55, 1.05, 0.24, "IceBlue"), (-32, 1.4, 0.29, "CrystalCyan"), (-10, 1.68, 0.33, "Diamond"), (12, 1.6, 0.32, "CrystalCyan"),
+              (34, 1.35, 0.28, "IceBlue"), (57, 1.0, 0.23, "Diamond"))
+    longest = None
+    for angle, length, radius, swatch in shards:
+        a = math.radians(angle)
+        out = Vector((math.cos(a), 0, math.sin(a)))
+        base = Vector((0.12, 0, hz + 0.05))
+        head += place(cut_crystal(length * k, radius * k, swatch, sides=5, glow=False), frame(base, out=out, up=(0, 1, 0)))
+        if angle == -10:
+            longest = base + out * length * k
+    for angle, length in ((165, 0.6), (195, 0.5)):  # little shards out the back
+        a = math.radians(angle)
+        head += place(cut_crystal(length * k, 0.13 * k, "IceBlue", sides=5, glow=False),
+                      frame((-0.15, 0, hz + 0.05), out=(math.cos(a), 0, math.sin(a)), up=(0, 1, 0)))
+    head.append(ring(hz - 0.42, 0.27, 0.05, "SteelLight", 0.0, 12))
+    b.add("Head", head)
+    return {"Grip": frame((0, 0, 0.7)), "Tip": frame(longest, out=(1, 0, -0.16)), "TrailA": frame((0.4, 0, hz)), "TrailB": frame(longest)}
+
+
+def lava_axe(b, t, k):
+    """A huge double-bladed battle axe: two jagged crescent blades with glowing rims and cracks, a spike on top."""
+    top = 3.75 * reach(k) + 0.1
+    shaft(b, top + 0.5, 0.19, "Gunmetal", "Rubber", "Iron", grip=(0.28, 1.2), bands=(1.45, top * 0.62))
+    head = []
+    hz = top - 0.2
+    edge = []
+    n = 11
+    for i in range(n):  # the edge: an arc from the upper horn to the lower one, with jagged teeth
+        u = i / (n - 1)
+        a = math.radians(62 - 124 * u)
+        rr = (1.32 if i % 2 == 0 else 1.18) * k
+        edge.append((0.2 * k + rr * math.cos(a), hz + 1.12 * k * math.sin(a) / math.sin(math.radians(62))))
+    outline = [(0.22, hz + 0.32 * k), (0.55 * k, hz + 0.42 * k)] + edge + [(0.55 * k, hz - 0.42 * k), (0.22, hz - 0.32 * k)]
+    outline = [(x, z) for x, z in outline]
+    for side in (1, -1):
+        pieces = bevelled_plate(outline, 0.26, "Gunmetal", 0.09, "FlameOrange", rim_glow=True)
+        if side < 0:
+            pieces = [mirror_x(p) for p in pieces]
+        head += pieces
+        for sy in (-1, 1):  # glowing cracks of lava across both faces
+            for crack in ([(0.4, 0.25), (0.65, 0.05), (0.9, 0.3), (1.15, 0.12)], [(0.45, -0.2), (0.72, -0.4), (1.0, -0.22), (1.2, -0.52)]):
+                head.append(zigzag([(side * x * k, sy * 0.14, hz + z * k) for x, z in crack], 0.04, "FlameYellow"))
+    socket = bmesh.new()
+    rounded_block(socket, (0.6, 0.56, 1.0), M((0, 0, hz)), corner=0.14, edge=0.09, corner_seg=2, edge_seg=1)
+    head.append((socket, "Iron", 0.0, False))
+    head += place(cut_crystal(0.85 * k, 0.2 * k, "Gunmetal", sides=5, glow=False), M((0, 0, hz + 0.45)))
+    head += place(gem_setting(0.14 * k, "FlameOrange", "Iron", 4), frame((0, 0.29, hz), out=(0, 1, 0)))
+    head += place(gem_setting(0.14 * k, "FlameOrange", "Iron", 4), frame((0, -0.29, hz), out=(0, -1, 0)))
+    b.add("Head", head)
+    tip = Vector((edge[n // 2][0], 0, edge[n // 2][1]))
+    return {"Grip": frame((0, 0, 0.7)), "Tip": frame(tip, out=(1, 0, 0)), "TrailA": frame((0.4, 0, hz)), "TrailB": frame(tip)}
+
+
+# ---------- swords: the edges toward +X and -X, the point along +Z ----------
+
+def hilt(b, guard_z, wrap, band, pommel_swatch, grip_from=0.12, rings=5, radius=0.15):
     g = bmesh.new()
-    lathe(g, [(0, 0.12), (0.15, 0.12), (0.16, 0.5), (0.15, guard_z - 0.05), (0, guard_z - 0.05)], 14)
-    b.add("Handle", [(g, look["wrap"], 0.0, False)])
-    for k in range(5):
-        b.add("Handle", [ring(0.24 + k * 0.18, 0.155, 0.035, look["band"], 0.25)])
+    lathe(g, [(0, grip_from), (radius, grip_from), (radius * 1.06, (grip_from + guard_z) / 2), (radius, guard_z - 0.05), (0, guard_z - 0.05)], 12)
+    b.add("Handle", [(g, wrap, 0.0, False)])
+    step = (guard_z - grip_from - 0.25) / max(1, rings - 1)
+    for i in range(rings):
+        b.add("Handle", [ring(grip_from + 0.12 + i * step, radius * 1.02, 0.035, band, 0.25, 10)])
     pommel = bmesh.new()
-    lathe(pommel, [(0, -0.02), (0.2, -0.02), (0.24, 0.07), (0.2, 0.16), (0, 0.16)], 14)
-    b.add("Handle", [(pommel, look["band"], 0.0, False)])
-    if look.get("pommel_gem", True):
-        b.add("Handle", place(cut_gem(0.14, look["blade"], glow=magic is not None), M((0, 0, -0.05), (math.pi, 0, 0))))
-    # the crossguard with curled ends and a gem on each face
+    lathe(pommel, [(0, grip_from - 0.14), (0.18, grip_from - 0.14), (0.23, grip_from - 0.05), (0.18, grip_from + 0.04), (0, grip_from + 0.04)], 12)
+    b.add("Handle", [(pommel, pommel_swatch, 0.0, False)])
+
+
+def sword_atts(edge_x, tip_z, blade_from, blade_to, grip_z=0.62):
+    return {"Grip": frame((0, 0, grip_z)), "Tip": frame((edge_x, 0, tip_z), out=(1, 0, 0)),
+            "TrailA": frame((0, 0, blade_from)), "TrailB": frame((0, 0, blade_to))}
+
+
+def steel_sword(b, t, k):
+    """A short straight sword: parallel edges, a short point, a plain bar guard."""
+    guard_z = 1.05
+    hilt(b, guard_z, "Rubber", "Steel", "Steel")
+    guard = bmesh.new()
+    rounded_block(guard, (1.1, 0.32, 0.22), M((0, 0, guard_z)), corner=0.1, edge=0.07, corner_seg=2, edge_seg=1)
+    b.add("Head", [(guard, "Steel", 0.0, False)])
+    z0, length = guard_z + 0.1, 3.75
+    b.add("Blade", [loft_section([(z0, 0.28, 0.1), (z0 + 1.9, 0.28, 0.1), (length - 0.42, 0.25, 0.09), (length, 0.0, 0.0)], "SteelLight")])
+    b.add("Blade", [loft_section([(z0 + 0.05, 0.07, 0.115), (length - 0.6, 0.06, 0.105), (length - 0.3, 0.0, 0.07)], "Steel")])
+    return sword_atts(0.28, length - 0.9, z0 + 0.3, length - 0.05)
+
+
+def diamond_sword(b, t, k):
+    """A broad blade cut like a gem: wide, with flat facets, a diamond set in a rhombus guard."""
+    guard_z = 1.12
+    hilt(b, guard_z, "NavyIce", "Gold", "Gold")
+    guard = [plate([(-0.8 * k, guard_z), (0, guard_z - 0.28), (0.8 * k, guard_z), (0, guard_z + 0.34)], 0.3, "Gold")]
+    for sy in (-1, 1):
+        guard += place(cut_gem(0.2 * k, "AuroraCyan", glow=True), frame((0, sy * 0.15, guard_z + 0.02), out=(0, sy, 0)))
+    b.add("Head", guard)
+    z0, length = guard_z + 0.12, 4.8
+    w = 0.55 * k
+    b.add("Blade", [loft_section([(z0, 0.3 * k, 0.11), (z0 + 0.55, w, 0.19), (z0 + 1.55, w, 0.19), (length - 1.0, 0.48 * k, 0.16), (length, 0.0, 0.0)],
+                                 "Diamond", sides=6)])
+    b.add("Blade", [loft_section([(z0 + 0.1, 0.12, 0.205), (length - 1.1, 0.1, 0.17), (length - 0.35, 0.0, 0.06)], "AuroraCyan")])
+    return sword_atts(w, length - 1.25, z0 + 0.4, length - 0.05)
+
+
+def aurora_blade(b, t, k):
+    """A long, curving, wavy blade with aurora ribbons winding up it."""
+    guard_z = 1.15
+    hilt(b, guard_z, "ArcaneDeep", "Moonstone", "Moonstone")
     guard = []
     bar = bmesh.new()
-    rounded_block(bar, (1.4, 0.34, 0.26), M((0, 0, guard_z)), corner=0.12, edge=0.09, corner_seg=2, edge_seg=2)
-    guard.append((bar, look["guard"], 0.0, False))
-    if look.get("curls", True):
-        for side in (-1, 1):
-            curl = bmesh.new()
-            sweep(curl, [Vector((side * (0.62 + 0.12 * math.sin(a)), 0, guard_z + 0.12 * (1 - math.cos(a)))) for a in [k * 0.45 for k in range(6)]], 0.11, 10, radius_end=0.07)
-            guard.append((curl, look["guard"], 0.0, False))
-    else:  # plain square quillon ends
-        for side in (-1, 1):
-            end = bmesh.new()
-            rounded_block(end, (0.16, 0.4, 0.36), M((side * 0.72, 0, guard_z)), corner=0.06, edge=0.04, corner_seg=1, edge_seg=1)
-            guard.append((end, look["guard"], 0.0, False))
-    if look.get("gem"):
-        for sy in (-1, 1):
-            guard += place(gem_setting(0.11, look["gem"], look["guard"], 4), frame((0, sy * 0.17, guard_z), out=(0, sy, 0)))
-    if magic == "aurora":  # swept wings rising from the guard, like aurora curtains
-        for side in (-1, 1):
-            wing = bmesh.new()
-            sweep(wing, [Vector((side * 0.45, 0, guard_z + 0.05)), Vector((side * 0.62, 0, guard_z + 0.35)), Vector((side * 0.58, 0, guard_z + 0.7))],
-                  0.09, 8, radius_end=0.02)
-            guard.append((wing, "AuroraViolet", 0.0, True))
-    elif magic == "starbreaker":  # a gold four-point star round the guard, a glowing star at its heart
-        for sy in (-1, 1):
-            guard += star_points((0, sy * 0.2, guard_z + 0.05), (0, sy, 0), 0.62, 0.13, 4, 0.06, look["guard"], False, spin=math.pi / 4)
-            guard += star_points((0, sy * 0.27, guard_z + 0.05), (0, sy, 0), 0.3, 0.08, 4, 0.04, "LampYellow", True)
+    rounded_block(bar, (1.2, 0.32, 0.24), M((0, 0, guard_z)), corner=0.11, edge=0.08, corner_seg=2, edge_seg=1)
+    guard.append((bar, "Moonstone", 0.0, False))
+    for side in (-1, 1):  # aurora wings sweeping up from the guard
+        guard.append(curve_tube([V(side * 0.45, guard_z + 0.05), V(side * 0.72, guard_z + 0.4), V(side * 0.7, guard_z + 0.85), V(side * 0.55, guard_z + 1.1)],
+                                0.1, 0.02, "AuroraViolet", 8, glow=True))
+    for sy in (-1, 1):
+        guard += place(gem_setting(0.11, "AuroraGreen", "Moonstone", 4), frame((0, sy * 0.16, guard_z), out=(0, sy, 0)))
     b.add("Head", guard)
-    # the blade: a faceted diamond blade, its edges toward +X and -X, with a raised ridge down the middle
-    z0 = guard_z + 0.12
-    blade = [(z0, 0.34 * big, 0.13), (z0 + 0.7, 0.37 * big, 0.13), (length - 1.2, 0.33 * big, 0.115), (length - 0.55, 0.25 * big, 0.09), (length, 0.0, 0.0)]
-    b.add("Blade", [loft_rhombus(blade, look["blade"])])
-    ridge = [(z0 + 0.05, 0.11, 0.145), (length - 1.0, 0.09, 0.128), (length - 0.5, 0.0, 0.098)]
-    b.add("Blade", [loft_rhombus(ridge, look["ridge"], glow=magic in ("aurora", "starbreaker"))])
-    if magic == "starbreaker":  # star gems set down the blade
-        for k, z in enumerate((z0 + 0.6, z0 + 1.35, z0 + 2.1)):
-            for sy in (-1, 1):
-                b.add("Blade", star_points((0, sy * 0.15, z), (0, sy, 0), 0.14 - 0.02 * k, 0.045, 4, 0.03, "Moonstone", True))
-    tip_z = length - 1.0
-    return {"Grip": frame((0, 0, 0.62)), "Tip": frame((0.33 * big, 0, tip_z), out=(1, 0, 0)),
-            "TrailA": frame((0, 0, z0 + 0.4)), "TrailB": frame((0, 0, length - 0.05))}
+    z0, length = guard_z + 0.12, 5.1
+    n = 24
+    left, right, spine = [], [], []
+    for i in range(n + 1):
+        u = i / n
+        z = z0 + (length - z0) * u
+        bend = 0.42 * k * u * u  # it curves toward the striking side
+        w = 0.34 * k * (1 - u ** 3) + 0.1 * k * math.sin(u * math.pi * 6) * (1 - u)
+        right.append((bend + w, z))
+        left.append((bend - w * 0.85, z))
+        spine.append((bend, z))
+    outline = right + list(reversed(left[:-1]))
+    b.add("Blade", [plate(outline, 0.15, "AuroraCyan")])
+    ridge = [(x + 0.045, z) for x, z in spine[:-2]] + list(reversed([(x - 0.045, z) for x, z in spine[:-2]]))
+    b.add("Blade", [plate(ridge, 0.2, "AuroraGreen", glow=True)])
+    for phase, swatch in ((0.0, "AuroraViolet"), (math.pi, "AuroraGreen")):  # two ribbons winding up the blade
+        pts = []
+        for s in frange(0, 1, 14):
+            z = z0 + 0.1 + (length - z0) * 0.72 * s
+            u = (z - z0) / (length - z0)
+            a = phase + s * math.pi * 3
+            pts.append((0.42 * k * u * u + 0.38 * k * math.cos(a), 0.2 * math.sin(a), z))
+        guard_r = curve_tube(pts, 0.05, 0.02, swatch, 6, glow=True)
+        b.add("Blade", [guard_r])
+    tip_u = 0.7
+    return sword_atts(0.42 * k * tip_u * tip_u + 0.3 * k, z0 + (length - z0) * tip_u, z0 + 0.4, length - 0.05)
 
 
-def spear(b, t, look):
-    """A spear held like the drill: the grip at the back, a long shaft, the head pointing along +Z."""
-    length = 4.8
-    socket_z = length - 1.8
-    magic = look.get("magic")
-    shaft(b, socket_z + 0.05, 0.15, look["wood"], look["wrap"], look["band"], grip=(0.3, 1.25), bands=(1.5, 2.55))
-    pieces = []
+def starbreaker(b, t, k):
+    """A giant greatsword: a long two-handed grip, a star guard, a wide blade tapering to a sharp point, a star cut
+    through it."""
+    guard_z = 1.45
+    hilt(b, guard_z, "Gunmetal", "Gold", "Gold", rings=6, radius=0.16)
+    b.add("Handle", star_points((0, 0, 0.0), (0, -1, 0), 0.22, 0.07, 4, 0.05, "LampYellow", True, spin=math.pi / 4))
+    guard = []
+    for sy in (-1, 1):  # the guard: a big gold four-point star, a glowing one at its heart
+        guard += star_points((0, sy * 0.12, guard_z + 0.05), (0, sy, 0), 1.25, 0.24, 4, 0.12, "Gold", False)
+        guard += star_points((0, sy * 0.2, guard_z + 0.05), (0, sy, 0), 0.5, 0.13, 4, 0.06, "LampYellow", True, spin=math.pi / 4)
+    b.add("Head", guard)
+    z0, length = guard_z + 0.1, 5.5
+    w = 0.92  # widest just above the guard, then narrowing steadily all the way to a sharp point
+
+    def half_width(z):
+        u = (z - z0) / (length - z0)
+        if u < 0.06:
+            return w * (0.84 + 0.16 * u / 0.06)
+        return w * ((1 - u) / 0.94) ** 0.85
+    zs = [z0, z0 + 0.06 * (length - z0)] + [z0 + (length - z0) * (0.06 + 0.94 * i / 10) for i in range(1, 10)] + [length]
+    right = [(half_width(z), z) for z in zs[:-1]]
+    outline = right + [(0, length)] + [(-x, z) for x, z in reversed(right)]
+    sz = z0 + 1.15
+    hole = star_outline(0, sz, 0.5, 0.21)
+    b.add("Blade", bevelled_plate(outline, 0.22, "ArcaneDeep", 0.07, "Gold", holes=[hole]))
+    b.add("Blade", [plate(star_outline(0, sz, 0.62, 0.28), 0.26, "LampYellow", holes=[hole], glow=True)])
+    ridge = [(0.05, sz + 0.65), (0.05, length - 0.55), (0, length - 0.3), (-0.05, length - 0.55), (-0.05, sz + 0.65)]
+    b.add("Blade", [plate(ridge, 0.26, "LampYellow", glow=True)])
+    # (held higher up its long two-handed grip: the pommel end reaches back past the hand, and the strike still
+    # meets the ice's surface)
+    return sword_atts(half_width(length - 1.6), length - 1.6, z0 + 0.4, length - 0.05, grip_z=0.9)
+
+
+# ---------- spears: the point along +Z; a spear grows behind the hand (its grip moves up the shaft) ----------
+
+def spear_atts(grip_z, length, head_from):
+    return {"Grip": frame((0, 0, grip_z)), "Tip": frame((0, 0, length), out=(0, 0, 1)),
+            "TrailA": frame((0, 0, head_from)), "TrailB": frame((0, 0, length))}
+
+
+FORWARD = 4.05  # the old spears' reach in front of the hand
+
+
+def frost_spear(b, t, k):
+    """An icicle spear: a leaf blade of ice, icicles hanging from the socket."""
+    length = 5.15
+    grip_z = length - FORWARD
+    socket_z = length - 2.0
+    shaft(b, socket_z + 0.05, 0.14, "NavyIce", "Rubber", "SteelLight", grip=(grip_z - 0.45, grip_z + 0.45), bands=(grip_z + 0.75, socket_z - 0.8), wraps=5)
+    head = []
     socket = bmesh.new()
-    lathe(socket, [(0, socket_z - 0.05), (0.2, socket_z - 0.05), (0.23, socket_z + 0.1), (0.17, socket_z + 0.34), (0.11, socket_z + 0.42),
-                   (0, socket_z + 0.42)], 14)
-    pieces.append((socket, look["socket"], 0.0, False))
-    pieces.append(ring(socket_z + 0.04, 0.22, 0.05, look["band"], 0.0, 14))
-    # the head: a long faceted leaf blade with a bright cutting edge and a raised spine
-    h0 = socket_z + 0.38
-    head = [(h0, 0.1, 0.09), (h0 + 0.32, 0.3, 0.1), (h0 + 0.75, 0.3, 0.095), (length - 0.32, 0.17, 0.07), (length, 0.0, 0.0)]
-    pieces.append(loft_rhombus(head, look["head"]))
-    spine = [(h0 + 0.05, 0.08, 0.125), (length - 0.4, 0.06, 0.095), (length - 0.1, 0.0, 0.035)]
-    pieces.append(loft_rhombus(spine, look["edge"], glow=magic == "star"))
-    if look.get("frost"):  # frost crystals round the socket
-        for k in range(5):
-            a = 2 * math.pi * k / 5 + 0.3
-            pieces += place(cut_crystal(0.42 - 0.06 * (k % 2), 0.08, look["frost"], sides=5, glow=False),
-                            frame((0.16 * math.cos(a), 0.16 * math.sin(a), socket_z + 0.12), out=(math.cos(a), math.sin(a), 1.4)))
-    if magic == "star":  # a star blazing where the head meets the socket, and two wings below it
-        for sy in (-1, 1):
-            pieces += star_points((0, sy * 0.13, h0 + 0.05), (0, sy, 0), 0.5, 0.11, 4, 0.05, "Gold", False, spin=math.pi / 4)
-            pieces += star_points((0, sy * 0.19, h0 + 0.05), (0, sy, 0), 0.24, 0.07, 4, 0.035, "LampYellow", True)
-        for side in (-1, 1):
-            wing = bmesh.new()
-            sweep(wing, [Vector((side * 0.15, 0, socket_z + 0.1)), Vector((side * 0.42, 0, socket_z - 0.05)), Vector((side * 0.55, 0, socket_z - 0.32))],
-                  0.07, 8, radius_end=0.02)
-            pieces.append((wing, "Moonstone", 0.0, True))
-    b.add("Head", pieces)
-    return {"Grip": frame((0, 0, 0.75)), "Tip": frame((0, 0, length), out=(0, 0, 1)),
-            "TrailA": frame((0, 0, h0)), "TrailB": frame((0, 0, length))}
+    lathe(socket, [(0, socket_z - 0.05), (0.2, socket_z - 0.05), (0.22, socket_z + 0.12), (0.15, socket_z + 0.34), (0, socket_z + 0.36)], 10)
+    head.append((socket, "SteelLight", 0.0, False))
+    h0 = socket_z + 0.3
+    head.append(loft_section([(h0, 0.1, 0.09), (h0 + 0.5, 0.48 * k, 0.13), (h0 + 0.95, 0.42 * k, 0.12), (length - 0.35, 0.15, 0.06), (length, 0.0, 0.0)], "IceBlue"))
+    head.append(loft_section([(h0 + 0.05, 0.07, 0.14), (length - 0.4, 0.05, 0.09), (length - 0.1, 0.0, 0.035)], "Diamond"))
+    for i, (a, l) in enumerate(((0.0, 0.85), (1.26, 0.6), (2.51, 0.75), (3.77, 0.55), (5.03, 0.7))):  # icicles hanging down
+        head += place(cut_crystal(l * k, 0.075 * k, "FrostLight" if i % 2 else "IceBlue", sides=5, glow=False),
+                      frame((0.17 * math.cos(a), 0.17 * math.sin(a), socket_z + 0.05), out=(0.25 * math.cos(a), 0.25 * math.sin(a), -1)))
+    for side in (-1, 1):  # two ice barbs at the blade's base
+        head += place(cut_crystal(0.55 * k, 0.09 * k, "IceBlue", sides=5, glow=False), frame((side * 0.16, 0, h0 + 0.05), out=(side, 0, -0.55)))
+    b.add("Head", head)
+    return spear_atts(grip_z, length, h0)
 
 
-def drill(b, t, look):
-    """A hand ice drill held like a spear: a rear grip, the motor housing, and a two-flute bit that spins."""
-    length = 4.2
+def starfall_spear(b, t, k):
+    """A trident: two curved side prongs and a big star on the middle one, its point above the star."""
+    length = 6.1
+    grip_z = length - FORWARD
+    socket_z = length - 1.95
+    shaft(b, socket_z + 0.05, 0.16, "ArcaneDeep", "Rubber", "Gold", grip=(grip_z - 0.45, grip_z + 0.45),
+          bands=(grip_z - 1.1, grip_z + 0.8, socket_z - 0.8), wraps=5)
+    head = []
+    bar = curve_tube([V(-0.62 * k, socket_z + 0.42), V(-0.3 * k, socket_z + 0.12), V(0, socket_z + 0.05), V(0.3 * k, socket_z + 0.12), V(0.62 * k, socket_z + 0.42)],
+                     0.11, 0.11, "Gold", 8)
+    head.append(bar)
+    for side in (-1, 1):  # the side prongs curving out and up
+        head.append(curve_tube([V(side * 0.62 * k, socket_z + 0.4), V(side * 0.7 * k, socket_z + 0.85), V(side * 0.62 * k, socket_z + 1.25), V(side * 0.48 * k, socket_z + 1.55)],
+                               0.11, 0.02, "Moonstone", 6, facets=True))
+    centre = loft_section([(socket_z, 0.12, 0.1), (socket_z + 0.5, 0.1, 0.09), (length - 0.5, 0.1, 0.09), (length - 0.3, 0.16, 0.08), (length, 0.0, 0.0)], "Moonstone")
+    head.append(centre)
+    sz = socket_z + 0.95
+    head.append(plate(star_outline(0, sz, 0.55 * k, 0.24 * k), 0.24, "Gold"))
+    head.append(plate(star_outline(0, sz, 0.3 * k, 0.13 * k), 0.34, "LampYellow", glow=True))
+    for sy in (-1, 1):
+        head += star_points((0, sy * 0.15, sz), (0, sy, 0), 0.12 * k, 0.04, 4, 0.03, "Moonstone", True)
+    b.add("Head", head)
+    return spear_atts(grip_z, length, socket_z + 0.3)
+
+
+def ice_drill(b, t, k):
+    """A hand ice drill held like a spear: a rear grip, the motor housing, and a two-flute bit that spins. The old
+    drill, a bit bigger (its grip moves up so the reach in front of the hand stays a spear's)."""
+    s = 1.12
+    length = 4.2 * s
     grip = bmesh.new()
-    lathe(grip, [(0, 0.06), (0.17, 0.06), (0.18, 0.35), (0.17, 1.3), (0.2, 1.42), (0, 1.42)], 14)
-    b.add("Handle", [(grip, look["core"], 0.0, False)])
+    lathe(grip, [(0, 0.06), (0.17, 0.06), (0.18, 0.35), (0.17, 1.3 * s), (0.2, 1.42 * s), (0, 1.42 * s)], 12)
+    b.add("Handle", [(grip, "SteelDark", 0.0, False)])
     knob = bmesh.new()
-    lathe(knob, [(0, -0.05), (0.22, -0.05), (0.26, 0.07), (0.22, 0.2), (0, 0.2)], 14)
-    b.add("Handle", [(knob, look["cap"], 0.0, False)])
-    for k in range(6):
-        b.add("Handle", [ring(0.3 + k * 0.18, 0.175, 0.05, look["wrap"], 0.22)])
+    lathe(knob, [(0, -0.05), (0.22, -0.05), (0.26, 0.07), (0.22, 0.2), (0, 0.2)], 12)
+    b.add("Handle", [(knob, "SteelLight", 0.0, False)])
+    for i in range(6):
+        b.add("Handle", [ring(0.3 + i * 0.19 * s, 0.175, 0.05, "Rubber", 0.22, 10)])
     body = []
     housing = bmesh.new()
-    lathe(housing, [(0, 1.38), (0.38, 1.38), (0.52, 1.5), (0.56, 1.75), (0.56, 2.2), (0.5, 2.42), (0.34, 2.52), (0, 2.52)], 20)
-    body.append((housing, look["body"], 0.0, False))
+    lathe(housing, [(0, 1.38 * s), (0.38 * s, 1.38 * s), (0.52 * s, 1.5 * s), (0.56 * s, 1.75 * s), (0.56 * s, 2.2 * s), (0.5 * s, 2.42 * s),
+                    (0.34 * s, 2.52 * s), (0, 2.52 * s)], 18)
+    body.append((housing, "IceBlue", 0.0, False))
     for z in (1.5, 2.4):
-        body.append(ring(z, 0.52, 0.065, look["cap"], 0.0, 20))
+        body.append(ring(z * s, 0.52 * s, 0.065, "SteelLight", 0.0, 18))
     stripe = bmesh.new()
-    torus(stripe, M((0, 0, 1.96)), 0.56, 0.055, 20, 4)
-    body.append((stripe, look["stripe"], 0.0, False))
-    for k in range(4):  # cooling vents round the housing
-        a = k * math.pi / 2 + math.pi / 4
-        vent_bm = bmesh.new()
-        rounded_block(vent_bm, (0.18, 0.1, 0.34), frame((0.55 * math.cos(a), 0.55 * math.sin(a), 1.78), out=(math.cos(a), math.sin(a), 0), up=(0, 0, 1)),
+    torus(stripe, M((0, 0, 1.96 * s)), 0.56 * s, 0.055, 18, 4)
+    body.append((stripe, "SnowWhite", 0.0, False))
+    for i in range(4):
+        a = i * math.pi / 2 + math.pi / 4
+        vent = bmesh.new()
+        rounded_block(vent, (0.18, 0.1, 0.34), frame((0.55 * s * math.cos(a), 0.55 * s * math.sin(a), 1.78 * s), out=(math.cos(a), math.sin(a), 0), up=(0, 0, 1)),
                       corner=0.05, edge=0.03, corner_seg=1, edge_seg=1)
-        body.append((vent_bm, look["core"], 0.0, False))
+        body.append((vent, "SteelDark", 0.0, False))
     chuck = bmesh.new()
-    lathe(chuck, [(0, 2.48), (0.34, 2.48), (0.3, 2.64), (0.2, 2.76), (0, 2.76)], 16)
-    body.append((chuck, look["core"], 0.0, False))
+    lathe(chuck, [(0, 2.48 * s), (0.34 * s, 2.48 * s), (0.3 * s, 2.64 * s), (0.2 * s, 2.76 * s), (0, 2.76 * s)], 14)
+    body.append((chuck, "SteelDark", 0.0, False))
     b.add("Head", body)
-    # the bit: a thick core and two broad flutes winding up it, symmetric round its axis (it spins about its
-    # bounding box), ending in a cut point
     bit = []
     core = bmesh.new()
-    lathe(core, [(0, 2.7), (0.15, 2.7), (0.13, length - 0.5), (0, length - 0.4)], 12)
-    bit.append((core, look["cap"], 0.0, False))
+    lathe(core, [(0, 2.7 * s), (0.15 * s, 2.7 * s), (0.13 * s, length - 0.5 * s), (0, length - 0.4 * s)], 10)
+    bit.append((core, "SteelLight", 0.0, False))
     for start in (0, math.pi):
-        steps = 26
-        points = []
-        for k in range(steps + 1):
-            s = k / steps
-            r = 0.27 * (1 - 0.6 * s ** 1.5)
-            a = start + 2 * math.pi * 1.25 * s
-            points.append(Vector((r * math.cos(a), r * math.sin(a), 2.8 + (length - 0.55 - 2.8) * s)))
+        steps = 24
+        pts = []
+        for i in range(steps + 1):
+            u = i / steps
+            r = 0.27 * s * (1 - 0.6 * u ** 1.5)
+            a = start + 2 * math.pi * 1.25 * u
+            pts.append(Vector((r * math.cos(a), r * math.sin(a), 2.8 * s + (length - 0.55 * s - 2.8 * s) * u)))
         flute = bmesh.new()
-        sweep(flute, points, 0.11, 8, radius_end=0.06)
-        bit.append((flute, look["bit"], 0.0, False))
+        sweep(flute, pts, 0.11 * s, 8, radius_end=0.06 * s)
+        bit.append((flute, "SteelLight", 0.0, False))
     point = bmesh.new()
-    lathe(point, [(0, length - 0.62), (0.17, length - 0.62), (0, length)], 6)
-    bit.append((faceted(point), look["tip"], 0.0, False))
+    lathe(point, [(0, length - 0.62 * s), (0.17 * s, length - 0.62 * s), (0, length)], 6)
+    bit.append((faceted(point), "Diamond", 0.0, False))
     b.add("Bit", bit)
-    return {"Grip": frame((0, 0, 0.75)), "Tip": frame((0, 0, length), out=(0, 0, 1)),
-            "TrailA": frame((0, 0, 2.6)), "TrailB": frame((0, 0, length)), "Bit": frame((0, 0, 2.7))}
+    grip_z = length - (FORWARD - 0.1)  # (the old drill reached 3.45 in front of the hand; 0.5 more still stops at the ice)
+    return {"Grip": frame((0, 0, grip_z)), "Tip": frame((0, 0, length), out=(0, 0, 1)),
+            "TrailA": frame((0, 0, 2.6 * s)), "TrailB": frame((0, 0, length)), "Bit": frame((0, 0, 2.7 * s))}
 
 
-FAMILY_BUILD = {"Pick": pick, "Hammer": hammer, "Axe": axe, "Sword": sword, "Drill": drill, "Spear": spear}
+BUILD = {1: wooden_pick, 2: stone_hammer, 3: copper_axe, 4: iron_pick, 5: steel_sword, 6: frost_spear, 7: gold_hammer, 8: crystal_axe,
+         9: ice_drill, 10: diamond_sword, 11: flame_pick, 12: thunder_hammer, 13: aurora_blade, 14: lava_axe, 15: starfall_spear,
+         16: comet_hammer, 17: cosmic_pick, 18: starbreaker}
 # the game's family name (UpgradeConfig.Tools: the drill swings as a spear)
 GAME_FAMILY = {"Drill": "Spear"}
+FAMILY_ORDER = ["Pick", "Hammer", "Axe", "Sword", "Spear"]
+
+
+def tool_bounds(tier):
+    root = bpy.data.objects["ToolT%d" % tier]
+    pts = [o.matrix_world @ Vector(c) for o in root.children_recursive if o.type == "MESH" for c in o.bound_box]
+    return Vector([min(p[i] for p in pts) for i in range(3)]), Vector([max(p[i] for p in pts) for i in range(3)])
+
+
+def render_views(scene, cam, tiers, out):
+    """Side views (the silhouette plane), one transparent picture per family at the same scale (VIEW_PX a stud),
+    and views/layout.json for tools/tools_silhouettes.py, which makes Tools_silhouettes.png from them."""
+    views = os.path.join(out, "views")
+    os.makedirs(views, exist_ok=True)
+    def root_of(o):
+        while o.parent:
+            o = o.parent
+        return o
+    hidden = [o for o in scene.objects if o.type in ("MESH", "ARMATURE", "FONT") and not root_of(o).name.startswith("ToolT")
+              and not o.hide_render]
+    for o in hidden:
+        o.hide_render = True
+    scene.render.film_transparent = True
+    for t in tiers:
+        bpy.data.objects["ToolT%d" % t].location, bpy.data.objects["ToolT%d" % t].rotation_euler = (0, 0, 0), (0, 0, 0)
+    bpy.context.view_layer.update()  # (matrix_world follows a moved root only after an update)
+    bounds = {t: tool_bounds(t) for t in tiers}
+    height = max(hi.z for lo, hi in bounds.values()) + 0.35
+    floor = min(lo.z for lo, hi in bounds.values()) - 0.25
+    layout = {"px_per_stud": VIEW_PX, "families": []}
+    for family in FAMILY_ORDER:
+        members = [t for t in tiers if GAME_FAMILY.get(TOOLS[t]["family"], TOOLS[t]["family"]) == family]
+        if not members:
+            continue
+        x, placed = 0.4, []
+        for t in members:
+            lo, hi = bounds[t]
+            root = bpy.data.objects["ToolT%d" % t]
+            root.location = (x - lo.x, 0, 0)
+            placed.append({"tier": t, "name": TOOLS[t]["name"], "x0": x, "x1": x + hi.x - lo.x})
+            x += hi.x - lo.x + 0.9
+        width = x - 0.5
+        for t in tiers:
+            show = t in members
+            for o in [bpy.data.objects["ToolT%d" % t]] + list(bpy.data.objects["ToolT%d" % t].children_recursive):
+                o.hide_render = not show
+        h = height - floor
+        ortho(cam, (width / 2, 0, floor + h / 2), 0, max(width, h))
+        path = os.path.join(views, "%s.png" % family)
+        shoot(scene, path, int(width * VIEW_PX), int(h * VIEW_PX))
+        layout["families"].append({"family": family, "file": "%s.png" % family, "width": width, "floor": floor, "height": h, "tools": placed})
+    json.dump(layout, open(os.path.join(views, "layout.json"), "w", encoding="utf-8"), indent=1)
+    scene.render.film_transparent = False
+    for o in hidden:
+        o.hide_render = False
+    for t in tiers:
+        root = bpy.data.objects["ToolT%d" % t]
+        root.location = (0, 0, 0)
+        for o in [root] + list(root.children_recursive):
+            o.hide_render = False
+
+
+VIEW_PX = 80
 
 
 def build_tools():
@@ -477,45 +881,66 @@ def build_tools():
         Q.update({"round": 1.0, "minor": 1.0, "corner": 2, "edge": 2, "bevel": 2, "tiny": 0.6})
         coll = coll_in(scene, "Tool %d" % tier)
         b = Builder("ToolT%d" % tier, coll)
-        atts = FAMILY_BUILD[look["family"]](b, tier, look)
+        atts = BUILD[tier](b, tier, SIZE[tier])
         b.finish()
         attach(b, atts)
         meshes = counts(b.made)
-        kept[tier] = {"tier": tier, "name": look["name"], "family": look["family"], "meshes": meshes,
+        kept[tier] = {"tier": tier, "name": look["name"], "family": look["family"], "size": SIZE[tier], "meshes": meshes,
                       "triangles": sum(n for _, n in meshes),
                       "attachments": {k: roblox_frame(m) for k, m in atts.items()}}
         print("Tool T%d %-15s %d tris" % (tier, look["name"], kept[tier]["triangles"]))
     manifest["tools"] = [kept[t] for t in sorted(kept)]
     json.dump(manifest, open(manifest_path, "w", encoding="utf-8"), indent=1)
-    # the sheets: six tools at a time standing in a row, each turned three-quarter, labelled, with the pet and the
-    # avatar (Tools_sheet.png, then Tools_sheet_2.png, Tools_sheet_3.png for more)
     rig, avatar, _ = reference(coll_in(scene, "Reference"))
     cam = stage(scene)
-    per_row = 6
-    for row in range((len(tiers) + per_row - 1) // per_row):
-        labels = []
-        chunk = tiers[row * per_row:(row + 1) * per_row]
+    if RENDER:
+        # the sheets: six tools at a time standing in a row, each turned three-quarter, labelled, with the pet and the
+        # avatar (Tools_sheet.png, then Tools_sheet_2.png, Tools_sheet_3.png for more)
+        per_row = 6
+        for row in range((len(tiers) + per_row - 1) // per_row):
+            labels = []
+            chunk = tiers[row * per_row:(row + 1) * per_row]
+            for tier in tiers:
+                for o in [bpy.data.objects["ToolT%d" % tier]] + list(bpy.data.objects["ToolT%d" % tier].children_recursive):
+                    o.hide_render = tier not in chunk
+            for i, tier in enumerate(chunk):
+                root = bpy.data.objects["ToolT%d" % tier]
+                root.location = (i * 4.0, 0, 0)
+                root.rotation_euler = (0, 0, math.radians(-25))
+                labels.append(label(scene, "T%d %s" % (tier, TOOLS[tier]["name"]), (i * 4.0, -6.0, 0.4), 0.3))
+            x = len(chunk) * 4.0 + 0.5
+            rig.location, avatar.location = (x, 0, 0), (x + 3.5, 0, 0)
+            labels.append(label(scene, "pet 3 studs", (x, -6.0, 0.4), 0.3))
+            labels.append(label(scene, "avatar 5.5 studs", (x + 3.5, -6.0, 0.4), 0.3))
+            ortho(cam, ((x + 3.5) / 2, 0, 3.4), 10, x + 7)
+            shoot(scene, os.path.join(out, "Tools_sheet.png" if row == 0 else "Tools_sheet_%d.png" % (row + 1)), 2600, 1000)
+            for lab in labels:
+                bpy.data.objects.remove(lab, do_unlink=True)
         for tier in tiers:
-            bpy.data.objects["ToolT%d" % tier].hide_render = tier not in chunk
-            for child in bpy.data.objects["ToolT%d" % tier].children_recursive:
-                child.hide_render = tier not in chunk
-        for i, tier in enumerate(chunk):
             root = bpy.data.objects["ToolT%d" % tier]
-            root.location = (i * 3.2, 0, 0)
-            root.rotation_euler = (0, 0, math.radians(-25))
-            labels.append(label(scene, "T%d %s" % (tier, TOOLS[tier]["name"]), (i * 3.2, -6.0, 0.4), 0.3))
-        x = len(chunk) * 3.2 + 0.5
-        rig.location, avatar.location = (x, 0, 0), (x + 3.5, 0, 0)
-        labels.append(label(scene, "pet 3 studs", (x, -6.0, 0.4), 0.3))
-        labels.append(label(scene, "avatar 5.5 studs", (x + 3.5, -6.0, 0.4), 0.3))
-        ortho(cam, ((x + 3.5) / 2, 0, 2.9), 10, x + 7)
-        shoot(scene, os.path.join(out, "Tools_sheet.png" if row == 0 else "Tools_sheet_%d.png" % (row + 1)), 2600, 1000)
-        for lab in labels:
-            bpy.data.objects.remove(lab, do_unlink=True)
-    for tier in tiers:
-        for obj in [bpy.data.objects["ToolT%d" % tier]] + list(bpy.data.objects["ToolT%d" % tier].children_recursive):
-            obj.hide_render = False
+            root.location, root.rotation_euler = (0, 0, 0), (0, 0, 0)
+            for o in [root] + list(root.children_recursive):
+                o.hide_render = False
+        render_views(scene, cam, tiers, out)
     if EXPORT:
+        # every tool's points in the game's model frame (Roblox axes: Blender (x, y, z) is (-x, z, y)), for
+        # tools/tool_reach.py: how deep a strike goes into the ice, and how close the tool comes to the avatar
+        points_path = os.path.join(out, "Tools_points.json")
+        points = json.load(open(points_path, encoding="utf-8")) if os.path.exists(points_path) else {}
+        bpy.context.view_layer.update()
+        for tier in tiers:
+            root = bpy.data.objects["ToolT%d" % tier]
+            root.location, root.rotation_euler = (0, 0, 0), (0, 0, 0)
+        bpy.context.view_layer.update()
+        for tier in tiers:
+            pts = set()
+            for o in bpy.data.objects["ToolT%d" % tier].children_recursive:
+                if o.type == "MESH":
+                    for v in o.data.vertices:
+                        q = o.matrix_world @ v.co
+                        pts.add((round(-q.x, 2), round(q.z, 2), round(q.y, 2)))
+            points[str(tier)] = sorted(pts)
+        json.dump(points, open(points_path, "w", encoding="utf-8"), separators=(",", ":"))
         for tier in tiers:
             root = bpy.data.objects["ToolT%d" % tier]
             root.location, root.rotation_euler = (0, 0, 0), (0, 0, 0)

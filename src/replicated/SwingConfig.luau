@@ -420,6 +420,112 @@ SwingConfig.R15 = {
 	},
 }
 
+-- Weightier swings for the bigger tools (docs/GAME_DESIGN.md, "How each family swings"). The same moves, never a
+-- different one: tiers 1-10 swing as their family; 11-13 a stronger step (the same animations, a stronger camera nudge
+-- and impact burst); 14-18 the family's Heavy swing: its own animations (each variant and the dip, "<Name>Heavy",
+-- made from the family's poses below), the time stretched (Stretch) with a hang at the top of the wind-up (Hang), the
+-- wind-up reaching further back and round (WindUp: each joint's turn from the hold, times this), the strike and the dip
+-- a little deeper (Strike), a stronger nudge (none with reduced effects: Effects.Nudge) and a bigger impact burst. Its
+-- MaxSpeed grows with its length, so the quickest swing is as quick as the family's: tapping speed never changes, and
+-- tapping faster than a swing cuts into it (PickSwing), never queueing.
+SwingConfig.Weights = {
+	Strong = { FromTier = 11, Nudge = 1.3, Impact = 1.25 },
+	Heavy = { FromTier = 14, Stretch = 1.18, Hang = 0.07, WindUp = 1.25, Strike = 1.1, Nudge = 1.6, NudgeSeconds = 1.25,
+		Impact = { Chips = 1.6, ChipSize = 1.2, Sparks = 1.4 }, MaxNudge = 0.45 },
+}
+
+local function scaledPoses(poses, hold, k: number)
+	if k == 1 then
+		return poses
+	end
+	local out = {}
+	for part, entry in poses do
+		local base = hold[part] or { 0, 0, 0 }
+		local scaled = { base[1] + (entry[1] - base[1]) * k, base[2] + (entry[2] - base[2]) * k, base[3] + (entry[3] - base[3]) * k }
+		if entry.Move then
+			scaled.Move = { entry.Move[1] * k, entry.Move[2] * k, entry.Move[3] * k }
+		end
+		out[part] = scaled
+	end
+	return out
+end
+
+-- The heavy version of a family's animation: the same keyframes, stretched, with the hang and the deeper turns.
+local function heavyFrames(frames, family)
+	local w = SwingConfig.Weights.Heavy
+	local hold = frames[1].Poses
+	local out = {}
+	local topIndex = 1 -- (the last wind-up keyframe: the top, where the hang goes)
+	for index, frame in frames do
+		if frame.Time > 0 and frame.Time <= family.WindUpEnd + 1e-6 then
+			topIndex = index
+		end
+	end
+	for index, frame in frames do
+		local t = frame.Time
+		local time = if t <= family.WindUpEnd + 1e-6 then t * w.Stretch else t * w.Stretch + w.Hang
+		local k = 1
+		if t > 0 and t <= family.WindUpEnd + 1e-6 then
+			k = w.WindUp
+		elseif math.abs(t - family.ImpactAt) < 1e-6 then
+			k = w.Strike
+		end
+		table.insert(out, { Time = time, Ease = frame.Ease, Poses = scaledPoses(frame.Poses, hold, k) })
+		if index == topIndex and topIndex > 1 then -- the hang: a breath held at the top, easing into the strike
+			table.insert(out, { Time = time + w.Hang, Ease = "In", Poses = scaledPoses(frame.Poses, hold, w.WindUp * 1.03) })
+			out[#out - 1].Ease = "Out"
+		end
+	end
+	return out
+end
+
+-- A dip's heavy version on a family's heavy timing (lowest at its strike, a little deeper).
+local function heavyDip(frames, family)
+	local w = SwingConfig.Weights.Heavy
+	local hold = frames[1].Poses
+	local out = {}
+	for _, frame in frames do
+		local t = frame.Time
+		local time = if t <= family.WindUpEnd + 1e-6 then t * w.Stretch else t * w.Stretch + w.Hang
+		if math.abs(t - family.ImpactAt) < 0.02 then -- (a shared dip's low point sits near each family's strike)
+			time = family.ImpactAt * w.Stretch + w.Hang
+		end
+		local k = if t > 0 and t < frames[#frames].Time then w.Strike else 1
+		table.insert(out, { Time = time, Ease = frame.Ease, Poses = scaledPoses(frame.Poses, hold, k) })
+	end
+	return out
+end
+
+for familyName, family in SwingConfig.Families do
+	local w = SwingConfig.Weights.Heavy
+	local heavy = table.clone(family)
+	heavy.Length = family.Length * w.Stretch + w.Hang
+	heavy.WindUpEnd = family.WindUpEnd * w.Stretch + w.Hang
+	heavy.ImpactAt = family.ImpactAt * w.Stretch + w.Hang
+	heavy.MaxSpeed = family.MaxSpeed * heavy.Length / family.Length
+	heavy.Nudge = { Strength = math.min(family.Nudge.Strength * w.Nudge, w.MaxNudge), Seconds = family.Nudge.Seconds * w.NudgeSeconds }
+	heavy.Impact = { Chips = family.Impact.Chips * w.Impact.Chips, ChipSize = family.Impact.ChipSize * w.Impact.ChipSize,
+		Sparks = family.Impact.Sparks * w.Impact.Sparks }
+	heavy.Variants = {}
+	for _, variant in family.Variants do
+		table.insert(heavy.Variants, variant .. "Heavy")
+		SwingConfig.R15[variant .. "Heavy"] = heavyFrames(SwingConfig.R15[variant], family)
+	end
+	heavy.Dip = familyName .. "DipHeavy"
+	-- (the dip's length: the family's, stretched; a dip that's longer or shorter than its family keeps its own end)
+	SwingConfig.R15[heavy.Dip] = heavyDip(SwingConfig.R15[family.Dip], family)
+	heavy.Weight = "Heavy"
+	family.Heavy = heavy
+	local strong = table.clone(family)
+	strong.Heavy = nil
+	strong.Nudge = { Strength = family.Nudge.Strength * SwingConfig.Weights.Strong.Nudge, Seconds = family.Nudge.Seconds }
+	strong.Impact = { Chips = family.Impact.Chips * SwingConfig.Weights.Strong.Impact,
+		ChipSize = family.Impact.ChipSize * SwingConfig.Weights.Strong.Impact, Sparks = family.Impact.Sparks * SwingConfig.Weights.Strong.Impact }
+	strong.Weight = "Strong"
+	family.Strong = strong
+	family.Weight = "Normal"
+end
+
 -- The Pose tree an Animation needs (each part under its joint's Part0), R15.
 SwingConfig.R15Parents = {
 	LowerTorso = "HumanoidRootPart",
@@ -447,12 +553,32 @@ SwingConfig.AnimationIds = {
 		ChopLeft = 80435661491688, ChopRight = 98358725240018,
 		SlashRight = 88181411707133, SlashLeft = 119961855935717, SlashOverhead = 125195537816817,
 		Thrust = 76853346354718, ThrustLow = 73611655188843, Lunge = 86353792297686,
+		-- the heavy swings (tiers 14-18, SwingConfig.Weights.Heavy)
+		OverheadHeavy = 137757208601765, FromLeftHeavy = 135264788331861, FromRightHeavy = 136339775105288,
+		PickDipHeavy = 122823116003642, SlamHeavy = 71062875584512, SlamRightHeavy = 73342963324894,
+		HammerDipHeavy = 138839439532047, ChopLeftHeavy = 122855098719747, ChopRightHeavy = 123696771368202,
+		AxeDipHeavy = 97317755810212, SlashRightHeavy = 130658263772823, SlashLeftHeavy = 107713744184930,
+		SlashOverheadHeavy = 73633798246627, SwordDipHeavy = 125047350906887, ThrustHeavy = 94581749513310,
+		ThrustLowHeavy = 133898367206247, SpearDipHeavy = 98349034767414,
 	},
 }
 
 -- A family's swing (UpgradeConfig.Tools[tier].Family), the Pick for an unknown one.
 function SwingConfig.Family(name: string?)
 	return SwingConfig.Families[name or "Pick"] or SwingConfig.Families.Pick
+end
+
+-- The swing a tool of this family and tier plays: the family's own (tiers 1-10), its Strong step (11-13) or its Heavy
+-- swing (14-18).
+function SwingConfig.Swing(name: string?, tier: number?)
+	local family = SwingConfig.Family(name)
+	tier = tier or 1
+	if tier >= SwingConfig.Weights.Heavy.FromTier then
+		return family.Heavy
+	elseif tier >= SwingConfig.Weights.Strong.FromTier then
+		return family.Strong
+	end
+	return family
 end
 
 -- The length of the animation `name` (its last keyframe).

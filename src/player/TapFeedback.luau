@@ -81,7 +81,7 @@ local function colours(): (Color3, Color3, { Chips: number, ChipSize: number, Sp
 	local tier = EconomyRules.ToolTier(data)
 	local tool = UpgradeConfig.Tools[tier]
 	return IceLooks.CrystalColour(EconomyRules.IceTiersTotal(data)), IceLooks.ToolSparks[tier] or IceLooks.ToolSparks[1],
-		SwingConfig.Family(tool and tool.Family).Impact, tier
+		SwingConfig.Swing(tool and tool.Family, tier).Impact, tier
 end
 
 -- Ice chips, crystal bits and pick sparks out of the spot you hit ---------------------------------------------

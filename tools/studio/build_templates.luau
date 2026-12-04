@@ -338,6 +338,7 @@ end
 -- A tool template: an invisible Handle at the tool's Grip, its MeshParts welded to it (a drill's "...Bit" on a Weld
 -- BitJoint whose C0 sits on its axis, so the client can spin it), the Tip, TrailA, TrailB and Bit attachments, and a
 -- SwingTrail between TrailA and TrailB (off: PickSwing turns it on during a slash).
+local TOOL_GLOW_STRENGTH = 5
 local function buildTool(info)
 	local model = BuildingModels.Tools[info.Tier]
 	if not info.ModelId or not model then
@@ -371,6 +372,17 @@ local function buildTool(info)
 	for _, p in parts do
 		style(p, false, Enum.CollisionFidelity.Box)
 		p.CanQuery = false
+		if string.sub(p.Name, -4) == "Glow" then
+			-- (the glowing edges, cracks and runes read on snow by day: an emissive SurfaceAppearance like a dark tower's,
+			-- where Neon washes out in daylight; the golden and candy-cane skins remove it, PickService)
+			p.Material = Enum.Material.SmoothPlastic
+			local appearance = Instance.new("SurfaceAppearance")
+			appearance.Name = "ToolGlow"
+			appearance.ColorMapContent = Content.fromUri(PALETTE)
+			appearance.EmissiveMaskContent = Content.fromUri(WHITE_MASK)
+			appearance.EmissiveStrength = TOOL_GLOW_STRENGTH
+			appearance.Parent = p
+		end
 		p.Anchored = false
 		p.Massless = true
 		p.Parent = tool

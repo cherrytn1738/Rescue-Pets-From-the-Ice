@@ -547,6 +547,33 @@ if RunService:IsStudio() then
 				frame = CFrame.lookAt(at, Vector3.new(0, 4, 0))
 			end
 			copy.Name = "StudioCrowd" .. index
+			-- (the debug action "Stand-in crowd: lend it tools 14-18": each stand-in holds the next of them)
+			local lent = ReplicatedStorage:FindFirstChild("StudioCrowdTools")
+			local tools = if lent then lent:GetChildren() else {}
+			local hand = copy:FindFirstChild("RightHand")
+			local gripAt = hand and hand:FindFirstChild("RightGripAttachment")
+			if #tools > 0 and gripAt then
+				local held = copy:FindFirstChild("IceTool")
+				if held then
+					held:Destroy()
+				end
+				local oldGrip = hand:FindFirstChild("RightGrip")
+				if oldGrip then
+					oldGrip:Destroy()
+				end
+				local tool = tools[(index - 1) % #tools + 1]:Clone()
+				tool.Name = "IceTool"
+				local handle = tool:FindFirstChild("Handle")
+				if handle then
+					local weld = Instance.new("Weld")
+					weld.Name = "RightGrip"
+					weld.Part0, weld.Part1 = hand, handle
+					weld.C0 = gripAt.CFrame
+					weld.C1 = tool.Grip
+					weld.Parent = hand
+				end
+				tool.Parent = copy
+			end
 			copy:PivotTo(frame)
 			local root = copy:FindFirstChild("HumanoidRootPart")
 			if root then

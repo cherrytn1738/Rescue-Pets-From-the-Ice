@@ -110,6 +110,62 @@ return function(sources)
 		end
 	end
 	check(IceLooks.MagicHits.Starburst.Count >= 20 and IceLooks.ToolMagic[18].Hit == "Starburst", "the Starbreaker gets the big starburst")
+	for tier = 12, 18 do
+		check(IceLooks.ToolMagic[tier].Light[2] > IceLooks.ToolMagic[tier - 1].Light[2], "tool " .. tier .. "'s light is brighter than the tier below's")
+	end
+
+	-- The held auras (ToolAura): none on tiers 1-5; tiers 6-10 a subtle one with a small hit of their own; 11-18 a strong
+	-- one growing with the tier; the cost rules
+	local rules = IceLooks.ToolAuraRules
+	check(rules.FirstTier == 6, "auras start at tier 6")
+	check(rules.OtherRate == 0.5 and rules.OtherDistance == 70, "other players' tools at half rate within 70 studs, none beyond")
+	check(rules.NearCamera == nil and rules.CentreRadius == nil and rules.OverlapMargin >= 0,
+		"your own aura stops only while it overlaps your ice block on screen, never for being close to the camera")
+	check(rules.Moving.Speed > 0 and rules.Moving.Rate > 1, "moving leaves a trail of particles")
+	check(rules.Trail.FromTier == 11 and rules.Trail.Lifetime > 0 and rules.Trail.Lifetime < 1, "tiers 11-18 leave a ribbon trail as the tool moves")
+	check(rules.HitFlare.Rate > 1 and rules.HitFlare.Light > 1 and rules.HitFlare.Seconds <= 0.6, "every hit flares the aura briefly")
+	check(rules.NewToolFlare.Rate >= rules.HitFlare.Rate and rules.NewToolFlare.Seconds > rules.HitFlare.Seconds, "the New tool! moment flares more")
+	check(#rules.Golden == 2 and #rules.Candy == 2 and rules.CandySparkles.Texture == "Sparkle", "the skins recolour the aura")
+	local function alive(spec, tier) -- -> particles alive at once, particles a second
+		local total, perSecond = 0, 0
+		for _, e in spec.Emitters do
+			local grow = if e.Locked then 1 else (rules.Grow[tier] or 1)
+			local rate = e.Rate * (1 + (grow - 1) * rules.GrowRate)
+			total += rate * (e.Life[1] + e.Life[2]) / 2
+			perSecond += rate
+		end
+		return total, perSecond
+	end
+	local hitKinds = {}
+	for tier = 1, 18 do
+		local spec = IceLooks.ToolAuras[tier]
+		check((spec ~= nil) == (tier >= rules.FirstTier), "tool " .. tier .. (if tier >= 6 then " has a held aura" else " has none (a plain material)"))
+		if spec then
+			check(#spec.Emitters >= 1, "tool " .. tier .. ": its aura has particles")
+			for _, e in spec.Emitters do
+				check(textures[e.Texture] ~= nil, "tool " .. tier .. ": a known texture (" .. tostring(e.Texture) .. ")")
+				check(e.From == "Head" or (e.From == "Point" and (e.Anchor == nil or e.Anchor == "Tip" or e.Anchor == "TrailA"
+					or e.Anchor == "TrailB" or e.Anchor == "Mid")), "tool " .. tier .. ": each emitter emits from the head or a named point")
+				check(e.Life[1] <= e.Life[2] and e.Speed[1] <= e.Speed[2] and (e.Light or 0) <= 0.6, "tool " .. tier .. ": sane ranges, added light kept low")
+			end
+			check(rules.Grow[tier] ~= nil and (tier == 6 or rules.Grow[tier] >= rules.Grow[tier - 1]), "tool " .. tier .. ": its aura is at least as strong as the tier below's")
+			local particles, perSecond = alive(spec, tier)
+			if tier <= 10 then
+				check(particles >= 2 and particles <= 16 and perSecond <= 12, "tool " .. tier .. ": a subtle but visible aura (" .. math.floor(particles) .. " particles alive)")
+				local hit = IceLooks.MagicHits[spec.Hit]
+				check(hit ~= nil and hit.Count <= 12 and not kinds[spec.Hit] and not hitKinds[spec.Hit], "tool " .. tier .. ": a small hit of its own")
+				hitKinds[spec.Hit] = true
+				check(IceLooks.ToolHit(tier) == spec.Hit, "tool " .. tier .. ": ToolHit finds it")
+			else
+				check(perSecond >= 14 and particles <= 45, "tool " .. tier .. ": a strong aura within its budget (" .. math.floor(perSecond)
+					.. " particles a second, " .. math.floor(particles) .. " alive)")
+				check(IceLooks.ToolHit(tier) == IceLooks.ToolMagic[tier].Hit, "tool " .. tier .. ": ToolHit finds its magic hit")
+			end
+		end
+	end
+	check(IceLooks.ToolHit(1) == nil and IceLooks.ToolHit(5) == nil, "tiers 1-5 have no hit effect")
+	check(IceLooks.ToolAuras[12].Arcs ~= nil and IceLooks.ToolAuras[13].Ribbon ~= nil, "the Thunder Hammer's arcs, the Aurora Blade's ribbon")
+	check(IceLooks.ToolAuras[17].Emitters[1].Orbit ~= nil, "the Cosmic Pick's motes orbit")
 
 	return passed
 end

@@ -94,6 +94,9 @@ function ShopService.BuyUpgrade(player: Player, upgradeId)
 		return { ok = false, message = `Not enough crystals ({NumberFormat.Short(upgrade.Cost)} needed).` }
 	end
 	table.insert(data.Upgrades, upgradeId)
+	if upgrade.Kind == "Tool" then
+		EconomyRules.ToolBought(data) -- (a new tool goes straight into the hand)
+	end
 	if upgrade.Kind == "Building" then
 		PlotService.RefreshBuildings(player, data)
 	end

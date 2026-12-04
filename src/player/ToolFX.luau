@@ -4,8 +4,9 @@ ToolFX (client): the tools' extras (docs/GAME_DESIGN.md, "The tools' look"), on 
    drill's bit spinning on the hit. Your own swings call ToolFX.Trail / ToolFX.SpinBit from PickSwing; other players'
    swings are seen through their Animator (AnimationPlayed fires on every client for a character's animations, which
    replicate from its owner), so everyone sees them with no network traffic of ours.
- * The magical tiers (IceLooks.ToolMagic): a soft light in the tool's colour, and the themed hit effect at the strike
-   (ToolFX.Hit, from TapFeedback: IceLooks.MagicHits).
+ * The magical tiers (IceLooks.ToolMagic): a soft light in the tool's colour; tiers 6-18 a themed hit effect at the
+   strike (ToolFX.Hit, from TapFeedback: IceLooks.MagicHits, IceLooks.ToolHit) and the held aura (ToolAura), which
+   flares on every hit and on the "New tool!" moment.
  * Your new tool: the "New tool! <name>" banner with the tool spinning in it (Banners: it waits its turn and never
    takes input, so tapping goes on), and a flash on the tool as it appears in your hand.
 Reduced effects keeps the tools and drops the trail, the light, the hit effects and the flash's sparkles.
@@ -23,6 +24,7 @@ local UpgradeConfig = require(ReplicatedStorage.UpgradeConfig)
 local Banners = require(script.Parent.Banners)
 local ClientState = require(script.Parent.ClientState)
 local Effects = require(script.Parent.Effects)
+local ToolAura = require(script.Parent.ToolAura)
 
 local ToolFX = {}
 
@@ -150,18 +152,19 @@ local function emitterFor(kind: string)
 		flash.ZOffset = 1.5
 		flash.Parent = holder
 	end
-	made = { holder = holder, burst = burst, flash = flash, count = spec.Count }
+	made = { holder = holder, burst = burst, flash = flash, count = spec.Count or 10 }
 	hitEmitters[kind] = made
 	return made
 end
 
--- The magical tier's hit effect where your tap struck (out: the way the chips fly).
+-- The tier's hit effect where your tap struck (out: the way the chips fly), and your tool's aura flaring.
 function ToolFX.Hit(tier: number, at: Vector3, out: Vector3)
-	local magic = IceLooks.ToolMagic[tier]
-	if not magic or Effects.Reduced() then
+	local kind = IceLooks.ToolHit(tier)
+	if not kind or Effects.Reduced() then
 		return
 	end
-	local made = emitterFor(magic.Hit)
+	ToolAura.Flare(ToolAura.Own(), "Hit")
+	local made = emitterFor(kind)
 	-- the holder's +Y (the emitters' Top) along `out`
 	made.holder.WorldCFrame = CFrame.lookAt(at, at + out) * CFrame.Angles(-math.pi / 2, 0, 0)
 	made.burst:Emit(made.count)
@@ -172,7 +175,7 @@ end
 
 -- The magical tiers' light ---------------------------------------------------------------------------------
 
-local function dress(tool: Instance)
+local function dress(tool: Instance, own: boolean?)
 	if not tool:IsA("Tool") then
 		return
 	end
@@ -195,6 +198,7 @@ local function dress(tool: Instance)
 		light.Brightness = if magic then magic.Light[2] else 0
 		light.Enabled = magic ~= nil and not Effects.Reduced()
 	end
+	ToolAura.Dress(tool, own == true) -- (after the light: the aura drives it)
 end
 
 -- Other players' swings, through their Animator -------------------------------------------------------------
@@ -205,10 +209,12 @@ for name, id in SwingConfig.AnimationIds.R15 do
 		variantOf["rbxassetid://" .. id] = name
 	end
 end
-local familyOf = {} -- [variant] = family name
-for familyName, family in SwingConfig.Families do
-	for _, variant in family.Variants do
-		familyOf[variant] = familyName
+local swingOf = {} -- [variant] = the swing it belongs to (a family's own, or its Heavy swing)
+for _, family in SwingConfig.Families do
+	for _, swing in { family, family.Heavy } do
+		for _, variant in swing.Variants do
+			swingOf[variant] = swing
+		end
 	end
 end
 
@@ -222,9 +228,9 @@ local function watchSwings(character: Model)
 	animator.AnimationPlayed:Connect(function(track: AnimationTrack)
 		local animation = track.Animation
 		local variant = animation and variantOf[animation.AnimationId]
-		local familyName = variant and familyOf[variant]
+		local family = variant and swingOf[variant]
 		local tool = character:FindFirstChild(ToolFX.ToolName)
-		if not familyName or not tool then
+		if not family or not tool then
 			return
 		end
 		local started = os.clock()
@@ -232,7 +238,6 @@ local function watchSwings(character: Model)
 		local current = function()
 			return lastSwing[character] == started
 		end
-		local family = SwingConfig.Family(familyName)
 		local speed = math.max(track.Speed, 0.1)
 		local startAt = math.clamp(track.TimePosition, 0, family.WindUpEnd)
 		if ToolFX.HasTrail(tool, family) then
@@ -241,6 +246,7 @@ local function watchSwings(character: Model)
 		task.delay(math.max(0, family.ImpactAt - startAt) / speed, function()
 			if current() then
 				ToolFX.SpinBit(tool)
+				ToolAura.Flare(tool, "Hit")
 			end
 		end)
 	end)
@@ -353,6 +359,7 @@ local function onOwnTool(tool: Tool)
 		return spinningTool(frame, tool)
 	end)
 	flash(tool, colour)
+	ToolAura.Flare(tool, "NewTool")
 end
 
 -- Every character: dress its tool when it's equipped; others' swings; your new tools.
@@ -361,9 +368,9 @@ local function watchCharacter(owner: Player, character: Model)
 		if child.Name ~= ToolFX.ToolName or not child:IsA("Tool") then
 			return
 		end
-		dress(child)
+		dress(child, owner == player)
 		child:GetAttributeChangedSignal("Skin"):Connect(function()
-			dress(child)
+			dress(child, owner == player)
 		end)
 		if owner == player then
 			onOwnTool(child)
@@ -388,6 +395,23 @@ local function watchPlayer(owner: Player)
 end
 
 function ToolFX.Start()
+	ToolAura.Start()
+	if RunService:IsStudio() then
+		-- (Studio: the performance tests' stand-in players, PetFollow's StudioCrowd: their tools dressed like others')
+		local function standIn(child: Instance)
+			if child:IsA("Model") and string.match(child.Name, "^StudioCrowd%d+$") and not workspace:GetAttribute("StudioNoToolAura") then
+				local tool = child:WaitForChild(ToolFX.ToolName, 5)
+				if tool then
+					dress(tool, false)
+					task.spawn(watchSwings, child)
+				end
+			end
+		end
+		workspace.ChildAdded:Connect(standIn)
+		for _, child in workspace:GetChildren() do
+			task.spawn(standIn, child)
+		end
+	end
 	for _, owner in Players:GetPlayers() do
 		watchPlayer(owner)
 	end
@@ -405,7 +429,7 @@ function ToolFX.Start()
 			for _, owner in Players:GetPlayers() do
 				local tool = owner.Character and owner.Character:FindFirstChild(ToolFX.ToolName)
 				if tool then
-					dress(tool)
+					dress(tool, owner == player)
 				end
 			end
 		end

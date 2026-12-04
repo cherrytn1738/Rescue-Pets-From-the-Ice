@@ -282,6 +282,18 @@ local ACTIONS = {
 		end,
 	},
 	{
+		Id = "SetEquippedTool", Group = "Save", Label = "Hold an owned tool (the Tools tab's Equip: must be owned this run)",
+		Params = { amountParam("Tier", "Tool tier", 1, 18, 1) },
+		Run = function(target, args)
+			dataOf(target)
+			local reply = PickService.Equip(target, args.Tier, true)
+			if not reply.ok then
+				fail(reply.message)
+			end
+			return `{target.Name} holds tool tier {args.Tier} (owns up to {EconomyRules.BestToolTier(PlayerData.Edit(target))})`
+		end,
+	},
+	{
 		Id = "SetBuilding", Group = "Save", Label = "Set one building's count and upgrades (tiers, Masterwork: visual checks)",
 		Params = {
 			{ Name = "Building", Label = "Building", Kind = "choice", Choices = buildingChoices, Default = buildingChoices[1].Value },
@@ -489,6 +501,31 @@ local ACTIONS = {
 			local owned = if args.Mix == "MidGame" then mid else args.Owned
 			local filled = PlotService.FillDummies(creature.Rarity, creature.Id, args.Level, args.Layer, args.Stage, owned)
 			return `Filled {filled} empty plots with dummies ({if args.Mix == "MidGame" then "mid-game" else `every building at {args.Owned}`})`
+		end,
+	},
+	{
+		Id = "CrowdTools", Group = "Testing switches",
+		Label = "Stand-in crowd: lend it tools 14-18 (Studio: copies the templates to ReplicatedStorage for StudioCrowd)",
+		NoTarget = true,
+		Run = function()
+			studioOnly()
+			local source = game:GetService("ServerStorage"):FindFirstChild("ToolTemplates")
+			local old = ReplicatedStorage:FindFirstChild("StudioCrowdTools")
+			if old then
+				old:Destroy()
+			end
+			local folder = Instance.new("Folder")
+			folder.Name = "StudioCrowdTools"
+			local count = 0
+			for tier = 14, 18 do
+				local template = source and source:FindFirstChild("Tool" .. tier)
+				if template then
+					template:Clone().Parent = folder
+					count += 1
+				end
+			end
+			folder.Parent = ReplicatedStorage
+			return `{count} tools lent to the stand-in crowd (set StudioCrowd again to rebuild it)`
 		end,
 	},
 	{

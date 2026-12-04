@@ -100,7 +100,7 @@ def build_tools():
     for tier, look in sorted(g['TOOLS'].items()):
         g['Q'].update({'round': 1.0, 'minor': 1.0, 'corner': 2, 'edge': 2, 'bevel': 2, 'tiny': 0.6})
         b = g['Builder']('ToolT%d' % tier, g['coll_in'](scene, 'Tool %d' % tier))
-        atts = g['FAMILY_BUILD'][look['family']](b, tier, look)
+        atts = g['BUILD'][tier](b, tier, g['SIZE'][tier])
         b.finish()
         a, z = atts['TrailA'].translation, atts['TrailB'].translation
         heads[tier] = list((a + z) / 2)     # the middle of the striking part: the icon's glow sits behind it
