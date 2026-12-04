@@ -16,7 +16,7 @@ local VariantConfig = {}
 VariantConfig.Variants = {
 	{ Id = "Normal", Name = "Normal", Bonus = 1, Tier = 0 },
 	{ Id = "Frosted", Name = "Frosted", OneIn = 25, Bonus = 1.5, Tier = 1,
-		Look = { Sheen = Color3.fromRGB(235, 248, 255), Sparkle = Color3.fromRGB(230, 250, 255), SparkleRate = 3 } },
+		Look = { Sheen = Color3.fromRGB(150, 205, 255), SheenShare = 0.45, Material = "Ice", Sparkle = Color3.fromRGB(230, 250, 255), SparkleRate = 3 } },
 	{ Id = "Crystal", Name = "Crystal", OneIn = 500, Bonus = 2, Tier = 2,
 		Look = { Colour = Color3.fromRGB(140, 215, 255), Transparency = 0.35, Material = "Glass", Sparkle = Color3.fromRGB(200, 240, 255), SparkleRate = 4 } },
 	{ Id = "Aurora", Name = "Aurora", OneIn = 10000, Bonus = 3, Tier = 3, Announce = "Server",

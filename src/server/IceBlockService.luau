@@ -173,7 +173,9 @@ local function announceEverywhere(player: Player, variantName: string, creatureN
 		return
 	end
 	local odds = if oneIn then " " .. VariantRules.Format(oneIn) .. "!" else ""
-	Announcements.Broadcast(string.upper(variantName) .. "!", `{filtered} found a {string.upper(variantName)} {creatureName}!{odds}`)
+	local article = if string.match(variantName, "^[AEIOUaeiou]") then "an" else "a"
+	Announcements.Broadcast(string.upper(variantName) .. "!", `{filtered} found {article} {string.upper(variantName)} {creatureName}!{odds}`,
+		{ WaitForWindows = true })
 end
 
 -- [player] = variant id (debug: "force the next block's creature and variant")

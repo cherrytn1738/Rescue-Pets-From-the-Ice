@@ -106,6 +106,16 @@ local function nextMessage()
 		return
 	end
 	showing = true
+	if item.WaitForWindows then
+		-- (a player's find: never over an open window; it waits, and is dropped after 30 s like a toast)
+		while UIKit.AnyWindowOpen() and os.clock() - item.At < 30 do
+			task.wait(0.5)
+		end
+		if UIKit.AnyWindowOpen() then
+			nextMessage()
+			return
+		end
+	end
 	messageTitle.Text, messageText.Text = item.Title, item.Text
 	local viewport = UIKit.Viewport()
 	local target = math.min(UIKit.HudScale() * 1.15, (viewport.X - 24) / 620)
@@ -128,6 +138,8 @@ ClientState.Event("ServerMessage", function(payload)
 		Title = tostring(payload.Title or "ANNOUNCEMENT"),
 		Text = payload.Text,
 		Seconds = if type(payload.Seconds) == "number" then math.clamp(payload.Seconds, 3, 30) else 8,
+		WaitForWindows = payload.WaitForWindows == true,
+		At = os.clock(),
 	})
 	if not showing then
 		nextMessage()

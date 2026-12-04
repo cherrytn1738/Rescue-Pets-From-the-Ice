@@ -20,24 +20,27 @@ local DEFAULT_SECONDS = 8
 
 local gameEvent
 
-function Announcements.Show(title: string, text: string, seconds: number?)
+function Announcements.Show(title: string, text: string, seconds: number?, waitForWindows: boolean?)
 	gameEvent = gameEvent or ReplicatedStorage:WaitForChild("GameEvent")
 	gameEvent:FireAllClients("ServerMessage", {
 		Title = string.sub(tostring(title), 1, 40),
 		Text = string.sub(tostring(text), 1, MAX_TEXT),
 		Seconds = math.clamp(seconds or DEFAULT_SECONDS, 3, 30),
+		WaitForWindows = waitForWindows == true or nil, -- (a player's find: never over an open window)
 	})
 end
 
 -- Returns true once published (or, in Studio, shown here only), or false and Roblox's message.
-function Announcements.Broadcast(title: string, text: string): (boolean, string?)
+function Announcements.Broadcast(title: string, text: string, options: { WaitForWindows: boolean? }?): (boolean, string?)
+	local waitForWindows = options ~= nil and options.WaitForWindows == true
 	if RunService:IsStudio() then
-		Announcements.Show(title, text)
+		Announcements.Show(title, text, nil, waitForWindows)
 		return true, "Studio: shown in this server only (never published to live servers)"
 	end
 	local ok, problem = pcall(MessagingService.PublishAsync, MessagingService, TOPIC, {
 		Title = string.sub(tostring(title), 1, 40),
 		Text = string.sub(tostring(text), 1, MAX_TEXT),
+		WaitForWindows = waitForWindows or nil,
 	})
 	if not ok then
 		return false, tostring(problem)
@@ -53,7 +56,7 @@ function Announcements.Start()
 	local ok, problem = pcall(MessagingService.SubscribeAsync, MessagingService, TOPIC, function(message)
 		local data = type(message) == "table" and message.Data
 		if type(data) == "table" and type(data.Title) == "string" and type(data.Text) == "string" then
-			Announcements.Show(data.Title, data.Text)
+			Announcements.Show(data.Title, data.Text, nil, data.WaitForWindows == true)
 		end
 	end)
 	if not ok then

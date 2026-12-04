@@ -3,7 +3,7 @@ PetVariants (client): a pet's variant look (docs/GAME_DESIGN.md, "Variants"; Var
 the part-built ones get each part tinted (keeping its shading; the eyes stay), the four mesh giants show their grey twin
 (the Gold set, PetLooks) tinted instead, since their own meshes carry their colours in the vertices.
 
-  Frosted     a frost-white sheen and a few sparkles
+  Frosted     a frost-blue sheen, the Ice material and a few sparkles
   Crystal     translucent ice-blue glass
   Aurora      slowly shifting green, teal and purple       (Step)
   Prismatic   a cycling rainbow                            (Step)
@@ -120,7 +120,7 @@ function PetVariants.Apply(model: Model, creatureId: string, variantId: string?,
 	for _, entry in parts do
 		local part = entry.part
 		if look.Sheen then
-			part.Color = entry.base:Lerp(look.Sheen, 0.35)
+			part.Color = entry.base:Lerp(look.Sheen, look.SheenShare or 0.35) -- (a frost-blue sheen: it shows on white fur too)
 		elseif look.Colour then
 			part.Color = shade(look.Colour, if mesh then Color3.new(0.75, 0.75, 0.75) else entry.base)
 		end
