@@ -310,6 +310,10 @@ local function rescue(player: Player, data)
 	end
 	local variant = VariantRules.IdOf(block.Variant)
 	local firstVariant = variant ~= "Normal" and not (data.VariantsSeen and data.VariantsSeen[variant])
+	-- (the roulette reveal's candidates: the roll's kind, layer and luck, so the client shows real odds)
+	local rollKind = if block.Mythic then "MythicBlock" elseif block.Present then "Present" else "Normal"
+	local rollLayer = layerFor(data).Number
+	local rollLuck = luckFor(player, rollKind)
 	local pet = PetService.Rescue(player, data, creature.Id, variant)
 	Economy.Grant(player, data, burst, "Rescue")
 	data.BlockLevel += 1
@@ -332,6 +336,9 @@ local function rescue(player: Player, data)
 		OneInLucky = oneInLucky or nil, -- (luck raised it: a small clover)
 		Variant = if variant ~= "Normal" then variant else nil,
 		FirstVariant = firstVariant or nil, -- (a variant new to the player: the full reveal)
+		Kind = rollKind,
+		Layer = rollLayer,
+		Luck = rollLuck,
 	})
 	-- a rare variant: the whole server hears it (Aurora and up), every server from Celestial up; and analytics
 	local reach = VariantRules.Announce(variant)

@@ -27,7 +27,7 @@ CHOSEN = {"Key": "C", "Ladder": "A"}
 # the game's mix (AudioConfig.Roulette and Music): volumes at the default sliders
 MIX = {"Press": 0.36, "Land": 0.55, "Burst": 0.55, "Crackle": 0.45, "Music": 0.35, "Duck": 10 ** (-8 / 20),
        "Ladder": [0.62, 0.7, 0.78, 0.85, 0.9, 0.95, 1.0]}
-# the roulette's steps: 12, ease-out (RevealConfig.Roulette: the same numbers)
+# the roulette's steps: 12, ease-out (RouletteConfig.Timing: FirstGap, LastGap at rung 4, Ease)
 STEPS, FIRST_GAP, LAST_GAP = 12, 0.06, 0.38
 
 

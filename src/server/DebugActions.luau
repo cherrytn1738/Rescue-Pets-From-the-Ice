@@ -47,6 +47,8 @@ local RobuxPerks = require(script.Parent.RobuxPerks)
 local LuckService = require(script.Parent.LuckService)
 local BlockRules = require(ReplicatedStorage.BlockRules)
 local RevealRules = require(ReplicatedStorage.RevealRules)
+local RouletteConfig = require(ReplicatedStorage.RouletteConfig)
+local VariantRules = require(ReplicatedStorage.VariantRules)
 local Economy = require(script.Parent.Economy)
 local EconomyRules = require(ReplicatedStorage.EconomyRules)
 local AnalyticsConfig = require(ReplicatedStorage.AnalyticsConfig)
@@ -71,6 +73,11 @@ end
 -- Choice lists ---------------------------------------------------------------------------------
 
 local onOff = { { Value = "On", Label = "On" }, { Value = "Off", Label = "Off" } }
+local modeChoices = { { Value = "Full", Label = "Full roulette" }, { Value = "Quick", Label = "Quick (under 1 s)" } }
+local rungChoices = { { Value = "Real", Label = "Real (the creature's own odds)" }, { Value = "0", Label = "0: no rung (1 in 5)" } }
+for index, rung in RouletteConfig.Ladder do
+	table.insert(rungChoices, { Value = tostring(index), Label = `{index}: {rung.Text}` })
+end
 local variantChoices = {}
 for _, variant in require(ReplicatedStorage.VariantConfig).Variants do
 	table.insert(variantChoices, { Value = variant.Id, Label = variant.Name })
@@ -524,44 +531,57 @@ local ACTIONS = {
 			return `{target.Name}'s block now holds a {args.Variant} {args.Creature}`
 		end,
 	},
-	-- The rescue reveal (RescueReveal; docs/GAME_DESIGN.md "The rescue moment")
+	-- The roulette reveal (RescueReveal; docs/GAME_DESIGN.md "The rescue moment")
 	{
-		Id = "RevealReplay", Group = "Ice block", Label = "Reveal: replay the rescue cutscene on the target's block for a rarity, with or without luck (nothing is rescued)",
+		Id = "RevealReplay", Group = "Ice block", Label = "Reveal: replay the roulette reveal on the target's block (a creature, a variant, a ladder rung; nothing is rescued)",
 		Params = {
-			{ Name = "Rarity", Label = "Rarity", Kind = "choice", Choices = rarityChoices, Default = "Mythic" },
+			{ Name = "Creature", Label = "Creature", Kind = "choice", Choices = creatureChoices, Default = creatureChoices[1].Value },
+			{ Name = "Variant", Label = "Variant", Kind = "choice", Choices = variantChoices, Default = "Normal" },
+			{ Name = "Rung", Label = "Ladder rung (Real = the real odds)", Kind = "choice", Choices = rungChoices, Default = "Real" },
+			{ Name = "Mode", Label = "Version", Kind = "choice", Choices = modeChoices, Default = "Full" },
 			{ Name = "Luck", Label = "With luck (x2.5, the clover)", Kind = "choice", Choices = onOff, Default = "Off" },
 		},
 		Run = function(target, args)
 			local data = dataOf(target)
+			local creature = CreatureConfig.Get(args.Creature)
+			if not creature then
+				fail("no such creature")
+			end
 			local layer = LayerConfig.LayerForLevel(data.BlockLevel, data.MaxLayerOpened)
-			-- a creature of that rarity in this layer (its "1 in X" from the layer's odds), else from the whole roster
-			local pick
-			for _, creature in CreatureConfig.PoolForLayer(layer.Number) do
-				if creature.Rarity == args.Rarity then
-					pick = creature
-				end
-			end
-			local layerNumber = layer.Number
-			if not pick then
-				layerNumber = #LayerConfig.Layers
-				for _, creature in CreatureConfig.PoolForLayer(layerNumber) do
-					if creature.Rarity == args.Rarity then
-						pick = creature
-					end
-				end
-			end
-			if not pick then
-				fail(`no {args.Rarity} creature to show`)
-			end
+			local layerNumber = math.max(layer.Number, creature.FirstLayer or 1)
 			local luck = if args.Luck == "On" then 2.5 else 1
-			local oneIn = RevealRules.OneIn(RevealRules.Chance("Normal", { Layer = layerNumber, Rarity = pick.Rarity, Luck = luck }))
+			local oneIn
+			if args.Rung == "Real" then
+				local chance = RevealRules.Chance("Normal", { Layer = layerNumber, Rarity = creature.Rarity, Luck = luck })
+				oneIn = VariantRules.OneIn(chance and chance * VariantRules.Chance(args.Variant, luck))
+			else
+				-- a number on that rung (1.7 times its threshold; rung 0: 1 in 5)
+				local rung = RouletteConfig.Ladder[tonumber(args.Rung) or 0]
+				oneIn = VariantRules.OneIn(1 / (if rung then rung.From * 1.7 else 5))
+			end
 			ReplicatedStorage.GameEvent:FireClient(target, "RevealReplay", {
-				CreatureId = pick.Id,
-				Rarity = pick.Rarity,
+				CreatureId = creature.Id,
+				Variant = if args.Variant ~= "Normal" then args.Variant else nil,
 				OneIn = oneIn,
-				OneInLucky = RevealRules.LuckHelped("Normal", pick.Rarity, luck) or nil,
+				OneInLucky = if luck > 1 then true else nil,
+				Kind = "Normal",
+				Layer = layerNumber,
+				Luck = luck,
+				Force = args.Mode,
 			})
-			return `{target.Name}: the reveal of a {pick.Name} ({if oneIn then RevealRules.Format(oneIn) else "no odds"}{if args.Luck == "On" then ", with luck" else ""})`
+			return `{target.Name}: the {string.lower(args.Mode)} reveal of a {VariantRules.Label(creature.Name, args.Variant)} ({if oneIn then VariantRules.Format(oneIn) else "no odds"})`
+		end,
+	},
+	{
+		Id = "RouletteDemo", Group = "Sound", Label = "Roulette: play a key-press roll or a ladder climb in one of the candidate styles",
+		Params = { { Name = "Style", Label = "Style", Kind = "choice", Choices = {
+			{ Value = "KeyA", Label = "Key press A" }, { Value = "KeyB", Label = "Key press B" }, { Value = "KeyC", Label = "Key press C" },
+			{ Value = "LadderA", Label = "Ladder A" }, { Value = "LadderB", Label = "Ladder B" },
+		}, Default = "KeyC" } },
+		Run = function(target, args)
+			local kind, style = string.match(args.Style, "^(%a-)(%u)$")
+			ReplicatedStorage.GameEvent:FireClient(target, "RouletteDemo", { [kind] = style })
+			return `{target.Name} hears the {kind} style {style}`
 		end,
 	},
 	-- Luck (LuckService; docs/GAME_DESIGN.md "Luck")

@@ -1,5 +1,5 @@
 -- Reveal spec: RevealRules, the rescue reveal's "1 in X" (its chance for every kind of block, luck, the rounding and
--- the text) and RevealConfig's cutscenes against the doc. Run: python tools/run_specs.py Reveal
+-- the text). The roulette itself: tests/Roulette.spec.luau. Run: python tools/run_specs.py Reveal
 return function(sources)
 	local passed = 0
 	local function check(condition, message)
@@ -21,11 +21,11 @@ return function(sources)
 		modules[name] = chunk()
 		return modules[name]
 	end
-	for _, name in { "CreatureConfig", "LayerConfig", "RebirthConfig", "LuckConfig", "LuckRules", "BlockRules", "MonetizationConfig", "EventConfig", "EventRules", "RevealConfig", "RevealRules" } do
+	for _, name in { "CreatureConfig", "LayerConfig", "RebirthConfig", "LuckConfig", "LuckRules", "BlockRules", "MonetizationConfig", "EventConfig", "EventRules", "RevealRules" } do
 		loadPure(name)
 	end
 	local R, CreatureConfig, LayerConfig = modules.RevealRules, modules.CreatureConfig, modules.LayerConfig
-	local Monetization, EventRules, EventConfig, RevealConfig = modules.MonetizationConfig, modules.EventRules, modules.EventConfig, modules.RevealConfig
+	local Monetization, EventRules, EventConfig = modules.MonetizationConfig, modules.EventRules, modules.EventConfig
 
 	-- Rounding and the text -----------------------------------------------------------------------------
 	check(R.Round(5) == 5 and R.Round(4.6) == 5 and R.Round(0.3) == 1, "under 100: the nearest whole number, at least 1")
@@ -94,23 +94,6 @@ return function(sources)
 	check(not R.LuckHelped("Normal", "Epic", 1), "...not without luck")
 	check(not R.LuckHelped("MythicBlock", "Mythic", 3) and not R.LuckHelped("Present", "Rare", 3) and not R.LuckHelped("Guarantee", "Rare", 3),
 		"...nor on a block luck doesn't touch")
-
-	-- The cutscenes: every rarity has one, longer and bigger with rarity ------------------------------------------------
-	local last = 0
-	for _, rarity in CreatureConfig.Rarities do
-		local scene = RevealConfig.Scenes[rarity.Id]
-		check(scene ~= nil and type(scene.Seconds) == "number", `{rarity.Id} has a cutscene`)
-		check(scene.Seconds >= last, `{rarity.Id}'s cutscene is no shorter than the one before`)
-		last = scene.Seconds
-	end
-	check(RevealConfig.Scenes.Common.Seconds >= 2.5 and RevealConfig.Scenes.Common.Seconds <= 3 and RevealConfig.Scenes.Uncommon.Seconds <= 3,
-		"Common and Uncommon: about 2.5-3 s")
-	check(math.abs(RevealConfig.Scenes.Rare.Seconds - 4) <= 0.5 and math.abs(RevealConfig.Scenes.Epic.Seconds - 5) <= 0.5, "Rare about 4 s, Epic about 5 s")
-	check(RevealConfig.Scenes.Legendary.Seconds >= 7 and RevealConfig.Scenes.Mythic.Seconds <= 8, "Legendary and Mythic: about 7-8 s")
-	check(RevealConfig.Scenes.Legendary.SlowMotion and RevealConfig.Scenes.Mythic.SlowMotion and not RevealConfig.Scenes.Common.SlowMotion,
-		"the full cinematic (slow motion) for Legendary and Mythic only")
-	check(RevealConfig.Reduced == "Common", "reduced effects: the Common version for every rarity")
-	check(RevealConfig.MinTextPixels >= 13, "the 1 in X text at least 13 px on phones")
 
 	return passed
 end

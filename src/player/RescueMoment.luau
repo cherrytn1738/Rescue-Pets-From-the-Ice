@@ -16,14 +16,13 @@ local IceLooks = require(ReplicatedStorage.IceLooks)
 local NumberFormat = require(ReplicatedStorage.NumberFormat)
 local PetLooks = require(ReplicatedStorage.Pets.PetLooks)
 local UIKit = require(ReplicatedStorage.UIKit)
+local VariantRules = require(ReplicatedStorage.VariantRules)
 local Banners = require(script.Parent.Banners)
 local ClientState = require(script.Parent.ClientState)
 local Effects = require(script.Parent.Effects)
 local IceBlocks = require(script.Parent.IceBlocks)
 local PetFade = require(script.Parent.PetFade)
 local RescueReveal = require(script.Parent.RescueReveal)
-local RevealConfig = require(ReplicatedStorage.RevealConfig)
-local RevealRules = require(ReplicatedStorage.RevealRules)
 local SantaHat = require(script.Parent.SantaHat)
 
 local RescueMoment = {}
@@ -43,94 +42,12 @@ local function frostPuff(position: Vector3)
 	end
 end
 
--- The reveal's "1 in X" over the creature (RescueReveal: the server's number, a small clover when luck raised it): it
--- pops up with a bounce in the rarity's colour, stays, then fades. A screen label that follows the creature's upper
--- body every frame (a creature the size of the ice put a label above its head off the top of the screen), kept below
--- the block bar and on screen, sized with the HUD and never under RevealConfig.MinTextPixels.
-local labelScreen = nil
-local function oneInLabel(model: Model, label, seconds: number)
-	if not label or not label.OneIn then
-		return
-	end
-	if not labelScreen or not labelScreen.Parent then
-		labelScreen = Instance.new("ScreenGui")
-		labelScreen.Name = "RevealLabel"
-		labelScreen.ResetOnSpawn = false
-		labelScreen.IgnoreGuiInset = true
-		labelScreen.DisplayOrder = 25 -- (under the banners: they wait for the reveal anyway)
-		labelScreen.Parent = player:WaitForChild("PlayerGui")
-	end
-	local size = label.Size or 3.4
-	local hud = UIKit.HudScale()
-	local width, height = math.floor(64 * size * hud), math.floor(16 * size * hud)
-	height = math.max(height, RevealConfig.MinTextPixels + 8)
-	local row = Instance.new("Frame")
-	row.Name = "OneIn"
-	row.BackgroundTransparency = 1
-	row.AnchorPoint = Vector2.new(0.5, 0.5)
-	row.Size = UDim2.fromOffset(math.max(width, height * 4), height)
-	row.Parent = labelScreen
-	local scale = Instance.new("UIScale")
-	scale.Scale = 0
-	scale.Parent = row
-	local colour = IceLooks.RarityColors[label.Rarity] or Color3.new(1, 1, 1)
-	local text = UIKit.Label(row, "Text", RevealRules.Format(label.OneIn), 96, colour)
-	text.TextXAlignment = Enum.TextXAlignment.Center
-	text.TextScaled = true
-	text.Size = if label.Lucky then UDim2.new(0.82, 0, 1, 0) else UDim2.fromScale(1, 1)
-	local limit = Instance.new("UITextSizeConstraint")
-	limit.MinTextSize, limit.MaxTextSize = RevealConfig.MinTextPixels, 96
-	limit.Parent = text
-	if label.Lucky then
-		local clover = Instance.new("ImageLabel")
-		clover.Name = "Clover"
-		clover.BackgroundTransparency = 1
-		clover.Image = UIKit.IconImage("Luck") or ""
-		clover.ScaleType = Enum.ScaleType.Fit
-		clover.AnchorPoint = Vector2.new(1, 0.5)
-		clover.Position, clover.Size = UDim2.fromScale(1, 0.5), UDim2.fromScale(0.18, 1)
-		clover.Parent = row
-	end
-	local started = os.clock()
-	local connection
-	connection = RunService.RenderStepped:Connect(function()
-		local t = os.clock() - started
-		if not model.Parent or t > seconds + 0.4 then
-			connection:Disconnect()
-			row:Destroy()
-			return
-		end
-		-- over the creature's upper body (it grows out of the ice, then shrinks to pet size), on screen, below the bar
-		local camera = Workspace.CurrentCamera
-		local frame, extents = model:GetBoundingBox()
-		local point, inFront = camera:WorldToViewportPoint(frame.Position + Vector3.new(0, extents.Y * 0.2 + t * 0.25, 0))
-		local viewport = camera.ViewportSize
-		-- (never over the block bar or the chips under it)
-		local hud = player.PlayerGui:FindFirstChild("HUD")
-		local chips = hud and hud:FindFirstChild("Chips", true)
-		local below = if chips and chips:IsA("GuiObject") then chips.AbsolutePosition.Y + chips.AbsoluteSize.Y else viewport.Y * 0.2
-		if hud and chips and not (hud :: ScreenGui).IgnoreGuiInset then
-			below += game:GetService("GuiService"):GetGuiInset().Y -- (this label's screen ignores the top bar's inset)
-		end
-		local top = math.max(viewport.Y * 0.2, below + 4) + row.AbsoluteSize.Y / 2
-		row.Visible = inFront
-		row.Position = UDim2.fromOffset(math.clamp(point.X, row.AbsoluteSize.X / 2, viewport.X - row.AbsoluteSize.X / 2),
-			math.clamp(point.Y, top, viewport.Y * 0.8))
-		-- a bounce in (overshoot, settle), a fade at the end
-		local pop = math.clamp(t / 0.35, 0, 1)
-		scale.Scale = if pop < 1 then 1.25 * math.sin(pop * math.pi * 0.5) else 1 + 0.25 * math.exp(-(t - 0.35) * 9) * math.cos((t - 0.35) * 24)
-		local fade = math.clamp((t - seconds) / 0.4, 0, 1)
-		text.TextTransparency = fade
-		text.Outline.Transparency = fade
-	end)
-end
-
 local function play(creatureId: string, view)
 	local data = PetLooks.Data(creatureId)
 	if not data then
 		return
 	end
-	-- the reveal (RescueReveal): "1 in X" over it, and it stays at the block until the cutscene ends
+	-- the roulette reveal (RescueReveal) plays over the screen: the creature stays by the block until it ends
 	local label = RescueReveal.LabelFor(creatureId)
 	local stay = if label then math.max(0, label.HoldSeconds - 1.1) else 0
 	local start = view.base * CFrame.new(0, 0.2, 0)
@@ -171,9 +88,6 @@ local function play(creatureId: string, view)
 		end)
 	end
 
-	if label then
-		oneInLabel(model, label, math.max(RevealConfig.LabelSeconds, label.HoldSeconds))
-	end
 	local t0 = os.clock()
 	local parts = PetFade.Parts(model)
 	local fade, shown = 0, nil
@@ -254,12 +168,13 @@ function RescueMoment.Start()
 		-- the rescue banner: smaller, the creature's picture, the breaking bonus first and the crystals as a smaller second
 		-- line; never over an open window (it waits, or becomes a toast)
 		local color = IceLooks.RarityColors[creature.Rarity]
-		local bonus = math.floor(EconomyRules.PetBonusOf({ CreatureId = creature.Id }) * 100 + 0.5)
+		local variant = VariantRules.IdOf(payload.Variant)
+		local bonus = math.floor(EconomyRules.PetBonusOf({ CreatureId = creature.Id, Variant = variant }) * 100 + 0.5)
 		local subtitle = `{string.upper(creature.Rarity)}  ·  +{NumberFormat.Short(payload.Burst or 0)} crystals`
 		if payload.First then
 			subtitle = "NEW!  " .. subtitle
 		end
-		local headline = `{creature.Name} rescued! +{bonus}% breaking`
+		local headline = `{VariantRules.Label(creature.Name, variant)} rescued! +{bonus}% breaking`
 		Banners.Big(headline, subtitle, color, 2.8, nil, {
 			Small = true,
 			Image = UIKit.IconImage("Creature_" .. creature.Id),

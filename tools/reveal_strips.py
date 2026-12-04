@@ -1,14 +1,14 @@
-"""reveal_strips.py - frame strips of the rescue reveal (RescueReveal) for review: for each rarity, it replays the
-cutscene on your block (debug "RevealReplay": nothing is rescued), pins its clock frame by frame (the client's
-Workspace attribute StudioRevealAt, Studio only) and saves a picture of each, then one strip per reveal.
+"""reveal_strips.py - frame strips of the roulette reveal (RescueReveal, RouletteView) for review: for each case it
+replays the reveal on your block (debug "RevealReplay": nothing is rescued), pins its clock frame by frame (the client's
+Workspace attribute StudioRevealAt, Studio only) at the moments that matter (RouletteRules.Timeline: the bars, the
+build-up, the break, the roulette, the landing, each rung, the reveal, the bars leaving) and saves a picture of each,
+then one strip per case.
 
-    python tools/reveal_strips.py                         # Common, Rare, Epic, Mythic; without and with luck
-    python tools/reveal_strips.py Mythic --luck On --tag phone_844x390
+    python tools/reveal_strips.py                       # every case below
+    python tools/reveal_strips.py common_quick aurora_rare --tag phone_844x390
 
 Needs a solo Play running at your plot (no window open), Studio in front. Pictures go to
-store-assets/visual-review/rescue-reveal/<rarity>_<luck>[_tag]_<n>.jpg and the strip <rarity>_<luck>[_tag].jpg.
-After the burst the pieces, the creature and the "1 in X" run on their own clocks, so those frames are a few tenths of
-a second apart in real time.
+store-assets/visual-review/roulette/<case>[_tag]_<n>.jpg and the strip <case>[_tag].jpg.
 """
 import argparse, base64, io, json, os, sys, time
 
@@ -17,17 +17,49 @@ sys.path.insert(0, HERE)
 from run_specs import StudioMcp  # noqa: E402
 from PIL import Image  # noqa: E402
 
-OUT = os.path.join(os.path.dirname(HERE), "store-assets", "visual-review", "rescue-reveal")
-# the cutscene's times to show (RevealConfig: Break, Seconds), as shares of the time to the break, then after it
-SCENES = {"Common": (1.45, 2.6), "Uncommon": (1.6, 2.8), "Rare": (2.4, 4.0), "Epic": (3.1, 5.0), "Legendary": (4.6, 7.5), "Mythic": (4.9, 8.0)}
+OUT = os.path.join(os.path.dirname(HERE), "store-assets", "visual-review", "roulette")
+# case: (creature, variant, ladder rung ("Real" = its own odds), version)
+CASES = {
+    "common_quick": ("SnowBunny", "Normal", "0", "Quick"),
+    "common_full": ("SnowBunny", "Normal", "0", "Full"),
+    "crystal_common": ("SnowBunny", "Crystal", "3", "Full"),  # "Super Lucky!"
+    "epic": ("MiniYeti", "Normal", "Real", "Full"),
+    "aurora_rare": ("PolarBearCub", "Aurora", "4", "Full"),  # "Ultra Lucky!"
+    "absolute_zero_titan": ("SpiritWhale", "AbsoluteZero", "Real", "Full"),  # "ABSOLUTE ZERO!"
+}
 
 START = r'''
 local RS = game:GetService("ReplicatedStorage")
 local me = game.Players.LocalPlayer
 workspace:SetAttribute("StudioRevealAt", 0)
-RS.DebugRequest:InvokeServer("Run", { Action = "RevealReplay", Target = me.UserId, Args = { Rarity = "%RARITY%", Luck = "%LUCK%" }, Confirmed = true })
-task.wait(0.5)
-return "started"
+local r = RS.DebugRequest:InvokeServer("Run", { Action = "RevealReplay", Target = me.UserId,
+	Args = { Creature = "%CREATURE%", Variant = "%VARIANT%", Rung = "%RUNG%", Mode = "%MODE%", Luck = "On" }, Confirmed = true })
+task.wait(0.8)
+-- the moments to show, from the same rules the reveal uses (the result's 1 in X is in the debug reply)
+local RouletteRules = require(RS.RouletteRules)
+local RouletteConfig = require(RS.RouletteConfig)
+local number, word = string.match(r and r.message or "", "1 in ([%d,%.]+)%s*(%a*)%)$")
+local scale = ({ million = 1e6, billion = 1e9, trillion = 1e12, quadrillion = 1e15 })[word or ""] or 1
+local oneIn = number and tonumber((string.gsub(number, ",", ""))) * scale
+local times = {}
+if "%MODE%" == "Quick" then
+	local q = RouletteConfig.Quick
+	times = { 0.04, q.Pop, q.Pop + q.Fill * 0.5, q.Pop + q.Fill + 0.05, q.Pop + q.Fill + q.Hold + q.Fade * 0.5 }
+else
+	local tier = RouletteRules.LadderTier(oneIn)
+	local line = RouletteRules.Timeline(tier)
+	times = { 0.2, line.Break - 0.05, line.Break + 0.12, line.Steps[math.floor(#line.Steps / 2)] + 0.02, line.Landed + 0.05 }
+	for rung, at in line.Rungs do
+		if rung == 1 or rung == #line.Rungs or rung == math.floor((#line.Rungs + 1) / 2) then
+			table.insert(times, at + 0.15)
+		end
+	end
+	table.insert(times, line.Reveal + RouletteConfig.Timing.Fill + 0.2)
+	table.insert(times, line.Leave + 0.17)
+end
+local out = {}
+for _, t in times do table.insert(out, string.format("%.3f", t)) end
+return (r and r.message or "?") .. "|" .. table.concat(out, ",")
 '''
 PIN = 'workspace:SetAttribute("StudioRevealAt", %T%) task.wait(%WAIT%) return "pinned"'
 END = 'workspace:SetAttribute("StudioRevealAt", nil) task.wait(%WAIT%) return "free"'
@@ -35,8 +67,7 @@ END = 'workspace:SetAttribute("StudioRevealAt", nil) task.wait(%WAIT%) return "f
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("rarities", nargs="*", default=["Common", "Rare", "Epic", "Mythic"])
-    parser.add_argument("--luck", choices=["On", "Off", "Both"], default="Both")
+    parser.add_argument("cases", nargs="*", default=list(CASES))
     parser.add_argument("--tag", default="")
     args = parser.parse_args()
     os.makedirs(OUT, exist_ok=True)
@@ -52,34 +83,29 @@ def main():
         png = next((base64.b64decode(i["data"]) for i in result.get("content", []) if i.get("type") == "image"), None)
         return Image.open(io.BytesIO(png)).convert("RGB") if png else None
 
-    lucks = ["Off", "On"] if args.luck == "Both" else [args.luck]
-    for rarity in args.rarities:
-        brk, total = SCENES[rarity]
-        for luck in lucks:
-            name = f"{rarity.lower()}_{'luck' if luck == 'On' else 'noluck'}" + (f"_{args.tag}" if args.tag else "")
-            luau(START.replace("%RARITY%", rarity).replace("%LUCK%", luck))
-            frames = []
-            # before the break: the cracks spreading, the camera in, the still beat; then the burst and the reveal
-            for t in (0.1, brk * 0.45, brk * 0.85, brk - 0.05):
-                luau(PIN.replace("%T%", f"{t:.2f}").replace("%WAIT%", "0.3"))
-                frames.append(capture(f"{name}_{len(frames)}"))
-            luau(PIN.replace("%T%", f"{brk + 0.05:.2f}").replace("%WAIT%", "0.25"))
+    for case in args.cases:
+        creature, variant, rung, mode = CASES[case]
+        name = case + (f"_{args.tag}" if args.tag else "")
+        reply = luau(START.replace("%CREATURE%", creature).replace("%VARIANT%", variant).replace("%RUNG%", rung).replace("%MODE%", mode))
+        message, _, times = str(reply).strip('"').rpartition("|")
+        print(f"{name}: {message}", flush=True)
+        frames = []
+        for t in [float(x) for x in times.split(",") if x]:
+            luau(PIN.replace("%T%", f"{t:.3f}").replace("%WAIT%", "0.35"))
             frames.append(capture(f"{name}_{len(frames)}"))
-            luau(END.replace("%WAIT%", "0.6"))
-            frames.append(capture(f"{name}_{len(frames)}"))
-            frames.append(capture(f"{name}_{len(frames)}"))
-            luau('task.wait(%s) return "done"' % max(0.5, total - brk))
-            frames = [f for f in frames if f]
-            for i, frame in enumerate(frames):
-                frame.save(os.path.join(OUT, f"{name}_{i}.jpg"), quality=88)
-            width = 480
+        luau(END.replace("%WAIT%", "1.5"))
+        frames = [f for f in frames if f]
+        for i, frame in enumerate(frames):
+            frame.save(os.path.join(OUT, f"{name}_{i}.jpg"), quality=88)
+        if frames:
+            width = 420
             thumbs = [f.resize((width, int(f.height * width / f.width))) for f in frames]
             strip = Image.new("RGB", (width * len(thumbs), thumbs[0].height), "black")
             for i, thumb in enumerate(thumbs):
                 strip.paste(thumb, (i * width, 0))
             strip.save(os.path.join(OUT, name + ".jpg"), quality=88)
-            print(f"{name}: {len(frames)} frames", flush=True)
-            time.sleep(1.5)
+        print(f"{name}: {len(frames)} frames", flush=True)
+        time.sleep(1.0)
     luau('workspace:SetAttribute("StudioRevealAt", nil) return "clean"')
 
 

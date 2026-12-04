@@ -401,10 +401,11 @@ local function makeView(plot: Model)
 	return view
 end
 
--- The rescue reveal (RescueReveal): revealer(view, creatureId, rarity) starts your own block's cutscene and returns its
--- state, or nil (no cutscene: the plain shatter). While view.reveal is set the broken block holds on the mound at its
--- last look (trembling: reveal.shake) and the next block waits, out of sight; IceBlocks.Break ends the hold with the
--- shatter.
+-- The rescue reveal (RescueReveal): revealer(view, creatureId) starts your own rescue's reveal and returns a state to
+-- hold the broken block for its short build-up, or nil (the plain shatter now; the reveal plays over the screen). While
+-- view.reveal is set the broken block holds on the mound at its last look (trembling: reveal.shake); IceBlocks.Break
+-- ends the hold with the shatter and the next block comes straight in: it never waits for the reveal. A rescue that
+-- comes while a block is still held goes to the revealer too (it breaks the held block first: nothing is lost).
 local revealer = nil
 function IceBlocks.SetRevealer(callback)
 	revealer = callback
@@ -484,8 +485,8 @@ local function update(view, dt: number)
 		view.rescueCount = rescues
 		if not first then
 			local rescued = attrs:GetAttribute("Rescued")
-			if isMine and revealer and view.built and rescued and not view.reveal then
-				local ok, state = pcall(revealer, view, rescued, view.built.rarity)
+			if isMine and revealer and rescued then
+				local ok, state = pcall(revealer, view, rescued)
 				view.reveal = if ok then state else nil
 				if not ok then
 					warn("[Reveal] " .. tostring(state))
@@ -508,8 +509,6 @@ local function update(view, dt: number)
 		-- (the broken block, as it was: the server's attributes already describe the next one)
 		present, level, layer, hp = true, view.built.level, view.built.layer, 0
 		creatureId, rarity, stage = view.built.creatureId, view.built.rarity, 4
-	elseif view.holdNext then
-		present = false -- (after the break, the reveal is still showing: the next block waits until it ends)
 	end
 	local look = IceLooks.Layers[layer] or IceLooks.Layers[1]
 	local height = BlockRules.Height(level)
@@ -686,7 +685,7 @@ local function update(view, dt: number)
 	end
 end
 
--- The reveal's break: the held block shatters (slow: the pieces in slow motion), the next block may come in.
+-- The reveal's break: the held block shatters (slow: the pieces in slow motion) and the next block comes straight in.
 function IceBlocks.Break(view, slow: number?)
 	local reveal = view.reveal
 	if not reveal then
@@ -694,13 +693,13 @@ function IceBlocks.Break(view, slow: number?)
 	end
 	view.reveal = nil
 	view.present = false -- (the next block slides in on its sled when it shows)
-	view.holdNext = true -- (...once the reveal has ended: IceBlocks.Release)
 	shatter(view, reveal.creatureId, slow)
 end
 
--- The reveal has ended: the next block may come in (straight away if it's already there).
-function IceBlocks.Release(view)
-	view.holdNext = nil
+-- The block's look is built again on the next frame (a debug replay shattered a block that wasn't really broken).
+function IceBlocks.Rebuild(view)
+	view.key = nil
+	view.present = false
 end
 
 -- A tap or a building hit: the block shudders.

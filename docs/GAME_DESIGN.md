@@ -132,19 +132,32 @@ Auras follow the effect rules (your plot at full rate, others at half within 70 
 
 **Every hit.** The block squashes about 3% and springs back (a new tap restarts it, never stacking), a small white glint flashes where the tool strikes, and ice chips, crystal bits and the tool's sparks burst out of the exact spot the player clicked or touched (where that ray meets the block, out along the face and towards the camera; a tap that misses the block uses the nearest point of the face towards the camera, a gamepad the middle of that face), and a crunch plays. Its pitch rises slightly during fast tapping streaks. Where the player clicked or touched, a small white flash with a few short white streaks bursts out (about 0.25 s), and "+N" pops up 30-70 px away at a random angle: the crystals that tap earned (the server's figure, so it matches the counter), in the chunky UI font, white with a dark outline and short numbers (+6, +1.2K), popping in with a little jiggle, then floating up and fading in about 0.7 s. With a gamepad it shows at the ice block. Auto Pick's taps don't show it, and reduced effects keeps the number but drops the streaks.
 
-**The rescue reveal.** When your own block's HP reaches zero, the ice shatters in a short cutscene, and when it breaks the creature is revealed with "1 in X" (its real odds) floating over it. Every rarity gets one; length and drama grow with rarity:
+**The rescue reveal: the roulette.** When your own block's HP reaches zero, the rescue is revealed with a roulette that shows how lucky it was. There are two versions:
 
-| Rarity | Cutscene | What it adds |
+- **The full roulette** plays for a creature or a variant new to you, for a result of 1 in 100 or rarer, and otherwise only when 20 seconds have passed since the last full one:
+  1. Black letterbox bars (about 12% of the screen each) slide in, the camera eases in close, the HUD hides and the music ducks about 8 dB.
+  2. The build-up: the block trembles harder and harder while glowing cracks spread over it with a quickening crackle (about half a second for a common result, up to about 1.5 s for the rarest).
+  3. The break: the ice bursts (the next block comes straight in behind it) and a creature **silhouette** pops up, solid dark with a thin rim in its rarity's colour (a variant's colour for a variant), with "1 in X" above it.
+  4. The roulette: 8 to 14 steps (more for rarer results) through real candidates from the roll's own pool, sometimes with a variant, each showing its real odds with your luck, quick at first and slowing down (ease-out), the step before the end often a rarer near miss, landing on the real result. Every step is a soft key press, fuller and lower as it slows; the last is the heavier landing press.
+  5. The luck ladder: the result climbs one rung at a time to its own rung (table below), each with its sting; rays turn behind the creature from Super Lucky, confetti and a white flash from Ultra Lucky, a screen-filling burst on the top two.
+  6. The reveal: the silhouette fills in with the real creature in its variant's look, its name big ("Crystal Snow Bunny"), the variant's bonus and the rarity under it, and the final "1 in X" with a small clover when luck improved the odds. The bars leave, the camera goes back exactly where you had it (on phones too), the HUD and music come back, and then the rescue banner, the Book card and the messages follow.
+  About 3–4 s for a common result, up to about 10 s for a Glacier Miracle or Absolute Zero.
+- **The quick version** is everything else (and always with reduced effects): the silhouette pops up, fills in with the creature, "1 in X", one landing press, all in under a second, with no bars, no camera move and no roulette. The block shatters at once.
+
+| Ladder rung | Result | Adds |
 | --- | --- | --- |
-| Common, Uncommon | about 2.5–3 s | A gentle camera push-in, cracks spreading over the shell with crunchy crackles, the block trembling, a brief freeze-frame before it breaks, a juicy pop of the pre-cut pieces, the creature hopping out with a squash and a bounce, and "1 in X" popping up with a bounce |
-| Rare | about 4 s | The same beats, bigger, with soft blue light bursting through the cracks |
-| Epic | about 5 s | Purple light, stronger trembling, a bigger burst |
-| Legendary, Mythic | about 7–8 s | The full cinematic: the camera moves in, cracks of light in the rarity's colour, the block trembles, a beat of silence, then it explodes in slow motion and the creature is revealed in a burst of its rarity's glow, with "1 in X" big in the rarity's colour |
+| Lucky! | 1 in 10 or rarer | its sting |
+| Very Lucky! | 1 in 100 or rarer | its sting |
+| Super Lucky! | 1 in 1,000 or rarer | rays |
+| Ultra Lucky! | 1 in 10,000 or rarer | rays, confetti, a flash |
+| Insanely Lucky! | 1 in 1,000,000 or rarer | rays, confetti, a flash |
+| Glacier Miracle! | 1 in 1,000,000,000 or rarer | rays, confetti, a flash, the screen-filling burst, the sting's flourish and boom |
+| ABSOLUTE ZERO! | 1 in 1,000,000,000,000 or rarer | rays, confetti, a flash, the screen-filling burst, the sting's flourish and boom |
 
-- **"1 in X"** is worked out by the server from how the block was really rolled, with the player's luck at that moment, and sent with the rescue: the rarity's chance in that layer after luck, divided by the creatures of that rarity in the layer's pool. A Mythic Block uses its own odds, a Present Block its own, the first run's guaranteed Rare its normal odds. It's rounded sensibly ("1 in 5", "1 in 67", "1 in 400", "1 in 1,200"), with a small clover when luck improved the odds, and is never smaller than 13 px on a phone.
-- **Skipping:** a tap, a click or a gamepad button skips straight to the reveal; opening a window ends it at once (no camera moves behind a window). Reduced effects plays the Common cutscene for every rarity, without camera moves.
-- **It never holds the game up:** it's your client's show only. The server's rescue, rewards and save don't wait; buildings, Auto Pick and taps keep working, and the next block shows as soon as it ends. The camera goes back exactly where you had it (on phones too). Other players see your block shatter as usual.
-- **Order:** the cutscene and the reveal first, then the rescue banner, confetti, the Book card and messages, so nothing draws over the reveal. Sound: a rising crackle and tension, a short silence, then the shatter and the rescue jingle on the reveal.
+- **"1 in X"** is worked out by the server from how the block was really rolled, with the player's luck at that moment, and sent with the rescue: the creature's chance (the rarity's chance in that layer after luck, divided by the creatures of that rarity in the layer's pool) times its variant's chance with luck. A Mythic Block uses its own odds, a Present Block its own, the first run's guaranteed Rare its normal odds. It's rounded sensibly and written with words when big ("1 in 5", "1 in 67", "1 in 1,200", "1 in 50 million", "1 in 10 trillion"), with a small clover when luck improved the odds, and is never smaller than 13 px on a phone. The roulette's candidates show their own real odds the same way.
+- **It never slows the game:** it's your client's show only. The server's rescue, rewards and save don't wait; buildings, Auto Pick and taps keep working (a tap during it still hits the next block), and the next block comes in at the break. A new rescue never queues: the reveal playing ends, and the new one plays.
+- **Skipping:** a tap, a click or a gamepad button skips straight to the result (a short look at it, then the bars leave); opening a window ends it at once.
+- **Order:** the reveal first, then the rescue banner, confetti, the Book card and messages, so nothing draws over it.
 
 **The rescue moment.** The block breaks into its own pre-cut pieces, which burst out and fade (a rare block also bursts in its aura's colour), with a crystal fountain worth about 30 seconds of the player's income. The creature shakes off the frost, a banner shows it, and it runs to the player. The banner is a modest one with the creature's picture and leads with what it gives: "Snow Bunny rescued! +5% breaking", with its rarity and the crystals as a smaller second line. It never draws over an open window: it waits for the window to close, or after a few seconds becomes a short message instead. A new, slightly bigger block then slides into the plot on a sled from the glacier.
 
@@ -837,6 +850,11 @@ Sound and effects carry most of the "every tap feels good" pillar. Every sound c
 | 80% damage | A slow heartbeat | Creature wiggles, glow brightens |
 | Shatter | Glass-burst crash | Ice shards fly out, crystal fountain, frost puff |
 | Rescue reveal | A jingle per rarity, grander from Common to Mythic | Rarity banner, confetti in the rarity colour |
+| Roulette reveal: steps | A soft, creamy keyboard "thock" per step: a rounded 150–400 Hz body, a soft 1–2 kHz presence, a soft bottom-out, a 40–70 ms decay, no click, ping or ring; eight variants shuffled (every variant once per round, never the same twice running), each a little fuller and lower as the wheel slows | The silhouette steps through the candidates with a small pop |
+| Roulette reveal: landing | A heavier, deeper press, like a spacebar | A bigger pop on the result |
+| Luck ladder | A sting per rung: a rising major arpeggio of icy bells, one layer more per rung, a flourish and a boom on the top two; the loudest sounds of the reveal | The rung's word; rays from Super Lucky, confetti and a flash from Ultra Lucky, the screen-filling burst on the top two |
+| Roulette break and burst | A warm icy burst in the tap's family | The silhouette pops up |
+| Music under the roulette | Ducks about 8 dB while the letterbox bars are in, back up as they leave | – |
 | New creature in the book | A bright "ding-ding" as the NEW! sticker stamps on | The "Added to the Book" card flying into the BOOK button |
 | Book page complete | A chord flourish | "Page complete!" with the page's reward |
 | Golden pet | An extra golden sparkle | – |
@@ -849,7 +867,7 @@ Sound and effects carry most of the "every tap feels good" pillar. Every sound c
 | Tool aura (tiers 6–18) | – | Held particles in the tool's theme, from subtle (6–10) to strong (11–18), its glow breathing and a soft light (11–18); on every hit and on "New tool!" it flares; heavy swings (14–18) land the strongest nudge and burst. Other players' tool auras at half rate within 70 studs, none beyond; one light per tool; reduced effects keeps only the glowing parts |
 | Music | A light wintry loop in the plaza and a calm one in your plot, crossfading as you walk in or out (licensed tracks, still to pick); a faster track during Comet Power (later) | – |
 
-Other players' plots are quiet: you hear only their Legendary and Mythic rescue jingles, quieter, within 60 studs. The Settings screen has separate Music and Sound effects volumes, saved with your progress.
+Other players' plots are quiet: you hear only their Legendary and Mythic rescue jingles, quieter, within 60 studs. The roulette's mix: the key presses sit just above the ducked music, the landing press over them, the ladder's stings the loudest; every sound plays through the game's own volume settings. The key-press candidates (A deep and muted, B clackier, C creamy and rounded) and the ladder candidates (A icy bells, B a bright glassy synth) are all uploaded; C and A are in use (`AudioConfig.Roulette`, one line to swap), and listening demos of each are in `store-assets/audio/candidates/roulette/`. The Settings screen has separate Music and Sound effects volumes, saved with your progress.
 
 A "reduced effects" setting for low-end phones halves particles (the buildings keep only their aura's ring and glow, no particles) and turns off camera shake; it also leaves out the northern lights, keeps the lamps from casting light (their bulbs still glow), shows other plots' stations without their upgrade parts, and shows only your own pets and those of players within 60 studs of you. For everyone, pets further than 100 studs from the camera follow their owner without animating.
 
@@ -883,13 +901,14 @@ A plan for Claude Code: what is saved, where the numbers live, and how the clien
 | crystals | number | Yes |
 | crystalsThisRun, crystalsAllTime | number | This run only |
 | blockLevel | number | Yes (back to 1) |
-| currentBlock | { creatureId, hpLeft, oneIn (the reveal's "1 in X", from the roll), oneInLucky } | Yes |
+| currentBlock | { creatureId, hpLeft, variant (rolled with the block), oneIn (the reveal's "1 in X" of the creature and its variant, from the roll), oneInLucky } | Yes |
 | buildings | map of buildingId → count | Yes |
 | upgrades | list of upgradeIds | Yes |
 | equippedTool | tool tier held, or none (the best owned) | Kept, but ignored until that tool is owned again (the best owned is held) |
-| pets | list of { uid, creatureId, golden } | No |
+| pets | list of { uid, creatureId, golden, variant (absent = Normal), locked } | No |
 | equipped | list of pet uids | No |
 | bookSeen | map of creatureId → rescue count | No |
+| variantsSeen | map of variant → true: the variants the player has rescued (a new one plays the full roulette) | No |
 | frostCores, rebirths | number | No (they grow) |
 | maxLayerOpened | number | No |
 | creaturesRescued | number | No |
@@ -901,7 +920,7 @@ A plan for Claude Code: what is saved, where the numbers live, and how the clien
 
 - `LayerConfig`: layers, level ranges, ice look ids, rarity odds.
 - `CreatureConfig`: the 22 creatures, rarity, first layer, model ids.
-- `LuckConfig`: luck's cap, what it multiplies, every source's bonus and the potion's time; `RevealConfig`: the rescue reveal's cutscenes.
+- `LuckConfig`: luck's cap, what it multiplies, every source's bonus and the potion's time; `RouletteConfig`: the roulette reveal (the ladder, the full/quick rule, every timing and colour); `VariantConfig`: the variants (odds, bonus, looks, announcements).
 - `BuildingConfig`: base cost, damage/s, pad, the five station models, upgrade parts.
 - `UpgradeConfig`: every upgrade, cost, effect, unlock rule.
 - `RebirthConfig`: Frost Core formula, rank titles and colours, which layer each rank opens.

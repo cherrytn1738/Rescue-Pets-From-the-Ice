@@ -41,3 +41,22 @@
 - Uploads: all 42 roulette sounds uploaded as group 921449746 (`store-assets/audio/upload_manifest.json`), moderation
   pending at upload (re-checked before the merge, below).
 - To listen to: the demos (the chosen pair, and B/A to compare).
+
+## Part 3: Roulette reveal (code) and Part 4: never slow the game
+- Done (code + specs): `RouletteConfig` (every timing, the ladder, colours), pure `RouletteRules` (rung, full/quick
+  rule, steps, ease-out gaps, `Timeline`, real candidates with real odds, near miss, result last), `RouletteView` (bars,
+  backdrop, silhouette = two flat-colour ViewportFrames with a rim, "1 in X", rung words, rays, confetti, flash, burst
+  ring, the real creature fading in with its variant look), `RescueReveal` rewritten (build-up on the real block, the
+  break lets the next block in at once, camera ease and exact restore, HUD hidden, music ducked via `Audio.DuckMusic`,
+  key presses shuffled and slowing, landing press, ladder stings, skip to result, window ends it, no queue).
+- `IceBlocks`: no `holdNext` (the next block never waits for the reveal); a rescue during a held build-up shatters the
+  held block and plays its own.
+- The server's rescue payload adds `Kind`, `Layer`, `Luck` (the candidates' real odds).
+- Timings (`RouletteRules.Timeline`): a common result 3.7 s, rung 4 (Ultra) 7.4 s, ABSOLUTE ZERO 10.0 s; quick 0.9 s.
+- Specs: `tests/Roulette.spec.luau` (6,553 checks: the doc's ladder table, rungs, full/quick rule, steps/gaps/timings,
+  candidates: pool, real odds, variants, near miss, result last); Reveal spec trimmed (RevealConfig retired).
+- Debug: "Reveal: replay the roulette reveal" (creature, variant, rung, Full/Quick, luck), "Roulette: play a key-press
+  roll or a ladder climb" (each candidate style); every roulette cue is in "Play a sound".
+- Studio: the first live run found a bug (fixed in the repo: `showCandidate` used the wrong field). The Studio MCP
+  stopped capturing because the display had turned off; Studio was restarted (place saved first, version 39) and the
+  display is now kept awake. **Rojo needs reconnecting in Studio by hand** before the fix and later changes sync.
