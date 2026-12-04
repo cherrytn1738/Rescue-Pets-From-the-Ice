@@ -1,6 +1,4 @@
-# Luck and the rescue reveal (branch `luck-reveal`)
-
-Kept up to date after each step: what's done, what failed, what to check by hand, what to look at by eye.
+# Luck and the rescue reveal (branch `luck-reveal`, merged into `main`)
 
 ## Part 1: Luck
 
@@ -8,35 +6,41 @@ Kept up to date after each step: what's done, what failed, what to check by hand
 
 - **Rules** (`LuckConfig`, `LuckRules`, spec `tests/Luck.spec.luau`): L = 1 + the sum of the bonuses, capped at x10. On a
   normal block every rarity from Rare up is multiplied by L, the extra taken from Common, then Uncommon; if both run out
-  the rare rarities share 100% in their own proportion. `BlockRules.Odds(layer, luck)` takes the multiplier (it took a
-  Lucky Ice yes/no). Luck never touches a Mythic Block, a Present Block or the first run's guaranteed Rare
-  (`LuckRules.ForBlock`, used by `IceBlockService`).
-- **Sources**: Lucky Ice +100% (the pass's `Luck`), the Luck Potion +100% for 15 minutes (saved as `LuckPotion`, seconds
-  left, counting down only in the game; more adds time, capped at 24 h in the save), Server Luck +100% for everyone for
-  15 minutes (not saved, the buyer announced, another adds time), +5% per rebirth rank, +10% for the Golden page
-  (`CreatureConfig.Book`'s `Luck`), advent doors 9, 15 and 21 a 15-minute Luck Potion.
-- **Server** (`LuckService`): works out each player's luck, publishes `Luck`, `LuckSources`, `LuckPotionEndsAt`
-  (player) and `ServerLuckEndsAt`, `ServerLuckBonus`, `ServerLuckBy` (Workspace), registers the reward kinds
-  `LuckPotion` and `ServerLuck`; `IceBlockService.SetLuck(LuckService.Multiplier)`.
-- **Products** (created on Roblox by `tools/create_products.py`, group-owned universe): Luck Potion 3739490580 (gift
-  3739490595), 49 Robux; Server Luck 3739490611 (gift 3739490632), 99 Robux. Lucky Ice's store description updated on
-  Roblox ("Doubles your luck, forever: ...").
-- **Icons** (uploaded as group 921449746): LuckPotion.png 132581726799867, ServerLuck.png 76757575187793 (shop pictures),
-  the clover `UITheme.Icons.Luck` 135303901705752.
-- **Paid random items**: Lucky Ice was never one (`PaidRandom` unset: sold everywhere). The Luck Potion and Server Luck
-  are treated the same: they change the odds of a free roll and say exactly how, so they're on sale everywhere; only the
-  Mythic Blocks are refused where paid random items are restricted.
-- **Save**: `LuckPotion` (schema 1), validated (a broken one fails closed, too much is cut), kept through a debug reset;
-  checks in `tests/PlayerData.spec.luau`.
-- **Debug** (group Luck): print luck and odds, give potion minutes, start/stop Server Luck, a session luck bonus.
-- **Docs**: GAME_DESIGN "Luck" (table checked by the spec), Monetization table, advent doors, Golden page; ROBUX_PRODUCTS.
+  the rare rarities share 100% in their own proportion. Luck never touches a Mythic Block, a Present Block or the first
+  run's guaranteed Rare (`LuckRules.ForBlock`).
+- **Sources**: Lucky Ice +100%, the Luck Potion +100% for 15 minutes of play (saved, counts down only in the game, more
+  adds time), Server Luck +100% for the server for 15 minutes (announced, more adds time, not saved), +5% per rank,
+  +10% for the Golden page, advent doors 9, 15 and 21 a 15-minute potion.
+- **Products** (created by `tools/create_products.py`): Luck Potion 3739490580 (gift 3739490595), 49 Robux; Server Luck
+  3739490611 (gift 3739490632), 99 Robux. Lucky Ice's store description updated on Roblox.
+- **Pictures** (group 921449746, all approved): LuckPotion.png 132581726799867, ServerLuck.png 76757575187793, the
+  clover 135303901705752.
+- **Paid random items**: Lucky Ice was never one (sold everywhere). The Luck Potion and Server Luck are treated the same.
+- **Shown**: HUD clover readout under the gear (opens the Luck panel), potion and Server Luck chips, the Luck panel
+  (sources, this layer's odds without and with luck, buy buttons), the Shop's Luck section, the Server Luck banner.
+- **Checked**: simulated purchases of both products and both gifts through the real receipt handler, duplicate receipts
+  give nothing (2-player test for the gifts); the potion's time survives a rejoin and doesn't count down while away;
+  text audit 844x390 and 667x375 (HUD 13.0 px, Luck panel 16.5 px, Shop 14.2 px); gamepad audit on HUD, Luck, Shop.
+- **Economy** (`python tools/economy_sim.py --luck`, `docs/economy_sim_2026-12-04_luck.txt`): luck hardly changes the
+  time played over 8 runs (244 / 239 / 256 / 246 min) but players get deeper much sooner: with Lucky Ice run 4 ends at
+  level 73 against 56 without luck (no luck only reaches 73 at run 8). Not retuned.
 
-### Still to do
+## Part 2: Rescue reveal
 
-- Client: HUD readout, Luck panel, timer chips, Shop's Luck section check, announcement.
-- Economy sim with luck.
-- Simulated purchases (both products, gifts, a duplicate receipt), audits, shots.
+### Done
 
-## Part 2: Cinematic rescue reveal
+- `RevealRules` ("1 in X" for every kind of block, luck, rounding, the text; spec `tests/Reveal.spec.luau`),
+  `RevealConfig` (the scenes), the server works X out at the roll and sends it with the rescue (saved on the block).
+- `RescueReveal`: cracks of light, trembling, camera push-in and back, a still beat, the burst (slow motion for
+  Legendary and Mythic), the creature hopping out and staying, "1 in X" with the clover; skip on tap/click/A; a window
+  ends it; reduced effects = the Common scene without camera moves; banners wait for it; camera restored exactly
+  (measured 0 studs moved). Other players see the plain shatter.
+- Checked in Play: a real Mythic rescue (banner at 8.5 s, after the cutscene; the next block shown after it), skip,
+  a window opening, reduced effects. Frame strips PC and both phones (`store-assets/visual-review/rescue-reveal/`).
 
-Not started.
+### To check by eye / by hand
+
+- `RESCUE_REVEAL.png`, `LUCK.png`.
+- In this Studio session `screen_capture` drew no BillboardGuis (the name tag above the avatar was missing too), so the
+  "1 in X" became a screen label; worth a look in a normal Play.
+- Buy for real in the private test: a Luck Potion (49) and Server Luck (99), and one as a gift.

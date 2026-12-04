@@ -38,6 +38,10 @@ local player = Players.LocalPlayer
 local rescues = {} -- [creature id] = the latest Rescue payload for it ({ OneIn, OneInLucky, ... })
 local labels = {} -- [creature id] = what RescueMoment shows over it, set at the break
 local current = nil
+-- (the Rescue event comes just before the block's attributes change: the banners are held from it, so the rescue banner
+-- RescueMoment shows for the same event waits for the cutscene; released if no cutscene starts)
+local earlyHold = nil
+local EARLY_HOLD_SECONDS = 1.5
 
 local SKIP_AFTER = 0.25 -- seconds before a tap can skip (the tap that broke the block mustn't)
 local SKIP_TAIL = 1.4 -- seconds the reveal still shows after a skip
@@ -251,6 +255,10 @@ local function begin(view, creatureId: string, rarity: string)
 	end
 	if UIKit.AnyWindowOpen() then
 		log("not played: a window is open")
+		if earlyHold then
+			earlyHold = nil
+			Banners.Release()
+		end
 		return nil -- (a window is open: the plain shatter)
 	end
 	local scene, reduced = sceneFor(rarity or "Common")
@@ -281,9 +289,16 @@ local function begin(view, creatureId: string, rarity: string)
 		state.camera = { type = camera.CameraType, subject = camera.CameraSubject, cframe = camera.CFrame, fov = camera.FieldOfView }
 		camera.CameraType = Enum.CameraType.Scriptable
 	end
-	Banners.Hold()
+	if earlyHold then
+		earlyHold = nil -- (the hold the Rescue event took is this cutscene's)
+	else
+		Banners.Hold()
+	end
 	state.held = true
-	state.input = UserInputService.InputBegan:Connect(function(input)
+	state.input = UserInputService.InputBegan:Connect(function(input, processed)
+		if processed then
+			return -- (a press on a button: the HUD, a window opening; not a skip)
+		end
 		local kind = input.UserInputType
 		if kind == Enum.UserInputType.MouseButton1 or kind == Enum.UserInputType.Touch
 			or (kind == Enum.UserInputType.Gamepad1 and (input.KeyCode == Enum.KeyCode.ButtonA or input.KeyCode == Enum.KeyCode.ButtonR2
@@ -328,6 +343,17 @@ function RescueReveal.Start()
 	ClientState.Event("Rescue", function(payload)
 		if type(payload) == "table" and type(payload.CreatureId) == "string" then
 			rescues[payload.CreatureId] = payload
+			if not earlyHold and not UIKit.AnyWindowOpen() then
+				Banners.Hold()
+				local hold = {}
+				earlyHold = hold
+				task.delay(EARLY_HOLD_SECONDS, function()
+					if earlyHold == hold then -- (no cutscene took it)
+						earlyHold = nil
+						Banners.Release()
+					end
+				end)
+			end
 		end
 	end)
 	ClientState.Event("RevealReplay", function(payload)

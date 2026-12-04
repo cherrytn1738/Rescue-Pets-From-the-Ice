@@ -105,7 +105,14 @@ local function oneInLabel(model: Model, label, seconds: number)
 		local frame, extents = model:GetBoundingBox()
 		local point, inFront = camera:WorldToViewportPoint(frame.Position + Vector3.new(0, extents.Y * 0.2 + t * 0.25, 0))
 		local viewport = camera.ViewportSize
-		local top = viewport.Y * 0.2 + row.AbsoluteSize.Y / 2
+		-- (never over the block bar or the chips under it)
+		local hud = player.PlayerGui:FindFirstChild("HUD")
+		local chips = hud and hud:FindFirstChild("Chips", true)
+		local below = if chips and chips:IsA("GuiObject") then chips.AbsolutePosition.Y + chips.AbsoluteSize.Y else viewport.Y * 0.2
+		if hud and chips and not (hud :: ScreenGui).IgnoreGuiInset then
+			below += game:GetService("GuiService"):GetGuiInset().Y -- (this label's screen ignores the top bar's inset)
+		end
+		local top = math.max(viewport.Y * 0.2, below + 4) + row.AbsoluteSize.Y / 2
 		row.Visible = inFront
 		row.Position = UDim2.fromOffset(math.clamp(point.X, row.AbsoluteSize.X / 2, viewport.X - row.AbsoluteSize.X / 2),
 			math.clamp(point.Y, top, viewport.Y * 0.8))

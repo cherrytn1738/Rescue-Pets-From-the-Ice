@@ -132,6 +132,20 @@ Auras follow the effect rules (your plot at full rate, others at half within 70 
 
 **Every hit.** The block squashes about 3% and springs back (a new tap restarts it, never stacking), a small white glint flashes where the tool strikes, and ice chips, crystal bits and the tool's sparks burst out of the exact spot the player clicked or touched (where that ray meets the block, out along the face and towards the camera; a tap that misses the block uses the nearest point of the face towards the camera, a gamepad the middle of that face), and a crunch plays. Its pitch rises slightly during fast tapping streaks. Where the player clicked or touched, a small white flash with a few short white streaks bursts out (about 0.25 s), and "+N" pops up 30-70 px away at a random angle: the crystals that tap earned (the server's figure, so it matches the counter), in the chunky UI font, white with a dark outline and short numbers (+6, +1.2K), popping in with a little jiggle, then floating up and fading in about 0.7 s. With a gamepad it shows at the ice block. Auto Pick's taps don't show it, and reduced effects keeps the number but drops the streaks.
 
+**The rescue reveal.** When your own block's HP reaches zero, the ice shatters in a short cutscene, and when it breaks the creature is revealed with "1 in X" (its real odds) floating over it. Every rarity gets one; length and drama grow with rarity:
+
+| Rarity | Cutscene | What it adds |
+| --- | --- | --- |
+| Common, Uncommon | about 2.5–3 s | A gentle camera push-in, cracks spreading over the shell with crunchy crackles, the block trembling, a brief freeze-frame before it breaks, a juicy pop of the pre-cut pieces, the creature hopping out with a squash and a bounce, and "1 in X" popping up with a bounce |
+| Rare | about 4 s | The same beats, bigger, with soft blue light bursting through the cracks |
+| Epic | about 5 s | Purple light, stronger trembling, a bigger burst |
+| Legendary, Mythic | about 7–8 s | The full cinematic: the camera moves in, cracks of light in the rarity's colour, the block trembles, a beat of silence, then it explodes in slow motion and the creature is revealed in a burst of its rarity's glow, with "1 in X" big in the rarity's colour |
+
+- **"1 in X"** is worked out by the server from how the block was really rolled, with the player's luck at that moment, and sent with the rescue: the rarity's chance in that layer after luck, divided by the creatures of that rarity in the layer's pool. A Mythic Block uses its own odds, a Present Block its own, the first run's guaranteed Rare its normal odds. It's rounded sensibly ("1 in 5", "1 in 67", "1 in 400", "1 in 1,200"), with a small clover when luck improved the odds, and is never smaller than 13 px on a phone.
+- **Skipping:** a tap, a click or a gamepad button skips straight to the reveal; opening a window ends it at once (no camera moves behind a window). Reduced effects plays the Common cutscene for every rarity, without camera moves.
+- **It never holds the game up:** it's your client's show only. The server's rescue, rewards and save don't wait; buildings, Auto Pick and taps keep working, and the next block shows as soon as it ends. The camera goes back exactly where you had it (on phones too). Other players see your block shatter as usual.
+- **Order:** the cutscene and the reveal first, then the rescue banner, confetti, the Book card and messages, so nothing draws over the reveal. Sound: a rising crackle and tension, a short silence, then the shatter and the rescue jingle on the reveal.
+
 **The rescue moment.** The block breaks into its own pre-cut pieces, which burst out and fade (a rare block also bursts in its aura's colour), with a crystal fountain worth about 30 seconds of the player's income. The creature shakes off the frost, a banner shows it, and it runs to the player. The banner is a modest one with the creature's picture and leads with what it gives: "Snow Bunny rescued! +5% breaking", with its rarity and the crystals as a smaller second line. It never draws over an open window: it waits for the window to close, or after a few seconds becomes a short message instead. A new, slightly bigger block then slides into the plot on a sled from the glacier.
 
 ## Economy
@@ -847,7 +861,7 @@ A plan for Claude Code: what is saved, where the numbers live, and how the clien
 | crystals | number | Yes |
 | crystalsThisRun, crystalsAllTime | number | This run only |
 | blockLevel | number | Yes (back to 1) |
-| currentBlock | { creatureId, hpLeft } | Yes |
+| currentBlock | { creatureId, hpLeft, oneIn (the reveal's "1 in X", from the roll), oneInLucky } | Yes |
 | buildings | map of buildingId → count | Yes |
 | upgrades | list of upgradeIds | Yes |
 | equippedTool | tool tier held, or none (the best owned) | Kept, but ignored until that tool is owned again (the best owned is held) |
@@ -859,11 +873,13 @@ A plan for Claude Code: what is saved, where the numbers live, and how the clien
 | creaturesRescued | number | No |
 | tutorialStep, codesRedeemed, lastOnline | various | No |
 | purchaseIds | list (receipt de-duplication) | No |
+| luckPotion | seconds of Luck Potion left (counts down only in the game) | No |
 
 **Config modules** (all numbers live here, never in gameplay code):
 
 - `LayerConfig`: layers, level ranges, ice look ids, rarity odds.
 - `CreatureConfig`: the 22 creatures, rarity, first layer, model ids.
+- `LuckConfig`: luck's cap, what it multiplies, every source's bonus and the potion's time; `RevealConfig`: the rescue reveal's cutscenes.
 - `BuildingConfig`: base cost, damage/s, pad, the five station models, upgrade parts.
 - `UpgradeConfig`: every upgrade, cost, effect, unlock rule.
 - `RebirthConfig`: Frost Core formula, rank titles and colours, which layer each rank opens.

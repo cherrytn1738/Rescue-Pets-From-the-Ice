@@ -66,7 +66,7 @@ local window = ShowcaseKit.Window("LuckWindow", "Luck", {
 		local left = math.floor(width * 0.42)
 		local buyHeight = if height < 300 then 58 else 72
 		big.Position, big.Size = UDim2.fromOffset(0, 0), UDim2.fromOffset(left, 64)
-		sourcesBox.Position, sourcesBox.Size = UDim2.fromOffset(0, 70), UDim2.fromOffset(left, height - 70 - buyHeight - 12)
+		sourcesBox.Position, sourcesBox.Size = UDim2.fromOffset(0, 70), UDim2.fromOffset(left, height - 70 - buyHeight - 24)
 		oddsBox.Position, oddsBox.Size = UDim2.fromOffset(left + 14, 0), UDim2.fromOffset(width - left - 14, height - buyHeight - 12)
 		buyRow.Position, buyRow.Size = UDim2.fromOffset(0, height - buyHeight), UDim2.fromOffset(width, buyHeight)
 		feedback.Position, feedback.Size = UDim2.fromOffset(0, height - buyHeight - 30), UDim2.fromOffset(width, 26)
@@ -218,7 +218,7 @@ function refresh()
 			local y = (index - 1) * rowHeight
 			local iconKey = if info.Icon == "Rank" then `Rank{LuckRules.RankOf(data and data.Rebirths or 0)}` else info.Icon
 			local picture = ShowcaseKit.Picture(sourcesBox, entry.Source .. "Icon", iconKey)
-			picture.Position, picture.Size = UDim2.fromOffset(0, y), UDim2.fromOffset(rowHeight - 4, rowHeight - 4)
+			picture.Position, picture.Size = UDim2.fromOffset(8, y + 2), UDim2.fromOffset(rowHeight - 8, rowHeight - 8)
 			local bonus = UIKit.Label(sourcesBox, entry.Source .. "Bonus", `+{math.floor(entry.Bonus * 100 + 0.5)}%`, 30, Color3.fromRGB(150, 255, 160))
 			bonus.Position, bonus.Size = UDim2.fromOffset(rowHeight + 2, y), UDim2.fromOffset(92, rowHeight - 4)
 			limitText(bonus, 30)
