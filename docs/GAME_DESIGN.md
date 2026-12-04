@@ -764,11 +764,11 @@ Phones: side buttons on the left edge, nothing near the jump button or the botto
 
 ## Sound and effects
 
-Sound and effects carry most of the "every tap feels good" pillar. Every sound comes from Roblox's catalog or is made for the game; nothing is copied from other games. The sound effects are the game's own, made in code (`tools/make_sfx.py`): bright, cartoony and icy.
+Sound and effects carry most of the "every tap feels good" pillar. Every sound comes from Roblox's catalog or is made for the game; nothing is copied from other games. The sound effects are the game's own, made in code (`tools/make_sfx.py`): bright, cartoony and icy, except the tap, which players hear most: soft and close.
 
 | Moment | Sound | Visual effect |
 | --- | --- | --- |
-| Tap | Short icy crunch (four variants, a small random pitch), pitch rising slightly during streaks; at most 3 at once, so an autoclicker can't stack them | Ice chips, small crystal spray, tool swing; at the cursor a white burst and the "+N" earned |
+| Tap | A soft, close icy tap that stays pleasant after thousands of repeats: a rounded low-mid tock, a muted crunch with nothing harsh on top, a faint quiet glassy tail; short and dry, a soft attack, no ringing (four variants, a small random pitch), pitch rising slightly during streaks; at most 3 at once, so an autoclicker can't stack them | Ice chips, small crystal spray, tool swing; at the cursor a white burst and the "+N" earned |
 | Hover | A very short, very quiet tick when the mouse moves onto anything clickable (buttons, cards, tabs, the ice block, the chests and kiosk); on entering only, at most one every 0.08 s, desktop only | – |
 | Building hit | No sound per hit: now and then a quiet chip from your own plot, none from other plots | Building animation, the ice shudders |
 | Crack stage | A crack, deeper at each stage (20/40/60/80%) | New crack layer, chunks falling, camera nudge |

@@ -49,10 +49,10 @@ local Files = {
 	RescueLegendary = id(133679996816314),
 	RescueMythic = id(115484746980726),
 	Shatter = id(93089824607966),
-	TapIce1 = id(89493292392432),
-	TapIce2 = id(78887809259112),
-	TapIce3 = id(135293938975947),
-	TapIce4 = id(98596548969935),
+	TapIce1 = id(110301587734075),
+	TapIce2 = id(115366712568282),
+	TapIce3 = id(112949786206615),
+	TapIce4 = id(93468166243831),
 	WindowClose = id(123968088944203),
 	WindowOpen = id(112841126634548),
 	-- the Christmas event
@@ -82,7 +82,8 @@ AudioConfig.Ui = {
 
 -- Sound effects.
 AudioConfig.Sfx = {
-	-- your own taps on the ice (TapFeedback; capped by Rules.Tap)
+	-- your own taps on the ice (TapFeedback; capped by Rules.Tap): a soft, close "crystal-soft" tap (a low-mid tock, a
+	-- muted crunch under 3 kHz, a faint glassy tail), easy on the ear after thousands of repeats
 	Tap = { Ids = TAP_VARIANTS, Volume = 0.4, PitchJitter = 0.06, Voices = 3, Cooldown = 0 },
 	-- your buildings' hits, now and then (IceBlocks; Rules.BuildingChip): the tap sound, lower and quiet
 	BuildingChip = { Ids = TAP_VARIANTS, Volume = 0.12, Speed = 0.78, PitchJitter = 0.05 },

@@ -245,12 +245,18 @@ def arpeggio(notes, step, maker, **kwargs):
 # Each returns the finished samples. rng is seeded per sound, so a re-run is identical.
 
 def tap_ice(variant):
-    rng = np.random.default_rng(100 + variant)
+    """The tap ("crystal-soft", style C of tools/tap_candidates.py): soft and close, heard thousands of times. A low-mid
+    tock, a crunch lowpassed under 3 kHz with a 3 ms attack, a softened glassy body and a faint, quiet glassy tail;
+    almost nothing above 4 kHz, short and dry."""
+    rng = np.random.default_rng(1000 + variant)
     pitch = (2150, 2480, 1930, 2730)[variant - 1]
-    body = glass(pitch, 0.13, rng, partials=(1.0, 1.73, 2.91, 4.4), bright=0.9) * 0.55
-    tock = thump(0.05, 520, 300, 0.45)
-    out = mix((crunch(rng, 0.045, 2200, 8000) * 1.1, 0), (body, 0.002), (tock, 0))
-    return trim(reverb(out, 0.08, 0.6, 0.25))
+    t = t_axis(0.04)
+    crisp = lowpass(crunch(rng, 0.04, 1200, 4000), 3000) * attack(t, 0.003) * 0.8
+    body = lowpass(glass(pitch * 0.8, 0.10, rng, partials=(1.0, 1.73), bright=0.5), 3200) * 0.22
+    tock = thump(0.06, 520, 320, 0.55)
+    tail = lowpass(glass(pitch, 0.22, rng, partials=(1.0, 2.32), bright=0.4), 5000) * 0.06
+    out = mix((tock, 0), (crisp, 0), (body, 0.004), (tail, 0.01))
+    return trim(reverb(out, 0.06, 0.5, 0.2))
 
 
 def crack(stage):
