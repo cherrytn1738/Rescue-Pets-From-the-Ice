@@ -102,24 +102,39 @@ function Effects.Sound(name: string)
 	pcall(UIKit.PlaySound, name)
 end
 
+-- The dip, nudge and shake are an offset put on the camera after Roblox's camera has placed it, and taken off again
+-- before its next update. Roblox's camera reads its pitch back from camera.CFrame every frame, so an offset left on
+-- would build up frame after frame: a new layer's dip (-6 degrees at its deepest) used to tip the camera until it
+-- looked straight down at the ground.
+local applied = CFrame.identity -- (the offset on the camera now)
+RunService:BindToRenderStep("IceShakeUndo", Enum.RenderPriority.Camera.Value - 1, function()
+	if applied ~= CFrame.identity then
+		local camera = Workspace.CurrentCamera
+		camera.CFrame = camera.CFrame * applied:Inverse()
+		applied = CFrame.identity
+	end
+end)
 RunService:BindToRenderStep("IceShake", Enum.RenderPriority.Camera.Value + 1, function()
 	local now = os.clock()
+	local offset = CFrame.identity
 	if now - dipStart < dipSeconds then
 		local share = math.sin(math.pi * (now - dipStart) / dipSeconds) -- down and back up
-		local camera = Workspace.CurrentCamera
-		camera.CFrame = camera.CFrame * CFrame.new(0, -dipDepth * share, 0) * CFrame.Angles(math.rad(-6 * share), 0, 0)
+		offset *= CFrame.new(0, -dipDepth * share, 0) * CFrame.Angles(math.rad(-6 * share), 0, 0)
 	end
 	if now - nudgeStart < nudgeSeconds then
 		local share = math.sin(math.pi * (now - nudgeStart) / nudgeSeconds)
-		local camera = Workspace.CurrentCamera
-		camera.CFrame = camera.CFrame * CFrame.new(0, -nudgeDepth * share, nudgeDepth * 0.5 * share)
+		offset *= CFrame.new(0, -nudgeDepth * share, nudgeDepth * 0.5 * share)
 	end
 	if now < shakeUntil then
 		local fade = math.clamp((shakeUntil - now) / 0.4, 0, 1)
 		local s = shakeStrength * fade
-		local camera = Workspace.CurrentCamera
-		camera.CFrame = camera.CFrame * CFrame.new((math.random() - 0.5) * s, (math.random() - 0.5) * s, 0)
+		offset *= CFrame.new((math.random() - 0.5) * s, (math.random() - 0.5) * s, 0)
 			* CFrame.Angles(0, 0, math.rad((math.random() - 0.5) * s * 2))
+	end
+	if offset ~= CFrame.identity then
+		local camera = Workspace.CurrentCamera
+		camera.CFrame = camera.CFrame * offset
+		applied = offset
 	end
 end)
 
