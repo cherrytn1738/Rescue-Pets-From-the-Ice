@@ -58,8 +58,10 @@ AnalyticsConfig.Progression = {
 	},
 	Ranks = {
 		Funnel = "RebirthRanks",
-		Rebirths = { 1, 3, 6, 10 },
-		Steps = { "Rank 1 Ice Breaker", "Rank 3 Glacier Diver", "Rank 6 Core Keeper", "Rank 10 Glacier Legend" },
+		-- every rank, 1 to 10 (set before launch: a live funnel's steps can't be inserted or reordered)
+		Rebirths = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 },
+		Steps = { "Rank 1 Ice Breaker", "Rank 2 Frost Finder", "Rank 3 Glacier Diver", "Rank 4 Crystal Carver", "Rank 5 Aurora Seeker",
+			"Rank 6 Core Keeper", "Rank 7 Blizzard Warden", "Rank 8 Avalanche Hero", "Rank 9 Polar Champion", "Rank 10 Glacier Legend" },
 	},
 }
 

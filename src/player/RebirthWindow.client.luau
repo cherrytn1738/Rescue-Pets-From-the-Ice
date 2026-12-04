@@ -1,11 +1,12 @@
 -- The Rebirth screen (docs/GAME_DESIGN.md, "Rebirth" and "Screens"): pictures more than words. A rebirth badge over the
 -- corner; Before -> After cards for the crystal bonus from Frost Cores, with the Frost Cores this rebirth gives shown big
 -- on the arrow; a smaller Before -> After for the rank (badge and name), with the next unlock as an icon and "at
--- Rebirth N"; one red "Resets ..." line with an icon for each; a "Kept" row of icons with green ticks; the block level
+-- Rebirth N" (a rank's free Mythic Block: its picture and "+ Mythic Block" when the next rebirth gives it); one red "Resets ..." line with an icon for each; a "Kept" row of icons with green ticks; the block level
 -- against the rebirth level as a bar; a big green REBIRTH button, greyed until the bar is full (pressed twice: SURE?).
 -- Every number comes from the player's server-published data (ClientState) and RebirthConfig; the server does the
 -- rebirth (RebirthRequest).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TextService = game:GetService("TextService")
 local TweenService = game:GetService("TweenService")
 
 local NumberFormat = require(ReplicatedStorage.NumberFormat)
@@ -41,10 +42,10 @@ local function rankIconKey(rebirths: number): string
 	return if rank then "Rank" .. rank.Rank else "Rank0"
 end
 
--- The first rank at or after `fromRebirth` that opens something (a pet slot or a layer), or nil.
+-- The first rank at or after `fromRebirth` that gives something (a pet slot, a layer or a free Mythic Block), or nil.
 local function nextUnlock(fromRebirth: number)
 	for _, rank in RebirthConfig.Ranks do
-		if rank.Rank >= fromRebirth and (rank.PetSlot or rank.OpensLayer) then
+		if rank.Rank >= fromRebirth and (rank.PetSlot or rank.OpensLayer or rank.MythicBlocks) then
 			return rank
 		end
 	end
@@ -209,10 +210,43 @@ for _, name in { "FromBadge", "ToBadge", "UnlockA", "UnlockB" } do
 	ShowcaseKit.Picture(rankRow, name, nil).ZIndex = 3
 end
 ShowcaseKit.Picture(rankRow, "RankArrow", "ArrowRight").ZIndex = 3
+-- A rank's title: one line while it fits at NAME_MIN or more, else two lines (a long title, "Blizzard Warden", in the
+-- phone's narrow rank row would shrink under 13 px on one line).
+local NAME_MAX, NAME_MIN = 30, 22
+local function fitName(label: TextLabel)
+	local function widthOf(text: string): number
+		return TextService:GetTextSize(text, 100, label.Font, Vector2.new(1e6, 1e6)).X / 100
+	end
+	local function fit()
+		local width, height = label.Size.X.Offset, label.Size.Y.Offset
+		if width <= 0 or label.Text == "" then
+			return
+		end
+		local oneLine = math.min(NAME_MAX, height * 0.95, math.floor(width * 0.9 / math.max(widthOf(label.Text), 0.01)))
+		if oneLine >= NAME_MIN or not string.find(label.Text, " ", 1, true) then
+			label.TextWrapped = false
+			label.TextSize = math.max(10, oneLine)
+		else
+			local longest = 0.01
+			for word in string.gmatch(label.Text, "%S+") do
+				longest = math.max(longest, widthOf(word))
+			end
+			label.TextWrapped = true
+			label.TextSize = math.max(10, math.min(NAME_MAX, height * 0.95 / 2.2, math.floor(width * 0.9 / longest)))
+		end
+		local outline = label:FindFirstChild("Outline")
+		if outline then
+			outline.Thickness = math.clamp(label.TextSize / 9, 2, 6)
+		end
+	end
+	label:GetPropertyChangedSignal("Text"):Connect(fit)
+	label:GetPropertyChangedSignal("Size"):Connect(fit)
+	fit()
+end
 for _, name in { "FromName", "ToName" } do
-	local label = UIKit.Label(rankRow, name, "", 30)
+	local label = UIKit.Label(rankRow, name, "", NAME_MAX)
 	label.ZIndex = 3
-	UIKit.FitOneLine(label, 30)
+	fitName(label)
 end
 local divider = Instance.new("Frame")
 divider.Name = "Divider"
@@ -283,9 +317,14 @@ local function refresh()
 	if unlock and unlock.OpensLayer then
 		table.insert(keys, "UnlockLayer")
 	end
+	if unlock and unlock.MythicBlocks then
+		table.insert(keys, "UnlockMythicBlock")
+	end
 	ShowcaseKit.SetPicture(rankRow.UnlockA, keys[1])
 	ShowcaseKit.SetPicture(rankRow.UnlockB, keys[2])
-	unlockAt.Text = if unlock then `at Rebirth {unlock.Rank}` else ""
+	unlockAt.Text = if not unlock then ""
+		elseif unlock.MythicBlocks and unlock.Rank == after then "+ Mythic Block"
+		else `at Rebirth {unlock.Rank}`
 	divider.Visible = unlock ~= nil
 	ShowcaseKit.SetPicture(parts.KeptRow.Icon4, rankIconKey(after))
 	-- the level bar fills up to the rebirth level
@@ -335,6 +374,11 @@ ClientState.Event("Rebirth", function(payload)
 	task.wait(0.9)
 	TweenService:Create(frost, TweenInfo.new(1.2), { BackgroundTransparency = 1 }):Play()
 	Banners.Big(`Rebirth {payload.Rebirths}!`, `{payload.Title or ""} · +{payload.Cores} Frost Cores`, Color3.fromRGB(190, 150, 255), 3)
+	-- the new rank's free Mythic Block: its picture, after the rank's banner (it's already the block on the mound)
+	if type(payload.MythicBlocks) == "number" and payload.MythicBlocks > 0 then
+		Banners.Big("Free Mythic Block!", `Rank reward · Rebirth {payload.Rebirths}`, Color3.fromRGB(255, 150, 230), 3, nil,
+			{ Image = UIKit.IconImage("UnlockMythicBlock"), Small = true })
+	end
 end)
 
 local function popIn()

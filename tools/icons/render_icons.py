@@ -1845,8 +1845,10 @@ def star_outline(r=0.5, inner=0.5, n=5, rot=90.0):
 
 
 # rank -> (shield colour or 'rainbow', star count); stars: (x, z, outer radius) on the face, by count
+# (the stars step up at the big unlocks: 3 for ranks 3-5, 4 for 6-9, 5 for 10; the shield is the rank's colour)
 RANK_LOOKS = {0: ((118, 134, 162), 0), 1: ((150, 215, 255), 1), 2: ((60, 210, 190), 2), 3: ((175, 110, 255), 3),
-              6: ((255, 205, 60), 4), 10: ('rainbow', 5)}
+              4: ((120, 240, 170), 3), 5: ((255, 130, 170), 3), 6: ((255, 205, 60), 4), 7: ((80, 120, 255), 4),
+              8: ((235, 60, 80), 4), 9: ((215, 228, 245), 4), 10: ('rainbow', 5)}
 STAR_LAYOUTS = {1: [(0, 0.05, 0.5)],
                 2: [(-0.37, 0.08, 0.3), (0.37, 0.08, 0.3)],
                 3: [(0, 0.38, 0.25), (-0.4, -0.13, 0.25), (0.4, -0.13, 0.25)],

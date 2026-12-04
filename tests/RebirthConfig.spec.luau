@@ -37,7 +37,7 @@ return function(sources)
 
 	-- Ranks.
 	local ranks = doc:Table({ "Rank", "Title", "Name-tag and border colour", "Opens" })
-	check(#ranks == #RebirthConfig.Ranks, "five ranks")
+	check(#ranks == #RebirthConfig.Ranks and #ranks == 10, "ten ranks, one for every rebirth from 1 to 10")
 	for index, row in ranks do
 		local rank = RebirthConfig.Ranks[index]
 		check(rank.Rank == DesignDoc.Number(row.Rank) and rank.Title == row.Title, "rank " .. row.Rank .. " is " .. row.Title)
@@ -46,11 +46,30 @@ return function(sources)
 		local opens = tonumber(string.match(row.Opens, "Layer (%d+)"))
 		check(rank.PetSlot == slot, row.Title .. " opens pet slot " .. tostring(slot))
 		check(rank.OpensLayer == opens, row.Title .. " opens layer " .. tostring(opens))
+		local freeBlock = string.find(row.Opens, "A free Mythic Block", 1, true) ~= nil
+		check(rank.MythicBlocks == (if freeBlock then 1 else nil), row.Title .. (if freeBlock then " gives" else " doesn't give") .. " a free Mythic Block")
+		check(rank.Rank == index, "rank " .. index .. " is in order, none skipped")
+		check(typeof(RebirthConfig.ColourValues[rank.Colour]) == "Color3", row.Title .. "'s colour " .. rank.Colour .. " has a value")
 		if opens and LayerConfig.Layers[opens] then
 			check(LayerConfig.Layers[opens].RequiresRebirths == rank.Rank, "Layer " .. opens .. " needs rebirth " .. rank.Rank .. " in LayerConfig too")
 		end
 	end
-	check(RebirthConfig.RankFor(0) == nil and RebirthConfig.RankFor(7).Title == "Core Keeper", "a player keeps the highest rank reached")
+	check(RebirthConfig.RankFor(0) == nil and RebirthConfig.RankFor(7).Title == "Blizzard Warden" and RebirthConfig.RankFor(15).Title == "Glacier Legend",
+		"a player keeps the highest rank reached")
+	-- every rank's colour is its own (name tags and plot borders tell ranks apart)
+	local colours = {}
+	for _, rank in RebirthConfig.Ranks do
+		check(not colours[rank.Colour], rank.Title .. "'s colour isn't another rank's")
+		colours[rank.Colour] = true
+	end
+	-- the free Mythic Blocks: ranks 4, 5, 7, 8 and 9 (3, 6 and 10 keep their slots and layers), each reached once
+	for rebirths = 0, 12 do
+		local rewards = RebirthConfig.RewardsAt(rebirths)
+		local expected = table.find({ 4, 5, 7, 8, 9 }, rebirths) ~= nil
+		check((rewards ~= nil and rewards.MythicBlocks == 1) == expected, `rebirth {rebirths}: {if expected then "a" else "no"} free Mythic Block`)
+	end
+	check(RebirthConfig.RewardsAt(3).PetSlot == 2 and RebirthConfig.RewardsAt(3).OpensLayer == 6 and RebirthConfig.RewardsAt(1) == nil,
+		"rank 3's rewards are its slot and layer; rank 1 gives only its title")
 	check(RebirthConfig.PetSlotsFor(0, 1) == 1 and RebirthConfig.PetSlotsFor(3, 1) == 2 and RebirthConfig.PetSlotsFor(9, 1) == 3
 		and RebirthConfig.PetSlotsFor(10, 1) == 4, "slots: 1, then 2 at rebirth 3, 3 at 6, 4 at 10")
 	check(RebirthConfig.MaxLayerFor(2, 5, #LayerConfig.Layers) == 5 and RebirthConfig.MaxLayerFor(3, 5, #LayerConfig.Layers) == 6

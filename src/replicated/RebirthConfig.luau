@@ -7,7 +7,8 @@ Starting values for the economy simulation.
    FrostCoreBonus (+5%) crystals forever.
  * Ranks[n]: Rank (the rebirth count that reaches it), Title, Colour (name tag and plot border),
    PetSlot (the equip slot it opens), OpensLayer (the LayerConfig layer it opens; Layer 7 comes in an
-   update and isn't in LayerConfig yet). A player keeps the highest rank reached.
+   update and isn't in LayerConfig yet), MythicBlocks (free Mythic Blocks: they wait in the save's MythicBlocks
+   and roll like a bought one). Every rank from 1 to 10 has an entry. A player keeps the highest rank reached.
  * ResetOnRebirth / KeptOnRebirth: which saved fields (PlayerData) a rebirth resets and keeps.
  * Checked against the design doc by tests/RebirthConfig.spec.luau.
 ]]
@@ -21,7 +22,12 @@ RebirthConfig.Ranks = {
 	{ Rank = 1, Title = "Ice Breaker", Colour = "Light blue" },
 	{ Rank = 2, Title = "Frost Finder", Colour = "Teal" },
 	{ Rank = 3, Title = "Glacier Diver", Colour = "Purple", PetSlot = 2, OpensLayer = 6 },
+	{ Rank = 4, Title = "Crystal Carver", Colour = "Mint", MythicBlocks = 1 },
+	{ Rank = 5, Title = "Aurora Seeker", Colour = "Rose", MythicBlocks = 1 },
 	{ Rank = 6, Title = "Core Keeper", Colour = "Gold", PetSlot = 3 },
+	{ Rank = 7, Title = "Blizzard Warden", Colour = "Cobalt", MythicBlocks = 1 },
+	{ Rank = 8, Title = "Avalanche Hero", Colour = "Crimson", MythicBlocks = 1 },
+	{ Rank = 9, Title = "Polar Champion", Colour = "Silver", MythicBlocks = 1 },
 	{ Rank = 10, Title = "Glacier Legend", Colour = "Rainbow", PetSlot = 4, OpensLayer = 7 },
 }
 
@@ -30,7 +36,12 @@ RebirthConfig.ColourValues = {
 	["Light blue"] = Color3.fromRGB(150, 215, 255),
 	Teal = Color3.fromRGB(60, 210, 190),
 	Purple = Color3.fromRGB(175, 110, 255),
+	Mint = Color3.fromRGB(120, 240, 170),
+	Rose = Color3.fromRGB(255, 130, 170),
 	Gold = Color3.fromRGB(255, 205, 60),
+	Cobalt = Color3.fromRGB(80, 120, 255),
+	Crimson = Color3.fromRGB(235, 60, 80),
+	Silver = Color3.fromRGB(215, 228, 245),
 	Rainbow = Color3.fromRGB(255, 120, 200),
 }
 
@@ -70,6 +81,25 @@ function RebirthConfig.Goal(level: number, crystalsThisRun: number)
 		LevelsLeft = math.max(0, RebirthConfig.RequiredLevel - level),
 		Cores = RebirthConfig.FrostCoresFor(crystalsThisRun or 0),
 	}
+end
+
+-- The rank reached at exactly this many rebirths (nil when that count isn't a rank).
+function RebirthConfig.RankAt(rebirths: number)
+	for _, rank in RebirthConfig.Ranks do
+		if rank.Rank == rebirths then
+			return rank
+		end
+	end
+	return nil
+end
+
+-- What reaching this many rebirths gives (its rank's rewards), or nil. A rank is reached once: a rebirth adds 1.
+function RebirthConfig.RewardsAt(rebirths: number)
+	local rank = RebirthConfig.RankAt(rebirths)
+	if not rank or not (rank.PetSlot or rank.OpensLayer or rank.MythicBlocks) then
+		return nil
+	end
+	return { PetSlot = rank.PetSlot, OpensLayer = rank.OpensLayer, MythicBlocks = rank.MythicBlocks }
 end
 
 -- The highest rank reached with this many rebirths, or nil before the first.

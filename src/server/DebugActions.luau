@@ -26,6 +26,7 @@ local AdventService = require(script.Parent.AdventService)
 local Analytics = require(script.Parent.Analytics)
 local EventService = require(script.Parent.EventService)
 local PlayerHats = require(script.Parent.PlayerHats)
+local RebirthService = require(script.Parent.RebirthService)
 local RewardService = require(script.Parent.RewardService)
 local SoftShutdown = require(script.Parent.SoftShutdown)
 local CodeService = require(script.Parent.CodeService)
@@ -443,6 +444,43 @@ local ACTIONS = {
 			PetService.Publish(target, data)
 			PlayerData.MarkImportant(target)
 			return `{target.Name} has {args.Rebirths} rebirths`
+		end,
+	},
+	{
+		-- (a real rebirth through RebirthService: the Frost Cores, the reset, the new rank's reward and the moment)
+		Id = "RebirthNow", Group = "Ice block", Label = "Rebirth now, for real (the level set to 31 first): the rank's reward and moment",
+		Run = function(target)
+			local data = dataOf(target)
+			data.BlockLevel = math.max(data.BlockLevel, RebirthConfig.RequiredLevel)
+			local reply = RebirthService.Handle(target, "Rebirth")
+			if not reply.ok then
+				fail(tostring(reply.message))
+			end
+			local rewards = RebirthConfig.RewardsAt(data.Rebirths)
+			return `{target.Name}: rebirth {data.Rebirths}, {reply.message}`
+				.. (if rewards and rewards.MythicBlocks then `, +{rewards.MythicBlocks} free Mythic Block ({data.MythicBlocks} still waiting)` else "")
+		end,
+	},
+	{
+		-- (the Golden nudge: five copies of a pet put a gold "!" on PETS and a "Golden ready" sticker on its card)
+		Id = "GivePetCopies", Group = "Ice block", Label = "Pets: give N copies of a creature (5 = the Golden nudge)",
+		Params = {
+			{ Name = "Creature", Label = "Creature", Kind = "choice", Choices = creatureChoices, Default = creatureChoices[1].Value },
+			amountParam("Count", "Copies", 1, 10, 5),
+		},
+		Run = function(target, args)
+			dataOf(target)
+			local given = 0
+			for _ = 1, args.Count do
+				if not PetService.Give(target, args.Creature, false) then
+					break
+				end
+				given += 1
+			end
+			if given == 0 then
+				fail("Couldn't give any (too many pets, none that can make room)")
+			end
+			return `{target.Name} got {given} x {args.Creature}`
 		end,
 	},
 	{

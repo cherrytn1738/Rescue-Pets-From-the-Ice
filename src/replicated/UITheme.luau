@@ -178,7 +178,12 @@ UITheme.Icons = {
 	Rank1 = "rbxassetid://117570550955391",
 	Rank2 = "rbxassetid://130653910081354",
 	Rank3 = "rbxassetid://133571915098240",
+	Rank4 = "rbxassetid://127156498823090",
+	Rank5 = "rbxassetid://109393849964799",
 	Rank6 = "rbxassetid://99771145800838",
+	Rank7 = "rbxassetid://74688011688756",
+	Rank8 = "rbxassetid://118921556605617",
+	Rank9 = "rbxassetid://130077523140434",
 	Rank10 = "rbxassetid://106787367322406",
 	UnlockPetSlot = "rbxassetid://134443140167323",
 	UnlockLayer = "rbxassetid://133114359505516",
@@ -257,6 +262,8 @@ UITheme.ShopIcons = {
 	MythicBlock3 = "rbxassetid://124673337945227",
 	DoubleWelcomeBack = "rbxassetid://71508070739548",
 }
+-- A rank's free Mythic Block (the Rebirth screen) shows the product's own picture.
+UITheme.Icons.UnlockMythicBlock = UITheme.ShopIcons.MythicBlock
 
 -- The showcase look (ShowcaseKit): window title, corner picture and close button sizes, in menu units.
 UITheme.Showcase = { TitleSize = 92, TitleRise = 50, TitleOutline = 8, CornerIcon = 170, CloseSize = 78, SectionSize = 44, CardTitle = 38 }

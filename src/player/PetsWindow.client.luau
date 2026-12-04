@@ -4,7 +4,8 @@
 -- Golden one, lock (a locked pet can't be deleted or combined away), delete. With no pet picked, the
 -- delete button opens "Delete all below <rarity>" (skips locked, equipped and Golden pets; asks to
 -- confirm). Every action is a request (PetRequest); the server checks ownership, slots and counts. The pet count turns
--- amber from CreatureConfig.Pets.WarnAt pets, and red with "Too many pets" while over the inventory size.
+-- amber from CreatureConfig.Pets.WarnAt pets, and red with "Too many pets" while over the inventory size. A "Golden ready"
+-- sticker sits on the first card of any pet with five copies that could combine (PetRules.GoldenReady).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -46,12 +47,16 @@ local cleanupPick = nil -- the rarity picked once in the cleanup panel (a second
 local tiles = {} -- [uid] = { card, viewport }
 local slotFrames = {} -- [index] = the slot's card (kept; only its "Shows" frame is rebuilt)
 local slotKeys = {} -- [index] = what the slot shows now ("pet:<uid>:<look>", "lock:<text>", "empty")
+local refresh -- (below; a layout change between the phone and the PC layouts redraws the window)
 
 local window = ShowcaseKit.Window("PetsWindow", "Pets", {
 	width = 960,
 	height = 660,
 	onLayout = function(width, height)
 		local short = height < SHORT
+		if short ~= shortLayout and refresh then
+			task.defer(refresh) -- (the locked slots' captions follow the layout)
+		end
 		shortLayout = short
 		for index = #textLimits, 1, -1 do
 			local limit = textLimits[index]
@@ -263,7 +268,7 @@ local function request(action, argument)
 end
 
 local confirmDelete = false
-local function refresh()
+function refresh()
 	local data = ClientState.Data()
 	if not data or not window.IsOpen() then
 		return
@@ -292,7 +297,8 @@ local function refresh()
 		local uid = data.Equipped[index]
 		local pet = index <= slots and uid and byUid[uid]
 		local look = pet and (if pet.Golden then "Golden" else "Normal")
-		local key = if pet then `pet:{pet.Uid}:{look}` elseif index > slots then "lock:" .. (unlocks[index - 1] or "") else "empty"
+		-- (a lock's caption depends on the layout: the key changes with it, so a phone layout rebuilds the slot)
+		local key = if pet then `pet:{pet.Uid}:{look}` elseif index > slots then "lock:" .. (if shortLayout then "short:" else "") .. (unlocks[index - 1] or "") else "empty"
 		if slotKeys[index] ~= key then
 			slotKeys[index] = key
 			local old = card:FindFirstChild("Shows")
@@ -331,6 +337,7 @@ local function refresh()
 	end
 
 	-- the inventory grid, best first
+	local goldenReady = PetRules.GoldenReady(data.Pets)
 	local seen = {}
 	for order, pet in PetRules.Sorted(data.Pets) do
 		seen[pet.Uid] = true
@@ -388,12 +395,24 @@ local function refresh()
 				cleanup.Visible, grid.Visible, cleanupPick = false, true, nil
 				refresh()
 			end)
-			tile = { card = card, view = view, tick = tick, lockMark = lockMark, golden = pet.Golden }
+			-- "Golden ready": five copies of this pet could combine (PetRules.GoldenReady; on the first copy shown)
+			local ready = ShowcaseKit.Sticker(card, "Golden ready", "Gold")
+			ready.Name = "GoldenReady"
+			ready.Position, ready.Size = UDim2.new(1, -4, 0, 6), UDim2.new(0.8, 0, 0, 30) -- (inside the card: the list clips above it)
+			ready.Visible = false
+			local readyText = ready:FindFirstChild("Text") :: TextLabel
+			readyText.TextScaled, readyText.TextWrapped = true, false
+			local readyLimit = Instance.new("UITextSizeConstraint")
+			readyLimit.MaxTextSize, readyLimit.MinTextSize = 19, if shortLayout then MIN_TEXT else 1
+			readyLimit.Parent = readyText
+			table.insert(textLimits, readyLimit)
+			tile = { card = card, view = view, tick = tick, lockMark = lockMark, golden = pet.Golden, ready = ready }
 			tiles[pet.Uid] = tile
 		end
 		tile.card.LayoutOrder = order
 		tile.tick.Visible = table.find(data.Equipped, pet.Uid) ~= nil
 		tile.lockMark.Visible = pet.Locked == true
+		tile.ready.Visible = goldenReady[pet.CreatureId] == pet.Uid
 		local stroke = tile.card:FindFirstChildOfClass("UIStroke")
 		if stroke then
 			stroke.Color = if selected == pet.Uid then Color3.fromRGB(255, 230, 90) else Colors.Outline

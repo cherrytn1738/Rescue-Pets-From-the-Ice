@@ -618,7 +618,12 @@ RANK_BADGES = {0: ('no rank yet: a plain slate shield with a snowflake, no stars
                1: ('a light blue shield, 1 gold star', (200, 235, 255), 0),
                2: ('a teal shield, 2 gold stars', (180, 250, 240), 0),
                3: ('a purple shield, 3 gold stars', (225, 200, 255), 0),
+               4: ('a mint shield, 3 gold stars', (200, 255, 225), 0),
+               5: ('a rose shield, 3 gold stars', (255, 210, 225), 0),
                6: ('a gold shield, 4 white stars', (255, 240, 170), 1),
+               7: ('a cobalt shield, 4 gold stars', (190, 210, 255), 1),
+               8: ('a crimson shield, 4 gold stars', (255, 195, 200), 1),
+               9: ('a silver shield, 4 gold stars', (240, 245, 255), 1),
                10: ('a rainbow shield, 5 white stars', (255, 235, 255), 2)}
 for _r, (_what, _glow, _sp) in RANK_BADGES.items():
     UI_SPECS['Rank%d' % _r] = dict(card='Window', what='Rebirth rank %d badge: %s' % (_r, _what), glow=_glow, glow_radius=30, sparkles=_sp,

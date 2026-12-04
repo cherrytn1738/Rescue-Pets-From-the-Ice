@@ -93,6 +93,22 @@ return function(sources)
 	data = save({ Rebirths = 9, MaxLayerOpened = 6 })
 	Rebirth.Apply(data)
 	check(data.MaxLayerOpened == 6, "rebirth 10's Layer 7 isn't in the game yet, so 6 stays the deepest")
+	-- Ranks 4, 5, 7, 8 and 9: a free Mythic Block, waiting with any bought ones (the next block rolls it)
+	data = save({ Rebirths = 3 })
+	local _, freeBlocks = Rebirth.Apply(data)
+	check(data.Rebirths == 4 and data.MythicBlocks == 1 and freeBlocks == 1, "rebirth 4 (Crystal Carver) gives a free Mythic Block")
+	data = save({ Rebirths = 4, MythicBlocks = 2 })
+	Rebirth.Apply(data)
+	check(data.MythicBlocks == 3, "...it joins bought ones still waiting")
+	for _, case in { { 0, 0 }, { 1, 0 }, { 2, 0 }, { 5, 0 }, { 6, 1 }, { 7, 1 }, { 8, 1 }, { 9, 0 }, { 12, 0 } } do
+		data = save({ Rebirths = case[1], MythicBlocks = 0 })
+		local _, given = Rebirth.Apply(data)
+		check(data.MythicBlocks == case[2] and given == case[2], `rebirth {case[1] + 1} gives {case[2]} Mythic Blocks`)
+	end
+	data = save({ Rebirths = 3, CurrentBlock = { CreatureId = "AuroraFox", HpLeft = 5e9, Mythic = true } })
+	Rebirth.Apply(data)
+	check(data.CurrentBlock and data.CurrentBlock.Mythic and data.MythicBlocks == 1,
+		"a bought Mythic Block on the mound stays; the rank's free one waits for the block after it")
 	-- Exactly ResetOnRebirth is reset, to a new player's values; everything else is kept as it was (only
 	-- FrostCores, Rebirths and MaxLayerOpened may grow).
 	local NEW_PLAYER = { Crystals = 0, CrystalsThisRun = 0, BlockLevel = 1, CurrentBlock = "none", Buildings = "empty", Upgrades = "empty" }

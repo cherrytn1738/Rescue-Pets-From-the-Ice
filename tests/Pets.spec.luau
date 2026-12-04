@@ -55,6 +55,47 @@ return function(sources)
 	check(lockedGroup and not table.find(lockedGroup, "3"), "a combine never uses a locked copy")
 	check(PetRules.CombineGroup(withLocked, "3", {}) == nil, "...and a locked pet can't be combined")
 
+	-- The Golden nudge (the "!" on PETS, the "Golden ready" sticker): five unlocked, non-Golden copies of one creature
+	local function copies(id, count, extra)
+		local list = {}
+		for i = 1, count do
+			table.insert(list, pet(id .. i, id))
+		end
+		for _, p in extra or {} do
+			table.insert(list, p)
+		end
+		return list
+	end
+	check(next(PetRules.GoldenReady({})) == nil and next(PetRules.GoldenReady(copies("SealPup", 4))) == nil, "four copies: not ready")
+	local ready = PetRules.GoldenReady(copies("SealPup", 5))
+	check(ready.SealPup ~= nil and string.match(ready.SealPup, "^SealPup%d$") ~= nil, "five copies: ready, on one of them")
+	local four = copies("SealPup", 4, { pet("g", "SealPup", true) })
+	check(next(PetRules.GoldenReady(four)) == nil, "a Golden copy doesn't count")
+	local lockedOne = copies("SealPup", 5)
+	lockedOne[5].Locked = true
+	check(next(PetRules.GoldenReady(lockedOne)) == nil, "a locked copy doesn't count (locking one is how to keep the five)")
+	local twoKinds = copies("SealPup", 5, copies("SnowBunny", 6))
+	local both = PetRules.GoldenReady(twoKinds)
+	check(both.SealPup and both.SnowBunny, "every creature with five is ready")
+	-- the rule is the combine's own: ready exactly when some copy's CombineGroup exists (equipped copies included)
+	for _, case in { { copies("SealPup", 5), { "SealPup1", "SealPup2" } }, { four, {} }, { lockedOne, { "SealPup3" } }, { twoKinds, {} } } do
+		local list, equipped = case[1], case[2]
+		local readyNow = PetRules.GoldenReady(list)
+		for _, p in list do
+			local canCombine = PetRules.CombineGroup(list, p.Uid, equipped) ~= nil
+			check(canCombine == (readyNow[p.CreatureId] ~= nil and not p.Golden and not p.Locked),
+				`{p.Uid}: ready only when its combine would work`)
+		end
+	end
+	-- ...and the sticker goes on the first copy in display order
+	local firstShown
+	for _, p in PetRules.Sorted(twoKinds) do
+		if p.CreatureId == "SnowBunny" then
+			firstShown = firstShown or p.Uid
+		end
+	end
+	check(both.SnowBunny == firstShown, "the sticker is on the first copy the window shows")
+
 	-- Delete all below a rarity: skips locked, equipped and Golden pets
 	local mixed = {
 		pet("c1", "SnowBunny"), pet("c2", "SnowBunny"), { Uid = "c3", CreatureId = "SnowBunny", Golden = false, Locked = true },

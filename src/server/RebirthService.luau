@@ -9,6 +9,8 @@ RebirthService: rebirths and ranks (docs/GAME_DESIGN.md, "Rebirth"). Server only
  - A Mythic Block bought with Robux and still on the mound is paid for: it stays through the rebirth (the same
    creature, at the new level's HP) instead of being rolled away with the block.
  - Ranks show as a title and colour on the player's name tag and their plot's border (RankService).
+ - Ranks 4, 5, 7, 8 and 9 give a free Mythic Block (RebirthConfig.RewardsAt): it joins data.MythicBlocks, so the block
+   rolled straight after the rebirth is that Mythic Block (IceBlockService, the bought block's odds).
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -57,7 +59,11 @@ function RebirthService.Apply(data)
 	data.FrostCores += cores
 	data.Rebirths += 1
 	data.MaxLayerOpened = math.max(data.MaxLayerOpened, RebirthConfig.MaxLayerFor(data.Rebirths, LayerConfig.FloorLayer, #LayerConfig.Layers))
-	return cores
+	-- the new rank's free Mythic Blocks wait with any bought ones (the next block rolls one: Handle rerolls at once)
+	local rewards = RebirthConfig.RewardsAt(data.Rebirths)
+	local freeBlocks = if rewards and rewards.MythicBlocks then rewards.MythicBlocks else 0
+	data.MythicBlocks = (data.MythicBlocks or 0) + freeBlocks
+	return cores, freeBlocks
 end
 
 function RebirthService.Handle(player: Player, action)
@@ -73,10 +79,11 @@ function RebirthService.Handle(player: Player, action)
 	if not data then
 		return { ok = false, message = "Your data isn't ready yet." }
 	end
-	local cores, reason = RebirthService.Apply(data)
+	local cores, reasonOrBlocks = RebirthService.Apply(data)
 	if not cores then
-		return { ok = false, message = reason }
+		return { ok = false, message = reasonOrBlocks }
 	end
+	local freeBlocks = reasonOrBlocks
 	PlayerData.MarkImportant(player)
 	if data.CurrentBlock then
 		IceBlockService.Refresh(player) -- (a paid Mythic Block stays on the mound)
@@ -87,7 +94,12 @@ function RebirthService.Handle(player: Player, action)
 	PetService.Publish(player, data)
 	Analytics.Onboarding(player, "FirstRebirth")
 	local rank = RebirthConfig.RankFor(data.Rebirths)
-	ReplicatedStorage.GameEvent:FireClient(player, "Rebirth", { Cores = cores, Rebirths = data.Rebirths, Title = rank and rank.Title })
+	ReplicatedStorage.GameEvent:FireClient(player, "Rebirth", {
+		Cores = cores,
+		Rebirths = data.Rebirths,
+		Title = rank and rank.Title,
+		MythicBlocks = if freeBlocks > 0 then freeBlocks else nil,
+	})
 	for _, callback in listeners do
 		task.spawn(callback, player, data)
 	end

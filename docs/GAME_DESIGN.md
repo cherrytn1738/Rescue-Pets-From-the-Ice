@@ -417,7 +417,7 @@ The chance of each rarity depends on the layer (see Glacier depth).
 - **A full inventory never loses a pet:** when a new pet arrives (a rescue, a Present Block, a bought Mythic Block, an advent door) and the inventory is full, the weakest pet that isn't locked, equipped or Golden makes room, lowest rarity first, and only if its rarity is the same as the new pet's or lower. A short toast with both pictures says so ("Made room: Snow Bunny → Frost Wyrm"), never over an open window. If nothing can make room, the new pet joins anyway, up to 5 pets over the limit (55); the Pets window then shows the count in red with "Too many pets" until the player is back under 50. Only past 55 does the game wait: the block holds on its last sliver (crystals still drop) and the advent door stays closed until a pet is deleted.
 - **Full warning:** from 45 pets a "!" shows on the PETS button and the count turns amber in the Pets window.
 - **Auto-equip:** after a rescue the best pets are equipped automatically (on by default, off in Settings), once the tutorial is done (its "Equip your new pet" step still teaches equipping by hand) or from the player's 3rd rescue, even with the tutorial unfinished, so nobody plays with no pet. A toast says when the new pet is the one equipped.
-- **Golden pets:** combine 5 of the same pet into a Golden version with double the bonus.
+- **Golden pets:** combine 5 of the same pet into a Golden version with double the bonus. While five copies of a pet could combine (not Golden, not locked; equipped ones count), a gold "!" bounces on PETS (the inventory warning comes first) and the first of them in the Pets window wears a "Golden ready" sticker. Locking a copy keeps the five and quiets the nudge.
 - **Kept forever:** pets stay through rebirths.
 - **Announcements:** a server-wide message when a Legendary or Mythic block arrives, so other players can come and watch the rescue.
 
@@ -585,17 +585,22 @@ A Mythic Block bought with Robux counts as a Robux item: one already on the moun
 
 **When:** the Rebirth button lights up once the player reaches Layer 4 (Crystal Ice, level 31). Rebirthing sends them back to level 1, but Frost Cores multiply every crystal, so buildings come sooner and they pass their old depth quickly. (Pets multiply damage, Frost Cores multiply crystals: see the formulas in Economy.)
 
-**Rebirth ranks open deeper layers:**
+**Rebirth ranks open deeper layers, and every rank from 3 to 10 gives something:**
 
 | Rank | Title | Name-tag and border colour | Opens |
 | --- | --- | --- | --- |
 | 1 | Ice Breaker | Light blue | – |
 | 2 | Frost Finder | Teal | – |
 | 3 | Glacier Diver | Purple | 2nd pet slot, and Layer 6: Frozen Core |
+| 4 | Crystal Carver | Mint | A free Mythic Block |
+| 5 | Aurora Seeker | Rose | A free Mythic Block |
 | 6 | Core Keeper | Gold | 3rd pet slot |
+| 7 | Blizzard Warden | Cobalt | A free Mythic Block |
+| 8 | Avalanche Hero | Crimson | A free Mythic Block |
+| 9 | Polar Champion | Silver | A free Mythic Block |
 | 10 | Glacier Legend | Rainbow | 4th pet slot, and Layer 7 (update) |
 
-So rebirth isn't just starting over: it's how players reach places they couldn't before.
+So rebirth isn't just starting over: it's how players reach places they couldn't before. A rank's free Mythic Block works like a bought one: it waits in the save and is the very next block (the one rolled straight after the rebirth), from the Mythic Block's own odds (Rare 50%, Epic 30%, Legendary 15%, Mythic 5%). The Rebirth window shows it as the next rank's reward (its picture and "+ Mythic Block"), and the rebirth moment follows the rank's banner with a "Free Mythic Block!" one.
 
 ## Social and events
 
@@ -806,7 +811,7 @@ The server owns every number. The client sends tap counts and requests, and only
 - **Anti-cheat:** every RemoteEvent is rate-limited. The server computes all prices and checks every buy and equip. Auto Pick runs on the server, so autoclickers can never beat the 10-taps-a-second cap.
 - **Phones:** building animations, ice chips and crystal particles run on the client only. Each plot shows one model per building type with a count badge. Reduced effects saves the most on a full server at night (see Sound and effects): across the ring with eight maxed plots, about 9% fewer triangles and 16% fewer draw calls. Every building, tool and plot mesh uses RenderFidelity Automatic (Roblox's level of detail), not Precise.
 - **Streaming:** Workspace.StreamingEnabled is on, so distant plots stream out (target radius 240 studs, minimum 96, opportunistic stream-out). The plaza is a Persistent model (always loaded with its boards and chests); each station and the plot's own models are PersistentPerPlayer, always loaded for the plot's owner and streamed whole for everyone else. Plot models and their Block folders (the block's state) always reach every client, so ice blocks, beams, name tags and the Ice Comet (drawn by the client) work at any distance.
-- **Analytics funnels:** Joined, First tap, First building, First rescue, First pet equipped, Tutorial done, First rebirth, plus a shop funnel. Two progression funnels (each step once per player): layers reached (1-6) and rebirth ranks (1, 3, 6, 10).
+- **Analytics funnels:** Joined, First tap, First building, First rescue, First pet equipped, Tutorial done, First rebirth, plus a shop funnel. Two progression funnels (each step once per player): layers reached (1-6) and rebirth ranks (every rank, 1-10).
 - **Analytics events:** the crystal economy (every source: taps, Auto Pick, buildings, rescues, Comet Power's and the Server Frost Rush's share, the daily chest, offline earnings, codes, bundles; every sink: buildings, upgrades), sent in 5-minute batches per player; Ice Comet landings and taps as custom events (IceCometSpawned, IceCometTapped).
 - **Updates:** restarting servers for an update saves everyone and shows "Updating the game, back in a moment" while players move to a new server (a reserved holding server when servers are shut down instead). The developer can announce a message to one server or all of them from the admin window.
 

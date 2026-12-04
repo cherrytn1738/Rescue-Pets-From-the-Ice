@@ -8,6 +8,11 @@ each layer, and the first rebirth), checked against the design doc's targets.
     python tools/economy_sim.py --tiers    only when each building tier (and the first dark tower) is reached,
                                            run after run, for a 4 and a 7 taps/s player (--tier-runs=N, 6 by default;
                                            --tier-taps=4 or 7: one player only, for long runs)
+    python tools/economy_sim.py --no-rank-blocks   without the rebirth ranks' free Mythic Blocks (to compare)
+
+The sim can take longer than one Studio MCP call may (about 5 minutes), so it starts in the background in Studio
+(it pauses a moment every half second of work; its result in _G.EconomySimResult) and the result is collected
+with short calls afterwards.
 
 Needs Studio open with "Enable Studio as MCP server" on, like tools/run_specs.py (it reuses its
 MCP client and source collection).
@@ -30,6 +35,8 @@ def main():
         sources["SimOnly"] = "first"
     if "--tiers" in sys.argv:
         sources["SimOnly"] = "tiers"
+    if "--no-rank-blocks" in sys.argv:
+        sources["SimNoRankBlocks"] = "1"
     for arg in sys.argv[1:]:
         if arg.startswith("--runs="):
             sources["SimRuns"] = arg.split("=", 1)[1]
@@ -37,15 +44,20 @@ def main():
             sources["SimTierRuns"] = arg.split("=", 1)[1]
         if arg.startswith("--tier-taps="):
             sources["SimTierTaps"] = arg.split("=", 1)[1]
+    sources["SimYield"] = "1"
     sim = (ROOT / "tools" / "economy" / "EconomySim.luau").read_text(encoding="utf-8")
     lines = ["local sources = {}"]
     for name, text in sources.items():
         lines.append(f"sources[{json.dumps(name)}] = {long_string(text)}")
     lines.append(f"local sim = {long_string(sim)}")
     lines.append("""
-local chunk = assert(loadstring(sim, "=EconomySim"))
-local ok, result = xpcall(function() return chunk()(sources) end, function(m) return tostring(m) .. "\\n" .. debug.traceback() end)
-return (if ok then "SIM_OK\\n" else "SIM_FAIL\\n") .. tostring(result)
+_G.EconomySimResult = nil
+task.spawn(function() -- (it pauses as it goes: sources.SimYield)
+	local chunk = assert(loadstring(sim, "=EconomySim"))
+	local ok, result = xpcall(function() return chunk()(sources) end, function(m) return tostring(m) .. "\\n" .. debug.traceback() end)
+	_G.EconomySimResult = (if ok then "SIM_OK\\n" else "SIM_FAIL\\n") .. tostring(result)
+end)
+return "STARTED"
 """)
     client = StudioMcp()
     try:
@@ -54,7 +66,20 @@ return (if ok then "SIM_OK\\n" else "SIM_FAIL\\n") .. tostring(result)
             if studios:
                 break
             time.sleep(2)
-        output = client.call("execute_luau", {"datamodel_type": "Edit", "code": "\n".join(lines)}, 600)
+        started = client.call("execute_luau", {"datamodel_type": "Edit", "code": "\n".join(lines)}, 600)
+        if "STARTED" not in (started or ""):
+            raise SystemExit(f"the sim didn't start: {started}")
+        # (a call that times out, Studio being busy, is asked again)
+        output, deadline = "", time.time() + 3600
+        while time.time() < deadline:
+            try:
+                output = client.call("execute_luau", {"datamodel_type": "Edit",
+                                                      "code": 'return _G.EconomySimResult or "RUNNING"'}, 600) or ""
+            except SystemExit as error:
+                output = "RUNNING (" + str(error) + ")"
+            if not output.lstrip('"').startswith("RUNNING"):
+                break
+            time.sleep(10)
     finally:
         client.close()
     text = output.strip().strip('"').replace("\\n", "\n")

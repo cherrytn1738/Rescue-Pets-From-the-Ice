@@ -116,6 +116,10 @@ return function(sources)
 		check(rank and rank.Rank == rebirths and Config.Progression.Ranks.Steps[index] == `Rank {rebirths} {rank.Title}`, `rank step {index} is rank {rebirths}`)
 	end
 	check(Config.Progression.Ranks.Rebirths[1] == 1, "the first rank step is the first rebirth")
+	check(#Config.Progression.Ranks.Rebirths == #RebirthConfig.Ranks and #RebirthConfig.Ranks == 10, "every rank 1-10 is a step")
+	for index, rank in RebirthConfig.Ranks do
+		check(rank.Rank == index and Config.Progression.Ranks.Rebirths[index] == index, `rank {index} is step {index}, in order`)
+	end
 	for _, funnel in Config.Progression do
 		for _, name in funnel.Steps do
 			check(shortStableName(name), `progression step "{name}" is short`)
@@ -338,7 +342,11 @@ return function(sources)
 	datas[dan].BlockLevel = 1
 	datas[dan].Rebirths = 3
 	Analytics.Progress(dan)
-	check(take() == `Dan RebirthRanks {id} 1 Rank 1 Ice Breaker | Dan RebirthRanks {id} 2 Rank 3 Glacier Diver`, "a rebirth logs its ranks; the reset level logs no layer")
+	check(take() == `Dan RebirthRanks {id} 1 Rank 1 Ice Breaker | Dan RebirthRanks {id} 2 Rank 2 Frost Finder | Dan RebirthRanks {id} 3 Rank 3 Glacier Diver`,
+		"a rebirth logs its ranks (skipped ones filled in, in order); the reset level logs no layer")
+	datas[dan].Rebirths = 4
+	Analytics.Progress(dan)
+	check(take() == `Dan RebirthRanks {id} 4 Rank 4 Crystal Carver`, "every rank is its own step: rebirth 4 logs rank 4")
 	Analytics.Progress(dan)
 	check(take() == "" and datas[dan].Funnels.ProgressId == id, "nothing twice, and the session id stays")
 	Analytics.Progress(ben)

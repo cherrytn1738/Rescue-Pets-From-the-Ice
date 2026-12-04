@@ -38,7 +38,7 @@ return function(sources)
 		modules[name] = chunk()
 		return modules[name]
 	end
-	for _, name in { "GameConfig", "BuildingConfig", "CreatureConfig", "LayerConfig", "RebirthConfig", "UpgradeConfig", "NumberFormat", "EconomyRules", "BlockRules", "PetRules" } do
+	for _, name in { "GameConfig", "BuildingConfig", "CreatureConfig", "LayerConfig", "RebirthConfig", "UpgradeConfig", "NumberFormat", "EconomyRules", "BlockRules", "PetRules", "MonetizationConfig" } do
 		load(name)
 	end
 	local BuildingConfig, LayerConfig, RebirthConfig, UpgradeConfig = modules.BuildingConfig, modules.LayerConfig, modules.RebirthConfig, modules.UpgradeConfig
@@ -46,6 +46,15 @@ return function(sources)
 	local NumberFormat = modules.NumberFormat
 
 	local DT = 0.25
+	-- (sources.SimYield: the runner starts the sim in the background; it pauses a moment every half second of work, so
+	-- Studio keeps answering and the result can be collected afterwards)
+	local lastBreath = os.clock()
+	local function breathe()
+		if sources.SimYield and os.clock() - lastBreath > 0.5 then
+			task.wait()
+			lastBreath = os.clock()
+		end
+	end
 	-- Most players are in the game's group (+10% crystals, GameConfig.Group), so the simulated player is too.
 	local GROUP = 1 + modules.GameConfig.Group.Bonus
 	-- The damage multiplier (equipped pets: breaking) and the crystal multiplier (Book, Crystal Yield, Frost Cores,
@@ -138,7 +147,20 @@ return function(sources)
 		return string.format("%d:%02d", seconds // 60, math.floor(seconds % 60))
 	end
 
-	-- RebirthService's rules: Frost Cores for the run, the rank's layers and slots, the run's fields reset.
+	-- The next block's creature: a Mythic Block waiting (a rank's free one) rolls from the Mythic Block's odds, like
+	-- IceBlockService; otherwise the layer's roll.
+	local MYTHIC_ODDS = modules.MonetizationConfig.GetProduct("MythicBlock").Odds
+	local RANK_BLOCKS = sources.SimNoRankBlocks == nil -- (--no-rank-blocks: the ranks' free Mythic Blocks left out)
+	local function rollNext(data, layer, rng)
+		if (data.MythicBlocks or 0) > 0 then
+			data.MythicBlocks -= 1
+			return BlockRules.RollMythicBlock(MYTHIC_ODDS, rng:NextNumber(), rng:NextNumber())
+		end
+		return BlockRules.RollCreature(layer.Number, rng:NextNumber(0, 100), rng:NextNumber())
+	end
+
+	-- RebirthService's rules: Frost Cores for the run, the rank's layers and slots, the run's fields reset, the rank's
+	-- free Mythic Blocks.
 	local function rebirth(data)
 		local cores = RebirthConfig.FrostCoresFor(data.CrystalsThisRun)
 		data.FrostCores += cores
@@ -147,6 +169,10 @@ return function(sources)
 		data.Crystals, data.CrystalsThisRun, data.BlockLevel = 0, 0, 1
 		data.Buildings, data.Upgrades = {}, {}
 		data.Equipped = PetRules.Best(data.Pets, PetRules.Slots(data.Rebirths, 0))
+		local rewards = RebirthConfig.RewardsAt(data.Rebirths)
+		if RANK_BLOCKS and rewards and rewards.MythicBlocks then
+			data.MythicBlocks = (data.MythicBlocks or 0) + rewards.MythicBlocks
+		end
 		return cores
 	end
 
@@ -156,7 +182,7 @@ return function(sources)
 		local t = 0
 		local hp = LayerConfig.BlockHp(1)
 		local layer = LayerConfig.LayerForLevel(1, data.MaxLayerOpened)
-		local creature = BlockRules.RollCreature(layer.Number, rng:NextNumber(0, 100), rng:NextNumber())
+		local creature = rollNext(data, layer, rng)
 		local sledLeft = 0
 		local log = { firstBuilding = nil, firstRescue = nil, layers = {}, rescues = 0, levelAt = {}, coresAt = {},
 			tools = {}, share = {}, pace = {}, lastRescue = 0, tiers = {} }
@@ -198,7 +224,17 @@ return function(sources)
 					end
 				end
 			end
-			if #data.Pets < CreatureConfig.Pets.InventorySize then
+			-- the new pet joins as in the game (PetRules.Admit): a full inventory makes room by dropping its weakest pet
+			local admit, replaced = PetRules.Admit(data.Pets, data.Equipped, creature.Id)
+			if admit == "Replace" then
+				for i, p in data.Pets do
+					if p.Uid == replaced then
+						table.remove(data.Pets, i)
+						break
+					end
+				end
+			end
+			if admit ~= "Full" then
 				table.insert(data.Pets, { Uid = tostring(clock.uid), CreatureId = creature.Id, Golden = false })
 				clock.uid += 1
 			end
@@ -229,7 +265,7 @@ return function(sources)
 			end
 			sledLeft = EconomyRules.SledSeconds(data)
 			hp = LayerConfig.BlockHp(data.BlockLevel)
-			creature = BlockRules.RollCreature(layer.Number, rng:NextNumber(0, 100), rng:NextNumber())
+			creature = rollNext(data, layer, rng)
 			if not scenario.minutes and data.BlockLevel >= RebirthConfig.RequiredLevel then
 				local damage = (EconomyRules.TapDamage(data) * taps + EconomyRules.TotalBuildingDps(data)) * damageMult(data)
 				if hp / damage > REBIRTH_WHEN_BLOCK_OVER then
@@ -239,6 +275,7 @@ return function(sources)
 		end
 
 		while t < limit and not rebirthNow do
+			breathe()
 			t += DT
 			if sledLeft > 0 then
 				sledLeft -= DT

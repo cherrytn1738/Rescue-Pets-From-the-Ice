@@ -6,7 +6,8 @@
 --     (UIKit.MenuButton("Shop") finds "ShopButton") and opens itself. On touch screens (and Studio's pretend phone
 --     screen, StudioScreenSize) the menu sits at the top left, clear of the thumbstick and the jump button. When a
 --     rebirth is ready, a glowing "!" bubble bounces on REBIRTH; from CreatureConfig.Pets.WarnAt pets one bounces on PETS
---     (amber; red once over the inventory size).
+--     (amber; red once over the inventory size), and a gold one while five copies of a pet could become Golden
+--     (PetRules.GoldenReady; the inventory warning comes first).
 --   Crystal counter (bottom left): a big crystal, the amount, "+N/s" under it, counting smoothly toward the server's
 --     display copies (the Crystals and CrystalsPerSecond attributes). Never over the menu; on touch screens it sits
 --     above the thumbstick. Hidden while a window is open.
@@ -24,6 +25,7 @@ local CreatureConfig = require(ReplicatedStorage.CreatureConfig)
 local LayerConfig = require(ReplicatedStorage.LayerConfig)
 local MapConfig = require(ReplicatedStorage.MapConfig)
 local NumberFormat = require(ReplicatedStorage.NumberFormat)
+local PetRules = require(ReplicatedStorage.PetRules)
 local RebirthConfig = require(ReplicatedStorage.RebirthConfig)
 local ShowcaseKit = require(ReplicatedStorage.ShowcaseKit)
 local UIKit = require(ReplicatedStorage.UIKit)
@@ -129,6 +131,12 @@ local rebirthBubble = makeBubble(grid:WaitForChild("RebirthButton"), "ReadyBubbl
 local petsBubble = makeBubble(grid:WaitForChild("PetsButton"), "FullBubble")
 local PETS_AMBER = { Color3.fromRGB(255, 225, 120), Color3.fromRGB(255, 160, 40), Color3.fromRGB(255, 200, 90) }
 local PETS_RED = { Color3.fromRGB(255, 140, 130), Color3.fromRGB(220, 40, 50), Color3.fromRGB(255, 90, 80) }
+local PETS_GOLDEN = { Color3.fromRGB(255, 250, 190), Color3.fromRGB(255, 196, 30), Color3.fromRGB(255, 236, 120) }
+-- whether any pet could become Golden now (worked out when the save changes, not every frame)
+local goldenReady = false
+ClientState.Changed(function(data)
+	goldenReady = data ~= nil and data.Pets ~= nil and next(PetRules.GoldenReady(data.Pets)) ~= nil
+end)
 local petsBubbleLook = nil
 
 -- PLOT (bottom middle): one big button with the igloo, on its own so it's easy to find and reach with a thumb. (Roblox's
@@ -298,9 +306,12 @@ RunService.RenderStepped:Connect(function(dt)
 	if ready then
 		bounceBubble(rebirthBubble, 0)
 	end
-	-- PETS' "!": the inventory nearly full (amber), or over the limit (red)
+	-- PETS' "!": the inventory nearly full (amber), or over the limit (red); else a Golden combine ready (gold)
 	local petCount = if data and data.Pets then #data.Pets else 0
-	local petsLook = if petCount > CreatureConfig.Pets.InventorySize then PETS_RED elseif petCount >= CreatureConfig.Pets.WarnAt then PETS_AMBER else nil
+	local petsLook = if petCount > CreatureConfig.Pets.InventorySize then PETS_RED
+		elseif petCount >= CreatureConfig.Pets.WarnAt then PETS_AMBER
+		elseif goldenReady then PETS_GOLDEN
+		else nil
 	petsBubble.frame.Visible = petsLook ~= nil
 	if petsLook then
 		if petsBubbleLook ~= petsLook then

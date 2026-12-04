@@ -8,6 +8,10 @@ PetRules: the pet rules as pure functions (docs/GAME_DESIGN.md, "Pets"), shared 
   CombineGroup(pets, uid, equipped)  the five uids a Golden combine would use for that pet (the pet
                                  itself plus four more non-Golden, unlocked copies of the same creature,
                                  unequipped ones first), or nil when there aren't five (or it's locked).
+  GoldenReady(pets) -> { [creature id] = uid }   the creatures a Golden combine could be made from now (five
+                                 non-Golden, unlocked copies; equipped ones count, as in CombineGroup), each with the
+                                 uid of its first copy in display order (the Pets window's "Golden ready" sticker).
+                                 The HUD's "!" on PETS shows while it isn't empty.
   Sorted(pets)                   the inventory in display order: best bonus first.
   BelowRarity(pets, rarityId, equipped)  the uids "Delete all below <rarity>" deletes: every pet of a
                                  lower rarity that isn't locked, equipped or Golden.
@@ -94,6 +98,23 @@ function PetRules.CombineGroup(pets, uid: string, equipped)
 		return nil
 	end
 	return group
+end
+
+function PetRules.GoldenReady(pets)
+	local counts = {}
+	for _, pet in pets do
+		if not pet.Golden and not pet.Locked then
+			counts[pet.CreatureId] = (counts[pet.CreatureId] or 0) + 1
+		end
+	end
+	local ready = {}
+	for _, pet in PetRules.Sorted(pets) do
+		if not pet.Golden and not pet.Locked and not ready[pet.CreatureId]
+			and counts[pet.CreatureId] >= CreatureConfig.Pets.GoldenCombineCount then
+			ready[pet.CreatureId] = pet.Uid
+		end
+	end
+	return ready
 end
 
 function PetRules.RarityRank(rarityId: string): number
