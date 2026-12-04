@@ -1,0 +1,110 @@
+--[[
+RevealRules: the rescue reveal's "1 in X" (docs/GAME_DESIGN.md, "The rescue moment"). Pure; shared by the server
+(IceBlockService works X out when it rolls a block, and sends it with the rescue) and the specs.
+
+X is how rare this creature was in the roll that made the block: 1 / (the rarity's chance / the creatures of that
+rarity that roll could pick).
+  - "Normal": the layer's odds with the player's luck at that moment (BlockRules.Odds), split evenly among the
+    rarity's creatures in the layer's pool (CreatureConfig.PoolForLayer).
+  - "Guarantee" (the first run's guaranteed Rare): its normal odds, without luck (the guarantee only raised it).
+  - "MythicBlock": the Mythic Block's own odds, split among the rarity's creatures in the whole roster.
+  - "Present": the Present Block's own odds (EventRules.PresentChance: the present's chance x the creature's share).
+
+  RevealRules.Chance(kind, args) -> number in (0, 1], or nil
+      args: { Layer = number, Rarity = string, Luck = number?, Odds = Mythic Block odds, Chance = a Present's chance }
+  RevealRules.OneIn(chance) -> number   1 / chance, rounded sensibly (RevealRules.Round)
+  RevealRules.Round(x) -> number         under 100: the nearest whole number (at least 1); under 1,000: the nearest 10;
+                                         under 10,000: the nearest 100; then the nearest 1,000
+  RevealRules.Format(x) -> string        "1 in 5", "1 in 67", "1 in 400", "1 in 1,200"
+  RevealRules.LuckHelped(kind, rarity, luck) -> boolean   luck raised this roll's chance (the small clover)
+]]
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local BlockRules = require(ReplicatedStorage.BlockRules)
+local CreatureConfig = require(ReplicatedStorage.CreatureConfig)
+local LayerConfig = require(ReplicatedStorage.LayerConfig)
+local LuckConfig = require(ReplicatedStorage.LuckConfig)
+
+local RevealRules = {}
+
+local ORDER = {}
+for index, rarity in CreatureConfig.Rarities do
+	ORDER[rarity.Id] = index
+end
+
+local function countIn(list, rarity: string): number
+	local count = 0
+	for _, creature in list do
+		if creature.Rarity == rarity then
+			count += 1
+		end
+	end
+	return count
+end
+
+function RevealRules.Chance(kind: string, args): number?
+	if kind == "Present" then
+		local chance = tonumber(args.Chance)
+		return if chance and chance > 0 then math.min(chance, 1) else nil
+	end
+	if kind == "MythicBlock" then
+		local share = nil
+		for _, entry in args.Odds or {} do
+			if entry.Name == args.Rarity then
+				share = entry.Chance
+			end
+		end
+		local count = countIn(CreatureConfig.Creatures, args.Rarity)
+		return if share and share > 0 and count > 0 then share / count else nil
+	end
+	local layer = LayerConfig.Get(args.Layer)
+	if not layer then
+		return nil
+	end
+	local luck = if kind == "Normal" then args.Luck else 1
+	local percent = nil
+	for _, entry in BlockRules.Odds(layer, luck) do
+		if entry.Rarity == args.Rarity then
+			percent = entry.Percent
+		end
+	end
+	local count = countIn(CreatureConfig.PoolForLayer(layer.Number), args.Rarity)
+	if not percent or percent <= 0 or count == 0 then
+		return nil
+	end
+	return math.min(percent / 100 / count, 1)
+end
+
+function RevealRules.Round(x: number): number
+	if x ~= x or x == math.huge then
+		return 1
+	end
+	if x < 100 then
+		return math.max(1, math.floor(x + 0.5))
+	elseif x < 1000 then
+		return math.floor(x / 10 + 0.5) * 10
+	elseif x < 10000 then
+		return math.floor(x / 100 + 0.5) * 100
+	end
+	return math.floor(x / 1000 + 0.5) * 1000
+end
+
+function RevealRules.OneIn(chance: number?): number?
+	if type(chance) ~= "number" or chance ~= chance or chance <= 0 then
+		return nil
+	end
+	return RevealRules.Round(1 / chance)
+end
+
+function RevealRules.Format(x: number): string
+	local digits = tostring(math.floor(x))
+	local grouped = string.reverse((string.gsub(string.reverse(digits), "(%d%d%d)", "%1,")))
+	grouped = string.gsub(grouped, "^,", "")
+	return "1 in " .. grouped
+end
+
+function RevealRules.LuckHelped(kind: string, rarity: string, luck: number?): boolean
+	return kind == "Normal" and (tonumber(luck) or 1) > 1 + 1e-9 and (ORDER[rarity] or 0) >= ORDER[LuckConfig.FromRarity]
+end
+
+return RevealRules

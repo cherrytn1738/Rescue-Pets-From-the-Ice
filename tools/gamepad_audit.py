@@ -70,6 +70,8 @@ local hud = me.PlayerGui.HUD.Root
 local start
 if screen == "Settings" then
 	start = hud:FindFirstChild("SettingsButton", true)
+elseif screen == "Luck" then
+	start = hud:FindFirstChild("LuckButton", true) -- (the clover readout under the gear)
 elseif screen == "OfflineEarnings" then
 	RS.DebugRequest:InvokeServer("Run", { Action = "OfflineEarningsNow", Target = me.UserId, Args = { Seconds = 3600 }, Confirmed = true })
 	task.wait(2)
@@ -177,7 +179,7 @@ game:GetService("GuiService").SelectedObject = nil
 return "cleared"
 '''
 
-SCREENS = ["Hud", "Build", "Upgrades", "Pets", "Book", "Rebirth", "Shop", "Codes", "Advent", "Settings", "OfflineEarnings", "Debug", "Admin"]
+SCREENS = ["Hud", "Build", "Upgrades", "Pets", "Book", "Rebirth", "Shop", "Codes", "Advent", "Settings", "Luck", "OfflineEarnings", "Debug", "Admin"]
 
 
 def keys(*codes, wait=170):

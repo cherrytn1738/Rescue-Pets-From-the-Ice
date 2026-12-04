@@ -123,6 +123,10 @@ local function cleanBlock(block)
 		HpLeft = block.HpLeft,
 		Mythic = if block.Mythic == true then true else nil,
 		Present = if block.Present == true then true else nil,
+		-- the reveal's "1 in X" (RevealRules), worked out when the block was rolled; an unreadable one is left out (the
+		-- rescue works it out again from the block's kind)
+		OneIn = if type(block.OneIn) == "number" and block.OneIn >= 1 and block.OneIn < 1e12 and block.OneIn % 1 == 0 then block.OneIn else nil,
+		OneInLucky = if block.OneInLucky == true then true else nil,
 	}
 end
 
@@ -191,8 +195,9 @@ end
 
 -- Schema history (bump SCHEMA_VERSION and add a step for every change once the game is live):
 --   1  The game (docs/GAME_DESIGN.md, "Data and code structure"): Crystals, CrystalsThisRun,
---        CrystalsAllTime, BlockLevel, CurrentBlock ({ CreatureId, HpLeft, Mythic, Present } or none; Mythic true for a Mythic Block bought
---        with Robux, Present true for a Present Block of the Christmas event), Buildings
+--        CrystalsAllTime, BlockLevel, CurrentBlock ({ CreatureId, HpLeft, Mythic, Present, OneIn, OneInLucky } or none; Mythic true for a Mythic Block bought
+--        with Robux, Present true for a Present Block of the Christmas event; OneIn the reveal's "1 in X" and
+--        OneInLucky true when luck raised it, both from the roll), Buildings
 --        ({ [building id] = count }), Upgrades (upgrade ids), EquippedTool (the tool tier held, or absent: the best
 --        owned), Pets ({ Uid, CreatureId, Golden }),
 --        Equipped (pet uids), BookSeen ({ [creature id] = rescue count }), FrostCores, Rebirths,

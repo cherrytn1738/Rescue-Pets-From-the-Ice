@@ -46,6 +46,7 @@ local RobuxShop = require(script.Parent.RobuxShop)
 local RobuxPerks = require(script.Parent.RobuxPerks)
 local LuckService = require(script.Parent.LuckService)
 local BlockRules = require(ReplicatedStorage.BlockRules)
+local RevealRules = require(ReplicatedStorage.RevealRules)
 local Economy = require(script.Parent.Economy)
 local EconomyRules = require(ReplicatedStorage.EconomyRules)
 local AnalyticsConfig = require(ReplicatedStorage.AnalyticsConfig)
@@ -70,6 +71,10 @@ end
 -- Choice lists ---------------------------------------------------------------------------------
 
 local onOff = { { Value = "On", Label = "On" }, { Value = "Off", Label = "Off" } }
+local rarityChoices = {}
+for _, rarity in CreatureConfig.Rarities do
+	table.insert(rarityChoices, { Value = rarity.Id, Label = rarity.Id })
+end
 
 -- A choice list, or one placeholder when the config has nothing in it yet.
 local function choicesOr(list, emptyLabel: string)
@@ -483,6 +488,46 @@ local ACTIONS = {
 				fail("Couldn't give any (too many pets, none that can make room)")
 			end
 			return `{target.Name} got {given} x {args.Creature}`
+		end,
+	},
+	-- The rescue reveal (RescueReveal; docs/GAME_DESIGN.md "The rescue moment")
+	{
+		Id = "RevealReplay", Group = "Ice block", Label = "Reveal: replay the rescue cutscene on the target's block for a rarity, with or without luck (nothing is rescued)",
+		Params = {
+			{ Name = "Rarity", Label = "Rarity", Kind = "choice", Choices = rarityChoices, Default = "Mythic" },
+			{ Name = "Luck", Label = "With luck (x2.5, the clover)", Kind = "choice", Choices = onOff, Default = "Off" },
+		},
+		Run = function(target, args)
+			local data = dataOf(target)
+			local layer = LayerConfig.LayerForLevel(data.BlockLevel, data.MaxLayerOpened)
+			-- a creature of that rarity in this layer (its "1 in X" from the layer's odds), else from the whole roster
+			local pick
+			for _, creature in CreatureConfig.PoolForLayer(layer.Number) do
+				if creature.Rarity == args.Rarity then
+					pick = creature
+				end
+			end
+			local layerNumber = layer.Number
+			if not pick then
+				layerNumber = #LayerConfig.Layers
+				for _, creature in CreatureConfig.PoolForLayer(layerNumber) do
+					if creature.Rarity == args.Rarity then
+						pick = creature
+					end
+				end
+			end
+			if not pick then
+				fail(`no {args.Rarity} creature to show`)
+			end
+			local luck = if args.Luck == "On" then 2.5 else 1
+			local oneIn = RevealRules.OneIn(RevealRules.Chance("Normal", { Layer = layerNumber, Rarity = pick.Rarity, Luck = luck }))
+			ReplicatedStorage.GameEvent:FireClient(target, "RevealReplay", {
+				CreatureId = pick.Id,
+				Rarity = pick.Rarity,
+				OneIn = oneIn,
+				OneInLucky = RevealRules.LuckHelped("Normal", pick.Rarity, luck) or nil,
+			})
+			return `{target.Name}: the reveal of a {pick.Name} ({if oneIn then RevealRules.Format(oneIn) else "no odds"}{if args.Luck == "On" then ", with luck" else ""})`
 		end,
 	},
 	-- Luck (LuckService; docs/GAME_DESIGN.md "Luck")

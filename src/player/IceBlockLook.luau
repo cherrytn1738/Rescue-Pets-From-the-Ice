@@ -25,6 +25,7 @@ not particles and always show, so a rare block is seen from across the plaza.
 ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local EffectsConfig = require(ReplicatedStorage.EffectsConfig)
@@ -487,7 +488,12 @@ function IceBlockLook.BreakChunks(view, stage: number)
 end
 
 -- The rescue: the block breaks into its own pre-cut pieces, flung out and fading; a rare block bursts in its aura colour.
-function IceBlockLook.Shatter(view)
+-- The pre-cut pieces burst out. slow (optional, 0-1): in slow motion (the rescue reveal's Legendary and Mythic): the
+-- pieces start at that speed and ease back to full speed over SLOW_EASE seconds, moved here (anchored) instead of by
+-- physics, which can't be slowed down.
+local SLOW_EASE = 1.8
+local GRAVITY = Vector3.new(0, -60, 0)
+function IceBlockLook.Shatter(view, slow: number?)
 	local look = view.look
 	local source = kit()
 	if not look or not source then
@@ -496,16 +502,45 @@ function IceBlockLook.Shatter(view)
 	local pivot = view.block.CFrame * CFrame.new(0, -look.height / 2, 0)
 	local centre = view.block.Position
 	local pieces = SETTINGS.Pieces
+	local flying = {}
 	for _, template in source:GetChildren() do
 		if template:IsA("BasePart") and string.match(template.Name, "^IcePiece") then
 			local part = chunkFrom(look, template, pivot)
 			local out = part.Position - centre
 			out = if out.Magnitude > 0.1 then out.Unit else Vector3.yAxis
 			local speed = pieces.Speed[1] + math.random() * (pieces.Speed[2] - pieces.Speed[1])
-			part.AssemblyLinearVelocity = Vector3.new(out.X, 0, out.Z) * speed + Vector3.new(0, pieces.Up[1] + math.random() * (pieces.Up[2] - pieces.Up[1]), 0)
-			part.AssemblyAngularVelocity = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 9
-			fadeAway(part, pieces.Life, pieces.FadeFrom)
+			local velocity = Vector3.new(out.X, 0, out.Z) * speed + Vector3.new(0, pieces.Up[1] + math.random() * (pieces.Up[2] - pieces.Up[1]), 0)
+			local spin = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 9
+			if slow then
+				part.Anchored = true
+				table.insert(flying, { part = part, velocity = velocity, spin = spin })
+				fadeAway(part, pieces.Life + SLOW_EASE, pieces.FadeFrom + SLOW_EASE)
+			else
+				part.AssemblyLinearVelocity = velocity
+				part.AssemblyAngularVelocity = spin
+				fadeAway(part, pieces.Life, pieces.FadeFrom)
+			end
 		end
+	end
+	if slow and #flying > 0 then
+		local started = os.clock()
+		local connection
+		connection = RunService.RenderStepped:Connect(function(dt)
+			local share = math.clamp((os.clock() - started) / SLOW_EASE, 0, 1)
+			local rate = slow + (1 - slow) * share * share -- (slow at first, then back to full speed)
+			local step = dt * rate
+			local alive = false
+			for _, piece in flying do
+				if piece.part.Parent then
+					alive = true
+					piece.velocity += GRAVITY * step
+					piece.part.CFrame = (piece.part.CFrame + piece.velocity * step) * CFrame.Angles(piece.spin.X * step, piece.spin.Y * step, piece.spin.Z * step)
+				end
+			end
+			if not alive then
+				connection:Disconnect()
+			end
+		end)
 	end
 	local burst = AURAS.Burst[look.rarity]
 	if burst then

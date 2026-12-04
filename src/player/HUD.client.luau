@@ -202,10 +202,23 @@ local cometPowerChip, setCometPowerChip = ShowcaseKit.Chip(chips, "CometPowerChi
 cometPowerChip.LayoutOrder = 2
 cometPowerChip.Visible = false
 cometPowerChip.Active = false
+cometPowerChip.Selectable = false -- (a label, not a control: the gamepad skips it)
 local serverRushChip, setServerRushChip = ShowcaseKit.Chip(chips, "ServerRushChip", "Crystal", "", Color3.fromRGB(150, 230, 255))
 serverRushChip.LayoutOrder = 3
 serverRushChip.Visible = false
 serverRushChip.Active = false
+serverRushChip.Selectable = false -- (a label, not a control: the gamepad skips it)
+-- luck running out: your Luck Potion and the server's Server Luck (LuckService)
+local potionChip, setPotionChip = ShowcaseKit.Chip(chips, "LuckPotionChip", "LuckPotion", "", Color3.fromRGB(140, 250, 150))
+potionChip.LayoutOrder = 4
+potionChip.Visible = false
+potionChip.Active = false
+potionChip.Selectable = false -- (a label, not a control: the gamepad skips it)
+local serverLuckChip, setServerLuckChip = ShowcaseKit.Chip(chips, "ServerLuckChip", "Luck", "", Color3.fromRGB(140, 250, 150))
+serverLuckChip.LayoutOrder = 5
+serverLuckChip.Visible = false
+serverLuckChip.Active = false
+serverLuckChip.Selectable = false -- (a label, not a control: the gamepad skips it)
 
 -- The settings gear, top right.
 local gear = UIKit.Button(root, "SettingsButton", "⚙", "Frost", 34)
@@ -214,6 +227,26 @@ gear.Position = UDim2.new(1, -12, 0, 6)
 gear.Size = UDim2.fromOffset(58, 58)
 local gearScale = Instance.new("UIScale")
 gearScale.Parent = gear
+
+-- The luck readout (docs/GAME_DESIGN.md "Luck"), under the gear: the clover and "x2.5", the player's luck as the server
+-- works it out (the Luck attribute: LuckService). It opens the Luck panel (LuckWindow.client finds it by name).
+local luckHolder = Instance.new("Frame")
+luckHolder.Name = "LuckHolder"
+luckHolder.BackgroundTransparency = 1
+luckHolder.AnchorPoint = Vector2.new(1, 0)
+luckHolder.Position = UDim2.new(1, -12, 0, 6 + 58 + 10)
+luckHolder.Size = UDim2.fromOffset(84, 84)
+luckHolder.Parent = root
+local luckScale = Instance.new("UIScale")
+luckScale.Parent = luckHolder
+local luckButton = ShowcaseKit.HudButton(luckHolder, "LuckButton", Icons.Luck, "x1", "Upgrades")
+luckButton.Size = UDim2.fromScale(1, 1)
+local luckCaption = luckButton.Visual:FindFirstChild("Label") :: TextLabel?
+local function luckText(): string
+	local luck = localPlayer:GetAttribute("Luck")
+	luck = if type(luck) == "number" then luck else 1
+	return "x" .. string.gsub(string.format("%.2f", luck), "%.?0+$", "")
+end
 
 -- Is your character in your own plot (as the server counts it: PlotService.InOwnPlot)?
 local function inOwnPlot(index: number?): boolean
@@ -291,6 +324,22 @@ RunService.RenderStepped:Connect(function(dt)
 	if cometPowerChip.Visible then
 		setCometPowerChip(`COMET POWER x{localPlayer:GetAttribute("CometPowerMultiplier") or 2}  {clock(powerLeft)}`)
 	end
+	local potionEndsAt = localPlayer:GetAttribute("LuckPotionEndsAt")
+	local potionLeft = if type(potionEndsAt) == "number" and potionEndsAt > 0 then potionEndsAt - now else 0
+	potionChip.Visible = potionLeft > 0
+	if potionChip.Visible then
+		setPotionChip(`LUCK POTION x2  {clock(potionLeft)}`)
+	end
+	local luckEndsAt = Workspace:GetAttribute("ServerLuckEndsAt")
+	local luckLeft = if type(luckEndsAt) == "number" then luckEndsAt - now else 0
+	serverLuckChip.Visible = luckLeft > 0
+	if serverLuckChip.Visible then
+		setServerLuckChip(`SERVER LUCK +{math.floor((Workspace:GetAttribute("ServerLuckBonus") or 1) * 100 + 0.5)}%  {clock(luckLeft)}`)
+	end
+	luckHolder.Visible = not windowOpen
+	if luckCaption then
+		luckCaption.Text = luckText()
+	end
 	local serverEndsAt = Workspace:GetAttribute("ServerRushEndsAt")
 	local serverLeft = if type(serverEndsAt) == "number" then serverEndsAt - now else 0
 	serverRushChip.Visible = serverLeft > 0
@@ -340,6 +389,8 @@ local function layout()
 	menuScale.Scale = scale
 	counterScale.Scale = scale
 	gearScale.Scale = scale
+	luckScale.Scale = scale
+	luckHolder.Position = UDim2.new(1, -12, 0, 6 + (58 + 10) * scale)
 	chipsScale.Scale = scale
 	plotScale.Scale = scale
 	bar:SetScale(scale)

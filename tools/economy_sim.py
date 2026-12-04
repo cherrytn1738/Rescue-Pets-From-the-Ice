@@ -9,6 +9,9 @@ each layer, and the first rebirth), checked against the design doc's targets.
                                            run after run, for a 4 and a 7 taps/s player (--tier-runs=N, 6 by default;
                                            --tier-taps=4 or 7: one player only, for long runs)
     python tools/economy_sim.py --no-rank-blocks   without the rebirth ranks' free Mythic Blocks (to compare)
+    python tools/economy_sim.py --luck     the normal player run after run with no luck, the free luck (ranks, the
+                                           Golden page), Lucky Ice, and Lucky Ice + a Luck Potion every run: run
+                                           times, depth and rescues by rarity (--runs=N, 8 by default)
 
 The sim can take longer than one Studio MCP call may (about 5 minutes), so it starts in the background in Studio
 (it pauses a moment every half second of work; its result in _G.EconomySimResult) and the result is collected
@@ -35,6 +38,8 @@ def main():
         sources["SimOnly"] = "first"
     if "--tiers" in sys.argv:
         sources["SimOnly"] = "tiers"
+    if "--luck" in sys.argv:
+        sources["SimOnly"] = "luck"
     if "--no-rank-blocks" in sys.argv:
         sources["SimNoRankBlocks"] = "1"
     for arg in sys.argv[1:]:
