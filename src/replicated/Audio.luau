@@ -88,10 +88,16 @@ local function idsOf(entry): { string }
 end
 
 local lastVariant = {} -- [name] = the variant played last (the next one differs)
+local shuffleBags = {} -- [cue name] = a SoundRules.ShuffleNext bag
 local function pickId(name: string, entry): string?
 	local ids = idsOf(entry)
 	if #ids == 0 then
 		return nil
+	end
+	if entry.Shuffle then
+		-- (a shuffled order: SoundRules.ShuffleNext)
+		shuffleBags[name] = shuffleBags[name] or {}
+		return ids[SoundRules.ShuffleNext(shuffleBags[name], #ids, math.random)]
 	end
 	local index = SoundRules.PickVariant(#ids, lastVariant[name], math.random)
 	lastVariant[name] = index

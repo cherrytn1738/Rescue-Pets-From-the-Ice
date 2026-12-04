@@ -70,7 +70,7 @@ The player never leaves their plot. When a new layer starts, the ground shakes, 
 
 ## Luck
 
-Luck raises the chance of rarer creatures. It is a multiplier: x1 with no luck, 1 + the sum of every luck bonus the player has, capped at x10. On a normal block the chance of every rarity from Rare up is multiplied by it, and the extra is taken from Common (then from Uncommon if Common runs out), so the odds always add up to 100%; at very high luck, once Common and Uncommon are gone, the rare rarities share 100% in their own proportions. Each rarity's share is then split evenly among its creatures in the layer, as without luck. Fresh Snow has no Rare, so luck does nothing there.
+Luck raises the chance of rarer creatures and of variants. It is a multiplier L: x1 with no luck, 1 + the sum of every luck bonus the player has, capped at x10. **Variants get the full L** (see Variants). **Rarities get its square root, √L** (x2 luck = x1.41 rarity, x4 = x2, the x10 cap = x3.16), so luck speeds up the hunt for variants far more than it speeds up a run's progress: with Lucky Ice a player reaches the 70s at most about one run earlier than without (`docs/economy_sim_2026-12-04_variants_luck.txt`). On a normal block the chance of every rarity from Rare up is multiplied by √L, and the extra is taken from Common (then from Uncommon if Common runs out), so the odds always add up to 100%; at very high luck, once Common and Uncommon are gone, the rare rarities share 100% in their own proportions. Each rarity's share is then split evenly among its creatures in the layer, as without luck. Fresh Snow has no Rare, so luck does nothing there.
 
 | Luck source | Luck |
 | --- | --- |
@@ -84,7 +84,7 @@ Luck raises the chance of rarer creatures. It is a multiplier: x1 with no luck, 
 - **The server owns luck:** it works out each player's luck and applies it when it rolls a block; the client only shows it.
 - **The Luck Potion's time** counts down only while the player is in the game and is saved, so a potion bought before leaving is still there next time. Buying more adds time; it never stacks to x3.
 - **Server Luck** works like Server Frost Rush: the buyer's name is announced, another one adds 15 minutes, and it isn't saved (it ends with the server).
-- **Showing it:** a clover readout on the HUD ("Luck x2.5") opens the Luck panel: where the luck comes from (pictures and numbers), this layer's odds per rarity with and without the player's luck, and buttons for the potion and Server Luck. The potion's and Server Luck's time left show as chips under the block bar. The shop has a Luck section: Lucky Ice, the Luck Potion and Server Luck.
+- **Showing it:** a clover readout on the HUD ("Luck x2.5") opens the Luck panel: where the luck comes from (pictures and numbers), this layer's odds per rarity with and without the player's luck (rarities at √L), the variant odds with luck (full L), and buttons for the potion and Server Luck. The potion's and Server Luck's time left show as chips under the block bar. The shop has a Luck section: Lucky Ice, the Luck Potion and Server Luck.
 - **Paid random items:** like Lucky Ice, the Luck Potion and Server Luck aren't paid random items (they change the odds of a free roll and say exactly how), so they are on sale everywhere; only the Mythic Blocks are refused where paid random items are restricted.
 
 ## The ice block

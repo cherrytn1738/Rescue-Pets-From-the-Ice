@@ -141,6 +141,44 @@ return function(sources)
 	check(#seen == 4, "every variant gets played")
 	check(SoundRules.PickVariant(1, 1, random) == 1, "one variant always plays")
 
+	-- The roulette's key presses: a shuffle bag (every variant once per round, a new order each round, never the same
+	-- variant twice in a row, even across rounds)
+	local bag, previous, rounds = {}, nil, {}
+	local rng = Random.new(5)
+	local function rand(n)
+		return rng:NextInteger(1, n)
+	end
+	for round = 1, 30 do
+		local seenThisRound = {}
+		for _ = 1, 8 do
+			local pick = SoundRules.ShuffleNext(bag, 8, rand)
+			check(pick >= 1 and pick <= 8, "a variant 1-8")
+			check(pick ~= previous, "never the same press twice in a row")
+			check(not seenThisRound[pick], "each variant once per round")
+			seenThisRound[pick] = true
+			previous = pick
+		end
+		rounds[round] = true
+	end
+	check(SoundRules.ShuffleNext({}, 1, rand) == 1, "one variant: always it")
+	-- every key-press style has at least 6 variants, uploaded; the chosen styles exist
+	local roulette = AudioConfig.Roulette
+	for _, style in { "A", "B", "C" } do
+		local cue = AudioConfig.Sfx["RoulettePress" .. style]
+		check(cue and cue.Shuffle and #cue.Ids >= 6, `key-press style {style}: at least 6 shuffled variants`)
+		check(AudioConfig.Sfx["RouletteLand" .. style] ~= nil, `key-press style {style}: a landing press`)
+	end
+	for _, style in { "A", "B" } do
+		local last = 0
+		for tier = 1, 7 do
+			local cue = AudioConfig.Sfx[`Ladder{style}{tier}`]
+			check(cue ~= nil and cue.Volume >= last, `ladder {style} tier {tier}: each a little louder`)
+			last = cue.Volume
+		end
+	end
+	check(AudioConfig.Sfx["RoulettePress" .. roulette.Press] and AudioConfig.Sfx[`Ladder{roulette.Ladder}1`], "the chosen styles exist (one line to swap)")
+	check(roulette.MusicDuckDb == -8, "the music ducks 8 dB")
+
 	-- AudioConfig's entries -----------------------------------------------------------------------------
 	local ids = {}
 	for name, soundId in AudioConfig.Files do

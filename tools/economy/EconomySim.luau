@@ -38,7 +38,7 @@ return function(sources)
 		modules[name] = chunk()
 		return modules[name]
 	end
-	for _, name in { "GameConfig", "BuildingConfig", "CreatureConfig", "LayerConfig", "RebirthConfig", "UpgradeConfig", "NumberFormat", "EconomyRules", "LuckConfig", "LuckRules", "BlockRules", "PetRules", "MonetizationConfig" } do
+	for _, name in { "GameConfig", "BuildingConfig", "CreatureConfig", "LayerConfig", "RebirthConfig", "UpgradeConfig", "NumberFormat", "LuckConfig", "VariantConfig", "VariantRules", "EconomyRules", "LuckConfig", "LuckRules", "BlockRules", "PetRules", "MonetizationConfig" } do
 		load(name)
 	end
 	local BuildingConfig, LayerConfig, RebirthConfig, UpgradeConfig = modules.BuildingConfig, modules.LayerConfig, modules.RebirthConfig, modules.UpgradeConfig
@@ -174,12 +174,18 @@ return function(sources)
 			GoldenBook = goldenPage(data),
 		}))
 	end
+	-- (then the variant, as IceBlockService: full luck on a normal block, none on a Mythic Block; the rarity gets sqrt(L)
+	-- inside BlockRules.Odds)
+	local VariantRules = modules.VariantRules
 	local function rollNext(data, layer, rng, t)
 		if (data.MythicBlocks or 0) > 0 then
 			data.MythicBlocks -= 1
-			return BlockRules.RollMythicBlock(MYTHIC_ODDS, rng:NextNumber(), rng:NextNumber())
+			local creature = BlockRules.RollMythicBlock(MYTHIC_ODDS, rng:NextNumber(), rng:NextNumber())
+			return creature, VariantRules.Roll(VariantRules.Precise(rng:NextNumber(), rng:NextNumber()), 1)
 		end
-		return BlockRules.RollCreature(layer.Number, rng:NextNumber(0, 100), rng:NextNumber(), luckOf(data, t))
+		local luck = luckOf(data, t)
+		local creature = BlockRules.RollCreature(layer.Number, rng:NextNumber(0, 100), rng:NextNumber(), luck)
+		return creature, VariantRules.Roll(VariantRules.Precise(rng:NextNumber(), rng:NextNumber()), luck)
 	end
 
 	-- RebirthService's rules: Frost Cores for the run, the rank's layers and slots, the run's fields reset, the rank's
@@ -205,7 +211,7 @@ return function(sources)
 		local t = 0
 		local hp = LayerConfig.BlockHp(1)
 		local layer = LayerConfig.LayerForLevel(1, data.MaxLayerOpened)
-		local creature = rollNext(data, layer, rng, 0)
+		local creature, variant = rollNext(data, layer, rng, 0)
 		local sledLeft = 0
 		local log = { firstBuilding = nil, firstRescue = nil, layers = {}, rescues = 0, levelAt = {}, coresAt = {},
 			tools = {}, share = {}, pace = {}, lastRescue = 0, tiers = {} }
@@ -260,7 +266,12 @@ return function(sources)
 				end
 			end
 			if admit ~= "Full" then
-				table.insert(data.Pets, { Uid = tostring(clock.uid), CreatureId = creature.Id, Golden = false })
+				table.insert(data.Pets, { Uid = tostring(clock.uid), CreatureId = creature.Id, Golden = false,
+					Variant = if variant ~= "Normal" then variant else nil })
+				if variant ~= "Normal" then
+					log.variants = log.variants or {}
+					log.variants[variant] = (log.variants[variant] or 0) + 1
+				end
 				clock.uid += 1
 			end
 			-- combine any five of a kind
@@ -275,7 +286,7 @@ return function(sources)
 							end
 						end
 					end
-					table.insert(data.Pets, { Uid = "g" .. clock.uid, CreatureId = pet.CreatureId, Golden = true })
+					table.insert(data.Pets, { Uid = "g" .. clock.uid, CreatureId = pet.CreatureId, Golden = true, Variant = pet.Variant })
 					clock.uid += 1
 					data.BookGolden[pet.CreatureId] = true
 					break
@@ -290,7 +301,7 @@ return function(sources)
 			end
 			sledLeft = EconomyRules.SledSeconds(data)
 			hp = LayerConfig.BlockHp(data.BlockLevel)
-			creature = rollNext(data, layer, rng, t)
+			creature, variant = rollNext(data, layer, rng, t)
 			if not scenario.minutes and data.BlockLevel >= RebirthConfig.RequiredLevel then
 				local damage = (EconomyRules.TapDamage(data) * taps + EconomyRules.TotalBuildingDps(data)) * damageMult(data)
 				if hp / damage > REBIRTH_WHEN_BLOCK_OVER then
@@ -548,6 +559,10 @@ return function(sources)
 					for rarity, count in log.byRarity or {} do
 						row.byRarity[rarity] = (row.byRarity[rarity] or 0) + count / SEEDS
 					end
+					for variant, count in log.variants or {} do
+						row.variants = row.variants or {}
+						row.variants[variant] = (row.variants[variant] or 0) + count / SEEDS
+					end
 					if runNumber < LUCK_RUNS then
 						rebirth(data)
 					end
@@ -562,7 +577,13 @@ return function(sources)
 				for _, rarity in RARITIES do
 					table.insert(cells, string.format("%s %.1f", string.sub(rarity, 1, 3), row.byRarity[rarity] or 0))
 				end
-				say(string.format("run %d: %d min, level %.0f; rescues %s  (%s)", runNumber, row.length // 60, row.level, table.concat(cells, " "), table.concat(row.lengths, ", ")))
+				local variantCells = {}
+				for variant, count in row.variants or {} do
+					table.insert(variantCells, string.format("%s %.1f", variant, count))
+				end
+				table.sort(variantCells)
+				say(string.format("run %d: %d min, level %.0f; rescues %s; variants %s  (%s)", runNumber, row.length // 60, row.level, table.concat(cells, " "),
+					if #variantCells > 0 then table.concat(variantCells, " ") else "-", table.concat(row.lengths, ", ")))
 			end
 			say(string.format("  %d runs in %.0f min", LUCK_RUNS, totalTime / 60))
 		end

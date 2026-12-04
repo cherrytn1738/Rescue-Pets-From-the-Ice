@@ -8,3 +8,36 @@
   server, filtered name), analytics VariantRolled, looks (PetVariants), badges, names, Pets window filter, the Mythic
   Block INFO's variant odds, debug GiveVariantPet / ForceNextBlock. Specs: Variants, Pets, PlayerData.
 - To look at: variant looks on the giants; shots still to take.
+
+## Part 2: Luck rebalance
+- Done: rarities get sqrt(L) (`LuckRules.RarityLuck` inside `BlockRules.Odds`), variants the full L
+  (`VariantRules.Odds`). The Luck panel has a RARITIES / VARIANTS switch (each variant's "1 in X" without and with luck).
+  The "1 in X" uses the same rules (server: `IceBlockService` oneInFor). Doc "Luck" updated; Luck/Economy/Reveal specs.
+- Sim (`docs/economy_sim_2026-12-04_variants_luck.txt`, 8 runs, seeds 1-3, average level at the end of each run):
+  - No luck: 33, 36, 44, 57, 65, 67, **73** (run 7), 74 (230 min)
+  - Free luck: the same to within one level
+  - Lucky Ice: 33, 37, 45, 60, 67, **73** (run 6), 76, 77 (241 min)
+  - Lucky Ice + a potion every run: 33, 37, 45, 60, 68, **74** (run 6), 76, 77
+  - **Target met:** Lucky Ice reaches the 70s one run earlier (6 against 7), never two.
+- To look at: the Luck panel's VARIANTS view on a phone (text audit below).
+
+## Part 3: Sound (the most important part)
+- Key-press candidates (`tools/make_sfx.py` `KEY_STYLES`, 8 variants each + a landing press; measured with numpy):
+  - A: body 205 Hz, presence 1-1.9 kHz only 3% of the energy, lowpass 2.6 kHz: deep, but dull (no presence).
+  - B: body 238 Hz, a 2.2-3 kHz clack (10.8%), 35 ms decay: clicky, the "no click" rule fails.
+  - **C (chosen):** body 300 Hz with a 840 Hz mid (80% of the energy at 150-400 Hz), 1-2.2 kHz presence 10.9% in the
+    first 15 ms, above 3 kHz 0.04%, decay 45 ms: the creamy thock, no click or ring.
+- Ladder candidates (`ladder(style, tier)`, 7 tiers, rising C-major arpeggio, a layer per tier, a flourish and boom on
+  tiers 6-7): A plucked bells + pad (above 3 kHz 22% at tier 7), B bright FM glass (37%). **A chosen:** warmer, in the
+  TapIce family; B is harsher on the top tiers.
+- RevealBurst: the TapIce warm family, glass lowered and lowpassed at 3.2 kHz.
+- Mix (measured on `complete_demo.ogg`): presses -18 dB, ladder stings -14 dB (the loudest), the music ducked 8 dB
+  (about -34 dB under the reveal).
+- Shuffle: `SoundRules.ShuffleNext` (every variant once per round, never the same press twice running), spec checks.
+  Speed 1.0 -> 0.93 and volume +25% as the wheel slows (`AudioConfig.Roulette`).
+- One line to swap: `AudioConfig.Roulette = { Press = "C", Ladder = "A", ... }`.
+- Demos: `store-assets/audio/candidates/roulette/` (roulette_A/B/C.ogg, ladder_A/B.ogg, complete_demo.ogg), made by
+  `python tools/roulette_demos.py`.
+- Uploads: all 42 roulette sounds uploaded as group 921449746 (`store-assets/audio/upload_manifest.json`), moderation
+  pending at upload (re-checked before the merge, below).
+- To listen to: the demos (the chosen pair, and B/A to compare).

@@ -1,5 +1,6 @@
 -- The Luck panel (docs/GAME_DESIGN.md, "Luck"), opened by the HUD's clover readout: your luck, where it comes from
--- (pictures and numbers), this layer's odds per rarity without and with your luck, and buttons for the Luck Potion and
+-- (pictures and numbers), this layer's odds per rarity without and with your luck (rarities get its square root,
+-- LuckRules.RarityLuck) or, by the odds' switch, every variant's "1 in X" (the full multiplier), and buttons for the Luck Potion and
 -- Server Luck. Display only: the server works luck out (LuckService: the player's Luck and LuckSources attributes) and
 -- rolls the blocks; the odds here are BlockRules.Odds with the same multiplier, the shop's buttons only ask
 -- (PurchaseRequest "Buy").
@@ -15,6 +16,8 @@ local LayerConfig = require(ReplicatedStorage.LayerConfig)
 local LuckConfig = require(ReplicatedStorage.LuckConfig)
 local LuckRules = require(ReplicatedStorage.LuckRules)
 local MonetizationConfig = require(ReplicatedStorage.MonetizationConfig)
+local VariantConfig = require(ReplicatedStorage.VariantConfig)
+local VariantRules = require(ReplicatedStorage.VariantRules)
 local ShowcaseKit = require(ReplicatedStorage.ShowcaseKit)
 local UIKit = require(ReplicatedStorage.UIKit)
 local ClientState = require(script.Parent:WaitForChild("ClientState"))
@@ -29,6 +32,7 @@ local TEXT_MIN = 18 -- units (13.5 px on a phone's window scale)
 local big, bigLabel, sourcesBox, oddsBox, buyRow, feedback
 local sourceRows, oddsRows = {}, {}
 local refresh
+local oddsMode = "Rarities" -- or "Variants": the odds box's switch
 
 local function multiplierText(luck: number): string
 	return "x" .. string.gsub(string.format("%.2f", luck), "%.?0+$", "")
@@ -227,14 +231,55 @@ function refresh()
 			limitText(name, 22)
 			sourceRows[entry.Source] = name
 		end
-		-- the odds
+		-- the odds: this layer's rarities, or the variants (the button at the top right switches)
 		clear(oddsBox)
-		local without, with = BlockRules.Odds(layer), BlockRules.Odds(layer, luck)
 		local width = oddsBox.Size.X.Offset
-		local header = UIKit.Label(oddsBox, "Header", layer.Name, 24, Colors.Muted)
-		header.Position, header.Size = UDim2.fromOffset(12, 6), UDim2.fromOffset(width - 24, 30)
+		local switchWidth = math.min(170, math.floor(width * 0.42))
+		local header = UIKit.Label(oddsBox, "Header", if oddsMode == "Variants" then "Variants" else layer.Name, 24, Colors.Muted)
+		header.Position, header.Size = UDim2.fromOffset(12, 6), UDim2.fromOffset(width - switchWidth - 30, 34)
 		limitText(header, 24)
-		local top = 40
+		local switch = UIKit.Button(oddsBox, "OddsSwitch", if oddsMode == "Variants" then "RARITIES" else "VARIANTS", "Frost", 22)
+		switch.Position, switch.Size = UDim2.fromOffset(width - switchWidth - 8, 4), UDim2.fromOffset(switchWidth, 40)
+		switch.Activated:Connect(function()
+			oddsMode = if oddsMode == "Variants" then "Rarities" else "Variants"
+			shownKey = nil
+			refresh()
+		end)
+		local top = 48
+		local without, with = BlockRules.Odds(layer), BlockRules.Odds(layer, luck)
+		if oddsMode == "Variants" then
+			without = {} -- (no rarity rows)
+			-- every variant's "1 in X": without luck, then with it (the full multiplier)
+			local base, lucky = VariantRules.Odds(1), VariantRules.Odds(luck)
+			local rows = {}
+			for index, entry in base do
+				if entry.Id ~= "Normal" then
+					table.insert(rows, { Id = entry.Id, Before = entry.Chance, After = lucky[index].Chance })
+				end
+			end
+			local rowH = math.min(math.floor((oddsBox.Size.Y.Offset - top - 6) / #rows), 46)
+			local function short(chance: number): string
+				local x = VariantRules.OneIn(chance)
+				return if x then (string.gsub(VariantRules.Format(x), "^1 in ", "")) else "–"
+			end
+			for index, row in rows do
+				local y = top + (index - 1) * rowH
+				local variant = VariantRules.Get(row.Id)
+				local name = UIKit.Label(oddsBox, row.Id, string.upper(variant.Name), 24, VariantConfig.BadgeColours[row.Id] or Colors.Text)
+				name.Position, name.Size = UDim2.fromOffset(12, y), UDim2.fromOffset(math.floor(width * 0.38), rowH - 4)
+				limitText(name, 24)
+				local before = UIKit.Label(oddsBox, row.Id .. "Without", short(row.Before), 24, Colors.Muted)
+				before.TextXAlignment = Enum.TextXAlignment.Right
+				before.Position, before.Size = UDim2.fromOffset(math.floor(width * 0.38), y), UDim2.fromOffset(math.floor(width * 0.28), rowH - 4)
+				limitText(before, 24)
+				local better = row.After > row.Before * (1 + 1e-9)
+				local now = UIKit.Label(oddsBox, row.Id .. "With", (if better then "→ " else "  ") .. short(row.After), 26,
+					if better then Color3.fromRGB(150, 255, 160) else Colors.Text)
+				now.TextXAlignment = Enum.TextXAlignment.Right
+				now.Position, now.Size = UDim2.fromOffset(math.floor(width * 0.66), y), UDim2.fromOffset(math.floor(width * 0.34) - 12, rowH - 4)
+				limitText(now, 26)
+			end
+		end
 		local rowH = math.min(math.floor((oddsBox.Size.Y.Offset - top - 6) / math.max(#without, 1)), 50)
 		for index, entry in without do
 			local y = top + (index - 1) * rowH

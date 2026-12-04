@@ -1,0 +1,40 @@
+== Luck: No luck (4 taps/s, seeds 1-3; the average run, then each seed) ==
+run 1: 36 min, level 33; rescues Com 20.0 Unc 7.7 Rar 3.7 Epi 0.7 Leg 0.0 Myt 0.0; variants Frosted 1.3  (38m L34, 36m L34, 33m L31)
+run 2: 27 min, level 36; rescues Com 20.0 Unc 10.0 Rar 4.3 Epi 1.0 Leg 0.0 Myt 0.0; variants Frosted 0.7  (24m L39, 27m L38, 28m L32)
+run 3: 33 min, level 44; rescues Com 22.7 Unc 11.7 Rar 6.3 Epi 1.7 Leg 0.3 Myt 0.0; variants Crystal 0.3 Frosted 1.7  (28m L44, 45m L54, 26m L33)
+run 4: 29 min, level 57; rescues Com 27.7 Unc 19.3 Rar 6.0 Epi 1.3 Leg 1.3 Myt 0.0; variants Frosted 1.3  (30m L62, 33m L70, 23m L38)
+run 5: 30 min, level 65; rescues Com 33.0 Unc 15.3 Rar 9.7 Epi 5.0 Leg 0.7 Myt 0.0; variants Crystal 0.3 Frosted 1.7  (28m L71, 22m L70, 41m L53)
+run 6: 25 min, level 67; rescues Com 32.0 Unc 20.0 Rar 9.0 Epi 3.0 Leg 2.0 Myt 0.0; variants Frosted 2.3  (23m L71, 23m L71, 28m L59)
+run 7: 24 min, level 73; rescues Com 41.7 Unc 15.7 Rar 9.7 Epi 3.3 Leg 1.3 Myt 0.3; variants Frosted 1.3  (23m L74, 22m L74, 27m L71)
+run 8: 24 min, level 74; rescues Com 35.0 Unc 22.0 Rar 10.7 Epi 4.7 Leg 0.7 Myt 0.3; variants Frosted 2.3  (25m L75, 24m L76, 22m L72)
+  8 runs in 230 min
+== Luck: Free luck (ranks, Golden page) (4 taps/s, seeds 1-3; the average run, then each seed) ==
+run 1: 36 min, level 33; rescues Com 20.0 Unc 7.7 Rar 3.7 Epi 0.7 Leg 0.0 Myt 0.0; variants Frosted 1.3  (38m L34, 36m L34, 33m L31)
+run 2: 27 min, level 36; rescues Com 20.0 Unc 10.0 Rar 4.3 Epi 1.0 Leg 0.0 Myt 0.0; variants Frosted 0.7  (24m L39, 27m L38, 28m L32)
+run 3: 33 min, level 44; rescues Com 22.3 Unc 11.7 Rar 6.7 Epi 1.7 Leg 0.3 Myt 0.0; variants Crystal 0.3 Frosted 1.7  (28m L44, 45m L54, 26m L33)
+run 4: 29 min, level 57; rescues Com 27.0 Unc 18.7 Rar 7.0 Epi 1.7 Leg 1.3 Myt 0.0; variants Frosted 2.3  (30m L62, 33m L70, 23m L38)
+run 5: 30 min, level 65; rescues Com 32.7 Unc 15.0 Rar 10.0 Epi 5.3 Leg 0.7 Myt 0.0; variants Crystal 0.3 Frosted 1.7  (28m L71, 22m L70, 41m L53)
+run 6: 25 min, level 67; rescues Com 29.7 Unc 20.0 Rar 10.7 Epi 3.7 Leg 2.0 Myt 0.0; variants Frosted 2.7  (23m L71, 23m L71, 28m L59)
+run 7: 24 min, level 73; rescues Com 39.7 Unc 16.7 Rar 10.3 Epi 3.7 Leg 1.3 Myt 0.3; variants Frosted 1.7  (23m L74, 22m L74, 26m L71)
+run 8: 24 min, level 74; rescues Com 32.7 Unc 23.0 Rar 10.3 Epi 6.0 Leg 1.0 Myt 0.3; variants Frosted 2.7  (25m L75, 24m L76, 22m L72)
+  8 runs in 230 min
+== Luck: Free + Lucky Ice (4 taps/s, seeds 1-3; the average run, then each seed) ==
+run 1: 35 min, level 33; rescues Com 18.7 Unc 8.0 Rar 4.3 Epi 1.0 Leg 0.0 Myt 0.0; variants Frosted 3.3  (38m L34, 36m L34, 31m L31)
+run 2: 27 min, level 37; rescues Com 19.3 Unc 10.0 Rar 5.3 Epi 1.0 Leg 0.0 Myt 0.0; variants Frosted 2.3  (24m L39, 27m L38, 29m L33)
+run 3: 36 min, level 45; rescues Com 20.0 Unc 11.3 Rar 9.7 Epi 2.7 Leg 0.7 Myt 0.0; variants Crystal 0.3 Frosted 3.3  (28m L44, 45m L54, 35m L38)
+run 4: 27 min, level 60; rescues Com 22.3 Unc 21.3 Rar 10.0 Epi 3.3 Leg 1.3 Myt 0.3; variants Frosted 4.7  (30m L63, 27m L71, 25m L45)
+run 5: 29 min, level 67; rescues Com 27.0 Unc 15.3 Rar 16.7 Epi 6.0 Leg 1.3 Myt 0.0; variants Frosted 3.3  (26m L71, 23m L72, 38m L59)
+run 6: 35 min, level 73; rescues Com 26.0 Unc 22.7 Rar 14.7 Epi 5.3 Leg 2.7 Myt 0.7; variants Frosted 3.3  (27m L72, 24m L73, 54m L74)
+run 7: 25 min, level 76; rescues Com 31.7 Unc 21.7 Rar 15.3 Epi 4.0 Leg 2.0 Myt 0.3; variants Frosted 4.0  (24m L76, 29m L77, 22m L75)
+run 8: 24 min, level 77; rescues Com 25.3 Unc 23.3 Rar 14.7 Epi 10.3 Leg 1.3 Myt 0.7; variants Crystal 0.7 Frosted 5.0  (22m L76, 24m L77, 26m L77)
+  8 runs in 241 min
+== Luck: Free + Lucky Ice + a Luck Potion every run (4 taps/s, seeds 1-3; the average run, then each seed) ==
+run 1: 35 min, level 33; rescues Com 18.3 Unc 8.3 Rar 4.3 Epi 1.0 Leg 0.0 Myt 0.0; variants Frosted 3.7  (38m L34, 36m L34, 31m L31)
+run 2: 27 min, level 37; rescues Com 18.0 Unc 10.7 Rar 5.7 Epi 1.3 Leg 0.0 Myt 0.0; variants Crystal 0.3 Frosted 3.3  (24m L39, 27m L38, 29m L33)
+run 3: 36 min, level 45; rescues Com 17.3 Unc 13.3 Rar 9.7 Epi 3.3 Leg 0.7 Myt 0.0; variants Crystal 0.3 Frosted 6.0  (28m L44, 44m L54, 35m L38)
+run 4: 27 min, level 60; rescues Com 20.0 Unc 20.0 Rar 13.7 Epi 3.3 Leg 1.7 Myt 0.3; variants Frosted 6.3  (30m L63, 28m L72, 22m L45)
+run 5: 29 min, level 68; rescues Com 21.0 Unc 19.3 Rar 17.3 Epi 7.3 Leg 2.0 Myt 0.0; variants Frosted 6.0  (26m L71, 24m L74, 38m L59)
+run 6: 33 min, level 74; rescues Com 23.3 Unc 19.3 Rar 17.7 Epi 9.3 Leg 2.3 Myt 0.7; variants Crystal 0.3 Frosted 5.7  (24m L73, 22m L74, 54m L74)
+run 7: 23 min, level 76; rescues Com 24.7 Unc 22.7 Rar 18.3 Epi 6.0 Leg 2.3 Myt 1.0; variants Frosted 4.3  (23m L76, 25m L77, 22m L75)
+run 8: 25 min, level 77; rescues Com 20.7 Unc 22.7 Rar 18.3 Epi 11.7 Leg 2.0 Myt 0.7; variants Crystal 0.7 Frosted 6.0  (24m L77, 24m L77, 26m L77)
+  8 runs in 238 min

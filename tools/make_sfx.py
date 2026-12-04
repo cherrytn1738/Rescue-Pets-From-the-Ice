@@ -541,8 +541,148 @@ def present_open():
     return trim(reverb(out, 0.22, 0.9, 0.7), -50)
 
 
+# ------------------------------------------------------------------------------------ the roulette reveal
+# The roulette's key press: a "creamy", thocky mechanical keyboard (a lubed linear switch in a dense case with foam):
+# a deep, rounded low-mid thock (a body of damped modes round 150-400 Hz, the first gliding down a few % as it
+# settles), a soft bottom-out (a low-passed noise touch, 1.5 ms raised-cosine attack: no click), a short soft
+# presence round 1-2 kHz, a faint warm case resonance, a 40-70 ms decay and a low-pass over all of it: no click,
+# ping, spring or metallic ring. Three styles (KEY_STYLES), each in KEY_VARIANTS variants with tiny differences in
+# pitch, body and timing (played shuffled), and a heavier landing press (a stabilised spacebar).
+
+KEY_STYLES = {
+    # A: the deepest, most muted thock
+    "A": dict(body=205, modes=((2.04, 0.42, 0.55), (3.9, 0.12, 0.3)), mid=520, mid_level=0.30, presence=(1000, 1900), presence_level=4.0,
+              touch_lp=1700, touch_level=0.32, lowpass=2600, decay=0.062, glide=0.06),
+    # B: a thock with a little more "clack" presence
+    "B": dict(body=238, modes=((2.1, 0.38, 0.5), (4.2, 0.16, 0.25)), mid=660, mid_level=0.38, presence=(1300, 2500), presence_level=8.0,
+              touch_lp=3000, touch_level=0.46, lowpass=4000, decay=0.055, glide=0.05),
+    # C: softer, poppier, "marbly"
+    "C": dict(body=300, modes=((1.92, 0.5, 0.5), (3.3, 0.18, 0.3)), mid=840, mid_level=0.55, presence=(1100, 2100), presence_level=4.5,
+              touch_lp=2300, touch_level=0.28, lowpass=3300, decay=0.046, glide=0.14),
+}
+KEY_VARIANTS = 8
+
+
+def raised_attack(t, seconds):
+    """A soft raised-cosine onset (no click)."""
+    k = np.clip(t / max(seconds, 1e-4), 0, 1)
+    return 0.5 - 0.5 * np.cos(np.pi * k)
+
+
+def key_press(style, variant, land=False):
+    P = KEY_STYLES[style]
+    rng = np.random.default_rng((ord(style) * 100 + variant) * (7 if land else 1))
+    seconds = 0.34 if land else 0.16
+    t = t_axis(seconds)
+    pitch = P["body"] * (1 + rng.uniform(-0.035, 0.035)) * (0.74 if land else 1.0)
+    tau = P["decay"] * (1 + rng.uniform(-0.1, 0.1)) * (2.1 if land else 1.0)
+    # the body: the fundamental settles a few % lower (the round "th-ock"), two damped modes above it
+    freq = pitch * (1 + P["glide"] * decay(t, 0.03))
+    body = np.sin(TAU * np.cumsum(freq) / RATE) * decay(t, tau)
+    for ratio, level, length in P["modes"]:
+        body += level * (1 + rng.uniform(-0.15, 0.15)) * np.sin(TAU * pitch * ratio * (1 + rng.uniform(-0.01, 0.01)) * t) * decay(t, tau * length)
+    mid = P["mid_level"] * np.sin(TAU * P["mid"] * (1 + rng.uniform(-0.04, 0.04)) * t) * decay(t, tau * 0.32)
+    # the presence: a short soft band of noise round 1-2 kHz
+    presence = P["presence_level"] * band(noise(rng, seconds), *P["presence"], order=2) * decay(t, 0.022) * raised_attack(t, 0.002)
+    # the bottom-out: a low-passed touch of noise, starting a hair later in some variants
+    touch = lowpass(noise(rng, seconds) * decay(t, 0.004), P["touch_lp"], order=2) * P["touch_level"]
+    touch = np.roll(touch, int(rng.uniform(0, 0.0012) * RATE))
+    # the case: a faint warm resonance under it
+    case = 0.07 * np.sin(TAU * (108 if not land else 86) * t) * decay(t, 0.09 if not land else 0.2) * raised_attack(t, 0.004)
+    out = body + mid + presence + touch + case
+    if land:
+        # a stabilised spacebar: a second, softer, deeper thud just after (the stabiliser), a soft longer tail
+        thud = 0.5 * np.sin(TAU * pitch * 0.62 * t) * decay(t, tau * 1.3) * raised_attack(t, 0.006)
+        out = out + np.roll(thud, int(0.006 * RATE))
+    out = out * raised_attack(t, 0.0015)
+    out = lowpass(out, P["lowpass"], order=4)
+    return trim(reverb(out, 0.05 if not land else 0.08, 0.45, 0.25))
+
+
+# The luck ladder's stings, one per tier: a rising run in C major (each sting's main note the next arpeggio tone), each
+# a little louder (AudioConfig volumes) and fuller: a layer per tier (sparkle, then a low warm note, then a choir-like
+# shimmer), "Glacier Miracle!" and "ABSOLUTE ZERO!" a short triumphant flourish with a deep boom under it.
+LADDER_NOTES = ["C5", "E5", "G5", "C6", "E6", "G6", "C7"]
+
+
+def pluck(freq, seconds):
+    """A warm synth pluck: two detuned saws, a fast-closing low-pass, a soft attack."""
+    t = t_axis(seconds)
+    out = np.zeros(len(t))
+    for detune in (-0.003, 0.004):
+        out += signal.sawtooth(TAU * freq * (1 + detune) * t)
+    cutoff = freq * (1.5 + 7 * decay(t, seconds * 0.25))
+    # (a moving low-pass: chunks of a one-pole filter)
+    y, state = np.zeros(len(out)), 0.0
+    for start in range(0, len(out), 256):
+        a = np.exp(-TAU * cutoff[start] / RATE)
+        seg = out[start:start + 256]
+        filtered, zf = signal.lfilter([1 - a], [1, -a], seg, zi=[state * a])
+        y[start:start + 256], state = filtered, zf[0] / a if a else 0.0
+    return y / 2 * decay(t, seconds) * raised_attack(t, 0.003)
+
+
+def ladder(style, tier):
+    rng = np.random.default_rng(900 + tier * 10 + (0 if style == "A" else 5))
+    root = note(LADDER_NOTES[tier - 1])
+    length = 0.9 + 0.12 * tier
+    if style == "A":
+        main = mix((bell(root, length, index=1.6, ratio=3.5), 0), (0.35 * glass(root * 2, length * 0.6, rng, partials=(1.0, 2.76), bright=0.5), 0))
+    else:
+        main = mix((pluck(root, length), 0), (0.4 * pluck(root * 2, length * 0.5), 0), (0.25 * bell(root * 2, length * 0.5, index=0.8), 0))
+    parts = [(main, 0)]
+    if tier >= 2:
+        parts.append((sparkle(rng, 0.5, 4 + 2 * tier, 3000, 8000, 0.22 + 0.03 * tier), 0.02))
+    if tier >= 3:
+        parts.append(((bell(root / 2, length, index=1.0) if style == "A" else pluck(root / 2, length)) * 0.45, 0))
+    if tier >= 4:
+        parts.append((marimba(note("C3"), 0.9) * 0.55, 0))
+        parts.append((thump(0.5, 140, 120, 0.3), 0))
+    if tier >= 5:
+        parts.append((pad([note("C4"), note("E4"), note("G4"), note("C5")], 1.4 + 0.2 * (tier - 5), rng, brightness=2.5 if style == "A" else 3.5) * 0.4, 0.03))
+    if tier >= 6:
+        # the flourish: a quick run up into the chord, a deep boom under it
+        run = ["G5", "C6", "E6", "G6"] if tier == 6 else ["C6", "E6", "G6", "C7", "E7"]
+        maker = (lambda f, **k: bell(f, 0.45, index=1.4)) if style == "A" else (lambda f, **k: pluck(f, 0.4))
+        flourish = arpeggio(run, 0.055, maker)
+        parts = [(p, at + 0.06 * len(run)) for p, at in parts]
+        parts.append((flourish * 0.6, 0))
+        chord = mix(*[(bell(note(n), 1.6, index=1.2), 0) for n in (["C6", "E6", "G6"] if tier == 6 else ["C6", "E6", "G6", "C7"])]) / 3
+        parts.append((chord * 0.5, 0.06 * len(run)))
+        parts.append((thump(0.9 if tier == 6 else 1.3, 90, 32, 1.1), 0.06 * len(run)))
+    if tier == 7:
+        parts.append((pad([note("C3"), note("G3"), note("C4"), note("E4"), note("G4")], 2.2, rng, brightness=2.2) * 0.45, 0.1))
+        parts.append((sparkle(rng, 1.2, 30, 3500, 9000, 0.35), 0.3))
+    out = mix(*parts)
+    return trim(reverb(out, 0.3 + 0.02 * tier, 1.1, 1.0 + 0.1 * tier))
+
+
+def reveal_burst():
+    """The reveal's burst: a satisfying soft ice crunch-and-shatter in TapIce's warm, muted family (not a glass smash):
+    a soft low thump, crunches low-passed under 3.5 kHz, muted glassy pieces settling, a little room."""
+    rng = np.random.default_rng(4242)
+    t = t_axis(0.3)
+    crunches = silence(0.6)
+    for i in range(14):
+        at = 0.18 * rng.uniform(0, 1) ** 1.6
+        crunches = place(crunches, lowpass(crunch(rng, rng.uniform(0.03, 0.07), 900, 3600), 3200) * rng.uniform(0.4, 1.0), at)
+    pieces = silence(1.0)
+    for i in range(18):
+        at = 0.05 + 0.5 * rng.uniform(0, 1) ** 1.5
+        ping = lowpass(glass(rng.uniform(900, 2300), rng.uniform(0.06, 0.16), rng, partials=(1.0, 1.73), bright=0.45), 3000)
+        pieces = place(pieces, ping * rng.uniform(0.15, 0.4), at)
+    body = thump(0.4, 180, 55, 1.0)
+    soft = lowpass(noise(rng, 0.3) * decay(t, 0.18), 2200) * 0.5 # (0.3 s, like t)
+    out = mix((body, 0), (soft, 0), (crunches, 0.002), (pieces, 0.02))
+    return trim(reverb(lowpass(out, 3200, order=4), 0.18, 0.8, 0.7))
+
+
 SOUNDS = {
     **{f"TapIce{v}": (lambda v=v: tap_ice(v)) for v in (1, 2, 3, 4)},
+    **{f"Key{s}{v}": (lambda s=s, v=v: key_press(s, v)) for s in KEY_STYLES for v in range(1, KEY_VARIANTS + 1)},
+    **{f"KeyLand{s}": (lambda s=s: key_press(s, 1, land=True)) for s in KEY_STYLES},
+    **{f"Ladder{s}{t}": (lambda s=s, t=t: ladder(s, t)) for s in ("A", "B") for t in range(1, 8)},
+    "RevealBurst": reveal_burst,
     **{f"Crack{s}": (lambda s=s: crack(s)) for s in (1, 2, 3, 4)},
     "Shatter": shatter,
     **{f"Rescue{r}": (lambda r=r: rescue(r)) for r in RESCUE},
