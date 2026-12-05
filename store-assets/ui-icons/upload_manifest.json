@@ -427,7 +427,7 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "sha256": "ff47a1fb0e026098f12da28889da3d94d8ee0ccb0f8b1b78a073e62052dac783",
    "updated": "2026-12-05T10:58:59+00:00"
   },
@@ -692,7 +692,7 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "sha256": "2f585bcc73931fa6979ecf16666148fb77a0dad1a071d0cb1fccb9a89cb238fc",
    "updated": "2026-12-05T10:59:01+00:00"
   },
@@ -701,7 +701,7 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "sha256": "8742cc6d9f012b641075fa56a7d1443eaa5f05544fd53030793dff56425d4081",
    "updated": "2026-12-05T10:59:03+00:00"
   },
@@ -710,7 +710,7 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "sha256": "b9237fcd21eff7610e508d1777096b9a45593748ac742bce77e8ef00d57cc2d7",
    "updated": "2026-12-05T10:59:05+00:00"
   },
@@ -737,7 +737,7 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "sha256": "e51d310d134e0c51ccda1fd42002a415cbb0944d046f7c63db704ba9426ed654",
    "updated": "2026-12-05T10:59:07+00:00"
   },
@@ -791,7 +791,7 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "sha256": "102f037c9dab917c3ace87cde024108de5271c33642c27b8baecd3e1737f5719",
    "updated": "2026-12-05T10:59:10+00:00"
   },
@@ -1204,7 +1204,7 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "sha256": "35b169d6cd3cdf310b6bfb0ecf0a7d397e67e202e7b1901e29da2833666ac30b",
    "updated": "2026-12-05T10:59:12+00:00"
   },
@@ -1223,7 +1223,7 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "sha256": "a3c980c73cfa87addca9b43a9e88bf20a8d5835d84f7dfa3e7f223f9f7a53c0c",
    "updated": "2026-12-05T10:59:14+00:00"
   },

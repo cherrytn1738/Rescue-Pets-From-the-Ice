@@ -113,7 +113,7 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "sha256": "30f521468ab2d116c8846f1530581a9cebf5fef2b0aa0593691eff8f947722b5",
    "updated": "2026-12-05T11:07:55+00:00"
   },
@@ -122,7 +122,7 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "sha256": "0496fe905b84130fbcc98b46c169e356d701f4a589af189e953be5874121cfa3",
    "updated": "2026-12-05T11:07:57+00:00"
   },
