@@ -47,7 +47,8 @@ local DAYS = #DailyConfig.Days
 -- the tiles' looks (our own: icy, never the reference's colours)
 local LOOKS = {
 	Plain = { top = rgb(170, 238, 255), bottom = rgb(45, 150, 230), rim = rgb(225, 250, 255) },
-	Frost = { top = rgb(250, 254, 255), bottom = rgb(150, 222, 250), rim = WHITE },
+	-- (a deeper ice blue than it was, so the pale weapon pops; still the frosty special tile with its shine)
+	Frost = { top = rgb(205, 240, 255), bottom = rgb(70, 165, 230), rim = WHITE },
 }
 local AURORA = { rgb(80, 240, 170), rgb(70, 200, 255), rgb(150, 110, 255), rgb(255, 120, 205), rgb(80, 240, 170) }
 local RAINBOW = { rgb(255, 70, 80), rgb(255, 150, 40), rgb(255, 220, 60), rgb(90, 230, 110), rgb(60, 220, 255), rgb(70, 120, 255), rgb(170, 90, 255) }
@@ -201,10 +202,8 @@ local function buildTile(day: number)
 	local glow = image(gridFrame, "Glow" .. day, nil, { Image = IceLooks.Textures.Glow or "", ImageColor3 = READY, ZIndex = 0, Visible = false })
 	local sunburst = image(button, "Sunburst", "Sunburst", { ImageTransparency = 0.45, ZIndex = 2 })
 	local picture = image(button, "Picture", entry.Picture, { ZIndex = 3 })
-	local badge = nil
-	if tall then
-		badge = image(button, "Badge", "MythicBlock", { ZIndex = 4, Rotation = 10 })
-	end
+	-- a second reward's small picture on the picture's corner (day 7's Mythic Block; the Luck Potion of day 5 and week 2's day 6)
+	local badge = image(button, "Badge", if tall then "MythicBlock" else nil, { ZIndex = 4, Rotation = 10, Visible = false })
 	local title = wrapLabel(button, "Title", entry.Title, 30, 18)
 	title.ZIndex = 5
 	local tab = frame(button, "Tab", { AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = 6 })
@@ -288,13 +287,16 @@ local function render()
 		if tile.name then
 			tile.name.Text = entry.Name or entry.Title
 		end
-		if tile.badge then
+		if tile.tall then
 			-- day 7's free Mythic Block beside the scythe (week 1 only: from then on the picture is the Mythic Blocks)
 			local hasBlock = false
 			for _, reward in entry.Rewards do
 				hasBlock = hasBlock or (reward.Kind == "MythicBlock" and entry.Picture ~= "MythicBlock" and entry.Picture ~= "MythicBlock3")
 			end
 			tile.badge.Visible = hasBlock
+		else
+			tile.badge.Image = (entry.Badge and Icons[entry.Badge]) or ""
+			tile.badge.Visible = entry.Badge ~= nil
 		end
 		local claimed = day <= shown.Claimed
 		tile.dim.Visible = claimed
@@ -346,7 +348,7 @@ local function hudTarget(kind: string): GuiObject?
 	return nil
 end
 
-local PICTURE_OF = { Crystals = "CrystalPile", LuckPotion = "LuckPotion", CometPower = "IceComet", MythicBlock = "MythicBlock" }
+local PICTURE_OF = { Crystals = "CrystalPile", LuckPotion = "LuckPotionCut", CometPower = "IceComet", MythicBlock = "MythicBlock" }
 
 -- A copy of the reward's picture flies from the tile to its place on the HUD, then pops there.
 local function fly(from: GuiObject, kind: string, delay: number)
@@ -548,6 +550,11 @@ window = ShowcaseKit.Window("DailyWindow", "Daily Rewards", {
 				local size = math.min(zone * 1.08, w * 0.92)
 				tile.picture.Position, tile.picture.Size = UDim2.fromOffset(w / 2, zoneTop + zone / 2), UDim2.fromOffset(size, size)
 				tile.sunburst.Position, tile.sunburst.Size = tile.picture.Position, UDim2.fromOffset(size * 1.7, size * 1.7)
+			end
+			if not tile.tall then
+				local picture, size = tile.picture.Position, tile.picture.Size.X.Offset
+				tile.badge.Position = UDim2.fromOffset(picture.X.Offset + size * 0.36, picture.Y.Offset + size * 0.28)
+				tile.badge.Size = UDim2.fromOffset(size * 0.5, size * 0.5)
 			end
 			for index, sparkle in tile.sparkles do
 				local spot = ({ Vector2.new(0.14, 0.3), Vector2.new(0.86, 0.38), Vector2.new(0.2, 0.86), Vector2.new(0.82, 0.82) })[index]

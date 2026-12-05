@@ -50,7 +50,12 @@ return function(sources)
 	check(kinds(days[7].Repeat) == "MythicBlock:3", "day 7 after the first week: Mythic Block x3")
 	check(days[6].Style == "Frost" and days[7].Style == "Aurora" and days[7].Tag == "Limited!" and days[7].Name == "AURORA SCYTHE",
 		"day 6 is the frosty tile; day 7 the tall aurora tile, Limited!, its name at the bottom")
+	local Icons = loadShared("UITheme").Icons
 	for day, entry in days do
+		for _, shown in { entry, entry.Repeat } do
+			check(Icons[shown.Picture] ~= nil and (shown.Badge == nil or Icons[shown.Badge] ~= nil), `day {day}: its pictures are uploaded icons`)
+		end
+		check(entry.Picture ~= "LuckPotion" and entry.Badge ~= "LuckPotion", `day {day}: never the boxed shop thumbnail (the tiles use the cut-out)`)
 		check(type(entry.Title) == "string" and #entry.Title > 0 and type(entry.Picture) == "string", `day {day} has a title and a picture`)
 		for _, reward in entry.Rewards do
 			if reward.Kind == "ExclusiveTool" then

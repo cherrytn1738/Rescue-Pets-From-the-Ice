@@ -927,6 +927,12 @@ def clover(name, size, loc, leaf_mat, rim_mat=None, depth=0.16, stem=True, rot=(
 
 
 def icon_LuckPotion():
+    objs = _luck_potion()
+    camera(objs, yaw=-14, pitch=10, lens=55, fill=0.88)
+    render_layers('LuckPotion', [('main', objs)])
+
+
+def _luck_potion():
     # a round glass potion bottle full of glowing green liquid, a four-leaf clover floating in it, a cork
     glass = ice_material('PotionGlass', cracks=0, alpha=0.22, tint=(190, 255, 220))
     liquid = plastic('PotionLiquid', (60, 215, 120), 0.15, emit=0.55, emit_colour=(110, 255, 160), coat=1.0)
@@ -947,9 +953,7 @@ def icon_LuckPotion():
     emblem = clover('PotionClover', 1.0, (0.08, -1.04, 0.95), leaf, gold, depth=0.14)
     bubbles = [finish_mesh('Bubble%d' % i, _sphere_bm(r, c), [glass]) for i, (r, c) in
                enumerate([(0.12, (0.55, -0.6, 1.5)), (0.08, (-0.6, -0.5, 0.75)), (0.1, (0.35, -0.75, 0.45))])]
-    objs = [juice, bottle, cork, emblem, shine] + bubbles
-    camera(objs, yaw=-14, pitch=10, lens=55, fill=0.88)
-    render_layers('LuckPotion', [('main', objs)])
+    return [juice, bottle, cork, emblem, shine] + bubbles
 
 
 def _sphere_bm(radius, centre):
@@ -2038,6 +2042,13 @@ def ui_IceBlock():
     bev.width, bev.segments = 0.17, 4
     camera(block, yaw=-24, pitch=18, lens=55, fill=0.9)
     render_layers(ui_out('IceBlock'), [('main', block)])
+
+
+def ui_LuckPotionCut():
+    """the Luck Potion bottle alone, the shop icon's own model with no box or words (the daily calendar's tiles)"""
+    objs = _luck_potion()
+    camera(objs, yaw=-14, pitch=10, lens=55, fill=0.9)
+    render_layers(ui_out('LuckPotionCut'), [('main', objs)])
 
 
 def ui_CrystalPile():

@@ -664,6 +664,11 @@ UI_SPECS.update({
     'Calendar': dict(card='Window', what='An icy calendar: a frosty cyan top with two gold rings and a blank white page (the game writes the date)',
                      flat=True),
     'Daily': dict(card='Window', what='The icy calendar with a big gold star on its page: the Daily button', flat=True),
+    # the daily calendar's tile pictures (DailyWindow.client): cut-outs that sit on the tile's sunburst
+    'LuckPotionCut': dict(card='Window', what="The Luck Potion bottle alone (the shop icon's model, no box or words)", glow=(140, 255, 150),
+                          glow_radius=50, sparkles=2, sparkle_colour=(220, 255, 200)),
+    'DailyTwinblade': dict(card='Window', what='The Frostfang Twinblade close-up with a dark outline, a drop shadow and a strong cyan glow '
+                           '(it read pale on the pale frost tile)', flat=True),
 })
 # pet cards, the Ice Comet, the six ice layers (round badges, the level number over their lower part), Shatter Now,
 # the crystal counter and the empty state. behind: 2D extras drawn behind the subject (draw_impact, draw_comet_tail,
@@ -1119,7 +1124,46 @@ def flat_Daily():
     return _calendar('Daily', True)
 
 
-UI_FLAT = {'Sunburst': flat_Sunburst, 'Tick': flat_Tick, 'ArrowRight': flat_ArrowRight, 'Friends': flat_Friends,
+def flat_DailyTwinblade():
+    """the Frostfang Twinblade's close-up (store-assets/tools/views/Exclusive_Tool19.png, tools_tiers.py) for the day-6 tile:
+    the blades pushed toward cyan, a strong cyan glow behind, a heavy INK outline and a soft drop shadow, so the pale ice
+    weapon pops on the pale frost tile; 512x512"""
+    src = Image.open(os.path.join(REPO, 'store-assets', 'tools', 'views', 'Exclusive_Tool19.png')).convert('RGBA')
+    mask0 = src.getchannel('A').point(lambda v: 255 if v > 90 else 0)
+    l, t, r, b = mask0.getbbox()
+    weapon = src.crop((l, t, r, b))
+    weapon.putalpha(weapon.getchannel('A').point(lambda v: 255 if v > 90 else 0))
+    w, h = weapon.size
+    k = 760 / max(w, h)
+    weapon = weapon.resize((int(w * k), int(h * k)), Image.LANCZOS)
+    # the blades toward a deeper, more saturated cyan (pale pixels lose some red)
+    px = np.array(weapon).astype(np.float32)
+    rgb = px[..., :3]
+    pale = np.clip((rgb.mean(axis=2) - 150) / 105, 0, 1)[..., None]
+    rgb = rgb * (1 - 0.32 * pale) + np.array([40, 205, 255], np.float32) * 0.32 * pale
+    px[..., :3] = np.clip(rgb, 0, 255)
+    weapon = Image.fromarray(px.astype(np.uint8), 'RGBA')
+    piece = Image.new('RGBA', (S, S), (0, 0, 0, 0))
+    piece.paste(weapon, ((S - weapon.width) // 2, (S - weapon.height) // 2), weapon)
+    mask = piece.getchannel('A')
+    canvas = Image.new('RGBA', (S, S), (0, 0, 0, 0))
+    glow = dilate(solid(mask), 60).filter(ImageFilter.GaussianBlur(46))
+    canvas.alpha_composite(colour_layer(ImageChops.multiply(glow, edge_fade()), (60, 215, 255), 0.85))
+    shadow = dilate(solid(mask), UI_RING).filter(ImageFilter.GaussianBlur(12))
+    moved = Image.new('L', (S, S), 0)
+    moved.paste(shadow, (10, 22))
+    canvas.alpha_composite(colour_layer(moved, (8, 20, 50), 0.55))
+    canvas.alpha_composite(colour_layer(outline_ring(mask, UI_RING), INK))
+    canvas.alpha_composite(piece)
+    for x, y, rr in free_spots(mask, 3, 1919, radius=0.44):
+        ui_sparkle(canvas, x, y, rr * 1.2)
+    os.makedirs(OUT_UI, exist_ok=True)
+    path = os.path.join(OUT_UI, 'DailyTwinblade.png')
+    canvas.resize((512, 512), Image.LANCZOS).save(path, optimize=True)
+    return path
+
+
+UI_FLAT = {'DailyTwinblade': flat_DailyTwinblade, 'Sunburst': flat_Sunburst, 'Tick': flat_Tick, 'ArrowRight': flat_ArrowRight, 'Friends': flat_Friends,
            'Invite': flat_Invite, 'Calendar': flat_Calendar, 'Daily': flat_Daily}
 
 

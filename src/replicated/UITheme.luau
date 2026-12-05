@@ -166,7 +166,8 @@ UITheme.Icons = {
 	-- the exclusive tools (the daily calendar's: look tiers 19, 20), and their big pictures for the calendar's tiles
 	Tool19 = "rbxassetid://109881355093669",
 	Tool20 = "rbxassetid://128168062767654",
-	DailyTwinblade = "rbxassetid://101650879907011",
+	DailyTwinblade = "rbxassetid://121966157626282", -- (outlined, cyan glow: it read pale on the frost tile)
+	LuckPotionCut = "rbxassetid://75033170381889", -- (the Luck Potion bottle alone, for the tiles: the shop icon has a box and words)
 	DailyScythe = "rbxassetid://98944623551767",
 	-- the friend boost, invites and the daily calendar (compose_icons.py --ui Friends Invite Calendar Daily: 2D)
 	Friends = "rbxassetid://132468623116218",

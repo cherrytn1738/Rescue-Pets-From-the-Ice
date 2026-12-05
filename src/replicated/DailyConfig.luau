@@ -15,21 +15,22 @@ Reward kinds:
   MythicBlock   Count free Mythic Blocks (they wait in the save like bought ones: MythicBlocks)
 Each day's window tile: Title (short bold words; Short, if given, on a phone's narrow tiles), Picture (a UITheme.Icons key), Style (the tile's look: Plain,
 Frost for the Twinblade's icy cyan-white, Aurora for the tall shifting day-7 tile), Tag ("Limited!"), Name (big
-outlined text at the bottom of the tall tile).
+outlined text at the bottom of the tall tile), Badge (a second reward's small picture on the corner of the main one).
 ]]
 local DailyConfig = {}
 
 DailyConfig.Days = {
 	{ Rewards = { { Kind = "Crystals", Minutes = 5 } }, Title = "5 MIN CRYSTALS", Picture = "CrystalPile" },
-	{ Rewards = { { Kind = "LuckPotion", Minutes = 15 } }, Title = "15 MIN LUCK", Picture = "LuckPotion" },
+	{ Rewards = { { Kind = "LuckPotion", Minutes = 15 } }, Title = "15 MIN LUCK", Picture = "LuckPotionCut" },
 	{ Rewards = { { Kind = "Crystals", Minutes = 15 } }, Title = "15 MIN CRYSTALS", Picture = "CrystalPile" },
 	{ Rewards = { { Kind = "CometPower", Minutes = 10 } }, Title = "COMET POWER", Picture = "IceComet" },
-	{ Rewards = { { Kind = "Crystals", Minutes = 30 }, { Kind = "LuckPotion", Minutes = 15 } }, Title = "30 MIN CRYSTALS + LUCK", Short = "30 MIN + LUCK", Picture = "CrystalPile" },
+	{ Rewards = { { Kind = "Crystals", Minutes = 30 }, { Kind = "LuckPotion", Minutes = 15 } }, Title = "30 MIN CRYSTALS + LUCK", Short = "30 MIN + LUCK", Picture = "CrystalPile",
+		Badge = "LuckPotionCut" },
 	{
 		Rewards = { { Kind = "ExclusiveTool", Id = "FrostfangTwinblade" } },
 		Title = "FROSTFANG TWINBLADE", Short = "TWINBLADE", Picture = "DailyTwinblade", Style = "Frost",
 		Repeat = { Rewards = { { Kind = "MythicBlock", Count = 1 }, { Kind = "LuckPotion", Minutes = 30 } }, Title = "MYTHIC BLOCK + 30 MIN LUCK",
-			Short = "MYTHIC + LUCK", Picture = "MythicBlock" },
+			Short = "MYTHIC + LUCK", Picture = "MythicBlock", Badge = "LuckPotionCut" },
 	},
 	{
 		Rewards = { { Kind = "ExclusiveTool", Id = "AuroraScythe" }, { Kind = "MythicBlock", Count = 1 } },

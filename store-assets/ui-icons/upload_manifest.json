@@ -706,13 +706,14 @@
    "updated": "2026-12-05T10:59:03+00:00"
   },
   "DailyTwinblade.png": {
-   "assetId": "101650879907011",
+   "assetId": "121966157626282",
    "creator": {
     "groupId": "921449746"
    },
    "moderationState": "Approved",
-   "sha256": "b9237fcd21eff7610e508d1777096b9a45593748ac742bce77e8ef00d57cc2d7",
-   "updated": "2026-12-05T10:59:05+00:00"
+   "previousAssetId": "101650879907011",
+   "sha256": "0181e890cccfb31a51998b0dc8f06e3e6f209610f630b340b0d1dbdb63bc87de",
+   "updated": "2026-12-05T12:21:50+00:00"
   },
   "EmptyBox.png": {
    "assetId": "76978877608183",
@@ -857,6 +858,15 @@
    "moderationState": "Approved",
    "sha256": "5965b26a8c42752ce0f777a78b78e8373446dca8070b63fabcae8cece915093e",
    "updated": "2026-12-04T11:54:11+00:00"
+  },
+  "LuckPotionCut.png": {
+   "assetId": "75033170381889",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "6bcdfc8d027e1d27706c655b6234eb658d96d761e12e458830399687547f0bf0",
+   "updated": "2026-12-05T12:21:52+00:00"
   },
   "Pets.png": {
    "assetId": "119156189567977",
