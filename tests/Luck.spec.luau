@@ -21,7 +21,8 @@ return function(sources)
 		modules[name] = chunk()
 		return modules[name]
 	end
-	for _, name in { "CreatureConfig", "LayerConfig", "RebirthConfig", "LuckConfig", "LuckRules", "BlockRules", "MonetizationConfig", "EventConfig" } do
+	for _, name in { "CreatureConfig", "LayerConfig", "RebirthConfig", "LuckConfig", "LuckRules", "BlockRules", "MonetizationConfig", "EventConfig",
+		"VariantConfig", "VariantRules", "TitleConfig", "TitleRules", "LuckOdds" } do
 		loadPure(name)
 	end
 	local LuckConfig, LuckRules, BlockRules, LayerConfig = modules.LuckConfig, modules.LuckRules, modules.BlockRules, modules.LayerConfig
@@ -58,7 +59,21 @@ return function(sources)
 	local potion, serverLuck = Monetization.GetProduct("LuckPotion"), Monetization.GetProduct("ServerLuck")
 	check(potion and potion.ExpectedPrice == 49 and potion.Reward.Kind == "LuckPotion" and potion.Reward.Seconds == LuckConfig.Potion.Seconds, "the Luck Potion: 49 Robux, 15 minutes")
 	check(serverLuck and serverLuck.ExpectedPrice == 99 and serverLuck.Reward.Kind == "ServerLuck" and serverLuck.Reward.Seconds == LuckConfig.ServerLuck.Seconds, "Server Luck: 99 Robux, 15 minutes")
-	check(not potion.PaidRandom and not serverLuck.PaidRandom, "neither is a paid random item (like Lucky Ice: they change the odds of a free roll)")
+	-- Luck boosts are paid random items (Roblox: "probability modifier items: luck boosts")
+	for _, entry in { lucky, potion, serverLuck } do
+		check(Monetization.IsPaidRandom(entry) and Monetization.IsLuckBoost(entry), entry.Key .. " is a paid random item (a luck boost)")
+	end
+	check(not Monetization.IsLuckBoost(Monetization.GetProduct("MythicBlock")) and Monetization.IsPaidRandom(Monetization.GetProduct("MythicBlock")),
+		"the Mythic Block is a paid random item with its own odds, not a luck boost")
+	for _, entry in Monetization.Products do
+		check(not entry.LuckBoost or entry.Reward.Kind == "LuckPotion" or entry.Reward.Kind == "ServerLuck", entry.Key .. ": only luck items are luck boosts")
+		if entry.Reward.Kind == "LuckPotion" or entry.Reward.Kind == "ServerLuck" then
+			check(Monetization.IsLuckBoost(entry), entry.Key .. " changes luck: a paid random item")
+		end
+	end
+	for _, entry in Monetization.Passes do
+		check((entry.Luck ~= nil) == Monetization.IsLuckBoost(entry), entry.Key .. ": a pass with Luck is a luck boost, and only one")
+	end
 	local doors = 0
 	for _, door in EventConfig.Christmas.Advent.Doors do
 		if door.Kind == "LuckPotion" then
@@ -156,6 +171,46 @@ return function(sources)
 	check(LuckRules.ForBlock("MythicBlock", 3) == 1, "a Mythic Block rolls its published odds (no luck)")
 	check(LuckRules.ForBlock("Present", 3) == 1, "a Present Block's roll has no luck")
 	check(LuckRules.ForBlock("Guarantee", 3) == 1, "the first run's guaranteed Rare has no luck")
+
+	-- Honest labels: never just "x2 luck" (the rarities get the square root) ------------------------------------
+	check(LuckRules.ItemLabel(1) == "x2 variant & title luck, x1.41 rarity luck", "+100%: x2 variant & title luck, x1.41 rarity luck")
+	check(LuckRules.ItemBadge(1) == "x2 VARIANTS & TITLES\nx1.41 RARITIES", "...the shop's two-line badge")
+	check(LuckRules.MultiplierText(2) == "x2" and LuckRules.MultiplierText(math.sqrt(10)) == "x3.16" and LuckRules.MultiplierText(1.5) == "x1.5", "multipliers read x2, x3.16, x1.5")
+	for _, entry in { lucky, potion, serverLuck } do
+		local source, bonus = LuckRules.ItemSource(entry)
+		check(source ~= nil and near(bonus, 1), entry.Key .. ": its source and +100%")
+		check(not string.find(entry.Description, "Doubles your luck", 1, true) and string.find(entry.Description, "x1.41 rarity luck", 1, true) ~= nil,
+			entry.Key .. "'s description says what it really does")
+	end
+	check(LuckRules.ItemSource(Monetization.GetProduct("CrystalPouch")) == nil, "a crystal bundle isn't a luck boost")
+	-- before purchase: the luck with the item
+	check(near(LuckRules.WithItem({}, "Potion", 1), 2), "no luck + a potion: x2")
+	check(near(LuckRules.WithItem({ { Source = "Rank", Bonus = 0.25 } }, "LuckyIce", 1), 2.25), "a rank's +25% and Lucky Ice: x2.25")
+	check(near(LuckRules.WithItem({ { Source = "Potion", Bonus = 1 } }, "Potion", 1), 2), "a potion already running: another adds time, not luck")
+	check(LuckRules.WithItem({ { Source = "LuckyIce", Bonus = 5 }, { Source = "Debug", Bonus = 5 } }, "ServerLuck", 1) == LuckConfig.Cap, "...capped at x10")
+
+	-- The odds shown (the Luck window's tabs, the shop's ODDS) add up to 100% before rounding --------------------
+	local LuckOdds = modules.LuckOdds
+	for _, layer in LayerConfig.Layers do
+		for _, luck in { 1, 1.41, 2, 4.6, 10 } do
+			for _, mode in LuckOdds.Modes do
+				local total = 0
+				for _, row in LuckOdds.Rows(mode, layer, luck) do
+					check(row.Chance >= 0, `{mode} on {layer.Name} at x{luck}: no chance below 0`)
+					total += row.Chance
+				end
+				check(math.abs(total - 1) < 1e-9, `{mode} on {layer.Name} at x{luck}: the shown odds add up to 100%`)
+			end
+		end
+	end
+	check(LuckOdds.Value(0.6123) == "61%" and LuckOdds.Value(0.042) == "4.2%" and LuckOdds.Value(0.0038) == "0.38%", "percentages: 61%, 4.2%, 0.38%")
+	check(LuckOdds.Value(1 / 500) == "0.2%" and LuckOdds.Value(1 / 5000) == "1 in 5,000" and LuckOdds.Value(0) == "0%" and LuckOdds.Value(0 / 0) == "–", "...a rare one as 1 in X")
+	check(LuckOdds.Compact(1 / 1e7) == "1 in 10M" and LuckOdds.Compact(1 / 2.86e6) == "1 in 2.86M" and LuckOdds.Compact(1 / 1e13) == "1 in 10T"
+		and LuckOdds.Compact(1 / 2860) == "1 in 2,860" and LuckOdds.Compact(0.25) == "25%", "the Luck window's compact odds: 1 in 10M, 1 in 2.86M, 1 in 10T")
+	check(LuckOdds.NOTE == "Probabilities are rounded; total of displayed individual probabilities may not equal 100%.", "Roblox's note on rounded odds")
+	local compare = LuckOdds.Compare(layer5, 1, 2)
+	check(string.find(compare, "Mythic: 0.5% -> 0.71%", 1, true) ~= nil and string.find(compare, LuckOdds.NOTE, 1, true) ~= nil,
+		"the shop's ODDS: this layer's odds now -> with the item, and the note")
 
 	-- The potion's time ------------------------------------------------------------------------------------------
 	check(LuckRules.PotionAdd(0, 900) == 900 and LuckRules.PotionAdd(300, 900) == 1200, "another potion adds 15 minutes to what's left")

@@ -74,6 +74,8 @@ return function(sources)
 	testReplicated.LuckConfig = loadShared("LuckConfig")
 	testReplicated.VariantConfig = loadShared("VariantConfig")
 	testReplicated.VariantRules = loadShared("VariantRules")
+	testReplicated.TitleConfig = loadShared("TitleConfig")
+	testReplicated.TitleRules = loadShared("TitleRules")
 	testReplicated.DailyConfig = loadShared("DailyConfig")
 	testReplicated.DailyRules = loadShared("DailyRules")
 	testReplicated.SocialConfig = loadShared("SocialConfig")
@@ -275,7 +277,7 @@ return function(sources)
 	local doc = DesignDoc.new(sources["GAME_DESIGN.md"])
 	local renamed = { codesRedeemed = "Codes", lastOnline = "LeftAt", purchaseIds = "Receipts" }
 	local fieldRows = doc:Table({ "Field", "Type", "Reset on rebirth" })
-	check(#fieldRows == 20, "the doc's save table has its 20 rows")
+	check(#fieldRows == 21, "the doc's save table has its 21 rows")
 	for _, row in fieldRows do
 		for docName in string.gmatch(row.Field, "[%a]+") do
 			local name = renamed[docName] or (string.upper(string.sub(docName, 1, 1)) .. string.sub(docName, 2))
@@ -846,6 +848,52 @@ return function(sources)
 		end
 	end
 	check(savedVariant == "Celestial", "a pet's variant is saved")
+	-- pet titles (Pets[].Title, cosmetic): saved and loaded; absent or unknown = no title (left out). The block's
+	-- rolled title and its exact "1 in X" too; BookTitles keeps each creature's rarest title (unknown entries dropped)
+	put(1270, { SchemaVersion = 1, Pets = {
+		{ Uid = "t1", CreatureId = "SealPup", Title = "Royal", Variant = "Frosted" },
+		{ Uid = "t2", CreatureId = "SealPup", Title = "Eternal" },
+		{ Uid = "t3", CreatureId = "SealPup", Title = 7 },
+		{ Uid = "t4", CreatureId = "SealPup" },
+	}, BookTitles = { SealPup = "Royal", SnowBunny = "Nope", NoSuchCreature = "Divine" },
+		CurrentBlock = { CreatureId = "SealPup", HpLeft = 4, Title = "Divine", ExactOneIn = 4.2e21, OneIn = 1e13 } })
+	local titled = join(1270)
+	local titles = {}
+	for _, p in PlayerData.Get(titled).Pets do
+		titles[p.Uid] = p.Title or "none"
+	end
+	check(PlayerData.IsReady(titled) and titles.t1 == "Royal" and titles.t2 == "none" and titles.t3 == "none" and titles.t4 == "none",
+		"a pet's title loads; an unknown or unreadable one is no title")
+	local titledData = PlayerData.Get(titled)
+	check(titledData.BookTitles.SealPup == "Royal" and titledData.BookTitles.SnowBunny == nil and titledData.BookTitles.NoSuchCreature == nil,
+		"BookTitles loads; unknown titles and creatures are dropped")
+	check(titledData.CurrentBlock.Title == "Divine" and titledData.CurrentBlock.ExactOneIn == 4.2e21 and titledData.CurrentBlock.OneIn == 1e13,
+		"the block's rolled title and its odds load (big odds: up to 1 in 10^40)")
+	PlayerData.Edit(titled).Pets[4].Title = "Ancient"
+	PlayerData.Edit(titled).BookTitles.SnowBunny = "Sleepy"
+	leave(titled)
+	local savedTitle
+	for _, p in record(1270).Pets do
+		if p.Uid == "t4" then
+			savedTitle = p.Title
+		end
+	end
+	check(savedTitle == "Ancient" and record(1270).BookTitles.SnowBunny == "Sleepy", "a pet's title and the Book's titles are saved")
+	put(1271, { SchemaVersion = 1, CurrentBlock = { CreatureId = "SealPup", HpLeft = 4, Title = "Eternal", ExactOneIn = -1 } })
+	local oddTitle = join(1271)
+	check(PlayerData.IsReady(oddTitle) and PlayerData.Get(oddTitle).CurrentBlock.Title == nil and PlayerData.Get(oddTitle).CurrentBlock.ExactOneIn == nil,
+		"a block's unknown title or unreadable exact odds are dropped; the block stays")
+	leave(oddTitle)
+	for userId, breakIt in { [1272] = function(data)
+		data.Pets = { { Uid = "x", CreatureId = "SealPup", Golden = false, Title = "Bogus" } }
+	end, [1273] = function(data)
+		data.BookTitles = { SealPup = "Bogus" }
+	end } do
+		local player = join(userId)
+		breakIt(PlayerData.Edit(player))
+		check(not PlayerData.SaveNow(player), `a session with an unknown title is never saved (the save check, {userId})`)
+		leave(player)
+	end
 	-- the block's reveal "1 in X": an unreadable one is left out (the rescue works it out again), the block is kept
 	put(1266, { SchemaVersion = 1, CurrentBlock = { CreatureId = "SnowBunny", HpLeft = 5, OneIn = -3, OneInLucky = "yes" } })
 	local oddBlock = join(1266)

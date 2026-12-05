@@ -58,6 +58,10 @@ function actions.BuyPass(player: Player, passKey)
 	if GamePasses.Owns(player, pass.Key) then
 		return reply(false, `You already own {pass.Name}.`)
 	end
+	local allowed, problem = PurchaseRewards.CanBuyPass(player, pass) -- (Lucky Ice: a paid random item)
+	if not allowed then
+		return reply(false, problem or "You can't buy that here.")
+	end
 	if not MonetizationConfig.IsLive(pass) then
 		if RunService:IsStudio() then
 			GamePasses.SetStudioOverride(player, pass.Key, true)

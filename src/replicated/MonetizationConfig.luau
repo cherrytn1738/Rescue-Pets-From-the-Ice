@@ -30,10 +30,18 @@ Fields:
  * Icon (optional): an image id ("rbxassetid://...") for the card's picture.
  * Reward (products only): what the server grants, { Kind = "...", ... }. The receipt handler reads
    it from here, never from a client.
- * PaidRandom (products only): true for a paid random item under Roblox's rules (a random reward, or
-   anything that changes the odds of one). It must list its Odds ({ { Name = "...", Chance = 0.25 },
-   ... }, chances adding up to 1) so the shop can show them before purchase, and players whose
-   region restricts paid random items can't buy it or be gifted it (PaidRandomPolicy).
+ * PaidRandom (products and passes): true for a paid random item under Roblox's rules (a random reward, or
+   anything that changes the odds of one: Roblox lists "probability modifier items: luck boosts"). A random
+   reward lists its Odds ({ { Name = "...", Chance = 0.25 }, ... }, chances adding up to 1) so the shop can
+   show them before purchase; players whose region restricts paid random items can't buy it or be gifted it
+   (PaidRandomPolicy: hidden in the shop and the Luck window, refused by the server before any prompt, by
+   gifts and by receipts).
+ * LuckBoost (with PaidRandom): a luck boost (Lucky Ice, the Luck Potion, Server Luck). It has no Odds of its
+   own: what it does to the odds is shown before purchase as numbers, this layer's rarities, variants and titles
+   now and with it (LuckRules.WithItem, the shop's SEE ODDS and the Luck window's), and the Luck window shows the
+   true odds live while it's active. Where paid random items are restricted a Lucky Ice owner's luck and Server
+   Luck don't apply (LuckService); free luck (ranks, the Golden page, potions from the advent, the daily
+   calendar and invites) does.
 
 Example (not live: copy it into a list and replace the ids):
 	{ Key = "ExamplePass", Name = "Example Pass", Id = 0, ExpectedPrice = 99, Description = "..." }
@@ -66,7 +74,8 @@ MonetizationConfig.Passes = {
 	{ Key = "PetSquad", Name = "Pet Squad", Id = 2101811657, GiftId = 3736501785, ExpectedPrice = 699, PetSlots = 2,
 		Description = "Two more pets follow you (with Extra Pet Slot, +3 in all)." },
 	{ Key = "LuckyIce", Name = "Lucky Ice", Id = 2100576395, GiftId = 3736501801, ExpectedPrice = 349, Luck = 1.0, Tab = "Luck",
-		Description = "Doubles your luck, forever: Rare, Epic, Legendary and Mythic creatures come twice as often." },
+		PaidRandom = true, LuckBoost = true,
+		Description = "+100% luck, forever: x2 variant & title luck, x1.41 rarity luck. ODDS shows your odds with it." },
 }
 -- A pass given as a gift: the "Pass" reward kind saves it for the recipient (RobuxPerks).
 for _, pass in MonetizationConfig.Passes do
@@ -79,8 +88,8 @@ end
 -- for Seconds, your name announced; another one adds Seconds), MythicBlock (your next block rolls from
 -- Odds: a paid random item; Count of them, 1 when left out), LuckPotion (+100% luck for Seconds, counting down
 -- only in the game; another one adds Seconds), ServerLuck (+Bonus luck for everyone in the server for Seconds, your
--- name announced; another one adds Seconds). The luck items aren't paid random items: like Lucky Ice they change the
--- odds of a free roll, and their effect is shown before buying (LuckConfig, LuckService).
+-- name announced; another one adds Seconds). The luck items are paid random items (luck boosts: PaidRandom and
+-- LuckBoost, see above), like Lucky Ice.
 local MYTHIC_BLOCK_ODDS = {
 	{ Name = "Rare", Chance = 0.50 },
 	{ Name = "Epic", Chance = 0.30 },
@@ -113,11 +122,11 @@ MonetizationConfig.Products = {
 		Reward = { Kind = "MythicBlock", Count = 3 }, PaidRandom = true,
 		Odds = MYTHIC_BLOCK_ODDS }, -- (each of the three rolls like a single Mythic Block)
 	{ Key = "LuckPotion", Name = "Luck Potion", Tab = "Luck", Id = 3739490580, GiftId = 3739490595, ExpectedPrice = 49,
-		Description = "Doubles your luck for 15 minutes of play. Another potion adds 15 minutes.",
-		Reward = { Kind = "LuckPotion", Seconds = 900 } },
+		Description = "+100% luck for 15 min of play: x2 variant & title luck, x1.41 rarity luck. Another one adds 15 min.",
+		Reward = { Kind = "LuckPotion", Seconds = 900 }, PaidRandom = true, LuckBoost = true },
 	{ Key = "ServerLuck", Name = "Server Luck", Tab = "Luck", Id = 3739490611, GiftId = 3739490632, ExpectedPrice = 99,
-		Description = "Doubles everyone's luck in the server for 15 minutes, with your name announced.",
-		Reward = { Kind = "ServerLuck", Bonus = 1, Seconds = 900 } },
+		Description = "+100% luck for everyone here for 15 min, your name announced: x2 variant & title luck, x1.41 rarity luck.",
+		Reward = { Kind = "ServerLuck", Bonus = 1, Seconds = 900 }, PaidRandom = true, LuckBoost = true },
 	-- Only on the Welcome Back screen, while its offer is open: pays the offline earnings just paid once more
 	-- (WelcomeBack, WelcomeBackRules). Not giftable: the offer is the buyer's own.
 	{ Key = "DoubleWelcomeBack", Name = "Double Welcome Back", ShopHidden = true, NoGift = true, Id = 3737277177, GiftId = 0, ExpectedPrice = 19,
@@ -146,9 +155,7 @@ MonetizationConfig.Shop = {
 		VIP = "+20%",
 		ExtraPetSlot = "+1 slot",
 		PetSquad = "+2 slots",
-		LuckyIce = "LUCK x2",
-		LuckPotion = "x2 15 min",
-		ServerLuck = "x2 everyone",
+		-- (a luck boost's badge is its honest label, LuckRules.ItemBadge: "x2 VARIANTS & TITLES / x1.41 RARITIES")
 		CrystalPouch = "10 min",
 		CrystalSack = "1 h",
 		CrystalChest = "6 h",
@@ -174,6 +181,11 @@ end
 
 function MonetizationConfig.IsPaidRandom(product): boolean
 	return type(product) == "table" and product.PaidRandom == true
+end
+
+-- A luck boost (a paid random item whose odds are the game's own, shown now and with it).
+function MonetizationConfig.IsLuckBoost(entry): boolean
+	return type(entry) == "table" and entry.PaidRandom == true and entry.LuckBoost == true
 end
 
 local function findByKey(list, key)
@@ -283,7 +295,8 @@ function MonetizationConfig.Validate(config)
 		assert(type(product.GiftId) == "number" and product.GiftId >= 0, product.Key .. " needs a GiftId (0 until it exists)")
 		assert(not product.NoGift or product.GiftId == 0, product.Key .. " is NoGift: its GiftId stays 0")
 		assert(type(product.Reward) == "table" and type(product.Reward.Kind) == "string", product.Key .. " needs a Reward with a Kind")
-		if product.PaidRandom then
+		assert(not product.LuckBoost or product.PaidRandom, product.Key .. " is a luck boost: it's a paid random item (PaidRandom = true)")
+		if product.PaidRandom and not product.LuckBoost then
 			assert(type(product.Odds) == "table" and #product.Odds > 0, product.Key .. " is a paid random item: list its Odds")
 			local total = 0
 			for _, odd in product.Odds do
@@ -306,6 +319,7 @@ function MonetizationConfig.Validate(config)
 			assert(not seenPassIds[pass.Id], "game pass id " .. pass.Id .. " is used twice")
 			seenPassIds[pass.Id] = true
 		end
+		assert(not pass.PaidRandom or pass.LuckBoost, pass.Key .. ": a pass can be a paid random item only as a luck boost")
 		local giftId = pass.GiftId or 0
 		assert(type(giftId) == "number" and giftId >= 0, pass.Key .. " needs a GiftId (0 until it exists)")
 		if giftId > 0 then

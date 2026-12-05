@@ -83,10 +83,15 @@ return function(sources)
 	check(math.abs(frosted / n - 1 / 25) < 0.008, "20,000 rolls: about 1 in 25 Frosted (" .. frosted .. ")")
 
 	-- Odds text ---------------------------------------------------------------------------------------
-	check(V.Format(2500) == "1 in 2,500" and V.Format(80000) == "1 in 80,000", "commas under a million")
-	check(V.Format(50e6) == "1 in 50 million" and V.Format(4e15) == "1 in 4 quadrillion", "words from a million: 1 in 50 million, 1 in 4 quadrillion")
-	check(V.Format(1.2e9) == "1 in 1.2 billion" and V.Format(1e13) == "1 in 10 trillion", "...1 in 1.2 billion, 1 in 10 trillion")
-	check(V.OneIn(1 / 80123) == 80000 and V.OneIn(1 / 4.04e15) == 4e15 and V.OneIn(0.2) == 5 and V.OneIn(nil) == nil, "rounded: 2 significant digits from 10,000")
+	check(V.Format(2500) == "1 in 2,500" and V.Format(80000) == "1 in 80,000" and V.Format(211) == "1 in 211", "commas: 1 in 211, 1 in 2,500")
+	check(V.Format(50e6) == "1 in 50,000,000" and V.Format(1.2e9) == "1 in 1,200,000,000" and V.Format(1e13) == "1 in 10,000,000,000,000",
+		"written in full with commas up to the trillions")
+	check(V.Format(4e15) == "1 in 4 quadrillion" and V.Format(4.23e15) == "1 in 4.23 quadrillion" and V.Format(2e21) == "1 in 2 sextillion"
+		and V.Format(42.3e18) == "1 in 42.3 quintillion", "then words: 1 in 4.23 quadrillion, 1 in 2 sextillion")
+	check(V.FormatFull(2e21) == "1 in 2,000,000,000,000,000,000,000" and V.FormatFull(4.23e15) == "1 in 4,230,000,000,000,000"
+		and V.FormatFull(1234) == "1 in 1,234", "FormatFull: every digit with commas at any size")
+	check(V.OneIn(1 / 80123) == 80100 and V.OneIn(1 / 4.04e15) == 4.04e15 and V.OneIn(0.2) == 5 and V.OneIn(1 / 211.4) == 211 and V.OneIn(nil) == nil,
+		"rounded: whole numbers under 1,000, then 3 significant digits")
 	-- the real odds of a result: the creature's x the variant's
 	check(V.OneIn((1 / 400) * V.Chance("Aurora", 1)) == 4000000, "a 1 in 400 creature as an Aurora: 1 in 4 million")
 

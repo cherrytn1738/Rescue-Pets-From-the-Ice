@@ -84,8 +84,12 @@ Luck raises the chance of rarer creatures and of variants. It is a multiplier L:
 - **The server owns luck:** it works out each player's luck and applies it when it rolls a block; the client only shows it.
 - **The Luck Potion's time** counts down only while the player is in the game and is saved, so a potion bought before leaving is still there next time. Buying more adds time; it never stacks to x3.
 - **Server Luck** works like Server Frost Rush: the buyer's name is announced, another one adds 15 minutes, and it isn't saved (it ends with the server).
-- **Showing it:** a clover readout on the HUD ("Luck x2.5") opens the Luck panel: where the luck comes from (pictures and numbers), this layer's odds per rarity with and without the player's luck (rarities at √L), the variant odds with luck (full L), and buttons for the potion and Server Luck. The potion's and Server Luck's time left show as chips under the block bar. The shop has a Luck section: Lucky Ice, the Luck Potion and Server Luck.
-- **Paid random items:** like Lucky Ice, the Luck Potion and Server Luck aren't paid random items (they change the odds of a free roll and say exactly how), so they are on sale everywhere; only the Mythic Blocks are refused where paid random items are restricted.
+- **Showing it:** a clover readout on the HUD ("Luck x2.5") opens the Luck panel: where the luck comes from (pictures and numbers) and this layer's odds without and with the player's luck, live with every source, in three tabs: RARITIES (√L), VARIANTS and TITLES (full L), every row a percentage (or "1 in X" when tiny) under Roblox's note "Probabilities are rounded; total of displayed individual probabilities may not equal 100%." (the rows add up to 100% before rounding); then the Luck Potion and Server Luck, each with its honest label, SEE ODDS (the odds box switches to now -> with that item) and its price. The potion's and Server Luck's time left show as chips under the block bar. The shop has a Luck section: Lucky Ice, the Luck Potion and Server Luck.
+- **Luck boosts are paid random items.** Roblox's policy lists "probability modifier items: luck boosts", so Lucky Ice, the Luck Potion and Server Luck follow its rules:
+  - **Honest labels:** never just "x2 luck", since the rarities get only √L. Each says what it really does: "x2 variant & title luck, x1.41 rarity luck" (the shop's badge: "x2 VARIANTS & TITLES / x1.41 RARITIES").
+  - **Before purchase:** each shop card's "i ODDS" (beside its buy button) shows this layer's rarity, variant and title odds now and with the item, for this player's luck (a boost they already have adds time, not luck, and says so); the Luck panel's SEE ODDS does the same.
+  - **While active:** the Luck panel's odds are the true odds with every source, updating live.
+  - **Where paid random items are restricted** (PolicyService, per player): all three and their gift twins are hidden in the shop and the Luck panel and refused by the server before any prompt, as gifts (to or from such a player) and as receipts, like the Mythic Blocks. A Lucky Ice owner there keeps the pass, but its luck doesn't apply, nor does Server Luck bought by someone else; the panel says so. Free luck stays: ranks, the Golden page, and every Luck Potion they have (advent, daily calendar, invites: one can't be bought there).
 
 ## The ice block
 
@@ -163,7 +167,7 @@ Auras follow the effect rules (your plot at full rate, others at half within 70 
 | Glacier Miracle! | 1 in 1,000,000,000 or rarer | rays, confetti, a flash, the screen-filling burst, the sting's flourish and boom |
 | ABSOLUTE ZERO! | 1 in 1,000,000,000,000 or rarer | rays, confetti, a flash, the screen-filling burst, the sting's flourish and boom |
 
-- **"1 in X" is a show number:** what players see is the real odds times the creature's rarity's multiplier (`RouletteConfig.ShownOdds`), climbing steeply so the rarer tiers read huge: Common x100 (a real 1 in 5 shows as "1 in 500"), Uncommon x1,000, Rare x100,000, Epic x10 million, Legendary x10 billion, Mythic x100 trillion (a Mythic reads 1 in 7 to 40 quadrillion). Each rarity's smallest shown number is above the rarity below's largest on every layer and luck, and a variant's odds multiply on top (an Absolute Zero Mythic reads in the octillions; numbers are written with words up to nonillion); the server's reveal announcements show the same number. Everything that decides uses the real odds: the full or quick version, the luck ladder, the bloom's level; the Luck window shows the real odds. A bought Mythic Block is a paid random item, so its reveal shows its real odds, unchanged. The real odds are worked out by the server from how the block was really rolled, with the player's luck at that moment, and sent with the rescue: the creature's chance (the rarity's chance in that layer after luck, divided by the creatures of that rarity in the layer's pool) times its variant's chance with luck. A Mythic Block uses its own odds, a Present Block its own, the first run's guaranteed Rare its normal odds. It's rounded sensibly and written with words when big ("1 in 5", "1 in 67", "1 in 1,200", "1 in 50 million", "1 in 10 trillion"), with a small clover when luck improved the odds, and is never smaller than 13 px on a phone. The roulette's candidates show their own real odds the same way.
+- **"1 in X" is the real odds** of that exact result, as rolled, everywhere a player sees it: the reveal, the roulette's candidates, the server's announcements, debug replies. Nothing inflates it (the old show numbers, `RouletteConfig.ShownOdds`, were removed). The server works it out from how the block was really rolled, with the player's luck at that moment, and sends it with the rescue: the creature's chance (the rarity's chance in that layer after luck, divided by the creatures of that rarity in the layer's pool) times its variant's chance with luck times its title's chance with luck (`RevealRules.ResultChance`; see Titles). The rules below use the creature x variant odds without the title, except a Mythic title's own odds. A Mythic Block uses its own published odds, a Present Block its own, the first run's guaranteed Rare its normal odds. It's rounded to a whole number under 1,000 and to 3 significant digits above, written in full with commas up to the trillions ("1 in 5", "1 in 211", "1 in 42,300", "1 in 4,230,000,000,000"), then in words ("1 in 4.23 quadrillion", "1 in 2 sextillion"), with a small clover when luck improved the odds, and is never smaller than 13 px on a phone. Everything that decides (the full or quick version, the luck ladder, the bloom's level) uses the creature x variant odds (a Mythic title's own odds when rarer), so a common rescue with a common title stays quick. The Luck panel's table writes the rare ones short ("1 in 10M", "1 in 2.86M", "1 in 10T") to fit a phone; the shop's ODDS and the Mythic Block's INFO write them in full.
 - **It never slows the game:** it's your client's show only. The server's rescue, rewards and save don't wait; buildings, Auto Pick and taps keep working (a tap during it still hits the next block), and the next block comes in at the break. A new rescue never queues: the reveal playing ends, and the new one plays.
 - **Skipping:** a tap, a click or a gamepad button skips straight to the result (a short look at it, then the bars leave); opening a window ends it at once.
 - **Order:** the reveal first, then the rescue banner, confetti, the Book card and messages, so nothing draws over it.
@@ -500,6 +504,26 @@ Every rescue also rolls a variant, so the reveal shows real, huge odds. The serv
 - **Looks** (every pet, the four giants included, with the pet effect rules: others' at half rate nearby, none far away, far versions plain; reduced effects keeps the colour and drops the particles): Frosted a frost-white sheen and a few sparkles (the four mesh giants, whose colours are in their meshes, wear a see-through frost-white shell over their whole body instead, with bigger, more sparkles that read on snow by day, so Frosted is clearly frosty on them by day and at night); Crystal translucent ice-blue; Aurora slowly shifting green, teal and purple; Prismatic a cycling rainbow; Celestial deep blue with drifting stars and a halo; Eternal radiant white-gold with light rays; Absolute Zero black ice with blue flame wisps and a frost aura on the ground. A variant badge on pet cards, the Pets window, the reveal and the rescue banner, and its name before the pet's ("Crystal Snow Bunny"). The Pets window can filter and sort by variant.
 - **Announcements:** Aurora and rarer to the whole server ("Kim found an AURORA Seal Pup! 1 in 80,000"), Celestial and rarer to every server, in the announcement style, never over an open window.
 
+## Titles
+
+Every rescued pet also rolls a cosmetic **title**, after its creature and its variant, so the reveal's "1 in X" is the real odds of the exact result (creature x variant x title). A title changes nothing else about the pet: no bonus, no look. Names read title, variant, creature: "Sleepy Snow Bunny", "Royal Frosted Seal Pup".
+
+| Title tier | Titles | Each title |
+|---|---|---|
+| Common | Sleepy, Brave, Fluffy, Frosty, Shy, Bouncy, Chilly, Snug, Curious, Sparkly, Cheerful, Cozy, Jolly, Gentle, Happy, Playful, Silly, Sneaky, Speedy, Tiny, Chubby, Fuzzy, Giggly, Grumpy, Hungry, Merry, Nimble, Plucky, Puffy, Snowy, Sunny, Wiggly, Zippy, Clever, Dreamy, Breezy, Bubbly, Cuddly, Daring, Wobbly, Peppy, Toasty | the rest, shared equally: about 1 in 42 each (99.37% together) |
+| Rare | Royal, Noble, Heroic, Majestic, Valiant, Radiant | 1 in 1,000 |
+| Epic | Ancient, Fabled, Enchanted | 1 in 10,000 |
+| Mythic | Divine, Primordial | 1 in 1,000,000 |
+
+- **The roll:** the server rolls it with the block (`CurrentBlock.Title`), after the creature and the variant, on every kind of block (Mythic Blocks and Present Blocks too). Luck multiplies every Rare, Epic and Mythic title's chance by the full luck multiplier, like the variants, the extra taken from the Common titles; a Mythic Block, a Present Block and the first run's guaranteed Rare roll without luck. The whole table adds up to 100%. No title reuses a rarity or variant name.
+- **The number:** "1 in X" everywhere = creature odds x variant odds x title odds, with luck, as rolled (see The ice block, "1 in X").
+- **What the excitement follows:** the full or quick reveal, the luck ladder, the grand reveal and the announcements keep using the creature x variant odds only, so common rescues stay quick. Exception: a Mythic title is announced to the server like an Aurora variant, and climbs the ladder by its own odds (1 in 1,000,000: "Insanely Lucky!").
+- **Where names show:** the reveal (the name, and a "ROYAL TITLE" line), the rescue banner, pet cards and the Pets window, and the Creature Book (each entry's rarest Rare-or-better title rescued, saved in `BookTitles`). A Rare-and-up title has a small sticker in its tier's colour.
+- **Inventory:** Rare titles and up are protected from make-room and "Delete all below" (like Crystal and up). Golden combines ignore titles (five of the same creature and variant); the Golden pet keeps the rarest title of the five. The Pets window sorts by title (SORT: TITLE) and filters TITLES+ (Rare and up).
+- **Showing the odds:** the Luck panel's TITLES tab lists every tier's odds per title, without luck and with it; the Mythic Block's INFO lists every title and its odds (a paid random item: every outcome).
+- **Analytics:** custom event `TitleRolled` (value = the tier: 3 Epic, 4 Mythic).
+- Old pets saved before titles have none and show their plain name.
+
 ## Creature roster
 
 Twenty-two creatures at launch: cute and fantasy snow animals, from today's and from the ice age. Each creature first appears in a set layer and keeps appearing in every layer below the floor.
@@ -793,18 +817,18 @@ Launch with 6 passes and 7 kinds of products. Prices were checked against 12 pop
 | VIP | Pass | 299 | +20% crystals and a gold name tag |
 | Extra Pet Slot | Pass | 399 | One more pet follows you |
 | Pet Squad | Pass | 699 | Two more pets follow you (with Extra Pet Slot, +3 in all) |
-| Lucky Ice | Pass | 349 | Doubles your luck, forever (+100% luck: see Luck) |
+| Lucky Ice | Pass | 349 | +100% luck, forever: x2 variant & title luck, x1.41 rarity luck (a paid random item: see Luck) |
 | Crystal bundles | Product | 29 / 99 / 499 / 999 | 10 minutes, 1 hour, 6 hours or 24 hours of your income (Crystal Pouch, Sack, Chest, Giant Crystal Chest) |
 | Shatter Now | Product | 29 | Breaks the current block instantly |
 | Server Frost Rush | Product | 99 | ×2 crystals for everyone in the server for 15 minutes, with your name announced |
-| Luck Potion | Product | 49 | +100% luck for 15 minutes of play (another one adds 15 minutes) |
-| Server Luck | Product | 99 | +100% luck for everyone in the server for 15 minutes, with your name announced |
+| Luck Potion | Product | 49 | +100% luck for 15 minutes of play (another one adds 15 minutes): x2 variant & title luck, x1.41 rarity luck (a paid random item) |
+| Server Luck | Product | 99 | +100% luck for everyone in the server for 15 minutes, with your name announced: x2 variant & title luck, x1.41 rarity luck (a paid random item) |
 | Mythic Block | Product | 199 | Your next block rolls from a pool with better odds |
 | Mythic Block x3 | Product | 499 | Your next three blocks each roll like a Mythic Block |
 | Double Welcome Back | Product | 19 | On the Welcome Back screen only: the crystals earned while away, paid once more (x2) |
 
 - **Gifts:** every pass and product can be bought as a gift for another player, at the same price, except Double Welcome Back (the offer is the buyer's own).
-- **Mythic Block (and its 3-pack) is a paid random item:** show its odds behind an info button and check PolicyService on the server, as in Steal Safari Pets.
+- **Paid random items:** the Mythic Block (and its 3-pack), with every outcome's odds behind INFO (creature rarities, variants and titles), and the three luck boosts (Lucky Ice, Luck Potion, Server Luck; see Luck), with their numeric effect behind "i ODDS". The server checks PolicyService for each player and refuses them, and their gifts, where they're restricted.
 - **Shatter Now sells best on a glowing block:** its button is a picture of an ice block cracking apart with a lightning burst, sticking out past the button's left edge; "SHATTER NOW!" in big chunky white letters with a thick dark outline and a slight tilt, on a hot orange-red button with a gold rim; the price as a green Robux pill on its corner. A shine sweeps across it once every 8 seconds; it never wiggles, bounces or pulses. When a Rare or better creature is inside it's bigger, with a tag in the rarity's colour under it ("EPIC inside!") and the creature's silhouette. It doesn't show during the tutorial (a new player's first blocks break in a minute).
 - **Crystal bundles scale with income,** so they stay worth buying at every stage.
 
@@ -951,14 +975,15 @@ A plan for Claude Code: what is saved, where the numbers live, and how the clien
 | crystals | number | Yes |
 | crystalsThisRun, crystalsAllTime | number | This run only |
 | blockLevel | number | Yes (back to 1) |
-| currentBlock | { creatureId, hpLeft, variant (rolled with the block), oneIn (the reveal's "1 in X" of the creature and its variant, from the roll), oneInLucky } | Yes |
+| currentBlock | { creatureId, hpLeft, variant and title (rolled with the block), oneIn (the creature x variant "1 in X" the reveal's rules use), exactOneIn (the exact result's "1 in X", creature x variant x title: what players see), oneInLucky } | Yes |
 | buildings | map of buildingId → count | Yes |
 | upgrades | list of upgradeIds | Yes |
 | equippedTool | tool tier held, or none (the best owned) | Kept, but ignored until that tool is owned again (the best owned is held) |
-| pets | list of { uid, creatureId, golden, variant (absent = Normal), locked } | No |
+| pets | list of { uid, creatureId, golden, variant (absent = Normal), title (absent = no title), locked } | No |
 | equipped | list of pet uids | No |
 | bookSeen | map of creatureId → rescue count | No |
 | variantsSeen | map of variant → true: the variants the player has rescued (a new one plays the full roulette) | No |
+| bookTitles | map of creature → its rarest title rescued (the Book's entry shows it) | No |
 | frostCores, rebirths | number | No (they grow) |
 | maxLayerOpened | number | No |
 | creaturesRescued | number | No |

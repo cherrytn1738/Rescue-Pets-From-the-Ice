@@ -7,7 +7,10 @@
 -- through each pass's gift product) is then bought for them. With nothing in MonetizationConfig the page
 -- says so.
 -- Every card's "i INFO" button shows its description; a paid random item's also shows every chance (the
--- config's Odds) before purchase, as Roblox requires. No crossed-out prices.
+-- config's Odds) before purchase, as Roblox requires. A luck boost (also a paid random item) has "i ODDS" instead: this
+-- layer's rarity, variant and title odds now and with it (LuckOdds.Compare), and its badge is its honest label
+-- (LuckRules.ItemBadge: "x2 VARIANTS & TITLES / x1.41 RARITIES"). Where paid random items are restricted none of
+-- them is shown. No crossed-out prices.
 --
 -- The window only asks: a buy button sends an intent on PurchaseRequest (the item's key, and who it
 -- is for). The server checks it, opens Roblox's purchase prompt, and the receipt grants it. Prices
@@ -22,7 +25,14 @@ local visitRemote = ReplicatedStorage:WaitForChild("ShopVisit") :: RemoteEvent
 local noticeRemote = ReplicatedStorage:WaitForChild("PurchaseNotice") :: RemoteEvent
 
 local PriceCache = require(script.Parent:WaitForChild("PriceCache"))
+local ClientState = require(script.Parent:WaitForChild("ClientState"))
+local HttpService = game:GetService("HttpService")
+local LayerConfig = require(ReplicatedStorage.LayerConfig)
+local LuckOdds = require(ReplicatedStorage.LuckOdds)
+local LuckRules = require(ReplicatedStorage.LuckRules)
 local VariantConfig = require(ReplicatedStorage.VariantConfig)
+local TitleConfig = require(ReplicatedStorage.TitleConfig)
+local TitleRules = require(ReplicatedStorage.TitleRules)
 local VariantRules = require(ReplicatedStorage.VariantRules)
 local MonetizationConfig = require(ReplicatedStorage.MonetizationConfig)
 local ShowcaseKit = require(ReplicatedStorage.ShowcaseKit)
@@ -174,10 +184,32 @@ end
 infoPanel = ShowcaseKit.Panel(content, "InfoPanel")
 infoPanel.Visible = false
 infoPanel.ZIndex = 20
-infoText = UIKit.Label(infoPanel, "Text", "", 22, nil, true)
-infoText.Position, infoText.Size = UDim2.new(0, 20, 0, 16), UDim2.new(1, -40, 1, -84)
+-- (in a scroll: a paid random item's chances and a luck boost's odds run long)
+local infoScroll = UIKit.Scroll(infoPanel, "TextScroll")
+infoScroll.BackgroundTransparency = 1
+infoScroll.Selectable = true -- (nothing to press in it: a gamepad selects it to scroll)
+infoScroll.Position, infoScroll.Size = UDim2.new(0, 14, 0, 12), UDim2.new(1, -28, 1, -80)
+infoScroll.ZIndex = 21
+local infoStroke = infoScroll:FindFirstChildOfClass("UIStroke")
+if infoStroke then
+	infoStroke.Enabled = false
+end
+infoScroll.AutomaticCanvasSize = Enum.AutomaticSize.None
+infoText = UIKit.Label(infoScroll, "Text", "", 22, nil, true)
+infoText.Size = UDim2.new(1, -16, 0, 100)
 infoText.TextYAlignment = Enum.TextYAlignment.Top
 infoText.ZIndex = 21
+-- (sized from its measured text: an AutomaticSize label in the scroll stayed one screen tall, so the odds below were cut)
+local TextService = game:GetService("TextService")
+local function fitInfo()
+	local width = math.max(100, infoText.AbsoluteSize.X / pageScale())
+	local params = Instance.new("GetTextBoundsParams")
+	params.Text, params.Font, params.Size, params.Width = infoText.Text, infoText.FontFace, infoText.TextSize, width
+	local ok, bounds = pcall(TextService.GetTextBoundsAsync, TextService, params)
+	local height = if ok then bounds.Y + 24 else 2000
+	infoText.Size = UDim2.new(1, -16, 0, height)
+	infoScroll.CanvasSize = UDim2.fromOffset(0, height + 20)
+end
 local infoClose = UIKit.Button(infoPanel, "CloseInfo", "CLOSE", "Done", 22)
 infoClose.Position, infoClose.Size = UDim2.new(1, -150, 1, -60), UDim2.fromOffset(130, 46)
 infoClose.ZIndex = 21
@@ -209,13 +241,43 @@ list:GetPropertyChangedSignal("CanvasPosition"):Connect(updateJump)
 
 -- Cards ------------------------------------------------------------------------------------------
 
+-- This player's luck now and with a luck boost (the LuckSources attribute, LuckService), on their current layer.
+local function luckNowAndWith(entry)
+	local ok, list = pcall(HttpService.JSONDecode, HttpService, localPlayer:GetAttribute("LuckSources") or "[]")
+	list = if ok and type(list) == "table" then list else {}
+	local source, bonus = LuckRules.ItemSource(entry)
+	local now = LuckRules.Multiplier(list)
+	return now, if source then LuckRules.WithItem(list, source, bonus) else now
+end
+
+local function currentLayer()
+	local data = ClientState.Data()
+	local level = localPlayer:GetAttribute("BlockLevel") or 1
+	return LayerConfig.LayerForLevel(level, if data then data.MaxLayerOpened or LayerConfig.FloorLayer else LayerConfig.FloorLayer)
+end
+
 local function showInfo(entry)
 	local lines = { entry.Name, "" }
 	if entry.Description then
 		table.insert(lines, entry.Description)
 		table.insert(lines, "")
 	end
-	if entry.Odds then
+	if MonetizationConfig.IsLuckBoost(entry) then
+		-- a luck boost: its effect in numbers before purchase, on this layer
+		local _, bonus = LuckRules.ItemSource(entry)
+		local now, with = luckNowAndWith(entry)
+		local layer = currentLayer()
+		table.insert(lines, `What it does: {LuckRules.ItemLabel(bonus)}.`)
+		table.insert(lines, `Your luck: {LuckRules.MultiplierText(now)} now, {LuckRules.MultiplierText(with)} with it.`)
+		if with <= now + 1e-9 then
+			local owned = localPlayer:GetAttribute("Owns_" .. entry.Key) == true
+			table.insert(lines, if owned then "(You own it: its luck is already in your odds.)"
+				else "(You already have this boost: another one adds time, not more luck.)")
+		end
+		table.insert(lines, "")
+		table.insert(lines, `{layer.Name}, the odds of every block:`)
+		table.insert(lines, LuckOdds.Compare(layer, now, with))
+	elseif entry.Odds then
 		table.insert(lines, "Chances:")
 		for _, odd in entry.Odds do
 			table.insert(lines, `{odd.Name}: {string.format("%.2f", odd.Chance * 100)}%`)
@@ -228,9 +290,25 @@ local function showInfo(entry)
 				table.insert(lines, `{variant.Name}: {VariantRules.Format(variant.OneIn)} (x{variant.Bonus})`)
 			end
 		end
+		-- and a cosmetic title (TitleRules; a Mythic Block's without luck): every title and its odds
+		table.insert(lines, "")
+		table.insert(lines, "Title (on top, cosmetic):")
+		for _, tier in TitleRules.TierOdds(1) do
+			local names = {}
+			for _, title in TitleConfig.Titles do
+				if `{title.Tier} titles` == tier.Name then
+					table.insert(names, title.Id)
+				end
+			end
+			table.insert(lines, `{tier.Name}, each {LuckOdds.Value(tier.Each)}: {table.concat(names, ", ")}`)
+		end
+		table.insert(lines, "")
+		table.insert(lines, LuckOdds.NOTE)
 	end
 	infoText.Text = table.concat(lines, "\n")
+	infoScroll.CanvasPosition = Vector2.zero
 	infoPanel.Visible = true
+	task.spawn(fitInfo)
 	visitRemote:FireServer("Info", "Robux", entry.Key)
 end
 
@@ -283,6 +361,11 @@ local function card(entry, isPass: boolean, x: number, y: number, width: number,
 	local textWidth = width - textX - 14
 	local title = ShowcaseKit.CardTitle(box, entry.Name, paletteName)
 	local badgeText = MonetizationConfig.Shop.Badges[entry.Key]
+	if MonetizationConfig.IsLuckBoost(entry) then
+		-- (never just "x2 luck": the rarities get its square root)
+		local _, bonus = LuckRules.ItemSource(entry)
+		badgeText = LuckRules.ItemBadge(bonus) -- (its time is in its INFO: two lines stay readable on a phone)
+	end
 	local badge = UIKit.Label(box, "Badge", badgeText or "", 60, UIKit.Colors.Gold)
 	badge.TextXAlignment = Enum.TextXAlignment.Left
 	badge.TextScaled = true
@@ -295,8 +378,11 @@ local function card(entry, isPass: boolean, x: number, y: number, width: number,
 	badge.Visible = badgeText ~= nil
 	if compact then
 		-- a short card: the name and the badge share the top line
-		title.Position, title.Size = UDim2.fromOffset(textX, 6), UDim2.fromOffset(math.floor(textWidth * 0.52), 46)
-		badge.Position, badge.Size = UDim2.fromOffset(textX + math.floor(textWidth * 0.55), 2), UDim2.fromOffset(math.floor(textWidth * 0.45), 52)
+		-- (a luck boost, one card a row: its name a narrower share, its two-line badge a wider one)
+		local nameShare = if MonetizationConfig.IsLuckBoost(entry) then 0.4 else 0.52
+		title.Position, title.Size = UDim2.fromOffset(textX, 6), UDim2.fromOffset(math.floor(textWidth * nameShare), 46)
+		badge.Position = UDim2.fromOffset(textX + math.floor(textWidth * (nameShare + 0.03)), 2)
+		badge.Size = UDim2.fromOffset(math.floor(textWidth * (0.97 - nameShare)), 52)
 	else
 		title.Position, title.Size = UDim2.fromOffset(textX, 8), UDim2.fromOffset(textWidth, 34)
 		badge.Position, badge.Size = UDim2.fromOffset(textX + 2, 42), UDim2.fromOffset(textWidth - 4, height - 42 - 74)
@@ -307,6 +393,9 @@ local function card(entry, isPass: boolean, x: number, y: number, width: number,
 	local info = ShowcaseKit.InfoButton(box)
 	info.Position, info.Size = UDim2.fromOffset(textX, rowY + 4), UDim2.fromOffset(108, 48)
 	info.ZIndex = 6
+	if MonetizationConfig.IsLuckBoost(entry) then
+		UIKit.SetButton(info, "ODDS") -- (its odds now and with it: one tap from the buy button)
+	end
 	info.Activated:Connect(function()
 		showInfo(entry)
 	end)
@@ -425,12 +514,19 @@ function refresh()
 			local header = ShowcaseKit.SectionHeader(list, tab.Name)
 			header.Position, header.Size = UDim2.fromOffset(0, y), UDim2.fromOffset(inner, headerHeight - 8)
 			y += headerHeight + 18 -- (room for the first row's pictures)
-			for index, item in items do
-				local column = (index - 1) % columns
-				local row = (index - 1) // columns
-				card(item.entry, item.isPass, column * (cardWidth + CARD_GAP), y + row * (cardHeight + ROW_GAP), cardWidth, cardHeight)
+			-- (a short window: luck boosts one a row, so their two-line honest badge reads at 13.5 px)
+			local luckSection = false
+			for _, item in items do
+				luckSection = luckSection or MonetizationConfig.IsLuckBoost(item.entry)
 			end
-			y += math.ceil(#items / columns) * (cardHeight + ROW_GAP) + 4
+			local sectionColumns = if compact and luckSection then 1 else columns
+			local sectionWidth = math.floor((inner - (sectionColumns - 1) * CARD_GAP) / sectionColumns)
+			for index, item in items do
+				local column = (index - 1) % sectionColumns
+				local row = (index - 1) // sectionColumns
+				card(item.entry, item.isPass, column * (sectionWidth + CARD_GAP), y + row * (cardHeight + ROW_GAP), sectionWidth, cardHeight)
+			end
+			y += math.ceil(#items / sectionColumns) * (cardHeight + ROW_GAP) + 4
 		end
 	end
 	giftToggle.Visible = any

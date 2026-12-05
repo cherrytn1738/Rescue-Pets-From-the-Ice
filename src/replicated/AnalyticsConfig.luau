@@ -110,6 +110,7 @@ AnalyticsConfig.Custom = {
 	VariantRolled = "VariantRolled", -- a rescue rolled a rare variant (Aurora and up): value = the variant's tier (3-7)
 	ReferralJoined = "ReferralJoined", -- a brand-new player joined from a friend's invite (logged on the new player)
 	ReferralRewarded = "ReferralRewarded", -- an inviter's referral counted (logged on the inviter): value = referrals counted (1-5)
+	TitleRolled = "TitleRolled", -- a rescue rolled an Epic or Mythic title: value = the title's tier (3 Epic, 4 Mythic)
 }
 
 -- The ShopVisit RemoteEvent (the Robux shop window says it opened, closed, or an INFO was tapped).

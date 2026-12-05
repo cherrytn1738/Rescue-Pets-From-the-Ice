@@ -17,6 +17,15 @@ IceBlockService), the client (the Luck panel) and the specs.
   ForBlock(kind, luck) -> number    the luck a block of this kind rolls with: a "Normal" block the player's luck; a
                                     "MythicBlock" (fixed, published odds), a "Present" and the first run's "Guarantee"
                                     none (1)
+
+Luck boosts sold for Robux are paid random items (MonetizationConfig's LuckBoost): never called just "x2 luck", since
+the rarities get only the square root:
+  ItemSource(entry) -> source, bonus   a luck boost's source id ("LuckyIce", "Potion", "ServerLuck") and its bonus
+  ItemLabel(bonus) -> string        its honest label from no luck: "x2 variant & title luck, x1.41 rarity luck"
+  ItemBadge(bonus) -> string        the shop card's two lines: "x2 VARIANTS & TITLES" / "x1.41 RARITIES"
+  WithItem(bonuses, source, bonus) -> L   the player's luck with that item (a source they already have adds nothing:
+                                    a second potion adds time, Server Luck running only lengthens)
+  MultiplierText(x) -> string       "x2", "x1.41", "x3.16"
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -121,6 +130,53 @@ function LuckRules.ForBlock(kind: string, luck: number?): number
 		return math.clamp(tonumber(luck) or 1, 1, LuckConfig.Cap)
 	end
 	return 1
+end
+
+function LuckRules.MultiplierText(x: number): string
+	return "x" .. string.gsub(string.format("%.2f", x), "%.?0+$", "")
+end
+
+function LuckRules.ItemSource(entry): (string?, number)
+	if type(entry) ~= "table" then
+		return nil, 0
+	end
+	if type(entry.Luck) == "number" then
+		return "LuckyIce", entry.Luck
+	end
+	local reward = entry.Reward
+	if type(reward) == "table" and reward.Kind == "LuckPotion" then
+		return "Potion", LuckConfig.Potion.Bonus
+	elseif type(reward) == "table" and reward.Kind == "ServerLuck" then
+		return "ServerLuck", tonumber(reward.Bonus) or LuckConfig.ServerLuck.Bonus
+	end
+	return nil, 0
+end
+
+function LuckRules.ItemLabel(bonus: number): string
+	local L = LuckRules.Multiplier({ bonus })
+	return `{LuckRules.MultiplierText(L)} variant & title luck, {LuckRules.MultiplierText(LuckRules.RarityLuck(L))} rarity luck`
+end
+
+function LuckRules.ItemBadge(bonus: number): string
+	local L = LuckRules.Multiplier({ bonus })
+	return `{LuckRules.MultiplierText(L)} VARIANTS & TITLES\n{LuckRules.MultiplierText(LuckRules.RarityLuck(L))} RARITIES`
+end
+
+function LuckRules.WithItem(bonuses, source: string, bonus: number): number
+	local list = {}
+	local had = false
+	for _, entry in bonuses or {} do
+		if type(entry) == "table" and entry.Source == source then
+			had = true
+			table.insert(list, { Source = source, Bonus = math.max(entry.Bonus or 0, bonus) })
+		else
+			table.insert(list, entry)
+		end
+	end
+	if not had then
+		table.insert(list, { Source = source, Bonus = bonus })
+	end
+	return LuckRules.Multiplier(list)
 end
 
 function LuckRules.PotionAdd(left: number?, seconds: number): number

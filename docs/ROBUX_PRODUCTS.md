@@ -36,7 +36,7 @@ Copy the name, description and price straight onto the Creator Hub. Paste each i
 | VIP | VIP | 299 | +20% crystals and a gold name tag. | 2098692454 | Gift: VIP | 3736501753 |
 | ExtraPetSlot | Extra Pet Slot | 399 | One more pet follows you. | 2099292504 | Gift: Extra Pet Slot | 3736501769 |
 | PetSquad | Pet Squad | 699 | Two more pets follow you (with Extra Pet Slot, +3 in all). | 2101811657 | Gift: Pet Squad | 3736501785 |
-| LuckyIce | Lucky Ice | 349 | Doubles your luck, forever: Rare, Epic, Legendary and Mythic creatures come twice as often. | 2100576395 | Gift: Lucky Ice | 3736501801 |
+| LuckyIce | Lucky Ice | 349 | +100% luck, forever: x2 variant and title luck, x1.41 rarity luck. The odds with it are in the game's shop and Luck panel. | 2100576395 | Gift: Lucky Ice | 3736501801 |
 
 ### Developer products
 
@@ -48,8 +48,8 @@ Copy the name, description and price straight onto the Creator Hub. Paste each i
 | GiantCrystalChest | Giant Crystal Chest | 999 | 24 hours of your crystal income, right now. | 3736773791 | Gift: Giant Crystal Chest | 3736773801 |
 | ShatterNow | Shatter Now | 29 | Breaks your current ice block instantly and frees the creature. | 3736501870 | Gift: Shatter Now | 3736501879 |
 | ServerFrostRush | Server Frost Rush | 99 | x2 crystals for everyone in the server for 15 minutes, with your name announced. | 3736501890 | Gift: Server Frost Rush | 3736501900 |
-| LuckPotion | Luck Potion | 49 | Doubles your luck for 15 minutes of play. Another potion adds 15 minutes. | 3739490580 | Gift: Luck Potion | 3739490595 |
-| ServerLuck | Server Luck | 99 | Doubles everyone's luck in the server for 15 minutes, with your name announced. | 3739490611 | Gift: Server Luck | 3739490632 |
+| LuckPotion | Luck Potion | 49 | +100% luck for 15 minutes of play: x2 variant and title luck, x1.41 rarity luck. Another potion adds 15 minutes. | 3739490580 | Gift: Luck Potion | 3739490595 |
+| ServerLuck | Server Luck | 99 | +100% luck for everyone in the server for 15 minutes, your name announced: x2 variant and title luck, x1.41 rarity luck. | 3739490611 | Gift: Server Luck | 3739490632 |
 | MythicBlock | Mythic Block | 199 | Your next ice block rolls with much better odds: 50% Rare, 30% Epic, 15% Legendary, 5% Mythic. | 3736501911 | Gift: Mythic Block | 3736501923 |
 | MythicBlock3 | Mythic Block x3 | 499 | Your next three ice blocks roll with much better odds, each: 50% Rare, 30% Epic, 15% Legendary, 5% Mythic. | 3736773813 | Gift: Mythic Block x3 | 3736773819 |
 | DoubleWelcomeBack | Double Welcome Back | 19 | Doubles the crystals your buildings earned while you were away. | 3737277177 | (none: not giftable) | 0 |
@@ -59,11 +59,11 @@ Gift product description (the same for each): "A gift: <name> for another player
 ## What each item does (as built)
 
 - **Passes** count the moment they're bought (no rejoin), and gifted passes count the moment the gift arrives.
-- **2x Crystals** and **VIP** multiply every crystal (x2 and x1.2). **Auto Pick** taps 2 times a second on the server while you stand in your own plot; with your own taps it stays inside the 10-taps-a-second cap. **Lucky Ice** is +100% luck, forever (docs/GAME_DESIGN.md, "Luck": Rare and rarer creatures twice as often, the extra taken from Common, then Uncommon; never on a Mythic Block, a Present Block or the first run's guaranteed Rare). **VIP** also turns your name tag gold and opens the lounge door in the plaza. The pet-slot passes add equip slots.
+- **2x Crystals** and **VIP** multiply every crystal (x2 and x1.2). **Auto Pick** taps 2 times a second on the server while you stand in your own plot; with your own taps it stays inside the 10-taps-a-second cap. **Lucky Ice** is +100% luck, forever (docs/GAME_DESIGN.md, "Luck": variants and rare titles x2, Rare and rarer creatures x1.41 (the rarities get the square root), the extra taken from Common, then Uncommon; never on a Mythic Block, a Present Block or the first run's guaranteed Rare). It is a paid random item (a luck boost). **VIP** also turns your name tag gold and opens the lounge door in the plaza. The pet-slot passes add equip slots.
 - **Crystal bundles** pay 10 min / 1 h / 6 h / 24 h of your income (Pouch, Sack, Chest, Giant Crystal Chest): the HUD's crystals per second with the permanent bonuses but no rushes, your taps counted at least 4 a second (`Economy.SteadyIncome`).
 - **Shatter Now** breaks the block on your mound. It can't be bought while the next block is still on its sled (the button hides then, and the server refuses). Its HUD button grows, turns gold and pulses when a Rare or better creature is inside.
 - **Server Frost Rush** gives x2 crystals to everyone in the server for 15 minutes and announces the buyer; another one while it runs adds 15 minutes. It isn't saved, so it ends if the server shuts down.
 - **Double Welcome Back** (19): only on the Welcome Back screen, while its offer is open (10 minutes after it appears). It pays the crystals your buildings earned while you were away once more, so you get x2 in all. The server saves the offer (the amount and the time) when it pays the offline earnings; the receipt pays exactly that saved amount, once, and only for an offer whose purchase prompt was opened (`WelcomeBackRules`). Claim! closes the offer. Not in the shop and not giftable.
 - **Luck Potion** (49): +100% luck for 15 minutes of play; its time counts down only while you're in the game and is saved; another one adds 15 minutes (never x3). Three advent doors give one too.
-- **Server Luck** (99): +100% luck for everyone in the server for 15 minutes, the buyer announced; another one adds 15 minutes. Not saved: it ends with the server. Like Lucky Ice, neither is a paid random item, so both are on sale everywhere.
+- **Server Luck** (99): +100% luck for everyone in the server for 15 minutes, the buyer announced; another one adds 15 minutes. Not saved: it ends with the server. Like Lucky Ice, both are paid random items (luck boosts: Roblox's "probability modifier items"): their effect on the odds is shown in numbers before purchase, and they're hidden and refused where paid random items are restricted.
 - **Mythic Block**: your next block rolls 50% Rare / 30% Epic / 15% Legendary / 5% Mythic, from the whole roster (so the odds hold on any layer). It waits in your save until your next block arrives. **Mythic Block x3** adds three waiting blocks, each rolled with the same odds, one after another.

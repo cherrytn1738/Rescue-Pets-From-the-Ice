@@ -118,7 +118,9 @@ return function(sources)
 			local id = UITheme.ShopIcons[entry.Key]
 			check(type(id) == "string" and string.match(id, "^rbxassetid://%d+$") ~= nil, "a shop picture for " .. entry.Key)
 			allowed[id] = true
-			if not entry.ShopHidden then
+			if entry.LuckBoost then
+				check(Monetization.Shop.Badges[entry.Key] == nil, entry.Key .. " is a luck boost: its badge is its honest label (LuckRules.ItemBadge), never a short 'x2'")
+			elseif not entry.ShopHidden then
 				check(type(Monetization.Shop.Badges[entry.Key]) == "string", "a shop badge for " .. entry.Key)
 			end
 		end

@@ -41,7 +41,7 @@ return function(sources)
 		modules[name] = chunk()
 		return modules[name]
 	end
-	for _, name in { "GameConfig", "BuildingConfig", "CreatureConfig", "LayerConfig", "RebirthConfig", "UpgradeConfig", "NumberFormat", "LuckConfig", "VariantConfig", "VariantRules", "EconomyRules", "LuckConfig", "LuckRules", "BlockRules", "PetRules", "MonetizationConfig" } do
+	for _, name in { "GameConfig", "BuildingConfig", "CreatureConfig", "LayerConfig", "RebirthConfig", "UpgradeConfig", "NumberFormat", "LuckConfig", "VariantConfig", "VariantRules", "TitleConfig", "TitleRules", "EconomyRules", "LuckConfig", "LuckRules", "BlockRules", "PetRules", "MonetizationConfig" } do
 		load(name)
 	end
 	local BuildingConfig, LayerConfig, RebirthConfig, UpgradeConfig = modules.BuildingConfig, modules.LayerConfig, modules.RebirthConfig, modules.UpgradeConfig
@@ -182,6 +182,7 @@ return function(sources)
 	-- (then the variant, as IceBlockService: full luck on a normal block, none on a Mythic Block; the rarity gets sqrt(L)
 	-- inside BlockRules.Odds)
 	local VariantRules = modules.VariantRules
+	local titleRng = nil
 	local function rollNext(data, layer, rng, t)
 		if (data.MythicBlocks or 0) > 0 then
 			data.MythicBlocks -= 1
@@ -272,8 +273,12 @@ return function(sources)
 				end
 			end
 			if admit ~= "Full" then
+				-- (a cosmetic title, from its own random stream so the rolls above stay the same: it only changes which pets
+				-- make-room may take, TitleRules.Protected)
+				titleRng = titleRng or Random.new(97)
+				local title = modules.TitleRules.Roll(VariantRules.Precise(titleRng:NextNumber(), titleRng:NextNumber()), 1)
 				table.insert(data.Pets, { Uid = tostring(clock.uid), CreatureId = creature.Id, Golden = false,
-					Variant = if variant ~= "Normal" then variant else nil })
+					Variant = if variant ~= "Normal" then variant else nil, Title = title })
 				if variant ~= "Normal" then
 					log.variants = log.variants or {}
 					log.variants[variant] = (log.variants[variant] or 0) + 1

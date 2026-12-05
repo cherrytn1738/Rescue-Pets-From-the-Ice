@@ -20,7 +20,7 @@ return function(sources)
 		return modules[name]
 	end
 	for _, name in { "CreatureConfig", "LayerConfig", "RebirthConfig", "LuckConfig", "LuckRules", "BlockRules", "MonetizationConfig",
-		"EventConfig", "EventRules", "RevealRules", "VariantConfig", "VariantRules", "RouletteConfig", "RouletteRules" } do
+		"EventConfig", "EventRules", "RevealRules", "VariantConfig", "VariantRules", "TitleConfig", "TitleRules", "RouletteConfig", "RouletteRules" } do
 		loadPure(name)
 	end
 	local R, Config, CreatureConfig, VariantRules = modules.RouletteRules, modules.RouletteConfig, modules.CreatureConfig, modules.VariantRules
@@ -52,33 +52,42 @@ return function(sources)
 	check(R.LadderTier(nil) == 0 and R.LadderTier(0 / 0) == 0, "no odds: no rung")
 	check(R.Rung(3).Text == "Super Lucky!" and R.Rung(0) == nil, "Rung(tier)")
 
-	-- The "1 in X" players see: the real odds inflated (a common reads big), a bought Mythic Block's real
-	check(R.ShownOneIn(5, "Normal", "Common") == 500 and R.ShownOneIn(5, nil, nil) == 500, "a common at 1 in 5 shows as 1 in 500")
-	check(R.ShownOneIn(100, "Normal", "Mythic") == 1e16, "a Mythic at 1 in 100 shows as 1 in 10 quadrillion")
-	check(VariantRules.Format(1e16) == "1 in 10 quadrillion", "...written with words")
-	check(R.ShownOneIn(42, "Present", "Epic") == R.ShownOneIn(42, "Normal", "Epic"), "every free roll is inflated the same way")
-	check(R.ShownOneIn(40, "MythicBlock", "Mythic") == 40, "a bought Mythic Block (a paid random item) shows its real odds")
-	check(R.ShownOneIn(nil, "Normal", "Rare") == nil and R.ShownOneIn(0 / 0, "Normal", "Rare") == nil, "no odds: nothing shown")
-	-- the tiers climb: on every layer and luck, a rarity's smallest shown number is above the rarity below's largest
-	local lowest, highest = {}, {}
+	-- The "1 in X" players see is the real odds of that exact result, as rolled: never inflated (RouletteConfig has no
+	-- ShownOdds, RouletteRules no ShownOneIn), for every kind of block
+	check(Config.ShownOdds == nil and R.ShownOneIn == nil, "no show numbers: the odds shown are the real ones")
+	local Reveal = modules.RevealRules
+	local Monetization = modules.MonetizationConfig
+	local mythicOdds = Monetization.GetProduct("MythicBlock").Odds
+	local function countOf(list, rarity)
+		local n = 0
+		for _, creature in list do
+			n += if creature.Rarity == rarity then 1 else 0
+		end
+		return n
+	end
 	for layer = 1, 6 do
-		for _, luck in { 1, 2.5, 10 } do
+		for _, luck in { 1, 2, 10 } do
 			for _, entry in R.CreatureChances("Normal", layer, luck) do
-				local shown = R.ShownOneIn(VariantRules.OneIn(entry.Chance), "Normal", entry.Rarity)
-				lowest[entry.Rarity] = math.min(lowest[entry.Rarity] or math.huge, shown)
-				highest[entry.Rarity] = math.max(highest[entry.Rarity] or 0, shown)
+				for _, variant in { "Normal", "Crystal", "AbsoluteZero" } do
+					local rolled = entry.Chance * VariantRules.Chance(variant, luck)
+					local chance = Reveal.ResultChance("Normal", { Layer = layer, Rarity = entry.Rarity, Luck = luck }, variant, luck)
+					check(math.abs(chance - rolled) <= rolled * 1e-12 and VariantRules.OneIn(chance) == VariantRules.OneIn(rolled),
+						`a Normal block on layer {layer} at x{luck}: {entry.Id} {variant} shows its rolled odds`)
+				end
 			end
 		end
+		-- the first run's guarantee: its normal odds without luck
+		local guarantee = Reveal.ResultChance("Guarantee", { Layer = layer, Rarity = "Rare", Luck = 5 }, "Normal", 1)
+		local plain = Reveal.Chance("Normal", { Layer = layer, Rarity = "Rare", Luck = 1 })
+		check(guarantee == (plain and plain * VariantRules.Chance("Normal", 1)), `the guarantee on layer {layer}: its odds without luck`)
 	end
-	local previous = nil
-	for _, rarity in CreatureConfig.Rarities do
-		if lowest[rarity.Id] and previous then
-			check(lowest[rarity.Id] > highest[previous], `{rarity.Id}'s smallest shown odds ({VariantRules.Format(lowest[rarity.Id])}) beat {previous}'s largest ({VariantRules.Format(highest[previous])})`)
-		end
-		previous = if lowest[rarity.Id] then rarity.Id else previous
+	for _, odd in mythicOdds do
+		local chance = Reveal.ResultChance("MythicBlock", { Rarity = odd.Name, Odds = mythicOdds }, "Frosted", 1)
+		local rolled = odd.Chance / countOf(CreatureConfig.Creatures, odd.Name) * VariantRules.Chance("Frosted", 1)
+		check(math.abs(chance - rolled) <= rolled * 1e-12, `a Mythic Block's {odd.Name}: the published odds, as rolled`)
 	end
-	check(lowest.Mythic >= 1e15, "every Mythic reads in the quadrillions")
-	check(VariantRules.Format(4e29) == "1 in 400 octillion", "an Absolute Zero Mythic still reads in words")
+	check(Reveal.ResultChance("Present", { Chance = 0.02 }, "Normal", 1) == 0.02 * VariantRules.Chance("Normal", 1), "a Present Block: its own odds")
+	check(VariantRules.Format(VariantRules.OneIn(1 / 5)) == "1 in 5", "a common at 1 in 5 reads 1 in 5")
 	check(R.LadderTier(5) == 0 and not R.IsFull({ OneIn = 5, SinceLast = 1 }), "the rules keep the real odds (a common stays quick, no rung)")
 
 	-- The reveal bloom's level: the rarity, a variant lifted to its ladder tier, the top for a miracle

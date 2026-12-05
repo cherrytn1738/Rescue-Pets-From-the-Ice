@@ -54,8 +54,8 @@ local LayerConfig = require(ReplicatedStorage.LayerConfig)
 local LuckRules = require(ReplicatedStorage.LuckRules)
 local RevealRules = require(ReplicatedStorage.RevealRules)
 local RouletteConfig = require(ReplicatedStorage.RouletteConfig)
-local RouletteRules = require(ReplicatedStorage.RouletteRules)
 local VariantRules = require(ReplicatedStorage.VariantRules)
+local TitleRules = require(ReplicatedStorage.TitleRules)
 local MapConfig = require(ReplicatedStorage.MapConfig)
 local MonetizationConfig = require(ReplicatedStorage.MonetizationConfig)
 local Announcements = require(script.Parent.Announcements)
@@ -157,7 +157,9 @@ local function variantLuck(kind: string, luck: number): number
 	return if kind == "Normal" then luck else 1
 end
 
-local function oneInFor(kind: string, creature, layerNumber: number, luck: number, variant: string?): (number?, boolean)
+-- -> the creature x variant "1 in X" (what the reveal's rules use), whether luck helped, and the exact result's
+-- (creature x variant x title: what every player sees) when a title is given
+local function oneInFor(kind: string, creature, layerNumber: number, luck: number, variant: string?, title: string?): (number?, boolean, number?)
 	local args = { Layer = layerNumber, Rarity = creature.Rarity, Luck = luck }
 	if kind == "MythicBlock" then
 		local product = MonetizationConfig.GetProduct("MythicBlock")
@@ -170,12 +172,13 @@ local function oneInFor(kind: string, creature, layerNumber: number, luck: numbe
 		end
 	end
 	-- the real odds of the result: the creature's (with luck) x the variant's (with luck)
-	local creatureChance = RevealRules.Chance(kind, args)
 	local id = VariantRules.IdOf(variant)
-	local chance = creatureChance and creatureChance * VariantRules.Chance(id, variantLuck(kind, luck))
+	local chance = RevealRules.ResultChance(kind, args, id, variantLuck(kind, luck))
 	local oneIn = VariantRules.OneIn(chance)
 	local helped = RevealRules.LuckHelped(kind, creature.Rarity, luck) or (id ~= "Normal" and variantLuck(kind, luck) > 1 + 1e-9)
-	return oneIn, oneIn ~= nil and helped
+		or (TitleRules.Tier(title) >= 2 and variantLuck(kind, luck) > 1 + 1e-9)
+	local exact = if title then VariantRules.OneIn(RevealRules.ResultChance(kind, args, id, variantLuck(kind, luck), title)) else nil
+	return oneIn, oneIn ~= nil and helped, exact
 end
 
 -- Celestial and up: every server hears it (MessagingService through Announcements.Broadcast: never published from Studio),
@@ -198,6 +201,12 @@ end
 local variantOverride = {}
 function IceBlockService.ForceNextVariant(player: Player, variant: string)
 	variantOverride[player] = VariantRules.IdOf(variant)
+end
+
+-- [player] = title id (debug: "force the next block's ... title")
+local titleOverride = {}
+function IceBlockService.ForceNextTitle(player: Player, title: string?)
+	titleOverride[player] = TitleRules.IdOf(title)
 end
 
 -- Rolls the creature for a new block at the player's current level. quiet: no "Your Mythic Block arrived" notice
@@ -254,9 +263,15 @@ local function rollBlock(player: Player, data, quiet: boolean?)
 	local variant = variantOverride[player]
 	variantOverride[player] = nil
 	variant = variant or VariantRules.Roll(VariantRules.Precise(random:NextNumber(), random:NextNumber()), variantLuck(kind, rolledLuck))
-	local oneIn, oneInLucky = oneInFor(kind, creature, layer.Number, rolledLuck, variant)
+	-- then the title: one roll, luck on the Rare, Epic and Mythic titles like the variants (TitleRules), every kind of block
+	local title = titleOverride[player]
+	titleOverride[player] = nil
+	title = title or TitleRules.Roll(VariantRules.Precise(random:NextNumber(), random:NextNumber()), variantLuck(kind, rolledLuck))
+	local oneIn, oneInLucky, exactOneIn = oneInFor(kind, creature, layer.Number, rolledLuck, variant, title)
 	data.CurrentBlock = {
 		Variant = if variant ~= "Normal" then variant else nil,
+		Title = title,
+		ExactOneIn = exactOneIn,
 		CreatureId = creature.Id,
 		HpLeft = LayerConfig.BlockHp(data.BlockLevel),
 		Mythic = if fromMythicBlock then true else nil,
@@ -290,9 +305,9 @@ local function unwrap(player: Player, data): boolean
 	local luck = luckFor(player, kind)
 	local layerNumber = layerFor(data).Number
 	local creature = BlockRules.RollCreature(layerNumber, random:NextNumber(0, 100), random:NextNumber(), luck, atLeast)
-	local oneIn, oneInLucky = oneInFor(kind, creature, layerNumber, luck, block.Variant) -- (the variant stays: it was rolled)
+	local oneIn, oneInLucky, exactOneIn = oneInFor(kind, creature, layerNumber, luck, block.Variant, block.Title) -- (the variant and title stay: they were rolled)
 	data.CurrentBlock = { CreatureId = creature.Id, HpLeft = block.HpLeft, OneIn = oneIn, OneInLucky = if oneInLucky then true else nil,
-		Variant = block.Variant }
+		Variant = block.Variant, Title = block.Title, ExactOneIn = exactOneIn }
 	PlayerData.MarkImportant(player)
 	return true
 end
@@ -322,10 +337,11 @@ local function rescue(player: Player, data)
 	local first = (data.BookSeen[creature.Id] or 0) == 0
 	-- the reveal's "1 in X": from the roll; a block saved without it (a bought Mythic Block kept through a rebirth) is
 	-- worked out from its kind, without luck
-	local oneIn, oneInLucky = block.OneIn, block.OneInLucky == true
-	if not oneIn then
-		oneIn, oneInLucky = oneInFor(if block.Mythic then "MythicBlock" elseif block.Present then "Present" else "Guarantee", creature,
-			layerFor(data).Number, 1, block.Variant)
+	local oneIn, oneInLucky, exactOneIn = block.OneIn, block.OneInLucky == true, block.ExactOneIn
+	local title = TitleRules.IdOf(block.Title)
+	if not oneIn or (title and not exactOneIn) then
+		oneIn, oneInLucky, exactOneIn = oneInFor(if block.Mythic then "MythicBlock" elseif block.Present then "Present" else "Guarantee", creature,
+			layerFor(data).Number, 1, block.Variant, title)
 	end
 	local variant = VariantRules.IdOf(block.Variant)
 	local firstVariant = variant ~= "Normal" and not (data.VariantsSeen and data.VariantsSeen[variant])
@@ -333,7 +349,10 @@ local function rescue(player: Player, data)
 	local rollKind = if block.Mythic then "MythicBlock" elseif block.Present then "Present" else "Normal"
 	local rollLayer = layerFor(data).Number
 	local rollLuck = luckFor(player, rollKind)
-	local pet = PetService.Rescue(player, data, creature.Id, variant)
+	-- what the reveal's excitement follows: the creature x variant odds (a common rescue with a rare title stays quick),
+	-- except a Mythic title, which climbs the ladder by its own odds
+	local excitement = TitleRules.ExcitementOneIn(oneIn, title, variantLuck(rollKind, rollLuck))
+	local pet = PetService.Rescue(player, data, creature.Id, variant, title)
 	Economy.Grant(player, data, burst, "Rescue")
 	data.BlockLevel += 1
 	data.CurrentBlock = nil
@@ -352,9 +371,11 @@ local function rescue(player: Player, data)
 		OverLimit = #data.Pets > CreatureConfig.Pets.InventorySize, -- (no room could be made: the window's red count)
 		Level = data.BlockLevel - 1,
 		Present = wasPresent,
-		OneIn = oneIn, -- (the reveal: "1 in X" of the creature AND its variant)
+		OneIn = excitement, -- (the reveal's rules: the full/quick version, the ladder, the bloom; creature x variant odds)
+		ExactOneIn = exactOneIn or oneIn, -- (the "1 in X" shown: the exact result, creature x variant x title)
 		OneInLucky = oneInLucky or nil, -- (luck raised it: a small clover)
 		Variant = if variant ~= "Normal" then variant else nil,
+		Title = title,
 		FirstVariant = firstVariant or nil, -- (a variant new to the player: the full reveal)
 		Kind = rollKind,
 		Layer = rollLayer,
@@ -362,16 +383,23 @@ local function rescue(player: Player, data)
 	})
 	-- a rare variant: the whole server hears it (Aurora and up), every server from Celestial up; and analytics
 	local reach = VariantRules.Announce(variant)
+	local shownOneIn = exactOneIn or oneIn
+	if reach or TitleRules.Announced(title) then
+		-- (the whole server: an Aurora variant and up, or a Mythic title; the real odds of the exact result, as the
+		-- finder's reveal shows)
+		local name = TitleRules.Name(creature.Name, variant, title)
+		local odds = if shownOneIn then " " .. VariantRules.Format(shownOneIn) .. "!" else ""
+		local text = `{player.DisplayName} found {if string.match(name, "^[AEIOU]") then "an" else "a"} {name}!{odds}`
+		fireOthers(player, "Announce", { Text = text, Rarity = creature.Rarity, Variant = variant, Title = title, PlotIndex = PlotService.IndexOf(player), Freed = true })
+	end
+	if reach == "Global" then
+		task.spawn(announceEverywhere, player, VariantRules.Get(variant).Name, TitleRules.Name(creature.Name, nil, title), shownOneIn)
+	end
 	if reach then
-		local label = VariantRules.Label(creature.Name, variant)
-		local shown = RouletteRules.ShownOneIn(oneIn, rollKind, creature.Rarity) -- (the same "1 in X" the finder's reveal shows)
-		local odds = if shown then " " .. VariantRules.Format(shown) .. "!" else ""
-		local text = `{player.DisplayName} found {if string.match(label, "^[AEIOU]") then "an" else "a"} {string.upper(VariantRules.Get(variant).Name)} {creature.Name}!{odds}`
-		fireOthers(player, "Announce", { Text = text, Rarity = creature.Rarity, Variant = variant, PlotIndex = PlotService.IndexOf(player), Freed = true })
-		if reach == "Global" then
-			task.spawn(announceEverywhere, player, VariantRules.Get(variant).Name, creature.Name, RouletteRules.ShownOneIn(oneIn, rollKind, creature.Rarity))
-		end
 		require(script.Parent.Analytics).Custom(player, "VariantRolled", VariantRules.Tier(variant)) -- (required here: no load cycle)
+	end
+	if TitleRules.Analytics(title) then
+		require(script.Parent.Analytics).Custom(player, "TitleRolled", TitleRules.Tier(title))
 	end
 	for _, callback in rescueListeners do
 		task.spawn(callback, player, data, creature.Id, pet, first)

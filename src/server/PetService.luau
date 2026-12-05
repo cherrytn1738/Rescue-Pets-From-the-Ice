@@ -31,6 +31,7 @@ local CreatureConfig = require(ReplicatedStorage.CreatureConfig)
 local EconomyRules = require(ReplicatedStorage.EconomyRules)
 local MonetizationConfig = require(ReplicatedStorage.MonetizationConfig)
 local PetRules = require(ReplicatedStorage.PetRules)
+local TitleRules = require(ReplicatedStorage.TitleRules)
 local GamePasses = require(script.Parent.GamePasses)
 local PlayerData = require(script.Parent.PlayerData)
 
@@ -105,7 +106,7 @@ end
 
 -- Adds a new pet, making room first when the inventory is full (PetRules.Admit). Returns the pet, or nil past the
 -- over-limit allowance.
-local function addPet(player: Player, data, creatureId: string, golden: boolean, variant: string?)
+local function addPet(player: Player, data, creatureId: string, golden: boolean, variant: string?, title: string?)
 	local verdict, removeUid = PetRules.Admit(data.Pets, data.Equipped, creatureId)
 	if verdict == "Full" then
 		return nil
@@ -121,6 +122,7 @@ local function addPet(player: Player, data, creatureId: string, golden: boolean,
 	if variant and variant ~= "Normal" then
 		pet.Variant = variant
 	end
+	pet.Title = TitleRules.IdOf(title) -- (cosmetic: the name only)
 	table.insert(data.Pets, pet)
 	if removed then
 		print(`[Pets] {player.Name}: made room, {removed.CreatureId} -> {creatureId}`)
@@ -131,7 +133,10 @@ end
 
 -- variant (optional): the variant it was rolled with (VariantRules; Normal when left out). Remembered in
 -- data.VariantsSeen (a variant new to the player plays the full reveal).
-function PetService.Rescue(player: Player, data, creatureId: string, variant: string?)
+-- title (optional): the title it was rolled with (TitleRules); the creature's rarest title so far is remembered in
+-- data.BookTitles (the Book's entry shows it).
+function PetService.Rescue(player: Player, data, creatureId: string, variant: string?, title: string?)
+	PetService.RememberTitle(data, creatureId, title)
 	if variant and variant ~= "Normal" then
 		data.VariantsSeen = data.VariantsSeen or {}
 		data.VariantsSeen[variant] = true
@@ -142,7 +147,7 @@ function PetService.Rescue(player: Player, data, creatureId: string, variant: st
 	if first and not table.find(data.BookNew, creatureId) then
 		table.insert(data.BookNew, creatureId)
 	end
-	local pet = addPet(player, data, creatureId, false, variant)
+	local pet = addPet(player, data, creatureId, false, variant, title)
 	if not pet then
 		return nil
 	end
@@ -181,8 +186,20 @@ function PetService.AutoEquip(player: Player, data): boolean
 	return true
 end
 
+-- The Book remembers each creature's rarest title (data.BookTitles: { [creature id] = title id }).
+function PetService.RememberTitle(data, creatureId: string, title: string?)
+	local id = TitleRules.IdOf(title)
+	if not id then
+		return
+	end
+	data.BookTitles = data.BookTitles or {}
+	if TitleRules.Tier(id) > TitleRules.Tier(data.BookTitles[creatureId]) then
+		data.BookTitles[creatureId] = id
+	end
+end
+
 -- Gives a pet directly (the advent calendar, debug), making room like a rescue. False past the over-limit allowance.
-function PetService.Give(player: Player, creatureId: string, golden: boolean, variant: string?): boolean
+function PetService.Give(player: Player, creatureId: string, golden: boolean, variant: string?, title: string?): boolean
 	local data = PlayerData.Edit(player)
 	if not data or not CreatureConfig.Get(creatureId) or not PetService.HasRoom(data, creatureId) then
 		return false
@@ -197,7 +214,8 @@ function PetService.Give(player: Player, creatureId: string, golden: boolean, va
 		end
 		data.BookGolden[creatureId] = true
 	end
-	addPet(player, data, creatureId, golden, variant)
+	PetService.RememberTitle(data, creatureId, title)
+	addPet(player, data, creatureId, golden, variant, title)
 	changed(player, data)
 	return true
 end
@@ -326,8 +344,13 @@ function actions.CombineGolden(player, data, uid)
 		return false, `You need {CreatureConfig.Pets.GoldenCombineCount} of the same pet (not Golden, not locked).`
 	end
 	local target = findPet(data, uid)
-	-- if any of the five was equipped, the Golden one takes that slot
+	-- if any of the five was equipped, the Golden one takes that slot; titles don't count for the combine, and the
+	-- Golden pet keeps the rarest title of the five
 	local equippedAt = nil
+	local titles = {}
+	for _, member in group do
+		table.insert(titles, (findPet(data, member) or {}).Title)
+	end
 	for _, member in group do
 		local at = table.find(data.Equipped, member)
 		if at and (not equippedAt or at < equippedAt) then
@@ -342,7 +365,8 @@ function actions.CombineGolden(player, data, uid)
 			table.remove(data.Equipped, at)
 		end
 	end
-	local golden = { Uid = HttpService:GenerateGUID(false), CreatureId = target.CreatureId, Golden = true, Variant = target.Variant }
+	local golden = { Uid = HttpService:GenerateGUID(false), CreatureId = target.CreatureId, Golden = true, Variant = target.Variant,
+		Title = TitleRules.Best(titles) }
 	table.insert(data.Pets, golden)
 	if equippedAt then
 		table.insert(data.Equipped, math.min(equippedAt, #data.Equipped + 1), golden.Uid)

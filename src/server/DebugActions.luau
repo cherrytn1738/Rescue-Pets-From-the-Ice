@@ -51,7 +51,6 @@ local DailyRules = require(ReplicatedStorage.DailyRules)
 local BlockRules = require(ReplicatedStorage.BlockRules)
 local RevealRules = require(ReplicatedStorage.RevealRules)
 local RouletteConfig = require(ReplicatedStorage.RouletteConfig)
-local RouletteRules = require(ReplicatedStorage.RouletteRules)
 local VariantRules = require(ReplicatedStorage.VariantRules)
 local Economy = require(script.Parent.Economy)
 local EconomyRules = require(ReplicatedStorage.EconomyRules)
@@ -86,6 +85,11 @@ local variantChoices = {}
 for _, variant in require(ReplicatedStorage.VariantConfig).Variants do
 	table.insert(variantChoices, { Value = variant.Id, Label = variant.Name })
 end
+local titleChoices = { { Value = "None", Label = "No title (an old pet)" }, { Value = "Roll", Label = "Roll it (with luck)" } }
+for _, title in require(ReplicatedStorage.TitleConfig).Titles do
+	table.insert(titleChoices, { Value = title.Id, Label = `{title.Id} ({title.Tier})` })
+end
+local TitleRules = require(ReplicatedStorage.TitleRules)
 local rarityChoices = {}
 for _, rarity in CreatureConfig.Rarities do
 	table.insert(rarityChoices, { Value = rarity.Id, Label = rarity.Id })
@@ -512,27 +516,33 @@ local ACTIONS = {
 			{ Name = "Creature", Label = "Creature", Kind = "choice", Choices = creatureChoices, Default = creatureChoices[1].Value },
 			{ Name = "Variant", Label = "Variant", Kind = "choice", Choices = variantChoices, Default = "Crystal" },
 			{ Name = "Golden", Label = "Golden", Kind = "choice", Choices = onOff, Default = "Off" },
+			{ Name = "Title", Label = "Title", Kind = "choice", Choices = titleChoices, Default = "None" },
 		},
 		Run = function(target, args)
 			dataOf(target)
-			if not PetService.Give(target, args.Creature, args.Golden == "On", args.Variant) then
+			local title = if args.Title == "Roll" then TitleRules.Roll(math.random()) else TitleRules.IdOf(args.Title)
+			if not PetService.Give(target, args.Creature, args.Golden == "On", args.Variant, title) then
 				fail("No room (too many pets, none that can make room)")
 			end
-			return `{target.Name} got a {if args.Golden == "On" then "Golden " else ""}{args.Variant} {args.Creature}`
+			local name = TitleRules.Name(args.Creature, args.Variant, title)
+			return `{target.Name} got a {if args.Golden == "On" then "Golden " else ""}{name}`
 		end,
 	},
 	{
-		Id = "ForceNextBlock", Group = "Ice block", Label = "Force the next block's creature and variant (it rolls now)",
+		Id = "ForceNextBlock", Group = "Ice block", Label = "Force the next block's creature, variant and title (it rolls now)",
 		Params = {
 			{ Name = "Creature", Label = "Creature", Kind = "choice", Choices = creatureChoices, Default = creatureChoices[1].Value },
 			{ Name = "Variant", Label = "Variant", Kind = "choice", Choices = variantChoices, Default = "Normal" },
+			{ Name = "Title", Label = "Title", Kind = "choice", Choices = titleChoices, Default = "Roll" },
 		},
 		Run = function(target, args)
-			dataOf(target)
+			local data = dataOf(target)
 			IceBlockService.ForceNextCreature(target, args.Creature)
 			IceBlockService.ForceNextVariant(target, args.Variant)
+			IceBlockService.ForceNextTitle(target, if args.Title == "Roll" or args.Title == "None" then nil else args.Title)
 			IceBlockService.Reroll(target)
-			return `{target.Name}'s block now holds a {args.Variant} {args.Creature}`
+			local block = data.CurrentBlock or {}
+			return `{target.Name}'s block now holds a {TitleRules.Name(args.Creature, args.Variant, block.Title)} ({if block.ExactOneIn then VariantRules.Format(block.ExactOneIn) else "no odds"})`
 		end,
 	},
 	-- The roulette reveal (RescueReveal; docs/GAME_DESIGN.md "The rescue moment")
@@ -541,6 +551,7 @@ local ACTIONS = {
 		Params = {
 			{ Name = "Creature", Label = "Creature", Kind = "choice", Choices = creatureChoices, Default = creatureChoices[1].Value },
 			{ Name = "Variant", Label = "Variant", Kind = "choice", Choices = variantChoices, Default = "Normal" },
+			{ Name = "Title", Label = "Title", Kind = "choice", Choices = titleChoices, Default = "Sleepy" },
 			{ Name = "Rung", Label = "Ladder rung (Real = the real odds)", Kind = "choice", Choices = rungChoices, Default = "Real" },
 			{ Name = "Mode", Label = "Version", Kind = "choice", Choices = modeChoices, Default = "Full" },
 			{ Name = "Luck", Label = "With luck (x2.5, the clover)", Kind = "choice", Choices = onOff, Default = "Off" },
@@ -554,26 +565,31 @@ local ACTIONS = {
 			local layer = LayerConfig.LayerForLevel(data.BlockLevel, data.MaxLayerOpened)
 			local layerNumber = math.max(layer.Number, creature.FirstLayer or 1)
 			local luck = if args.Luck == "On" then 2.5 else 1
-			local oneIn
+			local title = if args.Title == "Roll" then TitleRules.Roll(math.random(), luck) else TitleRules.IdOf(args.Title)
+			local oneIn, exactOneIn
 			if args.Rung == "Real" then
-				local chance = RevealRules.Chance("Normal", { Layer = layerNumber, Rarity = creature.Rarity, Luck = luck })
-				oneIn = VariantRules.OneIn(chance and chance * VariantRules.Chance(args.Variant, luck))
+				local rollArgs = { Layer = layerNumber, Rarity = creature.Rarity, Luck = luck }
+				oneIn = TitleRules.ExcitementOneIn(VariantRules.OneIn(RevealRules.ResultChance("Normal", rollArgs, args.Variant, luck)), title, luck)
+				exactOneIn = VariantRules.OneIn(RevealRules.ResultChance("Normal", rollArgs, args.Variant, luck, title))
 			else
 				-- a number on that rung (1.7 times its threshold; rung 0: 1 in 5)
 				local rung = RouletteConfig.Ladder[tonumber(args.Rung) or 0]
 				oneIn = VariantRules.OneIn(1 / (if rung then rung.From * 1.7 else 5))
+				exactOneIn = if title then VariantRules.OneIn(1 / oneIn * TitleRules.Chance(title, luck)) else oneIn
 			end
 			ReplicatedStorage.GameEvent:FireClient(target, "RevealReplay", {
 				CreatureId = creature.Id,
 				Variant = if args.Variant ~= "Normal" then args.Variant else nil,
+				Title = title,
 				OneIn = oneIn,
+				ExactOneIn = exactOneIn,
 				OneInLucky = if luck > 1 then true else nil,
 				Kind = "Normal",
 				Layer = layerNumber,
 				Luck = luck,
 				Force = args.Mode,
 			})
-			return `{target.Name}: the {string.lower(args.Mode)} reveal: {VariantRules.Label(creature.Name, args.Variant)} ({if oneIn then `{VariantRules.Format(RouletteRules.ShownOneIn(oneIn, "Normal", creature.Rarity))} shown, real {VariantRules.Format(oneIn)}` else "no odds"})`
+			return `{target.Name}: the {string.lower(args.Mode)} reveal: {TitleRules.Name(creature.Name, args.Variant, title)} ({if exactOneIn then VariantRules.Format(exactOneIn) else "no odds"}; the rules' {if oneIn then VariantRules.Format(oneIn) else "none"})`
 		end,
 	},
 	{

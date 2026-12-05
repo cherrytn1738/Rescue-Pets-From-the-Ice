@@ -17,6 +17,11 @@ rarity that roll could pick).
                                          under 10,000: the nearest 100; then the nearest 1,000
   RevealRules.Format(x) -> string        "1 in 5", "1 in 67", "1 in 400", "1 in 1,200"
   RevealRules.LuckHelped(kind, rarity, luck) -> boolean   luck raised this roll's chance (the small clover)
+  RevealRules.ResultChance(kind, args, variant, variantLuck, title?) -> number?   the exact result's chance as rolled:
+                                         the creature's (Chance) x its variant's (VariantRules.Chance with variantLuck: the
+                                         player's full luck on a Normal block, none on the others) x its title's
+                                         (TitleRules.Chance, the same luck) when a title is given. Every "1 in X" a player
+                                         sees is VariantRules.OneIn of this: the real odds, never inflated.
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -93,7 +98,22 @@ function RevealRules.OneIn(chance: number?): number?
 	if type(chance) ~= "number" or chance ~= chance or chance <= 0 then
 		return nil
 	end
-	return RevealRules.Round(1 / chance)
+	-- (VariantRules is required here, not at the top: VariantRules doesn't need RevealRules, so no cycle either way)
+function RevealRules.ResultChance(kind: string, args, variant: string?, variantLuck: number?, title: string?): number?
+	local creatureChance = RevealRules.Chance(kind, args)
+	if not creatureChance then
+		return nil
+	end
+	local VariantRules = require(ReplicatedStorage.VariantRules)
+	local chance = creatureChance * VariantRules.Chance(VariantRules.IdOf(variant), variantLuck)
+	if title ~= nil then
+		local TitleRules = require(ReplicatedStorage.TitleRules)
+		chance *= TitleRules.Chance(title, variantLuck)
+	end
+	return chance
+end
+
+return RevealRules.Round(1 / chance)
 end
 
 function RevealRules.Format(x: number): string
@@ -105,6 +125,21 @@ end
 
 function RevealRules.LuckHelped(kind: string, rarity: string, luck: number?): boolean
 	return kind == "Normal" and (tonumber(luck) or 1) > 1 + 1e-9 and (ORDER[rarity] or 0) >= ORDER[LuckConfig.FromRarity]
+end
+
+-- (VariantRules is required here, not at the top: VariantRules doesn't need RevealRules, so no cycle either way)
+function RevealRules.ResultChance(kind: string, args, variant: string?, variantLuck: number?, title: string?): number?
+	local creatureChance = RevealRules.Chance(kind, args)
+	if not creatureChance then
+		return nil
+	end
+	local VariantRules = require(ReplicatedStorage.VariantRules)
+	local chance = creatureChance * VariantRules.Chance(VariantRules.IdOf(variant), variantLuck)
+	if title ~= nil then
+		local TitleRules = require(ReplicatedStorage.TitleRules)
+		chance *= TitleRules.Chance(title, variantLuck)
+	end
+	return chance
 end
 
 return RevealRules

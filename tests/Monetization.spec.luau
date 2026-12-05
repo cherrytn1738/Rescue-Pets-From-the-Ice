@@ -181,7 +181,8 @@ return function(sources)
 			check(seenCreatures[creature.Id], `...and every {creature.Rarity} creature can come up ({creature.Id})`)
 		end
 	end
-	-- (the rest of this spec uses test-only items)
+	-- (the rest of this spec uses test-only items, and the three real luck boosts: paid random items)
+	local luckBoosts = { Passes = { Config.GetPass("LuckyIce") }, Products = { Config.GetProduct("LuckPotion"), Config.GetProduct("ServerLuck") } }
 	table.clear(Config.Passes)
 	table.clear(Config.Products)
 
@@ -221,6 +222,11 @@ return function(sources)
 		{ Key = "Mystery", Name = "Not built yet", Tab = "Products", Id = 1005, GiftId = 2005, ExpectedPrice = 10, Reward = { Kind = "NotBuiltYet" } },
 	} do
 		Config.Products[index] = product
+	end
+	for _, list in { "Passes", "Products" } do
+		for _, entry in luckBoosts[list] do
+			table.insert(Config[list], entry)
+		end
 	end
 	Config.Validate(Config)
 	check(true, "the test items pass the config checks")
@@ -581,6 +587,25 @@ return function(sources)
 	local giftOk, giftProblem = A.Gifting.Prepare(buyer, Config.GetProduct("LuckyBox"), blocked)
 	check(not giftOk and string.find(giftProblem, "their region", 1, true), "a paid random item can't be gifted to a restricted player")
 	check(not A.Gifting.Prepare(blocked, Config.GetProduct("LuckyBox"), buyer), "...and a restricted player can't buy one as a gift")
+	-- Luck boosts are paid random items too ("probability modifier items"): Lucky Ice, the Luck Potion, Server Luck
+	for _, key in { "LuckPotion", "ServerLuck" } do
+		local item = Config.GetProduct(key)
+		local ok, problem = A.PurchaseRewards.CanGive(blocked, item, { Prompting = true })
+		check(not ok and string.find(problem, "region", 1, true), key .. ": refused before the prompt where paid random items are restricted")
+		check(A.receipt(blocked, key, "blocked-" .. key) == NotYet and not Rules.FindReceipt(A.PlayerData.Get(blocked).Receipts, "blocked-" .. key),
+			key .. ": a receipt for a restricted player is refused, nothing given or recorded")
+		local toOk, toProblem = A.Gifting.Prepare(buyer, item, blocked)
+		check(not toOk and string.find(toProblem, "their region", 1, true), key .. ": can't be gifted to a restricted player")
+		check(not A.Gifting.Prepare(blocked, item, buyer), key .. ": ...and a restricted player can't buy it as a gift")
+	end
+	local luckyIce = Config.GetPass("LuckyIce")
+	check(Config.GetGiftable("LuckyIce") == luckyIce, "Lucky Ice is giftable as its gift product")
+	local passOk, passProblem = A.PurchaseRewards.CanBuyPass(blocked, luckyIce)
+	check(not passOk and string.find(passProblem, "region", 1, true), "Lucky Ice: the pass can't be bought where paid random items are restricted")
+	check(A.PurchaseRewards.CanBuyPass(buyer, luckyIce) and A.PurchaseRewards.CanBuyPass(blocked, Config.GetPass("PassA")), "...anywhere else it can, and other passes everywhere")
+	local iceGiftOk, iceGiftProblem = A.Gifting.Prepare(buyer, luckyIce, blocked)
+	check(not iceGiftOk and string.find(iceGiftProblem, "their region", 1, true), "Lucky Ice can't be gifted to a restricted player")
+	check(not A.Gifting.Prepare(blocked, luckyIce, buyer), "...and a restricted player can't buy it as a gift")
 	A.restricted[7] = nil
 	check(A.receipt(blocked, "LuckyBox", "blocked-1") == Granted and A.coins(blocked) == 150, "once allowed, Roblox's retry of the receipt grants it")
 

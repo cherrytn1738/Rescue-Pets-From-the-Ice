@@ -63,6 +63,15 @@ function PurchaseRewards.CanGive(player: Player, product, context): (boolean, st
 	return true
 end
 
+-- May this player buy this pass for themselves? A luck boost pass (Lucky Ice) is a paid random item: refused where
+-- they're restricted, before any prompt (RobuxShop's BuyPass).
+function PurchaseRewards.CanBuyPass(player: Player, pass): (boolean, string?)
+	if MonetizationConfig.IsPaidRandom(pass) and not PaidRandomPolicy.IsAllowed(player) then
+		return false, PaidRandomPolicy.REFUSED
+	end
+	return true
+end
+
 local function kindOf(product)
 	local reward = type(product) == "table" and product.Reward
 	return type(reward) == "table" and PurchaseRewards.Kinds[reward.Kind] or nil
