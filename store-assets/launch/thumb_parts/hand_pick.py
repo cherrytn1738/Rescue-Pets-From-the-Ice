@@ -1,10 +1,11 @@
-# hand_pick.py - the store thumbnail's foreground: a first-person blocky Roblox hand gripping the game's real Iron Pick
-# (tier 4: store-assets/tools/fbx/Tool_T4.fbx on assets/textures/BuildingPalette.png), mid-swing toward the upper left.
-#   "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" -b --factory-startup --python store-assets/launch/thumb_parts/hand_pick.py
-#   python store-assets/launch/thumb_parts/hand_pick_post.py      (glow, motion blur, outline -> hand_pick.png)
-# Renders (1920x1080, transparent): _render_full.png (everything) and _render_head.png (the pick's head alone, the rest
-# held out: the glow's mask).
-import bpy, math, os
+# hand_pick.py - the store thumbnail's foreground: a first-person blocky Roblox hand holding the game's real Iron Pick
+# (tier 4: store-assets/tools/fbx/Tool_T4.fbx on assets/textures/BuildingPalette.png) up toward the camera from the
+# bottom-right corner, its double head broadside (the way the reference thumbnail holds up its dice).
+#   "C:\Program Files\Blender Foundation\Blender 5.2lender.exe" -b --factory-startup --python store-assets/launch/thumb_parts/hand_pick.py [-- KEY=VALUE ...]
+#   python store-assets/launch/thumb_parts/hand_pick_post.py      (glow, outline -> hand_pick.png)
+# Renders (1920x1080, transparent, full size): _render_full.png (everything) and _render_head.png (the pick's head alone,
+# the rest held out: the glow's mask). KEY=VALUE overrides a pose number for tuning (FIST=3,8,-1.7 TOOL_SPIN=80 SAMPLES=16).
+import bpy, math, os, sys
 from mathutils import Vector, Euler, Matrix
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -14,13 +15,19 @@ PALETTE = os.path.join(REPO, "assets", "textures", "BuildingPalette.png")
 
 # ---- pose (tuned by eye), in world space: the camera at the origin looks along +Y (x right, z up) ----
 GRIP_Z = 0.62                       # where the fist holds the handle (the Grip attachment's 0.7, a touch lower)
-FIST = (3.35, 8.7, -1.72)           # the fist in front of the camera
-HANDLE = (-0.62, 0.38, 0.8)        # the handle's direction, butt -> head: up-left and into the scene, toward the block
-FOREARM = (0.9, -0.42, -0.3)        # fist -> elbow: out of frame to the bottom right, toward the camera
-TOOL_SPIN = 90.0                    # degrees round the handle (the head's crossbar facing the camera)
+FIST = (3.3, 9.5, -2.45)            # the fist low in the bottom-right corner
+HANDLE = (-0.5, -0.15, 1.0)         # the handle's direction, butt -> head: up, leaning left, a little toward the camera
+FOREARM = (0.6, 0.05, -0.8)         # fist -> elbow: out of frame to the right (square to the handle)
+TOOL_SPIN = 90.0                    # degrees round the handle (the head's crossbar square to the camera)
 ARM_LENGTH = 5.5
 LENS = 32.0
+SAMPLES = 64
 SKIN = (255, 204, 153)
+
+for arg in sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []:
+    key, _, value = arg.partition("=")
+    numbers = tuple(float(v) for v in value.split(","))
+    globals()[key] = numbers if len(numbers) > 1 else numbers[0]
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
@@ -173,7 +180,7 @@ try:
 except TypeError:
     pass
 try:
-    scene.eevee.taa_render_samples = 64
+    scene.eevee.taa_render_samples = int(SAMPLES)
 except AttributeError:
     pass
 

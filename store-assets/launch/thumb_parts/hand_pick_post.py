@@ -1,5 +1,5 @@
-# hand_pick_post.py - after hand_pick.py: the Iron Pick's faint ice-blue magic glow (round its head), a slight motion
-# blur trailing the swing (a few copies turned back round the elbow, under the sharp picture) and a dark outline.
+# hand_pick_post.py - after hand_pick.py: the Iron Pick's faint ice-blue magic glow (round its head) and a dark outline.
+# (TRAIL_ANGLES: copies turned round the elbow for a motion blur; none: the pick is held up still, like the reference's dice.)
 # Writes hand_pick.png (1920x1080, transparent) and hand_pick_preview.png (over mid-grey).
 import os
 import numpy as np
@@ -11,7 +11,7 @@ GLOW = (120, 225, 255)
 GLOW_RADIUS = 26          # px: the halo's softness
 GLOW_GROW = 10            # px: how far it reaches out before softening
 GLOW_STRENGTH = 0.62
-TRAIL_ANGLES = tuple(-0.35 * (i + 1) for i in range(14))   # degrees, clockwise: where the swing came from
+TRAIL_ANGLES = ()        # degrees, clockwise: where a swing came from (none)
 TRAIL_ALPHA = tuple(0.16 * (1 - i / 14) for i in range(14))
 TRAIL_SOFTEN = 2.2        # px: blurs the copies together
 OUTLINE = (18, 28, 48)

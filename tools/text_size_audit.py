@@ -68,7 +68,7 @@ SHAPE = r'''
 local me = game.Players.LocalPlayer
 local gui = me.PlayerGui:FindFirstChild("%SCREEN%Window")
 local panel = gui and gui:FindFirstChild("Panel", true)
-local out = { Open = gui ~= nil and gui.Enabled and panel ~= nil and panel.Visible, Tabs = {}, Close = "" }
+local out = { Open = gui ~= nil and gui.Enabled and panel ~= nil and panel.Visible, Tabs = {}, Close = "", Odds = {} }
 if out.Open then
 	local strip = panel:FindFirstChild("Tabs", true)
 	if strip then
@@ -90,6 +90,15 @@ if out.Open then
 	end
 	local close = panel:FindFirstChild("Close")
 	out.Close = close and close:GetFullName() or ""
+	-- (the odds panel, OddsPanel: every luck boost's ODDS button and the Mythic Blocks' INFO open it; each is measured)
+	if panel:FindFirstChild("OddsPanel", true) then
+		for _, b in panel:GetDescendants() do
+			if b:IsA("GuiButton") and b.Visible and (b.Name == "OddsButton" or (string.match(b.Name, "^%a+Odds$") and b.Name ~= "CloseOdds")
+				or (b.Name == "InfoButton" and string.find(b.Parent.Name, "^MythicBlock"))) then
+				table.insert(out.Odds, b:GetFullName())
+			end
+		end
+	end
 end
 return game:GetService("HttpService"):JSONEncode(out)
 '''
@@ -227,6 +236,22 @@ class Audit:
         for tab in tabs:
             self.click(tab)
             results.append((tab.rsplit(".", 1)[-1], self.measure(screen, minimum)))
+        for button in shape.get("Odds") or []:
+            # (selected and pressed with Return: the shop's page scrolls to a selected card)
+            self.luau(f'local node = game for step in string.gmatch("{button}", "[^%.]+") do node = node and node:FindFirstChild(step) end '
+                      'game:GetService("GuiService").SelectedObject = node task.wait(0.2) return "ok"')
+            self.mcp.call("user_keyboard_input", {"datamodel_type": "Client", "studio_id": self.studio_id,
+                                                  "actions": [{"action": "keyPress", "key_code": "Return"}]}, 60)
+            time.sleep(0.9)
+            name = button.split(".")[-2] + "." + button.split(".")[-1]
+            results.append(("odds panel: " + name, self.measure(screen, minimum)))
+            # (closed with its own X, so the panel lets go of B)
+            self.luau('for _, p in game.Players.LocalPlayer.PlayerGui:GetDescendants() do if p.Name == "OddsPanel" and p.Visible then '
+                      'game:GetService("GuiService").SelectedObject = p.Card.CloseOdds end end task.wait(0.2) return "ok"')
+            self.mcp.call("user_keyboard_input", {"datamodel_type": "Client", "studio_id": self.studio_id,
+                                                  "actions": [{"action": "keyPress", "key_code": "Return"}]}, 60)
+            time.sleep(0.6)
+            self.luau('game:GetService("GuiService").SelectedObject = nil return "ok"')
         if shape.get("Close"):
             self.click(shape["Close"])
         return results

@@ -1098,11 +1098,30 @@ function UIKit.Window(name: string, titleText: string, options)
 	return window
 end
 
+-- A panel over a window (the odds panel) takes B first: PushBack(close) while it shows, and call the returned function
+-- when it hides. B then closes the newest panel instead of the whole window.
+local backStack: { () -> () } = {}
+function UIKit.PushBack(onBack: () -> ()): () -> ()
+	table.insert(backStack, onBack)
+	return function()
+		local index = table.find(backStack, onBack)
+		if index then
+			table.remove(backStack, index)
+		end
+	end
+end
+
 if RunService:IsClient() then
-	-- Gamepad: B closes the open window (it may arrive marked as processed: B also clears the selection).
+	-- Gamepad: B closes the newest panel (UIKit.PushBack), else the open window (it may arrive marked as processed: B
+	-- also clears the selection).
 	UserInputService.InputBegan:Connect(function(input)
 		if input.KeyCode == Enum.KeyCode.ButtonB and next(openWindows) then
-			UIKit.CloseAll()
+			local onBack = backStack[#backStack]
+			if onBack then
+				onBack()
+			else
+				UIKit.CloseAll()
+			end
 		end
 	end)
 	-- Windows rebuild their rows and cards when something changes (a purchase, a new target), which

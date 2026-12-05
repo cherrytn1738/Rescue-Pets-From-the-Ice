@@ -269,9 +269,15 @@ function RouletteView.new(full: boolean, grand: string?)
 	self.sub.AnchorPoint = Vector2.new(0.5, 0)
 	self.sub.Size = UDim2.fromOffset(math.floor(size.X * 0.8), math.max(math.floor(h * LOOK.OneIn * 0.75), LOOK.MinTextPixels + 4))
 	self.sub.Position = UDim2.new(0.5, 0, centreY, centre + math.floor(card / 2) + 2 + self.word.Size.Y.Offset)
-	-- keep the texts between the bars on a short screen
+	-- keep the texts between the bars on a short screen, the second line's outline and descenders clear of the bottom
+	-- bar (on a 375-high phone they touched it: its outline was 6 px round 14 px letters)
+	local subOutline = self.sub:FindFirstChild("Outline")
+	if subOutline then
+		subOutline.Thickness = math.clamp(math.floor(self.sub.Size.Y.Offset / 6), 2, 5)
+	end
 	if full then
-		local lowest = self.sub.Position.Y.Offset + self.sub.Size.Y.Offset
+		local margin = 6 + (if subOutline then subOutline.Thickness else 0)
+		local lowest = self.sub.Position.Y.Offset + self.sub.Size.Y.Offset + margin
 		local room = h - self.barHeight
 		if lowest > room then
 			local lift = math.floor(lowest - room)

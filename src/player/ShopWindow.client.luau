@@ -1,16 +1,16 @@
 -- The Robux shop, opened from the SHOP button, in the showcase look (ShowcaseKit): one scrolling page
 -- of sections (MonetizationConfig.Shop.Tabs: "~ Passes ~", then the products' tabs), each a set of
 -- colour cards, picture first: the item's own icon (UITheme.ShopIcons), its name, a big badge saying what it
--- does (MonetizationConfig.Shop.Badges: "x2", "+1 slot", "24 h"), an INFO button with its sentence (and, for a
--- paid random item, every chance) and a big green buy button with Roblox's live price. The buttons along the top jump to a section (and light up as the page
+-- does (MonetizationConfig.Shop.Badges: "x2", "+1 slot", "24 h"), an INFO button with its sentence (or ODDS: below)
+-- and a big green buy button with Roblox's live price. The buttons along the top jump to a section (and light up as the page
 -- scrolls past it). The GIFT toggle picks another player in the server, and every item (passes too,
 -- through each pass's gift product) is then bought for them. With nothing in MonetizationConfig the page
 -- says so.
--- Every card's "i INFO" button shows its description; a paid random item's also shows every chance (the
--- config's Odds) before purchase, as Roblox requires. A luck boost (also a paid random item) has "i ODDS" instead: this
--- layer's rarity, variant and title odds now and with it (LuckOdds.Compare), and its badge is its honest label
--- (LuckRules.ItemBadge: "x2 VARIANTS & TITLES / x1.41 RARITIES"). Where paid random items are restricted none of
--- them is shown. No crossed-out prices.
+-- Every card's "i INFO" button shows its description. A paid random item's odds open in the odds panel (OddsPanel),
+-- one tap from its buy button, as Roblox requires: a luck boost's ODDS button (the dice) shows this layer's rarity,
+-- variant and title odds now and with it (LuckOdds.Sections), and its badge is its honest label (LuckRules.ItemBadge:
+-- "x2 VARIANTS & TITLES / x1.41 RARITIES"); a Mythic Block's INFO shows its fixed odds (LuckOdds.FixedSections). Where
+-- paid random items are restricted none of them is shown. No crossed-out prices.
 --
 -- The window only asks: a buy button sends an intent on PurchaseRequest (the item's key, and who it
 -- is for). The server checks it, opens Roblox's purchase prompt, and the receipt grants it. Prices
@@ -25,15 +25,12 @@ local visitRemote = ReplicatedStorage:WaitForChild("ShopVisit") :: RemoteEvent
 local noticeRemote = ReplicatedStorage:WaitForChild("PurchaseNotice") :: RemoteEvent
 
 local PriceCache = require(script.Parent:WaitForChild("PriceCache"))
+local OddsPanel = require(script.Parent:WaitForChild("OddsPanel"))
 local ClientState = require(script.Parent:WaitForChild("ClientState"))
 local HttpService = game:GetService("HttpService")
 local LayerConfig = require(ReplicatedStorage.LayerConfig)
 local LuckOdds = require(ReplicatedStorage.LuckOdds)
 local LuckRules = require(ReplicatedStorage.LuckRules)
-local VariantConfig = require(ReplicatedStorage.VariantConfig)
-local TitleConfig = require(ReplicatedStorage.TitleConfig)
-local TitleRules = require(ReplicatedStorage.TitleRules)
-local VariantRules = require(ReplicatedStorage.VariantRules)
 local MonetizationConfig = require(ReplicatedStorage.MonetizationConfig)
 local ShowcaseKit = require(ReplicatedStorage.ShowcaseKit)
 local UIKit = require(ReplicatedStorage.UIKit)
@@ -89,7 +86,7 @@ local function sectionItems(sectionId: string): { { entry: any, isPass: boolean 
 	return items
 end
 
-local refresh, say, window
+local refresh, say, window, oddsPanel
 local tabs, giftToggle, giftRow, list, feedback, infoPanel, infoText
 local listWidth = 0
 local compact = false -- a short window: smaller cards and headers
@@ -102,6 +99,9 @@ local function layout(width: number, height: number)
 	local top = if giftMode then 112 else 60
 	list.Position, list.Size = UDim2.fromOffset(0, top), UDim2.fromOffset(width, math.max(100, height - top - 32))
 	infoPanel.Position, infoPanel.Size = UDim2.fromOffset(20, top + 10), UDim2.fromOffset(math.max(200, width - 40), math.max(100, height - top - 52))
+	if oddsPanel then
+		oddsPanel.Layout()
+	end
 	feedback.Position, feedback.Size = UDim2.fromOffset(0, height - 28), UDim2.fromOffset(width, 28)
 	-- The cards are laid out for the page's size: a new width (or a short window) rebuilds them.
 	local short = height < 420
@@ -124,6 +124,7 @@ window = ShowcaseKit.Window("ShopWindow", "Shop", {
 	end,
 	onClose = function()
 		infoPanel.Visible = false
+		oddsPanel.Hide()
 		visitRemote:FireServer("Close", "Robux")
 	end,
 })
@@ -217,6 +218,9 @@ infoClose.Activated:Connect(function()
 	infoPanel.Visible = false
 end)
 
+-- The odds panel (OddsPanel): a luck boost's ODDS and a Mythic Block's INFO, over the whole window (its own title and X).
+oddsPanel = OddsPanel.new(window.panel)
+
 feedback = UIKit.Label(content, "Feedback", "", 22, Colors.Muted)
 feedback.TextXAlignment = Enum.TextXAlignment.Center
 
@@ -256,54 +260,45 @@ local function currentLayer()
 	return LayerConfig.LayerForLevel(level, if data then data.MaxLayerOpened or LayerConfig.FloorLayer else LayerConfig.FloorLayer)
 end
 
-local function showInfo(entry)
-	local lines = { entry.Name, "" }
-	if entry.Description then
-		table.insert(lines, entry.Description)
-		table.insert(lines, "")
-	end
+-- A paid random item's odds, in the odds panel (OddsPanel): a luck boost's this layer's odds now and with it, a Mythic
+-- Block's fixed odds. Everything else's INFO is its sentence (the info panel).
+local function showOdds(entry, opener)
+	infoPanel.Visible = false
+	local lines = {}
+	local sections
 	if MonetizationConfig.IsLuckBoost(entry) then
 		-- a luck boost: its effect in numbers before purchase, on this layer
 		local _, bonus = LuckRules.ItemSource(entry)
 		local now, with = luckNowAndWith(entry)
 		local layer = currentLayer()
-		table.insert(lines, `What it does: {LuckRules.ItemLabel(bonus)}.`)
-		table.insert(lines, `Your luck: {LuckRules.MultiplierText(now)} now, {LuckRules.MultiplierText(with)} with it.`)
+		table.insert(lines, LuckRules.ItemLabel(bonus))
+		if entry.Description then
+			table.insert(lines, entry.Description)
+		end
+		local yours = `Your luck: {LuckRules.MultiplierText(now)} now, {LuckRules.MultiplierText(with)} with it.`
 		if with <= now + 1e-9 then
 			local owned = localPlayer:GetAttribute("Owns_" .. entry.Key) == true
-			table.insert(lines, if owned then "(You own it: its luck is already in your odds.)"
-				else "(You already have this boost: another one adds time, not more luck.)")
+			yours ..= if owned then " (You own it: its luck is already in your odds.)"
+				else " (You already have this boost: another one adds time, not more luck.)"
 		end
-		table.insert(lines, "")
-		table.insert(lines, `{layer.Name}, the odds of every block:`)
-		table.insert(lines, LuckOdds.Compare(layer, now, with))
-	elseif entry.Odds then
-		table.insert(lines, "Chances:")
-		for _, odd in entry.Odds do
-			table.insert(lines, `{odd.Name}: {string.format("%.2f", odd.Chance * 100)}%`)
+		table.insert(lines, yours)
+		table.insert(lines, `{layer.Name}: the odds of every block.`)
+		sections = LuckOdds.Sections(layer, now, with)
+	else
+		if entry.Description then
+			table.insert(lines, entry.Description)
 		end
-		-- every block rolls a variant too (VariantRules; a Mythic Block's without luck)
-		table.insert(lines, "")
-		table.insert(lines, "Variant (on top):")
-		for _, variant in VariantConfig.Variants do
-			if variant.OneIn then
-				table.insert(lines, `{variant.Name}: {VariantRules.Format(variant.OneIn)} (x{variant.Bonus})`)
-			end
-		end
-		-- and a cosmetic title (TitleRules; a Mythic Block's without luck): every title and its odds
-		table.insert(lines, "")
-		table.insert(lines, "Title (on top, cosmetic):")
-		for _, tier in TitleRules.TierOdds(1) do
-			local names = {}
-			for _, title in TitleConfig.Titles do
-				if `{title.Tier} titles` == tier.Name then
-					table.insert(names, title.Id)
-				end
-			end
-			table.insert(lines, `{tier.Name}, each {LuckOdds.Value(tier.Each)}: {table.concat(names, ", ")}`)
-		end
-		table.insert(lines, "")
-		table.insert(lines, LuckOdds.NOTE)
+		table.insert(lines, "Every block rolls its rarity, then a variant and a cosmetic title on top (no luck).")
+		sections = LuckOdds.FixedSections(entry.Odds)
+	end
+	oddsPanel.Show({ Title = `{entry.Name} odds`, Lines = lines, Sections = sections, Note = LuckOdds.NOTE }, opener)
+	visitRemote:FireServer("Info", "Robux", entry.Key)
+end
+
+local function showInfo(entry)
+	local lines = { entry.Name, "" }
+	if entry.Description then
+		table.insert(lines, entry.Description)
 	end
 	infoText.Text = table.concat(lines, "\n")
 	infoScroll.CanvasPosition = Vector2.zero
@@ -388,18 +383,26 @@ local function card(entry, isPass: boolean, x: number, y: number, width: number,
 		badge.Position, badge.Size = UDim2.fromOffset(textX + 2, 42), UDim2.fromOffset(textWidth - 4, height - 42 - 74)
 	end
 
-	-- the bottom row: [INFO] [ price ]
+	-- the bottom row: [ODDS or INFO] [ price ]: a luck boost's ODDS (the dice: its odds now and with it), a Mythic Block's
+	-- INFO (its odds), both in the odds panel one tap from the buy button; anything else's INFO is its sentence
 	local rowY = height - 12 - 54
-	local info = ShowcaseKit.InfoButton(box)
-	info.Position, info.Size = UDim2.fromOffset(textX, rowY + 4), UDim2.fromOffset(108, 48)
-	info.ZIndex = 6
+	local info
 	if MonetizationConfig.IsLuckBoost(entry) then
-		UIKit.SetButton(info, "ODDS") -- (its odds now and with it: one tap from the buy button)
+		info = OddsPanel.Button(box)
+		info.Position, info.Size = UDim2.fromOffset(textX, rowY + 4), UDim2.fromOffset(116, 48)
+	else
+		info = ShowcaseKit.InfoButton(box)
+		info.Position, info.Size = UDim2.fromOffset(textX, rowY + 4), UDim2.fromOffset(108, 48)
 	end
+	info.ZIndex = 6
 	info.Activated:Connect(function()
-		showInfo(entry)
+		if MonetizationConfig.IsPaidRandom(entry) then
+			showOdds(entry, info)
+		else
+			showInfo(entry)
+		end
 	end)
-	local buyX = textX + 118
+	local buyX = textX + info.Size.X.Offset + 10
 	local button, setPrice = ShowcaseKit.BuyButton(box)
 	button.Position, button.Size = UDim2.fromOffset(buyX, rowY), UDim2.fromOffset(width - buyX - 14, 56)
 	button.ZIndex = 6
