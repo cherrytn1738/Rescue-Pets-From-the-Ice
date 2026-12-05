@@ -53,11 +53,32 @@ return function(sources)
 	check(R.Rung(3).Text == "Super Lucky!" and R.Rung(0) == nil, "Rung(tier)")
 
 	-- The "1 in X" players see: the real odds inflated (a common reads big), a bought Mythic Block's real
-	check(Config.ShownOdds.Multiplier >= 100, "the shown odds are at least 100 times the real ones")
-	check(R.ShownOneIn(5, "Normal") == 500 and R.ShownOneIn(5, nil) == 500, "a common at 1 in 5 shows as 1 in 500")
-	check(R.ShownOneIn(42, "Present") == 4200 and R.ShownOneIn(42, "Guarantee") == 4200, "every free roll is inflated the same way")
-	check(R.ShownOneIn(40, "MythicBlock") == 40, "a bought Mythic Block (a paid random item) shows its real odds")
-	check(R.ShownOneIn(nil, "Normal") == nil and R.ShownOneIn(0 / 0, "Normal") == nil, "no odds: nothing shown")
+	check(R.ShownOneIn(5, "Normal", "Common") == 500 and R.ShownOneIn(5, nil, nil) == 500, "a common at 1 in 5 shows as 1 in 500")
+	check(R.ShownOneIn(100, "Normal", "Mythic") == 1e16, "a Mythic at 1 in 100 shows as 1 in 10 quadrillion")
+	check(VariantRules.Format(1e16) == "1 in 10 quadrillion", "...written with words")
+	check(R.ShownOneIn(42, "Present", "Epic") == R.ShownOneIn(42, "Normal", "Epic"), "every free roll is inflated the same way")
+	check(R.ShownOneIn(40, "MythicBlock", "Mythic") == 40, "a bought Mythic Block (a paid random item) shows its real odds")
+	check(R.ShownOneIn(nil, "Normal", "Rare") == nil and R.ShownOneIn(0 / 0, "Normal", "Rare") == nil, "no odds: nothing shown")
+	-- the tiers climb: on every layer and luck, a rarity's smallest shown number is above the rarity below's largest
+	local lowest, highest = {}, {}
+	for layer = 1, 6 do
+		for _, luck in { 1, 2.5, 10 } do
+			for _, entry in R.CreatureChances("Normal", layer, luck) do
+				local shown = R.ShownOneIn(VariantRules.OneIn(entry.Chance), "Normal", entry.Rarity)
+				lowest[entry.Rarity] = math.min(lowest[entry.Rarity] or math.huge, shown)
+				highest[entry.Rarity] = math.max(highest[entry.Rarity] or 0, shown)
+			end
+		end
+	end
+	local previous = nil
+	for _, rarity in CreatureConfig.Rarities do
+		if lowest[rarity.Id] and previous then
+			check(lowest[rarity.Id] > highest[previous], `{rarity.Id}'s smallest shown odds ({VariantRules.Format(lowest[rarity.Id])}) beat {previous}'s largest ({VariantRules.Format(highest[previous])})`)
+		end
+		previous = if lowest[rarity.Id] then rarity.Id else previous
+	end
+	check(lowest.Mythic >= 1e15, "every Mythic reads in the quadrillions")
+	check(VariantRules.Format(4e29) == "1 in 400 octillion", "an Absolute Zero Mythic still reads in words")
 	check(R.LadderTier(5) == 0 and not R.IsFull({ OneIn = 5, SinceLast = 1 }), "the rules keep the real odds (a common stays quick, no rung)")
 
 	-- The reveal bloom's level: the rarity, a variant lifted to its ladder tier, the top for a miracle

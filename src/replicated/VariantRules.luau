@@ -134,7 +134,10 @@ function VariantRules.OneIn(chance: number?): number?
 	return significant(x, 2)
 end
 
-local WORDS = { { 1e15, "quadrillion" }, { 1e12, "trillion" }, { 1e9, "billion" }, { 1e6, "million" } }
+local WORDS = {
+	{ 1e30, "nonillion" }, { 1e27, "octillion" }, { 1e24, "septillion" }, { 1e21, "sextillion" }, { 1e18, "quintillion" },
+	{ 1e15, "quadrillion" }, { 1e12, "trillion" }, { 1e9, "billion" }, { 1e6, "million" },
+}
 
 local function commas(n: number): string
 	local digits = string.format("%d", math.floor(n + 0.5))
@@ -143,8 +146,8 @@ local function commas(n: number): string
 end
 
 function VariantRules.Format(x: number): string
-	if x >= 1e18 then
-		return "1 in " .. commas(x / 1e15) .. " quadrillion"
+	if x >= 1e33 then
+		return "1 in " .. commas(x / 1e30) .. " nonillion"
 	end
 	for _, word in WORDS do
 		if x >= word[1] then

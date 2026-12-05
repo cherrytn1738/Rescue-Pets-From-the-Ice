@@ -364,12 +364,12 @@ local function rescue(player: Player, data)
 	local reach = VariantRules.Announce(variant)
 	if reach then
 		local label = VariantRules.Label(creature.Name, variant)
-		local shown = RouletteRules.ShownOneIn(oneIn, rollKind) -- (the same "1 in X" the finder's reveal shows)
+		local shown = RouletteRules.ShownOneIn(oneIn, rollKind, creature.Rarity) -- (the same "1 in X" the finder's reveal shows)
 		local odds = if shown then " " .. VariantRules.Format(shown) .. "!" else ""
 		local text = `{player.DisplayName} found {if string.match(label, "^[AEIOU]") then "an" else "a"} {string.upper(VariantRules.Get(variant).Name)} {creature.Name}!{odds}`
 		fireOthers(player, "Announce", { Text = text, Rarity = creature.Rarity, Variant = variant, PlotIndex = PlotService.IndexOf(player), Freed = true })
 		if reach == "Global" then
-			task.spawn(announceEverywhere, player, VariantRules.Get(variant).Name, creature.Name, RouletteRules.ShownOneIn(oneIn, rollKind))
+			task.spawn(announceEverywhere, player, VariantRules.Get(variant).Name, creature.Name, RouletteRules.ShownOneIn(oneIn, rollKind, creature.Rarity))
 		end
 		require(script.Parent.Analytics).Custom(player, "VariantRolled", VariantRules.Tier(variant)) -- (required here: no load cycle)
 	end

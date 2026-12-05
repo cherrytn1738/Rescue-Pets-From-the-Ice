@@ -570,7 +570,7 @@ local ACTIONS = {
 				Luck = luck,
 				Force = args.Mode,
 			})
-			return `{target.Name}: the {string.lower(args.Mode)} reveal: {VariantRules.Label(creature.Name, args.Variant)} ({if oneIn then `{VariantRules.Format(RouletteRules.ShownOneIn(oneIn, "Normal"))} shown, real {VariantRules.Format(oneIn)}` else "no odds"})`
+			return `{target.Name}: the {string.lower(args.Mode)} reveal: {VariantRules.Label(creature.Name, args.Variant)} ({if oneIn then `{VariantRules.Format(RouletteRules.ShownOneIn(oneIn, "Normal", creature.Rarity))} shown, real {VariantRules.Format(oneIn)}` else "no odds"})`
 		end,
 	},
 	{

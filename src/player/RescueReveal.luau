@@ -101,8 +101,8 @@ end
 
 -- The "1 in X" shown (RouletteRules.ShownOneIn: the real odds inflated, a bought Mythic Block's real); every rule uses
 -- the real odds
-local function oneInText(state, oneIn: number?): string
-	local shown = RouletteRules.ShownOneIn(oneIn, state and state.kind)
+local function oneInText(state, oneIn: number?, creatureId: string?): string
+	local shown = RouletteRules.ShownOneIn(oneIn, state and state.kind, rarityOf(creatureId or (state and state.result.CreatureId) or ""))
 	return if shown then VariantRules.Format(shown) else ""
 end
 
@@ -112,7 +112,7 @@ local function showCandidate(state, candidate)
 	view:Show(candidate.CreatureId, rimColour(candidate))
 	local variant = VariantRules.Get(candidate.Variant)
 	local tag = if variant.Id ~= "Normal" then string.upper(variant.Name) else nil
-	view:OneIn(oneInText(state, candidate.OneIn), IceLooks.RarityColors[rarityOf(candidate.CreatureId)] or Color3.new(1, 1, 1), tag,
+	view:OneIn(oneInText(state, candidate.OneIn, candidate.CreatureId), IceLooks.RarityColors[rarityOf(candidate.CreatureId)] or Color3.new(1, 1, 1), tag,
 		VariantConfig.BadgeColours[variant.Id], false)
 end
 

@@ -145,11 +145,17 @@ RouletteConfig.Grand = {
 	},
 }
 
--- The "1 in X" players see (RouletteRules.ShownOneIn): the real odds times Multiplier, a show number so even a common
--- reads big (1 in 5 shows as 1 in 500). Everything that decides (the full/quick rule, the luck ladder, the bloom's level)
--- uses the real odds, which the Luck window shows. RealFor: rolls shown with their real odds, unchanged: a bought Mythic
--- Block is a paid random item, whose odds must be shown as they are (its INFO lists them).
-RouletteConfig.ShownOdds = { Multiplier = 100, RealFor = { MythicBlock = true } }
+-- The "1 in X" players see (RouletteRules.ShownOneIn): a show number, the real odds times the creature's rarity's
+-- multiplier (ByRarity), climbing steeply so the rarer tiers read huge: a common's 1 in 5 shows as 1 in 500, a Mythic's
+-- 1 in 100 as 1 in 10 quadrillion. Each rarity's multiplier puts its smallest shown number above the rarity below's
+-- largest on every layer and luck (the real odds overlap between rarities; tests/Roulette.spec.luau checks it). A
+-- variant's odds multiply on top. Everything that decides (the full/quick rule, the luck ladder, the bloom's level) uses
+-- the real odds, which the Luck window shows. RealFor: rolls shown with their real odds, unchanged: a bought Mythic Block
+-- is a paid random item, whose odds must be shown as they are (its INFO lists them).
+RouletteConfig.ShownOdds = {
+	ByRarity = { Common = 100, Uncommon = 1e3, Rare = 1e5, Epic = 1e7, Legendary = 1e10, Mythic = 1e14 },
+	RealFor = { MythicBlock = true },
+}
 
 -- The reveal bloom's level (RouletteRules.RevealLevel; the sound AudioConfig.Roulette.Bloom): by the creature's rarity,
 -- lifted to the luck ladder's tier for a variant (a Frosted common stays light, an Aurora reaches Epic's 4, a Celestial
