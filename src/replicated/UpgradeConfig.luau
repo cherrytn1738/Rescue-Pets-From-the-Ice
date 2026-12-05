@@ -62,8 +62,8 @@ UpgradeConfig.ToolModelIds = { 97778535941555, 106347512642707, 105261200273228,
 -- the swing it borrows (SwingConfig.Swing(Family, SwingTier): the Twinblade the Aurora Blade's strong sword swing, the
 -- Scythe the Lava Axe's heavy axe swing). No skins (Golden, candy cane) apply to them.
 UpgradeConfig.ExclusiveTools = {
-	{ Id = "FrostfangTwinblade", Tier = 19, Name = "Frostfang Twinblade", Family = "Sword", SwingTier = 13 },
-	{ Id = "AuroraScythe", Tier = 20, Name = "Aurora Scythe", Family = "Axe", SwingTier = 14 },
+	{ Id = "FrostfangTwinblade", Tier = 19, Name = "Frostfang Twinblade", Short = "Twinblade", Family = "Sword", SwingTier = 13 },
+	{ Id = "AuroraScythe", Tier = 20, Name = "Aurora Scythe", Short = "Scythe", Family = "Axe", SwingTier = 14 },
 }
 UpgradeConfig.ExclusiveById = {}
 for _, tool in UpgradeConfig.ExclusiveTools do

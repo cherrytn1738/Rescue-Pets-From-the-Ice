@@ -656,8 +656,9 @@ local ACTIONS = {
 			data.Referrals.Count, data.Referrals.LastAt = 0, 0
 			table.clear(data.Referrals.Ids)
 			target:SetAttribute("ReferralCount", 0)
-			PlayerData.MarkImportant(target)
 			PlayerData.Publish(target)
+			-- (saved now: the next referral's checks read the saved record, SocialService.QueueReferral)
+			PlayerData.SaveNow(target)
 			return `{target.Name}'s referrals reset (waiting ones still arrive)`
 		end,
 	},
@@ -904,6 +905,13 @@ local ACTIONS = {
 		Run = function(target)
 			local result = DailyService.Claim(target, true)
 			return `{target.Name}: {result.message}`
+		end,
+	},
+	{
+		Id = "DailyOpen", Group = "Daily", Label = "Daily: open the target's Daily window (as the plaza chest does)",
+		Run = function(target)
+			ReplicatedStorage.GameEvent:FireClient(target, "OpenDaily", {})
+			return `{target.Name}'s Daily window opens`
 		end,
 	},
 	{

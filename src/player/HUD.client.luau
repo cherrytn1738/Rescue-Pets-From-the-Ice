@@ -362,6 +362,34 @@ luckHolder.Size = UDim2.fromOffset(84, 84)
 luckHolder.Parent = root
 local luckScale = Instance.new("UIScale")
 luckScale.Parent = luckHolder
+
+-- Touch screens: DAILY and INVITE move out of the menu into a column on the right, under the luck readout (a phone
+-- has room for four rows of menu buttons, and a fifth would run off the bottom). Same buttons, same names.
+local SIDE_BUTTONS = { "DailyButton", "InviteButton" }
+local side = Instance.new("Frame")
+side.Name = "SideColumn"
+side.BackgroundTransparency = 1
+side.AnchorPoint = Vector2.new(1, 0)
+side.Size = UDim2.fromOffset(BUTTON, BUTTON * 2 + GAP)
+side.Parent = root
+local sideScale = Instance.new("UIScale")
+sideScale.Parent = side
+local sideList = Instance.new("UIListLayout")
+sideList.Padding = UDim.new(0, GAP)
+sideList.SortOrder = Enum.SortOrder.LayoutOrder
+sideList.HorizontalAlignment = Enum.HorizontalAlignment.Right
+sideList.Parent = side
+local sideWanted = false -- (the column shows on touch screens only)
+local function placeSideButtons(touch: boolean)
+	for _, name in SIDE_BUTTONS do
+		local button = grid:FindFirstChild(name) or side:FindFirstChild(name)
+		local wanted = if touch then side else grid
+		if button and button.Parent ~= wanted then
+			button.Size = UDim2.fromOffset(BUTTON, BUTTON) -- (the grid sizes its own cells; the column needs a size)
+			button.Parent = wanted
+		end
+	end
+end
 local luckButton = ShowcaseKit.HudButton(luckHolder, "LuckButton", Icons.Luck, "x1", "Upgrades")
 luckButton.Size = UDim2.fromScale(1, 1)
 local luckCaption = luckButton.Visual:FindFirstChild("Label") :: TextLabel?
@@ -475,6 +503,7 @@ RunService.RenderStepped:Connect(function(dt)
 		setServerLuckChip(`SERVER LUCK +{math.floor((Workspace:GetAttribute("ServerLuckBonus") or 1) * 100 + 0.5)}%  {clock(luckLeft)}`)
 	end
 	luckHolder.Visible = not windowOpen
+	side.Visible = sideWanted and not windowOpen
 	if luckCaption then
 		luckCaption.Text = luckText()
 	end
@@ -534,11 +563,16 @@ local function layout()
 	gearScale.Scale = scale
 	luckScale.Scale = scale
 	luckHolder.Position = UDim2.new(1, -12, 0, 6 + (58 + 10) * scale)
+	sideScale.Scale = scale
+	side.Position = UDim2.new(1, -12, 0, 6 + (58 + 10 + 84 + 12) * scale)
 	chipsScale.Scale = scale
 	plotScale.Scale = scale
 	bar:SetScale(scale)
 	local touch = UIKit.TouchLayout()
 	local screen = UIKit.ScreenSize()
+	placeSideButtons(touch)
+	sideWanted = touch
+	side.Visible = touch
 	if touch then
 		-- Touch: the top left, clear of the thumbstick (bottom left) and the jump button (bottom right).
 		menu.AnchorPoint = Vector2.new(0, 0)

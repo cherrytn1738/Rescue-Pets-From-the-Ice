@@ -115,16 +115,40 @@ local function image(parent: Instance, name: string, key: string?, props): Image
 	return picture
 end
 
--- A label that wraps onto two lines at the largest size up to maxSize (never under minSize: 18 units = 13.5 px on a phone).
+-- A label that wraps onto lines at the largest size up to maxSize where no word is broken (TextScaled breaks a long word
+-- to grow: "TWINBLA / DE") and the text fits its box; never under minSize (18 units = 13.5 px on a phone).
+local TextService = game:GetService("TextService")
+local function fitWords(label: TextLabel, maxSize: number, minSize: number)
+	local width, height = label.Size.X.Offset, label.Size.Y.Offset
+	if width <= 0 or height <= 0 then
+		return
+	end
+	local size = maxSize
+	while size > minSize do
+		local fits = true
+		for word in string.gmatch(label.Text, "%S+") do
+			if TextService:GetTextSize(word, size, label.Font, Vector2.new(1e6, 1e6)).X > width * 0.96 then
+				fits = false
+				break
+			end
+		end
+		if fits and TextService:GetTextSize(label.Text, size, label.Font, Vector2.new(width * 0.96, 1e6)).Y <= height then
+			break
+		end
+		size -= 1
+	end
+	label.TextSize = size
+	label.Outline.Thickness = math.clamp(math.floor(size / 9), 2, 4)
+end
 local function wrapLabel(parent: Instance, name: string, text: string, maxSize: number, minSize: number, color: Color3?): TextLabel
 	local label = UIKit.Label(parent, name, text, maxSize, color, true)
 	label.TextXAlignment = Enum.TextXAlignment.Center
 	label.TextYAlignment = Enum.TextYAlignment.Center
-	label.TextScaled = true
-	local constraint = Instance.new("UITextSizeConstraint")
-	constraint.MaxTextSize, constraint.MinTextSize = maxSize, minSize
-	constraint.Parent = label
-	label.Outline.Thickness = 3
+	local function fit()
+		fitWords(label, maxSize, minSize)
+	end
+	label:GetPropertyChangedSignal("Text"):Connect(fit)
+	label:GetPropertyChangedSignal("Size"):Connect(fit)
 	return label
 end
 
@@ -260,7 +284,7 @@ local function render()
 	for day, tile in tiles do
 		local entry = entryFor(day, shown)
 		tile.picture.Image = Icons[entry.Picture] or ""
-		tile.title.Text = entry.Title
+		tile.title.Text = if tile.narrow and entry.Short then entry.Short else entry.Title
 		if tile.name then
 			tile.name.Text = entry.Name or entry.Title
 		end
@@ -385,7 +409,7 @@ local function bigMoment(result)
 			held = nil
 			task.wait(0.1)
 		end
-		local subtitle = (info and info.Name or tool.Id) .. (if blocks > 0 then " + a free Mythic Block!" else "")
+		local subtitle = (info and info.Name or tool.Id) .. (if blocks > 0 then " + a Mythic Block!" else "!")
 		Banners.Big("EXCLUSIVE TOOL!", subtitle, colour, 3.8, function(bannerFrame)
 			return if held then ToolFX.SpinningTool(bannerFrame, held) else nil
 		end)
@@ -393,7 +417,7 @@ local function bigMoment(result)
 			ToolFX.Flash(held, colour)
 		end
 	elseif blocks > 0 then
-		Banners.Big(if blocks > 1 then `MYTHIC BLOCK x{blocks}!` else "FREE MYTHIC BLOCK!", "Your next blocks are Mythic Blocks!", rgb(200, 140, 255), 3.4, nil,
+		Banners.Big(if blocks > 1 then `MYTHIC BLOCK x{blocks}!` else "FREE MYTHIC BLOCK!", "Your next blocks are Mythic!", rgb(200, 140, 255), 3.4, nil,
 			{ Image = Icons[if blocks > 1 then "MythicBlock3" else "MythicBlock"] })
 	end
 end
@@ -508,7 +532,15 @@ window = ShowcaseKit.Window("DailyWindow", "Daily Rewards", {
 				tile.sunburst.Position, tile.sunburst.Size = tile.picture.Position, UDim2.fromOffset(size * 1.6, size * 1.6)
 				tile.badge.Position, tile.badge.Size = UDim2.fromOffset(w * 0.76, zoneTop + zone * 0.86), UDim2.fromOffset(size * 0.36, size * 0.36)
 				tile.title.Position, tile.title.Size = UDim2.fromOffset(0, 0), UDim2.fromOffset(0, 0)
+			elseif w > h * 1.5 then
+				-- a wide, short tile (a phone's short window): the picture on the left, its name beside it (the short one)
+				tile.narrow = true
+				local size = math.min(h - top + 4, w * 0.36) -- (the name gets the rest: "TWINBLADE" whole at 13.5 px)
+				tile.picture.Position, tile.picture.Size = UDim2.fromOffset(6 + size / 2, top + (h - top) / 2), UDim2.fromOffset(size, size)
+				tile.sunburst.Position, tile.sunburst.Size = tile.picture.Position, UDim2.fromOffset(size * 1.5, size * 1.5)
+				tile.title.Position, tile.title.Size = UDim2.fromOffset(size + 8, top), UDim2.fromOffset(w - size - 14, h - top - 4)
 			else
+				tile.narrow = false
 				local titleHeight = math.max(36, math.floor(h * 0.24))
 				tile.title.Position, tile.title.Size = UDim2.fromOffset(6, top), UDim2.fromOffset(w - 12, titleHeight)
 				local zoneTop = top + titleHeight
@@ -522,6 +554,7 @@ window = ShowcaseKit.Window("DailyWindow", "Daily Rewards", {
 				sparkle.Position, sparkle.Size = UDim2.fromOffset(w * spot.X, h * spot.Y), UDim2.fromOffset(28, 28)
 			end
 		end
+		render()
 		claimButton.Position = UDim2.fromOffset(width / 2, gridHeight + gap + buttonHeight / 2)
 		claimButton.Size = UDim2.fromOffset(math.min(width * 0.62, 560), buttonHeight)
 	end,

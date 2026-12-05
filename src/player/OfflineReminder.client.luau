@@ -136,6 +136,14 @@ local function show()
 	shown = true
 	layout()
 	gui.Enabled = true
+	-- (measured again once drawn: a font still loading measures wrong the first time)
+	for _, delay in { 0.15, 0.6 } do
+		task.delay(delay, function()
+			if shown then
+				layout()
+			end
+		end)
+	end
 	-- a gentle entrance: each band fades and slides in from its own screen edge
 	top.holder.Position = UDim2.new(0, 0, 0, -top.height * 0.6)
 	bottom.holder.AnchorPoint = Vector2.new(0, 1)

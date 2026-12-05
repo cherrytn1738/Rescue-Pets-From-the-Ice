@@ -263,6 +263,7 @@ local function showTools(data)
 		local owned = EconomyRules.OwnsExclusive(data, info.Id)
 		tile.action = nil
 		tile.effect.Text = `{NumberFormat.Short(UpgradeConfig.Tools[best].TapDamage)}/tap`
+		tile.name.Text = if compact then info.Short or info.Name else info.Name -- (a phone's compact tile: the short name)
 		if tile.icon:IsA("ImageLabel") then
 			ShowcaseKit.SetSilhouette(tile.icon, not owned)
 		end

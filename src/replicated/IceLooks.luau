@@ -273,7 +273,7 @@ IceLooks.ToolAuras = {
 		{ Texture = "SoftGlow", From = "Head", Colours = { c(120, 255, 190), c(200, 120, 255) }, Rate = 9, Life = { 0.6, 1.0 },
 			Size = { 0.5, 0 }, Speed = { 0.1, 0.4 }, Spread = 40, Gravity = -1, Spin = 30, Alpha = 0.3, Light = 0.35 },
 		{ Texture = "Star", From = "Head", Colours = { c(235, 255, 245), c(255, 150, 220) }, Rate = 6, Life = { 0.4, 0.8 },
-			Size = { 0.55, 0 }, Speed = { 0.2, 0.7 }, Spread = 180, Spin = 160, Light = 0.55 },
+			Size = { 0.38, 0 }, Speed = { 0.2, 0.7 }, Spread = 180, Spin = 160, Light = 0.55 },
 	}, Ribbon = { From = { Anchor = "TrailA", At = V3(0, 0, 0.3) }, To = { Anchor = "TrailB", At = V3(0, 0, 0.3) },
 		Width = 0.4, Colours = { c(120, 255, 190), c(200, 120, 255) }, Wave = 1.0 },
 		Shift = { Part = "BladeGlow", Seconds = 6, Colours = { c(120, 255, 190), c(110, 220, 255), c(190, 130, 255), c(255, 150, 215) } } },

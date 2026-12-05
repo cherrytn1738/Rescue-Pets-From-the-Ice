@@ -275,11 +275,12 @@ return function(sources)
 	local doc = DesignDoc.new(sources["GAME_DESIGN.md"])
 	local renamed = { codesRedeemed = "Codes", lastOnline = "LeftAt", purchaseIds = "Receipts" }
 	local fieldRows = doc:Table({ "Field", "Type", "Reset on rebirth" })
-	check(#fieldRows == 17, "the doc's save table has its 17 rows")
+	check(#fieldRows == 20, "the doc's save table has its 20 rows")
 	for _, row in fieldRows do
 		for docName in string.gmatch(row.Field, "[%a]+") do
 			local name = renamed[docName] or (string.upper(string.sub(docName, 1, 1)) .. string.sub(docName, 2))
-			local present = data[name] ~= nil or name == "CurrentBlock" or name == "LeftAt" or name == "EquippedTool" -- (absent: none yet)
+			local present = data[name] ~= nil or name == "CurrentBlock" or name == "LeftAt" or name == "EquippedTool"
+				or name == "EquippedExclusive" or name == "ReferredBy" -- (absent: none yet)
 			check(present, "the save has the doc's field " .. docName .. " (as " .. name .. ")")
 		end
 	end

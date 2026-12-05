@@ -20,7 +20,8 @@ local RECHECK_SECONDS = 180
 local PINK = Color3.fromRGB(255, 190, 235)
 
 local player = Players.LocalPlayer
-local button = player:WaitForChild("PlayerGui"):WaitForChild("HUD"):WaitForChild("Root"):WaitForChild("Menu"):WaitForChild("Grid"):WaitForChild("InviteButton")
+-- (by name anywhere in the HUD: on touch screens it lives in the column on the right, not the menu)
+local button = UIKit.MenuButton("Invite")
 
 local function canInvite(): boolean
 	local ok, allowed = pcall(SocialService.CanSendGameInviteAsync, SocialService, player)
@@ -49,7 +50,7 @@ end)
 ClientState.Event("ReferralWelcome", function(payload)
 	local minutes = tonumber(payload.Minutes) or 15
 	local from = if type(payload.From) == "string" then payload.From else "Your friend"
-	Banners.Big("Welcome! Your friend invited you", `{from} invited you: here's a {minutes}-minute Luck Potion!`, PINK, 4.5, nil, {
+	Banners.Big("Welcome! Your friend invited you", `From {from}: a {minutes}-min Luck Potion!`, PINK, 4.5, nil, {
 		Image = UIKit.IconImage("Friends"), WaitForWindows = true,
 	})
 end)
@@ -58,7 +59,7 @@ ClientState.Event("ReferralJoined", function(payload)
 	local name = if type(payload.Name) == "string" then payload.Name else "A friend"
 	local bonus = tonumber(payload.Bonus) or 5
 	local minutes = tonumber(payload.Minutes) or 15
-	Banners.Big(`{name} joined from your invite!`, `+{bonus}% crystals forever and a {minutes}-minute Luck Potion`, PINK, 4.5, nil, {
+	Banners.Big(`{name} joined from your invite!`, `+{bonus}% crystals forever + {minutes}-min Luck`, PINK, 4.5, nil, {
 		Image = UIKit.IconImage("Friends"), WaitForWindows = true,
 	})
 end)

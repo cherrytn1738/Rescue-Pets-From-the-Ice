@@ -59,7 +59,7 @@ if screen == "OfflineEarnings" then
 end
 local button = if screen == "Settings" then hud:FindFirstChild("SettingsButton", true)
 	elseif screen == "Luck" then hud:FindFirstChild("LuckButton", true) -- (the clover readout under the gear)
-	else hud.Menu.Grid:FindFirstChild(screen .. "Button")
+	else hud.Menu.Grid:FindFirstChild(screen .. "Button") or hud:FindFirstChild(screen .. "Button", true) -- (DAILY: the side column on phones)
 return if button then button:GetFullName() else "NONE"
 '''
 
@@ -175,7 +175,7 @@ game.Players.LocalPlayer:SetAttribute("TextAuditReady", nil)
 return "cleared"
 '''
 
-SCREENS = ["Hud", "Build", "Upgrades", "Pets", "Book", "Rebirth", "Shop", "Codes", "Advent", "Settings", "Luck", "OfflineEarnings"]
+SCREENS = ["Hud", "Build", "Upgrades", "Pets", "Book", "Rebirth", "Shop", "Daily", "Codes", "Advent", "Settings", "Luck", "OfflineEarnings"]
 
 
 def parse(text):
