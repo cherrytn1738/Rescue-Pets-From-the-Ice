@@ -861,6 +861,15 @@ local ACTIONS = {
 		end,
 	},
 	{
+		Id = "OfflineReminderPreview", Group = "Progress", Label = "Offline reminder: show it as if Roblox's menu were open (N seconds; for screenshots)",
+		Params = { amountParam("Seconds", "Seconds", 0, 600, 30) },
+		Run = function(target, args)
+			target:SetAttribute("OfflineReminderPreview", if args.Seconds > 0 then Workspace:GetServerTimeNow() + args.Seconds else nil)
+			local perSecond = target:GetAttribute("OfflinePerSecond") or 0
+			return `{target.Name}: the offline reminder shows for {args.Seconds} s` .. (if perSecond > 0 then "" else " (it won't: they earn nothing offline, no buildings)")
+		end,
+	},
+	{
 		Id = "AnalyticsProgress", Group = "Progress", Label = "Analytics funnels: how far they are logged",
 		Run = function(target)
 			local funnels = dataOf(target).Funnels or {}

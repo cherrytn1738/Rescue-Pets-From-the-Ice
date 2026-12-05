@@ -65,6 +65,43 @@ function OfflineEarningsRules.Plan(sources, secondsAway: number, settings)
 	return amounts, total
 end
 
+-- The reminder over Roblox's own menu (OfflineReminder.client; docs/GAME_DESIGN.md "Offline reminder"): "YOU CAN EARN
+-- CRYSTALS WHILE YOU'RE OFFLINE" in two bands, one across the top of the screen and one across the bottom, in the space
+-- Roblox's menu leaves free.
+--  MenuShare   the share of the screen's height Roblox's menu covers (estimated: a phone's covers more, a console's too)
+--  MinBand     the least height a band needs (px): its text at least 13 px, with room round it
+--  MaxBand     the most a band takes (px), and Lines (a band's text on one line, or two when that reads better: a
+--              band too narrow for one line at MinText wraps)
+OfflineEarningsRules.Reminder = {
+	Text = "YOU CAN EARN CRYSTALS WHILE YOU'RE OFFLINE",
+	MenuShare = { Desktop = 0.78, Phone = 0.86, Console = 0.8 },
+	MinBand = 22,
+	MaxBand = 120,
+	MinText = 13,
+}
+
+-- Only a promise that's true: the reminder shows when the player's offline earner pays something (their building
+-- income, published by the server as the OfflinePerSecond attribute: 0 with no buildings).
+function OfflineEarningsRules.ShowsReminder(offlinePerSecond, settings): boolean
+	return OfflineEarningsRules.Earnings(offlinePerSecond, 60, settings or OfflineEarningsRules.Settings) > 0
+end
+
+-- The bands' heights (px) for a screen: { Top, Bottom } (0 = not shown). Each band gets half the space the menu
+-- leaves free, at most MaxBand; with too little for two, only the top one; with too little for one, none.
+-- device: "Desktop", "Phone" or "Console".
+function OfflineEarningsRules.ReminderBands(screenHeight: number, device: string)
+	local config = OfflineEarningsRules.Reminder
+	local share = config.MenuShare[device] or config.MenuShare.Desktop
+	local free = math.max(0, screenHeight * (1 - share))
+	local each = math.min(config.MaxBand, free / 2)
+	if each >= config.MinBand then
+		return { Top = each, Bottom = each }
+	elseif free >= config.MinBand then
+		return { Top = math.min(config.MaxBand, free), Bottom = 0 }
+	end
+	return { Top = 0, Bottom = 0 }
+end
+
 -- Whether earning stopped before the player came back (the popup says so).
 function OfflineEarningsRules.IsCapped(secondsAway: number, settings): boolean
 	return secondsAway * settings.Rate > settings.CapSeconds

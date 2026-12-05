@@ -191,6 +191,11 @@ function Economy.SteadyIncome(player: Player, data): number
 	return damage * Economy.PermanentDamageMultiplier(player, data) * Economy.PermanentCrystalMultiplier(player, data)
 end
 
+-- What earns while the player is away, per second (before the offline rate): building income only, no rush.
+function Economy.OfflineIncome(player: Player, data): number
+	return EconomyRules.TotalBuildingDps(data) * Economy.PermanentDamageMultiplier(player, data) * Economy.PermanentCrystalMultiplier(player, data)
+end
+
 -- callback(player, data, dt) runs every tick for every ready player (IceBlockService applies the
 -- building damage here).
 function Economy.OnTick(callback)
@@ -210,6 +215,8 @@ local function tick(dt: number)
 			player:SetAttribute("Crystals", data.Crystals)
 			player:SetAttribute("CrystalsPerSecond", Economy.CrystalsPerSecond(player, data))
 			player:SetAttribute("TapValue", Economy.TapValue(player, data))
+			-- (what the time away pays per second: the reminder over Roblox's menu shows only while it's above 0)
+			player:SetAttribute("OfflinePerSecond", Economy.OfflineIncome(player, data) * OfflineEarningsRules.Settings.Rate)
 		end
 	end
 end
@@ -221,8 +228,7 @@ function Economy.Start()
 	-- Offline: building income only (taps don't earn while away), at the settings' rate and cap. No rush counts (a
 	-- Server Frost Rush running when you join didn't run while you were away).
 	OfflineEarnings.SetEarner(function(player, data, secondsAway, settings)
-		local income = EconomyRules.TotalBuildingDps(data) * Economy.PermanentDamageMultiplier(player, data)
-			* Economy.PermanentCrystalMultiplier(player, data)
+		local income = Economy.OfflineIncome(player, data)
 		local amount = OfflineEarningsRules.Earnings(income, secondsAway, settings)
 		if amount > 0 then
 			Economy.Grant(player, data, amount, "Offline")
