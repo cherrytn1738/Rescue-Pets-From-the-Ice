@@ -86,6 +86,9 @@ IceLooks.ToolSparks = {
 	Color3.fromRGB(90, 170, 255), -- Comet Hammer: comet blue
 	Color3.fromRGB(205, 120, 255), -- Cosmic Pick: violet
 	Color3.fromRGB(255, 170, 240), -- Starbreaker: starburst pink
+	-- the exclusive tools (UpgradeConfig.ExclusiveTools: the daily calendar's), by their look tier
+	[19] = Color3.fromRGB(170, 245, 255), -- Frostfang Twinblade: frost cyan-white
+	[20] = Color3.fromRGB(140, 255, 200), -- Aurora Scythe: aurora green
 }
 
 -- The magical tools (tiers 11-18; docs/GAME_DESIGN.md, "The tools' look"): a soft light in the tool's spark colour
@@ -101,6 +104,9 @@ IceLooks.ToolMagic = {
 	[16] = { Hit = "Comet", Light = { 8.5, 1.25 } }, -- Comet Hammer: comet fire
 	[17] = { Hit = "Cosmic", Light = { 9, 1.4 } }, -- Cosmic Pick: cosmic sparkles
 	[18] = { Hit = "Starburst", Light = { 10, 1.6 } }, -- Starbreaker: the big starburst
+	-- the exclusive tools, as strong as the top tiers
+	[19] = { Hit = "FrostBurst", Light = { 9.5, 1.5 } }, -- Frostfang Twinblade: a burst of frost
+	[20] = { Hit = "AuroraSweep", Light = { 10, 1.6 } }, -- Aurora Scythe: a sweep of aurora light
 }
 -- The themed hit effects: particles burst out of the strike point (EffectsConfig textures), along the face's normal.
 --   Texture, Colours (start, end), Count, Speed {min, max}, Spread (degrees), Size {start, end} (studs), Life {min, max}
@@ -126,6 +132,10 @@ IceLooks.MagicHits = {
 		Size = { 1.5, 0 }, Life = { 0.8, 1.2 }, Gravity = -3, Spin = 240, Light = 0.4, Flash = { 5, 0.2 } },
 	Starburst = { Texture = "Star", Colours = { c(255, 245, 200), c(255, 140, 230) }, Count = 26, Speed = { 14, 28 }, Spread = 180,
 		Size = { 3.2, 0 }, Life = { 0.6, 1.0 }, Gravity = 0, Spin = 200, Light = 0.5, Flash = { 11, 0.28 } },
+	FrostBurst = { Texture = "Snowflake", Colours = { c(255, 255, 255), c(120, 225, 255) }, Count = 22, Speed = { 8, 16 }, Spread = 90,
+		Size = { 1.6, 0.2 }, Life = { 0.6, 1.0 }, Gravity = 6, Spin = 220, Light = 0.4, Flash = { 7, 0.22 } },
+	AuroraSweep = { Texture = "SoftGlow", Colours = { c(120, 255, 190), c(200, 120, 255) }, Count = 16, Speed = { 6, 12 }, Spread = 120,
+		Size = { 3.2, 0 }, Life = { 0.7, 1.1 }, Gravity = -4, Spin = 60, Light = 0.4, Flash = { 9, 0.26 } },
 	-- the middle tiers' small hits (ToolAuras[6-10].Hit)
 	Frost = { Texture = "Snowflake", Colours = { c(240, 250, 255), c(150, 220, 255) }, Count = 9, Speed = { 4, 8 }, Spread = 70,
 		Size = { 0.9, 0.2 }, Life = { 0.5, 0.8 }, Gravity = 6, Spin = 120, Light = 0.2 },
@@ -150,7 +160,8 @@ IceLooks.MagicHits = {
 --   Texture, Colours (start, end), Rate (/s), Life {min, max}, Size {start, end}, Speed {min, max}, Spread (degrees),
 --   Gravity (+ pulls down, - floats up), Drag, Spin (degrees/s), Alpha (start transparency), Light (0-1 additive).
 -- Extras: Arcs (flickering Beams between two points: the Thunder Hammer's fins), Ribbon (a waving Beam along the blade:
--- the Aurora Blade).
+-- the Aurora Blade), Shift (the glow meshes whose names end in Part cycle through Colours every Seconds: the Aurora
+-- Scythe's blade of shifting aurora light).
 IceLooks.ToolAuraRules = {
 	FirstTier = 6, -- tiers below have no aura
 	OtherRate = 0.5, -- other players' tools: half rate within OtherDistance...
@@ -164,7 +175,7 @@ IceLooks.ToolAuraRules = {
 	-- how strong each tier's aura is: its particles' sizes times this, their rates times 1 + (Grow - 1) * GrowRate (not
 	-- the Locked ones: the Starbreaker's star rays keep their size)
 	Grow = { [6] = 1.5, [7] = 1.5, [8] = 1.55, [9] = 1.55, [10] = 1.6, [11] = 2.0, [12] = 2.05, [13] = 2.1, [14] = 2.2,
-		[15] = 2.25, [16] = 2.3, [17] = 2.4, [18] = 2.5 },
+		[15] = 2.25, [16] = 2.3, [17] = 2.4, [18] = 2.5, [19] = 2.4, [20] = 2.5 },
 	GrowRate = 0.7,
 	Moving = { Speed = 3, Rate = 2 }, -- while the holder moves faster than Speed (studs/s): rates x Rate, a trail of particles
 	-- tiers 11-18: a ribbon trail behind the striking end as the tool moves (walking, turning, swinging), in the tool's colour
@@ -249,6 +260,23 @@ IceLooks.ToolAuras = {
 		{ Texture = "Sparkle", From = "Head", Colours = { c(255, 245, 210), c(255, 150, 230) }, Rate = 12, Life = { 0.4, 0.8 },
 			Size = { 0.6, 0 }, Speed = { 0.2, 0.8 }, Spread = 180, Spin = 120, Light = 0.6 },
 	} },
+	-- the exclusive tools (the daily calendar's), as strong as tiers 11-18
+	[19] = { Emitters = { -- Frostfang Twinblade: frost mist curling off both fangs, snowflakes and glints
+		{ Texture = "SoftGlow", From = "Head", Colours = { c(225, 250, 255), c(130, 215, 255) }, Rate = 5, Life = { 0.7, 1.1 },
+			Size = { 0.5, 1.2 }, Speed = { 0.2, 0.6 }, Spread = 180, Gravity = 1, Alpha = 0.6, Light = 0.2 },
+		{ Texture = "Snowflake", From = "Head", Colours = { c(255, 255, 255), c(170, 230, 255) }, Rate = 7, Life = { 0.7, 1.1 },
+			Size = { 0.24, 0.06 }, Speed = { 0.3, 1 }, Spread = 180, Gravity = 3, Spin = 140, Light = 0.35 }, -- (small: never a blizzard over the avatar)
+		{ Texture = "Sparkle", From = "Head", Colours = { c(255, 255, 255), c(150, 240, 255) }, Rate = 6, Life = { 0.3, 0.6 },
+			Size = { 0.55, 0 }, Speed = { 0, 0.3 }, Spread = 180, Light = 0.6 },
+	} },
+	[20] = { Emitters = { -- Aurora Scythe: aurora motes drifting off the crescent, sparkles
+		{ Texture = "SoftGlow", From = "Head", Colours = { c(120, 255, 190), c(200, 120, 255) }, Rate = 9, Life = { 0.6, 1.0 },
+			Size = { 0.5, 0 }, Speed = { 0.1, 0.4 }, Spread = 40, Gravity = -1, Spin = 30, Alpha = 0.3, Light = 0.35 },
+		{ Texture = "Star", From = "Head", Colours = { c(235, 255, 245), c(255, 150, 220) }, Rate = 6, Life = { 0.4, 0.8 },
+			Size = { 0.55, 0 }, Speed = { 0.2, 0.7 }, Spread = 180, Spin = 160, Light = 0.55 },
+	}, Ribbon = { From = { Anchor = "TrailA", At = V3(0, 0, 0.3) }, To = { Anchor = "TrailB", At = V3(0, 0, 0.3) },
+		Width = 0.4, Colours = { c(120, 255, 190), c(200, 120, 255) }, Wave = 1.0 },
+		Shift = { Part = "BladeGlow", Seconds = 6, Colours = { c(120, 255, 190), c(110, 220, 255), c(190, 130, 255), c(255, 150, 215) } } },
 }
 
 -- The hit effect a tier has (a MagicHits key): the magical tiers' (ToolMagic), else the middle tiers' (ToolAuras).

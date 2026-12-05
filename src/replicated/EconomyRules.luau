@@ -59,15 +59,50 @@ function EconomyRules.BestToolTier(data): number
 	return tier
 end
 
--- The tool the player holds, which is the tool for everything (tap damage, its look, swing, aura, hits): the one
--- they chose (data.EquippedTool) while they own it, else their best (a rebirth resets the tools, so a choice from
--- the last run falls back here).
+-- Does the player own this exclusive tool (UpgradeConfig.ExclusiveTools: the daily calendar's, kept forever)?
+function EconomyRules.OwnsExclusive(data, id): boolean
+	return type(id) == "string" and UpgradeConfig.ExclusiveById[id] ~= nil and type(data.ExclusiveTools) == "table"
+		and data.ExclusiveTools[id] == true
+end
+
+-- The exclusive tool the player holds (its UpgradeConfig.ExclusiveTools entry), or nil: the one they chose
+-- (data.EquippedExclusive) while they own it.
+function EconomyRules.HeldExclusive(data)
+	local id = data.EquippedExclusive
+	return if EconomyRules.OwnsExclusive(data, id) then UpgradeConfig.ExclusiveById[id] else nil
+end
+
+-- Can the player hold this exclusive tool? -> ok, a reason when not.
+function EconomyRules.CanEquipExclusive(data, id): (boolean, string?)
+	local tool = type(id) == "string" and UpgradeConfig.ExclusiveById[id]
+	if not tool then
+		return false, "Unknown tool."
+	end
+	if not EconomyRules.OwnsExclusive(data, id) then
+		return false, "You haven't won the " .. tool.Name .. " yet."
+	end
+	return true, nil
+end
+
+-- The tool tier the player's taps hit with (tap damage): the one they chose (data.EquippedTool) while they own it, else
+-- their best (a rebirth resets the tools, so a choice from the last run falls back here). Holding an exclusive tool
+-- hits with the best tool owned this run, so it never makes a player weaker or stronger.
 function EconomyRules.ToolTier(data): number
+	if EconomyRules.HeldExclusive(data) then
+		return EconomyRules.BestToolTier(data)
+	end
 	local chosen = data.EquippedTool
 	if chosen ~= nil and EconomyRules.OwnsTool(data, chosen) then
 		return chosen
 	end
 	return EconomyRules.BestToolTier(data)
+end
+
+-- The look of the tool in hand (its model, aura, sparks, magic): an exclusive tool's look tier (19, 20) while one is
+-- held, else ToolTier.
+function EconomyRules.ToolLookTier(data): number
+	local exclusive = EconomyRules.HeldExclusive(data)
+	return if exclusive then exclusive.Tier else EconomyRules.ToolTier(data)
 end
 
 -- Can the player hold this tier? -> ok, a reason when not.

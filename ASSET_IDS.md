@@ -121,6 +121,8 @@ Every uploaded asset of the game, created by the group 921449746 with `tools/upl
 | Model | Tool tier 16 (Comet Hammer) | `store-assets/tools/fbx/Tool_T16.fbx` | 117002597001166 | Approved |
 | Model | Tool tier 17 (Cosmic Pick) | `store-assets/tools/fbx/Tool_T17.fbx` | 93856558816882 | Approved |
 | Model | Tool tier 18 (Starbreaker) | `store-assets/tools/fbx/Tool_T18.fbx` | 81811013570207 | Approved |
+| Model | Tool tier 19 (Frostfang Twinblade) | `store-assets/tools/fbx/Tool_T19.fbx` | 106196228505352 | Approved |
+| Model | Tool tier 20 (Aurora Scythe) | `store-assets/tools/fbx/Tool_T20.fbx` | 71158054025027 | Approved |
 | Model | Retired ice pick 1 (Wooden) | `store-assets/tools/fbx/IcePick_T1.fbx` | 87084297887291 | Approved |
 | Model | Retired ice pick 2 (Stone) | `store-assets/tools/fbx/IcePick_T2.fbx` | 90204611101082 | Approved |
 | Model | Retired ice pick 3 (Iron) | `store-assets/tools/fbx/IcePick_T3.fbx` | 114047905090497 | Approved |

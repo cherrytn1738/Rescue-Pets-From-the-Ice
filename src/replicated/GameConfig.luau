@@ -41,7 +41,6 @@ return {
 
 	-- The daily crystal chest: once a UTC day, IncomeSeconds of the player's crystals per second (at
 	-- least Minimum). Our starting values; the doc names the chest, not the amount.
-	Daily = { IncomeSeconds = 300, Minimum = 100 },
 
 	-- The group reward: members of the game's group earn +10% crystals.
 	Group = { Id = 921449746, Bonus = 0.10 },

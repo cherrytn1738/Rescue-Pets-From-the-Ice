@@ -712,5 +712,17 @@ return {
 			TrailA = { Position = Vector3.new(-0, 1.95, 0), Out = Vector3.new(-0, 1, 0), Up = Vector3.new(-0, 0, 1) },
 			TrailB = { Position = Vector3.new(-0, 5.45, 0), Out = Vector3.new(-0, 1, 0), Up = Vector3.new(-0, 0, 1) },
 		} },
+		[19] = { Name = "Frostfang Twinblade", Family = "Sword", Attachments = {
+			Grip = { Position = Vector3.new(-0, 0.62, 0), Out = Vector3.new(-0, 1, 0), Up = Vector3.new(-0, 0, 1) },
+			Tip = { Position = Vector3.new(-0.886, 3.646, 0), Out = Vector3.new(-1, 0, 0), Up = Vector3.new(-0, 1, 0) },
+			TrailA = { Position = Vector3.new(-0, 1.77, 0), Out = Vector3.new(-0, 1, 0), Up = Vector3.new(-0, 0, 1) },
+			TrailB = { Position = Vector3.new(-0, 4.95, 0), Out = Vector3.new(-0, 1, 0), Up = Vector3.new(-0, 0, 1) },
+		} },
+		[20] = { Name = "Aurora Scythe", Family = "Axe", Attachments = {
+			Grip = { Position = Vector3.new(-0, 0.7, 0), Out = Vector3.new(-0, 1, 0), Up = Vector3.new(-0, 0, 1) },
+			Tip = { Position = Vector3.new(-2.798, 3.599, 0), Out = Vector3.new(-0.01, -1, 0), Up = Vector3.new(-1, 0.01, 0) },
+			TrailA = { Position = Vector3.new(-0.4, 4.887, 0), Out = Vector3.new(-0, 1, 0), Up = Vector3.new(-0, 0, 1) },
+			TrailB = { Position = Vector3.new(-2.798, 3.599, 0), Out = Vector3.new(-0, 1, 0), Up = Vector3.new(-0, 0, 1) },
+		} },
 	},
 }

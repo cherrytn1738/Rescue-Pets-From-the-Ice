@@ -163,6 +163,16 @@ UITheme.Icons = {
 	Tool16 = "rbxassetid://133148982566699",
 	Tool17 = "rbxassetid://125498810891838",
 	Tool18 = "rbxassetid://124920086998466",
+	-- the exclusive tools (the daily calendar's: look tiers 19, 20), and their big pictures for the calendar's tiles
+	Tool19 = "rbxassetid://109881355093669",
+	Tool20 = "rbxassetid://128168062767654",
+	DailyTwinblade = "rbxassetid://101650879907011",
+	DailyScythe = "rbxassetid://98944623551767",
+	-- the friend boost, invites and the daily calendar (compose_icons.py --ui Friends Invite Calendar Daily: 2D)
+	Friends = "rbxassetid://132468623116218",
+	Invite = "rbxassetid://132235729111083",
+	Calendar = "rbxassetid://132747792066895",
+	Daily = "rbxassetid://122794878468547",
 	FrostTouch = "rbxassetid://83885185754286",
 	BiggerBurst = "rbxassetid://101644423518291",
 	CrystalYield = "rbxassetid://87468174560263",
@@ -266,6 +276,8 @@ UITheme.ShopIcons = {
 }
 -- A rank's free Mythic Block (the Rebirth screen) shows the product's own picture.
 UITheme.Icons.UnlockMythicBlock = UITheme.ShopIcons.MythicBlock
+UITheme.Icons.MythicBlock = UITheme.ShopIcons.MythicBlock -- (the daily calendar's tiles)
+UITheme.Icons.MythicBlock3 = UITheme.ShopIcons.MythicBlock3
 -- Luck (the HUD readout, the Luck panel's sources, LuckConfig.Sources' Icon keys): the clover, the items' own pictures,
 -- the rank badge (Rank: the player's own, chosen by the panel) and the Book.
 UITheme.Icons.Luck = "rbxassetid://135303901705752"

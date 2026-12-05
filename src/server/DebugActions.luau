@@ -46,6 +46,8 @@ local RobuxShop = require(script.Parent.RobuxShop)
 local RobuxPerks = require(script.Parent.RobuxPerks)
 local LuckService = require(script.Parent.LuckService)
 local SocialService = require(script.Parent.SocialService)
+local DailyService = require(script.Parent.DailyService)
+local DailyRules = require(ReplicatedStorage.DailyRules)
 local BlockRules = require(ReplicatedStorage.BlockRules)
 local RevealRules = require(ReplicatedStorage.RevealRules)
 local RouletteConfig = require(ReplicatedStorage.RouletteConfig)
@@ -866,13 +868,49 @@ local ACTIONS = {
 			return `{target.Name}: onboarding {tostring(funnels.Onboarding)} of {#AnalyticsConfig.Onboarding}{waiting}; layers funnel {tostring(funnels.Layers)}, ranks funnel {tostring(funnels.Ranks)}`
 		end,
 	},
+	-- The daily calendar (DailyService; docs/GAME_DESIGN.md "Daily rewards")
 	{
-		Id = "DailyChestYesterday", Group = "Progress", Label = "Daily chest: last opened yesterday (it can be opened again)",
-		Run = function(target)
+		Id = "DailyPretendDay", Group = "Daily", Label = "Daily: pretend today is UTC day N, for everyone here (Studio; 0 = the real day; today is shown)", NoTarget = true,
+		Params = { amountParam("Day", "UTC day number (0 = real)", 0, 1_000_000, 0) },
+		Run = function(_, args)
+			studioOnly()
+			Workspace:SetAttribute("StudioDailyDay", if args.Day > 0 then args.Day else nil)
+			return `Daily: today is UTC day {DailyService.Today()} (the real day is {DailyRules.Today(os.time())})`
+		end,
+	},
+	{
+		Id = "DailySetDay", Group = "Daily", Label = "Daily: set the target's streak (the next day to claim, weeks done) and make today's ready",
+		Params = { amountParam("Day", "Next day to claim (1-7)", 1, 7, 7), amountParam("Weeks", "Weeks completed", 0, 100, 0) },
+		Run = function(target, args)
 			local data = dataOf(target)
-			data.DailyClaimDay = RewardService.Today() - 1
+			data.Daily.Day, data.Daily.Weeks = args.Day, args.Weeks
+			data.Daily.LastClaim = DailyService.Today() - 1
 			PlayerData.MarkImportant(target)
-			return `{target.Name}'s daily chest was last opened yesterday: it opens again now`
+			PlayerData.Publish(target)
+			return `{target.Name}: day {args.Day} is ready (weeks done {args.Weeks})`
+		end,
+	},
+	{
+		Id = "DailyClaimNow", Group = "Daily", Label = "Daily: claim the target's next day now (even if today's is claimed)",
+		Run = function(target)
+			local result = DailyService.Claim(target, true)
+			return `{target.Name}: {result.message}`
+		end,
+	},
+	{
+		Id = "DailyReset", Group = "Daily", Label = "Daily: reset the target's calendar (day 1 ready; optionally forget the exclusive tools)",
+		Params = { { Name = "Tools", Label = "Also forget the exclusive tools", Kind = "choice", Choices = onOff, Default = "Off" } },
+		Run = function(target, args)
+			local data = dataOf(target)
+			data.Daily.Day, data.Daily.LastClaim, data.Daily.Weeks = 1, 0, 0
+			if args.Tools == "On" then
+				table.clear(data.ExclusiveTools)
+				data.EquippedExclusive = nil
+			end
+			PlayerData.MarkImportant(target)
+			PlayerData.Publish(target)
+			PickService.Refresh(target)
+			return `{target.Name}'s calendar is reset{if args.Tools == "On" then ", exclusive tools forgotten" else ""}`
 		end,
 	},
 	{

@@ -600,11 +600,16 @@ TOOL_COLOURS = [(255, 170, 90), (215, 215, 205), (255, 140, 70), (235, 245, 255)
 TOOL_NAMES = ['Wooden Pick', 'Stone Hammer', 'Copper Axe', 'Iron Pick', 'Steel Sword', 'Frost Spear', 'Gold Hammer', 'Crystal Axe',
               'Ice Drill', 'Diamond Sword', 'Flame Pick', 'Thunder Hammer', 'Aurora Blade', 'Lava Axe', 'Starfall Spear', 'Comet Hammer',
               'Cosmic Pick', 'Starbreaker']
-for _t in range(1, 19):
+# the exclusive tools (Tool19-Tool20): their colour behind the head, no tier badge (they are not a buyable tier)
+TOOL_COLOURS += [(130, 230, 255), (150, 255, 200)]
+TOOL_NAMES += ['Frostfang Twinblade', 'Aurora Scythe']
+for _t in range(1, 21):
     _c = TOOL_COLOURS[_t - 1]
     UI_SPECS['Tool%d' % _t] = dict(card='Window', what='Tool tier %d: the %s, tier badge %d' % (_t, TOOL_NAMES[_t - 1], _t),
                                    glow=(220, 240, 255), sparkles=1 if _t >= 11 else 0, tier=_t, box=(70, 50, 890, 870),
                                    colours=(_c, tuple(int(v * 0.85) for v in _c), tuple(int(v * 0.42) for v in _c)))
+for _t in (19, 20):
+    UI_SPECS['Tool%d' % _t].update(what='Exclusive tool: the %s, no badge' % TOOL_NAMES[_t - 1], sparkles=2, badge=False)
 UI_SPECS.update({
     'FrostTouch': dict(card='Window', what='The iron pick crusted with ice inside a glowing frost swirl, snowflakes',
                        glow=(170, 230, 255), extras=['snowflakes'], sparkles=0),
@@ -653,6 +658,12 @@ UI_SPECS.update({
     'Sunburst': dict(card='Window', what='16 white rays, long and short, fading out (512x512; tinted and turned in the game)', flat=True),
     'Tick': dict(card='Window', what='A chunky green tick', flat=True),
     'ArrowRight': dict(card='Window', what='A chunky white-blue arrow pointing right', flat=True),
+    # the friend boost, invites and the daily calendar (SocialService, DailyService)
+    'Friends': dict(card='Pets', what='Two chunky round friends side by side, pink in front, ice blue behind, a little heart', flat=True),
+    'Invite': dict(card='Book', what='An ice-blue envelope with a pink heart seal and a gold plus', flat=True),
+    'Calendar': dict(card='Window', what='An icy calendar: a frosty cyan top with two gold rings and a blank white page (the game writes the date)',
+                     flat=True),
+    'Daily': dict(card='Window', what='The icy calendar with a big gold star on its page: the Daily button', flat=True),
 })
 # pet cards, the Ice Comet, the six ice layers (round badges, the level number over their lower part), Shatter Now,
 # the crystal counter and the empty state. behind: 2D extras drawn behind the subject (draw_impact, draw_comet_tail,
@@ -914,7 +925,7 @@ def compose_ui(work, key):
             draw_snowflake(canvas, l + (r - l) * fx, t + (b - t) * fy, rr, rot, FROST)
     for x, y, rr in free_spots(keep_clear, spec.get('sparkles', 0), sum(map(ord, key)), radius=0.44):
         ui_sparkle(canvas, x, y, rr * 1.3)
-    if spec.get('tier'):
+    if spec.get('tier') and spec.get('badge', True):
         tier_badge(canvas, spec['tier'], colours=spec['colours'][1:] if spec.get('colours') else None)
     os.makedirs(OUT_UI, exist_ok=True)
     path = os.path.join(OUT_UI, key + '.png')
@@ -999,7 +1010,117 @@ def flat_Sunburst():
     return path
 
 
-UI_FLAT = {'Sunburst': flat_Sunburst, 'Tick': flat_Tick, 'ArrowRight': flat_ArrowRight}
+def chunky_parts(key, parts, depth=24):
+    """several flat chunky shapes in one icon (chunky_flat's look): one shared dark side, INK outline and shadow round
+    them all, then each part's gradient face and gloss, back to front. parts: [(mask, top, bottom, side)]"""
+    union = Image.new('L', (S, S), 0)
+    for mask, *_ in parts:
+        union = ImageChops.lighter(union, mask)
+    side_all = Image.new('L', (S, S), 0)
+    side_all.paste(union, (0, depth))
+    both = ImageChops.lighter(union, side_all)
+    canvas = Image.new('RGBA', (S, S), (0, 0, 0, 0))
+    shadow = dilate(both, UI_RING).filter(ImageFilter.GaussianBlur(10))
+    moved = Image.new('L', (S, S), 0)
+    moved.paste(shadow, (0, 14))
+    canvas.alpha_composite(colour_layer(moved, (10, 10, 40), 0.35))
+    canvas.alpha_composite(colour_layer(dilate(both, UI_RING + 4), INK))
+    for mask, top, bottom, side in parts:
+        side_m = Image.new('L', (S, S), 0)
+        side_m.paste(mask, (0, depth))
+        canvas.alpha_composite(colour_layer(side_m, side))
+        # each part is ringed in ink where it covers the parts behind it
+        canvas.alpha_composite(colour_layer(dilate(mask, 14), INK))
+        l, t, r, b = mask.getbbox()
+        face = gradient((S, S), top, bottom, t, b)
+        face.putalpha(mask)
+        canvas.alpha_composite(face)
+        band = Image.new('L', (S, S), 0)
+        ImageDraw.Draw(band).rectangle((0, 0, S, t + (b - t) * 0.4), fill=70)
+        inner = mask.filter(ImageFilter.MinFilter(25)).filter(ImageFilter.GaussianBlur(6))
+        canvas.alpha_composite(colour_layer(ImageChops.multiply(band, inner), (255, 255, 255)))
+    os.makedirs(OUT_UI, exist_ok=True)
+    path = os.path.join(OUT_UI, key + '.png')
+    canvas.resize((UI_SIZE, UI_SIZE), Image.LANCZOS).save(path, optimize=True)
+    return path
+
+
+def _mask(draw_fn):
+    m = Image.new('L', (S, S), 0)
+    draw_fn(ImageDraw.Draw(m))
+    return m
+
+
+def _heart(d, cx, cy, r):
+    d.ellipse((cx - r, cy - r * 0.9, cx + r * 0.1, cy + r * 0.2), fill=255)
+    d.ellipse((cx - r * 0.1, cy - r * 0.9, cx + r, cy + r * 0.2), fill=255)
+    d.polygon([(cx - r * 0.97, cy - 0.2 * r), (cx + r * 0.97, cy - 0.2 * r), (cx, cy + r * 1.05)], fill=255)
+
+
+def flat_Friends():
+    def person(cx, top, w):
+        def draw(d):
+            d.ellipse((cx - w * 0.36, top, cx + w * 0.36, top + w * 0.72), fill=255)                     # the head
+            d.rounded_rectangle((cx - w / 2, top + w * 0.8, cx + w / 2, top + w * 1.55), radius=w * 0.36, fill=255)  # the body
+        return _mask(draw)
+    back = person(655, 170, 340)
+    front = person(430, 290, 390)
+    heart = _mask(lambda d: _heart(d, 830, 180, 90))
+    return chunky_parts('Friends', [
+        (back, (200, 240, 255), (90, 170, 235), (50, 110, 180)),
+        (front, (255, 200, 230), (240, 110, 175), (175, 60, 120)),
+        (heart, (255, 140, 170), (225, 40, 90), (150, 20, 60)),
+    ])
+
+
+def flat_Invite():
+    body = _mask(lambda d: d.rounded_rectangle((120, 270, 900, 800), radius=70, fill=255))
+    flap = _mask(lambda d: d.polygon([(150, 300), (870, 300), (510, 590)], fill=255))
+    seal = _mask(lambda d: _heart(d, 510, 560, 120))
+    plus = _mask(lambda d: (d.rounded_rectangle((745, 140, 845, 420), radius=40, fill=255),
+                            d.rounded_rectangle((655, 230, 935, 330), radius=40, fill=255)))
+    return chunky_parts('Invite', [
+        (body, (230, 248, 255), (140, 200, 240), (70, 120, 180)),
+        (flap, (255, 255, 255), (185, 225, 250), (90, 140, 200)),
+        (seal, (255, 150, 185), (225, 45, 100), (150, 20, 60)),
+        (plus, (255, 245, 150), (255, 190, 40), (190, 120, 20)),
+    ])
+
+
+def _calendar(key, star):
+    page = _mask(lambda d: d.rounded_rectangle((140, 200, 884, 900), radius=90, fill=255))
+    band = _mask(lambda d: (d.rounded_rectangle((140, 200, 884, 420), radius=90, fill=255), d.rectangle((140, 330, 884, 420), fill=255)))
+    rings = _mask(lambda d: (d.rounded_rectangle((285, 110, 365, 300), radius=40, fill=255),
+                             d.rounded_rectangle((659, 110, 739, 300), radius=40, fill=255)))
+    parts = [
+        (page, (255, 255, 255), (205, 230, 248), (110, 150, 200)),
+        (band, (150, 235, 255), (40, 150, 225), (25, 90, 160)),
+        (rings, (255, 245, 160), (240, 175, 40), (170, 110, 20)),
+    ]
+    if star:
+        def draw(d):
+            cx, cy, r = 512, 660, 205
+            pts = []
+            for i in range(10):
+                a = -math.pi / 2 + i * math.pi / 5
+                rr = r if i % 2 == 0 else r * 0.47
+                pts.append((cx + rr * math.cos(a), cy + rr * math.sin(a)))
+            d.polygon(pts, fill=255)
+        parts.append((_mask(draw).filter(ImageFilter.GaussianBlur(9)).point(lambda v: 255 if v > 128 else 0),
+                      (255, 248, 160), (255, 185, 30), (190, 120, 20)))
+    return chunky_parts(key, parts)
+
+
+def flat_Calendar():
+    return _calendar('Calendar', False)
+
+
+def flat_Daily():
+    return _calendar('Daily', True)
+
+
+UI_FLAT = {'Sunburst': flat_Sunburst, 'Tick': flat_Tick, 'ArrowRight': flat_ArrowRight, 'Friends': flat_Friends,
+           'Invite': flat_Invite, 'Calendar': flat_Calendar, 'Daily': flat_Daily}
 
 
 def card_tile(colour, size):
@@ -1081,7 +1202,7 @@ def render(work, names, jobs, mode='render'):
         print('building the ice picks ...')
         run_blender(['picks', work])
     if any(n.startswith('Tool') for n in names) and (not os.path.exists(os.path.join(work, 'tools.blend')) or '--fresh-tools' in sys.argv):
-        print('building the 18 tools ...')
+        print('building the tools ...')
         run_blender(['tools', work])
     def one(n):
         run_blender([mode, work, n])

@@ -244,6 +244,16 @@ function ToolAura.Dress(tool: Instance, own: boolean)
 			end
 		end
 	end
+	if spec.Shift and tool:GetAttribute("Skin") ~= "Golden" then
+		-- (the Aurora Scythe's blade: its light cycles through the aurora's colours; the emissive SurfaceAppearance is
+		-- tinted, or the part itself where Roblox doesn't take a tint)
+		state.shift = { spec = spec.Shift, parts = {} }
+		for _, part in tool:GetDescendants() do
+			if part:IsA("BasePart") and string.sub(part.Name, -#spec.Shift.Part) == spec.Shift.Part then
+				table.insert(state.shift.parts, { part = part, look = part:FindFirstChildOfClass("SurfaceAppearance") })
+			end
+		end
+	end
 	auras[tool] = state
 	tool.AncestryChanged:Connect(function(_, parent)
 		if not parent then
@@ -360,6 +370,19 @@ local function step()
 				state.ribbon.beam.Enabled = particles
 				state.ribbon.beam.CurveSize0 = state.ribbon.wave * math.sin(now * 1.3)
 				state.ribbon.beam.CurveSize1 = state.ribbon.wave * math.cos(now * 1.1)
+			end
+			if state.shift then
+				local colours = state.shift.spec.Colours
+				local t = (now / state.shift.spec.Seconds % 1) * #colours
+				local index = math.floor(t)
+				local colour = colours[index + 1]:Lerp(colours[(index + 1) % #colours + 1], t - index)
+				for _, entry in state.shift.parts do
+					if not (entry.look and pcall(function()
+						entry.look.Color = colour
+					end)) then
+						entry.part.Color = colour
+					end
+				end
 			end
 			if #state.glow > 0 then
 				local pulse = RULES.Pulse.Depth * (0.5 + 0.5 * math.sin(now * RULES.Pulse.Speed)) * (1 - flare)

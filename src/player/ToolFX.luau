@@ -345,15 +345,25 @@ local function flash(tool: Tool, colour: Color3)
 	end
 end
 
+-- (the daily calendar's exclusive-tool moment uses these too: DailyWindow.client)
+ToolFX.SpinningTool = spinningTool
+function ToolFX.Flash(tool: Tool, colour: Color3)
+	flash(tool, colour)
+	ToolAura.Flare(tool, "NewTool")
+end
+
 local lastTier: number? = nil
 local function onOwnTool(tool: Tool)
+	if tool:GetAttribute("Exclusive") then
+		return -- (an exclusive tool taken off the shelf isn't a new tool: the daily calendar shows its own moment)
+	end
 	local tier = tierOf(tool)
 	local previous = lastTier
 	lastTier = tier
 	if not previous or tier <= previous then
 		return -- (joining, a respawn, a rebirth, a new skin: no new tool)
 	end
-	local info = UpgradeConfig.Tools[tier]
+	local info = UpgradeConfig.ToolLook(tier)
 	local colour = IceLooks.ToolSparks[tier] or WHITE
 	Banners.Big("New tool!", info and info.Name or "", colour, 2.8, function(frame)
 		return spinningTool(frame, tool)

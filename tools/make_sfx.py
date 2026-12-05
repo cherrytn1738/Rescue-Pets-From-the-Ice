@@ -1013,6 +1013,37 @@ def grand_fanfare(style, kind):
     return trim(reverb(lowpass(out, 6800, order=3), 0.32, 1.2, 1.2), -48)
 
 
+def daily_stamp():
+    """The daily calendar's checkmark stamping on (the roulette's soft family): the landing key press's round thud under
+    a two-note glassy chime (G5, C6) and a few sparkles. About 0.7 s."""
+    rng = np.random.default_rng(7100)
+    thud = key_press("B", 1, land=True) * 0.9
+    chime = mix((glass(note("G5"), 0.55, rng, bright=0.8) * 0.32, 0.03), (glass(note("C6"), 0.6, rng, bright=0.8) * 0.36, 0.1))
+    shine = sparkle(rng, 0.45, 7, 3200, 7000, 0.16)
+    out = mix((thud, 0), (chime, 0), (shine, 0.12))
+    return trim(reverb(lowpass(out, 7500, order=3), 0.18, 0.7, 0.6), -48)
+
+
+def daily_fanfare():
+    """The daily calendar's big moment (days 6 and 7: an exclusive tool, Mythic Blocks): the grand reveal's fanfare,
+    shorter: a brass pickup G4 C5 E5 into a held G5 over a C major chord, timpani, bells up an arpeggio, a choir and
+    sparkles. About 2.6 s."""
+    rng = np.random.default_rng(7200)
+    parts = []
+    for start, name, length in ((0.0, "G4", 0.13), (0.14, "C5", 0.13), (0.28, "E5", 0.13), (0.42, "G5", 1.3)):
+        f = note(name)
+        parts.append((brass(f, length + 0.08, rng) * 0.55, start))
+        parts.append((brass(f / 2, length + 0.08, rng) * 0.25, start))
+    parts.append((mix(*[(brass(note(n), 1.5, rng) * 0.28, 0) for n in ("C4", "E4", "G4", "C5")]) / 1.6, 0.42))
+    parts.append((timpani(note("C2"), 1.0, 0.55), 0.0))
+    parts.append((timpani(note("C2"), 1.2, 0.7), 0.42))
+    parts.append((mix(*[(bell(note(n), 0.6, index=1.1) * 0.16, i * 0.06) for i, n in enumerate(["C6", "E6", "G6", "C7"])]), 0.45))
+    parts.append((choir([note(n) for n in ("C4", "E4", "G4", "C5")], 1.7, rng, rise=0.15, release=0.7) * 0.6, 0.42))
+    parts.append((sparkle(rng, 1.4, 14, 2800, 6500, 0.15), 0.5))
+    out = mix(*parts)
+    return trim(reverb(lowpass(out, 6800, order=3), 0.3, 1.0, 1.0), -48)
+
+
 def voice_wyrm():
     """The Frost Wyrm: a deep icy roar (a growl gliding down through two formants, roughness, an icy breath and
     glassy shimmer on its tail)."""
@@ -1110,6 +1141,8 @@ SOUNDS = {
     "CometChime": comet_chime,
     "SleighBells": sleigh_bells,
     "PresentOpen": present_open,
+    "DailyStamp": daily_stamp,
+    "DailyFanfare": daily_fanfare,
 }
 
 

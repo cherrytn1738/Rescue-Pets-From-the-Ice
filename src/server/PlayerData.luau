@@ -37,6 +37,7 @@ local VariantRules = require(ReplicatedStorage.VariantRules)
 local MonetizationConfig = require(ReplicatedStorage.MonetizationConfig)
 local MonetizationRules = require(ReplicatedStorage.MonetizationRules)
 local UpgradeConfig = require(ReplicatedStorage.UpgradeConfig)
+local DailyRules = require(ReplicatedStorage.DailyRules)
 local SocialRules = require(ReplicatedStorage.SocialRules)
 local WelcomeBackRules = require(ReplicatedStorage.WelcomeBackRules)
 
@@ -63,6 +64,7 @@ local ONBOARDING_STEPS = #AnalyticsConfig.Onboarding -- (Funnels)
 local PROGRESS_STEPS = { -- (Funnels: the progression funnels' step counts)
 	Layers = #AnalyticsConfig.Progression.Layers.Steps,
 	Ranks = #AnalyticsConfig.Progression.Ranks.Steps,
+	Daily = if AnalyticsConfig.Progression.Daily then #AnalyticsConfig.Progression.Daily.Steps else 0,
 }
 local MAX_ID_TEXT = 64 -- purchase ids, gift ids, names, store names and keys
 local MAX_USER_ID = 2 ^ 53 -- (Studio test players have negative ids)
@@ -208,7 +210,10 @@ end
 --        owned), Pets ({ Uid, CreatureId, Golden, Locked?, Variant? }; Variant absent or unknown = Normal),
 --        Equipped (pet uids), BookSeen ({ [creature id] = rescue count }), FrostCores, Rebirths,
 --        MaxLayerOpened, CreaturesRescued, TutorialStep, Advent (the Christmas advent calendar: { Year, Opened =
---        door days }; another year's starts empty). The doc's codesRedeemed is Codes, lastOnline is
+--        door days }; another year's starts empty), Daily (the 7-day calendar: { Day, LastClaim, Weeks }, DailyRules),
+--        ExclusiveTools ({ [tool id] = true }, the calendar's exclusive tools, kept forever) and EquippedExclusive (the one
+--        held), ReferredBy (who invited this player, a user id) and Referrals ({ Count, Ids, LastAt }, plus Pending in the
+--        store only: SocialRules). The doc's codesRedeemed is Codes, lastOnline is
 --        LeftAt and purchaseIds is Receipts (below). Bought pass ownership is never saved (GamePasses);
 --        a pass received as a gift is (GiftedPasses).
 --      Robux bookkeeping: Receipts ({ Id, Product, At, For }), PendingGifts ({ [product key] = intent }),
@@ -379,8 +384,29 @@ local function validate(record)
 	end
 	data.BookNew = fresh
 
-	-- The daily chest: the day number (os.time() // 86400, UTC) it was last opened, 0 = never.
-	data.DailyClaimDay = if isInteger(data.DailyClaimDay, 0, MAX_AMOUNT) then data.DailyClaimDay else 0
+	-- Daily: the 7-day calendar ({ Day, LastClaim, Weeks }: DailyRules). It stops a day paying twice (days 6 and 7 give
+	-- exclusive tools), so one that can't be read fails closed. (DailyClaimDay, the old one-chest daily, is gone.)
+	local daily = DailyRules.Clean(data.Daily)
+	if not daily then
+		return nil, "invalid Daily"
+	end
+	data.Daily = daily
+	data.DailyClaimDay = nil
+	-- ExclusiveTools: { [tool id] = true }, the exclusive tools won (kept forever, never reset by a rebirth). Not a table
+	-- fails closed; unknown ids and other values drop. EquippedExclusive: the one held (an owned id), or nothing.
+	if data.ExclusiveTools ~= nil and type(data.ExclusiveTools) ~= "table" then
+		return nil, "invalid ExclusiveTools"
+	end
+	local exclusive = {}
+	for id, value in data.ExclusiveTools or {} do
+		if UpgradeConfig.ExclusiveById[id] and value == true then
+			exclusive[id] = true
+		end
+	end
+	data.ExclusiveTools = exclusive
+	if not (type(data.EquippedExclusive) == "string" and exclusive[data.EquippedExclusive]) then
+		data.EquippedExclusive = nil
+	end
 
 	-- Settings (the gear button): music and sound volume 0-1, and reduced effects for low-end phones.
 	local settings = if type(data.Settings) == "table" then data.Settings else {}
@@ -632,7 +658,9 @@ local function publish(player, session)
 		CreaturesRescued = data.CreaturesRescued,
 		TutorialStep = data.TutorialStep,
 		Settings = data.Settings,
-		DailyClaimDay = data.DailyClaimDay,
+		Daily = data.Daily,
+		ExclusiveTools = data.ExclusiveTools,
+		EquippedExclusive = data.EquippedExclusive,
 		MythicBlocks = data.MythicBlocks,
 		LuckPotion = data.LuckPotion,
 		Advent = data.Advent,
@@ -706,7 +734,15 @@ local function gameFieldsValid(data): boolean
 		end
 	end
 	if type(data.BookGolden) ~= "table" or type(data.BookNew) ~= "table" or type(data.Settings) ~= "table"
-		or not isInteger(data.DailyClaimDay, 0, MAX_AMOUNT) then
+		or not DailyRules.IsClean(data.Daily) or type(data.ExclusiveTools) ~= "table" then
+		return false
+	end
+	for id, value in data.ExclusiveTools do
+		if not UpgradeConfig.ExclusiveById[id] or value ~= true then
+			return false
+		end
+	end
+	if data.EquippedExclusive ~= nil and data.ExclusiveTools[data.EquippedExclusive] ~= true then
 		return false
 	end
 	if type(data.Advent) ~= "table" or type(data.Advent.Year) ~= "number" or type(data.Advent.Opened) ~= "table" then

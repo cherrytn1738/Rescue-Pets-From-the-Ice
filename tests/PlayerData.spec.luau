@@ -44,7 +44,8 @@ return function(sources)
 	}
 	local TestAnalyticsConfig = {
 		Onboarding = { "S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8", "S9", "S10" },
-		Progression = { Layers = { Steps = { "L1", "L2", "L3", "L4", "L5", "L6" } }, Ranks = { Steps = { "R1", "R3", "R6", "R10" } } },
+		Progression = { Layers = { Steps = { "L1", "L2", "L3", "L4", "L5", "L6" } }, Ranks = { Steps = { "R1", "R3", "R6", "R10" } },
+			Daily = { Steps = { "D1", "D2", "D3", "D4", "D5", "D6", "D7" } } },
 	}
 	local STEPS = #TestAnalyticsConfig.Onboarding
 
@@ -73,6 +74,8 @@ return function(sources)
 	testReplicated.LuckConfig = loadShared("LuckConfig")
 	testReplicated.VariantConfig = loadShared("VariantConfig")
 	testReplicated.VariantRules = loadShared("VariantRules")
+	testReplicated.DailyConfig = loadShared("DailyConfig")
+	testReplicated.DailyRules = loadShared("DailyRules")
 	testReplicated.SocialConfig = loadShared("SocialConfig")
 	testReplicated.SocialRules = loadShared("SocialRules")
 	-- The game's real configs (the save checks ids against them).
@@ -259,7 +262,9 @@ return function(sources)
 	check(data.FrostCores == 0 and data.Rebirths == 0 and data.CreaturesRescued == 0, "...no Frost Cores, rebirths or rescues")
 	check(data.MaxLayerOpened == LayerConfig.FloorLayer, "...and every layer down to the floor layer (" .. LayerConfig.FloorLayer .. ") open")
 	check(data.TutorialStep == 1, "...on the tutorial's first step")
-	check(next(data.BookGolden) == nil and #data.BookNew == 0 and data.DailyClaimDay == 0, "...no Golden page entries, no New! badges, the daily chest never opened")
+	check(next(data.BookGolden) == nil and #data.BookNew == 0 and data.Daily.Day == 1 and data.Daily.LastClaim == 0 and data.Daily.Weeks == 0,
+		"...no Golden page entries, no New! badges, the daily calendar on day 1, never claimed")
+	check(next(data.ExclusiveTools) == nil and data.EquippedExclusive == nil, "...no exclusive tools")
 	check(data.Settings.Music == 1 and data.Settings.Sounds == 1 and data.Settings.ReducedEffects == false, "...and default settings")
 	check(type(starter:GetAttribute("Progress")) == "string", "the panels' Progress copy is published")
 	check(starter:GetAttribute("Crystals") == 0 and starter:GetAttribute("BlockLevel") == 1, "display attributes are published")
@@ -294,7 +299,9 @@ return function(sources)
 	live.BookGolden.AuroraFox = true
 	table.insert(live.BookNew, "SnowBunny")
 	table.insert(live.BookNew, "Golden:AuroraFox") -- (a new Golden version's badge: the save must accept it)
-	live.DailyClaimDay, live.Settings.ReducedEffects, live.Settings.Music = 20415, true, 0.25
+	live.Daily.Day, live.Daily.LastClaim, live.Daily.Weeks = 6, 20415, 2
+	live.ExclusiveTools.AuroraScythe, live.EquippedExclusive = true, "AuroraScythe"
+	live.Settings.ReducedEffects, live.Settings.Music = true, 0.25
 	leave(starter)
 	local saved = record(30)
 	check(saved.Crystals == 1234.5 and saved.CrystalsAllTime == 1e40 and saved.BlockLevel == 24, "crystals (fractional and huge) and the block level are saved")
@@ -312,8 +319,10 @@ return function(sources)
 		and data.MaxLayerOpened == 6 and data.CreaturesRescued == 9 and data.TutorialStep == 5, "...and the rest")
 	check(starter:GetAttribute("Crystals") == 1234.5 and starter:GetAttribute("Rebirths") == 3, "the attributes show the loaded values")
 	check(data.BookNew[2] == "Golden:AuroraFox", "a Golden page New! badge is saved and loaded (it used to fail the save)")
-	check(data.BookGolden.AuroraFox == true and data.BookNew[1] == "SnowBunny" and data.DailyClaimDay == 20415
-		and data.Settings.ReducedEffects == true and data.Settings.Music == 0.25, "the Golden page, New! badges, daily chest and settings are saved")
+	check(data.BookGolden.AuroraFox == true and data.BookNew[1] == "SnowBunny" and data.Daily.Day == 6 and data.Daily.LastClaim == 20415
+		and data.Daily.Weeks == 2 and data.Settings.ReducedEffects == true and data.Settings.Music == 0.25,
+		"the Golden page, New! badges, daily calendar and settings are saved")
+	check(data.ExclusiveTools.AuroraScythe == true and data.EquippedExclusive == "AuroraScythe", "the exclusive tools and the one held are saved")
 	leave(starter)
 
 	-- Loading cleans what it can: unknown ids are dropped, a broken block is rolled again.
@@ -334,7 +343,9 @@ return function(sources)
 		BookSeen = { SealPup = 3, MiniYeti = "lots", Dinosaur = 2 },
 		BookGolden = { SealPup = true, Dinosaur = true, MiniYeti = "yes" },
 		BookNew = { "SealPup", "SealPup", "Dinosaur", "SnowBunny", "Golden:SealPup", "Golden:MiniYeti", "Golden:Nope", 5 },
-		DailyClaimDay = -4,
+		DailyClaimDay = 20400, -- (the old one-chest daily: dropped)
+		ExclusiveTools = { FrostfangTwinblade = true, RetiredBlade = true, AuroraScythe = "yes" },
+		EquippedExclusive = "AuroraScythe", -- (not owned: dropped)
 		Settings = { Music = 7, Sounds = "loud" },
 		TutorialStep = 99,
 	})
@@ -352,7 +363,10 @@ return function(sources)
 	check(data.BookGolden.SealPup == true and data.BookGolden.Dinosaur == nil and data.BookGolden.MiniYeti == nil, "the Golden page keeps known creatures marked true")
 	check(#data.BookNew == 2 and data.BookNew[1] == "SealPup" and data.BookNew[2] == "Golden:SealPup",
 		"New! badges: only seen, known creatures, each once; a Golden page badge only for a Golden version made")
-	check(data.DailyClaimDay == 0 and data.Settings.Music == 1 and data.Settings.Sounds == 1, "an unreadable daily day and settings fall back to defaults")
+	check(data.DailyClaimDay == nil and data.Daily.Day == 1 and data.Settings.Music == 1 and data.Settings.Sounds == 1,
+		"the old daily chest's day is dropped (a new calendar); unreadable settings fall back to defaults")
+	check(data.ExclusiveTools.FrostfangTwinblade == true and data.ExclusiveTools.RetiredBlade == nil and data.ExclusiveTools.AuroraScythe == nil
+		and data.EquippedExclusive == nil, "exclusive tools: unknown ids and other values drop; one held but not owned drops")
 	check(data.Settings.AutoEquip == true, "auto-equip is on unless turned off")
 	check(data.Settings.DayNight == true, "the day-night cycle is on unless turned off")
 	leave(messyGame)
@@ -511,6 +525,16 @@ return function(sources)
 		"RecordLocation says where a loaded player's record is")
 	leave(recipient)
 	PlayerData.OnGiftsArrived(nil)
+
+	-- The daily calendar and the exclusive tools fail closed when they can't be read (a day paying twice, tools won).
+	for _, broken in { { Daily = "oops" }, { Daily = { Day = 8, LastClaim = 0, Weeks = 0 } }, { Daily = { Day = 1, LastClaim = -1, Weeks = 0 } },
+		{ Daily = { Day = 2, LastClaim = 5 } }, { ExclusiveTools = "oops" } } do
+		broken.SchemaVersion = 1
+		put(54, broken)
+		local bad = join(54)
+		check(not PlayerData.IsReady(bad) and bad.KickReason ~= nil, "a calendar or exclusive tools that can't be read fail closed")
+		leave(bad)
+	end
 
 	-- Referrals (SocialRules): Count fails closed; Pending lives in the store only, and the owner's saves merge it (like
 	-- the GiftInbox); ReferredBy is a user id or nothing.
@@ -992,7 +1016,8 @@ return function(sources)
 	full.TutorialStep = 3 -- (not 5: an unreadable step loads as 5)
 	full.Settings = { Music = 0.3, Sounds = 0.6, ReducedEffects = true, AutoEquip = false, DayNight = false, SantaHats = false }
 	full.Advent.Opened = { 1, 7, 25 }
-	full.DailyClaimDay = 20400
+	full.Daily.Day, full.Daily.LastClaim, full.Daily.Weeks = 3, 20400, 1
+	full.ExclusiveTools.FrostfangTwinblade, full.EquippedExclusive = true, "FrostfangTwinblade"
 	table.insert(full.Codes, "ROUNDTRIP")
 	full.GiftedPasses.AutoPick = true
 	full.MythicBlocks = 1

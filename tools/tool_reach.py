@@ -21,6 +21,9 @@ sys.path.insert(0, HERE)
 from run_specs import StudioMcp  # noqa: E402
 
 TOOLS = os.path.join(ROOT, "store-assets", "tools")
+# the exclusive tools (19-20) swing as a buyable tier of their family: measured on that tier's poses
+# (19 Frostfang Twinblade: tier 13's strong sword swing; 20 Aurora Scythe: tier 14's heavy axe swing)
+POSE_TIER = {19: 13, 20: 14}
 
 
 def frame(c):
@@ -54,7 +57,9 @@ def main():
     cache = os.path.join(TOOLS, "views", "reach_poses.json")
     if offline:
         # the hand's poses don't depend on the tool it holds: new shapes can be measured on the last run's poses
-        records = [r for r in json.load(open(cache, encoding="utf-8")) if r["Tier"] in tiers]
+        cached = json.load(open(cache, encoding="utf-8"))
+        records = [r for r in cached if r["Tier"] in tiers]
+        records += [dict(r, Tier=t) for t in tiers if t in POSE_TIER for r in cached if r["Tier"] == POSE_TIER[t]]
     else:
         script = open(os.path.join(HERE, "studio", "tool_reach_check.luau"), encoding="utf-8").read()
         mcp = StudioMcp()

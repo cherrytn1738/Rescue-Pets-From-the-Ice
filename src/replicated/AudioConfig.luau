@@ -148,6 +148,9 @@ local Files = {
 	-- the Christmas event
 	SleighBells = id(87117245417727),
 	PresentOpen = id(78347573352981),
+	-- the daily calendar: the checkmark's stamp and the days 6-7 fanfare (make_sfx.py daily_stamp, daily_fanfare; original)
+	DailyStamp = id(72379580473229),
+	DailyFanfare = id(119771525811872),
 }
 AudioConfig.Files = Files
 
@@ -291,6 +294,9 @@ AudioConfig.Sfx = {
 	-- Present Block and of an advent door
 	SleighBells = { Id = Files.SleighBells, Volume = 0.4, Cooldown = 0.3 },
 	PresentOpen = { Id = Files.PresentOpen, Volume = 0.5, Cooldown = 0.2 },
+	-- the daily calendar (DailyWindow.client): a claimed day's checkmark stamping on; days 6 and 7's big moment
+	DailyStamp = { Id = Files.DailyStamp, Volume = 0.55, Cooldown = 0.2 },
+	DailyFanfare = { Id = Files.DailyFanfare, Volume = 0.6, Cooldown = 1 },
 }
 
 -- The reveal's blooms by level (1 Common .. 6 Mythic, 7 a miracle): a touch louder each level, always under the jingle.

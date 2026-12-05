@@ -56,6 +56,7 @@ local MENU = {
 	{ Name = "Book", Icon = "Book", Text = "BOOK", Palette = "Teal" },
 	{ Name = "Rebirth", Icon = "Rebirth", Text = "REBIRTH", Palette = "Purple" },
 	{ Name = "Shop", Icon = "Shop", Text = "SHOP", Palette = "Glacier" },
+	{ Name = "Daily", Icon = "Daily", Text = "DAILY", Palette = "Gold" }, -- (the 7-day calendar: DailyWindow.client, its "!")
 	{ Name = "Codes", Icon = "Codes", Text = "CODES", Palette = "Slate" },
 	-- (shown only while Roblox lets this player send invites: InviteButton.client)
 	{ Name = "Invite", Icon = "Invite", Text = "INVITE", Palette = "Teal", Hidden = true },

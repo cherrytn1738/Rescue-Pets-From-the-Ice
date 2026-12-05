@@ -132,7 +132,7 @@ return function(sources)
 		sourceCount += 1
 		check(type(source.TransactionType) == "string" and #source.TransactionType > 0, `crystal source {key} has a transaction type`)
 	end
-	check(sourceCount == 11, "eleven crystal sources (taps, Auto Pick, buildings, rescues, the two rushes, daily chest, offline, codes, bundles, advent doors)")
+	check(sourceCount == 12, "twelve crystal sources (taps, Auto Pick, buildings, rescues, the two rushes, the old daily chest, the daily calendar, offline, codes, bundles, advent doors)")
 	check(Config.Economy.Sinks.Building.Batched and not Config.Economy.Sinks.Upgrade.Batched, "building purchases are batched, upgrades sent at once")
 	for _, name in Config.Custom do
 		check(type(name) == "string" and #name <= 32, `custom event {name}`)

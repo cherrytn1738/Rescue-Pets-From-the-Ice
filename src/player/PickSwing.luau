@@ -75,7 +75,8 @@ function PickSwing.Swing()
 		return
 	end
 	local tracks = tracksFor(character)
-	local family = SwingConfig.Swing(tool:GetAttribute("Family"), tool:GetAttribute("Tier")) -- (tiers 14-18: the heavy swing)
+	-- (tiers 14-18: the heavy swing; an exclusive tool borrows a tier's swing: SwingTier)
+	local family = SwingConfig.Swing(tool:GetAttribute("Family"), tool:GetAttribute("SwingTier") or tool:GetAttribute("Tier"))
 	if tracks and not tracks[family.Variants[1]] then
 		family = SwingConfig.Family(tool:GetAttribute("Family")) -- (a heavy swing not uploaded yet: the family's own)
 	end

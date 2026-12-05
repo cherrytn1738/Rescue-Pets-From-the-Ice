@@ -93,7 +93,7 @@ return function(sources)
 	check(new.Shimmer.Period >= 3 and new.Shimmer.TileHeights >= 2, "the shimmer sweeps slowly, now and then")
 
 	-- The tools: a spark colour per tier, and the magical tiers (11-18) each with a light and a themed hit effect
-	check(#IceLooks.ToolSparks == 18, "a spark colour for each of the 18 tools")
+	check(#IceLooks.ToolSparks == 20, "a spark colour for each of the 18 tools and the 2 exclusive tools (look tiers 19, 20)")
 	local textures = { SoftGlow = true, Sparkle = true, Snowflake = true, Ember = true, SmokePuff = true, Star = true, WaterDroplet = true }
 	local kinds = {}
 	for tier = 1, 18 do
@@ -166,6 +166,23 @@ return function(sources)
 	check(IceLooks.ToolHit(1) == nil and IceLooks.ToolHit(5) == nil, "tiers 1-5 have no hit effect")
 	check(IceLooks.ToolAuras[12].Arcs ~= nil and IceLooks.ToolAuras[13].Ribbon ~= nil, "the Thunder Hammer's arcs, the Aurora Blade's ribbon")
 	check(IceLooks.ToolAuras[17].Emitters[1].Orbit ~= nil, "the Cosmic Pick's motes orbit")
+
+	-- The exclusive tools (the daily calendar's: look tiers 19 and 20): magical, a hit of their own, an aura as strong as
+	-- tiers 11-18, and the Aurora Scythe's blade cycling through the aurora's colours
+	for tier = 19, 20 do
+		local magic = IceLooks.ToolMagic[tier]
+		local hit = magic and IceLooks.MagicHits[magic.Hit]
+		check(hit ~= nil and textures[hit.Texture] and not kinds[magic.Hit] and hit.Light <= 0.6, "exclusive tool " .. tier .. ": a magic hit of its own")
+		kinds[magic.Hit] = true
+		check(magic.Light[2] >= IceLooks.ToolMagic[13].Light[2], "exclusive tool " .. tier .. ": a light like the top tiers'")
+		local spec = IceLooks.ToolAuras[tier]
+		local particles, perSecond = alive(spec, tier)
+		check(perSecond >= 14 and particles <= 45 and rules.Grow[tier] >= rules.Grow[13], "exclusive tool " .. tier .. ": as strong as tiers 11-18 ("
+			.. math.floor(perSecond) .. " particles a second, " .. math.floor(particles) .. " alive)")
+		check(IceLooks.ToolHit(tier) == magic.Hit, "exclusive tool " .. tier .. ": ToolHit finds it")
+	end
+	local shift = IceLooks.ToolAuras[20].Shift
+	check(shift and shift.Part == "BladeGlow" and #shift.Colours >= 3 and shift.Seconds > 0, "the Aurora Scythe's blade light shifts through the aurora")
 
 	return passed
 end
