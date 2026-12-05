@@ -9,14 +9,18 @@ Normal. Variants roll on every block, Mythic Blocks and Present Blocks included.
   Protected   from this tier up a pet is never removed to make room or by "Delete all below" (like a locked pet)
   Announce    "Server": the whole server is told; "Global": every server (MessagingService)
   Look        the client's look (PetVariants): Colour (the tint), Colours (a shifting cycle), Transparency, Material,
-              Sparkle (particles), Halo, Rays, Wisps, Frost (a frost aura on the ground)
+              Sparkle (particles), Halo, Rays, Wisps, Frost (a frost aura on the ground); Sheen (a frost-blue sheen on a
+              part-built pet's own colours); GiantShell (the four mesh giants, whose meshes carry their colours in their
+              vertices and can't take a sheen: their grey twin, a hair bigger, worn over them as a see-through frost-white
+              shell: Colour, Transparency, Material, Grow) and GiantSparkleRate (their sparkles, bigger and more of them)
 ]]
 local VariantConfig = {}
 
 VariantConfig.Variants = {
 	{ Id = "Normal", Name = "Normal", Bonus = 1, Tier = 0 },
 	{ Id = "Frosted", Name = "Frosted", OneIn = 25, Bonus = 1.5, Tier = 1,
-		Look = { Sheen = Color3.fromRGB(150, 205, 255), SheenShare = 0.45, Material = "Ice", Sparkle = Color3.fromRGB(230, 250, 255), SparkleRate = 3 } },
+		Look = { Sheen = Color3.fromRGB(150, 205, 255), SheenShare = 0.45, Material = "Ice", Sparkle = Color3.fromRGB(230, 250, 255), SparkleRate = 3,
+			GiantShell = { Colour = Color3.fromRGB(230, 247, 255), Transparency = 0.3, Material = "SmoothPlastic", Grow = 0.012 }, GiantSparkleRate = 10 } },
 	{ Id = "Crystal", Name = "Crystal", OneIn = 500, Bonus = 2, Tier = 2,
 		Look = { Colour = Color3.fromRGB(140, 215, 255), Transparency = 0.35, Material = "Glass", Sparkle = Color3.fromRGB(200, 240, 255), SparkleRate = 4 } },
 	{ Id = "Aurora", Name = "Aurora", OneIn = 10000, Bonus = 3, Tier = 3, Announce = "Server",

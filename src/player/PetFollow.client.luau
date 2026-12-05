@@ -208,7 +208,8 @@ end
 local function newPet(owner: Player, entry)
 	local root = owner.Character and owner.Character:FindFirstChild("HumanoidRootPart")
 	local start = if root then root.CFrame * CFrame.new(0, -2.8, 6) else CFrame.new(0, -500, 0)
-	local model = PetLooks.Build(entry.CreatureId, start, PetVariants.BuildLook(entry.Variant, entry.Golden), { Strip = true })
+	local model = PetLooks.Build(entry.CreatureId, start, PetVariants.BuildLook(entry.Variant, entry.Golden),
+		{ Strip = true, KeepTwin = PetVariants.KeepsTwin(entry.Variant) and not entry.Golden }) -- (Frosted: a giant's shell)
 	if not model then
 		return nil
 	end
@@ -253,7 +254,7 @@ local function newPet(owner: Player, entry)
 				table.insert(pet.glowParts, part)
 			elseif set == "Far" then
 				table.insert(pet.farParts, part)
-			elseif set == "Normal" then
+			elseif set == "Normal" or part:GetAttribute("FrostShell") then
 				table.insert(pet.nearParts, part)
 			end
 		end
@@ -933,7 +934,7 @@ RunService.RenderStepped:Connect(function(dt)
 				end
 				if #pet.farParts > 0 then -- (the far version: a fraction of the triangles)
 					for _, part in pet.nearParts do
-						part.Transparency = if farDetail then 1 else 0
+						part.Transparency = if farDetail then 1 else (part:GetAttribute("ShownTransparency") or 0)
 					end
 					for _, part in pet.farParts do
 						part.Transparency = if farDetail then 0 else 1

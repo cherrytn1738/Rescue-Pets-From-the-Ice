@@ -220,7 +220,8 @@ function PetLooks.Build(creatureId: string, cframe: CFrame, look: string?, optio
 			-- (a follower never changes its look: drop the hidden set)
 			for _, part in model:GetDescendants() do
 				local set = part:IsA("BasePart") and part:GetAttribute("Set")
-				local keep = set == "Glow" or (set == "Far" and look == "Normal") -- (the far version: the normal look's)
+				-- (the far version: the normal look's; KeepTwin: the grey twin stays for a variant's shell, PetVariants)
+				local keep = set == "Glow" or (set == "Far" and look == "Normal") or (set == "Gold" and options.KeepTwin == true)
 				if set and not keep and part.Transparency >= 1 then
 					part:Destroy()
 				end

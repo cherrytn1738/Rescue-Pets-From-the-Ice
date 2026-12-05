@@ -3,7 +3,9 @@ PetVariants (client): a pet's variant look (docs/GAME_DESIGN.md, "Variants"; Var
 the part-built ones get each part tinted (keeping its shading; the eyes stay), the four mesh giants show their grey twin
 (the Gold set, PetLooks) tinted instead, since their own meshes carry their colours in the vertices.
 
-  Frosted     a frost-blue sheen, the Ice material and a few sparkles
+  Frosted     a frost-blue sheen, the Ice material and a few sparkles; on a mesh giant (its meshes carry their colours
+              in their vertices) a see-through frost-white shell over it (its grey twin, a hair bigger: GiantShell) and
+              bigger, more sparkles
   Crystal     translucent ice-blue glass
   Aurora      slowly shifting green, teal and purple       (Step)
   Prismatic   a cycling rainbow                            (Step)
@@ -12,6 +14,7 @@ the part-built ones get each part tinted (keeping its shading; the eyes stay), t
   Absolute Zero  black ice with blue flame wisps and a frost aura on the ground
 
   PetVariants.BuildLook(variantId, golden) -> "Normal" | "Golden"   the look to build the pet with (PetLooks.Build)
+  PetVariants.KeepsTwin(variantId) -> boolean   a stripped mesh giant must keep its grey twin (the Frosted shell)
   PetVariants.Apply(model, creatureId, variantId, size) -> handle?  { emitters, light, Step(now) }: the colours now, the
                                        particles (off until the caller turns them on: PetFollow's rules, half rate for
                                        others', none far away or with reduced effects)
@@ -36,6 +39,11 @@ function PetVariants.BuildLook(variantId: string?, golden: boolean?): string
 		return "Golden" -- (the giants' grey twin, tinted below; part-built pets are re-coloured anyway)
 	end
 	return if golden then "Golden" else "Normal"
+end
+
+function PetVariants.KeepsTwin(variantId: string?): boolean
+	local look = VariantRules.Get(variantId).Look
+	return look ~= nil and look.GiantShell ~= nil
 end
 
 local function luminance(c: Color3): number
@@ -133,6 +141,22 @@ function PetVariants.Apply(model: Model, creatureId: string, variantId: string?,
 			part.Material = Enum.Material.SmoothPlastic
 		end
 	end
+	-- a mesh giant in its normal colours: its grey twin becomes a frost-white shell over it (it moves with it: the same
+	-- joints), shown and hidden with the near version (PetFollow: FrostShell, ShownTransparency)
+	local shell = mesh and look.GiantShell
+	if shell and model:GetAttribute("Look") == "Normal" then
+		for _, part in model:GetDescendants() do
+			if part:IsA("BasePart") and part:GetAttribute("Set") == "Gold" then
+				part.Color = shell.Colour
+				part.Material = Enum.Material[shell.Material]
+				part.Transparency = shell.Transparency
+				part.Size *= 1 + shell.Grow
+				part.CastShadow = false
+				part:SetAttribute("FrostShell", true)
+				part:SetAttribute("ShownTransparency", shell.Transparency)
+			end
+		end
+	end
 	-- the extras: particles round the pet, a halo, a frost aura on the ground, a warm light
 	local root = model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart")
 	local handle = { emitters = {}, parts = parts, look = look }
@@ -145,7 +169,18 @@ function PetVariants.Apply(model: Model, creatureId: string, variantId: string?,
 		at.Parent = root
 		local spark = look.Sparkle or look.Stars or look.Wisps
 		if look.Sparkle then
-			table.insert(handle.emitters, emitter(at, "VariantSparkles", TEX.Sparkle, look.Sparkle, size * 0.06, look.SparkleRate or 3))
+			local giant = mesh and look.GiantSparkleRate
+			local sparkles = emitter(at, "VariantSparkles", TEX.Sparkle, look.Sparkle, size * (if giant then 0.09 else 0.06),
+				if giant then look.GiantSparkleRate else (look.SparkleRate or 3))
+			if giant then
+				-- (a giant's spread out over its whole body, slowing as they go, so they twinkle on it, not in a clump)
+				sparkles.Speed = NumberRange.new(size * 0.05, size * 0.12)
+				sparkles.Drag = 3
+				sparkles.Lifetime = NumberRange.new(0.8, 1.4)
+				sparkles.LightEmission = 0.35 -- (white specks that read on snow by day too: a fully additive one vanished)
+				sparkles.Brightness = 2
+			end
+			table.insert(handle.emitters, sparkles)
 		end
 		if look.Stars then
 			local stars = emitter(at, "VariantStars", TEX.Star or TEX.Sparkle, look.Stars, size * 0.07, look.SparkleRate or 5)
