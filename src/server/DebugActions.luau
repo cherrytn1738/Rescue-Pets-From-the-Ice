@@ -569,7 +569,7 @@ local ACTIONS = {
 				Luck = luck,
 				Force = args.Mode,
 			})
-			return `{target.Name}: the {string.lower(args.Mode)} reveal of a {VariantRules.Label(creature.Name, args.Variant)} ({if oneIn then VariantRules.Format(oneIn) else "no odds"})`
+			return `{target.Name}: the {string.lower(args.Mode)} reveal: {VariantRules.Label(creature.Name, args.Variant)} ({if oneIn then VariantRules.Format(oneIn) else "no odds"})`
 		end,
 	},
 	{

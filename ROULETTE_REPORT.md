@@ -57,9 +57,9 @@
   candidates: pool, real odds, variants, near miss, result last); Reveal spec trimmed (RevealConfig retired).
 - Debug: "Reveal: replay the roulette reveal" (creature, variant, rung, Full/Quick, luck), "Roulette: play a key-press
   roll or a ladder climb" (each candidate style); every roulette cue is in "Play a sound".
-- Studio: the first live run found a bug (fixed in the repo: `showCandidate` used the wrong field). The Studio MCP
-  stopped capturing because the display had turned off; Studio was restarted (place saved first, version 39) and the
-  display is now kept awake. **Rojo needs reconnecting in Studio by hand** before the fix and later changes sync.
+- Studio: the first live run found a bug (`showCandidate` used the wrong field; fixed). The Studio MCP stopped capturing
+  because the display had turned off; Studio was restarted (place saved first, version 39) and the display kept awake;
+  Rojo was reconnected by the developer.
 
 ## Checks so far
 - Moderation (`upload_models.py --check`): all 42 roulette sounds **approved**.
@@ -71,5 +71,43 @@
   (Pets 13.5 px, Luck 16 px).
 - Gamepad (`gamepad_audit.py Pets Luck`): every control reachable (Pets 62, Luck 4 incl. the new switch).
 - Variant look check (bear, day): Frosted read the same as Normal on a white creature; now a frost-blue sheen and the Ice
-  material (in the repo, waiting for Rojo).
-- Specs: 36/36.
+  material (checked live, `variants/VARIANTS.png`).
+- Specs: 36/36 (21,968 checks), after the fixes below.
+
+## Live checks (Studio, after Rojo reconnected)
+- Full and quick reveals measured in Play (overlay on screen): quick 0.88 s, a common full one 3.72 s, ABSOLUTE ZERO
+  10.21 s (the timeline's 0.9 / 3.7 / 10.2). The HUD and the Shatter Now offer hide during a full one and come back;
+  the camera returns to Custom at its exact CFrame.
+- Skip: a click 3.9 s into the 10.2 s ABSOLUTE ZERO reveal jumped to the result; it ended 0.8 s later (4.7 s).
+- No queue: a second rescue 2.5 s into a full reveal ended it at once ("another rescue") and played its own quick one;
+  never two overlays at once; camera, HUD and music restored.
+- Part 4, a rebirthed save (10 rebirths) breaking layers 1-3 fast (block level 1, the plot's buildings breaking every
+  block): levels 4 to 13 in 40 s, a rescue every ~4 s, the next block never waited. Full only for a new creature or
+  the first after 20 s; the rest quick. Run times in the sim: unchanged by construction (the reveal is client-only;
+  the server rolls the next block at the rescue, before any reveal, as before; `economy_sim.py` plays the server rules).
+- Fixed from the live run: the Shatter Now offer stayed over the overlay (now hidden with the HUD); the clover sat a
+  top-bar height above "1 in X" (the overlay ignores the inset, the clover was placed from AbsolutePosition: now it is
+  a child of the label); the quick card covered the block bar's HP and the Luck Potion chip, on PC and phones (it now
+  sits just under the HUD's block bar and chips, measured each time); the debug reply's "a Aurora" (now "reveal: ...").
+- Frame strips (`python tools/reveal_strips.py`, StudioRevealAt): every case on PC, 844x390 and 667x375 (Device
+  Simulator at actual resolution + `StudioScreenSize`), `store-assets/visual-review/roulette/`, sheet `ROULETTE.png`.
+- Reveal text on the 667x375 phone (measured `TextBounds`): "1 in X" 21 px, the name 30 px, the rung 30 px, the
+  variant line 18 px, the quick card's tag 18 px: all over 13.
+- Gamepad: the reveal has no controls to select; A, X or R2 (the tap buttons) skip it like a tap or click, and it ends
+  by itself.
+- Variants on a Polar Bear Cub (4 at a time) and the Glacier Titan (2 at a time), day and night:
+  `store-assets/visual-review/variants/`, sheet `VARIANTS.png`.
+- Output: no errors from the reveal, the variants or the announcements.
+- The Studio save (`IcePets_PlayerData_Studio`, never the live store): my shot runs left it at 10 rebirths and added
+  bears and Titans in every variant (16 duplicates deleted again); the block level is back at 400.
+
+## What to check by eye
+- The sounds (most important): the demos in `store-assets/audio/candidates/roulette/` (key C and ladder A chosen;
+  B/A to compare), then a real full reveal with music on: the presses slowing, the landing, the stings, the -8 dB duck.
+- `roulette/ROULETTE.png`: at the break (frame 2) the shattered pieces fly past the pushed-in camera as big dark slabs
+  for a moment on a deep layer (level 400's dark ice); decide whether the camera should push in less.
+- The silhouette's rim colour and the real creature fading in, the rays, confetti, flash and burst at full speed (the
+  strips are still frames).
+- `variants/VARIANTS.png`: Normal and Frosted on the Titan are close by day at that distance (the sheen reads on the
+  bear); Eternal (golden light) and Absolute Zero (black ice) side by side at night.
+- A quick reveal on a real phone: the card sits under the block bar and chips, above PLOT.

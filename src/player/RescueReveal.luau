@@ -49,6 +49,7 @@ local player = Players.LocalPlayer
 local TIMING = RouletteConfig.Timing
 local QUICK = RouletteConfig.Quick
 local SOUND = AudioConfig.Roulette
+local HIDDEN_GUIS = { "HUD", "ShatterOffer" } -- hidden during the full version
 local IS_STUDIO = RunService:IsStudio()
 
 local rescues = {} -- [creature id] = the latest Rescue payload for it
@@ -159,12 +160,22 @@ local function saveScene(state)
 	local camera = Workspace.CurrentCamera
 	state.camera = { type = camera.CameraType, subject = camera.CameraSubject, cframe = camera.CFrame, fov = camera.FieldOfView }
 	camera.CameraType = Enum.CameraType.Scriptable
-	local hud = player.PlayerGui:FindFirstChild("HUD")
-	if hud and hud:IsA("ScreenGui") then
-		state.hud = { gui = hud, enabled = hud.Enabled }
-		hud.Enabled = false
+	state.hud = {} -- the HUD and the Shatter Now offer hide while the overlay is up
+	for _, name in HIDDEN_GUIS do
+		local gui = player.PlayerGui:FindFirstChild(name)
+		if gui and gui:IsA("ScreenGui") then
+			table.insert(state.hud, { gui = gui, enabled = gui.Enabled })
+			gui.Enabled = false
+		end
 	end
 	Audio.DuckMusic(SOUND.MusicDuckDb)
+end
+
+local function showHud(state)
+	for _, entry in state.hud or {} do
+		entry.gui.Enabled = entry.enabled
+	end
+	state.hud = nil
 end
 
 local function restoreScene(state)
@@ -176,10 +187,7 @@ local function restoreScene(state)
 		camera.FieldOfView = state.camera.fov
 		state.camera = nil
 	end
-	if state.hud then
-		state.hud.gui.Enabled = state.hud.enabled
-		state.hud = nil
-	end
+	showHud(state)
 	if state.full then
 		Audio.DuckMusic(nil)
 	end
@@ -370,10 +378,7 @@ local function step(state, dt: number)
 		if not state.leaving then
 			state.leaving = true
 			Audio.DuckMusic(nil)
-			if state.hud then
-				state.hud.gui.Enabled = state.hud.enabled
-				state.hud = nil
-			end
+			showHud(state)
 		end
 	end
 	ui:Step(dt)

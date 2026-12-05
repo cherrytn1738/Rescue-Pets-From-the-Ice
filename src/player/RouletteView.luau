@@ -21,6 +21,7 @@ colours in RouletteConfig.Look; RescueReveal drives it frame by frame). Display 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
+local GuiService = game:GetService("GuiService")
 
 local RouletteConfig = require(ReplicatedStorage.RouletteConfig)
 local UIKit = require(ReplicatedStorage.UIKit)
@@ -35,6 +36,27 @@ local player = Players.LocalPlayer
 
 local function screenSize(): Vector2
 	return Workspace.CurrentCamera.ViewportSize
+end
+
+-- Where the HUD's top centre (the block bar and the chips under it) ends, in this overlay's pixels (it ignores the top
+-- bar's inset, the HUD doesn't); nil when there's no HUD or it reaches past the middle of the screen.
+local function hudTopClear(): number?
+	local root = player.PlayerGui:FindFirstChild("HUD") and player.PlayerGui.HUD:FindFirstChild("Root")
+	if not root then
+		return nil
+	end
+	local bottom = nil
+	for _, name in { "BlockBar", "Chips" } do
+		local item = root:FindFirstChild(name)
+		if item and item:IsA("GuiObject") and item.Visible then
+			bottom = math.max(bottom or 0, item.AbsolutePosition.Y + item.AbsoluteSize.Y)
+		end
+	end
+	if not bottom then
+		return nil
+	end
+	bottom += GuiService:GetGuiInset().Y
+	return if bottom < screenSize().Y * 0.5 then math.floor(bottom) else nil
 end
 
 local function textLabel(parent: Instance, name: string, colour: Color3?): TextLabel
@@ -105,12 +127,24 @@ function RouletteView.new(full: boolean)
 		bar.ZIndex = 20
 	end
 	self.barHeight = math.floor(h * RouletteConfig.Timing.Bars.Share + 0.5)
-	-- the card: the creature's square frame, centred (a little above the middle in the quick version)
+	-- the card: the creature's square frame, centred (the quick version: just under the HUD's block bar and chips, with
+	-- its texts above it, so it never covers the HP or a chip)
 	local card = math.floor(h * (if full then LOOK.Card else LOOK.QuickCard))
-	local centreY = if full then 0.5 else 0.42
+	local textBand = math.floor(h * LOOK.OneIn)
+	local oneInHeight = math.max(textBand, LOOK.MinTextPixels + 6)
+	local tagHeight = math.max(math.floor(textBand * 0.7), LOOK.MinTextPixels + 4)
+	local centre = math.floor(h * 0.5)
+	if not full then
+		centre = math.floor(h * 0.42)
+		local clear = hudTopClear()
+		if clear then
+			centre = clear + 4 + tagHeight + oneInHeight + 2 + math.floor(card / 2)
+		end
+	end
+	local centreY = 0 -- (every position below: the card's centre in pixels, from the screen's top)
 	self.card = frame(gui, "Card")
 	self.card.AnchorPoint = Vector2.new(0.5, 0.5)
-	self.card.Position = UDim2.new(0.5, 0, centreY, 0)
+	self.card.Position = UDim2.new(0.5, 0, 0, centre)
 	self.card.Size = UDim2.fromOffset(card, card)
 	self.card.ZIndex = 4
 	self.scale = Instance.new("UIScale")
@@ -140,12 +174,11 @@ function RouletteView.new(full: boolean)
 	self.spin = 0
 	self.slots = {} -- [creature id] = { frame, rim, shadow }
 	-- "1 in X" over the card, a variant's name above it
-	local textBand = math.floor(h * LOOK.OneIn)
 	self.oneIn = textLabel(gui, "OneIn")
 	self.oneIn.AnchorPoint = Vector2.new(0.5, 1)
-	self.oneIn.Size = UDim2.fromOffset(math.floor(size.X * 0.8), math.max(textBand, LOOK.MinTextPixels + 6))
-	self.oneIn.Position = UDim2.new(0.5, 0, centreY, -math.floor(card / 2) - 2)
-	self.clover = Instance.new("ImageLabel")
+	self.oneIn.Size = UDim2.fromOffset(math.floor(size.X * 0.8), oneInHeight)
+	self.oneIn.Position = UDim2.new(0.5, 0, centreY, centre - math.floor(card / 2) - 2)
+	self.clover = Instance.new("ImageLabel") -- (inside the label, so it shares its frame; moved beside the text in Step)
 	self.clover.Name = "Clover"
 	self.clover.BackgroundTransparency = 1
 	self.clover.Image = UIKit.IconImage("Luck") or ""
@@ -154,26 +187,26 @@ function RouletteView.new(full: boolean)
 	self.clover.Size = UDim2.fromOffset(textBand, textBand)
 	self.clover.Visible = false
 	self.clover.ZIndex = 8
-	self.clover.Parent = gui
+	self.clover.Parent = self.oneIn
 	self.tag = textLabel(gui, "Tag")
 	self.tag.AnchorPoint = Vector2.new(0.5, 1)
-	self.tag.Size = UDim2.fromOffset(math.floor(size.X * 0.6), math.max(math.floor(textBand * 0.7), LOOK.MinTextPixels + 4))
-	self.tag.Position = UDim2.new(0.5, 0, centreY, -math.floor(card / 2) - 2 - self.oneIn.Size.Y.Offset)
+	self.tag.Size = UDim2.fromOffset(math.floor(size.X * 0.6), tagHeight)
+	self.tag.Position = UDim2.new(0.5, 0, centreY, centre - math.floor(card / 2) - 2 - oneInHeight)
 	-- the big word under the card (a rung, then the name) and its smaller second line
 	local wordBand = math.floor(h * LOOK.Rung)
 	self.word = textLabel(gui, "Word")
 	self.word.AnchorPoint = Vector2.new(0.5, 0)
 	self.word.Size = UDim2.fromOffset(math.floor(size.X * 0.9), math.max(wordBand, LOOK.MinTextPixels + 8))
-	self.word.Position = UDim2.new(0.5, 0, centreY, math.floor(card / 2) + 2)
+	self.word.Position = UDim2.new(0.5, 0, centreY, centre + math.floor(card / 2) + 2)
 	self.wordScale = Instance.new("UIScale")
 	self.wordScale.Parent = self.word
 	self.sub = textLabel(gui, "Sub")
 	self.sub.AnchorPoint = Vector2.new(0.5, 0)
 	self.sub.Size = UDim2.fromOffset(math.floor(size.X * 0.8), math.max(math.floor(h * LOOK.OneIn * 0.75), LOOK.MinTextPixels + 4))
-	self.sub.Position = UDim2.new(0.5, 0, centreY, math.floor(card / 2) + 2 + self.word.Size.Y.Offset)
+	self.sub.Position = UDim2.new(0.5, 0, centreY, centre + math.floor(card / 2) + 2 + self.word.Size.Y.Offset)
 	-- keep the texts between the bars on a short screen
 	if full then
-		local lowest = self.sub.Position.Y.Offset + h * centreY + self.sub.Size.Y.Offset
+		local lowest = self.sub.Position.Y.Offset + self.sub.Size.Y.Offset
 		local room = h - self.barHeight
 		if lowest > room then
 			local lift = math.floor(lowest - room)
@@ -397,7 +430,7 @@ function RouletteView:Step(dt: number)
 	end
 	if self.clover.Visible then
 		local width = math.min(self.oneIn.TextBounds.X, self.oneIn.AbsoluteSize.X)
-		self.clover.Position = UDim2.new(0.5, math.floor(width / 2) + 6, 0, self.oneIn.AbsolutePosition.Y + self.oneIn.AbsoluteSize.Y / 2)
+		self.clover.Position = UDim2.new(0.5, math.floor(width / 2) + 6, 0.5, 0)
 	end
 	-- the real creature's changing colours (Aurora, Prismatic)
 	local slot = self.shown
