@@ -631,7 +631,7 @@ function IceBlockLook.Update(view, present: boolean, stage: number, now: number,
 			look.auraBox.CFrame = view.block.CFrame
 		end
 	end
-	local hidden = if present then 0 else 1
+	local hidden = math.max(if present then 0 else 1, view.fadeHidden or 0) -- (fading in after a grand reveal)
 	if look.hidden ~= hidden then
 		look.hidden = hidden
 		for _, part in look.parts do
@@ -694,6 +694,7 @@ function IceBlockLook.Update(view, present: boolean, stage: number, now: number,
 	if stage >= 4 then
 		strength *= 1.2
 	end
+	strength *= 1 - (view.fadeHidden or 0)
 	if view.awaitTap and present then
 		local ready = IceLooks.Ready
 		strength = math.max(strength, 0.6) * ready.Boost * (0.75 + 0.25 * math.sin(now * ready.PulseSpeed))

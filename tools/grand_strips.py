@@ -6,6 +6,7 @@ flourish, the tilt-up, the bars leaving) and saves a picture of each, then one s
 
     python tools/grand_strips.py                       # every case below
     python tools/grand_strips.py wyrm kitsune --tag phone_844x390
+    python tools/grand_strips.py --last 2          # retake only each strip's last 2 frames (the rest from disk)
 
 Needs a solo Play running at your plot (no window open), Studio in front. Pictures go to
 store-assets/visual-review/roulette/legendary/<case>[_tag]_<n>.jpg and the strip <case>[_tag].jpg. (The world's
@@ -59,6 +60,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("cases", nargs="*", default=list(CASES))
     parser.add_argument("--tag", default="")
+    parser.add_argument("--last", type=int, default=0, help="retake only the last N frames, keep the others on disk")
     args = parser.parse_args()
     os.makedirs(OUT, exist_ok=True)
     mcp = StudioMcp()
@@ -79,14 +81,17 @@ def main():
         reply = luau(START.replace("%CREATURE%", creature).replace("%VARIANT%", variant).replace("%RUNG%", rung))
         message, _, times = str(reply).strip('"').rpartition("|")
         print(f"{name}: {message}", flush=True)
-        frames = []
-        for t in [float(x) for x in times.split(",") if x]:
+        moments = [float(x) for x in times.split(",") if x]
+        first = len(moments) - args.last if args.last else 0
+        for i, t in enumerate(moments):
+            if i < first:
+                continue
             luau(PIN.replace("%T%", f"{t:.3f}").replace("%WAIT%", "0.3"))
-            frames.append(capture(f"{name}_{len(frames)}"))
+            frame = capture(f"{name}_{i}")
+            if frame:
+                frame.save(os.path.join(OUT, f"{name}_{i}.jpg"), quality=88)
         luau(END.replace("%WAIT%", "3"))
-        frames = [f for f in frames if f]
-        for i, frame in enumerate(frames):
-            frame.save(os.path.join(OUT, f"{name}_{i}.jpg"), quality=88)
+        frames = [Image.open(os.path.join(OUT, f"{name}_{i}.jpg")) for i in range(len(moments)) if os.path.exists(os.path.join(OUT, f"{name}_{i}.jpg"))]
         if frames:
             width, columns = 420, 5
             thumbs = [f.resize((width, int(f.height * width / f.width))) for f in frames]

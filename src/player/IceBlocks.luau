@@ -503,6 +503,11 @@ local function update(view, dt: number)
 	end
 	local reveal = view.reveal
 	local present = attrs:GetAttribute("Present") == true
+	-- a grand reveal keeps the next block off your screen until it ends (HideNext), then it fades in (ShowNext)
+	if view.hideNext and not reveal then
+		present = false
+	end
+	view.fadeHidden = if view.fadeInAt then math.clamp(1 - (os.clock() - view.fadeInAt) / IceLooks.NextBlockFade, 0, 1) else 0
 	local level = attrs:GetAttribute("Level") or 1
 	local layer = attrs:GetAttribute("Layer") or 1
 	local hp = attrs:GetAttribute("Hp") or 0
@@ -655,7 +660,7 @@ local function update(view, dt: number)
 		-- a camera pushed into the ice never sits inside the creature: it disappears near the camera; and it turns
 		-- see-through while a window is open (PetFade "Frozen")
 		local centre, radius = PetFade.Sphere(sil.model)
-		sil.shown = PetFade.Set(sil.parts, PetFade.Want(sil.parts, centre, radius, "Frozen"), sil.shown)
+		sil.shown = PetFade.Set(sil.parts, math.max(PetFade.Want(sil.parts, centre, radius, "Frozen"), view.fadeHidden or 0), sil.shown)
 		local eyesOn = present and stage >= 3 and (now % 3.2) > 0.18
 		if eyesOn ~= sil.eyes and not view.look then -- (the look's eyes glow and blink from the start)
 			sil.eyes = eyesOn
@@ -717,6 +722,29 @@ function IceBlocks.Jingle(creatureId: string)
 	if EventRules.Live("Christmas") then
 		Audio.Play("SleighBells", { Volume = volume })
 	end
+end
+
+-- The grand reveal: the next block stays invisible on your screen (the server's block is untouched: it arrives on time and
+-- buildings and Auto Pick keep hitting it) until ShowNext, then fades in over IceLooks.NextBlockFade seconds (without
+-- its sled ride again).
+function IceBlocks.HideNext(view)
+	view.hideNext = true
+	view.fadeInAt = nil
+end
+
+function IceBlocks.ShowNext(view)
+	if not view.hideNext then
+		return
+	end
+	view.hideNext = nil
+	if view.attrs:GetAttribute("Present") == true then
+		view.present = true -- (it's already on the mound: no sled ride)
+		view.fadeInAt = os.clock()
+	end
+end
+
+function IceBlocks.Hidden(view): boolean
+	return view ~= nil and view.hideNext == true
 end
 
 -- The block's look is built again on the next frame (a debug replay shattered a block that wasn't really broken).

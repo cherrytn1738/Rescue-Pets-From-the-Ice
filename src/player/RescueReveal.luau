@@ -308,6 +308,10 @@ local function finish(state, why: string?)
 		state.handoff = state.fx:Destroy() -- (RescueMoment takes the creature on from where it stood)
 		state.fx = nil
 	end
+	if state.hidBlock then
+		IceBlocks.ShowNext(state.hidBlock) -- (the next block fades in now)
+		state.hidBlock = nil
+	end
 	if not state.jingled and why ~= "another rescue" then
 		state.jingled = true -- (the reveal ended before its fill: the rescue still sounds)
 		IceBlocks.Jingle(state.result.CreatureId)
@@ -620,9 +624,10 @@ local function skip(state)
 			end
 			line.Slam = state.t
 			slam(state)
-			if state.tier > 0 and state.rungIndex < state.tier then
-				state.rungIndex = state.tier
-				rung(state, state.tier, true)
+			local rungs = #line.Rungs -- (none below "Super Lucky!": the title is the peak)
+			if rungs > 0 and state.rungIndex < rungs then
+				state.rungIndex = rungs
+				rung(state, rungs, true)
 			end
 		end
 		if not state.revealed then
@@ -759,6 +764,12 @@ local function begin(payload, blockView, force: string?)
 			})
 			if state.line.Break > 0 then
 				Audio.Play(`GrandRiser{grand}`)
+			end
+			-- the next block (it arrives as usual on the server) stays invisible on your screen until the reveal ends: it
+			-- framed the risen creature in a box
+			if blockView then
+				IceBlocks.HideNext(blockView)
+				state.hidBlock = blockView
 			end
 		end
 	else

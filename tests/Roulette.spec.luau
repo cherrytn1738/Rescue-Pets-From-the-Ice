@@ -203,7 +203,16 @@ return function(sources)
 		end
 		check(line.Break == grand.BuildUp and line.RouletteStart > line.Break, `{kind}: the roulette after the build-up`)
 		check(line.Slam > line.Landed and line.Reveal >= line.Slam + grand.RevealAfter, `{kind}: slam, then the reveal`)
-		check(#line.Rungs == typical and line.Rungs[1] > line.Slam and line.Reveal > line.Rungs[typical], `{kind}: the ladder between slam and reveal`)
+		check(grand.LadderFrom == 3, `{kind}: its ladder only from "Super Lucky!"`)
+		local shown = if typical >= grand.LadderFrom then typical else 0
+		check(#line.Rungs == shown, `{kind}: {shown} rungs for rung {typical}`)
+		if shown > 0 then
+			check(line.Rungs[1] > line.Slam and line.Reveal > line.Rungs[shown], `{kind}: the ladder between slam and reveal`)
+		end
+		for tier = 0, grand.LadderFrom - 1 do
+			check(#R.GrandTimeline(kind, tier).Rungs == 0, `{kind}: no ladder at rung {tier} (the title is the peak)`)
+		end
+		check(#R.GrandTimeline(kind, grand.LadderFrom).Rungs == grand.LadderFrom, `{kind}: the whole ladder from "Super Lucky!"`)
 		check(math.abs(line.Leave - line.Reveal - grand.RevealHold) < 1e-9 and line.End > line.Leave, `{kind}: the reveal holds, then the bars leave`)
 		check(R.GrandTimeline(kind, 7).End > line.End, `{kind}: a variant up the ladder takes a little longer`)
 	end

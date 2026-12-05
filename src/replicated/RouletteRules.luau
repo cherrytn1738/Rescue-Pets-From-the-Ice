@@ -18,7 +18,8 @@ Shared by the client (RescueReveal) and the specs.
                                       Random = function() -> [0, 1) }
   Grand(rarity) -> "Legendary" | "Mythic" | nil   the grand reveal's kind (RouletteConfig.Grand)
   GrandTimeline(kind, tier) -> { ... }   the grand reveal's moments: Break, Pulses, Steps (the last three: the tease, the
-                                      near miss, the final press), Tease, NearMiss, Landed, Slam, Rungs, Reveal, Leave, End
+                                      near miss, the final press), Tease, NearMiss, Landed, Slam, Rungs (none below the
+                                      kind's LadderFrom: "Super Lucky!"), Reveal, Leave, End
   GrandCandidates(args) -> list       Candidates, then the tease: the step before last but one a silhouette of the
                                       result's rarity (another creature when the pool has one), the next a lesser one
   RevealLevel(rarity, variant, oneIn) -> 1..7   the reveal bloom's level (RouletteConfig.RevealLevels): the rarity's,
@@ -275,11 +276,12 @@ function RouletteRules.GrandTimeline(kind: string, tier: number)
 	line.Slam = line.Landed + grand.HitAt
 	line.Rungs = {}
 	local at = line.Slam + grand.RungsAfter
-	for rung = 1, tier do
+	local rungs = if tier >= grand.LadderFrom then tier else 0 -- (below "Super Lucky!" the title is the peak)
+	for rung = 1, rungs do
 		line.Rungs[rung] = at
 		at += grand.Rung
 	end
-	line.Reveal = math.max(if tier > 0 then at + 0.15 else 0, line.Slam + grand.RevealAfter)
+	line.Reveal = math.max(if rungs > 0 then at + 0.15 else 0, line.Slam + grand.RevealAfter)
 	line.Leave = line.Reveal + grand.RevealHold
 	line.End = line.Leave + TIMING.Bars.Out
 	return line

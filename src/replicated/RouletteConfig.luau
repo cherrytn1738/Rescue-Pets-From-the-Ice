@@ -99,7 +99,9 @@ RouletteConfig.Look = {
 --  3. The landing: the hit's boom HitAt after the final press: a white-gold slam, a shockwave ring across the ground,
 --     a camera punch (Punch of the way, PunchFov degrees), slow motion (SlowSeconds at SlowRate), particles erupting,
 --     Title slammed letter by letter (LetterGap s each) above "1 in X".
---  4. The ladder's rungs from RungsAfter after the slam, Rung s each; the reveal at least RevealAfter after the slam:
+--  4. The ladder's rungs (only when the result reaches rung LadderFrom, "Super Lucky!", or higher: below that the title
+--     and "1 in X" are the peak, a small "Lucky!" after "LEGENDARY!" read as a step down) from RungsAfter after the
+--     slam, Rung s each; the reveal at least RevealAfter after the slam:
 --     the creature rises out of the light (Rise s), its flourish and voice FlourishAt s in, the camera tilts up, god
 --     rays (GodRays) behind it, an aura ring on the ground, its name big; the bars leave RevealHold s later (SkipTail
 --     after a tap). The rescue jingle starts JingleLead s before the fanfare ends.
@@ -113,7 +115,7 @@ RouletteConfig.Grand = {
 		Pulses = { 0.5, 1.15, 1.7, 2.15, 2.55, 2.85 },
 		Steps = 12, LastGap = 0.42, TeaseGap = 0.5, Silence = 1.3,
 		HitAt = 0.12, LetterGap = 0.07,
-		RungsAfter = 1.1, Rung = 0.33, RevealAfter = 1.4, RevealHold = 2.2, SkipTail = 2.2,
+		LadderFrom = 3, RungsAfter = 1.1, Rung = 0.33, RevealAfter = 1.4, RevealHold = 2.2, SkipTail = 2.2,
 		Rise = 1.0, FlourishAt = 0.45, VoiceAt = 0.45,
 		Tremble = 7, Cracks = 16,
 		Orbit = 28, Push = 0.3, Punch = 0.14, PunchFov = 8,
@@ -130,7 +132,7 @@ RouletteConfig.Grand = {
 		Pulses = { 0.5, 1.15, 1.75, 2.3, 2.75, 3.15, 3.45 },
 		Steps = 14, LastGap = 0.5, TeaseGap = 0.6, Silence = 1.4,
 		HitAt = 0.12, LetterGap = 0.09,
-		RungsAfter = 1.2, Rung = 0.33, RevealAfter = 1.5, RevealHold = 2.4, SkipTail = 2.6,
+		LadderFrom = 3, RungsAfter = 1.2, Rung = 0.33, RevealAfter = 1.5, RevealHold = 2.4, SkipTail = 2.6,
 		Rise = 1.2, FlourishAt = 0.5, VoiceAt = 0.5,
 		Tremble = 9, Cracks = 22,
 		Orbit = 40, Push = 0.32, Punch = 0.18, PunchFov = 11,

@@ -397,6 +397,7 @@ RunService.RenderStepped:Connect(function(dt)
 		end
 	end
 	tapPrompt.Visible = awaiting and showBar and not localPlayer.PlayerGui:FindFirstChild("RouletteReveal")
+		and not IceBlocks.Hidden(IceBlocks.View(index or 0)) -- (a grand reveal keeps the next block, and its prompt, away)
 		and placeTapPrompt(IceBlocks.View(index or 0), word, image)
 	bar:Update(dt, {
 		visible = showBar,

@@ -38,6 +38,7 @@ IceLooks.Glow = {
 -- The final blow (the block waits on its last sliver for its owner's own hit: the plot's AwaitTap): the light glows
 -- brighter by Boost and pulses PulseSpeed times a second (Glow lights a Common block, which has none of its own), the
 -- look's glow strengthens, and the block swells gently by Swell (a share of its size) with each pulse.
+IceLooks.NextBlockFade = 0.3 -- seconds: the next block fading in once a grand reveal ends (IceBlocks.ShowNext)
 IceLooks.Ready = { Glow = { Color = Color3.fromRGB(205, 240, 255), Brightness = 2.2, Range = 16 }, Boost = 1.6, PulseSpeed = 5, Swell = 0.035 }
 
 -- Flying ice (the shatter's pieces, the crack stages' chunks, debris: Effects.Flying) fades out of the camera's way, like
