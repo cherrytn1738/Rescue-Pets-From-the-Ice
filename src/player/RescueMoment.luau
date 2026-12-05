@@ -42,13 +42,13 @@ local function frostPuff(position: Vector3)
 	end
 end
 
-local function play(creatureId: string, view, grandStart: CFrame?)
+local function play(creatureId: string, view, grandStart: CFrame?, afterReveal: boolean?)
 	local data = PetLooks.Data(creatureId)
 	if not data then
 		return
 	end
-	-- the roulette reveal (RescueReveal) plays over the screen: the creature stays by the block until it ends
-	local label = if grandStart then nil else RescueReveal.LabelFor(creatureId)
+	-- the roulette reveal (RescueReveal) plays over the screen: the creature stays hidden until it ends
+	local label = if grandStart or afterReveal then nil else RescueReveal.LabelFor(creatureId)
 	if label and label.Grand then
 		-- a grand reveal (Legendary, Mythic) raises its own creature: this one takes over from where it stood when it ends
 		task.spawn(function()
@@ -61,7 +61,19 @@ local function play(creatureId: string, view, grandStart: CFrame?)
 		end)
 		return
 	end
-	local stay = if label then math.max(0, label.HoldSeconds - 1.1) else 0
+	if label and label.State and not label.State.done then
+		-- the roulette is still choosing: the creature stays hidden (standing on the mound it gave the result away) until
+		-- the reveal ends, then shakes off the frost by the block and runs to you
+		task.spawn(function()
+			local deadline = os.clock() + (label.HoldSeconds or 15) + 3
+			while not label.State.done and os.clock() < deadline do
+				task.wait()
+			end
+			play(creatureId, view, nil, true)
+		end)
+		return
+	end
+	local stay = 0
 	local start = grandStart or view.base * CFrame.new(0, 0.2, 0)
 	local model = PetLooks.Build(creatureId, start, "Normal")
 	if not model then

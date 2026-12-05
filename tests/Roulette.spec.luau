@@ -52,6 +52,14 @@ return function(sources)
 	check(R.LadderTier(nil) == 0 and R.LadderTier(0 / 0) == 0, "no odds: no rung")
 	check(R.Rung(3).Text == "Super Lucky!" and R.Rung(0) == nil, "Rung(tier)")
 
+	-- The "1 in X" players see: the real odds inflated (a common reads big), a bought Mythic Block's real
+	check(Config.ShownOdds.Multiplier >= 100, "the shown odds are at least 100 times the real ones")
+	check(R.ShownOneIn(5, "Normal") == 500 and R.ShownOneIn(5, nil) == 500, "a common at 1 in 5 shows as 1 in 500")
+	check(R.ShownOneIn(42, "Present") == 4200 and R.ShownOneIn(42, "Guarantee") == 4200, "every free roll is inflated the same way")
+	check(R.ShownOneIn(40, "MythicBlock") == 40, "a bought Mythic Block (a paid random item) shows its real odds")
+	check(R.ShownOneIn(nil, "Normal") == nil and R.ShownOneIn(0 / 0, "Normal") == nil, "no odds: nothing shown")
+	check(R.LadderTier(5) == 0 and not R.IsFull({ OneIn = 5, SinceLast = 1 }), "the rules keep the real odds (a common stays quick, no rung)")
+
 	-- The reveal bloom's level: the rarity, a variant lifted to its ladder tier, the top for a miracle
 	check(R.RevealLevel("Common", nil, 3) == 1 and R.RevealLevel("Epic", nil, 400) == 4 and R.RevealLevel("Mythic", nil, 5000) == 6,
 		"the bloom's level is the rarity's (Common 1, Epic 4, Mythic 6)")

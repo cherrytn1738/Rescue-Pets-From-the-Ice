@@ -54,6 +54,7 @@ local LayerConfig = require(ReplicatedStorage.LayerConfig)
 local LuckRules = require(ReplicatedStorage.LuckRules)
 local RevealRules = require(ReplicatedStorage.RevealRules)
 local RouletteConfig = require(ReplicatedStorage.RouletteConfig)
+local RouletteRules = require(ReplicatedStorage.RouletteRules)
 local VariantRules = require(ReplicatedStorage.VariantRules)
 local MapConfig = require(ReplicatedStorage.MapConfig)
 local MonetizationConfig = require(ReplicatedStorage.MonetizationConfig)
@@ -363,11 +364,12 @@ local function rescue(player: Player, data)
 	local reach = VariantRules.Announce(variant)
 	if reach then
 		local label = VariantRules.Label(creature.Name, variant)
-		local odds = if oneIn then " " .. VariantRules.Format(oneIn) .. "!" else ""
+		local shown = RouletteRules.ShownOneIn(oneIn, rollKind) -- (the same "1 in X" the finder's reveal shows)
+		local odds = if shown then " " .. VariantRules.Format(shown) .. "!" else ""
 		local text = `{player.DisplayName} found {if string.match(label, "^[AEIOU]") then "an" else "a"} {string.upper(VariantRules.Get(variant).Name)} {creature.Name}!{odds}`
 		fireOthers(player, "Announce", { Text = text, Rarity = creature.Rarity, Variant = variant, PlotIndex = PlotService.IndexOf(player), Freed = true })
 		if reach == "Global" then
-			task.spawn(announceEverywhere, player, VariantRules.Get(variant).Name, creature.Name, oneIn)
+			task.spawn(announceEverywhere, player, VariantRules.Get(variant).Name, creature.Name, RouletteRules.ShownOneIn(oneIn, rollKind))
 		end
 		require(script.Parent.Analytics).Custom(player, "VariantRolled", VariantRules.Tier(variant)) -- (required here: no load cycle)
 	end

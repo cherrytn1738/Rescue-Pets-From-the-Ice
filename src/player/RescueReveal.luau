@@ -30,7 +30,9 @@ RouletteConfig, rules RouletteRules, drawing RouletteView, sounds AudioConfig.Ro
  - Studio: the client's Workspace attribute StudioRevealAt (seconds) pins its clock (frame strips).
 
   RescueReveal.Start()                       hooks it into IceBlocks
-  RescueReveal.LabelFor(creatureId) -> { HoldSeconds }?   how long the 3D creature stays by the block (RescueMoment)
+  RescueReveal.LabelFor(creatureId) -> { HoldSeconds, State, Grand? }?   a full reveal playing for it: RescueMoment keeps
+                                             the 3D creature hidden until it ends (State.done), so it never gives the
+                                             result away before the roulette lands
   RescueReveal.Replay(payload)               debug: the reveal of payload (Force = "Full" | "Quick")
   RescueReveal.Demo(payload)                 debug: a roulette's key presses (Key = "A".."C") or a ladder climb (Ladder)
 ]]
@@ -97,8 +99,11 @@ local function rimColour(candidate): Color3
 	return IceLooks.RarityColors[rarityOf(candidate.CreatureId)] or Color3.new(1, 1, 1)
 end
 
-local function oneInText(oneIn: number?): string
-	return if oneIn then VariantRules.Format(oneIn) else ""
+-- The "1 in X" shown (RouletteRules.ShownOneIn: the real odds inflated, a bought Mythic Block's real); every rule uses
+-- the real odds
+local function oneInText(state, oneIn: number?): string
+	local shown = RouletteRules.ShownOneIn(oneIn, state and state.kind)
+	return if shown then VariantRules.Format(shown) else ""
 end
 
 -- the card's top line for a candidate: "1 in X" in its colour, a variant's name above it
@@ -107,7 +112,7 @@ local function showCandidate(state, candidate)
 	view:Show(candidate.CreatureId, rimColour(candidate))
 	local variant = VariantRules.Get(candidate.Variant)
 	local tag = if variant.Id ~= "Normal" then string.upper(variant.Name) else nil
-	view:OneIn(oneInText(candidate.OneIn), IceLooks.RarityColors[rarityOf(candidate.CreatureId)] or Color3.new(1, 1, 1), tag,
+	view:OneIn(oneInText(state, candidate.OneIn), IceLooks.RarityColors[rarityOf(candidate.CreatureId)] or Color3.new(1, 1, 1), tag,
 		VariantConfig.BadgeColours[variant.Id], false)
 end
 
@@ -422,7 +427,7 @@ local function reveal(state)
 	local creature = CreatureConfig.Get(result.CreatureId)
 	local variant = VariantRules.Get(result.Variant)
 	local colour = IceLooks.RarityColors[creature and creature.Rarity or "Common"] or Color3.new(1, 1, 1)
-	ui:OneIn(oneInText(result.OneIn), colour, nil, nil, state.lucky)
+	ui:OneIn(oneInText(state, result.OneIn), colour, nil, nil, state.lucky)
 	if state.full then
 		local name = VariantRules.Label(creature and creature.Name or result.CreatureId, variant.Id)
 		local sub = string.upper(creature and creature.Rarity or "")
@@ -452,7 +457,7 @@ local function slam(state)
 	ui:Show(result.CreatureId, rimColour(result))
 	ui:Reveal(result.CreatureId, result.Variant, false)
 	local colour = IceLooks.RarityColors[rarityOf(result.CreatureId)] or Color3.new(1, 1, 1)
-	ui:OneIn(oneInText(result.OneIn), colour, nil, nil, state.lucky)
+	ui:OneIn(oneInText(state, result.OneIn), colour, nil, nil, state.lucky)
 	ui:Title(grand.Title, if grand.Rainbow then "Rainbow" else "Gold", grand.LetterGap)
 	ui:Burst(GrandReveal.Colour(state.grand, os.clock(), 1))
 	ui:Bump(1.6)
@@ -691,6 +696,7 @@ local function begin(payload, blockView, force: string?)
 	local tier = RouletteRules.LadderTier(result.OneIn)
 	local grand = if full then RouletteRules.Grand(rarityOf(result.CreatureId)) else nil
 	local state = {
+		kind = if type(payload.Kind) == "string" then payload.Kind else "Normal",
 		grand = grand,
 		reduced = reduced,
 		result = result,
@@ -745,7 +751,7 @@ local function begin(payload, blockView, force: string?)
 		state.ui = RouletteView.new(true, grand)
 		saveScene(state)
 		Effects.SetRevealFocus(state.focus) -- (flying ice crossing the silhouette fades: Effects.Flying)
-		holds[result.CreatureId] = { HoldSeconds = state.line.End - state.line.Break, Grand = if grand then state else nil }
+		holds[result.CreatureId] = { HoldSeconds = state.line.End - state.line.Break, State = state, Grand = if grand then state else nil }
 		if grand then
 			local camera = Workspace.CurrentCamera.CFrame.Position
 			local towards = camera - state.focus
@@ -781,7 +787,7 @@ local function begin(payload, blockView, force: string?)
 		state.ui:Fill(0)
 		local colour = IceLooks.RarityColors[rarityOf(result.CreatureId)] or Color3.new(1, 1, 1)
 		local variant = VariantRules.Get(result.Variant)
-		state.ui:OneIn(oneInText(result.OneIn), colour, if variant.Id ~= "Normal" then string.upper(variant.Name) else nil,
+		state.ui:OneIn(oneInText(state, result.OneIn), colour, if variant.Id ~= "Normal" then string.upper(variant.Name) else nil,
 			VariantConfig.BadgeColours[variant.Id], state.lucky)
 		state.ui:Bump(1)
 		Audio.Play("RouletteLand" .. SOUND.Press)
@@ -814,7 +820,7 @@ local function begin(payload, blockView, force: string?)
 	end)
 	current = state
 	log(string.format("%s%s: %s (%s), tier %d, %s%s", result.CreatureId, if result.Variant ~= "Normal" then " " .. result.Variant else "",
-		if full then "full" else "quick", why, tier, oneInText(result.OneIn), if full then string.format(", %.1f s", state.line.End) else ""))
+		if full then "full" else "quick", why, tier, oneInText(state, result.OneIn), if full then string.format(", %.1f s", state.line.End) else ""))
 	return if state.block then state else nil
 end
 

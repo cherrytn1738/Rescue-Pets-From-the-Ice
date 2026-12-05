@@ -22,6 +22,8 @@ Shared by the client (RescueReveal) and the specs.
                                       kind's LadderFrom: "Super Lucky!"), Reveal, Leave, End
   GrandCandidates(args) -> list       Candidates, then the tease: the step before last but one a silhouette of the
                                       result's rarity (another creature when the pool has one), the next a lesser one
+  ShownOneIn(oneIn, kind) -> number?   the "1 in X" players see for a roll of this kind (RouletteConfig.ShownOdds): the
+                                      real odds times the multiplier, a bought Mythic Block's real odds unchanged
   RevealLevel(rarity, variant, oneIn) -> 1..7   the reveal bloom's level (RouletteConfig.RevealLevels): the rarity's,
                                       lifted to the result's ladder tier when it is a variant; Top from TopFromTier for any
 ]]
@@ -328,6 +330,17 @@ function RouletteRules.GrandCandidates(args)
 		list[count - 1] = { CreatureId = entry.Id, Variant = "Normal", OneIn = VariantRules.OneIn(entry.Chance) }
 	end
 	return list
+end
+
+function RouletteRules.ShownOneIn(oneIn: number?, kind: string?): number?
+	if type(oneIn) ~= "number" or oneIn ~= oneIn then
+		return nil
+	end
+	local shown = RouletteConfig.ShownOdds
+	if shown.RealFor[kind or "Normal"] then
+		return oneIn
+	end
+	return oneIn * shown.Multiplier
 end
 
 function RouletteRules.RevealLevel(rarity: string?, variant: string?, oneIn: number?): number

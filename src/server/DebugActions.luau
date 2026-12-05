@@ -48,6 +48,7 @@ local LuckService = require(script.Parent.LuckService)
 local BlockRules = require(ReplicatedStorage.BlockRules)
 local RevealRules = require(ReplicatedStorage.RevealRules)
 local RouletteConfig = require(ReplicatedStorage.RouletteConfig)
+local RouletteRules = require(ReplicatedStorage.RouletteRules)
 local VariantRules = require(ReplicatedStorage.VariantRules)
 local Economy = require(script.Parent.Economy)
 local EconomyRules = require(ReplicatedStorage.EconomyRules)
@@ -569,7 +570,7 @@ local ACTIONS = {
 				Luck = luck,
 				Force = args.Mode,
 			})
-			return `{target.Name}: the {string.lower(args.Mode)} reveal: {VariantRules.Label(creature.Name, args.Variant)} ({if oneIn then VariantRules.Format(oneIn) else "no odds"})`
+			return `{target.Name}: the {string.lower(args.Mode)} reveal: {VariantRules.Label(creature.Name, args.Variant)} ({if oneIn then `{VariantRules.Format(RouletteRules.ShownOneIn(oneIn, "Normal"))} shown, real {VariantRules.Format(oneIn)}` else "no odds"})`
 		end,
 	},
 	{
