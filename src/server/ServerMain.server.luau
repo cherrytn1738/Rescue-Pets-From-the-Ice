@@ -43,6 +43,7 @@ local LuckService = require(script.Parent.LuckService)
 local RobuxShop = require(script.Parent.RobuxShop)
 local SettingsService = require(script.Parent.SettingsService)
 local ShopService = require(script.Parent.ShopService)
+local SocialService = require(script.Parent.SocialService)
 local TapService = require(script.Parent.TapService)
 local TutorialService = require(script.Parent.TutorialService)
 local WelcomeBack = require(script.Parent.WelcomeBack)
@@ -84,6 +85,7 @@ RewardService.Start()
 RobuxPerks.Start() -- what each pass and product does (reward kinds, pass perks, Auto Pick, Server Frost Rush)
 LuckService.Start() -- every player's luck (Lucky Ice, Luck Potion, Server Luck, ranks, the Golden page)
 IceBlockService.SetLuck(LuckService.Multiplier)
+SocialService.Start() -- the friend boost (+10% crystals a friend here) and invite referrals
 LightingService.Start() -- the warm winter sunset (LightingConfig) and the lamps at the gates, boards and plaza
 DecorService.Start() -- the Christmas decorations, only while the event is on (EventConfig)
 PlayerHats.Start() -- a Santa hat on every avatar while the Christmas event is on

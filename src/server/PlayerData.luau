@@ -37,6 +37,7 @@ local VariantRules = require(ReplicatedStorage.VariantRules)
 local MonetizationConfig = require(ReplicatedStorage.MonetizationConfig)
 local MonetizationRules = require(ReplicatedStorage.MonetizationRules)
 local UpgradeConfig = require(ReplicatedStorage.UpgradeConfig)
+local SocialRules = require(ReplicatedStorage.SocialRules)
 local WelcomeBackRules = require(ReplicatedStorage.WelcomeBackRules)
 
 local LIVE_STORE = "IcePets_PlayerData"
@@ -87,7 +88,7 @@ PlayerData.SCHEMA_VERSION = SCHEMA_VERSION
 
 local sessions = {} -- [player] = session; session.data is the real state (server only)
 local started, shuttingDown = false, false
-local savedListener, giftListener
+local savedListener, giftListener, referralListener
 local loadedListeners = {}
 local beforeCloseListeners = {} -- PlayerData.BeforeClose
 
@@ -479,6 +480,18 @@ local function validate(record)
 	-- WelcomeBack: the x2 offer (WelcomeBackRules.Clean). One that can't be read is no offer: it only ever pays a
 	-- receipt for a purchase made on it, so dropping a broken one never pays anything twice.
 	data.WelcomeBack = WelcomeBackRules.Clean(data.WelcomeBack)
+	-- Referrals (SocialRules): the invites of this player that brought brand-new players. Count pays +5% crystals per
+	-- referral forever, so one that can't be read fails closed. Its Pending list is written by other servers
+	-- (UpdateRecord) and lives in the store only: load() takes it out, save() merges it. ReferredBy: who invited this
+	-- player (a user id), set once when a brand-new player joins from an invite; one that can't be read is dropped.
+	local referrals = SocialRules.Clean(data.Referrals)
+	if not referrals then
+		return nil, "invalid Referrals"
+	end
+	data.Referrals = referrals
+	if not SocialRules.IsUserId(data.ReferredBy) then
+		data.ReferredBy = nil
+	end
 	-- Advent: the Christmas advent calendar's opened doors ({ Year, Opened = { day, ... } }). It stops a door paying
 	-- twice, so this year's calendar that can't be read fails closed; another year's starts empty (a new calendar);
 	-- days out of range and repeats drop.
@@ -745,6 +758,9 @@ local function snapshot(session)
 	if not AnalyticsRules.IsClean(data.Funnels, ONBOARDING_STEPS, PROGRESS_STEPS) then
 		return nil
 	end
+	if not SocialRules.IsClean(data.Referrals) or (data.ReferredBy ~= nil and not SocialRules.IsUserId(data.ReferredBy)) then
+		return nil
+	end
 	local copy = deepCopy(data)
 	copy.GiftInbox = nil -- never written from memory: save() merges the stored inbox
 	return copy
@@ -766,9 +782,9 @@ local function save(player, session, release)
 	local important = session.importantSavePending
 	session.importantSavePending = false
 	local writeId = HttpService:GenerateGUID(false)
-	local rejection, arrivals
+	local rejection, arrivals, referralArrivals
 	local ok, record = update(session.storeName, session.key, function(current)
-		rejection, arrivals = nil, {}
+		rejection, arrivals, referralArrivals = nil, {}, {}
 		-- A retry after our own write committed (its response was lost): it is already there.
 		if type(current) == "table" and current.LastWriteId == writeId then
 			return current
@@ -792,6 +808,11 @@ local function save(player, session, release)
 			end
 		end
 		updated.GiftInbox = kept
+		-- The same for referrals other servers queued (Referrals.Pending): kept until this session has handled them.
+		local storedReferrals = if type(current.Referrals) == "table" then current.Referrals.Pending else nil
+		updated.Referrals = table.clone(data.Referrals)
+		updated.Referrals.Pending = SocialRules.MergePending(storedReferrals, data.Referrals.Ids)
+		referralArrivals = updated.Referrals.Pending
 		updated.LastWriteId = writeId
 		updated.LeftAt = os.time() -- the server's clock: when this player was last known to be here
 		if release then
@@ -811,6 +832,9 @@ local function save(player, session, release)
 		end
 		if not release and giftListener and #arrivals > 0 then
 			task.spawn(giftListener, player, arrivals)
+		end
+		if not release and referralListener and #referralArrivals > 0 then
+			task.spawn(referralListener, player, referralArrivals)
 		end
 		return true
 	end
@@ -913,6 +937,9 @@ local function load(player)
 	local data = deepCopy(record)
 	local inbox = data.GiftInbox or {}
 	data.Session, data.LastWriteId, data.GiftInbox = nil, nil, nil -- (the inbox lives in the store only)
+	local referralInbox = data.Referrals.Pending or {}
+	data.Referrals.Pending = nil -- (so do referrals other servers queued)
+	session.isNew = isNew
 	-- When they left last time: offline earnings read it once (TakeLeftAt). Saves write a new one.
 	session.leftAt = data.LeftAt
 	data.LeftAt = nil
@@ -933,6 +960,9 @@ local function load(player)
 		-- Gifts queued while the player was away.
 		if giftListener and #inbox > 0 then
 			task.spawn(giftListener, player, inbox)
+		end
+		if referralListener and #referralInbox > 0 then
+			task.spawn(referralListener, player, referralInbox)
 		end
 	end
 end
@@ -976,7 +1006,8 @@ function PlayerData.ResetToNew(player): boolean
 	fresh.GiftInbox = nil
 	-- Purchase bookkeeping survives a reset: it is what stops a receipt or a gift paying twice; and what
 	-- was paid for and not used up stays too (gifted passes, Mythic Blocks not rolled yet, a Luck Potion's time).
-	for _, field in { "Receipts", "PendingGifts", "ReceivedGifts", "GiftedPasses", "MythicBlocks", "LuckPotion" } do
+	-- (and the referrals: who invited them, and whom they invited, so a referral never counts twice)
+	for _, field in { "Receipts", "PendingGifts", "ReceivedGifts", "GiftedPasses", "MythicBlocks", "LuckPotion", "Referrals", "ReferredBy" } do
 		fresh[field] = session.data[field]
 	end
 	-- (and an x2 offer whose purchase may be on its way)
@@ -1082,6 +1113,35 @@ end
 -- the owner's own saves merge instead of overwriting (GiftInbox). Returns true when it committed. Yields.
 function PlayerData.UpdateRecord(storeName: string, key: string, transform): boolean
 	return (update(storeName, key, transform, os.clock() + REQUEST_SECONDS))
+end
+
+-- Whether this player's save was created by this join (no record before): a brand-new player. False while not ready.
+function PlayerData.IsNewPlayer(player): boolean
+	local session = sessions[player]
+	return session ~= nil and PlayerData.IsReady(player) and session.isNew == true
+end
+
+-- Where any user's record lives (for UpdateRecord): a player loaded here, their session's; anyone else's, the store
+-- this server uses (Studio: the Studio store, never a throwaway StudioFreshSave key, never live unless
+-- StudioUseLiveSaves).
+function PlayerData.RecordOf(userId: number): (string, string)
+	for player, session in sessions do
+		if player.UserId == userId and session.loaded then
+			return session.storeName, session.key
+		end
+	end
+	local key = "Player_" .. userId
+	if not RunService:IsStudio() or workspace:GetAttribute("StudioUseLiveSaves") == true then
+		return LIVE_STORE, key
+	end
+	return STUDIO_STORE, key
+end
+
+-- callback(player, entries) runs in its own thread with referrals other servers queued for a loaded player
+-- (Referrals.Pending: { Id, Name, At }) that this session hasn't handled: on join, and after a save finds new ones.
+-- The callback handles each once (SocialRules.Apply puts its id in Referrals.Ids, so the next save drops it).
+function PlayerData.OnReferralsArrived(callback)
+	referralListener = callback
 end
 
 -- callback(player, gifts) runs in its own thread with gifts queued for a loaded player that

@@ -73,6 +73,8 @@ return function(sources)
 	testReplicated.LuckConfig = loadShared("LuckConfig")
 	testReplicated.VariantConfig = loadShared("VariantConfig")
 	testReplicated.VariantRules = loadShared("VariantRules")
+	testReplicated.SocialConfig = loadShared("SocialConfig")
+	testReplicated.SocialRules = loadShared("SocialRules")
 	-- The game's real configs (the save checks ids against them).
 	for _, name in { "LayerConfig", "CreatureConfig", "BuildingConfig", "UpgradeConfig", "EventConfig", "EventRules" } do
 		testReplicated[name] = loadShared(name)
@@ -510,6 +512,56 @@ return function(sources)
 	leave(recipient)
 	PlayerData.OnGiftsArrived(nil)
 
+	-- Referrals (SocialRules): Count fails closed; Pending lives in the store only, and the owner's saves merge it (like
+	-- the GiftInbox); ReferredBy is a user id or nothing.
+	for _, broken in { "oops", { Count = 9 }, { Count = -1 }, { Count = 1.5 } } do
+		put(53, { SchemaVersion = 1, Referrals = broken })
+		local badRefs = join(53)
+		check(not PlayerData.IsReady(badRefs) and badRefs.KickReason ~= nil and record(53).Referrals == broken,
+			"Referrals that can't be read (or counts past the cap) fail closed, untouched")
+		leave(badRefs)
+	end
+	local arrivedRefs = {}
+	PlayerData.OnReferralsArrived(function(_, entries)
+		for _, entry in entries do
+			table.insert(arrivedRefs, entry.Id)
+		end
+	end)
+	put(55, { SchemaVersion = 1, ReferredBy = 0, Referrals = { Count = 1, Ids = { 900, 900, "x" }, LastAt = 5,
+		Pending = { { Id = 900, Name = "Counted", At = 1 }, { Id = 901, Name = "Waiting", At = 7 }, { Id = "bad", At = 2 } } } })
+	local inviter = join(55)
+	data = PlayerData.Get(inviter)
+	check(data.Referrals.Count == 1 and #data.Referrals.Ids == 1 and data.Referrals.Ids[1] == 900 and data.Referrals.LastAt == 5,
+		"saved referrals load cleaned (repeated and broken ids dropped)")
+	check(data.Referrals.Pending == nil and data.ReferredBy == nil, "Pending never sits in the session's data; a ReferredBy that isn't a user id drops")
+	check(#arrivedRefs == 1 and arrivedRefs[1] == 901, "at join, a waiting referral not handled yet arrives (handled and broken ones dropped)")
+	check(not PlayerData.IsNewPlayer(inviter), "a player with a save isn't new")
+	-- meanwhile another server queues one more, and this session handles 901: the next save keeps the new one only
+	store.saved[LIVE].Player_55.Referrals.Pending = { { Id = 901, Name = "Waiting", At = 7 }, { Id = 902, Name = "New", At = 9 } }
+	local liveRefs = PlayerData.Edit(inviter).Referrals
+	table.insert(liveRefs.Ids, 901)
+	liveRefs.Count, liveRefs.LastAt = 2, 7
+	table.clear(arrivedRefs)
+	check(PlayerData.SaveNow(inviter), "(the inviter saves)")
+	check(#record(55).Referrals.Pending == 1 and record(55).Referrals.Pending[1].Id == 902 and record(55).Referrals.Count == 2,
+		"a save keeps a referral another server queued, drops the one handled, and writes the count")
+	check(#arrivedRefs == 1 and arrivedRefs[1] == 902, "...and hands the new one to the referral system")
+	PlayerData.Edit(inviter).ReferredBy = 7
+	check(PlayerData.ResetToNew(inviter) and PlayerData.Get(inviter).Referrals.Count == 2 and PlayerData.Get(inviter).ReferredBy == 7,
+		"a debug reset keeps the referrals (both sides), so none counts twice")
+	check(select(1, PlayerData.RecordOf(55)) == LIVE and select(2, PlayerData.RecordOf(55)) == "Player_55", "RecordOf: a player here, their session's record")
+	check(select(1, PlayerData.RecordOf(99)) == LIVE and select(2, PlayerData.RecordOf(99)) == "Player_99", "RecordOf: anyone else, live outside Studio")
+	inStudio = true
+	workspaceAttributes.StudioFreshSave = true
+	check(select(1, PlayerData.RecordOf(99)) == STUDIO, "RecordOf in Studio: the Studio store, never a throwaway or live record")
+	workspaceAttributes.StudioFreshSave = nil
+	inStudio = false
+	leave(inviter)
+	PlayerData.OnReferralsArrived(nil)
+	local brandNew = join(56)
+	check(PlayerData.IsNewPlayer(brandNew) and PlayerData.Get(brandNew).Referrals.Count == 0, "a player with no save is new, with no referrals")
+	leave(brandNew)
+
 	-- Redeemed promo codes.
 	put(51, { SchemaVersion = 1, Codes = "oops" })
 	local badCodes = join(51)
@@ -944,6 +996,10 @@ return function(sources)
 	table.insert(full.Codes, "ROUNDTRIP")
 	full.GiftedPasses.AutoPick = true
 	full.MythicBlocks = 1
+	full.ReferredBy = 4242
+	full.Referrals.Count, full.Referrals.LastAt = 2, 1234
+	table.insert(full.Referrals.Ids, 11)
+	table.insert(full.Referrals.Ids, -12)
 	local before = realHttp:JSONEncode(full)
 	leave(fullUid)
 	fullUid = join(130)
