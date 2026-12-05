@@ -1,7 +1,12 @@
-"""compose.py - the "1 in X" store thumbnails (TITLES_REPORT.md, part 3), 1920x1080, from:
-  scene_<name>.png   a Studio capture: the real Glacier Titan in its real variant look, frozen in the game's Frozen Core
-                     ice block on the player's plot, cracks lit cyan (capture.py)
-  hand_pick.png      the game's Iron Pick in a blocky Roblox hand, rendered in Blender (hand_pick.py, hand_pick_post.py)
+"""compose.py - the "1 in X" store thumbnails (STORE_PASS_REPORT.md, part B), 1920x1080, from:
+  scene_<name>.png   a native 1920x1080 Studio capture of the grand reveal's moment: the real Glacier Titan in its real
+                     variant look risen out of its pillar of light, god rays behind it, the Frozen Core block's pieces
+                     bursting round it (stage_reveal.py)
+  hand_pick.png      the game's Iron Pick held up in a blocky Roblox hand, rendered full size in Blender (hand_pick.py,
+                     hand_pick_post.py)
+Composition after the reference thumbnail (its layout and energy, not its art): the creature big in the middle, the
+huge rainbow "1 in X" across the top, the hand and pick in the bottom-right foreground, white speed lines from the
+edges, the background softly blurred and brightened.
 The number is the real odds, worked out with the game's own rules (RevealRules.ResultChance, VariantRules.OneIn) and
 written in full with commas (VariantRules.FormatFull): see TITLES_REPORT.md.
 
@@ -25,6 +30,8 @@ THUMBS = [
 
 FONT = (glob.glob(os.path.join(os.environ.get("LOCALAPPDATA", ""), "Roblox", "Versions", "*", "content", "fonts", "FredokaOne-Regular.ttf"))
         or [r"C:\Windows\Fonts\seguibl.ttf"])[0]
+HAND_OFFSET = (110, 40)  # px: the hand render nudged right and down, off the Titan's raised arm
+SUBJECT = (0.17 * W, 0.14 * H, 0.83 * W, 1.12 * H)  # the sharp ellipse round the Titan
 RAINBOW = [(255, 70, 90), (255, 160, 40), (255, 235, 60), (90, 230, 90), (60, 200, 255), (110, 110, 255), (210, 90, 255)]
 OUTLINE = (20, 24, 52)
 
@@ -33,18 +40,17 @@ def scene_layer(path):
     scene = Image.open(os.path.join(HERE, path)).convert("RGB")
     big = scene.resize((W, H), Image.LANCZOS)
     big = big.filter(ImageFilter.UnsharpMask(radius=2.2, percent=90, threshold=2))
-    # the block and Titan stay sharp; the rest is a softly blurred, brighter icy scene
-    blurred = big.filter(ImageFilter.GaussianBlur(9))
-    blurred = Image.blend(blurred, Image.new("RGB", (W, H), (215, 238, 255)), 0.12)
+    # the Titan and the shards round it stay sharp; the rest is a softly blurred, brighter icy scene
+    blurred = big.filter(ImageFilter.GaussianBlur(10))
+    blurred = Image.blend(blurred, Image.new("RGB", (W, H), (215, 238, 255)), 0.18)
     mask = Image.new("L", (W, H), 0)
     draw = ImageDraw.Draw(mask)
-    # (the block's box in the capture: x 29-64%, y 18-88%; a little margin, feathered)
-    box = (0.265 * W, 0.15 * H, 0.665 * W, 0.93 * H)
-    draw.rounded_rectangle(box, radius=60, fill=255)
-    mask = mask.filter(ImageFilter.GaussianBlur(22))
-    cx, cy = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
-    # (the shadows inside the block lifted a little, so a dark Titan still reads at 384x216)
-    lifted = big.point(lambda v: int(255 * (v / 255) ** 0.8))
+    # (the Titan's box in the capture: about x 27-70%, y 24-97%; a margin, feathered)
+    draw.ellipse(SUBJECT, fill=255)
+    mask = mask.filter(ImageFilter.GaussianBlur(60))
+    cx, cy = (SUBJECT[0] + SUBJECT[2]) / 2, (SUBJECT[1] + SUBJECT[3]) / 2
+    # (the shadows lifted a little, so a dark Titan still reads at 384x216)
+    lifted = big.point(lambda v: int(255 * (v / 255) ** 0.82))
     return Image.composite(lifted, blurred, mask), (cx, cy)
 
 
@@ -54,8 +60,9 @@ def crack_glow(image, centre):
     r, g, b = a[..., 0], a[..., 1], a[..., 2]
     cyan = ((g > 200) & (b > 220) & (r < 210) & (b - r > 40)).astype(np.float32)
     yy, xx = np.mgrid[0:H, 0:W]
-    near = (((xx - centre[0]) / (0.24 * W)) ** 2 + ((yy - centre[1]) / (0.48 * H)) ** 2) < 1
+    near = (((xx - centre[0]) / (0.3 * W)) ** 2 + ((yy - centre[1]) / (0.5 * H)) ** 2) < 1
     cyan *= near
+    cyan *= (yy > 0.5 * H)  # (the light pouring out of the broken block, low round the Titan's feet and chest)
     glow = Image.fromarray((cyan * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(14))
     colour = Image.new("RGB", (W, H), (120, 245, 255))
     light = Image.composite(colour, Image.new("RGB", (W, H), 0), glow.point(lambda v: min(255, int(v * 2.2))))
@@ -68,15 +75,16 @@ def speed_lines(image, centre, seed):
     draw = ImageDraw.Draw(layer)
     cx, cy = centre
     reach = math.hypot(W, H)
-    for _ in range(110):
+    for _ in range(95):
         angle = rnd.uniform(0, 2 * math.pi)
-        inner = rnd.uniform(0.46, 0.62) * min(W, H) * (1.25 if abs(math.cos(angle)) > 0.6 else 1.0)
-        width = rnd.uniform(0.004, 0.016)
+        # (in from the edges only: an ellipse round the middle stays clear)
+        inner = math.hypot(math.cos(angle) * 0.36 * W, math.sin(angle) * 0.47 * H) * rnd.uniform(1.0, 1.25)
+        width = rnd.uniform(0.006, 0.022)
         tip = (cx + math.cos(angle) * inner, cy + math.sin(angle) * inner)
         a1, a2 = angle - width, angle + width
         far1 = (cx + math.cos(a1) * reach, cy + math.sin(a1) * reach)
         far2 = (cx + math.cos(a2) * reach, cy + math.sin(a2) * reach)
-        draw.polygon([tip, far1, far2], fill=(255, 255, 255, rnd.randint(110, 200)))
+        draw.polygon([tip, far1, far2], fill=(255, 255, 255, rnd.randint(150, 235)))
     layer = layer.filter(ImageFilter.GaussianBlur(1.2))
     out = image.convert("RGBA")
     out.alpha_composite(layer)
@@ -160,12 +168,12 @@ def title(image, text):
 
 def main():
     hand = Image.open(os.path.join(HERE, "hand_pick.png")).convert("RGBA")
+    hand = hand.crop((0, 0, W - HAND_OFFSET[0], H - HAND_OFFSET[1]))
     for index, (scene_path, name, text) in enumerate(THUMBS):
         image, centre = scene_layer(scene_path)
         image = crack_glow(image, centre)
         image = speed_lines(image, centre, 7 + index)
-        image = ice_chips(image, centre, 11 + index)
-        image.alpha_composite(hand)
+        image.alpha_composite(hand, HAND_OFFSET)
         image, size, tracking = title(image, text)
         out = os.path.join(LAUNCH, name + ".png")
         image.convert("RGB").save(out)

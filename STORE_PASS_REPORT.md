@@ -66,7 +66,41 @@ Nothing else changed (no prices, no other item, no gift twin). The read-back mat
   (probably a gifted pass on the Studio save). The ODDS button is there either way, and the panel says "You own it: its
   luck is already in your odds."
 
-## Part B: the store thumbnails — in progress
+## Part B: the store thumbnails, redone from the reference — done
+
+`store-assets/launch/thumb_odds_titan.png` and `thumb_odds_titan_celestial.png` (1920x1080) replaced, with 384x216
+`_preview.png` copies. Nothing uploaded.
+
+- **Composition (the reference's layout and energy, not its art):** the Glacier Titan big in the middle (about 70% of
+  the height, its feet on the mound), the huge rainbow "1 in X" across the top on one line, a first-person blocky hand
+  in the bottom-right foreground holding the Iron Pick up toward the camera with its double head broadside and a faint
+  ice-blue glow, bold white speed lines in from the edges, the background softly blurred and brightened.
+- **The game's real moment:** `stage_reveal.py` runs the real grand reveal (debug RevealReplay, the creature, variant
+  and title forced) with its clock pinned and stepped through the break to the rise, so the Titan in its real variant
+  look has risen out of its pillar of light with the god rays and aura ring. The frozen reveal is copied and the
+  Frozen Core block's own pre-cut kit pieces (on the Frozen Core atlas), ice chips and the Mythic burst's rainbow cubes
+  are placed bursting round it, kept off its face and chest, with a cyan light at the burst. The plot's dark tower
+  (it stood at the right edge), its storm and lightning, and the name plates are taken out of that Play session's
+  client for the picture. Nothing in a frozen block shows in colour: the creature is shown risen, as the reveal shows
+  it.
+- **Native resolution:** the Device Simulator on hd_1080 at Actual Resolution makes `screen_capture` return 1920x1080
+  (checked: every capture came back 1920x1080), so the scene isn't upscaled. The hand and pick are rendered full size in
+  Blender from the real tool model (`Tool_T4.fbx`, the Iron Pick) on the game's palette.
+- **Numbers (the real odds from the last report, in full digits with commas):**
+  - `thumb_odds_titan.png`: a Divine Absolute Zero Glacier Titan: **1 in 2,000,000,000,000,000,000,000** (font 122 px,
+    letters tightened 0.06 em to fit one line). The debug reply confirms it: "1 in 2 sextillion".
+  - `thumb_odds_titan_celestial.png`: a Royal Celestial Glacier Titan: **1 in 2,000,000,000,000** (190 px). The debug
+    reply: "1 in 2,000,000,000,000".
+- **At 384x216:** the Titan and the pickaxe read clearly in both. The Celestial number reads easily. The Divine one's
+  22 digits still read, but small (about 24 px tall at the preview size); the zeros are hard to count there. It stays in
+  full digits on one line as asked; if it must be counted at preview size, the only fixes are fewer digits or words.
+- Files: `thumb_parts/stage_reveal.py` (replaces `capture.py`), `scene_divine.png`, `scene_celestial.png`,
+  `hand_pick.py` (new pose), `hand_pick_post.py` (no motion trail), `hand_pick.png`, `compose.py`.
+
+### To check by eye (B)
+- The pick overlaps the Titan's raised right arm, as the reference's dice overlaps its character.
+- The darker pieces in the burst are the kit pieces' inner faces (the block's inside), as in the game's shatter.
+- The Divine number's size at 384x216 (`thumb_odds_titan_preview.png`).
 
 ## Part C: the 30-second store video — not started
 - ffmpeg is not installed (not on PATH, no copy anywhere on C:). winget is present at
