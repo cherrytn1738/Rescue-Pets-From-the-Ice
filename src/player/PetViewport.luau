@@ -1,17 +1,20 @@
 --[[
 PetViewport (client): a creature's 3D picture in a UI tile (the Pets panel, the Creature Book), built
 from its voxel model in any look (Normal, Golden, Silhouette).
-  local view = PetViewport.new(parent, creatureId, look)  -- a ViewportFrame filling parent
+  local view = PetViewport.new(parent, creatureId, look, variant?)  -- a ViewportFrame filling parent; variant: its
+                                                                    -- variant's colours (PetVariants)
   view:SetLook(look)   view:Destroy()
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local CreatureConfig = require(ReplicatedStorage.CreatureConfig)
 local PetLooks = require(ReplicatedStorage.Pets.PetLooks)
+local PetVariants = require(script.Parent.PetVariants)
 
 local PetViewport = {}
 PetViewport.__index = PetViewport
 
-function PetViewport.new(parent: GuiObject, creatureId: string, look: string?)
+function PetViewport.new(parent: GuiObject, creatureId: string, look: string?, variant: string?)
 	local self = setmetatable({}, PetViewport)
 	local frame = Instance.new("ViewportFrame")
 	frame.Name = "Viewport"
@@ -27,7 +30,13 @@ function PetViewport.new(parent: GuiObject, creatureId: string, look: string?)
 	camera.Parent = frame
 	frame.CurrentCamera = camera
 	self.frame, self.camera, self.creatureId = frame, camera, creatureId
+	if variant and variant ~= "Normal" and look ~= "Silhouette" then
+		look = PetVariants.BuildLook(variant, look == "Golden")
+	end
 	local model = PetLooks.Build(creatureId, CFrame.Angles(0, math.rad(200), 0), look or "Normal")
+	if model and variant and variant ~= "Normal" and look ~= "Silhouette" then
+		self.variant = PetVariants.Apply(model, creatureId, variant, CreatureConfig.PetSize(creatureId))
+	end
 	if model then
 		model.Parent = frame
 		local size = model:GetExtentsSize()

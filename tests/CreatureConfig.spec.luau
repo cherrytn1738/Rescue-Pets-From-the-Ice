@@ -98,7 +98,7 @@ return function(sources)
 	check(tonumber(string.match(text, "from (%d+) pets a \"!\" shows on the PETS button")) == pets.WarnAt, "the full warning from 45 pets")
 	check(string.find(text, "**Equip slots:** 1 at the start", 1, true) and pets.BaseEquipSlots == 1, "1 equip slot at the start")
 	check(tonumber(string.match(text, "for a maximum of (%d+)")) == pets.MaxEquipSlots, "at most 7 slots")
-	check(tonumber(string.match(text, "combine (%d+) of the same pet into a Golden version with double the bonus")) == pets.GoldenCombineCount
+	check(tonumber(string.match(text, "combine (%d+) of the same pet %(the same creature AND variant%) into a Golden version with double the bonus")) == pets.GoldenCombineCount
 		and pets.GoldenBonusMultiplier == 2, "5 make a Golden pet with double the bonus")
 	check(tonumber(string.match(text, "or from the player's (%d+)%a%a rescue, even with the tutorial unfinished")) == pets.AutoEquipAfterRescues,
 		"auto-equip also starts at the doc's rescue count")

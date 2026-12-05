@@ -70,7 +70,7 @@ The player never leaves their plot. When a new layer starts, the ground shakes, 
 
 ## Luck
 
-Luck raises the chance of rarer creatures. It is a multiplier: x1 with no luck, 1 + the sum of every luck bonus the player has, capped at x10. On a normal block the chance of every rarity from Rare up is multiplied by it, and the extra is taken from Common (then from Uncommon if Common runs out), so the odds always add up to 100%; at very high luck, once Common and Uncommon are gone, the rare rarities share 100% in their own proportions. Each rarity's share is then split evenly among its creatures in the layer, as without luck. Fresh Snow has no Rare, so luck does nothing there.
+Luck raises the chance of rarer creatures and of variants. It is a multiplier L: x1 with no luck, 1 + the sum of every luck bonus the player has, capped at x10. **Variants get the full L** (see Variants). **Rarities get its square root, √L** (x2 luck = x1.41 rarity, x4 = x2, the x10 cap = x3.16), so luck speeds up the hunt for variants far more than it speeds up a run's progress: with Lucky Ice a player reaches the 70s at most about one run earlier than without (`docs/economy_sim_2026-12-04_variants_luck.txt`). On a normal block the chance of every rarity from Rare up is multiplied by √L, and the extra is taken from Common (then from Uncommon if Common runs out), so the odds always add up to 100%; at very high luck, once Common and Uncommon are gone, the rare rarities share 100% in their own proportions. Each rarity's share is then split evenly among its creatures in the layer, as without luck. Fresh Snow has no Rare, so luck does nothing there.
 
 | Luck source | Luck |
 | --- | --- |
@@ -84,7 +84,7 @@ Luck raises the chance of rarer creatures. It is a multiplier: x1 with no luck, 
 - **The server owns luck:** it works out each player's luck and applies it when it rolls a block; the client only shows it.
 - **The Luck Potion's time** counts down only while the player is in the game and is saved, so a potion bought before leaving is still there next time. Buying more adds time; it never stacks to x3.
 - **Server Luck** works like Server Frost Rush: the buyer's name is announced, another one adds 15 minutes, and it isn't saved (it ends with the server).
-- **Showing it:** a clover readout on the HUD ("Luck x2.5") opens the Luck panel: where the luck comes from (pictures and numbers), this layer's odds per rarity with and without the player's luck, and buttons for the potion and Server Luck. The potion's and Server Luck's time left show as chips under the block bar. The shop has a Luck section: Lucky Ice, the Luck Potion and Server Luck.
+- **Showing it:** a clover readout on the HUD ("Luck x2.5") opens the Luck panel: where the luck comes from (pictures and numbers), this layer's odds per rarity with and without the player's luck (rarities at √L), the variant odds with luck (full L), and buttons for the potion and Server Luck. The potion's and Server Luck's time left show as chips under the block bar. The shop has a Luck section: Lucky Ice, the Luck Potion and Server Luck.
 - **Paid random items:** like Lucky Ice, the Luck Potion and Server Luck aren't paid random items (they change the odds of a free roll and say exactly how), so they are on sale everywhere; only the Mythic Blocks are refused where paid random items are restricted.
 
 ## The ice block
@@ -132,19 +132,32 @@ Auras follow the effect rules (your plot at full rate, others at half within 70 
 
 **Every hit.** The block squashes about 3% and springs back (a new tap restarts it, never stacking), a small white glint flashes where the tool strikes, and ice chips, crystal bits and the tool's sparks burst out of the exact spot the player clicked or touched (where that ray meets the block, out along the face and towards the camera; a tap that misses the block uses the nearest point of the face towards the camera, a gamepad the middle of that face), and a crunch plays. Its pitch rises slightly during fast tapping streaks. Where the player clicked or touched, a small white flash with a few short white streaks bursts out (about 0.25 s), and "+N" pops up 30-70 px away at a random angle: the crystals that tap earned (the server's figure, so it matches the counter), in the chunky UI font, white with a dark outline and short numbers (+6, +1.2K), popping in with a little jiggle, then floating up and fading in about 0.7 s. With a gamepad it shows at the ice block. Auto Pick's taps don't show it, and reduced effects keeps the number but drops the streaks.
 
-**The rescue reveal.** When your own block's HP reaches zero, the ice shatters in a short cutscene, and when it breaks the creature is revealed with "1 in X" (its real odds) floating over it. Every rarity gets one; length and drama grow with rarity:
+**The rescue reveal: the roulette.** When your own block's HP reaches zero, the rescue is revealed with a roulette that shows how lucky it was. There are two versions:
 
-| Rarity | Cutscene | What it adds |
+- **The full roulette** plays for a creature or a variant new to you, for a result of 1 in 100 or rarer, and otherwise only when 20 seconds have passed since the last full one:
+  1. Black letterbox bars (about 12% of the screen each) slide in, the camera eases in close, the HUD hides and the music ducks about 8 dB.
+  2. The build-up: the block trembles harder and harder while glowing cracks spread over it with a quickening crackle (about half a second for a common result, up to about 1.5 s for the rarest).
+  3. The break: the ice bursts (the next block comes straight in behind it) and a creature **silhouette** pops up, solid dark with a thin rim in its rarity's colour (a variant's colour for a variant), with "1 in X" above it.
+  4. The roulette: 8 to 14 steps (more for rarer results) through real candidates from the roll's own pool, sometimes with a variant, each showing its real odds with your luck, quick at first and slowing down (ease-out), the step before the end often a rarer near miss, landing on the real result. Every step is a soft key press, fuller and lower as it slows; the last is the heavier landing press.
+  5. The luck ladder: the result climbs one rung at a time to its own rung (table below), each with its sting; rays turn behind the creature from Super Lucky, confetti and a white flash from Ultra Lucky, a screen-filling burst on the top two.
+  6. The reveal: the silhouette fills in with the real creature in its variant's look, its name big ("Crystal Snow Bunny"), the variant's bonus and the rarity under it, and the final "1 in X" with a small clover when luck improved the odds. The bars leave, the camera goes back exactly where you had it (on phones too), the HUD and music come back, and then the rescue banner, the Book card and the messages follow.
+  About 3–4 s for a common result, up to about 10 s for a Glacier Miracle or Absolute Zero.
+- **The quick version** is everything else (and always with reduced effects): the silhouette pops up, fills in with the creature, "1 in X", one landing press, all in under a second, with no bars, no camera move and no roulette. The block shatters at once.
+
+| Ladder rung | Result | Adds |
 | --- | --- | --- |
-| Common, Uncommon | about 2.5–3 s | A gentle camera push-in, cracks spreading over the shell with crunchy crackles, the block trembling, a brief freeze-frame before it breaks, a juicy pop of the pre-cut pieces, the creature hopping out with a squash and a bounce, and "1 in X" popping up with a bounce |
-| Rare | about 4 s | The same beats, bigger, with soft blue light bursting through the cracks |
-| Epic | about 5 s | Purple light, stronger trembling, a bigger burst |
-| Legendary, Mythic | about 7–8 s | The full cinematic: the camera moves in, cracks of light in the rarity's colour, the block trembles, a beat of silence, then it explodes in slow motion and the creature is revealed in a burst of its rarity's glow, with "1 in X" big in the rarity's colour |
+| Lucky! | 1 in 10 or rarer | its sting |
+| Very Lucky! | 1 in 100 or rarer | its sting |
+| Super Lucky! | 1 in 1,000 or rarer | rays |
+| Ultra Lucky! | 1 in 10,000 or rarer | rays, confetti, a flash |
+| Insanely Lucky! | 1 in 1,000,000 or rarer | rays, confetti, a flash |
+| Glacier Miracle! | 1 in 1,000,000,000 or rarer | rays, confetti, a flash, the screen-filling burst, the sting's flourish and boom |
+| ABSOLUTE ZERO! | 1 in 1,000,000,000,000 or rarer | rays, confetti, a flash, the screen-filling burst, the sting's flourish and boom |
 
-- **"1 in X"** is worked out by the server from how the block was really rolled, with the player's luck at that moment, and sent with the rescue: the rarity's chance in that layer after luck, divided by the creatures of that rarity in the layer's pool. A Mythic Block uses its own odds, a Present Block its own, the first run's guaranteed Rare its normal odds. It's rounded sensibly ("1 in 5", "1 in 67", "1 in 400", "1 in 1,200"), with a small clover when luck improved the odds, and is never smaller than 13 px on a phone.
-- **Skipping:** a tap, a click or a gamepad button skips straight to the reveal; opening a window ends it at once (no camera moves behind a window). Reduced effects plays the Common cutscene for every rarity, without camera moves.
-- **It never holds the game up:** it's your client's show only. The server's rescue, rewards and save don't wait; buildings, Auto Pick and taps keep working, and the next block shows as soon as it ends. The camera goes back exactly where you had it (on phones too). Other players see your block shatter as usual.
-- **Order:** the cutscene and the reveal first, then the rescue banner, confetti, the Book card and messages, so nothing draws over the reveal. Sound: a rising crackle and tension, a short silence, then the shatter and the rescue jingle on the reveal.
+- **"1 in X"** is worked out by the server from how the block was really rolled, with the player's luck at that moment, and sent with the rescue: the creature's chance (the rarity's chance in that layer after luck, divided by the creatures of that rarity in the layer's pool) times its variant's chance with luck. A Mythic Block uses its own odds, a Present Block its own, the first run's guaranteed Rare its normal odds. It's rounded sensibly and written with words when big ("1 in 5", "1 in 67", "1 in 1,200", "1 in 50 million", "1 in 10 trillion"), with a small clover when luck improved the odds, and is never smaller than 13 px on a phone. The roulette's candidates show their own real odds the same way.
+- **It never slows the game:** it's your client's show only. The server's rescue, rewards and save don't wait; buildings, Auto Pick and taps keep working (a tap during it still hits the next block), and the next block comes in at the break. A new rescue never queues: the reveal playing ends, and the new one plays.
+- **Skipping:** a tap, a click or a gamepad button skips straight to the result (a short look at it, then the bars leave); opening a window ends it at once.
+- **Order:** the reveal first, then the rescue banner, confetti, the Book card and messages, so nothing draws over it.
 
 **The rescue moment.** The block breaks into its own pre-cut pieces, which burst out and fade (a rare block also bursts in its aura's colour), with a crystal fountain worth about 30 seconds of the player's income. The creature shakes off the frost, a banner shows it, and it runs to the player. The banner is a modest one with the creature's picture and leads with what it gives: "Snow Bunny rescued! +5% breaking", with its rarity and the crystals as a smaller second line. It never draws over an open window: it waits for the window to close, or after a few seconds becomes a short message instead. A new, slightly bigger block then slides into the plot on a sled from the glacier.
 
@@ -450,9 +463,31 @@ The chance of each rarity depends on the layer (see Glacier depth).
 - **A full inventory never loses a pet:** when a new pet arrives (a rescue, a Present Block, a bought Mythic Block, an advent door) and the inventory is full, the weakest pet that isn't locked, equipped or Golden makes room, lowest rarity first, and only if its rarity is the same as the new pet's or lower. A short toast with both pictures says so ("Made room: Snow Bunny → Frost Wyrm"), never over an open window. If nothing can make room, the new pet joins anyway, up to 5 pets over the limit (55); the Pets window then shows the count in red with "Too many pets" until the player is back under 50. Only past 55 does the game wait: the block holds on its last sliver (crystals still drop) and the advent door stays closed until a pet is deleted.
 - **Full warning:** from 45 pets a "!" shows on the PETS button and the count turns amber in the Pets window.
 - **Auto-equip:** after a rescue the best pets are equipped automatically (on by default, off in Settings), once the tutorial is done (its "Equip your new pet" step still teaches equipping by hand) or from the player's 3rd rescue, even with the tutorial unfinished, so nobody plays with no pet. A toast says when the new pet is the one equipped.
-- **Golden pets:** combine 5 of the same pet into a Golden version with double the bonus. While five copies of a pet could combine (not Golden, not locked; equipped ones count), a gold "!" bounces on PETS (the inventory warning comes first) and the first of them in the Pets window wears a "Golden ready" sticker. Locking a copy keeps the five and quiets the nudge.
+- **Golden pets:** combine 5 of the same pet (the same creature AND variant) into a Golden version with double the bonus. While five copies of a pet could combine (not Golden, not locked; equipped ones count), a gold "!" bounces on PETS (the inventory warning comes first) and the first of them in the Pets window wears a "Golden ready" sticker. Locking a copy keeps the five and quiets the nudge.
 - **Kept forever:** pets stay through rebirths.
 - **Announcements:** a server-wide message when a Legendary or Mythic block arrives, so other players can come and watch the rescue.
+
+## Variants
+
+Every rescue also rolls a variant, so the reveal shows real, huge odds. The server rolls the creature as before, then the variant (one roll).
+
+| Variant | Chance | Bonus multiplier |
+| --- | --- | --- |
+| Normal | the rest | x1 |
+| Frosted | 1 in 25 | x1.5 |
+| Crystal | 1 in 500 | x2 |
+| Aurora | 1 in 10,000 | x3 |
+| Prismatic | 1 in 250,000 | x5 |
+| Celestial | 1 in 10,000,000 | x10 |
+| Eternal | 1 in 1,000,000,000 | x25 |
+| Absolute Zero | 1 in 10,000,000,000,000 | x100 |
+
+- **Luck** multiplies every non-Normal variant's chance by the full luck multiplier (capped at x10), the extra taken from Normal. Variants roll on every block, Mythic Blocks and Present Blocks included (those without luck: their odds are fixed); the Mythic Block's info shows the variant odds too.
+- **The bonus:** the variant multiplies that pet's breaking bonus (a Frosted Seal Pup: 12% x 1.5 = 18%); Golden doubles on top. Equip Best and auto-equip use the real bonus.
+- **The real odds of a result** are the creature's odds (with luck) times the variant's (with luck), written with commas and words: "1 in 2,500", "1 in 50 million", "1 in 4 quadrillion".
+- **Inventory:** from Crystal up a pet is never removed to make room or by "Delete all below" (like a locked pet); Frosted behaves like Normal. A Golden combine needs 5 of the same creature and variant.
+- **Looks** (every pet, the four giants included, with the pet effect rules: others' at half rate nearby, none far away, far versions plain; reduced effects keeps the colour and drops the particles): Frosted a frost-white sheen and a few sparkles; Crystal translucent ice-blue; Aurora slowly shifting green, teal and purple; Prismatic a cycling rainbow; Celestial deep blue with drifting stars and a halo; Eternal radiant white-gold with light rays; Absolute Zero black ice with blue flame wisps and a frost aura on the ground. A variant badge on pet cards, the Pets window, the reveal and the rescue banner, and its name before the pet's ("Crystal Snow Bunny"). The Pets window can filter and sort by variant.
+- **Announcements:** Aurora and rarer to the whole server ("Kim found an AURORA Seal Pup! 1 in 80,000"), Celestial and rarer to every server, in the announcement style, never over an open window.
 
 ## Creature roster
 
@@ -815,6 +850,11 @@ Sound and effects carry most of the "every tap feels good" pillar. Every sound c
 | 80% damage | A slow heartbeat | Creature wiggles, glow brightens |
 | Shatter | Glass-burst crash | Ice shards fly out, crystal fountain, frost puff |
 | Rescue reveal | A jingle per rarity, grander from Common to Mythic | Rarity banner, confetti in the rarity colour |
+| Roulette reveal: steps | A soft, creamy keyboard "thock" per step: a rounded 150–400 Hz body, a soft 1–2 kHz presence, a soft bottom-out, a 40–70 ms decay, no click, ping or ring; eight variants shuffled (every variant once per round, never the same twice running), each a little fuller and lower as the wheel slows | The silhouette steps through the candidates with a small pop |
+| Roulette reveal: landing | A heavier, deeper press, like a spacebar | A bigger pop on the result |
+| Luck ladder | A sting per rung: a rising major arpeggio of icy bells, one layer more per rung, a flourish and a boom on the top two; the loudest sounds of the reveal | The rung's word; rays from Super Lucky, confetti and a flash from Ultra Lucky, the screen-filling burst on the top two |
+| Roulette break and burst | A warm icy burst in the tap's family | The silhouette pops up |
+| Music under the roulette | Ducks about 8 dB while the letterbox bars are in, back up as they leave | – |
 | New creature in the book | A bright "ding-ding" as the NEW! sticker stamps on | The "Added to the Book" card flying into the BOOK button |
 | Book page complete | A chord flourish | "Page complete!" with the page's reward |
 | Golden pet | An extra golden sparkle | – |
@@ -827,7 +867,7 @@ Sound and effects carry most of the "every tap feels good" pillar. Every sound c
 | Tool aura (tiers 6–18) | – | Held particles in the tool's theme, from subtle (6–10) to strong (11–18), its glow breathing and a soft light (11–18); on every hit and on "New tool!" it flares; heavy swings (14–18) land the strongest nudge and burst. Other players' tool auras at half rate within 70 studs, none beyond; one light per tool; reduced effects keeps only the glowing parts |
 | Music | A light wintry loop in the plaza and a calm one in your plot, crossfading as you walk in or out (licensed tracks, still to pick); a faster track during Comet Power (later) | – |
 
-Other players' plots are quiet: you hear only their Legendary and Mythic rescue jingles, quieter, within 60 studs. The Settings screen has separate Music and Sound effects volumes, saved with your progress.
+Other players' plots are quiet: you hear only their Legendary and Mythic rescue jingles, quieter, within 60 studs. The roulette's mix: the key presses sit just above the ducked music, the landing press over them, the ladder's stings the loudest; every sound plays through the game's own volume settings. The key-press candidates (A deep and muted, B clackier, C creamy and rounded) and the ladder candidates (A icy bells, B a bright glassy synth) are all uploaded; C and A are in use (`AudioConfig.Roulette`, one line to swap), and listening demos of each are in `store-assets/audio/candidates/roulette/`. The Settings screen has separate Music and Sound effects volumes, saved with your progress.
 
 A "reduced effects" setting for low-end phones halves particles (the buildings keep only their aura's ring and glow, no particles) and turns off camera shake; it also leaves out the northern lights, keeps the lamps from casting light (their bulbs still glow), shows other plots' stations without their upgrade parts, and shows only your own pets and those of players within 60 studs of you. For everyone, pets further than 100 studs from the camera follow their owner without animating.
 
@@ -861,13 +901,14 @@ A plan for Claude Code: what is saved, where the numbers live, and how the clien
 | crystals | number | Yes |
 | crystalsThisRun, crystalsAllTime | number | This run only |
 | blockLevel | number | Yes (back to 1) |
-| currentBlock | { creatureId, hpLeft, oneIn (the reveal's "1 in X", from the roll), oneInLucky } | Yes |
+| currentBlock | { creatureId, hpLeft, variant (rolled with the block), oneIn (the reveal's "1 in X" of the creature and its variant, from the roll), oneInLucky } | Yes |
 | buildings | map of buildingId → count | Yes |
 | upgrades | list of upgradeIds | Yes |
 | equippedTool | tool tier held, or none (the best owned) | Kept, but ignored until that tool is owned again (the best owned is held) |
-| pets | list of { uid, creatureId, golden } | No |
+| pets | list of { uid, creatureId, golden, variant (absent = Normal), locked } | No |
 | equipped | list of pet uids | No |
 | bookSeen | map of creatureId → rescue count | No |
+| variantsSeen | map of variant → true: the variants the player has rescued (a new one plays the full roulette) | No |
 | frostCores, rebirths | number | No (they grow) |
 | maxLayerOpened | number | No |
 | creaturesRescued | number | No |
@@ -879,7 +920,7 @@ A plan for Claude Code: what is saved, where the numbers live, and how the clien
 
 - `LayerConfig`: layers, level ranges, ice look ids, rarity odds.
 - `CreatureConfig`: the 22 creatures, rarity, first layer, model ids.
-- `LuckConfig`: luck's cap, what it multiplies, every source's bonus and the potion's time; `RevealConfig`: the rescue reveal's cutscenes.
+- `LuckConfig`: luck's cap, what it multiplies, every source's bonus and the potion's time; `RouletteConfig`: the roulette reveal (the ladder, the full/quick rule, every timing and colour); `VariantConfig`: the variants (odds, bonus, looks, announcements).
 - `BuildingConfig`: base cost, damage/s, pad, the five station models, upgrade parts.
 - `UpgradeConfig`: every upgrade, cost, effect, unlock rule.
 - `RebirthConfig`: Frost Core formula, rank titles and colours, which layer each rank opens.

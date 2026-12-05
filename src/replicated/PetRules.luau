@@ -8,7 +8,8 @@ PetRules: the pet rules as pure functions (docs/GAME_DESIGN.md, "Pets"), shared 
   CombineGroup(pets, uid, equipped)  the five uids a Golden combine would use for that pet (the pet
                                  itself plus four more non-Golden, unlocked copies of the same creature,
                                  unequipped ones first), or nil when there aren't five (or it's locked).
-  GoldenReady(pets) -> { [creature id] = uid }   the creatures a Golden combine could be made from now (five
+  KindOf(pet) -> "creature:variant"   a Golden combine needs five of the same kind (creature AND variant)
+  GoldenReady(pets) -> { [kind] = uid }   the kinds a Golden combine could be made from now (five
                                  non-Golden, unlocked copies; equipped ones count, as in CombineGroup), each with the
                                  uid of its first copy in display order (the Pets window's "Golden ready" sticker).
                                  The HUD's "!" on PETS shows while it isn't empty.
@@ -30,6 +31,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CreatureConfig = require(ReplicatedStorage.CreatureConfig)
 local EconomyRules = require(ReplicatedStorage.EconomyRules)
 local RebirthConfig = require(ReplicatedStorage.RebirthConfig)
+local VariantRules = require(ReplicatedStorage.VariantRules)
 
 local PetRules = {}
 
@@ -71,6 +73,16 @@ function PetRules.Best(pets, slots: number)
 	return best
 end
 
+-- A pet's kind for a Golden combine: its creature and its variant (five of the same creature AND variant).
+function PetRules.KindOf(pet): string
+	return pet.CreatureId .. ":" .. VariantRules.IdOf(pet.Variant)
+end
+
+-- Kept like a locked pet: a variant from Crystal up is never removed to make room or by "Delete all below".
+local function keeps(pet): boolean
+	return pet.Locked == true or pet.Golden == true or VariantRules.Protected(pet.Variant)
+end
+
 function PetRules.CombineGroup(pets, uid: string, equipped)
 	local target
 	for _, pet in pets do
@@ -89,7 +101,7 @@ function PetRules.CombineGroup(pets, uid: string, equipped)
 				break
 			end
 			local isEquipped = table.find(equipped, pet.Uid) ~= nil
-			if pet.Uid ~= uid and not pet.Golden and not pet.Locked and pet.CreatureId == target.CreatureId and isEquipped == wantEquipped then
+			if pet.Uid ~= uid and not pet.Golden and not pet.Locked and PetRules.KindOf(pet) == PetRules.KindOf(target) and isEquipped == wantEquipped then
 				table.insert(group, pet.Uid)
 			end
 		end
@@ -104,14 +116,15 @@ function PetRules.GoldenReady(pets)
 	local counts = {}
 	for _, pet in pets do
 		if not pet.Golden and not pet.Locked then
-			counts[pet.CreatureId] = (counts[pet.CreatureId] or 0) + 1
+			local kind = PetRules.KindOf(pet)
+			counts[kind] = (counts[kind] or 0) + 1
 		end
 	end
 	local ready = {}
 	for _, pet in PetRules.Sorted(pets) do
-		if not pet.Golden and not pet.Locked and not ready[pet.CreatureId]
-			and counts[pet.CreatureId] >= CreatureConfig.Pets.GoldenCombineCount then
-			ready[pet.CreatureId] = pet.Uid
+		local kind = PetRules.KindOf(pet)
+		if not pet.Golden and not pet.Locked and not ready[kind] and counts[kind] >= CreatureConfig.Pets.GoldenCombineCount then
+			ready[kind] = pet.Uid
 		end
 	end
 	return ready
@@ -129,8 +142,7 @@ function PetRules.BelowRarity(pets, rarityId: string, equipped)
 	end
 	for _, pet in pets do
 		local creature = CreatureConfig.Get(pet.CreatureId)
-		if creature and RARITY_RANK[creature.Rarity] < limit and not pet.Locked and not pet.Golden
-			and not table.find(equipped, pet.Uid) then
+		if creature and RARITY_RANK[creature.Rarity] < limit and not keeps(pet) and not table.find(equipped, pet.Uid) then
 			table.insert(uids, pet.Uid)
 		end
 	end
@@ -153,7 +165,7 @@ function PetRules.MakeRoom(pets, equipped, creatureId: string): string?
 		local pet = sorted[index]
 		local creature = CreatureConfig.Get(pet.CreatureId)
 		local rank = creature and RARITY_RANK[creature.Rarity]
-		if rank and rank <= limit and not pet.Locked and not pet.Golden and not table.find(equipped, pet.Uid) then
+		if rank and rank <= limit and not keeps(pet) and not table.find(equipped, pet.Uid) then
 			return pet.Uid
 		end
 	end

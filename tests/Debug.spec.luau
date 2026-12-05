@@ -273,6 +273,9 @@ return function(sources)
 			table.insert(soundEvents, { player = player, kind = kind, payload = payload })
 		end },
 		CreatureConfig = { Creatures = { { Id = "SnowBunny", Name = "Snow Bunny", Rarity = "Common" } }, Rarities = { { Id = "Common" } }, Pets = { InventorySize = 50, OverLimit = 5 } },
+		VariantConfig = { Variants = { { Id = "Normal", Name = "Normal" }, { Id = "Crystal", Name = "Crystal" } } },
+		VariantRules = {},
+		RouletteConfig = { Ladder = { { Text = "Lucky!", From = 10 } } },
 		LayerConfig = { FloorLayer = 5, Layers = { {}, {}, {}, {}, {}, {} }, BlockHp = function(level)
 			return level * 100
 		end },

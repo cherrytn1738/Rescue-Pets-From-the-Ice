@@ -23,7 +23,7 @@ return function(sources)
 		modules[name] = chunk()
 		return modules[name]
 	end
-	for _, name in { "BuildingConfig", "CreatureConfig", "LayerConfig", "RebirthConfig", "UpgradeConfig", "GameConfig", "NumberFormat", "EconomyRules" } do
+	for _, name in { "BuildingConfig", "CreatureConfig", "LayerConfig", "RebirthConfig", "UpgradeConfig", "GameConfig", "NumberFormat", "LuckConfig", "VariantConfig", "VariantRules", "EconomyRules" } do
 		loadPure(name)
 	end
 	local R, UpgradeConfig, RebirthConfig = modules.EconomyRules, modules.UpgradeConfig, modules.RebirthConfig

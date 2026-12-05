@@ -10,6 +10,8 @@ name AudioConfig doesn't list, or an entry without an id, plays nothing.
  * Audio.PlayAt(name, where)   a sound effect at a point or part in the world (3D; louder near).
  * Audio.Group(kind)           the "Music" or "SFX" SoundGroup.
  * Audio.Preview(setting, v)   a volume while its slider is dragged, before the server has it.
+ * Audio.DuckMusic(db?)        turns the music down by db (the roulette reveal: -8), nil = back up;
+   Audio.MusicDuck() -> number  the music's gain now wanted (MusicPlayer eases towards it).
 
 Volumes come from the player's MusicVolume / SfxVolume attributes when the server sets them (a
 saved volume setting), and AudioConfig.DefaultVolumes otherwise. Any other Sound that appears in the
@@ -88,10 +90,16 @@ local function idsOf(entry): { string }
 end
 
 local lastVariant = {} -- [name] = the variant played last (the next one differs)
+local shuffleBags = {} -- [cue name] = a SoundRules.ShuffleNext bag
 local function pickId(name: string, entry): string?
 	local ids = idsOf(entry)
 	if #ids == 0 then
 		return nil
+	end
+	if entry.Shuffle then
+		-- (a shuffled order: SoundRules.ShuffleNext)
+		shuffleBags[name] = shuffleBags[name] or {}
+		return ids[SoundRules.ShuffleNext(shuffleBags[name], #ids, math.random)]
 	end
 	local index = SoundRules.PickVariant(#ids, lastVariant[name], math.random)
 	lastVariant[name] = index
@@ -151,6 +159,15 @@ end
 
 -- A cue with Layers plays each layer together (a layer may start Delay seconds later), as one sound
 -- with one Cooldown.
+local musicDuck = 1
+function Audio.DuckMusic(db: number?)
+	musicDuck = if type(db) == "number" then 10 ^ (db / 20) else 1
+end
+
+function Audio.MusicDuck(): number
+	return musicDuck
+end
+
 function Audio.Play(name: string, options: { Volume: number?, Speed: number? }?): boolean
 	local entry = cue(name)
 	if not entry or not allowed(name, entry) then

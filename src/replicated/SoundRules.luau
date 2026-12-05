@@ -101,6 +101,32 @@ function SoundRules.TickGate(settings, random: () -> number)
 	return gate
 end
 
+-- A shuffle bag (the roulette's key presses: a fast roulette never sounds like one sample over and over): every variant
+-- once in a shuffled order, then a new shuffle, never the same variant twice in a row across the refill.
+-- bag: a table kept by the caller ({} to start). random(n) -> 1..n. Returns the next variant's index.
+function SoundRules.ShuffleNext(bag, count: number, random: (number) -> number): number
+	if count <= 1 then
+		return 1
+	end
+	if not bag.order or #bag.order == 0 then
+		local order = {}
+		for i = 1, count do
+			order[i] = i
+		end
+		for i = count, 2, -1 do
+			local j = random(i)
+			order[i], order[j] = order[j], order[i]
+		end
+		if order[1] == bag.last then
+			order[1], order[count] = order[count], order[1]
+		end
+		bag.order = order
+	end
+	local pick = table.remove(bag.order, 1)
+	bag.last = pick
+	return pick
+end
+
 -- random(n) -> 1..n (math.random's shape).
 function SoundRules.PickVariant(count: number, last: number?, random: (number) -> number): number
 	if count <= 1 then

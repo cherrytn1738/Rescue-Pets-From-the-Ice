@@ -33,6 +33,7 @@ local EventConfig = require(ReplicatedStorage.EventConfig)
 local EventRules = require(ReplicatedStorage.EventRules)
 local LayerConfig = require(ReplicatedStorage.LayerConfig)
 local LuckConfig = require(ReplicatedStorage.LuckConfig)
+local VariantRules = require(ReplicatedStorage.VariantRules)
 local MonetizationConfig = require(ReplicatedStorage.MonetizationConfig)
 local MonetizationRules = require(ReplicatedStorage.MonetizationRules)
 local UpgradeConfig = require(ReplicatedStorage.UpgradeConfig)
@@ -127,6 +128,7 @@ local function cleanBlock(block)
 		-- rescue works it out again from the block's kind)
 		OneIn = if type(block.OneIn) == "number" and block.OneIn >= 1 and block.OneIn < 1e12 and block.OneIn % 1 == 0 then block.OneIn else nil,
 		OneInLucky = if block.OneInLucky == true then true else nil,
+		Variant = if VariantRules.IdOf(block.Variant) ~= "Normal" then block.Variant else nil, -- (rolled with the creature)
 	}
 end
 
@@ -137,7 +139,10 @@ local function cleanPet(pet)
 		or not CreatureConfig.Get(pet.CreatureId) then
 		return nil
 	end
-	return { Uid = pet.Uid, CreatureId = pet.CreatureId, Golden = pet.Golden == true, Locked = if pet.Locked == true then true else nil }
+	-- the variant: absent = Normal; an unknown one is Normal too (dropped)
+	local variant = VariantRules.IdOf(pet.Variant)
+	return { Uid = pet.Uid, CreatureId = pet.CreatureId, Golden = pet.Golden == true, Locked = if pet.Locked == true then true else nil,
+		Variant = if variant ~= "Normal" then variant else nil }
 end
 
 -- Purchase bookkeeping --------------------------------------------------------------------------
@@ -199,7 +204,7 @@ end
 --        with Robux, Present true for a Present Block of the Christmas event; OneIn the reveal's "1 in X" and
 --        OneInLucky true when luck raised it, both from the roll), Buildings
 --        ({ [building id] = count }), Upgrades (upgrade ids), EquippedTool (the tool tier held, or absent: the best
---        owned), Pets ({ Uid, CreatureId, Golden }),
+--        owned), Pets ({ Uid, CreatureId, Golden, Locked?, Variant? }; Variant absent or unknown = Normal),
 --        Equipped (pet uids), BookSeen ({ [creature id] = rescue count }), FrostCores, Rebirths,
 --        MaxLayerOpened, CreaturesRescued, TutorialStep, Advent (the Christmas advent calendar: { Year, Opened =
 --        door days }; another year's starts empty). The doc's codesRedeemed is Codes, lastOnline is
@@ -454,6 +459,17 @@ local function validate(record)
 		return nil, "invalid MythicBlocks"
 	end
 	data.MythicBlocks = data.MythicBlocks or 0
+	-- VariantsSeen: { [variant id] = true }, the variants this player has ever found (a new one plays the full reveal);
+	-- unknown ids and unreadable entries are dropped
+	local seen = {}
+	if type(data.VariantsSeen) == "table" then
+		for id, value in data.VariantsSeen do
+			if value == true and VariantRules.IdOf(id) == id and id ~= "Normal" then
+				seen[id] = true
+			end
+		end
+	end
+	data.VariantsSeen = seen
 	-- LuckPotion: the potion's seconds left (bought, or an advent door). Not a number, or negative: fail closed;
 	-- more than a save keeps (LuckConfig.Potion.MaxSeconds): cut to that.
 	if data.LuckPotion ~= nil and not (type(data.LuckPotion) == "number" and data.LuckPotion == data.LuckPotion and data.LuckPotion >= 0) then

@@ -101,6 +101,7 @@ AnalyticsConfig.Economy = {
 AnalyticsConfig.Custom = {
 	CometSpawned = "IceCometSpawned", -- an Ice Comet landed: logged for every player in the server, value = players here
 	CometTapped = "IceCometTapped", -- a player tapped it and got Comet Power: value = its breaking multiplier
+	VariantRolled = "VariantRolled", -- a rescue rolled a rare variant (Aurora and up): value = the variant's tier (3-7)
 }
 
 -- The ShopVisit RemoteEvent (the Robux shop window says it opened, closed, or an INFO was tapped).

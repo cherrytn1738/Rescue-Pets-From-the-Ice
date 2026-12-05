@@ -14,6 +14,8 @@ local EconomyRules = require(ReplicatedStorage.EconomyRules)
 local IceLooks = require(ReplicatedStorage.IceLooks)
 local MonetizationConfig = require(ReplicatedStorage.MonetizationConfig)
 local PetRules = require(ReplicatedStorage.PetRules)
+local VariantConfig = require(ReplicatedStorage.VariantConfig)
+local VariantRules = require(ReplicatedStorage.VariantRules)
 local RebirthConfig = require(ReplicatedStorage.RebirthConfig)
 local ShowcaseKit = require(ReplicatedStorage.ShowcaseKit)
 local UIKit = require(ReplicatedStorage.UIKit)
@@ -43,6 +45,17 @@ local selected = nil -- a pet uid
 local slotsRow, slotLayout, summary, grid, gridLayout, actions, feedback
 local equipButton, combineButton, lockButton, deleteButton, bestButton
 local cleanup, cleanupTitle, cleanupButtons, cleanupCancel = nil, nil, {}, nil
+-- the variant filter (VariantRules): every pet, only variants, only the protected ones (Crystal and up)
+local FILTERS = {
+	{ Name = "ALL", Test = function(_) return true end },
+	{ Name = "VARIANTS", Test = function(pet) return VariantRules.IdOf(pet.Variant) ~= "Normal" end },
+	{ Name = "CRYSTAL+", Test = function(pet) return VariantRules.Protected(pet.Variant) end },
+}
+local filterIndex = 1
+local filterButton
+local function matchesFilter(pet): boolean
+	return FILTERS[filterIndex].Test(pet)
+end
 local cleanupPick = nil -- the rarity picked once in the cleanup panel (a second press deletes)
 local tiles = {} -- [uid] = { card, viewport }
 local slotFrames = {} -- [index] = the slot's card (kept; only its "Shows" frame is rebuilt)
@@ -89,6 +102,13 @@ local window = ShowcaseKit.Window("PetsWindow", "Pets", {
 			gridTop = slotSize + 42
 		end
 		actions.Position, actions.Size = UDim2.fromOffset(0, height - buttonHeight - 6), UDim2.fromOffset(width, buttonHeight + 4)
+		-- the variant filter: at the summary line's right end
+		local filterWidth = if short then 112 else 150
+		filterButton.Size = UDim2.fromOffset(filterWidth, if short then 30 else 34)
+		filterButton.Position = UDim2.fromOffset(width - filterWidth, if short then math.floor((slotSize - 30) / 2) else slotSize + 6)
+		if short then
+			summary.Size = UDim2.new(0, summary.Size.X.Offset - filterWidth - 6, 0, 30)
+		end
 		if short then
 			-- as many cards of at least SHORT_TILE as fit the row, sharing its width, and no taller than the grid shows
 			local pad = gridLayout.CellPadding.X.Offset
@@ -197,6 +217,12 @@ combineButton = UIKit.Button(actions, "Combine", "GOLDEN (5)", "Gold", 24)
 lockButton = UIKit.Button(actions, "Lock", "LOCK", "Neutral", 26)
 deleteButton = UIKit.Button(actions, "Delete", "DELETE", "Locked", 26)
 feedback = UIKit.Label(content, "Feedback", "", 22, Colors.Gold)
+-- the variant filter: all pets, only variants, or only the protected ones (Crystal and up)
+filterButton = UIKit.Button(content, "VariantFilter", FILTERS[1].Name, "Neutral", 20)
+filterButton.Activated:Connect(function()
+	filterIndex = filterIndex % #FILTERS + 1
+	refresh()
+end)
 feedback.TextXAlignment = Enum.TextXAlignment.Center
 -- (shown only while it has something to say; on a short window it covers the summary, so it clears after a moment)
 local feedbackVersion = 0
@@ -336,7 +362,8 @@ function refresh()
 		setSummary(`{#data.Equipped}/{slots} equipped ·`, EconomyRules.PetBonus(data), `· {#data.Pets}/{size} pets` .. (if over then " · Too many pets!" else ""), countColor(#data.Pets))
 	end
 
-	-- the inventory grid, best first
+	-- the inventory grid, best first (a variant multiplies the bonus, so variants rise), through the variant filter
+	UIKit.SetButton(filterButton, FILTERS[filterIndex].Name, if filterIndex == 1 then "Neutral" else "Go", true)
 	local goldenReady = PetRules.GoldenReady(data.Pets)
 	local seen = {}
 	for order, pet in PetRules.Sorted(data.Pets) do
@@ -350,8 +377,29 @@ function refresh()
 			holder.Position, holder.Size = UDim2.fromOffset(8, 6), UDim2.new(1, -16, 1, -78)
 			holder.ZIndex = 4
 			holder.Parent = card
-			local view = PetViewport.new(holder, pet.CreatureId, if pet.Golden then "Golden" else "Normal")
-			local name = UIKit.Label(card, "Name", (if pet.Golden then "Golden " else "") .. creature.Name, 20, nil, true)
+			local view = PetViewport.new(holder, pet.CreatureId, if pet.Golden then "Golden" else "Normal", pet.Variant)
+			local name = UIKit.Label(card, "Name", (if pet.Golden then "Golden " else "") .. VariantRules.Label(creature.Name, pet.Variant), 20, nil, true)
+			-- its variant's badge (VariantConfig.BadgeColours), over the picture
+			if pet.Variant and pet.Variant ~= "Normal" then
+				local badge = Instance.new("Frame")
+				badge.Name = "VariantBadge"
+				badge.AnchorPoint = Vector2.new(0.5, 0)
+				badge.Position, badge.Size = UDim2.new(0.5, 0, 0, 6), UDim2.new(0.72, 0, 0, 24)
+				badge.BackgroundColor3 = VariantConfig.BadgeColours[pet.Variant] or Colors.Gold
+				badge.ZIndex = 7
+				badge.Parent = card
+				UIKit.Corner(badge, 12)
+				UIKit.Stroke(badge, nil, 2)
+				local badgeText = UIKit.Label(badge, "Text", string.upper(VariantRules.Get(pet.Variant).Name), 18)
+				badgeText.Size = UDim2.fromScale(1, 1)
+				badgeText.TextXAlignment = Enum.TextXAlignment.Center
+				badgeText.TextScaled = true
+				badgeText.ZIndex = 8
+				local badgeLimit = Instance.new("UITextSizeConstraint")
+				badgeLimit.MaxTextSize, badgeLimit.MinTextSize = 18, if shortLayout then MIN_TEXT else 1
+				badgeLimit.Parent = badgeText
+				table.insert(textLimits, badgeLimit)
+			end
 			name.Position, name.Size = UDim2.new(0, 6, 1, -74), UDim2.new(1, -12, 0, 46)
 			name.TextScaled = true
 			local nameLimit = Instance.new("UITextSizeConstraint")
@@ -410,9 +458,10 @@ function refresh()
 			tiles[pet.Uid] = tile
 		end
 		tile.card.LayoutOrder = order
+		tile.card.Visible = matchesFilter(pet)
 		tile.tick.Visible = table.find(data.Equipped, pet.Uid) ~= nil
 		tile.lockMark.Visible = pet.Locked == true
-		tile.ready.Visible = goldenReady[pet.CreatureId] == pet.Uid
+		tile.ready.Visible = goldenReady[PetRules.KindOf(pet)] == pet.Uid
 		local stroke = tile.card:FindFirstChildOfClass("UIStroke")
 		if stroke then
 			stroke.Color = if selected == pet.Uid then Color3.fromRGB(255, 230, 90) else Colors.Outline

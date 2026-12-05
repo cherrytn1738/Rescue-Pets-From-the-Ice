@@ -25,6 +25,49 @@ end
 
 -- The uploaded files (store-assets/audio/<Name>.ogg; original, made for this game, group 921449746).
 local Files = {
+	-- the roulette reveal (tools/make_sfx.py key_press, ladder, reveal_burst): every candidate style, uploaded
+	KeyA1 = id(89775708199501),
+	KeyA2 = id(138811277630694),
+	KeyA3 = id(81442544070505),
+	KeyA4 = id(112576875672720),
+	KeyA5 = id(88129283351671),
+	KeyA6 = id(133730320827207),
+	KeyA7 = id(123584776258972),
+	KeyA8 = id(127304923140978),
+	KeyB1 = id(106262813250306),
+	KeyB2 = id(78450204368894),
+	KeyB3 = id(117090030561105),
+	KeyB4 = id(71325390971761),
+	KeyB5 = id(74162265002829),
+	KeyB6 = id(88039213747863),
+	KeyB7 = id(91169201507975),
+	KeyB8 = id(92206227879603),
+	KeyC1 = id(76254026271974),
+	KeyC2 = id(138499420022153),
+	KeyC3 = id(96922435560503),
+	KeyC4 = id(79612406245088),
+	KeyC5 = id(122187036989024),
+	KeyC6 = id(98005889803595),
+	KeyC7 = id(89369199004580),
+	KeyC8 = id(113215446173001),
+	KeyLandA = id(106519970595848),
+	KeyLandB = id(100006619644430),
+	KeyLandC = id(101259705782412),
+	LadderA1 = id(112251961936967),
+	LadderA2 = id(91311798614682),
+	LadderA3 = id(133359316791095),
+	LadderA4 = id(115083435507159),
+	LadderA5 = id(85548089739741),
+	LadderA6 = id(82504662606263),
+	LadderA7 = id(76900693927645),
+	LadderB1 = id(111490140855939),
+	LadderB2 = id(125480016004902),
+	LadderB3 = id(80327336228049),
+	LadderB4 = id(88172982677466),
+	LadderB5 = id(117870898086254),
+	LadderB6 = id(99453033127211),
+	LadderB7 = id(124076471740174),
+	RevealBurst = id(129433956290803),
 	BookNew = id(116859084848172),
 	BookPage = id(72693009271940),
 	BuyBuilding = id(75418146893361),
@@ -63,6 +106,25 @@ AudioConfig.Files = Files
 
 local TAP_VARIANTS = { Files.TapIce1, Files.TapIce2, Files.TapIce3, Files.TapIce4 }
 
+-- The roulette reveal's sounds (docs/GAME_DESIGN.md, "Sound and effects"). Every candidate is uploaded; AudioConfig.Roulette
+-- picks the styles in use (one line to swap): the key press A (deepest, most muted thock), B (a little more clack) or C
+-- (softer, poppier, "marbly": chosen), the ladder A (icy bells and chimes: chosen) or B (a warm synth pluck with sparkle).
+local KEY_PRESSES = {
+	KeyA = { Files.KeyA1, Files.KeyA2, Files.KeyA3, Files.KeyA4, Files.KeyA5, Files.KeyA6, Files.KeyA7, Files.KeyA8 },
+	KeyB = { Files.KeyB1, Files.KeyB2, Files.KeyB3, Files.KeyB4, Files.KeyB5, Files.KeyB6, Files.KeyB7, Files.KeyB8 },
+	KeyC = { Files.KeyC1, Files.KeyC2, Files.KeyC3, Files.KeyC4, Files.KeyC5, Files.KeyC6, Files.KeyC7, Files.KeyC8 },
+}
+AudioConfig.Roulette = {
+	Press = "C", -- the key-press style ("A", "B", "C")
+	Ladder = "A", -- the ladder style ("A", "B")
+	-- each press a touch fuller and lower as the wheel slows: its PlaybackSpeed from FastSpeed (the first) to SlowSpeed
+	-- (the last) and its volume up by SlowBoost
+	FastSpeed = 1.0,
+	SlowSpeed = 0.93,
+	SlowBoost = 0.25,
+	MusicDuckDb = -8, -- the music, while the letterbox bars are in
+}
+
 -- Where the music and sound effects sliders start (0..1) until the player's own setting is known (the
 -- MusicVolume / SfxVolume player attributes, from the saved Settings, whose default is 1 too). At the default
 -- each sound plays at its Volume below; a lower slider scales every sound down.
@@ -93,6 +155,28 @@ AudioConfig.Sfx = {
 	Crack3 = { Id = Files.Crack3, Volume = 0.5 },
 	Crack4 = { Id = Files.Crack4, Volume = 0.55 },
 	Shatter = { Id = Files.Shatter, Volume = 0.55 },
+	-- the roulette reveal (AudioConfig.Roulette picks the styles)
+	RoulettePressA = { Ids = KEY_PRESSES.KeyA, Volume = 0.36, Shuffle = true, Voices = 3, Cooldown = 0 },
+	RouletteLandA = { Id = Files.KeyLandA, Volume = 0.55 },
+	RoulettePressB = { Ids = KEY_PRESSES.KeyB, Volume = 0.36, Shuffle = true, Voices = 3, Cooldown = 0 },
+	RouletteLandB = { Id = Files.KeyLandB, Volume = 0.55 },
+	RoulettePressC = { Ids = KEY_PRESSES.KeyC, Volume = 0.36, Shuffle = true, Voices = 3, Cooldown = 0 },
+	RouletteLandC = { Id = Files.KeyLandC, Volume = 0.55 },
+	LadderA1 = { Id = Files.LadderA1, Volume = 0.62 },
+	LadderA2 = { Id = Files.LadderA2, Volume = 0.7 },
+	LadderA3 = { Id = Files.LadderA3, Volume = 0.78 },
+	LadderA4 = { Id = Files.LadderA4, Volume = 0.85 },
+	LadderA5 = { Id = Files.LadderA5, Volume = 0.9 },
+	LadderA6 = { Id = Files.LadderA6, Volume = 0.95 },
+	LadderA7 = { Id = Files.LadderA7, Volume = 1.0 },
+	LadderB1 = { Id = Files.LadderB1, Volume = 0.62 },
+	LadderB2 = { Id = Files.LadderB2, Volume = 0.7 },
+	LadderB3 = { Id = Files.LadderB3, Volume = 0.78 },
+	LadderB4 = { Id = Files.LadderB4, Volume = 0.85 },
+	LadderB5 = { Id = Files.LadderB5, Volume = 0.9 },
+	LadderB6 = { Id = Files.LadderB6, Volume = 0.95 },
+	LadderB7 = { Id = Files.LadderB7, Volume = 1.0 },
+	RevealBurst = { Id = Files.RevealBurst, Volume = 0.55 },
 	-- the rescue jingle by rarity (your own; other plots: Rules.OtherPlots)
 	RescueCommon = { Id = Files.RescueCommon, Volume = 0.45 },
 	RescueUncommon = { Id = Files.RescueUncommon, Volume = 0.48 },

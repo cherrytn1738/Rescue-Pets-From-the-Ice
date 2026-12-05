@@ -22,7 +22,7 @@ return function(sources)
 		modules[name] = chunk()
 		return modules[name]
 	end
-	for _, name in { "BuildingConfig", "CreatureConfig", "LayerConfig", "RebirthConfig", "UpgradeConfig", "MonetizationConfig", "NumberFormat", "EconomyRules", "PetRules", "IceLooks" } do
+	for _, name in { "BuildingConfig", "CreatureConfig", "LayerConfig", "RebirthConfig", "UpgradeConfig", "MonetizationConfig", "NumberFormat", "LuckConfig", "VariantConfig", "VariantRules", "EconomyRules", "PetRules", "IceLooks" } do
 		loadPure(name)
 	end
 	local PetRules, R, CreatureConfig, IceLooks = modules.PetRules, modules.EconomyRules, modules.CreatureConfig, modules.IceLooks
@@ -68,7 +68,7 @@ return function(sources)
 	end
 	check(next(PetRules.GoldenReady({})) == nil and next(PetRules.GoldenReady(copies("SealPup", 4))) == nil, "four copies: not ready")
 	local ready = PetRules.GoldenReady(copies("SealPup", 5))
-	check(ready.SealPup ~= nil and string.match(ready.SealPup, "^SealPup%d$") ~= nil, "five copies: ready, on one of them")
+	check(ready["SealPup:Normal"] ~= nil and string.match(ready["SealPup:Normal"], "^SealPup%d$") ~= nil, "five copies: ready, on one of them")
 	local four = copies("SealPup", 4, { pet("g", "SealPup", true) })
 	check(next(PetRules.GoldenReady(four)) == nil, "a Golden copy doesn't count")
 	local lockedOne = copies("SealPup", 5)
@@ -76,14 +76,14 @@ return function(sources)
 	check(next(PetRules.GoldenReady(lockedOne)) == nil, "a locked copy doesn't count (locking one is how to keep the five)")
 	local twoKinds = copies("SealPup", 5, copies("SnowBunny", 6))
 	local both = PetRules.GoldenReady(twoKinds)
-	check(both.SealPup and both.SnowBunny, "every creature with five is ready")
+	check(both["SealPup:Normal"] and both["SnowBunny:Normal"], "every creature with five is ready")
 	-- the rule is the combine's own: ready exactly when some copy's CombineGroup exists (equipped copies included)
 	for _, case in { { copies("SealPup", 5), { "SealPup1", "SealPup2" } }, { four, {} }, { lockedOne, { "SealPup3" } }, { twoKinds, {} } } do
 		local list, equipped = case[1], case[2]
 		local readyNow = PetRules.GoldenReady(list)
 		for _, p in list do
 			local canCombine = PetRules.CombineGroup(list, p.Uid, equipped) ~= nil
-			check(canCombine == (readyNow[p.CreatureId] ~= nil and not p.Golden and not p.Locked),
+			check(canCombine == (readyNow[PetRules.KindOf(p)] ~= nil and not p.Golden and not p.Locked),
 				`{p.Uid}: ready only when its combine would work`)
 		end
 	end
@@ -94,7 +94,27 @@ return function(sources)
 			firstShown = firstShown or p.Uid
 		end
 	end
-	check(both.SnowBunny == firstShown, "the sticker is on the first copy the window shows")
+	check(both["SnowBunny:Normal"] == firstShown, "the sticker is on the first copy the window shows")
+	-- variants: five of the same creature AND variant
+	local mixedVariants = copies("SealPup", 4)
+	table.insert(mixedVariants, { Uid = "fx", CreatureId = "SealPup", Golden = false, Variant = "Frosted" })
+	check(next(PetRules.GoldenReady(mixedVariants)) == nil and PetRules.CombineGroup(mixedVariants, "fx", {}) == nil,
+		"four Normal and one Frosted Seal Pup: no combine (the variant must match)")
+	local frosted = copies("SealPup", 5)
+	for _, p in frosted do
+		p.Variant = "Frosted"
+	end
+	check(PetRules.GoldenReady(frosted)["SealPup:Frosted"] ~= nil and PetRules.CombineGroup(frosted, frosted[1].Uid, {}) ~= nil,
+		"five Frosted Seal Pups combine")
+	-- protected variants (Crystal and up): never deleted below a rarity or removed for room; Frosted is like Normal
+	local kept = { { Uid = "cr", CreatureId = "SnowBunny", Golden = false, Variant = "Crystal" }, { Uid = "fr", CreatureId = "SnowBunny", Golden = false, Variant = "Frosted" } }
+	local below = PetRules.BelowRarity(kept, "Rare", {})
+	check(#below == 1 and below[1] == "fr", "Delete all below keeps a Crystal pet, takes a Frosted one")
+	-- the variant multiplies the bonus, Golden doubles on top (a Frosted Seal Pup: 12% x 1.5 = 18%)
+	local base = R.PetBonusOf({ CreatureId = "SealPup" })
+	check(math.abs(R.PetBonusOf({ CreatureId = "SealPup", Variant = "Frosted" }) - base * 1.5) < 1e-9, "a Frosted pet: x1.5 bonus")
+	check(math.abs(R.PetBonusOf({ CreatureId = "SealPup", Variant = "Celestial", Golden = true }) - base * 10 * 2) < 1e-9, "Celestial x10, Golden doubles on top")
+	check(R.PetBonusOf({ CreatureId = "SealPup", Variant = "Nope" }) == base, "an unknown variant counts as Normal")
 
 	-- Delete all below a rarity: skips locked, equipped and Golden pets
 	local mixed = {

@@ -83,6 +83,11 @@ if out.Open then
 			table.insert(out.Tabs, b:GetFullName())
 		end
 	end
+	-- (a switch that changes what a window shows counts as one more tab: the Luck window's RARITIES / VARIANTS)
+	local switch = panel:FindFirstChild("OddsSwitch", true)
+	if switch then
+		table.insert(out.Tabs, switch:GetFullName())
+	end
 	local close = panel:FindFirstChild("Close")
 	out.Close = close and close:GetFullName() or ""
 end

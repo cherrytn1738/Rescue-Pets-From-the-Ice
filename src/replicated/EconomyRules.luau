@@ -29,6 +29,7 @@ local LayerConfig = require(ReplicatedStorage.LayerConfig)
 local NumberFormat = require(ReplicatedStorage.NumberFormat)
 local RebirthConfig = require(ReplicatedStorage.RebirthConfig)
 local UpgradeConfig = require(ReplicatedStorage.UpgradeConfig)
+local VariantRules = require(ReplicatedStorage.VariantRules)
 
 local EconomyRules = {}
 
@@ -207,7 +208,8 @@ function EconomyRules.PetBonusOf(pet): number
 	if not creature then
 		return 0
 	end
-	local bonus = CreatureConfig.GetRarity(creature.Rarity).Bonus
+	-- the variant multiplies it (a Frosted Seal Pup: 12% x 1.5 = 18%), Golden doubles on top
+	local bonus = CreatureConfig.GetRarity(creature.Rarity).Bonus * VariantRules.Bonus(pet.Variant)
 	if pet.Golden then
 		bonus *= CreatureConfig.Pets.GoldenBonusMultiplier
 	end

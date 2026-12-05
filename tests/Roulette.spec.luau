@@ -1,0 +1,162 @@
+-- Roulette spec: RouletteRules and RouletteConfig, the roulette reveal (docs/GAME_DESIGN.md, "The rescue reveal: the
+-- roulette"): the ladder against the doc's table, the full/quick rule, the steps and their slowing gaps, the timings, and
+-- the candidates (real pool, real odds, variants sometimes, the result last). Run: python tools/run_specs.py Roulette
+return function(sources)
+	local passed = 0
+	local function check(condition, message)
+		assert(condition, message)
+		passed += 1
+	end
+
+	local modules = {}
+	local function loadPure(name)
+		local chunk = assert(loadstring(sources[name], name))
+		setfenv(chunk, setmetatable({
+			game = { GetService = function() return modules end },
+			script = { Parent = modules },
+			require = function(module) return module end,
+		}, { __index = getfenv(1) }))
+		modules[name] = chunk()
+		return modules[name]
+	end
+	for _, name in { "CreatureConfig", "LayerConfig", "RebirthConfig", "LuckConfig", "LuckRules", "BlockRules", "MonetizationConfig",
+		"EventConfig", "EventRules", "RevealRules", "VariantConfig", "VariantRules", "RouletteConfig", "RouletteRules" } do
+		loadPure(name)
+	end
+	local R, Config, CreatureConfig, VariantRules = modules.RouletteRules, modules.RouletteConfig, modules.CreatureConfig, modules.VariantRules
+
+	-- The ladder: the doc's table --------------------------------------------------------------------------------------
+	local DesignDoc = loadstring(sources.DesignDoc)()
+	local doc = DesignDoc.new(sources["GAME_DESIGN.md"])
+	local rows = doc:Table({ "Ladder rung", "Result" })
+	check(#rows == #Config.Ladder and #rows == 7, "seven rungs, as the doc")
+	for index, row in rows do
+		local rung = Config.Ladder[index]
+		check(rung.Text == row["Ladder rung"], `rung {index}: "{row["Ladder rung"]}"`)
+		local from = DesignDoc.Number(string.match(row["Result"], "1 in ([%d,]+)"))
+		check(from == rung.From, `{rung.Text} from 1 in {from}`)
+		local adds = row["Adds"]
+		check((string.find(adds, "rays") ~= nil) == (rung.Rays == true), `{rung.Text}: rays as the doc`)
+		check((string.find(adds, "confetti") ~= nil) == (rung.Confetti == true), `{rung.Text}: confetti as the doc`)
+		check((string.find(adds, "burst") ~= nil) == (rung.Burst == true), `{rung.Text}: the burst as the doc`)
+		if string.find(adds, "burst") then
+			check(rung.Flash == true, `{rung.Text}: a flash with the burst`)
+		end
+	end
+	-- the rung a result reaches
+	local tiers = { { 1, 0 }, { 9, 0 }, { 10, 1 }, { 99, 1 }, { 100, 2 }, { 999, 2 }, { 1000, 3 }, { 9999, 3 }, { 10000, 4 },
+		{ 999999, 4 }, { 1e6, 5 }, { 5e8, 5 }, { 1e9, 6 }, { 9.9e11, 6 }, { 1e12, 7 }, { 1e13, 7 } }
+	for _, pair in tiers do
+		check(R.LadderTier(pair[1]) == pair[2], `1 in {pair[1]}: rung {pair[2]}`)
+	end
+	check(R.LadderTier(nil) == 0 and R.LadderTier(0 / 0) == 0, "no odds: no rung")
+	check(R.Rung(3).Text == "Super Lucky!" and R.Rung(0) == nil, "Rung(tier)")
+
+	-- The full/quick rule --------------------------------------------------------------------------------------------------
+	check(R.IsFull({ First = true, OneIn = 2, SinceLast = 1 }), "a new creature: full")
+	check(R.IsFull({ FirstVariant = true, OneIn = 2, SinceLast = 1 }), "a new variant: full")
+	check(R.IsFull({ OneIn = 100, SinceLast = 1 }), "1 in 100: full")
+	check(R.IsFull({ OneIn = 1e9, SinceLast = 0 }), "1 in a billion: full")
+	check(not R.IsFull({ OneIn = 99, SinceLast = 19.9 }), "1 in 99, 19.9 s after the last full one: quick")
+	check(R.IsFull({ OneIn = 3, SinceLast = 20 }), "20 s since the last full one: full")
+	check(R.IsFull({ OneIn = 3, SinceLast = nil }), "no full one yet this session: full")
+	check(not R.IsFull({ Reduced = true, First = true, OneIn = 1e12 }), "reduced effects: always quick")
+	check(Config.Full.OneInAtLeast == 100 and Config.Full.CooldownSeconds == 20, "the rule's numbers")
+
+	-- Steps, gaps and timings ------------------------------------------------------------------------------------------------
+	check(R.StepCount(0) == 8 and R.StepCount(#Config.Ladder) == 14, "8 steps for a plain result, 14 at the top")
+	local previous = 0
+	for tier = 0, #Config.Ladder do
+		local count = R.StepCount(tier)
+		check(count >= previous and count >= 8 and count <= 14, `rung {tier}: {count} steps`)
+		previous = count
+		local gaps = R.Gaps(count, tier)
+		check(#gaps == count - 1, "a gap between each two steps")
+		for i = 2, #gaps do
+			check(gaps[i] >= gaps[i - 1], "each gap no shorter than the one before (ease-out)")
+		end
+		check(gaps[#gaps] > gaps[1] * 4, "it slows down a lot by the end")
+		local line = R.Timeline(tier, count)
+		check(#line.Steps == count and line.Landed == line.Steps[count], "one time per step, landing on the last")
+		check(#line.Rungs == tier, "a rung for each tier reached")
+		check(line.Break < line.RouletteStart and line.Landed < line.Reveal and line.Reveal < line.Leave and line.Leave < line.End, "in order")
+	end
+	local common = R.Timeline(0).End
+	check(common >= 3 and common <= 4.2, `a common result: about 3-4 s ({common})`)
+	local top = R.Timeline(#Config.Ladder).End
+	check(top >= 8.5 and top <= 10.5, `ABSOLUTE ZERO!: about 9-10 s ({top})`)
+	check(R.Timeline(6).End <= 10.5, "Glacier Miracle!: up to about 10 s")
+	for tier = 1, #Config.Ladder do
+		check(R.Timeline(tier).End > R.Timeline(tier - 1).End, `rung {tier} plays longer than rung {tier - 1}`)
+	end
+	local quick = Config.Quick
+	check(quick.Pop + quick.Fill + quick.Hold + quick.Fade < 1, "the quick version: under a second")
+	check(Config.Look.MinTextPixels >= 13, "the reveal's text never under 13 px")
+	check(math.abs(Config.Timing.Bars.Share - 0.12) < 0.02, "letterbox bars about 12% each")
+
+	-- The candidates: the roll's real pool and odds, the result last -----------------------------------------------------
+	local chances = R.CreatureChances("Normal", 5, 3)
+	local pool = CreatureConfig.PoolForLayer(5)
+	check(#chances == #pool, "every creature of the layer's pool")
+	local total = 0
+	local inPool = {}
+	for _, entry in chances do
+		total += entry.Chance
+		inPool[entry.Id] = entry.Chance
+	end
+	check(math.abs(total - 1) < 1e-6, "their chances add up to 1")
+	local mythicChance = modules.RevealRules.Chance("Normal", { Layer = 5, Rarity = "Mythic", Luck = 3 })
+	for _, entry in chances do
+		if entry.Rarity == "Mythic" then
+			check(math.abs(entry.Chance - mythicChance) < 1e-12, "each with its real chance, with luck")
+		end
+	end
+	local mythicBlock = R.CreatureChances("MythicBlock")
+	local blockTotal = 0
+	for _, entry in mythicBlock do
+		blockTotal += entry.Chance
+		check(entry.Rarity ~= "Common", "a Mythic Block's candidates: never a Common")
+	end
+	check(math.abs(blockTotal - 1) < 1e-6, "a Mythic Block: the whole roster, its own odds")
+
+	local rng = Random.new(11)
+	local function random()
+		return rng:NextNumber()
+	end
+	local result = { CreatureId = "SnowBunny", Variant = "Crystal", OneIn = 1234 }
+	local variants, nearMiss, rounds = 0, 0, 200
+	for _ = 1, rounds do
+		local count = math.random(8, 14)
+		local list = R.Candidates({ Chances = chances, VariantLuck = 3, Result = result, Count = count, Random = random })
+		check(#list == count, "a candidate per step")
+		local last = list[count]
+		check(last.Result and last.CreatureId == "SnowBunny" and last.Variant == "Crystal" and last.OneIn == 1234, "lands on the real result, its own 1 in X")
+		for i = 1, count - 1 do
+			local c = list[i]
+			check(inPool[c.CreatureId] ~= nil, "every step from the roll's pool")
+			local expected = VariantRules.OneIn(inPool[c.CreatureId] * VariantRules.Chance(c.Variant, 3))
+			check(c.OneIn == expected, "each with its real odds (creature x variant, with luck)")
+			if c.Variant ~= "Normal" then
+				variants += 1
+			end
+			if i > 1 then
+				check(not (c.CreatureId == list[i - 1].CreatureId and c.Variant == list[i - 1].Variant) or i == count - 1, "never the same step twice running")
+			end
+		end
+		check(list[count - 1].CreatureId ~= "SnowBunny", "the step before the landing isn't the result")
+		local before = CreatureConfig.Get(list[count - 1].CreatureId)
+		if before.Rarity ~= "Common" then
+			nearMiss += 1
+		end
+	end
+	check(variants > 0, "sometimes a variant")
+	check(nearMiss == rounds, "the step before a Common result: a rarer near miss")
+	-- a result outside the pool (a holiday creature from a Present Block) still lands
+	local present = R.Candidates({ Chances = R.CreatureChances("Present", 3), Result = { CreatureId = "JingleReindeer", OneIn = 40 }, Count = 9, Random = random })
+	check(present[9].CreatureId == "JingleReindeer" and present[9].OneIn == 40, "a holiday creature lands too")
+	-- no pool at all: just the result
+	local alone = R.Candidates({ Chances = {}, Result = { CreatureId = "SnowBunny" }, Count = 8, Random = random })
+	check(#alone == 1 and alone[1].Result, "no pool: the result alone")
+
+	return passed
+end

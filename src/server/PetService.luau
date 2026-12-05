@@ -20,7 +20,7 @@ Server only.
      ("MarkSeen", { creature ids })   -> { ok, message }
  - Slots: PetRules.Slots(rebirths, slots from passes with PetSlots that the player owns).
  - Every client draws every player's equipped pets from the player attribute EquippedPets (JSON
-   { { Uid, CreatureId, Golden } }); PetFollow.client builds and animates them.
+   { { Uid, CreatureId, Golden, Variant? } }); PetFollow.client builds and animates them.
 ]]
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
@@ -82,7 +82,7 @@ function PetService.Publish(player: Player, data)
 	for _, uid in data.Equipped do
 		local pet = findPet(data, uid)
 		if pet then
-			table.insert(out, { Uid = pet.Uid, CreatureId = pet.CreatureId, Golden = pet.Golden })
+			table.insert(out, { Uid = pet.Uid, CreatureId = pet.CreatureId, Golden = pet.Golden, Variant = pet.Variant })
 		end
 	end
 	player:SetAttribute("EquippedPets", HttpService:JSONEncode(out))
@@ -105,7 +105,7 @@ end
 
 -- Adds a new pet, making room first when the inventory is full (PetRules.Admit). Returns the pet, or nil past the
 -- over-limit allowance.
-local function addPet(player: Player, data, creatureId: string, golden: boolean)
+local function addPet(player: Player, data, creatureId: string, golden: boolean, variant: string?)
 	local verdict, removeUid = PetRules.Admit(data.Pets, data.Equipped, creatureId)
 	if verdict == "Full" then
 		return nil
@@ -118,6 +118,9 @@ local function addPet(player: Player, data, creatureId: string, golden: boolean)
 		end
 	end
 	local pet = { Uid = HttpService:GenerateGUID(false), CreatureId = creatureId, Golden = golden }
+	if variant and variant ~= "Normal" then
+		pet.Variant = variant
+	end
 	table.insert(data.Pets, pet)
 	if removed then
 		print(`[Pets] {player.Name}: made room, {removed.CreatureId} -> {creatureId}`)
@@ -126,14 +129,20 @@ local function addPet(player: Player, data, creatureId: string, golden: boolean)
 	return pet
 end
 
-function PetService.Rescue(player: Player, data, creatureId: string)
+-- variant (optional): the variant it was rolled with (VariantRules; Normal when left out). Remembered in
+-- data.VariantsSeen (a variant new to the player plays the full reveal).
+function PetService.Rescue(player: Player, data, creatureId: string, variant: string?)
+	if variant and variant ~= "Normal" then
+		data.VariantsSeen = data.VariantsSeen or {}
+		data.VariantsSeen[variant] = true
+	end
 	local first = (data.BookSeen[creatureId] or 0) == 0
 	data.BookSeen[creatureId] = (data.BookSeen[creatureId] or 0) + 1
 	data.CreaturesRescued += 1
 	if first and not table.find(data.BookNew, creatureId) then
 		table.insert(data.BookNew, creatureId)
 	end
-	local pet = addPet(player, data, creatureId, false)
+	local pet = addPet(player, data, creatureId, false, variant)
 	if not pet then
 		return nil
 	end
@@ -173,7 +182,7 @@ function PetService.AutoEquip(player: Player, data): boolean
 end
 
 -- Gives a pet directly (the advent calendar, debug), making room like a rescue. False past the over-limit allowance.
-function PetService.Give(player: Player, creatureId: string, golden: boolean): boolean
+function PetService.Give(player: Player, creatureId: string, golden: boolean, variant: string?): boolean
 	local data = PlayerData.Edit(player)
 	if not data or not CreatureConfig.Get(creatureId) or not PetService.HasRoom(data, creatureId) then
 		return false
@@ -188,7 +197,7 @@ function PetService.Give(player: Player, creatureId: string, golden: boolean): b
 		end
 		data.BookGolden[creatureId] = true
 	end
-	addPet(player, data, creatureId, golden)
+	addPet(player, data, creatureId, golden, variant)
 	changed(player, data)
 	return true
 end
@@ -333,7 +342,7 @@ function actions.CombineGolden(player, data, uid)
 			table.remove(data.Equipped, at)
 		end
 	end
-	local golden = { Uid = HttpService:GenerateGUID(false), CreatureId = target.CreatureId, Golden = true }
+	local golden = { Uid = HttpService:GenerateGUID(false), CreatureId = target.CreatureId, Golden = true, Variant = target.Variant }
 	table.insert(data.Pets, golden)
 	if equippedAt then
 		table.insert(data.Equipped, math.min(equippedAt, #data.Equipped + 1), golden.Uid)

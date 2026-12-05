@@ -71,6 +71,8 @@ return function(sources)
 	testReplicated.AnalyticsRules = AnalyticsRules
 	testReplicated.WelcomeBackRules = loadShared("WelcomeBackRules")
 	testReplicated.LuckConfig = loadShared("LuckConfig")
+	testReplicated.VariantConfig = loadShared("VariantConfig")
+	testReplicated.VariantRules = loadShared("VariantRules")
 	-- The game's real configs (the save checks ids against them).
 	for _, name in { "LayerConfig", "CreatureConfig", "BuildingConfig", "UpgradeConfig", "EventConfig", "EventRules" } do
 		testReplicated[name] = loadShared(name)
@@ -266,7 +268,7 @@ return function(sources)
 	local doc = DesignDoc.new(sources["GAME_DESIGN.md"])
 	local renamed = { codesRedeemed = "Codes", lastOnline = "LeftAt", purchaseIds = "Receipts" }
 	local fieldRows = doc:Table({ "Field", "Type", "Reset on rebirth" })
-	check(#fieldRows == 16, "the doc's save table has its 16 rows")
+	check(#fieldRows == 17, "the doc's save table has its 17 rows")
 	for _, row in fieldRows do
 		for docName in string.gmatch(row.Field, "[%a]+") do
 			local name = renamed[docName] or (string.upper(string.sub(docName, 1, 1)) .. string.sub(docName, 2))
@@ -743,6 +745,30 @@ return function(sources)
 	local long = join(1262)
 	check(PlayerData.IsReady(long) and PlayerData.Get(long).LuckPotion == testReplicated.LuckConfig.Potion.MaxSeconds, "more potion time than a save keeps is cut to the most")
 	leave(long)
+	-- pet variants: saved and loaded; absent or unknown = Normal (left out)
+	put(1268, { SchemaVersion = 1, Pets = {
+		{ Uid = "v1", CreatureId = "SealPup", Variant = "Aurora" },
+		{ Uid = "v2", CreatureId = "SealPup", Variant = "Sparkly" },
+		{ Uid = "v3", CreatureId = "SealPup", Variant = "Normal" },
+		{ Uid = "v4", CreatureId = "SealPup" },
+	}, CurrentBlock = { CreatureId = "SealPup", HpLeft = 4, Variant = "Crystal" } })
+	local variantOwner = join(1268)
+	local byUid = {}
+	for _, p in PlayerData.Get(variantOwner).Pets do
+		byUid[p.Uid] = p
+	end
+	check(byUid.v1.Variant == "Aurora" and byUid.v2.Variant == nil and byUid.v3.Variant == nil and byUid.v4.Variant == nil,
+		"a pet's variant loads; an unknown or Normal one is left out (Normal)")
+	check(PlayerData.Get(variantOwner).CurrentBlock.Variant == "Crystal", "the block's rolled variant loads")
+	PlayerData.Edit(variantOwner).Pets[1].Variant = "Celestial"
+	leave(variantOwner)
+	local savedVariant
+	for _, p in record(1268).Pets do
+		if p.Uid == "v1" then
+			savedVariant = p.Variant
+		end
+	end
+	check(savedVariant == "Celestial", "a pet's variant is saved")
 	-- the block's reveal "1 in X": an unreadable one is left out (the rescue works it out again), the block is kept
 	put(1266, { SchemaVersion = 1, CurrentBlock = { CreatureId = "SnowBunny", HpLeft = 5, OneIn = -3, OneInLucky = "yes" } })
 	local oddBlock = join(1266)

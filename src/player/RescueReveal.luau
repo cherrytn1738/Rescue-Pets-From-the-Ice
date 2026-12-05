@@ -1,20 +1,26 @@
 --[[
-RescueReveal (client): your own rescue's cutscene (docs/GAME_DESIGN.md, "The rescue moment"; numbers in RevealConfig).
-When your block's HP reaches zero the ice holds on the mound (IceBlocks) while cracks of light spread over it, it
-trembles harder and harder, the camera pushes in, a still beat; then it bursts (IceBlocks.Break: the kit's pre-cut
-pieces, in slow motion for a Legendary or Mythic) and the creature comes out (RescueMoment) with "1 in X" over it
-(RevealRules: the server works X out from the roll and sends it with the rescue; a small clover when luck raised it).
+RescueReveal (client): your own rescue's roulette reveal (docs/GAME_DESIGN.md, "The rescue moment"; numbers in
+RouletteConfig, rules RouletteRules, drawing RouletteView, sounds AudioConfig.Roulette).
 
- - Every rarity has one; length and drama grow with rarity. Reduced effects: the Common scene, no camera move.
- - Tap, click or a gamepad button skips to the reveal. A window that opens ends it at once.
- - Display only: the server's rescue, rewards and next block never wait (the next block shows when it ends).
- - Order: nothing big draws over it (Banners.Hold): the rescue banner, the Book card and the toasts follow it.
- - The camera goes back exactly where it was (its type, subject, CFrame and field of view), on phones too.
- - Other players see your block shatter as usual: only your own plot plays it.
- - Studio: the client's Workspace attribute StudioRevealAt (seconds) pins the cutscene's clock (frame strips).
+ - The full version (RouletteRules.IsFull: a creature or variant new to you, a result of 1 in 100 or rarer, or 20 s
+   since the last full one): letterbox bars, the camera eases in, the HUD hides, the music ducks; the broken block
+   trembles and cracks (the build-up, shorter for common results); it bursts and the next block comes straight in
+   behind the overlay; a silhouette pops up with "1 in X"; the roulette steps through real candidates (a key press each,
+   slowing, the landing press on the real result); the luck ladder climbs to the result's rung (a sting each, rays,
+   confetti, flash, burst); the reveal (its colours and variant look, the name, the final "1 in X", a clover when luck
+   helped); the bars leave and the camera goes back exactly where it was.
+ - The quick version (everything else, and always with reduced effects): the silhouette pops, fills in, "1 in X", one
+   landing press; under a second, no bars, no camera, no roulette. The block shatters at once.
+ - Never slows the game: the server's rescue, rewards and next block never wait. The block holds only for the full
+   version's build-up; a rescue meanwhile breaks it at once and plays its own (never queued: the current reveal ends).
+ - Tap, click or a gamepad button skips to the result; a window that opens ends it at once.
+ - Nothing big draws over it (Banners.Hold): the rescue banner, the Book card and the toasts follow it.
+ - Studio: the client's Workspace attribute StudioRevealAt (seconds) pins its clock (frame strips).
 
-  RescueReveal.Start()                      hooks it into IceBlocks
-  RescueReveal.LabelFor(creatureId) -> { OneIn, Lucky, Rarity, Size, HoldSeconds }?  (RescueMoment, at the break)
+  RescueReveal.Start()                       hooks it into IceBlocks
+  RescueReveal.LabelFor(creatureId) -> { HoldSeconds }?   how long the 3D creature stays by the block (RescueMoment)
+  RescueReveal.Replay(payload)               debug: the reveal of payload (Force = "Full" | "Quick")
+  RescueReveal.Demo(payload)                 debug: a roulette's key presses (Key = "A".."C") or a ladder climb (Ladder)
 ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -23,40 +29,78 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Audio = require(ReplicatedStorage.Audio)
+local AudioConfig = require(ReplicatedStorage.AudioConfig)
 local CreatureConfig = require(ReplicatedStorage.CreatureConfig)
 local IceLooks = require(ReplicatedStorage.IceLooks)
-local RevealConfig = require(ReplicatedStorage.RevealConfig)
+local RouletteConfig = require(ReplicatedStorage.RouletteConfig)
+local RouletteRules = require(ReplicatedStorage.RouletteRules)
 local UIKit = require(ReplicatedStorage.UIKit)
+local VariantConfig = require(ReplicatedStorage.VariantConfig)
+local VariantRules = require(ReplicatedStorage.VariantRules)
 local Banners = require(script.Parent.Banners)
 local ClientState = require(script.Parent.ClientState)
 local Effects = require(script.Parent.Effects)
 local IceBlocks = require(script.Parent.IceBlocks)
+local RouletteView = require(script.Parent.RouletteView)
 
 local RescueReveal = {}
 
 local player = Players.LocalPlayer
-local rescues = {} -- [creature id] = the latest Rescue payload for it ({ OneIn, OneInLucky, ... })
-local labels = {} -- [creature id] = what RescueMoment shows over it, set at the break
+local TIMING = RouletteConfig.Timing
+local QUICK = RouletteConfig.Quick
+local SOUND = AudioConfig.Roulette
+local HIDDEN_GUIS = { "HUD", "ShatterOffer" } -- hidden during the full version
+local IS_STUDIO = RunService:IsStudio()
+
+local rescues = {} -- [creature id] = the latest Rescue payload for it
+local holds = {} -- [creature id] = { HoldSeconds } for RescueMoment
 local current = nil
+local lastFullAt = nil -- (os.clock() of the last full reveal)
 -- (the Rescue event comes just before the block's attributes change: the banners are held from it, so the rescue banner
--- RescueMoment shows for the same event waits for the cutscene; released if no cutscene starts)
+-- RescueMoment shows for the same event waits for the reveal; released if no reveal starts)
 local earlyHold = nil
 local EARLY_HOLD_SECONDS = 1.5
 
 local SKIP_AFTER = 0.25 -- seconds before a tap can skip (the tap that broke the block mustn't)
-local SKIP_TAIL = 1.4 -- seconds the reveal still shows after a skip
 local CRACK_COLOUR = Color3.fromRGB(225, 245, 255)
 
-local function sceneFor(rarity: string)
-	if Effects.Reduced() then
-		return RevealConfig.Scenes[RevealConfig.Reduced], true
+local function log(text: string)
+	if IS_STUDIO then
+		print("[Reveal] " .. text)
 	end
-	return RevealConfig.Scenes[rarity] or RevealConfig.Scenes.Common, false
 end
 
--- Glowing crack lines on the block's faces: a few thin Neon bars at random spots, added as the cracks spread.
+local function rarityOf(creatureId: string): string
+	local creature = CreatureConfig.Get(creatureId)
+	return creature and creature.Rarity or "Common"
+end
+
+local function rimColour(candidate): Color3
+	if candidate.Variant and candidate.Variant ~= "Normal" then
+		return VariantConfig.BadgeColours[candidate.Variant] or Color3.new(1, 1, 1)
+	end
+	return IceLooks.RarityColors[rarityOf(candidate.CreatureId)] or Color3.new(1, 1, 1)
+end
+
+local function oneInText(oneIn: number?): string
+	return if oneIn then VariantRules.Format(oneIn) else ""
+end
+
+-- the card's top line for a candidate: "1 in X" in its colour, a variant's name above it
+local function showCandidate(state, candidate)
+	local view = state.ui
+	view:Show(candidate.CreatureId, rimColour(candidate))
+	local variant = VariantRules.Get(candidate.Variant)
+	local tag = if variant.Id ~= "Normal" then string.upper(variant.Name) else nil
+	view:OneIn(oneInText(candidate.OneIn), IceLooks.RarityColors[rarityOf(candidate.CreatureId)] or Color3.new(1, 1, 1), tag,
+		VariantConfig.BadgeColours[variant.Id], false)
+end
+
+------------------------------------------------------------------------------------------------------------------------
+-- The build-up on the real block: glowing cracks spread over it and it trembles harder and harder (full version only).
+
 local function addCrack(state)
-	local block = state.view.block
+	local block = state.block.block
 	local size = block.Size
 	local face = math.random(1, 4)
 	local normal = ({ Vector3.xAxis, -Vector3.xAxis, Vector3.zAxis, -Vector3.zAxis })[face]
@@ -72,7 +116,7 @@ local function addCrack(state)
 		bar.Name = "RevealCrack"
 		bar.Anchored, bar.CanCollide, bar.CanQuery, bar.CanTouch, bar.CastShadow = true, false, false, false, false
 		bar.Material = Enum.Material.Neon
-		bar.Color = state.colour
+		bar.Color = state.crackColour
 		bar.Size = Vector3.new(0.14, length * (0.6 + k * 0.3), 0.08)
 		local twist = angle + (k - 0.5) * 0.9
 		local offset = (Vector3.yAxis * math.cos(twist) + side * math.sin(twist)) * length * 0.3 * (k * 2 - 1)
@@ -82,18 +126,59 @@ local function addCrack(state)
 	end
 end
 
-local function clearProps(state)
+local function clearCracks(state)
 	for _, crack in state.cracks do
 		crack.part:Destroy()
 	end
 	table.clear(state.cracks)
-	if state.light then
-		state.light:Destroy()
-		state.light = nil
-	end
 end
 
-local function restoreCamera(state)
+-- The ice bursts: the block shatters and the next one comes in (IceBlocks.Break)
+local function breakBlock(state)
+	if state.broken then
+		return
+	end
+	state.broken = true
+	clearCracks(state)
+	if state.block then
+		IceBlocks.Break(state.block)
+		if state.replay then
+			IceBlocks.Rebuild(state.block) -- (a debug replay: the block wasn't really broken)
+		end
+	end
+	Audio.Play("RevealBurst")
+	if state.full then
+		Effects.Shake(0.5 + state.tier * 0.08, 0.4)
+	end
+	log(string.format("burst at %.2f s", state.t))
+end
+
+------------------------------------------------------------------------------------------------------------------------
+-- The camera, the HUD and the music (full version)
+
+local function saveScene(state)
+	local camera = Workspace.CurrentCamera
+	state.camera = { type = camera.CameraType, subject = camera.CameraSubject, cframe = camera.CFrame, fov = camera.FieldOfView }
+	camera.CameraType = Enum.CameraType.Scriptable
+	state.hud = {} -- the HUD and the Shatter Now offer hide while the overlay is up
+	for _, name in HIDDEN_GUIS do
+		local gui = player.PlayerGui:FindFirstChild(name)
+		if gui and gui:IsA("ScreenGui") then
+			table.insert(state.hud, { gui = gui, enabled = gui.Enabled })
+			gui.Enabled = false
+		end
+	end
+	Audio.DuckMusic(SOUND.MusicDuckDb)
+end
+
+local function showHud(state)
+	for _, entry in state.hud or {} do
+		entry.gui.Enabled = entry.enabled
+	end
+	state.hud = nil
+end
+
+local function restoreScene(state)
 	if state.camera then
 		local camera = Workspace.CurrentCamera
 		camera.CameraType = state.camera.type
@@ -102,33 +187,52 @@ local function restoreCamera(state)
 		camera.FieldOfView = state.camera.fov
 		state.camera = nil
 	end
-end
-
-local IS_STUDIO = RunService:IsStudio()
-local function log(text: string)
-	if IS_STUDIO then
-		print("[Reveal] " .. text)
+	showHud(state)
+	if state.full then
+		Audio.DuckMusic(nil)
 	end
 end
+
+local function easeInOut(x: number): number
+	x = math.clamp(x, 0, 1)
+	return x * x * (3 - 2 * x)
+end
+
+local function stepCamera(state)
+	if not state.camera then
+		return
+	end
+	local line = state.line
+	local inward = easeInOut(state.t / TIMING.Camera.In)
+	local back = easeInOut((state.t - line.Leave) / TIMING.Camera.Out)
+	local push = TIMING.Camera.Push * inward * (1 - back)
+	local from = state.camera.cframe
+	local focus = state.focus
+	local position = from.Position:Lerp(focus, push)
+	local look = from.LookVector:Lerp((focus - from.Position).Unit, math.min(1, push * 2.5))
+	Workspace.CurrentCamera.CFrame = CFrame.lookAt(position, position + look)
+end
+
+------------------------------------------------------------------------------------------------------------------------
 
 local function finish(state, why: string?)
 	if state.done then
 		return
 	end
 	state.done = true
-	log(string.format("%s ended at %.2f s (%s)", state.rarity, state.t, why or "done"))
-	if not state.broken then
-		state.broken = true
-		IceBlocks.Break(state.view)
-	end
-	IceBlocks.Release(state.view)
-	clearProps(state)
-	restoreCamera(state)
+	log(string.format("%s %s ended at %.2f s (%s)", state.result.CreatureId, if state.full then "full" else "quick", state.t, why or "done"))
+	breakBlock(state)
+	clearCracks(state)
+	restoreScene(state)
 	if state.connection then
 		state.connection:Disconnect()
 	end
 	if state.input then
 		state.input:Disconnect()
+	end
+	if state.ui then
+		state.ui:Destroy()
+		state.ui = nil
 	end
 	if state.held then
 		state.held = false
@@ -139,119 +243,193 @@ local function finish(state, why: string?)
 	end
 end
 
-local function burst(state)
-	-- the break: the ice explodes (slow motion for the full cinematic), a flash of the rarity's glow
-	state.broken = true
-	log(string.format("%s burst at %.2f s%s", state.rarity, state.t, if state.skipped then " (skipped)" else ""))
-	clearProps(state)
-	local payload = rescues[state.creatureId]
-	labels[state.creatureId] = {
-		OneIn = payload and payload.OneIn,
-		Lucky = payload and payload.OneInLucky == true,
-		Rarity = state.rarity,
-		Size = state.scene.OneInSize,
-		HoldSeconds = math.max(0.6, state.ends - state.t),
-	}
-	local centre = state.view.block.Position
-	IceBlocks.Break(state.view, if state.skipped or state.reduced then nil else state.scene.SlowMotion)
-	if (state.scene.Light or 0) > 0 then
-		local flash = Instance.new("Part")
-		flash.Name = "RevealFlash"
-		flash.Shape = Enum.PartType.Ball
-		flash.Anchored, flash.CanCollide, flash.CanQuery, flash.CanTouch, flash.CastShadow = true, false, false, false, false
-		flash.Material = Enum.Material.Neon
-		flash.Color = state.colour
-		flash.Transparency = 0.2
-		flash.Size = Vector3.one * 2
-		flash.CFrame = CFrame.new(centre)
-		flash.Parent = Effects.Folder()
-		local started = os.clock()
-		local grow = state.view.block.Size.Y * (1.2 + state.scene.Light * 0.1)
-		task.spawn(function()
-			while flash.Parent and os.clock() - started < 0.6 do
-				local share = (os.clock() - started) / 0.6
-				flash.Size = Vector3.one * (2 + grow * share)
-				flash.Transparency = 0.2 + 0.8 * share
-				task.wait()
-			end
-			flash:Destroy()
-		end)
+local function pressSound(index: number, count: number)
+	local progress = (index - 1) / math.max(1, count - 2)
+	local speed = SOUND.FastSpeed + (SOUND.SlowSpeed - SOUND.FastSpeed) * progress
+	Audio.Play("RoulettePress" .. SOUND.Press, { Volume = 1 + SOUND.SlowBoost * progress, Speed = speed })
+end
+
+local function rung(state, index: number, quiet: boolean?)
+	local entry = RouletteRules.Rung(index)
+	if not entry then
+		return
 	end
-	if not state.reduced then
-		Effects.Shake(0.4 + (state.scene.Light or 0) * 0.1, 0.4)
+	state.ui:Word(entry.Text, entry.Colour)
+	if not quiet then
+		Audio.Play(`Ladder{SOUND.Ladder}{index}`)
 	end
+	if entry.Rays then
+		state.ui:Rays(entry.Colour)
+	end
+	if entry.Flash and not quiet then
+		state.ui:Flash(if entry.Burst then 1 else 0.6)
+	end
+	if entry.Confetti and not state.confettied then
+		state.confettied = true
+		state.ui:Confetti()
+	end
+	if entry.Burst and not quiet then
+		state.ui:Burst(entry.Colour)
+		Effects.Shake(0.9, 0.6)
+	end
+	log(string.format("rung %d %s at %.2f s", index, entry.Text, state.t))
+end
+
+local function reveal(state)
+	if state.revealed then
+		return
+	end
+	state.revealed = true
+	local result = state.result
+	local ui = state.ui
+	ui:Show(result.CreatureId, rimColour(result))
+	ui:Reveal(result.CreatureId, result.Variant, false)
+	local creature = CreatureConfig.Get(result.CreatureId)
+	local variant = VariantRules.Get(result.Variant)
+	local colour = IceLooks.RarityColors[creature and creature.Rarity or "Common"] or Color3.new(1, 1, 1)
+	ui:OneIn(oneInText(result.OneIn), colour, nil, nil, state.lucky)
+	if state.full then
+		local name = VariantRules.Label(creature and creature.Name or result.CreatureId, variant.Id)
+		local sub = string.upper(creature and creature.Rarity or "")
+		if variant.Id ~= "Normal" then
+			sub = `{string.upper(variant.Name)} x{variant.Bonus}  ·  {sub}`
+		end
+		ui:Name(name, if variant.Id ~= "Normal" then (VariantConfig.BadgeColours[variant.Id] or colour) else colour, sub, colour)
+		ui:Bump(0.8)
+	end
+	log(string.format("reveal at %.2f s", state.t))
 end
 
 local function step(state, dt: number)
-	-- (Studio: the Workspace attribute StudioRevealAt, seconds, pins the cutscene's clock there, for frame-by-frame
-	-- pictures; set on the client, never saved)
+	-- (Studio: the Workspace attribute StudioRevealAt, seconds, pins the clock there for frame-by-frame pictures)
 	local pinned = IS_STUDIO and Workspace:GetAttribute("StudioRevealAt")
 	state.t = if type(pinned) == "number" then pinned else state.t + dt
-	local scene, t = state.scene, state.t
+	local t = state.t
 	if UIKit.AnyWindowOpen() then
-		finish(state, "a window opened") -- (a window opened: no camera moves behind it; straight to the end)
+		finish(state, "a window opened")
 		return
 	end
+	local ui = state.ui
+	if not state.full then
+		-- the quick version: pop, fill, a beat, fade
+		ui:Fill((t - QUICK.Pop) / QUICK.Fill)
+		ui:Fade((t - (QUICK.Pop + QUICK.Fill + QUICK.Hold)) / QUICK.Fade)
+		ui:Step(dt)
+		if t >= state.ends then
+			finish(state)
+		end
+		return
+	end
+	local line = state.line
+	-- the bars and the backdrop
+	ui:Bars(math.min(t / TIMING.Bars.In, 1 - (t - line.Leave) / TIMING.Bars.Out))
+	ui:Backdrop(math.min((t - line.Break) / 0.3, 1 - (t - line.Leave) / TIMING.Bars.Out))
+	stepCamera(state)
 	if not state.broken then
-		local quiet = scene.Break - scene.Freeze -- (the still beat before the break)
-		local share = math.clamp(t / quiet, 0, 1)
-		-- the block trembles harder and harder, then holds still for the beat
-		state.shake = if t < quiet then (scene.Tremble / 2.5) * (0.25 + 0.75 * share ^ 1.6) else 0
-		-- cracks of light spread
-		while #state.cracks < math.floor(scene.Cracks * share) * 2 do
+		-- the build-up: the block trembles harder and harder, cracks of light spread, the crackle quickens
+		local share = math.clamp(t / line.Break, 0, 1)
+		state.shake = (state.tremble / 2.5) * (0.25 + 0.75 * share ^ 1.6)
+		while #state.cracks < math.floor(state.crackCount * share) * 2 do
 			addCrack(state)
 		end
-		local block = state.view.block
+		local block = state.block.block
 		for _, crack in state.cracks do
 			crack.part.CFrame = block.CFrame * crack.local_
 		end
-		if state.light then
-			state.light.Brightness = scene.Light * share ^ 2
-			state.light.Range = block.Size.Y * (0.8 + share)
-		end
-		-- the rising crackle (faster as it goes), silence on the beat
-		if t < quiet and t >= state.nextCrack then
+		if t >= state.nextCrack then
 			Audio.Play(if share > 0.6 then "Crack3" elseif share > 0.3 then "Crack2" else "Crack1", { Volume = 0.25 + 0.35 * share, Speed = 0.9 + 0.3 * share })
-			state.nextCrack = t + math.max(0.12, 0.5 - 0.38 * share)
+			state.nextCrack = t + math.max(0.1, 0.4 - 0.3 * share)
 		end
-		if t >= scene.Break then
-			burst(state)
+		if t >= line.Break then
+			breakBlock(state)
 		end
 	end
-	-- the camera: in towards the block until the break, then back out to your own view for the reveal (the creature
-	-- and its "1 in X" in sight, the flying pieces not in your face)
-	if state.camera then
-		local inward = 1 - (1 - math.clamp(t / scene.Break, 0, 1)) ^ 3
-		local back = math.clamp((t - scene.Break) / 0.8, 0, 1)
-		local push = scene.Push * inward * (1 - back * back * (3 - 2 * back))
-		local from = state.camera.cframe
-		local focus = state.view.block.Position + Vector3.new(0, state.view.block.Size.Y * 0.1, 0)
-		local position = from.Position:Lerp(focus, push)
-		local look = from.LookVector:Lerp((focus - from.Position).Unit, math.min(1, push * 2))
-		Workspace.CurrentCamera.CFrame = CFrame.lookAt(position, position + look)
+	-- the roulette: each step at its time; a key press each, the landing press on the last
+	if t >= line.Break and not state.popped then
+		state.popped = true
+		showCandidate(state, state.candidates[1])
+		ui:Bump(1)
 	end
-	if t >= state.ends then
+	while not state.revealed and state.stepIndex < #line.Steps and t >= line.Steps[state.stepIndex + 1] do
+		state.stepIndex += 1
+		local index = state.stepIndex
+		local candidate = state.candidates[index]
+		showCandidate(state, candidate)
+		if index == #line.Steps then
+			Audio.Play("RouletteLand" .. SOUND.Press)
+			ui:Bump(1.2)
+		else
+			pressSound(index, #line.Steps)
+			ui:Bump(0.35)
+		end
+	end
+	-- the luck ladder
+	while not state.revealed and state.rungIndex < #line.Rungs and t >= line.Rungs[state.rungIndex + 1] do
+		state.rungIndex += 1
+		rung(state, state.rungIndex)
+	end
+	-- the reveal
+	if t >= line.Reveal then
+		reveal(state)
+		ui:Fill((t - line.Reveal) / TIMING.Fill)
+	end
+	if t >= line.Leave then
+		ui:Fade((t - line.Leave) / TIMING.Bars.Out)
+		if not state.leaving then
+			state.leaving = true
+			Audio.DuckMusic(nil)
+			showHud(state)
+		end
+	end
+	ui:Step(dt)
+	if t >= line.End then
 		finish(state)
 	end
 end
 
+-- A tap: straight to the result (the full version), or the end (the quick one)
 local function skip(state)
 	if state.done or state.t < SKIP_AFTER then
 		return
 	end
-	if not state.broken then
-		state.skipped = true
-		state.ends = state.t + SKIP_TAIL
-		burst(state)
-	else
-		state.ends = math.min(state.ends, state.t + 0.4)
+	if not state.full then
+		state.ends = math.min(state.ends, state.t + 0.1)
+		return
 	end
-	restoreCamera(state) -- (a skip gives the camera back at once)
+	if state.skipped then
+		state.line.Leave = math.min(state.line.Leave, state.t)
+		state.line.End = state.line.Leave + TIMING.Bars.Out
+		return
+	end
+	state.skipped = true
+	breakBlock(state)
+	local line = state.line
+	if not state.revealed then
+		-- the reached rung shows (no stings), the landing press, the result
+		if not state.popped then
+			state.popped = true
+		end
+		state.stepIndex = #line.Steps
+		Audio.Play("RouletteLand" .. SOUND.Press)
+		if state.tier > 0 and state.rungIndex < state.tier then
+			state.rungIndex = state.tier
+			rung(state, state.tier, true)
+		end
+		line.Reveal = state.t
+		reveal(state)
+	end
+	line.Leave = math.min(line.Leave, state.t + TIMING.Fill + TIMING.SkipTail)
+	line.End = line.Leave + TIMING.Bars.Out
+	log(string.format("skipped at %.2f s", state.t))
 end
 
-local function begin(view, creatureId: string, rarity: string)
+-- Starts the reveal of a rescue (payload: the server's Rescue event). blockView: your block's IceBlocks view, to hold
+-- for the build-up (nil: nothing to hold). Returns the state when it holds the block.
+local function begin(payload, blockView, force: string?)
+	local interrupted = false
 	if current then
-		finish(current, "another began")
+		interrupted = not current.broken
+		finish(current, "another rescue") -- (never queued: the current one ends, its banner follows)
 	end
 	if UIKit.AnyWindowOpen() then
 		log("not played: a window is open")
@@ -259,38 +437,91 @@ local function begin(view, creatureId: string, rarity: string)
 			earlyHold = nil
 			Banners.Release()
 		end
-		return nil -- (a window is open: the plain shatter)
+		return nil
 	end
-	local scene, reduced = sceneFor(rarity or "Common")
+	local result = { CreatureId = payload.CreatureId, Variant = VariantRules.IdOf(payload.Variant), OneIn = payload.OneIn }
+	local reduced = Effects.Reduced()
+	local full, why = RouletteRules.IsFull({
+		Reduced = reduced,
+		First = payload.First == true,
+		FirstVariant = payload.FirstVariant == true,
+		OneIn = result.OneIn,
+		SinceLast = if lastFullAt then os.clock() - lastFullAt else nil,
+	})
+	if force == "Full" then
+		full, why = not reduced, "debug"
+	elseif force == "Quick" then
+		full, why = false, "debug"
+	end
+	local tier = RouletteRules.LadderTier(result.OneIn)
 	local state = {
-		view = view,
-		creatureId = creatureId,
-		rarity = rarity,
-		scene = scene,
-		reduced = reduced,
+		result = result,
+		full = full,
+		tier = tier,
 		t = 0,
-		ends = scene.Seconds,
 		shake = 0,
 		cracks = {},
 		nextCrack = 0,
-		colour = if (scene.Light or 0) > 0 then (IceLooks.RarityColors[rarity] or CRACK_COLOUR) else CRACK_COLOUR,
+		stepIndex = 1,
+		rungIndex = 0,
+		lucky = payload.OneInLucky == true,
+		replay = payload.Replay == true,
 	}
-	if (scene.Light or 0) > 0 then
-		local light = Instance.new("PointLight")
-		light.Name = "RevealLight"
-		light.Color = state.colour
-		light.Brightness = 0
-		light.Shadows = false
-		light.Parent = view.block
-		state.light = light
-	end
-	if scene.Push > 0 and not reduced then
-		local camera = Workspace.CurrentCamera
-		state.camera = { type = camera.CameraType, subject = camera.CameraSubject, cframe = camera.CFrame, fov = camera.FieldOfView }
-		camera.CameraType = Enum.CameraType.Scriptable
+	if full then
+		lastFullAt = os.clock()
+		local kind = if type(payload.Kind) == "string" then payload.Kind else "Normal"
+		local count = RouletteRules.StepCount(tier)
+		state.line = RouletteRules.Timeline(tier, count)
+		state.candidates = RouletteRules.Candidates({
+			Chances = RouletteRules.CreatureChances(kind, tonumber(payload.Layer), tonumber(payload.Luck)),
+			VariantLuck = if kind == "Normal" then tonumber(payload.Luck) or 1 else 1,
+			Result = result,
+			Count = count,
+			Random = math.random,
+		})
+		-- the block holds for the build-up (not when it broke while another reveal held the last one: that one is gone)
+		if blockView and blockView.built and not interrupted then
+			state.block = blockView
+			state.focus = blockView.block.Position + Vector3.new(0, blockView.block.Size.Y * 0.1, 0)
+			state.tremble = TIMING.Tremble[tier + 1] or 3
+			state.crackCount = TIMING.Cracks[tier + 1] or 6
+			state.crackColour = if tier >= 2 then (IceLooks.RarityColors[rarityOf(result.CreatureId)] or CRACK_COLOUR) else CRACK_COLOUR
+		else
+			-- nothing to hold: straight to the break
+			local shift = state.line.Break
+			for key, value in state.line do
+				if type(value) == "number" then
+					state.line[key] = value - shift
+				end
+			end
+			for _, list in { state.line.Steps, state.line.Rungs } do
+				for i, value in list do
+					list[i] = value - shift
+				end
+			end
+			state.broken = true
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+			state.focus = if blockView then blockView.block.Position else (root and root.Position or Workspace.CurrentCamera.CFrame.Position)
+		end
+		state.ui = RouletteView.new(true)
+		saveScene(state)
+		holds[result.CreatureId] = { HoldSeconds = state.line.End - state.line.Break }
+	else
+		state.broken = true
+		state.ends = QUICK.Pop + QUICK.Fill + QUICK.Hold + QUICK.Fade
+		state.ui = RouletteView.new(false)
+		state.ui:Show(result.CreatureId, rimColour(result))
+		state.ui:Reveal(result.CreatureId, result.Variant, false)
+		state.ui:Fill(0)
+		local colour = IceLooks.RarityColors[rarityOf(result.CreatureId)] or Color3.new(1, 1, 1)
+		local variant = VariantRules.Get(result.Variant)
+		state.ui:OneIn(oneInText(result.OneIn), colour, if variant.Id ~= "Normal" then string.upper(variant.Name) else nil,
+			VariantConfig.BadgeColours[variant.Id], state.lucky)
+		state.ui:Bump(1)
+		Audio.Play("RouletteLand" .. SOUND.Press)
 	end
 	if earlyHold then
-		earlyHold = nil -- (the hold the Rescue event took is this cutscene's)
+		earlyHold = nil -- (the hold the Rescue event took is this reveal's)
 	else
 		Banners.Hold()
 	end
@@ -310,33 +541,50 @@ local function begin(view, creatureId: string, rarity: string)
 		step(state, dt)
 	end)
 	current = state
-	log(`{rarity} began ({scene.Seconds} s{if reduced then ", reduced" else ""})`)
-	return state
+	log(string.format("%s%s: %s (%s), tier %d, %s%s", result.CreatureId, if result.Variant ~= "Normal" then " " .. result.Variant else "",
+		if full then "full" else "quick", why, tier, oneInText(result.OneIn), if full then string.format(", %.1f s", state.line.End) else ""))
+	return if state.block then state else nil
 end
 
 function RescueReveal.LabelFor(creatureId: string)
-	local label = labels[creatureId]
-	labels[creatureId] = nil
-	return label
+	local hold = holds[creatureId]
+	holds[creatureId] = nil
+	return hold
 end
 
--- Debug (the F2 menu's "Replay the reveal"): play a cutscene on your block now, as if it had broken. The block
--- isn't really broken: it comes back when the cutscene ends.
+-- Debug (the F2 menu's "Reveal: replay"): the reveal of payload on your block now, as if it had broken (the block
+-- isn't really broken: it is built again after the burst).
 function RescueReveal.Replay(payload)
 	local view = IceBlocks.View(player:GetAttribute("PlotIndex") or 0)
-	if not view or not view.built or view.reveal then
+	if not CreatureConfig.Get(payload.CreatureId) then
 		return
 	end
-	local creature = CreatureConfig.Get(payload.CreatureId)
-	if not creature then
-		return
+	payload.Replay = true
+	local state = begin(payload, if view and view.built and not view.reveal then view else nil, payload.Force)
+	if state and view then
+		view.reveal = state
+		state.creatureId = payload.CreatureId
 	end
-	rescues[creature.Id] = payload
-	view.reveal = begin(view, creature.Id, creature.Rarity)
-	if view.reveal then
-		view.reveal.creatureId = creature.Id
-		view.reveal.replay = true
-	end
+end
+
+-- Debug: a roulette's key presses at real speed in a style, or a ladder climb in a style (the candidates side by side)
+function RescueReveal.Demo(payload)
+	task.spawn(function()
+		if payload.Key then
+			local count = 12
+			for index, gap in RouletteRules.Gaps(count, 2) do
+				local progress = (index - 1) / math.max(1, count - 2)
+				Audio.Play("RoulettePress" .. payload.Key, { Volume = 1 + SOUND.SlowBoost * progress, Speed = SOUND.FastSpeed + (SOUND.SlowSpeed - SOUND.FastSpeed) * progress })
+				task.wait(gap)
+			end
+			Audio.Play("RouletteLand" .. payload.Key)
+		elseif payload.Ladder then
+			for index = 1, #RouletteConfig.Ladder do
+				Audio.Play(`Ladder{payload.Ladder}{index}`)
+				task.wait(TIMING.Rung + 0.25)
+			end
+		end
+	end)
 end
 
 function RescueReveal.Start()
@@ -348,7 +596,7 @@ function RescueReveal.Start()
 				local hold = {}
 				earlyHold = hold
 				task.delay(EARLY_HOLD_SECONDS, function()
-					if earlyHold == hold then -- (no cutscene took it)
+					if earlyHold == hold then -- (no reveal took it)
 						earlyHold = nil
 						Banners.Release()
 					end
@@ -361,8 +609,15 @@ function RescueReveal.Start()
 			RescueReveal.Replay(payload)
 		end
 	end)
-	IceBlocks.SetRevealer(function(view, creatureId: string, rarity: string)
-		local state = begin(view, creatureId, rarity)
+	ClientState.Event("RouletteDemo", function(payload)
+		if type(payload) == "table" then
+			RescueReveal.Demo(payload)
+		end
+	end)
+	IceBlocks.SetRevealer(function(view, creatureId: string)
+		local payload = rescues[creatureId] or { CreatureId = creatureId }
+		rescues[creatureId] = nil
+		local state = begin(payload, view, nil)
 		if state then
 			state.creatureId = creatureId
 		end
@@ -370,4 +625,5 @@ function RescueReveal.Start()
 	end)
 end
 
+-- (IceBlocks reads the held block's shake from its state: reveal.shake)
 return RescueReveal

@@ -22,6 +22,8 @@ local visitRemote = ReplicatedStorage:WaitForChild("ShopVisit") :: RemoteEvent
 local noticeRemote = ReplicatedStorage:WaitForChild("PurchaseNotice") :: RemoteEvent
 
 local PriceCache = require(script.Parent:WaitForChild("PriceCache"))
+local VariantConfig = require(ReplicatedStorage.VariantConfig)
+local VariantRules = require(ReplicatedStorage.VariantRules)
 local MonetizationConfig = require(ReplicatedStorage.MonetizationConfig)
 local ShowcaseKit = require(ReplicatedStorage.ShowcaseKit)
 local UIKit = require(ReplicatedStorage.UIKit)
@@ -217,6 +219,14 @@ local function showInfo(entry)
 		table.insert(lines, "Chances:")
 		for _, odd in entry.Odds do
 			table.insert(lines, `{odd.Name}: {string.format("%.2f", odd.Chance * 100)}%`)
+		end
+		-- every block rolls a variant too (VariantRules; a Mythic Block's without luck)
+		table.insert(lines, "")
+		table.insert(lines, "Variant (on top):")
+		for _, variant in VariantConfig.Variants do
+			if variant.OneIn then
+				table.insert(lines, `{variant.Name}: {VariantRules.Format(variant.OneIn)} (x{variant.Bonus})`)
+			end
 		end
 	end
 	infoText.Text = table.concat(lines, "\n")
