@@ -21,7 +21,8 @@ ORDER = ["IcePickPost", "HeatLamp", "ChiselMill", "IceDrill", "WreckingCrane", "
 PICKS = ["Wooden", "Stone", "Iron", "Gold", "Diamond", "Cosmic"]  # the retired ice picks (before the 18 tools)
 TOOLS = ["Wooden Pick", "Stone Hammer", "Copper Axe", "Iron Pick", "Steel Sword", "Frost Spear", "Gold Hammer", "Crystal Axe",
          "Ice Drill", "Diamond Sword", "Flame Pick", "Thunder Hammer", "Aurora Blade", "Lava Axe", "Starfall Spear",
-         "Comet Hammer", "Cosmic Pick", "Starbreaker"]  # UpgradeConfig.Tools, by tier
+         "Comet Hammer", "Cosmic Pick", "Starbreaker",
+         "Frostfang Twinblade", "Aurora Scythe"]  # UpgradeConfig.Tools by tier, then the exclusive tools (look tiers 19, 20)
 TEXTURE_KEYS = {"soft_glow.png": "SoftGlow", "sparkle.png": "Sparkle", "snowflake.png": "Snowflake", "ember.png": "Ember",
                 "smoke_puff.png": "SmokePuff", "star.png": "Star", "water_droplet.png": "WaterDroplet",
                 "rune_1.png": "Rune1", "rune_2.png": "Rune2", "rune_3.png": "Rune3", "rune_4.png": "Rune4",

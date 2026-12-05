@@ -15,9 +15,9 @@ By hand (Blender 5.x; the newest under C:\\Program Files\\Blender Foundation\\):
 
   picks   builds the six ice pick tiers from tools/blender/tools_ice_picks.py (its geometry, nothing is
           written to store-assets/tools/) into <work>/picks.blend, which the icon scenes append from.
-  tools   builds the 18 tools from tools/blender/tools_tiers.py (its geometry, nothing is written to
+  tools   builds the tools (18 + the exclusive 19-20) from tools/blender/tools_tiers.py (its geometry, nothing is written to
           store-assets/tools/) into <work>/tools.blend and their head points into <work>/tools.json (the UI
-          icons Tool1-Tool18 append from it).
+          icons Tool1-Tool20 append from it).
   render  renders one icon into <work>/<IconName>/: <layer>.png per layer and meta.json (the layer order
           plus a few projected 2D points, e.g. the pick's pivot for the motion arcs).
   ui      the same for one in-game UI icon (compose_icons.py --ui) into <work>/ui/<Key>/.
@@ -1458,7 +1458,7 @@ for _t in range(1, 7):
     globals()['ui_Pick%d' % _t] = (lambda t: (lambda: _pick_icon(t)))(_t)
 
 
-# The 18 tools (Tool1-Tool18): each tool leaning right with its head at the top, the striking side out; the
+# The tools (Tool1-Tool18, and the exclusive Tool19-Tool20): each tool leaning right with its head at the top, the striking side out; the
 # composer puts its tier colour behind the head and its tier number in a badge.
 TOOL_ROT = (0, 40, -14)
 
@@ -1471,7 +1471,7 @@ def _tool_icon(tier):
     render_layers(ui_out('Tool%d' % tier), [('main', objs)], {'head': head})
 
 
-for _t in range(1, 19):
+for _t in range(1, 21):  # (19-20: the exclusive tools)
     globals()['ui_Tool%d' % _t] = (lambda t: (lambda: _tool_icon(t)))(_t)
 
 

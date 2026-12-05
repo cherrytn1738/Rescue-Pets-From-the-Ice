@@ -9,6 +9,9 @@
 -- says EQUIPPED, every other one you own this run has an EQUIP button (the EquipTool remote: the server checks you own
 -- it and swaps the tool in your hand); then the next one (its price, or the block level it waits for, and a buy button),
 -- and dark silhouettes of the later ones with their price. The Owned tab shows an empty crate ("Nothing yet") until something is bought this run.
+-- The Tools tab starts with the Exclusive section: the daily calendar's exclusive tools (UpgradeConfig.ExclusiveTools),
+-- each with an EXCLUSIVE sticker, the damage it hits with (the best tool owned: "= your best"), and EQUIP once won
+-- (EquipTool with its id), EQUIPPED while held, or "DAILY DAY 6/7" until won.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local EconomyRules = require(ReplicatedStorage.EconomyRules)
@@ -30,6 +33,7 @@ local KIND_LOOK = {
 	FrostTouch = { Emoji = "❄️", Palette = "Aurora" },
 	Building = { Emoji = "🏗️", Palette = "Orange" },
 	Ice = { Emoji = "💎", Palette = "Purple" },
+	Exclusive = { Emoji = "⚔️", Palette = "Aurora" }, -- (the daily calendar's tools)
 }
 
 local MESSAGE_SECONDS = 3
@@ -37,7 +41,7 @@ local messageUntil = 0
 
 -- The icon key (UITheme.Icons) for an upgrade, and whether the up-arrow badge goes on it.
 local function iconFor(upgrade): (string, boolean)
-	if upgrade.Kind == "Tool" then
+	if upgrade.Kind == "Tool" or upgrade.Kind == "Exclusive" then
 		return "Tool" .. tostring(upgrade.Tier), false
 	elseif upgrade.Kind == "FrostTouch" then
 		return "FrostTouch", false
@@ -133,11 +137,11 @@ local function buy(upgradeId: string)
 	end, upgradeId)
 end
 
--- Hold another tool you own (the server checks and swaps it).
-local function equip(tier: number)
+-- Hold another tool you own (the server checks and swaps it): a tier, or an exclusive tool's id.
+local function equip(tier: number | string)
 	ask(function()
 		return equipRemote:InvokeServer(tier)
-	end, "Tools/Tool" .. tier)
+	end, if type(tier) == "string" then "Tools/" .. tier else "Tools/Tool" .. tier)
 end
 
 -- Where a tile's parts go: the big picture, the big number, the name, the button (compact on a short window).
@@ -221,7 +225,7 @@ local function tileFor(upgrade, key: string?)
 			return
 		end
 		if tile.action == "Equip" then
-			equip(upgrade.Tier or 1)
+			equip(if upgrade.Kind == "Exclusive" then upgrade.ExclusiveId else upgrade.Tier or 1)
 		else
 			buy(upgrade.Id)
 		end
@@ -232,10 +236,49 @@ local function tileFor(upgrade, key: string?)
 	return tile
 end
 
--- The Tools tab: every tool in order, owned, next, or a silhouette.
+-- The day each exclusive tool is won on (DailyConfig), for its locked button.
+local DailyConfig = require(ReplicatedStorage.DailyConfig)
+local WON_ON = {}
+for day, entry in DailyConfig.Days do
+	for _, reward in entry.Rewards do
+		if reward.Kind == "ExclusiveTool" then
+			WON_ON[reward.Id] = day
+		end
+	end
+end
+
+-- The Tools tab: the exclusive tools first, then every tool in order, owned, next, or a silhouette.
 local function showTools(data)
-	local holding = EconomyRules.ToolTier(data)
+	local exclusive = EconomyRules.HeldExclusive(data)
+	local holding = if exclusive then nil else EconomyRules.ToolTier(data)
 	local best = EconomyRules.BestToolTier(data)
+	for order, info in UpgradeConfig.ExclusiveTools do
+		local tile = tileFor({ Id = "Exclusive" .. info.Id, Kind = "Exclusive", Name = info.Name, Tier = info.Tier, Cost = 0, ExclusiveId = info.Id },
+			"Tools/" .. info.Id)
+		if not tile.sticker then
+			tile.sticker = ShowcaseKit.Sticker(tile.card, "EXCLUSIVE", "Gift")
+		end
+		tile.card.Visible = true
+		tile.card.LayoutOrder = -10 + order
+		local owned = EconomyRules.OwnsExclusive(data, info.Id)
+		tile.action = nil
+		tile.effect.Text = `{NumberFormat.Short(UpgradeConfig.Tools[best].TapDamage)}/tap`
+		tile.name.Text = if compact then info.Short or info.Name else info.Name -- (a phone's compact tile: the short name)
+		if tile.icon:IsA("ImageLabel") then
+			ShowcaseKit.SetSilhouette(tile.icon, not owned)
+		end
+		if exclusive and exclusive.Id == info.Id then
+			UIKit.SetButton(tile.button, "EQUIPPED", "Gold", false)
+			ShowcaseKit.SetCardPalette(tile.card, "Ice")
+		elseif owned then
+			tile.action = "Equip"
+			UIKit.SetButton(tile.button, "EQUIP", "Go", true)
+			ShowcaseKit.SetCardPalette(tile.card, tile.palette)
+		else
+			UIKit.SetButton(tile.button, `DAILY DAY {WON_ON[info.Id] or "?"}`, "Done", false)
+			ShowcaseKit.SetCardPalette(tile.card, "Locked")
+		end
+	end
 	for tier, info in UpgradeConfig.Tools do
 		local upgrade = UpgradeConfig.Get("Tool" .. tier) or { Id = "Tool1", Kind = "Tool", Name = info.Name, Tier = 1, Cost = 0 }
 		local tile = tileFor(upgrade, "Tools/Tool" .. tier)

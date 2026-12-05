@@ -56,6 +56,11 @@ AnalyticsConfig.Progression = {
 		Funnel = "LayersReached",
 		Steps = { "Layer 1 Fresh Snow", "Layer 2 Blue Ice", "Layer 3 Ancient Ice", "Layer 4 Crystal Ice", "Layer 5 Primordial Ice", "Layer 6 Frozen Core" },
 	},
+	-- the daily calendar (DailyRules.FunnelStep): each day 1-7 of the first week once per player ever
+	Daily = {
+		Funnel = "DailyStreak",
+		Steps = { "Day 1", "Day 2", "Day 3", "Day 4", "Day 5", "Day 6", "Day 7" },
+	},
 	Ranks = {
 		Funnel = "RebirthRanks",
 		-- every rank, 1 to 10 (set before launch: a live funnel's steps can't be inserted or reordered)
@@ -84,7 +89,8 @@ AnalyticsConfig.Economy = {
 		-- drops twice the crystals, the Server Frost Rush pays x2 crystals
 		IceComet = { TransactionType = "Gameplay", Sku = "CometPower", Batched = true },
 		ServerFrostRush = { TransactionType = "IAP", Sku = "ServerFrostRush", Batched = true },
-		DailyChest = { TransactionType = "TimedReward", Sku = "DailyChest" },
+		DailyChest = { TransactionType = "TimedReward", Sku = "DailyChest" }, -- (the old one-chest daily: no longer paid)
+		DailyReward = { TransactionType = "TimedReward" }, -- Sku: the calendar's day (Day1 .. Day7)
 		Offline = { TransactionType = "TimedReward", Sku = "Offline" },
 		Code = { TransactionType = "Code" }, -- Sku: the code
 		Bundle = { TransactionType = "IAP" }, -- Sku: the product key (CrystalPouch, ...)
@@ -102,6 +108,8 @@ AnalyticsConfig.Custom = {
 	CometSpawned = "IceCometSpawned", -- an Ice Comet landed: logged for every player in the server, value = players here
 	CometTapped = "IceCometTapped", -- a player tapped it and got Comet Power: value = its breaking multiplier
 	VariantRolled = "VariantRolled", -- a rescue rolled a rare variant (Aurora and up): value = the variant's tier (3-7)
+	ReferralJoined = "ReferralJoined", -- a brand-new player joined from a friend's invite (logged on the new player)
+	ReferralRewarded = "ReferralRewarded", -- an inviter's referral counted (logged on the inviter): value = referrals counted (1-5)
 }
 
 -- The ShopVisit RemoteEvent (the Robux shop window says it opened, closed, or an INFO was tapped).

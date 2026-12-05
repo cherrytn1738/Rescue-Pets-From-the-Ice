@@ -627,9 +627,11 @@ for _, building in BuildingConfig.Buildings do
 	end
 end
 if ONLY == nil or ONLY == "Tools" then
-	for _, info in UpgradeConfig.Tools do
-		buildTool(info)
-		task.wait()
+	for _, list in { UpgradeConfig.Tools, UpgradeConfig.ExclusiveTools } do -- (the 18 tiers, then the exclusive tools: Tool19, Tool20)
+		for _, info in list do
+			buildTool(info)
+			task.wait()
+		end
 	end
 end
 return table.concat(report, "\n")

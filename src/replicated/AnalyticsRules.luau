@@ -5,9 +5,9 @@ tests/Analytics.spec.luau.
 
 A player's saved progress (PlayerData, `Funnels`):
   { Onboarding = steps logged (0..#steps), Waiting = { step numbers reached but not logged yet },
-    Layers = layer funnel steps logged, Ranks = rank funnel steps logged,
+    Layers = layer funnel steps logged, Ranks = rank funnel steps logged, Daily = daily calendar steps logged,
     ProgressId = the player's progression funnel session id (a random GUID; absent until first used) }
-`progress` below is the progression funnels' step counts: { Layers = n, Ranks = n }.
+`progress` below is the progression funnels' step counts: { Layers = n, Ranks = n, Daily = n }.
 A shop visit lives only in memory: { Id = funnel session id, Step = steps logged, Open, Prompted = { [key] = true } }.
 ]]
 local AnalyticsRules = {}
@@ -18,10 +18,11 @@ end
 
 -- A new player's progress: nothing logged yet.
 function AnalyticsRules.New()
-	return { Onboarding = 0, Waiting = {}, Layers = 0, Ranks = 0 }
+	return { Onboarding = 0, Waiting = {}, Layers = 0, Ranks = 0, Daily = 0 }
 end
 
-local NO_PROGRESS = { Layers = 0, Ranks = 0 }
+local FUNNELS = { "Layers", "Ranks", "Daily" }
+local NO_PROGRESS = { Layers = 0, Ranks = 0, Daily = 0 }
 
 -- A saved value, cleaned. Analytics isn't worth failing a load over: a value that can't be read
 -- counts as done (nothing more is logged for it).
@@ -29,13 +30,14 @@ local NO_PROGRESS = { Layers = 0, Ranks = 0 }
 function AnalyticsRules.Clean(saved, onboardingSteps: number, progress)
 	progress = progress or NO_PROGRESS
 	if type(saved) ~= "table" then
-		return { Onboarding = onboardingSteps, Waiting = {}, Layers = progress.Layers, Ranks = progress.Ranks }
+		return { Onboarding = onboardingSteps, Waiting = {}, Layers = progress.Layers, Ranks = progress.Ranks, Daily = progress.Daily or 0 }
 	end
 	local state = AnalyticsRules.New()
 	state.Onboarding = if isInteger(saved.Onboarding, 0, onboardingSteps) then saved.Onboarding else onboardingSteps
-	for _, funnel in { "Layers", "Ranks" } do
+	for _, funnel in FUNNELS do
+		local steps = progress[funnel] or 0
 		local value = saved[funnel]
-		state[funnel] = if value == nil then 0 elseif isInteger(value, 0, progress[funnel]) then value else progress[funnel]
+		state[funnel] = if value == nil then 0 elseif isInteger(value, 0, steps) then value else steps
 	end
 	if type(saved.ProgressId) == "string" and #saved.ProgressId > 0 and #saved.ProgressId <= 64 then
 		state.ProgressId = saved.ProgressId
@@ -57,8 +59,10 @@ function AnalyticsRules.IsClean(saved, onboardingSteps: number, progress): boole
 	if type(saved) ~= "table" or not isInteger(saved.Onboarding, 0, onboardingSteps) or type(saved.Waiting) ~= "table" then
 		return false
 	end
-	if not isInteger(saved.Layers, 0, progress.Layers) or not isInteger(saved.Ranks, 0, progress.Ranks) then
-		return false
+	for _, funnel in FUNNELS do
+		if not isInteger(saved[funnel], 0, progress[funnel] or 0) then
+			return false
+		end
 	end
 	if saved.ProgressId ~= nil and (type(saved.ProgressId) ~= "string" or #saved.ProgressId == 0 or #saved.ProgressId > 64) then
 		return false

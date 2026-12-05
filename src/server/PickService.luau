@@ -45,7 +45,8 @@ local function template(tier: number): Tool?
 	if own then
 		return own
 	end
-	local family = UpgradeConfig.Tools[tier] and UpgradeConfig.Tools[tier].Family
+	local look = UpgradeConfig.ToolLook(tier)
+	local family = look and look.Family
 	local best, bestScore = nil, math.huge
 	for _, tool in UpgradeConfig.Tools do
 		local found = templateOf(tool.Tier)
@@ -184,8 +185,10 @@ function PickService.Refresh(player: Player)
 	if not humanoid or humanoid.Health <= 0 or not data then
 		return
 	end
-	local tier = EconomyRules.ToolTier(data)
-	local skin = skinFor(data)
+	-- (an exclusive tool held: its own look tier and swing, no skin; it hits like the best tool owned, EconomyRules)
+	local exclusive = EconomyRules.HeldExclusive(data)
+	local tier = if exclusive then exclusive.Tier else EconomyRules.ToolTier(data)
+	local skin = if exclusive then "" else skinFor(data)
 	local current = held(player)
 	if current and current:GetAttribute("Tier") == tier and (current:GetAttribute("Skin") or "") == skin then
 		if current.Parent ~= character then
@@ -200,20 +203,23 @@ function PickService.Refresh(player: Player)
 	if current then
 		current:Destroy()
 	end
-	local info = UpgradeConfig.Tools[tier]
+	local info = UpgradeConfig.ToolLook(tier)
 	local tool = source:Clone()
 	tool.Name = PickService.ToolName
 	tool.ToolTip = info.Name
 	tool.Grip = SwingConfig.Family(info.Family).Grip -- (the family's grip, whatever the template was built with)
 	tool:SetAttribute("Tier", tier)
 	tool:SetAttribute("Family", info.Family)
+	-- the swing's tier (SwingConfig.Swing): an exclusive tool borrows one (the Twinblade 13's, the Scythe 14's heavy one)
+	tool:SetAttribute("SwingTier", info.SwingTier or tier)
+	tool:SetAttribute("Exclusive", if exclusive then exclusive.Id else nil)
 	tool:SetAttribute("Skin", skin)
 	applySkin(tool, skin)
 	tool.Parent = player:FindFirstChildOfClass("Backpack") or character
 	humanoid:EquipTool(tool)
 end
 
--- Hold another tool owned this run (the Upgrades window's Tools tab: EquipTool, the tier). The server checks it's a whole
+-- Hold another tool owned this run (the Upgrades window's Tools tab: EquipTool, the tier), or an exclusive tool (its id). The server checks it's a whole
 -- tier the player owns, at most one swap every EQUIP_COOLDOWN seconds, then saves the choice (EquippedTool) and swaps
 -- the tool in the hand at once. -> { ok, message }
 local EQUIP_COOLDOWN = 0.4
@@ -228,11 +234,24 @@ function PickService.Equip(player: Player, tier, skipCooldown: boolean?)
 	if not data then
 		return { ok = false, message = "Your data isn't ready yet." }
 	end
+	-- an exclusive tool, by its id (the Tools tab's Exclusive section)
+	if type(tier) == "string" then
+		local ok, reason = EconomyRules.CanEquipExclusive(data, tier)
+		if not ok then
+			return { ok = false, message = reason }
+		end
+		data.EquippedExclusive = tier
+		PlayerData.Publish(player)
+		PlayerData.MarkImportant(player)
+		PickService.Refresh(player)
+		return { ok = true, message = UpgradeConfig.ExclusiveById[tier].Name .. " in hand!" }
+	end
 	local ok, reason = EconomyRules.CanEquipTool(data, tier)
 	if not ok then
 		return { ok = false, message = reason }
 	end
 	data.EquippedTool = tier
+	data.EquippedExclusive = nil -- (a tier chosen: the exclusive tool goes back on the shelf)
 	PlayerData.Publish(player)
 	PlayerData.MarkImportant(player)
 	PickService.Refresh(player)
@@ -256,6 +275,7 @@ function PickService.SetTier(player: Player, tier: number): boolean
 		table.insert(kept, "Tool" .. n)
 	end
 	data.EquippedTool = nil -- (the best of them in hand)
+	data.EquippedExclusive = nil
 	table.clear(data.Upgrades) -- (in place: other systems hold this table)
 	for _, id in kept do
 		table.insert(data.Upgrades, id)

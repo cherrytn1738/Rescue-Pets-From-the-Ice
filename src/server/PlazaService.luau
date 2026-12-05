@@ -356,7 +356,7 @@ function PlazaService.Start(boards)
 	dressPart(codes, "CodesKiosk", spot(58, 22.5 + 45 * 6, 0))
 	-- the chests
 	local daily = part(folder, "DailyChest", Vector3.new(6, 4, 4), spot(50, 22.5 + 45 * 1, 2), Color3.fromRGB(120, 200, 255), Enum.Material.Ice)
-	prompt(daily, "DailyPrompt", "Open", "Daily crystal chest")
+	prompt(daily, "DailyPrompt", "Open", "Daily rewards")
 	if dressPart(daily, "DailyChestStand", spot(50, 22.5 + 45 * 1, 0)) then
 		floatingLabel(daily, "DAILY CHEST", 7)
 	else

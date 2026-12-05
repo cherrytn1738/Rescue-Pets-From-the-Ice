@@ -186,5 +186,21 @@ return function(sources)
 	local before = ana:GetAttribute("OfflineEarnings")
 	check(OfflineEarnings.Pay(ana, 50) == 0 and ana:GetAttribute("OfflineEarnings") == before, "an earner that returns nonsense: nothing, no new popup")
 
+	-- The reminder over Roblox's menu: only a true promise (offline earnings above 0), and its bands fit the space left
+	check(not R.ShowsReminder(0) and not R.ShowsReminder(nil) and not R.ShowsReminder(-3) and not R.ShowsReminder(0 / 0),
+		"no offline earnings (no buildings): no reminder")
+	check(R.ShowsReminder(0.5) and R.ShowsReminder(1e30), "any offline earnings: the reminder shows")
+	local reminder = R.Reminder
+	check(reminder.Text == "YOU CAN EARN CRYSTALS WHILE YOU'RE OFFLINE" and reminder.MinText >= 13, "the reminder's words, never under 13 px")
+	local pc = R.ReminderBands(1080, "Desktop")
+	check(pc.Top > 0 and pc.Top == pc.Bottom and pc.Top <= reminder.MaxBand, "a PC screen: both bands, the same height")
+	local phone = R.ReminderBands(390, "Phone")
+	check(phone.Top >= reminder.MinBand and phone.Bottom >= reminder.MinBand and phone.Top < pc.Top, "a 844x390 phone: both bands, smaller")
+	local small = R.ReminderBands(260, "Phone")
+	check(small.Top >= reminder.MinBand and small.Bottom == 0, "no room for two: only the top band")
+	local none = R.ReminderBands(120, "Phone")
+	check(none.Top == 0 and none.Bottom == 0, "no room at all: nothing")
+	check(R.ReminderBands(1080, "Console").Top < pc.Top and R.ReminderBands(1080, "Console").Top > 0, "a console's menu covers more: smaller bands")
+
 	return passed
 end

@@ -117,7 +117,8 @@ return function(sources)
 		Settings = { Music = 0.2, Sounds = 0.4, ReducedEffects = true, AutoEquip = false, DayNight = false },
 		WelcomeBack = { Amount = 5000, At = 100, Prompted = 120 }, -- (a Welcome Back x2 purchase on its way)
 		Receipts = { { Id = "r1", Product = "ShatterNow", At = 5 } }, GiftedPasses = { VIP = true }, MythicBlocks = 2,
-		DailyClaimDay = 20400, TutorialStep = 5, Funnels = { Onboarding = 3, Waiting = {} }, BookGolden = { SnowBunny = true },
+		Daily = { Day = 4, LastClaim = 20400, Weeks = 1 }, ExclusiveTools = { FrostfangTwinblade = true }, EquippedExclusive = "FrostfangTwinblade",
+		TutorialStep = 5, Funnels = { Onboarding = 3, Waiting = {} }, BookGolden = { SnowBunny = true },
 	})
 	local before = game:GetService("HttpService"):JSONEncode(full)
 	Rebirth.Apply(full)
@@ -204,11 +205,7 @@ return function(sources)
 	advance(veteran)
 	check(veteran.TutorialStep == 5, "a player who has already done it all goes straight to the end")
 
-	-- The daily chest ---------------------------------------------------------------------------------
-	local Reward = loadServer("RewardService", { Economy = {}, PlayerData = {}, PlazaService = {}, PurchaseRewards = { Kinds = {} } })
-	check(Reward.Today(86400 * 20000 + 5) == 20000 and Reward.Today(86400 * 20001 - 1) == 20000, "a day is a UTC day")
-	check(Reward.DailyAmount(0) == GameConfig.Daily.Minimum, "a new player's chest gives the minimum")
-	check(Reward.DailyAmount(10) == math.max(GameConfig.Daily.Minimum, 10 * GameConfig.Daily.IncomeSeconds), "...later, 5 minutes of income")
+	-- (the daily chest opens the 7-day calendar now: tests/Daily.spec.luau)
 
 	-- Leaderboards ----------------------------------------------------------------------------------
 	local L = modules.LeaderboardRules

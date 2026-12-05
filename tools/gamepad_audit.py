@@ -179,7 +179,7 @@ game:GetService("GuiService").SelectedObject = nil
 return "cleared"
 '''
 
-SCREENS = ["Hud", "Build", "Upgrades", "Pets", "Book", "Rebirth", "Shop", "Codes", "Advent", "Settings", "Luck", "OfflineEarnings", "Debug", "Admin"]
+SCREENS = ["Hud", "Build", "Upgrades", "Pets", "Book", "Rebirth", "Shop", "Daily", "Codes", "Advent", "Settings", "Luck", "OfflineEarnings", "Debug", "Admin"]
 
 
 def keys(*codes, wait=170):

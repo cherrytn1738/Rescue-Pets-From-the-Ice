@@ -33,6 +33,7 @@ local NumberFormat = require(ReplicatedStorage.NumberFormat)
 local PetRules = require(ReplicatedStorage.PetRules)
 local RebirthConfig = require(ReplicatedStorage.RebirthConfig)
 local ShowcaseKit = require(ReplicatedStorage.ShowcaseKit)
+local SocialRules = require(ReplicatedStorage.SocialRules)
 local UIKit = require(ReplicatedStorage.UIKit)
 local BlockBar = require(script.Parent:WaitForChild("BlockBar"))
 local ClientState = require(script.Parent:WaitForChild("ClientState"))
@@ -55,7 +56,10 @@ local MENU = {
 	{ Name = "Book", Icon = "Book", Text = "BOOK", Palette = "Teal" },
 	{ Name = "Rebirth", Icon = "Rebirth", Text = "REBIRTH", Palette = "Purple" },
 	{ Name = "Shop", Icon = "Shop", Text = "SHOP", Palette = "Glacier" },
+	{ Name = "Daily", Icon = "Daily", Text = "DAILY", Palette = "Gold" }, -- (the 7-day calendar: DailyWindow.client, its "!")
 	{ Name = "Codes", Icon = "Codes", Text = "CODES", Palette = "Slate" },
+	-- (shown only while Roblox lets this player send invites: InviteButton.client)
+	{ Name = "Invite", Icon = "Invite", Text = "INVITE", Palette = "Teal", Hidden = true },
 }
 local Icons = UIKit.Theme.Icons
 local localPlayer = Players.LocalPlayer
@@ -64,6 +68,7 @@ local _, root = UIKit.Screen("HUD", 5)
 
 -- The menu ----------------------------------------------------------------------------------------
 
+-- (the grid's height follows the buttons showing: other scripts add theirs (ADVENT) and hide some (INVITE))
 local rows = math.ceil(#MENU / COLUMNS)
 local gridWidth = BUTTON * COLUMNS + GAP * (COLUMNS - 1)
 local gridHeight = BUTTON * rows + GAP * (rows - 1)
@@ -90,6 +95,34 @@ gridLayout.Parent = grid
 for order, def in MENU do
 	local button = ShowcaseKit.HudButton(grid, def.Name .. "Button", Icons[def.Icon], def.Text, def.Palette)
 	button.LayoutOrder = order
+	button.Visible = not def.Hidden
+end
+local layoutMenu -- (set below: the HUD's layout)
+local function refreshGrid()
+	local shown = 0
+	for _, child in grid:GetChildren() do
+		if child:IsA("GuiButton") and child.Visible then
+			shown += 1
+		end
+	end
+	rows = math.max(1, math.ceil(shown / COLUMNS))
+	gridHeight = BUTTON * rows + GAP * (rows - 1)
+	grid.Size = UDim2.fromOffset(gridWidth, gridHeight)
+	menu.Size = UDim2.fromOffset(gridWidth, TOP_ROOM + gridHeight)
+	if layoutMenu then
+		layoutMenu()
+	end
+end
+local function watchButton(child: Instance)
+	if child:IsA("GuiButton") then
+		child:GetPropertyChangedSignal("Visible"):Connect(refreshGrid)
+		refreshGrid()
+	end
+end
+grid.ChildAdded:Connect(watchButton)
+grid.ChildRemoved:Connect(refreshGrid)
+for _, child in grid:GetChildren() do
+	watchButton(child)
 end
 
 -- A "!" bubble on a menu button: a glowing circle in the corner, gently bouncing while it shows. REBIRTH's is gold (a
@@ -225,6 +258,12 @@ serverLuckChip.LayoutOrder = 5
 serverLuckChip.Visible = false
 serverLuckChip.Active = false
 serverLuckChip.Selectable = false -- (a label, not a control: the gamepad skips it)
+-- your Roblox friends in this server: +10% crystals each (SocialService's FriendsHere attribute)
+local friendsChip, setFriendsChip = ShowcaseKit.Chip(chips, "FriendsChip", "Friends", "", Color3.fromRGB(255, 190, 235))
+friendsChip.LayoutOrder = 1
+friendsChip.Visible = false
+friendsChip.Active = false
+friendsChip.Selectable = false -- (a label, not a control: the gamepad skips it)
 
 -- The final blow's prompt: over your block while it waits for your own hit
 local TAP_COLOUR = Color3.fromRGB(255, 244, 170)
@@ -323,6 +362,34 @@ luckHolder.Size = UDim2.fromOffset(84, 84)
 luckHolder.Parent = root
 local luckScale = Instance.new("UIScale")
 luckScale.Parent = luckHolder
+
+-- Touch screens: DAILY and INVITE move out of the menu into a column on the right, under the luck readout (a phone
+-- has room for four rows of menu buttons, and a fifth would run off the bottom). Same buttons, same names.
+local SIDE_BUTTONS = { "DailyButton", "InviteButton" }
+local side = Instance.new("Frame")
+side.Name = "SideColumn"
+side.BackgroundTransparency = 1
+side.AnchorPoint = Vector2.new(1, 0)
+side.Size = UDim2.fromOffset(BUTTON, BUTTON * 2 + GAP)
+side.Parent = root
+local sideScale = Instance.new("UIScale")
+sideScale.Parent = side
+local sideList = Instance.new("UIListLayout")
+sideList.Padding = UDim.new(0, GAP)
+sideList.SortOrder = Enum.SortOrder.LayoutOrder
+sideList.HorizontalAlignment = Enum.HorizontalAlignment.Right
+sideList.Parent = side
+local sideWanted = false -- (the column shows on touch screens only)
+local function placeSideButtons(touch: boolean)
+	for _, name in SIDE_BUTTONS do
+		local button = grid:FindFirstChild(name) or side:FindFirstChild(name)
+		local wanted = if touch then side else grid
+		if button and button.Parent ~= wanted then
+			button.Size = UDim2.fromOffset(BUTTON, BUTTON) -- (the grid sizes its own cells; the column needs a size)
+			button.Parent = wanted
+		end
+	end
+end
 local luckButton = ShowcaseKit.HudButton(luckHolder, "LuckButton", Icons.Luck, "x1", "Upgrades")
 luckButton.Size = UDim2.fromScale(1, 1)
 local luckCaption = luckButton.Visual:FindFirstChild("Label") :: TextLabel?
@@ -436,8 +503,14 @@ RunService.RenderStepped:Connect(function(dt)
 		setServerLuckChip(`SERVER LUCK +{math.floor((Workspace:GetAttribute("ServerLuckBonus") or 1) * 100 + 0.5)}%  {clock(luckLeft)}`)
 	end
 	luckHolder.Visible = not windowOpen
+	side.Visible = sideWanted and not windowOpen
 	if luckCaption then
 		luckCaption.Text = luckText()
+	end
+	local friendsHere = localPlayer:GetAttribute("FriendsHere") or 0
+	friendsChip.Visible = friendsHere > 0
+	if friendsChip.Visible then
+		setFriendsChip(`FRIENDS +{math.floor((SocialRules.FriendMultiplier(friendsHere) - 1) * 100 + 0.5)}%`)
 	end
 	local serverEndsAt = Workspace:GetAttribute("ServerRushEndsAt")
 	local serverLeft = if type(serverEndsAt) == "number" then serverEndsAt - now else 0
@@ -490,11 +563,16 @@ local function layout()
 	gearScale.Scale = scale
 	luckScale.Scale = scale
 	luckHolder.Position = UDim2.new(1, -12, 0, 6 + (58 + 10) * scale)
+	sideScale.Scale = scale
+	side.Position = UDim2.new(1, -12, 0, 6 + (58 + 10 + 84 + 12) * scale)
 	chipsScale.Scale = scale
 	plotScale.Scale = scale
 	bar:SetScale(scale)
 	local touch = UIKit.TouchLayout()
 	local screen = UIKit.ScreenSize()
+	placeSideButtons(touch)
+	sideWanted = touch
+	side.Visible = touch
 	if touch then
 		-- Touch: the top left, clear of the thumbstick (bottom left) and the jump button (bottom right).
 		menu.AnchorPoint = Vector2.new(0, 0)
@@ -514,6 +592,7 @@ local function layout()
 	counter.Position = UDim2.fromOffset(left, bottom)
 end
 UIKit.OnScreenChanged(layout)
+layoutMenu = layout
 layout()
 
 -- Gamepad: D-pad left (with nothing selected and no window open) selects the first button; the D-pad

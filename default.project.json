@@ -53,6 +53,9 @@
       "AdventRequest": {
         "$className": "RemoteFunction"
       },
+      "DailyRequest": {
+        "$className": "RemoteFunction"
+      },
       "EquipTool": {
         "$className": "RemoteFunction"
       }

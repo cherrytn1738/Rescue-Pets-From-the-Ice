@@ -144,6 +144,15 @@
    "sha256": "46c7ea7406d7c1d139e8a1cd826db947406d26760d16e4f7a6c1c7306f899ed9",
    "updated": "2026-12-03T11:40:38+00:00"
   },
+  "fbx/Tool_T19.fbx": {
+   "assetId": "106196228505352",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "ca825fca47eee4cabdbc3f4db984ddc4bcabbca4f7c2d5e29d188c5207749ee3",
+   "updated": "2026-12-05T10:58:42+00:00"
+  },
   "fbx/Tool_T2.fbx": {
    "assetId": "106347512642707",
    "creator": {
@@ -152,6 +161,15 @@
    "moderationState": "Approved",
    "sha256": "4aea0ba854af324ed27efda758a67f0c9b723c04a1c1512e2d61d220592a7346",
    "updated": "2026-12-03T11:00:08+00:00"
+  },
+  "fbx/Tool_T20.fbx": {
+   "assetId": "71158054025027",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "a5339b9100dcb3c1e7116092a71557de02bf7a99458aa4c649e52066d9d0e665",
+   "updated": "2026-12-05T10:58:55+00:00"
   },
   "fbx/Tool_T3.fbx": {
    "assetId": "105261200273228",

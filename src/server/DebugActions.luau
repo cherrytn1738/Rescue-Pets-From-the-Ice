@@ -45,6 +45,9 @@ local Receipts = require(script.Parent.Receipts)
 local RobuxShop = require(script.Parent.RobuxShop)
 local RobuxPerks = require(script.Parent.RobuxPerks)
 local LuckService = require(script.Parent.LuckService)
+local SocialService = require(script.Parent.SocialService)
+local DailyService = require(script.Parent.DailyService)
+local DailyRules = require(ReplicatedStorage.DailyRules)
 local BlockRules = require(ReplicatedStorage.BlockRules)
 local RevealRules = require(ReplicatedStorage.RevealRules)
 local RouletteConfig = require(ReplicatedStorage.RouletteConfig)
@@ -585,6 +588,80 @@ local ACTIONS = {
 			return `{target.Name} hears the {kind} style {style}`
 		end,
 	},
+	-- Friends and invites (SocialService; docs/GAME_DESIGN.md "Friend boost and invites")
+	{
+		Id = "PretendFriends", Group = "Social", Label = "Friends: pretend the target has N friends in this server (-1 = the real count)",
+		Params = { amountParam("Friends", "Friends here", -1, 10, 2) },
+		Run = function(target, args)
+			SocialService.PretendFriends(target, if args.Friends >= 0 then args.Friends else nil)
+			return `{target.Name}: {SocialService.FriendsHere(target)} friends here, crystals x{SocialService.FriendMultiplier(target)}`
+		end,
+	},
+	{
+		Id = "StudioFriends", Group = "Social", Label = "Friends: every player here counts as everyone's friend (Studio switch, 2-player tests)",
+		Params = { stateParam() },
+		Run = function(_, args)
+			return studioSwitch("StudioFriends", "Everyone counts as friends", args.State)
+		end,
+	},
+	{
+		Id = "SimulateReferral", Group = "Social", Label = "Invites: simulate a referral join (the target as the new player, or as the friend who invited)",
+		Params = {
+			{ Name = "Role", Label = "The target is", Kind = "choice", Default = "Invitee", Choices = {
+				{ Value = "Invitee", Label = "the new player who joined from an invite" },
+				{ Value = "Inviter", Label = "the friend who sent the invite" },
+			} },
+			{ Name = "Where", Label = "The other one is", Kind = "choice", Default = "Online", Choices = {
+				{ Value = "Online", Label = "here (invitee: another player here invited them; inviter: delivered at once)" },
+				{ Value = "Offline", Label = "away (invitee: a pretend offline friend; inviter: waits in the save, arrives on the next save or join)" },
+			} },
+			{ Name = "Cooldown", Label = "The 10-minute cooldown", Kind = "choice", Choices = onOff, Default = "Off" },
+		},
+		Run = function(target, args)
+			studioOnly()
+			local data = dataOf(target)
+			local ignoreCooldown = args.Cooldown == "Off"
+			if args.Role == "Invitee" then
+				local inviterId = -4242 -- (a pretend friend's Studio record)
+				if args.Where == "Online" then
+					local other
+					for _, player in Players:GetPlayers() do
+						if player ~= target then
+							other = player
+							break
+						end
+					end
+					if not other then
+						fail("Nobody else is here to be the inviter: start a 2-player test, or choose Offline")
+					end
+					inviterId = other.UserId
+				end
+				data.ReferredBy = nil -- (so the test can repeat)
+				local _, message = SocialService.ReferralJoin(target, inviterId, { Force = true, IgnoreCooldown = ignoreCooldown, AllowNewRecord = args.Where == "Offline" })
+				return `{target.Name} joined from {inviterId}'s invite: {message}`
+			end
+			local fakeId = -math.random(10000, 99999)
+			local ok, reason = SocialService.QueueReferral(target.UserId, { UserId = fakeId, Name = `Test Friend {-fakeId % 100}` }, {
+				IgnoreCooldown = ignoreCooldown, NoDeliver = args.Where == "Offline",
+			})
+			return `{target.Name} invited test player {fakeId}: {if ok then (if args.Where == "Online" then "delivered now" else "waiting in the save (next save or join)") else "refused: " .. reason}`
+		end,
+	},
+	{
+		Id = "ResetReferrals", Group = "Social", Label = "Invites: forget the target's referrals (both sides) so the tests can run again",
+		Run = function(target)
+			studioOnly()
+			local data = dataOf(target)
+			data.ReferredBy = nil
+			data.Referrals.Count, data.Referrals.LastAt = 0, 0
+			table.clear(data.Referrals.Ids)
+			target:SetAttribute("ReferralCount", 0)
+			PlayerData.Publish(target)
+			-- (saved now: the next referral's checks read the saved record, SocialService.QueueReferral)
+			PlayerData.SaveNow(target)
+			return `{target.Name}'s referrals reset (waiting ones still arrive)`
+		end,
+	},
 	-- Luck (LuckService; docs/GAME_DESIGN.md "Luck")
 	{
 		Id = "LuckPrint", Group = "Luck", Label = "Luck: print the target's luck, its sources and this layer's odds with and without it",
@@ -785,6 +862,15 @@ local ACTIONS = {
 		end,
 	},
 	{
+		Id = "OfflineReminderPreview", Group = "Progress", Label = "Offline reminder: show it as if Roblox's menu were open (N seconds; for screenshots)",
+		Params = { amountParam("Seconds", "Seconds", 0, 600, 30) },
+		Run = function(target, args)
+			target:SetAttribute("OfflineReminderPreview", if args.Seconds > 0 then Workspace:GetServerTimeNow() + args.Seconds else nil)
+			local perSecond = target:GetAttribute("OfflinePerSecond") or 0
+			return `{target.Name}: the offline reminder shows for {args.Seconds} s` .. (if perSecond > 0 then "" else " (it won't: they earn nothing offline, no buildings)")
+		end,
+	},
+	{
 		Id = "AnalyticsProgress", Group = "Progress", Label = "Analytics funnels: how far they are logged",
 		Run = function(target)
 			local funnels = dataOf(target).Funnels or {}
@@ -792,13 +878,56 @@ local ACTIONS = {
 			return `{target.Name}: onboarding {tostring(funnels.Onboarding)} of {#AnalyticsConfig.Onboarding}{waiting}; layers funnel {tostring(funnels.Layers)}, ranks funnel {tostring(funnels.Ranks)}`
 		end,
 	},
+	-- The daily calendar (DailyService; docs/GAME_DESIGN.md "Daily rewards")
 	{
-		Id = "DailyChestYesterday", Group = "Progress", Label = "Daily chest: last opened yesterday (it can be opened again)",
-		Run = function(target)
+		Id = "DailyPretendDay", Group = "Daily", Label = "Daily: pretend today is UTC day N, for everyone here (Studio; 0 = the real day; today is shown)", NoTarget = true,
+		Params = { amountParam("Day", "UTC day number (0 = real)", 0, 1_000_000, 0) },
+		Run = function(_, args)
+			studioOnly()
+			Workspace:SetAttribute("StudioDailyDay", if args.Day > 0 then args.Day else nil)
+			return `Daily: today is UTC day {DailyService.Today()} (the real day is {DailyRules.Today(os.time())})`
+		end,
+	},
+	{
+		Id = "DailySetDay", Group = "Daily", Label = "Daily: set the target's streak (the next day to claim, weeks done) and make today's ready",
+		Params = { amountParam("Day", "Next day to claim (1-7)", 1, 7, 7), amountParam("Weeks", "Weeks completed", 0, 100, 0) },
+		Run = function(target, args)
 			local data = dataOf(target)
-			data.DailyClaimDay = RewardService.Today() - 1
+			data.Daily.Day, data.Daily.Weeks = args.Day, args.Weeks
+			data.Daily.LastClaim = DailyService.Today() - 1
 			PlayerData.MarkImportant(target)
-			return `{target.Name}'s daily chest was last opened yesterday: it opens again now`
+			PlayerData.Publish(target)
+			return `{target.Name}: day {args.Day} is ready (weeks done {args.Weeks})`
+		end,
+	},
+	{
+		Id = "DailyClaimNow", Group = "Daily", Label = "Daily: claim the target's next day now (even if today's is claimed)",
+		Run = function(target)
+			local result = DailyService.Claim(target, true)
+			return `{target.Name}: {result.message}`
+		end,
+	},
+	{
+		Id = "DailyOpen", Group = "Daily", Label = "Daily: open the target's Daily window (as the plaza chest does)",
+		Run = function(target)
+			ReplicatedStorage.GameEvent:FireClient(target, "OpenDaily", {})
+			return `{target.Name}'s Daily window opens`
+		end,
+	},
+	{
+		Id = "DailyReset", Group = "Daily", Label = "Daily: reset the target's calendar (day 1 ready; optionally forget the exclusive tools)",
+		Params = { { Name = "Tools", Label = "Also forget the exclusive tools", Kind = "choice", Choices = onOff, Default = "Off" } },
+		Run = function(target, args)
+			local data = dataOf(target)
+			data.Daily.Day, data.Daily.LastClaim, data.Daily.Weeks = 1, 0, 0
+			if args.Tools == "On" then
+				table.clear(data.ExclusiveTools)
+				data.EquippedExclusive = nil
+			end
+			PlayerData.MarkImportant(target)
+			PlayerData.Publish(target)
+			PickService.Refresh(target)
+			return `{target.Name}'s calendar is reset{if args.Tools == "On" then ", exclusive tools forgotten" else ""}`
 		end,
 	},
 	{
@@ -932,12 +1061,14 @@ local ACTIONS = {
 			local crystals = Economy.CrystalMultiplier(target, data)
 			local pets = EconomyRules.DamageMultiplier(data, 1)
 			local damage = Economy.DamageMultiplier(target, data)
+			local friends, referrals = SocialService.FriendMultiplier(target), SocialService.ReferralMultiplier(target)
 			return string.format(
-				"%s: passes [%s]; Mythic Blocks waiting %d; Auto Pick %d taps/s; luck x%.2f | damage: pets %.3f x Comet Power %.2f = %.3f | crystals per damage: save %.3f x passes %.2f x server rush %.2f x other extras (group) %.3f = %.3f",
+				"%s: passes [%s]; Mythic Blocks waiting %d; Auto Pick %d taps/s; luck x%.2f | damage: pets %.3f x Comet Power %.2f = %.3f | crystals per damage: save %.3f x passes %.2f x server rush %.2f x friends here %.2f (%d) x referrals %.2f (%d) x other extras (group) %.3f = %.3f",
 				target.Name, table.concat(owned, ", "), data.MythicBlocks, RobuxPerks.AutoTapsPerSecond(target), LuckService.Multiplier(target),
 				pets, damage / pets, damage,
 				saveCrystals, RobuxPerks.PassMultiplier(target), RobuxPerks.ServerRushMultiplier(),
-				crystals / saveCrystals / (RobuxPerks.PassMultiplier(target) * RobuxPerks.ServerRushMultiplier()),
+				friends, SocialService.FriendsHere(target), referrals, data.Referrals.Count,
+				crystals / saveCrystals / (RobuxPerks.PassMultiplier(target) * RobuxPerks.ServerRushMultiplier() * friends * referrals),
 				crystals)
 		end,
 	},

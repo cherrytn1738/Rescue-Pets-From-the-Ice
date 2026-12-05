@@ -397,6 +397,8 @@ Upgrades are one-time purchases in the Upgrades panel. There are three kinds: th
 | 17 | Cosmic Pick | Pick | 6M | 200B | Level 45 | Run 5 |
 | 18 | Starbreaker | Sword | 25M | 2T | Level 48 | Run 6 |
 
+**Exclusive tools** (won from the daily calendar, see "Daily rewards"; outside the 18 tiers, kept forever: a rebirth never takes them). The **Frostfang Twinblade** (day 6: two curved ice fangs rising from one dark-steel hilt, glowing frost edges, frost mist, snowflakes and glints) swings as a sword (the Aurora Blade's strong step); the **Aurora Scythe** (day 7: a long deep-violet handle with a crescent blade of aurora light cycling green, cyan, violet and pink, aurora motes and a ribbon) swings with the heavy axe swing. Held, one hits with the damage of the best tool owned this run, so it never makes a player weaker or stronger; buying a new tool keeps it in hand, now hitting with the new tool's damage. Both have auras as strong as tiers 11–18 and hits of their own; the golden and candy-cane skins don't apply to them. They sit first in the Upgrades window's Tools tab, in an Exclusive section (EQUIP, EQUIPPED, or "DAILY DAY 6/7" until won). Measured in the swing poses: the Twinblade goes at most 0.17 studs into the ice and stays 0.33 clear of the body; the Scythe never reaches the ice and stays 0.86 clear.
+
 How each family swings (every swing is a wind-up, the strike, a small recoil bounce, a follow-through and the recovery):
 
 - **Pick:** an overhead strike, then diagonals from the left and from the right in turn.
@@ -687,9 +689,42 @@ Players share one world. Everyone can see each other's ice and what's glowing in
 - **Rare rescues are events:** when a Legendary or Mythic block arrives, the rest of the server is told (never its owner: nobody is told to follow the beam to their own block), and other players can come and watch it break: a tall beam in the rarity's colour stands over that plot until the creature is freed, and they're told again when it is. Messages like these never draw over an open window (they wait until it closes, and are dropped if they've waited 30 seconds), and the same message never shows twice at once.
 - **Ice Comet:** every 5–8 minutes an Ice Comet lands in the plaza. No streak across the sky: it lands in a crater with a bright flash, a shockwave ring racing through the snow, a burst of snow and ice shards and a low boom. It is a glowing chunk of icy blue rock with a bright cyan-and-gold core, steaming and sparkling, in a scorched snow crater with crystal shards round the rim (a model in the buildings' toy style), with a soft light that shows at day, dusk and night. It stays for 60 seconds, then cracks apart and fades with sparkles. Any player who walks up to it (within about 12 studs) and taps it once gets **Comet Power: ×2 breaking (damage) for 60 seconds**, at most once per player per comet (a tap from a little further away, where GO! lands you, says "Walk up to the comet, then tap it!"). There is no health to break, no top tapper, and nothing to win or lose. Tapping it plays a flash, a chime and sparks, and the player glows faintly cyan while Comet Power lasts. The server decides everything: who is in range, the once-per-comet rule, the boost and its timer (`GameConfig.IceComet`).
 - **Leaderboards:** carved ice-and-wood boards in the plaza (log posts with snow caps, an ice frame with icicles, a wooden header with a crown medallion; the plot parts' toy style) for all-time crystals, rebirths and creatures rescued.
-- **Daily reward and group reward:** a daily crystal chest (a carved wood-and-ice treasure chest of glowing crystals on a snowy plinth, next to the codes kiosk: a little log-and-roof stand in the same toy style) (5 minutes of your income, without rushes, like the crystal bundles), and +10% crystals for members of the group.
+- **Daily rewards and group reward:** the daily chest (a carved wood-and-ice treasure chest of glowing crystals on a snowy plinth, next to the codes kiosk: a little log-and-roof stand in the same toy style) opens the 7-day calendar (see "Daily rewards" below); members of the group earn +10% crystals.
 - **Codes:** a launch code, a tutorial-completion code, and milestone codes for likes (1K, 5K, 10K, 25K, 50K and 100K likes, each paying 5 to 60 minutes of the player's own income; switched on when the game reaches the milestone).
 - **Later update:** tapping a friend's ice gives them crystals and you a small share.
+
+### Friend boost and invites
+
+Playing with friends pays (`SocialConfig`, `SocialRules`, `SocialService`):
+
+- **Friend boost:** +10% crystals for each of your Roblox friends in the same server, counting at most 5 (+50%). Whether two players are friends is checked once per pair when the second one joins and remembered until one leaves. A "FRIENDS +20%" chip with the friends picture shows in the HUD's chips row while it's on, and the debug perks line lists it with the other multipliers.
+- **Invites:** an INVITE button (an envelope with a heart; in the HUD menu on PC and consoles, in the column on the right under the luck readout on phones) opens Roblox's own invite prompt. It shows only while Roblox lets the player send invites. Sending invites is never rewarded, only real joins.
+- **Referrals:** a brand-new player (no save before this join) whose join data names the friend who invited them (`ReferredByPlayerId`) is a referral, once ever (saved on them as `ReferredBy`). They get a 15-minute Luck Potion and "Welcome! Your friend invited you". The friend who invited them gets +5% crystals forever per referral, counting at most 5 (+25%), and a 15-minute Luck Potion per referral, with "<friend> joined from your invite!". That reward is written into the inviter's saved record (`Referrals.Pending`, which their own saves merge and never overwrite, like gifts), so it reaches them in another server or the next time they play. Safeguards, checked against that record: one referral per invitee ever, at most 5 counted per inviter, at most 1 per inviter every 10 minutes. Analytics custom events `ReferralJoined` (the newcomer) and `ReferralRewarded` (the inviter, value = referrals counted).
+- **The Creator Hub's "Referral Rewards" banner** (Engagement > Referral Rewards) can only be set up once the game has been live for a day. It must match these rewards: "Invite a friend who's new to the game: when they join, you get +5% crystals forever (up to 5 friends) and a 15-minute Luck Potion, and they get a 15-minute Luck Potion."
+
+### Daily rewards
+
+A 7-day calendar (`DailyConfig`, `DailyRules`, `DailyService`, the Daily window), opened by the plaza's daily chest and by a DAILY button (a calendar with a gold star; a bouncing "!" while today's reward is ready). One claim per UTC day; missing days never resets the streak: the next claim is simply the next day. After day 7 a new week starts at day 1.
+
+| Day | Reward (week 1) | From week 2 |
+| --- | --- | --- |
+| 1 | 5 minutes of income | the same |
+| 2 | 15-minute Luck Potion | the same |
+| 3 | 15 minutes of income | the same |
+| 4 | Comet Power for 10 minutes | the same |
+| 5 | 30 minutes of income + 15-minute Luck Potion | the same |
+| 6 | Frostfang Twinblade (exclusive tool) | Mythic Block + 30-minute Luck Potion |
+| 7 | Aurora Scythe (exclusive tool) + a free Mythic Block | Mythic Block x3 |
+
+Crystal rewards are minutes of the player's own income (without rushes, like the crystal bundles), at least 4 crystals a second, so a brand-new player's day 1 still pays. A day whose exclusive tool is already owned gives its week-2 reward. The exclusive tools go straight into the hand when won.
+
+**The window:** "Daily Rewards" across the top, our icy calendar over the top-left corner with today's UTC date on its page, the red close button on the top-right corner. Days 1–6 are two rows of three tiles on the left; day 7 is one tall tile on the right spanning both rows. Every tile has a "DAY N" tab on its top edge, the reward's name in short bold words and a big picture on a soft turning sunburst, on a bright icy tile. Claimed days dim, with a big green tick; today's tile glows, pulses gently and sparkles; future days are bright and still. Day 6 is icy cyan-white with a frosty shine sweeping across; day 7 shifts through the aurora's colours, with "Limited!" in rainbow outlined letters, the scythe on a big sunburst (the Mythic Block beside it) and "AURORA SCYTHE" big at the bottom. Under them: CLAIM YOUR REWARD while today's is ready, else "COME BACK IN 5H 12M" counting down to the next UTC day. On a phone the whole panel scales and the tall day-7 tile stays beside the grid; on its short, wide tiles the picture sits left of the name (a shorter name where needed: "TWINBLADE"). Gamepad: the D-pad moves over the tiles and the button, A claims, B closes.
+
+**Claiming:** the tile pops and the tick stamps on with a soft thud and chime (the roulette's sound family), and the rewards fly to their place on the HUD (crystals to the counter, potions to the luck readout, Comet Power to the chips, Mythic Blocks to PLOT). Days 6 and 7 then close the window for a big moment: "EXCLUSIVE TOOL!" with the new tool turning in the banner (and flashing in the hand) and a short fanfare in the grand reveal's style, or "MYTHIC BLOCK x3!". Analytics: the funnel `DailyStreak` (days 1–7 of the first week, each once per player ever) and crystals as the `DailyReward` source.
+
+### Offline reminder
+
+While Roblox's own menu is open (Escape, the Roblox button, a gamepad's menu button; its "Are you sure you want to leave?" step too), two full-width bands across the very top and the very bottom of the screen say "YOU CAN EARN CRYSTALS WHILE YOU'RE OFFLINE" in huge, heavy rounded letters with a thick dark outline, coloured by an aurora-leaning rainbow (red, orange, gold, green, cyan, blue, purple) that slowly slides through the letters, so leaving feels like a pause, not a loss. They fade and slide in from their edge, with no sound. They show only to players who really earn offline (their buildings earn: the promise is always true). Roblox draws its menu over game UI, so the bands sit in the space it leaves above and below its panel: smaller on phones and consoles (the menu covers more there), at least 13 px, wrapping onto two lines if one would be smaller; with no room for both only the top one shows, with no room at all neither does.
 
 ## Christmas event
 
@@ -777,7 +812,7 @@ Launch with 6 passes and 7 kinds of products. Prices were checked against 12 pop
 
 - **Stacking:** every breaking bonus multiplies the damage: pets × Creature Book × Comet Power. Every crystal bonus multiplies the crystals each point of damage drops: Crystal Yield × Frost Cores × 2x Crystals × VIP × group × Server Frost Rush. Faster breaking earns more crystals too.
 - **Crystal bundles** pay 10 minutes, 1 hour, 6 hours or 24 hours of "your income": the crystals per second the HUD shows, with the permanent bonuses (pets, Creature Book, Crystal Yield, Frost Cores, passes, group) but without rushes (Comet Power, Server Frost Rush). Taps count at your recent rate, but at least 4 a second, so opening the shop (which stops your tapping) or having no buildings still pays something. Bought crystals count toward the next rebirth's Frost Cores like any others.
-- **Daily chest:** 5 minutes of the same income (at least 100 crystals), so claiming it during a rush pays no more.
+- **Daily rewards:** crystal days pay minutes of the same income (at least 4 crystals a second), so claiming during a rush pays no more.
 - **Server Frost Rush:** buying another while one runs adds 15 minutes (it doesn't stack to ×4). It isn't saved, so it ends with the server.
 - **Mythic Block** odds: 50% Rare, 30% Epic, 15% Legendary, 5% Mythic, from the whole roster (so they hold on every layer). It waits in the save until the next block arrives. The 3-pack adds three waiting blocks, each rolled the same way.
 - **Gifts** of a pass are saved in the recipient's data (Roblox only records passes bought by the player themselves); a pass the recipient already owns can't be gifted.
@@ -902,7 +937,7 @@ The server owns every number. The client sends tap counts and requests, and only
 - **Phones:** building animations, ice chips and crystal particles run on the client only. Each plot shows one model per building type with a count badge. Reduced effects saves the most on a full server at night (see Sound and effects): across the ring with eight maxed plots, about 9% fewer triangles and 16% fewer draw calls. Every building, tool and plot mesh uses RenderFidelity Automatic (Roblox's level of detail), not Precise.
 - **Streaming:** Workspace.StreamingEnabled is on, so distant plots stream out (target radius 240 studs, minimum 96, opportunistic stream-out). The plaza is a Persistent model (always loaded with its boards and chests); each station and the plot's own models are PersistentPerPlayer, always loaded for the plot's owner and streamed whole for everyone else. Plot models and their Block folders (the block's state) always reach every client, so ice blocks, beams, name tags and the Ice Comet (drawn by the client) work at any distance.
 - **Analytics funnels:** Joined, First tap, First building, First rescue, First pet equipped, Tutorial done, First rebirth, plus a shop funnel. Two progression funnels (each step once per player): layers reached (1-6) and rebirth ranks (every rank, 1-10).
-- **Analytics events:** the crystal economy (every source: taps, Auto Pick, buildings, rescues, Comet Power's and the Server Frost Rush's share, the daily chest, offline earnings, codes, bundles; every sink: buildings, upgrades), sent in 5-minute batches per player; Ice Comet landings and taps as custom events (IceCometSpawned, IceCometTapped).
+- **Analytics events:** the crystal economy (every source: taps, Auto Pick, buildings, rescues, Comet Power's and the Server Frost Rush's share, the daily calendar, offline earnings, codes, bundles; every sink: buildings, upgrades), sent in 5-minute batches per player; Ice Comet landings and taps as custom events (IceCometSpawned, IceCometTapped); referrals (ReferralJoined, ReferralRewarded); the DailyStreak funnel.
 - **Updates:** restarting servers for an update saves everyone and shows "Updating the game, back in a moment" while players move to a new server (a reserved holding server when servers are shut down instead). The developer can announce a message to one server or all of them from the admin window.
 
 ## Data and code structure
@@ -930,6 +965,9 @@ A plan for Claude Code: what is saved, where the numbers live, and how the clien
 | tutorialStep, codesRedeemed, lastOnline | various | No |
 | purchaseIds | list (receipt de-duplication) | No |
 | luckPotion | seconds of Luck Potion left (counts down only in the game) | No |
+| daily | the 7-day calendar: { day (next to claim, 1-7), lastClaim (UTC day number), weeks (completed) } | No |
+| exclusiveTools, equippedExclusive | the daily calendar's exclusive tools won, and the one held | No |
+| referrals, referredBy | { count, ids, lastAt } plus pending (written by other servers, merged); who invited this player | No |
 
 **Config modules** (all numbers live here, never in gameplay code):
 
@@ -952,6 +990,8 @@ A plan for Claude Code: what is saved, where the numbers live, and how the clien
 | Rebirth | Nothing | Checks requirement, resets, grants Frost Cores |
 | RedeemCode | Code text | Server-only code table |
 | CometTap | Nothing | Only next to a standing Ice Comet, once per player per comet: gives Comet Power |
+| DailyRequest | "Claim" | One claim per UTC day: the day's rewards |
+| EquipTool | A tool tier, or an exclusive tool's id | Checks it's owned (this run, or won), puts it in the hand |
 
 State flows back as player attributes (crystals, rate, block HP, rarity glow) and a few events (rescue reveal, new layer, Ice Comet).
 

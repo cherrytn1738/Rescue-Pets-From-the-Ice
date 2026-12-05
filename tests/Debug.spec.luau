@@ -241,7 +241,9 @@ return function(sources)
 			end,
 		},
 		LeaderboardService = { Requests = { SetAsync = 6, GetSortedAsync = 3 } },
-		RewardService = { Today = function()
+		RewardService = {},
+		SocialService = {},
+		DailyService = { Today = function()
 			return 20000
 		end },
 		SoftShutdown = { PreviewScreen = record("PreviewScreen"), PreviewScheduled = record("PreviewScheduled") },
@@ -267,6 +269,9 @@ return function(sources)
 		BuildingConfig = { Buildings = { { Id = "HeatLamp", Name = "Heat Lamp" } } },
 		AudioConfig = { Sfx = { Tap = {}, Shatter = {} }, Ui = { Click = {} } },
 		EconomyRules = {},
+		DailyRules = { Today = function()
+			return 20000
+		end },
 		VideoPaths = assert(loadstring(sources.VideoPaths))(),
 		LightingConfig = { Default = "PinkDusk", Presets = { Day = {}, PinkDusk = {}, Night = {} }, Cycle = { Order = { "Day", "PinkDusk", "Night" } } },
 		GameEvent = { FireClient = function(_, player, kind, payload)
@@ -339,7 +344,7 @@ return function(sources)
 			end
 		end
 	end
-	for _, id in { "SaveNow", "ShowSave", "ResetSave", "OfflineEarningsNow", "AnalyticsProgress", "AnalyticsRestart", "AnalyticsFlush", "DailyChestYesterday", "SetBuilding", "SetBlockHp", "DataStoreRequests", "PreviewUpdateScreen", "PreviewRestartWarning", "ResetCodes", "GivePass", "RemovePass", "SimulateReceipt", "SimulatePurchase", "DuplicateReceipt", "FreshSave", "UseLiveSaves", "FakeTimeAway", "PaidRandomRestricted", "TeleportToPlayer", "SetWalkSpeed", "Respawn" } do
+	for _, id in { "SaveNow", "ShowSave", "ResetSave", "OfflineEarningsNow", "AnalyticsProgress", "AnalyticsRestart", "AnalyticsFlush", "DailySetDay", "DailyClaimNow", "DailyReset", "DailyPretendDay", "PretendFriends", "SimulateReferral", "SetBuilding", "SetBlockHp", "DataStoreRequests", "PreviewUpdateScreen", "PreviewRestartWarning", "ResetCodes", "GivePass", "RemovePass", "SimulateReceipt", "SimulatePurchase", "DuplicateReceipt", "FreshSave", "UseLiveSaves", "FakeTimeAway", "PaidRandomRestricted", "TeleportToPlayer", "SetWalkSpeed", "Respawn" } do
 		check(ids[id] ~= nil, `the debug menu has {id}`)
 	end
 	check(ids.ResetSave.Confirm and ids.UseLiveSaves.Confirm, "resetting a save and switching to live saves both ask first")
@@ -416,8 +421,9 @@ return function(sources)
 	check(ok and liveData.CurrentBlock.HpLeft == 100, "SetBlockHp sets the block's HP to a share of its level's full HP")
 	liveData.CurrentBlock = nil
 	check(not run("SetBlockHp", { Percent = 25 }), "...and refuses while the block is on its sled")
-	ok = run("DailyChestYesterday")
-	check(ok and liveData.DailyClaimDay == 19999, "the daily chest can be set to 'last opened yesterday'")
+	liveData.Daily = { Day = 1, LastClaim = 20000, Weeks = 0 }
+	ok = run("DailySetDay", { Day = 7, Weeks = 1 })
+	check(ok and liveData.Daily.Day == 7 and liveData.Daily.Weeks == 1 and liveData.Daily.LastClaim == 19999, "the calendar can be set to a day, ready to claim")
 	ok, message = run("AnalyticsFlush")
 	check(ok and calls[#calls].name == "FlushEconomy" and string.find(message, "3 crystal events", 1, true), "the flush action sends the batched crystal events through Analytics.FlushEconomy")
 	ok = run("AnalyticsRestart")

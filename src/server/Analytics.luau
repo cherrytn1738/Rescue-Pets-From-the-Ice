@@ -29,6 +29,7 @@ local RunService = game:GetService("RunService")
 local PlayerData = require(script.Parent.PlayerData)
 local AnalyticsConfig = require(ReplicatedStorage.AnalyticsConfig)
 local AnalyticsRules = require(ReplicatedStorage.AnalyticsRules)
+local DailyRules = require(ReplicatedStorage.DailyRules)
 local LayerConfig = require(ReplicatedStorage.LayerConfig)
 local MonetizationConfig = require(ReplicatedStorage.MonetizationConfig)
 local NumberFormat = require(ReplicatedStorage.NumberFormat)
@@ -118,6 +119,9 @@ function Analytics.Progress(player: Player)
 		logProgress(player, state, "Layers", layer.Number)
 	end
 	logProgress(player, state, "Ranks", AnalyticsRules.RankStep(data.Rebirths, AnalyticsConfig.Progression.Ranks.Rebirths))
+	if data.Daily then
+		logProgress(player, state, "Daily", DailyRules.FunnelStep(data.Daily))
+	end
 end
 
 -- Economy ----------------------------------------------------------------------------------------

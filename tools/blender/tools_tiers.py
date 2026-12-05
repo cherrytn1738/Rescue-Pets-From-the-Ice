@@ -15,6 +15,9 @@
 # it), Tip (the striking point), TrailA and TrailB (a swing trail runs between them), Bit (a drill bit's spin axis).
 # Tiers 1-10 are real materials (no glow but the Diamond Sword's gems); tiers 11-18 are magical, with glowing pieces
 # (Neon in game), and the game adds their light, trail and hit effect (IceLooks.ToolMagic).
+# Tiers 19-20 are exclusive looks outside the buyable 18 (the Frostfang Twinblade, a sword; the Aurora Scythe, an axe,
+# its light one mesh ToolT20BladeGlow): build them with ONLY_TIERS = (19, 20), which renders views/Exclusive_Tool<n>.png
+# close-ups and leaves the 18 tools' sheets, views, fbx and manifest entries as they are.
 import os, sys, math, json
 if "REPO" not in globals():
     REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -51,9 +54,15 @@ TOOLS = {
     16: dict(name="Comet Hammer", family="Hammer"),
     17: dict(name="Cosmic Pick", family="Pick"),
     18: dict(name="Starbreaker", family="Sword"),
+    # the exclusive tools: looks outside the 18 buyable tiers (each swings as a tier of its family: tools/tool_reach.py
+    # POSE_TIER). Build them on their own (ONLY_TIERS = (19, 20)): RENDER then draws views/Exclusive_Tool<n>.png
+    # close-ups instead of the sheets and family views, which keep the 18.
+    19: dict(name="Frostfang Twinblade", family="Sword"),
+    20: dict(name="Aurora Scythe", family="Axe"),
 }
+EXCLUSIVE = (19, 20)
 SIZE = {1: 0.85, 2: 0.89, 3: 0.94, 4: 0.98, 5: 1.0, 6: 1.06, 7: 1.11, 8: 1.15, 9: 1.19, 10: 1.24, 11: 1.28, 12: 1.33,
-        13: 1.37, 14: 1.41, 15: 1.46, 16: 1.5, 17: 1.5, 18: 1.6}
+        13: 1.37, 14: 1.41, 15: 1.46, 16: 1.5, 17: 1.5, 18: 1.6, 19: 1.45, 20: 1.5}
 
 
 def reach(k):
@@ -793,9 +802,141 @@ def ice_drill(b, t, k):
             "TrailA": frame((0, 0, 2.6 * s)), "TrailB": frame((0, 0, length)), "Bit": frame((0, 0, 2.7 * s))}
 
 
+# ---------- the exclusive tools (19-20): looks outside the 18 buyable tiers ----------
+
+def strip(a, b, thickness, swatch, glow=False, y=0.0):
+    """A flat plate between two (x, z) polylines running the same way (a band along a curve)."""
+    return plate(list(a) + list(reversed(b)), thickness, swatch, glow=glow, y=y)
+
+
+def curve_normals(pts):
+    """Unit normals in the XZ plane to the right (+X side) of a polyline running upward."""
+    out = []
+    for i in range(len(pts)):
+        p0, p1 = pts[max(i - 1, 0)], pts[min(i + 1, len(pts) - 1)]
+        tx, tz = p1[0] - p0[0], p1[1] - p0[1]
+        n = math.hypot(tx, tz)
+        out.append((tz / n, -tx / n))
+    return out
+
+
+def frostfang_twinblade(b, t, k):
+    """Two curved fangs of ice rising from one dark-steel yoke, bowing apart and curling back in until their tips
+    nearly meet (a pincer), a glowing frost core up each and pale ice edges."""
+    guard_z = 1.15
+    hilt(b, guard_z, "Gunmetal", "SteelLight", "SteelLight")
+    yoke = [(-0.62, guard_z + 0.5), (-0.74, guard_z + 0.2), (-0.56, guard_z - 0.1), (-0.2, guard_z - 0.17), (0.2, guard_z - 0.17),
+            (0.56, guard_z - 0.1), (0.74, guard_z + 0.2), (0.62, guard_z + 0.5), (0.4, guard_z + 0.4), (0.26, guard_z + 0.16),
+            (0, guard_z + 0.1), (-0.26, guard_z + 0.16), (-0.4, guard_z + 0.4)]
+    guard = bevelled_plate(yoke, 0.32, "Iron", 0.06, "SteelLight")
+    for sy in (-1, 1):
+        guard += place(cut_gem(0.15, "CrystalCyan", glow=True), frame((0, sy * 0.17, guard_z + 0.01), out=(0, sy, 0)))
+        for sx in (-1, 1):  # a frost stud on each arm of the yoke
+            guard += place(cut_gem(0.08, "Diamond", glow=False), frame((sx * 0.58, sy * 0.17, guard_z + 0.28), out=(0, sy, 0)))
+    b.add("Head", guard)
+    z0 = guard_z + 0.22
+    blades = []
+    tip_point = None
+    for side, z_tip, y in ((1, 5.0, 0.075), (-1, 4.72, -0.075)):
+        n = 18
+        us = [i / n for i in range(n + 1)]
+        centre = [(side * (0.42 + 0.34 * k * math.sin(math.pi * u) * (1 - 0.3 * u) - 0.34 * u * u), z0 + (z_tip - z0) * u) for u in us]
+        normals = [(side * nx, nz) for nx, nz in curve_normals(centre)]  # (out: away from the other blade)
+        outer, inner, edge_out, edge_in = [], [], [], []
+        for (cx, cz), (nx, nz), u in zip(centre, normals, us):
+            wo, wi = 0.27 * k * (1 - u) ** 0.6, 0.12 * k * (1 - u) ** 0.6
+            outer.append((cx + nx * wo, cz + nz * wo))
+            inner.append((cx - nx * wi, cz - nz * wi))
+            edge_out.append((cx + nx * (wo + 0.07 * (1 - u) ** 0.5), cz + nz * (wo + 0.07 * (1 - u) ** 0.5)))
+            edge_in.append((cx + nx * (wo - 0.03), cz + nz * (wo - 0.03)))
+        tip = centre[-1]
+        body = outer[:-1] + [tip] + list(reversed(inner[:-1]))
+        if side < 0:  # (keep every outline counter-clockwise)
+            body = list(reversed(body))
+        blades.append(plate(body, 0.13, "IceBlue", y=y))
+        edge = edge_out[:-1] + [tip] + list(reversed(edge_in[:-1]))
+        blades.append(plate(edge if side > 0 else list(reversed(edge)), 0.085, "Diamond", y=y))
+        # the frost core: a glowing vein up the middle, standing out of both faces
+        core_a = [(cx + nx * (0.025 + 0.035 * (1 - u)), cz + nz * (0.025 + 0.035 * (1 - u))) for (cx, cz), (nx, nz), u in zip(centre, normals, us)][1:15]
+        core_b = [(cx - nx * (0.025 + 0.035 * (1 - u)), cz - nz * (0.025 + 0.035 * (1 - u))) for (cx, cz), (nx, nz), u in zip(centre, normals, us)][1:15]
+        blades.append(strip(core_a, core_b, 0.19, "CrystalCyan", glow=True, y=y))
+        for i, length in ((3, 0.36), (6, 0.28)):  # frost barbs on the outer edge, raking back
+            (ex, ez), (nx, nz) = outer[i], normals[i]
+            blades += place(cut_crystal(length * k, 0.07 * k, "Diamond", sides=5, glow=False),
+                            frame((ex - nx * 0.05, y, ez - nz * 0.05), out=(nx * 0.75, 0, nz * 0.75 - 0.66)))
+        if side > 0:
+            i = 11  # the striking point: the right fang's outer edge, a little past its middle
+            tip_point = Vector((outer[i][0], 0, outer[i][1]))
+    b.add("Blade", blades)
+    return sword_atts(tip_point.x, tip_point.z, z0 + 0.4, 4.95)
+
+
+def aurora_scythe(b, t, k):
+    """A long dark scythe: a big crescent blade out to the striking side, its body a window of aurora light (one glow
+    mesh, so the game can cycle its colour) in a dark frame with ribs, a pale cutting edge and thorns on the spine."""
+    top = 3.75 * reach(k) + 0.2
+    shaft(b, top + 0.3, 0.19, "ArcaneDeep", "Rubber", "Moonstone", grip=(0.28, 1.2), bands=(1.45, top * 0.6, top - 0.55))
+    head = []
+    socket = bmesh.new()
+    rounded_block(socket, (0.56, 0.5, 0.86), M((0, 0, top)), corner=0.13, edge=0.08, corner_seg=2, edge_seg=1)
+    head.append((socket, "Gunmetal", 0.0, False))
+    head.append(ring(top - 0.5, 0.27, 0.05, "Moonstone", 0.0, 12))
+    for sy in (-1, 1):
+        head += place(gem_setting(0.13, "MagicPink", "Moonstone", 4), frame((0, sy * 0.27, top), out=(0, sy, 0)))
+    head += place(cut_crystal(0.55, 0.13, "Moonstone", sides=5, glow=False), M((0, 0, top + 0.4)))
+    # a short hook out the back
+    head.append(curve_tube([V(-0.2, top + 0.15), V(-0.5 * k, top + 0.25), V(-0.72 * k, top + 0.1), V(-0.8 * k, top - 0.15)], 0.13, 0.02, "Gunmetal", 6, facets=True))
+    b.add("Head", head)
+    # the blade: a crescent whose back (the spine) is an arc round C, its cutting edge on the inside
+    cx, cz, radius = 0.62 * k, top - 0.75 * k, 1.25 * k
+    n = 22
+    us = [i / n for i in range(n + 1)]
+    spine, radial, width = [], [], []
+    for u in us:
+        a = math.radians(118 - 123 * u)
+        d = (math.cos(a), math.sin(a))
+        spine.append((cx + d[0] * radius, cz + d[1] * radius))
+        radial.append(d)
+        width.append(0.6 * k * (1 - u ** 1.5))
+    def at(i, w):  # a point w in from the spine, toward the cutting edge
+        return (spine[i][0] - radial[i][0] * w, spine[i][1] - radial[i][1] * w)
+    edge = [at(i, width[i]) for i in range(n + 1)]
+    blade = []
+    spine_band = [min(width[i], 0.34 * width[i] + 0.07) for i in range(n + 1)]
+    edge_band = [min(width[i], 0.12 * width[i] + 0.05) for i in range(n + 1)]
+    # the dark spine (the frame's back), to the point
+    blade.append(strip(spine, [at(i, spine_band[i]) for i in range(n + 1)], 0.3, "Gunmetal"))
+    # the pale cutting edge
+    blade.append(strip([at(i, width[i] - edge_band[i]) for i in range(n + 1)], edge, 0.16, "Moonstone"))
+    # the base (where it meets the socket) and two ribs across the light: the frame's windows
+    for u0, u1 in ((0.0, 0.07), (0.33, 0.37), (0.6, 0.635)):
+        i0, i1 = round(u0 * n), max(round(u0 * n) + 1, round(u1 * n))
+        blade.append(strip([at(i, 0.0) for i in range(i0, i1 + 1)], [at(i, width[i]) for i in range(i0, i1 + 1)], 0.26, "ArcaneDeep"))
+    # thorns on the spine
+    for u in (0.3, 0.55):
+        i = round(u * n)
+        p, d = spine[i], radial[i]
+        tx, tz = -d[1], d[0]  # along the spine, toward its start
+        blade.append(plate([(p[0] - tx * 0.2, p[1] - tz * 0.2), (p[0] + d[0] * 0.34 * k + tx * 0.12, p[1] + d[1] * 0.34 * k + tz * 0.12),
+                            (p[0] + tx * 0.18, p[1] + tz * 0.18)][::-1], 0.18, "Gunmetal"))
+    # the aurora light: bands of pale aurora colours (one glow mesh) filling the frame
+    colours = ["Mint", "CrystalCyan", "RuneGlow", "Blush"]  # (pale: the game's colour cycle tints them)
+    last = max(i for i in range(n + 1) if width[i] - spine_band[i] - edge_band[i] > 0.05)
+    for j, i in enumerate(range(1, last)):
+        lo, hi = i, i + 1
+        a = [at(q, spine_band[q] - 0.01) for q in (lo, hi)]
+        c = [at(q, width[q] - edge_band[q] + 0.01) for q in (lo, hi)]
+        blade.append(strip(a, c, 0.2, colours[(j // 3) % len(colours)], glow=True))
+    b.add("Blade", blade)
+    point = Vector((spine[-1][0], 0, spine[-1][1]))
+    tangent = (Vector(spine[-1] + (0,)) - Vector(spine[-3] + (0,))).normalized()
+    out = Vector((tangent.x, 0, tangent.y))
+    return {"Grip": frame((0, 0, 0.7)), "Tip": frame(point, out=out), "TrailA": frame((0.4, 0, top)), "TrailB": frame(point)}
+
+
 BUILD = {1: wooden_pick, 2: stone_hammer, 3: copper_axe, 4: iron_pick, 5: steel_sword, 6: frost_spear, 7: gold_hammer, 8: crystal_axe,
          9: ice_drill, 10: diamond_sword, 11: flame_pick, 12: thunder_hammer, 13: aurora_blade, 14: lava_axe, 15: starfall_spear,
-         16: comet_hammer, 17: cosmic_pick, 18: starbreaker}
+         16: comet_hammer, 17: cosmic_pick, 18: starbreaker, 19: frostfang_twinblade, 20: aurora_scythe}
 # the game's family name (UpgradeConfig.Tools: the drill swings as a spear)
 GAME_FAMILY = {"Drill": "Spear"}
 FAMILY_ORDER = ["Pick", "Hammer", "Axe", "Sword", "Spear"]
@@ -863,6 +1004,60 @@ def render_views(scene, cam, tiers, out):
 VIEW_PX = 80
 
 
+def render_closeups(scene, cam, tiers, out, px=1024):
+    """The exclusive tools' big pictures: each tool alone, leaning, three-quarter, on a transparent background
+    (views/Exclusive_Tool<n>.png; the Daily Rewards window shows them)."""
+    views = os.path.join(out, "views")
+    os.makedirs(views, exist_ok=True)
+    def root_of(o):
+        while o.parent:
+            o = o.parent
+        return o
+    hidden = [o for o in scene.objects if o.type in ("MESH", "ARMATURE", "FONT") and not root_of(o).name.startswith("ToolT")
+              and not o.hide_render]
+    for o in hidden:
+        o.hide_render = True
+    scene.render.film_transparent = True
+    built = [t for t in TOOLS if "ToolT%d" % t in bpy.data.objects]
+    for t in tiers:
+        for other in built:
+            for o in [bpy.data.objects["ToolT%d" % other]] + list(bpy.data.objects["ToolT%d" % other].children_recursive):
+                o.hide_render = other != t
+        root = bpy.data.objects["ToolT%d" % t]
+        root.location, root.rotation_euler = (0, 0, 0), (0, math.radians(38), math.radians(-28))
+        bpy.context.view_layer.update()
+        pts = [o.matrix_world @ v.co for o in root.children_recursive if o.type == "MESH" for v in o.data.vertices]
+        lo = Vector([min(p[i] for p in pts) for i in range(3)])
+        hi = Vector([max(p[i] for p in pts) for i in range(3)])
+        centre = (lo + hi) / 2
+        yaw, pitch = math.radians(-12), math.radians(14)
+        d = Vector((math.sin(yaw) * math.cos(pitch), -math.cos(yaw) * math.cos(pitch), math.sin(pitch)))
+        cam.data.type, cam.data.lens, cam.data.clip_end = "PERSP", 70, 500
+        half = math.tan(math.atan(18 / 70)) * 0.86
+        dist = 12.0
+        for _ in range(12):  # fit every point inside 86% of the frame
+            cam.location = centre + d * dist
+            cam.rotation_euler = (-d).to_track_quat("-Z", "Y").to_euler()
+            bpy.context.view_layer.update()
+            inv = cam.matrix_world.inverted()
+            ratio = max(max(abs(q.x), abs(q.y)) / -q.z for q in (inv @ p for p in pts))
+            # re-centre on the projected box, then scale the distance
+            qs = [inv @ p for p in pts]
+            mx = (max(q.x / -q.z for q in qs) + min(q.x / -q.z for q in qs)) / 2
+            my = (max(q.y / -q.z for q in qs) + min(q.y / -q.z for q in qs)) / 2
+            right, up = cam.matrix_world.to_3x3() @ Vector((1, 0, 0)), cam.matrix_world.to_3x3() @ Vector((0, 1, 0))
+            centre = centre + (right * mx + up * my) * dist
+            dist *= ratio / half
+        shoot(scene, os.path.join(views, "Exclusive_Tool%d.png" % t), px, px)
+        root.location, root.rotation_euler = (0, 0, 0), (0, 0, 0)
+    scene.render.film_transparent = False
+    for o in hidden:
+        o.hide_render = False
+    for other in built:
+        for o in [bpy.data.objects["ToolT%d" % other]] + list(bpy.data.objects["ToolT%d" % other].children_recursive):
+            o.hide_render = False
+
+
 def build_tools():
     global MATERIALS, SCENE_NAME
     SCENE_NAME = "B_Tools"
@@ -893,7 +1088,15 @@ def build_tools():
     json.dump(manifest, open(manifest_path, "w", encoding="utf-8"), indent=1)
     rig, avatar, _ = reference(coll_in(scene, "Reference"))
     cam = stage(scene)
-    if RENDER:
+    if RENDER and any(t in EXCLUSIVE for t in tiers):
+        render_closeups(scene, cam, [t for t in tiers if t in EXCLUSIVE], out)
+    sheet_tiers = [t for t in tiers if t not in EXCLUSIVE]  # (the sheets and family views keep the 18)
+    if RENDER and sheet_tiers:
+        tiers_built, tiers = tiers, sheet_tiers
+        for t in tiers_built:
+            if t in EXCLUSIVE:
+                for o in [bpy.data.objects["ToolT%d" % t]] + list(bpy.data.objects["ToolT%d" % t].children_recursive):
+                    o.hide_render = True
         # the sheets: six tools at a time standing in a row, each turned three-quarter, labelled, with the pet and the
         # avatar (Tools_sheet.png, then Tools_sheet_2.png, Tools_sheet_3.png for more)
         per_row = 6
@@ -922,6 +1125,10 @@ def build_tools():
             for o in [root] + list(root.children_recursive):
                 o.hide_render = False
         render_views(scene, cam, tiers, out)
+        tiers = tiers_built
+        for t in tiers:
+            for o in [bpy.data.objects["ToolT%d" % t]] + list(bpy.data.objects["ToolT%d" % t].children_recursive):
+                o.hide_render = False
     if EXPORT:
         # every tool's points in the game's model frame (Roblox axes: Blender (x, y, z) is (-x, z, y)), for
         # tools/tool_reach.py: how deep a strike goes into the ice, and how close the tool comes to the avatar
