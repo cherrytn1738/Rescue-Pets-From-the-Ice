@@ -12,13 +12,19 @@ IceBlockService: each player's ice block (docs/GAME_DESIGN.md, "The ice block", 
  - Damage(player, data, amount): taps and buildings hit the block for `amount` times the damage multiplier
    (Economy.DamageMultiplier: the pets' breaking bonus, Comet Power); every point of damage dealt pays one crystal
    times the crystal multiplier (Economy.CrystalMultiplier). Nothing is hit while the next block is on its sled.
+ - The final blow is the player's own (docs/GAME_DESIGN.md, "The rescue"): only a hit of theirs (PLAYER_HITS: a tap
+   through TapService's checks, or the Auto Pick pass's taps) breaks the block. A hit from anything else (the buildings)
+   that would reach 0 HP holds it on its last sliver (HELD_HP) instead, crystals still paid for every point, until their
+   next hit rescues it (state.awaitingTap; the plot attribute AwaitTap: the clients' "TAP!" prompt and ready cue).
+   Shatter Now (Shatter) rescues at once. So buildings never break blocks faster than the reveals play.
  - At 0 HP the creature is rescued (PetService.Rescue), a crystal fountain worth BurstSeconds of
    income is paid, the level goes up, and the next block arrives after the sled ride
    (EconomyRules.SledSeconds). A creature that can't join the pets (PetService.HasRoom: the inventory over its
    limit with nothing to make room) is never lost: the block holds on its last sliver (HELD_HP), crystals still
    drop, and the owner is told to delete a pet; Shatter Now waits too.
  - The block's state is copied to the plot's Block folder as attributes (every client draws it):
-   Present, Level, CreatureId, Rarity, Layer, Hp, HpMax, Stage (0-4 crack stages), ArriveAt, MythicBlock (a Mythic
+   Present, Level, CreatureId, Rarity, Layer, Hp, HpMax, Stage (0-4 crack stages), ArriveAt, AwaitTap (held on its
+   sliver for the owner's final blow; false while a full inventory holds it: that notice comes first), MythicBlock (a Mythic
    Block bought with Robux: CurrentBlock.Mythic), PresentBlock (a Present Block, CurrentBlock.Present: while the
    Christmas event is on, EventConfig.Christmas.PresentBlock.Chance of new blocks arrive wrapped, with a holiday
    creature inside (EventRules.PresentCreature); never a bought Mythic Block or the first run's guaranteed Rare. A
@@ -70,6 +76,9 @@ local rescueListeners = {}
 local HELD_HP = 1 -- a block whose creature has no room waits with this much HP left
 local HELD_NOTICE_SECONDS = 20 -- at most one "delete a pet" notice this often
 local FULL_TEXT = "Too many pets! Delete a pet to free this creature."
+-- The player's own hits: only these deal the final blow (TapService: "Taps" through its range and rate checks, and the
+-- Auto Pick pass's taps). Anything else ("Buildings") holds the block on its last sliver for them.
+local PLAYER_HITS = { Taps = true, AutoPick = true }
 
 -- A GameEvent to every player but `owner` (the "come and watch" announcements are for the others).
 local function fireOthers(owner: Player, name: string, payload)
@@ -128,6 +137,9 @@ local function publish(player: Player, data)
 		folder:SetAttribute("MythicBlock", block.Mythic == true)
 		folder:SetAttribute("PresentBlock", block.Present == true)
 	end
+	-- held for the owner's final blow (not while a full inventory holds it: that notice comes first)
+	local awaiting = state.awaitingTap == true and present and block ~= nil and PetService.HasRoom(data, block.CreatureId)
+	folder:SetAttribute("AwaitTap", awaiting)
 	folder:SetAttribute("ArriveAt", if state.arriveAt then Workspace:GetServerTimeNow() + (state.arriveAt - os.clock()) else 0)
 	player:SetAttribute("BlockLevel", data.BlockLevel)
 	player:SetAttribute("BlockHp", if block then block.HpLeft else hpMax)
@@ -194,6 +206,7 @@ local function rollBlock(player: Player, data, quiet: boolean?)
 	local fromMythicBlock = false
 	local wrapped = false
 	local kind, rolledLuck = "Normal", 1 -- (how it was rolled, for the reveal's "1 in X")
+	states[player].awaitingTap = nil -- (a new block: nothing waits for a final blow)
 	if presentOverride[player] and EventService.IsOn(CHRISTMAS.Id) then
 		presentOverride[player] = nil
 		creature = CreatureConfig.Get(EventRules.PresentCreature(CHRISTMAS, layer.Number, random:NextNumber(), CreatureConfig) or "")
@@ -321,6 +334,7 @@ local function rescue(player: Player, data)
 	data.BlockLevel += 1
 	data.CurrentBlock = nil
 	local state = states[player]
+	state.awaitingTap = nil
 	state.arriveAt = os.clock() + EconomyRules.SledSeconds(data)
 	PlayerData.MarkImportant(player)
 	PlayerData.Publish(player)
@@ -378,7 +392,7 @@ end
 
 -- Hits the player's block for `amount` damage (before the damage multiplier) and pays the crystals. Returns the
 -- damage dealt (0 when there's no block on the mound). source: who hit it, for analytics ("Taps", "AutoPick",
--- "Buildings").
+-- "Buildings"); only the player's own hits (PLAYER_HITS) deal the final blow.
 function IceBlockService.Damage(player: Player, data, amount: number, source: string?): number
 	local state = states[player]
 	local block = data.CurrentBlock
@@ -389,14 +403,26 @@ function IceBlockService.Damage(player: Player, data, amount: number, source: st
 	if amount ~= amount or amount == math.huge then
 		return 0
 	end
-	Economy.Grant(player, data, amount * Economy.CrystalMultiplier(player, data), source or "Taps")
+	source = source or "Taps"
+	Economy.Grant(player, data, amount * Economy.CrystalMultiplier(player, data), source)
+	local playerHit = PLAYER_HITS[source] == true
+	if playerHit and state.awaitingTap then
+		amount = math.max(amount, block.HpLeft) -- (the block waits for this hit: it breaks whatever the hit's size)
+	end
 	if block.HpLeft - amount <= 0 and not PetService.HasRoom(data, block.CreatureId) then
 		-- nowhere for the creature to go: the block waits on its last sliver until a pet is deleted
 		block.HpLeft = math.min(block.HpLeft, HELD_HP)
+		state.awaitingTap = true -- (once a pet is deleted it waits for the player's hit; AwaitTap shows only with room)
 		if not state.heldNoticeAt or os.clock() - state.heldNoticeAt > HELD_NOTICE_SECONDS then
 			state.heldNoticeAt = os.clock()
 			gameEvent:FireClient(player, "Notice", { Text = FULL_TEXT, Error = true })
 		end
+		return amount
+	end
+	if block.HpLeft - amount <= 0 and not playerHit then
+		-- the final blow is the player's: the block waits on its last sliver for their next hit
+		block.HpLeft = math.min(block.HpLeft, HELD_HP)
+		state.awaitingTap = true
 		return amount
 	end
 	block.HpLeft = math.max(0, block.HpLeft - amount)

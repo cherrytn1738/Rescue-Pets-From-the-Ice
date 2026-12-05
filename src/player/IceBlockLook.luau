@@ -606,18 +606,23 @@ function IceBlockLook.Update(view, present: boolean, stage: number, now: number,
 			look.squashAt = nil
 		end
 	end
-	if squash > 0 or look.squashed or look.lastPivot ~= pivot then
+	if squash == 0 and view.awaitTap and present then
+		-- the final blow: it swells gently with each pulse (taller and narrower: the negative of a tap's squash)
+		local ready = IceLooks.Ready
+		squash = -ready.Swell * (0.5 + 0.5 * math.sin(now * ready.PulseSpeed))
+	end
+	if squash ~= 0 or look.squashed or look.lastPivot ~= pivot then
 		local stretch = Vector3.new(1 + squash / 2, 1 - squash, 1 + squash / 2)
 		local frames = table.create(#look.parts)
 		for i, offset in look.offsets do
 			frames[i] = pivot * CFrame.new(offset.Position * stretch) * offset.Rotation
 		end
-		if squash > 0 or look.squashed then
+		if squash ~= 0 or look.squashed then
 			for i, part in look.parts do
 				part.Size = look.sizes[i] * stretch
 			end
 		end
-		look.squashed = squash > 0
+		look.squashed = squash ~= 0
 		Workspace:BulkMoveTo(look.parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
 		look.lastPivot = pivot
 		look.mistSource.CFrame = pivot * CFrame.new(0, 0.4, 0)
@@ -687,6 +692,10 @@ function IceBlockLook.Update(view, present: boolean, stage: number, now: number,
 	end
 	if stage >= 4 then
 		strength *= 1.2
+	end
+	if view.awaitTap and present then
+		local ready = IceLooks.Ready
+		strength = math.max(strength, 0.6) * ready.Boost * (0.75 + 0.25 * math.sin(now * ready.PulseSpeed))
 	end
 	local camera = Workspace.CurrentCamera
 	local toCamera = view.block.CFrame:VectorToObjectSpace(camera.CFrame.Position - view.block.Position)

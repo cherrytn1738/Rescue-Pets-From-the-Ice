@@ -9,6 +9,9 @@ each layer, and the first rebirth), checked against the design doc's targets.
                                            run after run, for a 4 and a 7 taps/s player (--tier-runs=N, 6 by default;
                                            --tier-taps=4 or 7: one player only, for long runs)
     python tools/economy_sim.py --no-rank-blocks   without the rebirth ranks' free Mythic Blocks (to compare)
+    python tools/economy_sim.py --no-final-blow    the old rule: buildings rescue too (to compare; by default the
+                                           player's own tap or Auto Pick deals the final blow, and an AFK profile, the
+                                           buildings only, shows the depth stopping while crystals keep coming)
     python tools/economy_sim.py --luck     the normal player run after run with no luck, the free luck (ranks, the
                                            Golden page), Lucky Ice, and Lucky Ice + a Luck Potion every run: run
                                            times, depth and rescues by rarity (--runs=N, 8 by default)
@@ -42,6 +45,8 @@ def main():
         sources["SimOnly"] = "luck"
     if "--no-rank-blocks" in sys.argv:
         sources["SimNoRankBlocks"] = "1"
+    if "--no-final-blow" in sys.argv:
+        sources["SimNoFinalBlow"] = "1"
     for arg in sys.argv[1:]:
         if arg.startswith("--runs="):
             sources["SimRuns"] = arg.split("=", 1)[1]

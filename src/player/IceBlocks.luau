@@ -514,6 +514,9 @@ local function update(view, dt: number)
 		present, level, layer, hp = true, view.built.level, view.built.layer, 0
 		creatureId, rarity, stage = view.built.creatureId, view.built.rarity, 4
 	end
+	-- the final blow: the block waits on its sliver for its owner's own hit (it glows and pulses: IceLooks.Ready)
+	local awaiting = present and not reveal and attrs:GetAttribute("AwaitTap") == true
+	view.awaitTap = awaiting
 	local look = IceLooks.Layers[layer] or IceLooks.Layers[1]
 	local height = BlockRules.Height(level)
 	local size = Vector3.new(height * IceLooks.BlockWidthShare, height, height * IceLooks.BlockWidthShare)
@@ -661,9 +664,12 @@ local function update(view, dt: number)
 	end
 
 	-- the rarity glow (from the start); brighter at 80%
-	local glow = IceLooks.Glow[rarity]
+	local glow = IceLooks.Glow[rarity] or (if awaiting then IceLooks.Ready.Glow else nil)
 	if glow and present then
 		local boost = if stage >= 4 then IceLooks.GlowBoostAtStage4 else 1
+		if awaiting then
+			boost *= IceLooks.Ready.Boost * (0.7 + 0.3 * math.sin(now * IceLooks.Ready.PulseSpeed))
+		end
 		local color = glow.Color
 		local brightness = glow.Brightness * boost
 		if glow.Mode == "Pulse" then
@@ -682,8 +688,8 @@ local function update(view, dt: number)
 		view.aura.Transparency = 1
 	end
 
-	-- the heartbeat at 80% (your own block)
-	if isMine and present and stage >= 4 and now >= view.heartbeatAt and not reveal then
+	-- the heartbeat at 80% (your own block; not while it waits for your hit: its ready cue played once, HUD.client)
+	if isMine and present and stage >= 4 and now >= view.heartbeatAt and not reveal and not awaiting then
 		view.heartbeatAt = now + 1.1
 		Effects.Sound("Heartbeat")
 	end

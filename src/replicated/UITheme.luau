@@ -313,6 +313,7 @@ UITheme.Blur = { Menu = 8 } -- while a window is open
 -- every ShineSeconds, it shakes HitShake px on a hit and StageShake px at a crack stage (ReducedShake times that with
 -- reduced effects), sparks fly off its edges (SparksPerSecond, none with reduced effects).
 UITheme.BlockBar = {
+	TapWord = rgb(255, 244, 170), -- the final blow's "TAP!" over the HP (the block waits for your own hit)
 	Width = 600,
 	Height = 56,
 	Badge = 92,

@@ -12,6 +12,10 @@
 --     display copies (the Crystals and CrystalsPerSecond attributes). Never over the menu; on touch screens it sits
 --     above the thumbstick. Hidden while a window is open.
 --   Block bar (top centre, under Roblox's top bar): only while you're in your own plot.
+--   The final blow (docs/GAME_DESIGN.md "The rescue"): while your block waits on its last sliver for your own hit (the
+--     plot's AwaitTap: the buildings brought it there), a big "TAP!" bounces over it ("CLICK!" with a mouse, the A
+--     button's picture with a gamepad), the bar shows it over the HP, and a soft cue plays once. Never over the bar, its
+--     chips or PLOT; hidden while a reveal plays or a window is open.
 --   Gamepad: D-pad left selects the first button; from there the D-pad reaches every button (UIKit's selection rim).
 -- Everything shown is a display copy the server publishes as attributes, never a value the client decides.
 local GuiService = game:GetService("GuiService")
@@ -21,6 +25,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
+local Audio = require(ReplicatedStorage.Audio)
 local CreatureConfig = require(ReplicatedStorage.CreatureConfig)
 local LayerConfig = require(ReplicatedStorage.LayerConfig)
 local MapConfig = require(ReplicatedStorage.MapConfig)
@@ -32,6 +37,7 @@ local UIKit = require(ReplicatedStorage.UIKit)
 local BlockBar = require(script.Parent:WaitForChild("BlockBar"))
 local ClientState = require(script.Parent:WaitForChild("ClientState"))
 local Effects = require(script.Parent:WaitForChild("Effects"))
+local IceBlocks = require(script.Parent:WaitForChild("IceBlocks"))
 
 local BUTTON = 104 -- the grid's squares, in HUD units
 local GAP = 14 -- (room for the pictures poking out of each button's top)
@@ -220,6 +226,84 @@ serverLuckChip.Visible = false
 serverLuckChip.Active = false
 serverLuckChip.Selectable = false -- (a label, not a control: the gamepad skips it)
 
+-- The final blow's prompt: over your block while it waits for your own hit
+local TAP_COLOUR = Color3.fromRGB(255, 244, 170)
+local tapPrompt = Instance.new("Frame")
+tapPrompt.Name = "TapPrompt"
+tapPrompt.BackgroundTransparency = 1
+tapPrompt.AnchorPoint = Vector2.new(0.5, 1)
+tapPrompt.Visible = false
+tapPrompt.ZIndex = 20
+tapPrompt.Parent = root
+local tapPromptScale = Instance.new("UIScale")
+tapPromptScale.Parent = tapPrompt
+local tapWordLabel = UIKit.Label(tapPrompt, "Word", "TAP!", 48, TAP_COLOUR)
+tapWordLabel.AnchorPoint = Vector2.new(0.5, 0.5)
+tapWordLabel.Position = UDim2.fromScale(0.5, 0.5)
+tapWordLabel.Size = UDim2.fromScale(1, 1)
+tapWordLabel.TextXAlignment = Enum.TextXAlignment.Center
+tapWordLabel.TextTruncate = Enum.TextTruncate.None
+tapWordLabel.ZIndex = 21
+local tapIcon = Instance.new("ImageLabel")
+tapIcon.Name = "Button"
+tapIcon.BackgroundTransparency = 1
+tapIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+tapIcon.Position = UDim2.fromScale(0.5, 0.5)
+tapIcon.Size = UDim2.fromScale(1, 1)
+tapIcon.SizeConstraint = Enum.SizeConstraint.RelativeYY
+tapIcon.ScaleType = Enum.ScaleType.Fit
+tapIcon.ZIndex = 21
+tapIcon.Visible = false
+tapIcon.Parent = tapPrompt
+local readyFor = nil -- the held block the ready cue played for (once per block)
+
+-- What a hit is called on this device: "TAP!" on touch, "CLICK!" with a mouse; with a gamepad, the A button's picture.
+local function tapWord(): (string, string?)
+	if UIKit.UsingGamepad() then
+		local ok, image = pcall(UserInputService.GetImageForKeyCode, UserInputService, Enum.KeyCode.ButtonA)
+		return "TAP!", if ok and type(image) == "string" and image ~= "" then image else nil
+	end
+	return if UIKit.TouchLayout() then "TAP!" else "CLICK!", nil
+end
+
+-- The prompt just above your block's top, never over the bar and its chips (above) or PLOT (below)
+local function placeTapPrompt(view, word: string, image: string?)
+	local camera = Workspace.CurrentCamera
+	local block = view and view.block
+	if not camera or not block then
+		return false
+	end
+	local point = camera:WorldToViewportPoint(block.Position + Vector3.new(0, block.Size.Y / 2, 0))
+	if point.Z <= 0 then
+		return false
+	end
+	local height = math.floor(math.clamp(UIKit.ScreenSize().Y * 0.1, 36, 72))
+	local width = height * 3.4
+	tapPrompt.Size = UDim2.fromOffset(width, height)
+	tapWordLabel.Text = word
+	tapWordLabel.TextSize = math.floor(height * 0.82)
+	tapWordLabel.Visible = image == nil
+	tapIcon.Visible = image ~= nil
+	tapIcon.Image = image or ""
+	local origin = root.AbsolutePosition
+	local area = root.AbsoluteSize
+	local bounce = math.abs(math.sin(os.clock() * 5))
+	local top = bar.frame.AbsolutePosition.Y + bar.frame.AbsoluteSize.Y
+	for _, chip in chips:GetChildren() do
+		if chip:IsA("GuiObject") and chip.Visible then
+			top = math.max(top, chip.AbsolutePosition.Y + chip.AbsoluteSize.Y)
+		end
+	end
+	top = top - origin.Y + 10 + height * 1.12 -- (its bottom edge: room for the whole prompt, bounced, under the bar)
+	local bottom = plotHolder.AbsolutePosition.Y - origin.Y - 10
+	local y = point.Y - GuiService:GetGuiInset().Y - origin.Y - 8 -- (the HUD starts under Roblox's top bar)
+	y = math.clamp(y, top, math.max(top, bottom))
+	local x = math.clamp(point.X - origin.X, width / 2 + 8, area.X - width / 2 - 8)
+	tapPrompt.Position = UDim2.fromOffset(x, y - bounce * height * 0.12)
+	tapPromptScale.Scale = 1 + 0.08 * bounce
+	return true
+end
+
 -- The settings gear, top right.
 local gear = UIKit.Button(root, "SettingsButton", "⚙", "Frost", 34)
 gear.AnchorPoint = Vector2.new(1, 0)
@@ -302,6 +386,18 @@ RunService.RenderStepped:Connect(function(dt)
 	local powerLeft = if type(powerEnds) == "number" then math.max(0, powerEnds - now) else 0
 	local showBar = present and not windowOpen and inOwnPlot(index)
 	local layer = block and block:GetAttribute("Layer") or 1
+	-- the final blow: your block waits for your own hit (the bar's word, the prompt over the block, the cue once)
+	local awaiting = present and block:GetAttribute("AwaitTap") == true
+	local word, image = tapWord()
+	if awaiting then
+		local key = `{block:GetAttribute("Level")}:{block:GetAttribute("CreatureId")}`
+		if readyFor ~= key then
+			readyFor = key
+			Audio.Play("ReadyChime")
+		end
+	end
+	tapPrompt.Visible = awaiting and showBar and not localPlayer.PlayerGui:FindFirstChild("RouletteReveal")
+		and placeTapPrompt(IceBlocks.View(index or 0), word, image)
 	bar:Update(dt, {
 		visible = showBar,
 		level = block and block:GetAttribute("Level") or localPlayer:GetAttribute("BlockLevel") or 1,
@@ -314,6 +410,8 @@ RunService.RenderStepped:Connect(function(dt)
 		powerLeft = powerLeft,
 		multiplier = localPlayer:GetAttribute("CometPowerMultiplier") or 2,
 		reduced = Effects.Reduced(),
+		awaitTap = awaiting,
+		tapWord = word,
 	})
 
 	-- the chips row: under the bar when it shows, else at the top

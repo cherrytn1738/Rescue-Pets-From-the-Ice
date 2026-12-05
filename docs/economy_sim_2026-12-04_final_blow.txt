@@ -1,0 +1,347 @@
+# tools/economy_sim.py --first (2026-12-04): the final blow is the player's (buildings hold a block on its last sliver for a tap or Auto Pick)
+SIM_OK
+== AFK: 4 taps/s for 10 minutes, then 20 minutes of buildings only (no taps, no Auto Pick) ==
+seed 1: level 18 at 10:00 -> level 18 at 30:00 (0 rescues while AFK); crystals while AFK 7.54M (377K/min); held on its sliver 18:48
+seed 2: level 18 at 10:00 -> level 18 at 30:00 (0 rescues while AFK); crystals while AFK 8.57M (428K/min); held on its sliver 19:05
+seed 3: level 18 at 10:00 -> level 18 at 30:00 (0 rescues while AFK); crystals while AFK 9.92M (496K/min); held on its sliver 19:09
+== Relaxed (2 taps/s), first run, seeds 1-3 ==
+-- seed 1
+first building 0:07 (target <= 0:30)  first rescue 0:38 (target <= 1:00)
+layers reached: L2 6:11  L3 16:55  L4 37:27  L5 never
+rescue pace (target 1-3 min): levels 1-10: 0.6 min/rescue, levels 11-20: 1.1 min/rescue, levels 21-30: 2.1 min/rescue
+rebirth level (31) at 37:27 (target 30-40 min), worth 6 Frost Cores at the rebirth
+tools bought: T2 0:28 (L1), T3 4:42 (L9), T4 5:42 (L10), T5 9:14 (L14), T6 12:56 (L18), T7 15:30 (L20), T8 17:08 (L21), T9 21:13 (L23), T10 26:18 (L25), T11 26:36 (L26), T12 33:40 (L29), T13 36:05 (L30)
+Frost Touch bought: Frost Touch I 20:20 (L23), Frost Touch II 42:14 (L33)
+  12 tools, one every 3.0 min on average (longest wait 7.1 min)
+tap share of damage by layer, with Frost Touch (the tool alone): L1 18% (tool 18%), L2 10% (tool 10%), L3 11% (tool 9%), L4 7% (tool 5%)
+held on its sliver for a tap: 0:02 of the run
+-- seed 2
+first building 0:07 (target <= 0:30)  first rescue 0:38 (target <= 1:00)
+layers reached: L2 6:13  L3 16:34  L4 33:33  L5 never
+rescue pace (target 1-3 min): levels 1-10: 0.6 min/rescue, levels 11-20: 1.1 min/rescue, levels 21-30: 1.7 min/rescue
+rebirth level (31) at 33:33 (target 30-40 min), worth 5 Frost Cores at the rebirth
+tools bought: T2 0:28 (L1), T3 4:44 (L9), T4 5:44 (L10), T5 9:12 (L14), T6 12:45 (L18), T7 15:15 (L20), T8 16:41 (L21), T9 20:26 (L23), T10 23:33 (L25), T11 23:56 (L26), T12 29:00 (L28), T13 31:45 (L30)
+Frost Touch bought: Frost Touch I 19:52 (L23), Frost Touch II 39:13 (L33)
+  12 tools, one every 2.6 min on average (longest wait 5.1 min)
+tap share of damage by layer, with Frost Touch (the tool alone): L1 18% (tool 18%), L2 9% (tool 9%), L3 10% (tool 9%), L4 7% (tool 5%)
+held on its sliver for a tap: 0:03 of the run
+-- seed 3
+first building 0:07 (target <= 0:30)  first rescue 0:38 (target <= 1:00)
+layers reached: L2 6:13  L3 16:21  L4 40:28  L5 never
+rescue pace (target 1-3 min): levels 1-10: 0.6 min/rescue, levels 11-20: 1.0 min/rescue, levels 21-30: 2.5 min/rescue
+rebirth level (31) at 40:28 (target 30-40 min), worth 4 Frost Cores at the rebirth
+tools bought: T2 0:28 (L1), T3 4:44 (L9), T4 5:44 (L10), T5 9:12 (L14), T6 12:47 (L18), T7 15:23 (L20), T8 16:21 (L21), T9 20:08 (L23), T10 25:04 (L25), T11 25:20 (L26), T12 33:41 (L29), T13 39:06 (L30)
+Frost Touch bought: Frost Touch I 19:26 (L22)
+  12 tools, one every 3.3 min on average (longest wait 8.3 min)
+tap share of damage by layer, with Frost Touch (the tool alone): L1 18% (tool 18%), L2 9% (tool 9%), L3 11% (tool 9%)
+held on its sliver for a tap: 0:02 of the run
+== Normal (4 taps/s), first run, seeds 1-3 ==
+-- seed 1
+first building 0:03 (target <= 0:30)  first rescue 0:19 (target <= 1:00)
+layers reached: L2 4:17  L3 13:19  L4 30:56  L5 never
+rescue pace (target 1-3 min): levels 1-10: 0.4 min/rescue, levels 11-20: 0.9 min/rescue, levels 21-30: 1.8 min/rescue
+rebirth level (31) at 30:56 (target 30-40 min), worth 6 Frost Cores at the rebirth
+tools bought: T2 0:14 (L1), T3 1:53 (L6), T4 3:45 (L10), T5 6:30 (L14), T6 9:49 (L18), T7 12:11 (L20), T8 13:19 (L21), T9 16:08 (L23), T10 19:26 (L25), T11 21:19 (L26), T12 26:00 (L28), T13 27:34 (L29)
+Frost Touch bought: Frost Touch I 12:25 (L20), Frost Touch II 32:25 (L31)
+  12 tools, one every 2.3 min on average (longest wait 4.7 min)
+tap share of damage by layer, with Frost Touch (the tool alone): L1 31% (tool 31%), L2 17% (tool 16%), L3 22% (tool 19%), L4 15% (tool 9%)
+held on its sliver for a tap: 0:00 of the run
+-- seed 2
+first building 0:03 (target <= 0:30)  first rescue 0:19 (target <= 1:00)
+layers reached: L2 4:18  L3 12:59  L4 27:31  L5 never
+rescue pace (target 1-3 min): levels 1-10: 0.4 min/rescue, levels 11-20: 0.9 min/rescue, levels 21-30: 1.5 min/rescue
+rebirth level (31) at 27:31 (target 30-40 min), worth 6 Frost Cores at the rebirth
+tools bought: T2 0:14 (L1), T3 1:55 (L6), T4 3:45 (L10), T5 6:29 (L14), T6 9:39 (L18), T7 11:50 (L20), T8 12:59 (L21), T9 15:43 (L23), T10 18:00 (L25), T11 19:12 (L26), T12 22:12 (L28), T13 23:40 (L29)
+Frost Touch bought: Frost Touch I 12:03 (L20), Frost Touch II 29:12 (L31)
+  12 tools, one every 2.0 min on average (longest wait 3.2 min)
+tap share of damage by layer, with Frost Touch (the tool alone): L1 31% (tool 31%), L2 17% (tool 16%), L3 21% (tool 17%), L4 15% (tool 9%)
+held on its sliver for a tap: 0:00 of the run
+-- seed 3
+first building 0:03 (target <= 0:30)  first rescue 0:19 (target <= 1:00)
+layers reached: L2 4:18  L3 12:48  L4 33:19  L5 never
+rescue pace (target 1-3 min): levels 1-10: 0.4 min/rescue, levels 11-20: 0.9 min/rescue, levels 21-30: 2.1 min/rescue
+rebirth level (31) at 33:19 (target 30-40 min), worth 4 Frost Cores at the rebirth
+tools bought: T2 0:14 (L1), T3 1:55 (L6), T4 3:45 (L10), T5 6:27 (L14), T6 9:40 (L18), T7 11:42 (L20), T8 12:48 (L21), T9 15:31 (L23), T10 18:37 (L25), T11 20:22 (L26), T12 24:45 (L28), T13 27:23 (L29)
+Frost Touch bought: Frost Touch I 11:50 (L20)
+  12 tools, one every 2.3 min on average (longest wait 4.4 min)
+tap share of damage by layer, with Frost Touch (the tool alone): L1 31% (tool 31%), L2 17% (tool 16%), L3 22% (tool 18%)
+held on its sliver for a tap: 0:00 of the run
+== Normal with Auto Pick (4 + 2 taps/s), first run, seeds 1-3 ==
+-- seed 1
+first building 0:02 (target <= 0:30)  first rescue 0:13 (target <= 1:00)
+layers reached: L2 3:24  L3 11:16  L4 26:33  L5 never
+rescue pace (target 1-3 min): levels 1-10: 0.3 min/rescue, levels 11-20: 0.8 min/rescue, levels 21-30: 1.6 min/rescue
+rebirth level (31) at 26:33 (target 30-40 min), worth 6 Frost Cores at the rebirth
+tools bought: T2 0:10 (L1), T3 1:18 (L6), T4 3:06 (L10), T5 5:24 (L14), T6 8:10 (L18), T7 10:11 (L20), T8 11:16 (L21), T9 13:49 (L23), T10 16:39 (L25), T11 18:15 (L26), T12 22:15 (L28), T13 23:35 (L29), T14 33:23 (L34)
+Frost Touch bought: Frost Touch I 10:11 (L20), Frost Touch II 25:22 (L30)
+  13 tools, one every 2.6 min on average (longest wait 9.8 min)
+tap share of damage by layer, with Frost Touch (the tool alone): L1 33% (tool 33%), L2 23% (tool 22%), L3 30% (tool 25%), L4 21% (tool 12%)
+held on its sliver for a tap: 0:00 of the run
+-- seed 2
+first building 0:02 (target <= 0:30)  first rescue 0:13 (target <= 1:00)
+layers reached: L2 3:25  L3 11:01  L4 23:45  L5 never
+rescue pace (target 1-3 min): levels 1-10: 0.3 min/rescue, levels 11-20: 0.8 min/rescue, levels 21-30: 1.3 min/rescue
+rebirth level (31) at 23:45 (target 30-40 min), worth 11 Frost Cores at the rebirth
+tools bought: T2 0:10 (L1), T3 1:20 (L6), T4 3:08 (L10), T5 5:22 (L14), T6 8:05 (L18), T7 9:59 (L20), T8 11:01 (L21), T9 13:29 (L23), T10 15:24 (L25), T11 16:26 (L26), T12 19:02 (L28), T13 20:20 (L29), T14 32:02 (L33)
+Frost Touch bought: Frost Touch I 9:59 (L20), Frost Touch II 21:53 (L30)
+  13 tools, one every 2.5 min on average (longest wait 11.7 min)
+tap share of damage by layer, with Frost Touch (the tool alone): L1 33% (tool 33%), L2 23% (tool 21%), L3 29% (tool 23%), L4 53% (tool 48%)
+held on its sliver for a tap: 0:00 of the run
+-- seed 3
+first building 0:02 (target <= 0:30)  first rescue 0:13 (target <= 1:00)
+layers reached: L2 3:25  L3 10:50  L4 28:42  L5 never
+rescue pace (target 1-3 min): levels 1-10: 0.3 min/rescue, levels 11-20: 0.8 min/rescue, levels 21-30: 1.9 min/rescue
+rebirth level (31) at 28:42 (target 30-40 min), worth 4 Frost Cores at the rebirth
+tools bought: T2 0:10 (L1), T3 1:20 (L6), T4 3:08 (L10), T5 5:22 (L14), T6 8:05 (L18), T7 9:52 (L20), T8 10:50 (L21), T9 13:05 (L23), T10 15:49 (L25), T11 17:20 (L26), T12 21:15 (L28), T13 23:27 (L29)
+Frost Touch bought: Frost Touch I 9:52 (L20), Frost Touch II 27:39 (L30)
+  12 tools, one every 2.0 min on average (longest wait 3.9 min)
+tap share of damage by layer, with Frost Touch (the tool alone): L1 33% (tool 33%), L2 23% (tool 21%), L3 29% (tool 24%), L4 25% (tool 16%)
+held on its sliver for a tap: 0:00 of the run
+== Fast (7 taps/s), first run, seeds 1-3 ==
+-- seed 1
+first building 0:02 (target <= 0:30)  first rescue 0:11 (target <= 1:00)
+layers reached: L2 3:05  L3 10:34  L4 24:56  L5 never
+rescue pace (target 1-3 min): levels 1-10: 0.3 min/rescue, levels 11-20: 0.8 min/rescue, levels 21-30: 1.5 min/rescue
+rebirth level (31) at 24:56 (target 30-40 min), worth 12 Frost Cores at the rebirth
+tools bought: T2 0:08 (L1), T3 1:09 (L6), T4 2:41 (L10), T5 4:52 (L14), T6 7:40 (L18), T7 9:32 (L20), T8 10:34 (L21), T9 12:55 (L23), T10 15:35 (L25), T11 17:06 (L26), T12 20:55 (L28), T13 22:07 (L29), T14 31:16 (L33)
+Frost Touch bought: Frost Touch I 9:32 (L20), Frost Touch II 23:37 (L30)
+  13 tools, one every 2.4 min on average (longest wait 9.1 min)
+tap share of damage by layer, with Frost Touch (the tool alone): L1 37% (tool 37%), L2 26% (tool 24%), L3 33% (tool 27%), L4 54% (tool 48%)
+held on its sliver for a tap: 0:00 of the run
+-- seed 2
+first building 0:02 (target <= 0:30)  first rescue 0:11 (target <= 1:00)
+layers reached: L2 3:06  L3 10:17  L4 22:16  L5 never
+rescue pace (target 1-3 min): levels 1-10: 0.3 min/rescue, levels 11-20: 0.7 min/rescue, levels 21-30: 1.2 min/rescue
+rebirth level (31) at 22:16 (target 30-40 min), worth 12 Frost Cores at the rebirth
+tools bought: T2 0:08 (L1), T3 1:09 (L6), T4 2:46 (L10), T5 4:50 (L14), T6 7:30 (L18), T7 9:19 (L20), T8 10:40 (L21), T9 12:38 (L23), T10 14:25 (L25), T11 15:24 (L26), T12 17:49 (L28), T13 19:03 (L29), T14 29:54 (L33)
+Frost Touch bought: Frost Touch I 9:19 (L20), Frost Touch II 20:29 (L30)
+  13 tools, one every 2.3 min on average (longest wait 10.9 min)
+tap share of damage by layer, with Frost Touch (the tool alone): L1 37% (tool 37%), L2 25% (tool 24%), L3 31% (tool 25%), L4 55% (tool 49%)
+held on its sliver for a tap: 0:00 of the run
+-- seed 3
+first building 0:02 (target <= 0:30)  first rescue 0:11 (target <= 1:00)
+layers reached: L2 3:06  L3 10:07  L4 26:55  L5 never
+rescue pace (target 1-3 min): levels 1-10: 0.3 min/rescue, levels 11-20: 0.7 min/rescue, levels 21-30: 1.8 min/rescue
+rebirth level (31) at 26:55 (target 30-40 min), worth 4 Frost Cores at the rebirth
+tools bought: T2 0:08 (L1), T3 1:09 (L6), T4 2:46 (L10), T5 4:50 (L14), T6 7:30 (L18), T7 9:13 (L20), T8 10:18 (L21), T9 12:17 (L23), T10 14:48 (L25), T11 16:14 (L26), T12 19:55 (L28), T13 21:57 (L29)
+Frost Touch bought: Frost Touch I 9:13 (L20), Frost Touch II 25:36 (L30)
+  12 tools, one every 1.8 min on average (longest wait 3.7 min)
+tap share of damage by layer, with Frost Touch (the tool alone): L1 37% (tool 37%), L2 25% (tool 24%), L3 32% (tool 27%), L4 28% (tool 18%)
+held on its sliver for a tap: 0:00 of the run
+== Capped (10 taps/s, the server's cap), first run, seeds 1-3 ==
+-- seed 1
+first building 0:01 (target <= 0:30)  first rescue 0:08 (target <= 1:00)
+layers reached: L2 2:39  L3 8:52  L4 20:58  L5 never
+rescue pace (target 1-3 min): levels 1-10: 0.3 min/rescue, levels 11-20: 0.6 min/rescue, levels 21-30: 1.2 min/rescue
+rebirth level (31) at 20:58 (target 30-40 min), worth 14 Frost Cores at the rebirth
+tools bought: T2 0:06 (L1), T3 0:57 (L6), T4 2:18 (L10), T5 4:02 (L14), T6 6:25 (L18), T7 7:59 (L20), T8 8:52 (L21), T9 10:44 (L23), T10 12:58 (L25), T11 14:16 (L26), T12 17:32 (L28), T13 18:32 (L29), T14 26:49 (L34)
+Frost Touch bought: Frost Touch I 7:32 (L19), Frost Touch II 18:59 (L29)
+  13 tools, one every 2.1 min on average (longest wait 8.3 min)
+tap share of damage by layer, with Frost Touch (the tool alone): L1 44% (tool 44%), L2 31% (tool 28%), L3 41% (tool 33%), L4 63% (tool 55%)
+held on its sliver for a tap: 0:00 of the run
+-- seed 2
+first building 0:01 (target <= 0:30)  first rescue 0:08 (target <= 1:00)
+layers reached: L2 2:41  L3 8:38  L4 18:30  L5 never
+rescue pace (target 1-3 min): levels 1-10: 0.3 min/rescue, levels 11-20: 0.6 min/rescue, levels 21-30: 1.0 min/rescue
+rebirth level (31) at 18:30 (target 30-40 min), worth 13 Frost Cores at the rebirth
+tools bought: T2 0:06 (L1), T3 0:58 (L6), T4 2:25 (L10), T5 4:02 (L14), T6 6:18 (L18), T7 7:48 (L20), T8 8:38 (L21), T9 10:27 (L23), T10 11:55 (L25), T11 12:47 (L26), T12 14:44 (L28), T13 15:47 (L29), T14 24:35 (L33)
+Frost Touch bought: Frost Touch I 7:20 (L19), Frost Touch II 15:47 (L29)
+  13 tools, one every 1.9 min on average (longest wait 8.8 min)
+tap share of damage by layer, with Frost Touch (the tool alone): L1 43% (tool 43%), L2 31% (tool 28%), L3 39% (tool 30%), L4 63% (tool 56%)
+held on its sliver for a tap: 0:00 of the run
+-- seed 3
+first building 0:01 (target <= 0:30)  first rescue 0:08 (target <= 1:00)
+layers reached: L2 2:41  L3 8:29  L4 22:43  L5 never
+rescue pace (target 1-3 min): levels 1-10: 0.3 min/rescue, levels 11-20: 0.6 min/rescue, levels 21-30: 1.5 min/rescue
+rebirth level (31) at 22:43 (target 30-40 min), worth 5 Frost Cores at the rebirth
+tools bought: T2 0:06 (L1), T3 0:58 (L6), T4 2:25 (L10), T5 4:01 (L14), T6 6:18 (L18), T7 7:42 (L20), T8 8:29 (L21), T9 10:13 (L23), T10 12:20 (L25), T11 13:35 (L26), T12 16:45 (L28), T13 18:26 (L29)
+Frost Touch bought: Frost Touch I 7:15 (L19), Frost Touch II 19:44 (L29)
+  12 tools, one every 1.5 min on average (longest wait 3.2 min)
+tap share of damage by layer, with Frost Touch (the tool alone): L1 43% (tool 43%), L2 31% (tool 28%), L3 41% (tool 32%), L4 33% (tool 19%)
+held on its sliver for a tap: 0:00 of the run
+== Time to the rebirth level (31), first run, the average of seeds 1-3 ==
+Relaxed (2 taps/s)                       37:09  (37:27, 33:33, 40:28)
+Normal (4 taps/s)                        30:35  (30:56, 27:31, 33:19)
+Normal with Auto Pick (4 + 2 taps/s)     26:20  (26:33, 23:45, 28:42)
+Fast (7 taps/s)                          24:42  (24:56, 22:16, 26:55)
+Capped (10 taps/s, the server's cap)     20:44  (20:58, 18:30, 22:43)
+== Tap share of damage by layer, first run, the average of seeds 1-3, with Frost Touch (the tool alone) ==
+Relaxed (2 taps/s)                       L1 18% (tool 18%), L2 9% (tool 9%), L3 11% (tool 9%), L4 7% (tool 5%)
+Normal (4 taps/s)                        L1 31% (tool 31%), L2 17% (tool 16%), L3 21% (tool 18%), L4 15% (tool 9%)
+Normal with Auto Pick (4 + 2 taps/s)     L1 33% (tool 33%), L2 23% (tool 21%), L3 29% (tool 24%), L4 33% (tool 25%)
+Fast (7 taps/s)                          L1 37% (tool 37%), L2 25% (tool 24%), L3 32% (tool 26%), L4 46% (tool 38%)
+Capped (10 taps/s, the server's cap)     L1 43% (tool 43%), L2 31% (tool 28%), L3 40% (tool 32%), L4 53% (tool 43%)
+
+# tools/economy_sim.py --first --no-final-blow: the old rule (buildings rescue too), to compare
+SIM_OK
+== AFK: 4 taps/s for 10 minutes, then 20 minutes of buildings only (no taps, no Auto Pick) [old rule: buildings rescue] ==
+seed 1: level 18 at 10:00 -> level 28 at 30:00 (10 rescues while AFK); crystals while AFK 20.4M (1.02M/min); held on its sliver 0:00
+seed 2: level 18 at 10:00 -> level 30 at 30:00 (12 rescues while AFK); crystals while AFK 57.6M (2.88M/min); held on its sliver 0:00
+seed 3: level 18 at 10:00 -> level 28 at 30:00 (10 rescues while AFK); crystals while AFK 23.1M (1.16M/min); held on its sliver 0:00
+== Relaxed (2 taps/s), first run, seeds 1-3 ==
+-- seed 1
+first building 0:07 (target <= 0:30)  first rescue 0:38 (target <= 1:00)
+layers reached: L2 6:10  L3 16:54  L4 37:26  L5 never
+rescue pace (target 1-3 min): levels 1-10: 0.6 min/rescue, levels 11-20: 1.1 min/rescue, levels 21-30: 2.1 min/rescue
+rebirth level (31) at 37:26 (target 30-40 min), worth 6 Frost Cores at the rebirth
+tools bought: T2 0:28 (L1), T3 4:42 (L9), T4 5:42 (L10), T5 9:14 (L14), T6 12:55 (L18), T7 15:30 (L20), T8 17:08 (L21), T9 21:12 (L23), T10 26:17 (L25), T11 26:35 (L26), T12 33:39 (L29), T13 36:04 (L30)
+Frost Touch bought: Frost Touch I 20:19 (L23), Frost Touch II 42:13 (L33)
+  12 tools, one every 3.0 min on average (longest wait 7.1 min)
+tap share of damage by layer, with Frost Touch (the tool alone): L1 18% (tool 18%), L2 10% (tool 10%), L3 11% (tool 9%), L4 7% (tool 5%)
+held on its sliver for a tap: 0:00 of the run
+-- seed 2
+first building 0:07 (target <= 0:30)  first rescue 0:38 (target <= 1:00)
+layers reached: L2 6:12  L3 16:32  L4 33:31  L5 never
+rescue pace (target 1-3 min): levels 1-10: 0.6 min/rescue, levels 11-20: 1.1 min/rescue, levels 21-30: 1.7 min/rescue
+rebirth level (31) at 33:31 (target 30-40 min), worth 5 Frost Cores at the rebirth
+tools bought: T2 0:28 (L1), T3 4:43 (L9), T4 5:44 (L10), T5 9:11 (L14), T6 12:43 (L18), T7 15:15 (L20), T8 16:40 (L21), T9 20:25 (L23), T10 23:32 (L25), T11 23:54 (L26), T12 28:59 (L28), T13 31:43 (L30)
+Frost Touch bought: Frost Touch I 19:51 (L23), Frost Touch II 39:11 (L33)
+  12 tools, one every 2.6 min on average (longest wait 5.1 min)
+tap share of damage by layer, with Frost Touch (the tool alone): L1 18% (tool 18%), L2 9% (tool 9%), L3 10% (tool 9%), L4 7% (tool 5%)
+held on its sliver for a tap: 0:00 of the run
+-- seed 3
+first building 0:07 (target <= 0:30)  first rescue 0:38 (target <= 1:00)
+layers reached: L2 6:12  L3 16:20  L4 40:26  L5 never
+rescue pace (target 1-3 min): levels 1-10: 0.6 min/rescue, levels 11-20: 1.0 min/rescue, levels 21-30: 2.5 min/rescue
+rebirth level (31) at 40:26 (target 30-40 min), worth 4 Frost Cores at the rebirth
+tools bought: T2 0:28 (L1), T3 4:43 (L9), T4 5:44 (L10), T5 9:12 (L14), T6 12:45 (L18), T7 15:22 (L20), T8 16:20 (L21), T9 20:07 (L23), T10 25:03 (L25), T11 25:19 (L26), T12 33:39 (L29), T13 39:04 (L30)
+Frost Touch bought: Frost Touch I 19:25 (L22)
+  12 tools, one every 3.3 min on average (longest wait 8.3 min)
+tap share of damage by layer, with Frost Touch (the tool alone): L1 18% (tool 18%), L2 9% (tool 9%), L3 11% (tool 9%)
+held on its sliver for a tap: 0:00 of the run
+== Normal (4 taps/s), first run, seeds 1-3 ==
+-- seed 1
+first building 0:03 (target <= 0:30)  first rescue 0:19 (target <= 1:00)
+layers reached: L2 4:17  L3 13:19  L4 30:56  L5 never
+rescue pace (target 1-3 min): levels 1-10: 0.4 min/rescue, levels 11-20: 0.9 min/rescue, levels 21-30: 1.8 min/rescue
+rebirth level (31) at 30:56 (target 30-40 min), worth 6 Frost Cores at the rebirth
+tools bought: T2 0:14 (L1), T3 1:53 (L6), T4 3:45 (L10), T5 6:30 (L14), T6 9:49 (L18), T7 12:11 (L20), T8 13:19 (L21), T9 16:08 (L23), T10 19:26 (L25), T11 21:19 (L26), T12 26:00 (L28), T13 27:34 (L29)
+Frost Touch bought: Frost Touch I 12:25 (L20), Frost Touch II 32:25 (L31)
+  12 tools, one every 2.3 min on average (longest wait 4.7 min)
+tap share of damage by layer, with Frost Touch (the tool alone): L1 31% (tool 31%), L2 17% (tool 16%), L3 22% (tool 19%), L4 15% (tool 9%)
+held on its sliver for a tap: 0:00 of the run
+-- seed 2
+first building 0:03 (target <= 0:30)  first rescue 0:19 (target <= 1:00)
+layers reached: L2 4:18  L3 12:59  L4 27:31  L5 never
+rescue pace (target 1-3 min): levels 1-10: 0.4 min/rescue, levels 11-20: 0.9 min/rescue, levels 21-30: 1.5 min/rescue
+rebirth level (31) at 27:31 (target 30-40 min), worth 6 Frost Cores at the rebirth
+tools bought: T2 0:14 (L1), T3 1:55 (L6), T4 3:45 (L10), T5 6:29 (L14), T6 9:39 (L18), T7 11:50 (L20), T8 12:59 (L21), T9 15:43 (L23), T10 18:00 (L25), T11 19:12 (L26), T12 22:12 (L28), T13 23:40 (L29)
+Frost Touch bought: Frost Touch I 12:03 (L20), Frost Touch II 29:12 (L31)
+  12 tools, one every 2.0 min on average (longest wait 3.2 min)
+tap share of damage by layer, with Frost Touch (the tool alone): L1 31% (tool 31%), L2 17% (tool 16%), L3 21% (tool 17%), L4 15% (tool 9%)
+held on its sliver for a tap: 0:00 of the run
+-- seed 3
+first building 0:03 (target <= 0:30)  first rescue 0:19 (target <= 1:00)
+layers reached: L2 4:18  L3 12:48  L4 33:19  L5 never
+rescue pace (target 1-3 min): levels 1-10: 0.4 min/rescue, levels 11-20: 0.9 min/rescue, levels 21-30: 2.1 min/rescue
+rebirth level (31) at 33:19 (target 30-40 min), worth 4 Frost Cores at the rebirth
+tools bought: T2 0:14 (L1), T3 1:55 (L6), T4 3:45 (L10), T5 6:27 (L14), T6 9:40 (L18), T7 11:42 (L20), T8 12:48 (L21), T9 15:31 (L23), T10 18:37 (L25), T11 20:22 (L26), T12 24:45 (L28), T13 27:23 (L29)
+Frost Touch bought: Frost Touch I 11:50 (L20)
+  12 tools, one every 2.3 min on average (longest wait 4.4 min)
+tap share of damage by layer, with Frost Touch (the tool alone): L1 31% (tool 31%), L2 17% (tool 16%), L3 22% (tool 18%)
+held on its sliver for a tap: 0:00 of the run
+== Normal with Auto Pick (4 + 2 taps/s), first run, seeds 1-3 ==
+-- seed 1
+first building 0:02 (target <= 0:30)  first rescue 0:13 (target <= 1:00)
+layers reached: L2 3:24  L3 11:16  L4 26:33  L5 never
+rescue pace (target 1-3 min): levels 1-10: 0.3 min/rescue, levels 11-20: 0.8 min/rescue, levels 21-30: 1.6 min/rescue
+rebirth level (31) at 26:33 (target 30-40 min), worth 6 Frost Cores at the rebirth
+tools bought: T2 0:10 (L1), T3 1:18 (L6), T4 3:06 (L10), T5 5:24 (L14), T6 8:10 (L18), T7 10:11 (L20), T8 11:16 (L21), T9 13:49 (L23), T10 16:39 (L25), T11 18:15 (L26), T12 22:15 (L28), T13 23:35 (L29), T14 33:23 (L34)
+Frost Touch bought: Frost Touch I 10:11 (L20), Frost Touch II 25:22 (L30)
+  13 tools, one every 2.6 min on average (longest wait 9.8 min)
+tap share of damage by layer, with Frost Touch (the tool alone): L1 33% (tool 33%), L2 23% (tool 22%), L3 30% (tool 25%), L4 21% (tool 12%)
+held on its sliver for a tap: 0:00 of the run
+-- seed 2
+first building 0:02 (target <= 0:30)  first rescue 0:13 (target <= 1:00)
+layers reached: L2 3:25  L3 11:01  L4 23:45  L5 never
+rescue pace (target 1-3 min): levels 1-10: 0.3 min/rescue, levels 11-20: 0.8 min/rescue, levels 21-30: 1.3 min/rescue
+rebirth level (31) at 23:45 (target 30-40 min), worth 11 Frost Cores at the rebirth
+tools bought: T2 0:10 (L1), T3 1:20 (L6), T4 3:08 (L10), T5 5:22 (L14), T6 8:05 (L18), T7 9:59 (L20), T8 11:01 (L21), T9 13:29 (L23), T10 15:24 (L25), T11 16:26 (L26), T12 19:02 (L28), T13 20:20 (L29), T14 32:02 (L33)
+Frost Touch bought: Frost Touch I 9:59 (L20), Frost Touch II 21:53 (L30)
+  13 tools, one every 2.5 min on average (longest wait 11.7 min)
+tap share of damage by layer, with Frost Touch (the tool alone): L1 33% (tool 33%), L2 23% (tool 21%), L3 29% (tool 23%), L4 53% (tool 48%)
+held on its sliver for a tap: 0:00 of the run
+-- seed 3
+first building 0:02 (target <= 0:30)  first rescue 0:13 (target <= 1:00)
+layers reached: L2 3:25  L3 10:50  L4 28:42  L5 never
+rescue pace (target 1-3 min): levels 1-10: 0.3 min/rescue, levels 11-20: 0.8 min/rescue, levels 21-30: 1.9 min/rescue
+rebirth level (31) at 28:42 (target 30-40 min), worth 4 Frost Cores at the rebirth
+tools bought: T2 0:10 (L1), T3 1:20 (L6), T4 3:08 (L10), T5 5:22 (L14), T6 8:05 (L18), T7 9:52 (L20), T8 10:50 (L21), T9 13:05 (L23), T10 15:49 (L25), T11 17:20 (L26), T12 21:15 (L28), T13 23:27 (L29)
+Frost Touch bought: Frost Touch I 9:52 (L20), Frost Touch II 27:39 (L30)
+  12 tools, one every 2.0 min on average (longest wait 3.9 min)
+tap share of damage by layer, with Frost Touch (the tool alone): L1 33% (tool 33%), L2 23% (tool 21%), L3 29% (tool 24%), L4 25% (tool 16%)
+held on its sliver for a tap: 0:00 of the run
+== Fast (7 taps/s), first run, seeds 1-3 ==
+-- seed 1
+first building 0:02 (target <= 0:30)  first rescue 0:11 (target <= 1:00)
+layers reached: L2 3:05  L3 10:34  L4 24:56  L5 never
+rescue pace (target 1-3 min): levels 1-10: 0.3 min/rescue, levels 11-20: 0.8 min/rescue, levels 21-30: 1.5 min/rescue
+rebirth level (31) at 24:56 (target 30-40 min), worth 12 Frost Cores at the rebirth
+tools bought: T2 0:08 (L1), T3 1:09 (L6), T4 2:41 (L10), T5 4:52 (L14), T6 7:40 (L18), T7 9:32 (L20), T8 10:34 (L21), T9 12:55 (L23), T10 15:35 (L25), T11 17:06 (L26), T12 20:55 (L28), T13 22:07 (L29), T14 31:16 (L33)
+Frost Touch bought: Frost Touch I 9:32 (L20), Frost Touch II 23:37 (L30)
+  13 tools, one every 2.4 min on average (longest wait 9.1 min)
+tap share of damage by layer, with Frost Touch (the tool alone): L1 37% (tool 37%), L2 26% (tool 24%), L3 33% (tool 27%), L4 54% (tool 48%)
+held on its sliver for a tap: 0:00 of the run
+-- seed 2
+first building 0:02 (target <= 0:30)  first rescue 0:11 (target <= 1:00)
+layers reached: L2 3:06  L3 10:17  L4 22:16  L5 never
+rescue pace (target 1-3 min): levels 1-10: 0.3 min/rescue, levels 11-20: 0.7 min/rescue, levels 21-30: 1.2 min/rescue
+rebirth level (31) at 22:16 (target 30-40 min), worth 12 Frost Cores at the rebirth
+tools bought: T2 0:08 (L1), T3 1:09 (L6), T4 2:46 (L10), T5 4:50 (L14), T6 7:30 (L18), T7 9:19 (L20), T8 10:40 (L21), T9 12:38 (L23), T10 14:25 (L25), T11 15:24 (L26), T12 17:49 (L28), T13 19:03 (L29), T14 29:54 (L33)
+Frost Touch bought: Frost Touch I 9:19 (L20), Frost Touch II 20:29 (L30)
+  13 tools, one every 2.3 min on average (longest wait 10.9 min)
+tap share of damage by layer, with Frost Touch (the tool alone): L1 37% (tool 37%), L2 25% (tool 24%), L3 31% (tool 25%), L4 55% (tool 49%)
+held on its sliver for a tap: 0:00 of the run
+-- seed 3
+first building 0:02 (target <= 0:30)  first rescue 0:11 (target <= 1:00)
+layers reached: L2 3:06  L3 10:07  L4 26:55  L5 never
+rescue pace (target 1-3 min): levels 1-10: 0.3 min/rescue, levels 11-20: 0.7 min/rescue, levels 21-30: 1.8 min/rescue
+rebirth level (31) at 26:55 (target 30-40 min), worth 4 Frost Cores at the rebirth
+tools bought: T2 0:08 (L1), T3 1:09 (L6), T4 2:46 (L10), T5 4:50 (L14), T6 7:30 (L18), T7 9:13 (L20), T8 10:18 (L21), T9 12:17 (L23), T10 14:48 (L25), T11 16:14 (L26), T12 19:55 (L28), T13 21:57 (L29)
+Frost Touch bought: Frost Touch I 9:13 (L20), Frost Touch II 25:36 (L30)
+  12 tools, one every 1.8 min on average (longest wait 3.7 min)
+tap share of damage by layer, with Frost Touch (the tool alone): L1 37% (tool 37%), L2 25% (tool 24%), L3 32% (tool 27%), L4 28% (tool 18%)
+held on its sliver for a tap: 0:00 of the run
+== Capped (10 taps/s, the server's cap), first run, seeds 1-3 ==
+-- seed 1
+first building 0:01 (target <= 0:30)  first rescue 0:08 (target <= 1:00)
+layers reached: L2 2:39  L3 8:52  L4 20:58  L5 never
+rescue pace (target 1-3 min): levels 1-10: 0.3 min/rescue, levels 11-20: 0.6 min/rescue, levels 21-30: 1.2 min/rescue
+rebirth level (31) at 20:58 (target 30-40 min), worth 14 Frost Cores at the rebirth
+tools bought: T2 0:06 (L1), T3 0:57 (L6), T4 2:18 (L10), T5 4:02 (L14), T6 6:25 (L18), T7 7:59 (L20), T8 8:52 (L21), T9 10:44 (L23), T10 12:58 (L25), T11 14:16 (L26), T12 17:32 (L28), T13 18:32 (L29), T14 26:49 (L34)
+Frost Touch bought: Frost Touch I 7:32 (L19), Frost Touch II 18:59 (L29)
+  13 tools, one every 2.1 min on average (longest wait 8.3 min)
+tap share of damage by layer, with Frost Touch (the tool alone): L1 44% (tool 44%), L2 31% (tool 28%), L3 41% (tool 33%), L4 63% (tool 55%)
+held on its sliver for a tap: 0:00 of the run
+-- seed 2
+first building 0:01 (target <= 0:30)  first rescue 0:08 (target <= 1:00)
+layers reached: L2 2:41  L3 8:38  L4 18:30  L5 never
+rescue pace (target 1-3 min): levels 1-10: 0.3 min/rescue, levels 11-20: 0.6 min/rescue, levels 21-30: 1.0 min/rescue
+rebirth level (31) at 18:30 (target 30-40 min), worth 13 Frost Cores at the rebirth
+tools bought: T2 0:06 (L1), T3 0:58 (L6), T4 2:25 (L10), T5 4:02 (L14), T6 6:18 (L18), T7 7:48 (L20), T8 8:38 (L21), T9 10:27 (L23), T10 11:55 (L25), T11 12:47 (L26), T12 14:44 (L28), T13 15:47 (L29), T14 24:35 (L33)
+Frost Touch bought: Frost Touch I 7:20 (L19), Frost Touch II 15:47 (L29)
+  13 tools, one every 1.9 min on average (longest wait 8.8 min)
+tap share of damage by layer, with Frost Touch (the tool alone): L1 43% (tool 43%), L2 31% (tool 28%), L3 39% (tool 30%), L4 63% (tool 56%)
+held on its sliver for a tap: 0:00 of the run
+-- seed 3
+first building 0:01 (target <= 0:30)  first rescue 0:08 (target <= 1:00)
+layers reached: L2 2:41  L3 8:29  L4 22:43  L5 never
+rescue pace (target 1-3 min): levels 1-10: 0.3 min/rescue, levels 11-20: 0.6 min/rescue, levels 21-30: 1.5 min/rescue
+rebirth level (31) at 22:43 (target 30-40 min), worth 5 Frost Cores at the rebirth
+tools bought: T2 0:06 (L1), T3 0:58 (L6), T4 2:25 (L10), T5 4:01 (L14), T6 6:18 (L18), T7 7:42 (L20), T8 8:29 (L21), T9 10:13 (L23), T10 12:20 (L25), T11 13:35 (L26), T12 16:45 (L28), T13 18:26 (L29)
+Frost Touch bought: Frost Touch I 7:15 (L19), Frost Touch II 19:44 (L29)
+  12 tools, one every 1.5 min on average (longest wait 3.2 min)
+tap share of damage by layer, with Frost Touch (the tool alone): L1 43% (tool 43%), L2 31% (tool 28%), L3 41% (tool 32%), L4 33% (tool 19%)
+held on its sliver for a tap: 0:00 of the run
+== Time to the rebirth level (31), first run, the average of seeds 1-3 ==
+Relaxed (2 taps/s)                       37:07  (37:26, 33:31, 40:26)
+Normal (4 taps/s)                        30:35  (30:56, 27:31, 33:19)
+Normal with Auto Pick (4 + 2 taps/s)     26:20  (26:33, 23:45, 28:42)
+Fast (7 taps/s)                          24:42  (24:56, 22:16, 26:55)
+Capped (10 taps/s, the server's cap)     20:44  (20:58, 18:30, 22:43)
+== Tap share of damage by layer, first run, the average of seeds 1-3, with Frost Touch (the tool alone) ==
+Relaxed (2 taps/s)                       L1 18% (tool 18%), L2 9% (tool 9%), L3 11% (tool 9%), L4 7% (tool 5%)
+Normal (4 taps/s)                        L1 31% (tool 31%), L2 17% (tool 16%), L3 21% (tool 18%), L4 15% (tool 9%)
+Normal with Auto Pick (4 + 2 taps/s)     L1 33% (tool 33%), L2 23% (tool 21%), L3 29% (tool 24%), L4 33% (tool 25%)
+Fast (7 taps/s)                          L1 37% (tool 37%), L2 25% (tool 24%), L3 32% (tool 26%), L4 46% (tool 38%)
+Capped (10 taps/s, the server's cap)     L1 43% (tool 43%), L2 31% (tool 28%), L3 40% (tool 32%), L4 53% (tool 43%)

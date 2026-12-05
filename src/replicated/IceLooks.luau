@@ -35,6 +35,11 @@ IceLooks.Glow = {
 	Mythic = { Color = Color3.fromRGB(255, 255, 255), Brightness = 4.5, Range = 26, Mode = "Rainbow" },
 }
 
+-- The final blow (the block waits on its last sliver for its owner's own hit: the plot's AwaitTap): the light glows
+-- brighter by Boost and pulses PulseSpeed times a second (Glow lights a Common block, which has none of its own), the
+-- look's glow strengthens, and the block swells gently by Swell (a share of its size) with each pulse.
+IceLooks.Ready = { Glow = { Color = Color3.fromRGB(205, 240, 255), Brightness = 2.2, Range = 16 }, Boost = 1.6, PulseSpeed = 5, Swell = 0.035 }
+
 -- The rarity colours used by banners and labels (also the Book's page tabs).
 IceLooks.RarityColors = {
 	Common = Color3.fromRGB(205, 215, 230),

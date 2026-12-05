@@ -12,6 +12,9 @@ Run: python tools/economy_sim.py  (Studio open in Edit mode, like the spec runne
 
 The simulated player:
   - taps at a steady rate (each scenario sets taps per second), only while a block is on the mound;
+  - deals the final blow itself (IceBlockService: the buildings hold a block on its last sliver until the player's own
+    tap or Auto Pick's; crystals still paid): a block the buildings bring to 0 waits for the next tap of the tick
+    (sources.SimNoFinalBlow: the old rule, buildings rescue too, to compare);
   - buys greedily: whatever item pays for itself soonest (cost / extra income, plus the time to
     afford it), as soon as it can afford it. "Income" counts the dead time while the sled brings the
     next block and the rescue fountain, so Fast Sled and Bigger Burst are valued too;
@@ -46,6 +49,8 @@ return function(sources)
 	local NumberFormat = modules.NumberFormat
 
 	local DT = 0.25
+	local FINAL_BLOW = sources.SimNoFinalBlow == nil -- (the player's own hit breaks the block: IceBlockService)
+	local HELD_HP = 1 -- (IceBlockService's last sliver)
 	-- (sources.SimYield: the runner starts the sim in the background; it pauses a moment every half second of work, so
 	-- Studio keeps answering and the result can be collected afterwards)
 	local lastBreath = os.clock()
@@ -209,12 +214,13 @@ return function(sources)
 	local function playRun(data, scenario, rng, clock)
 		local taps = scenario.taps
 		local t = 0
+		local afk = false
 		local hp = LayerConfig.BlockHp(1)
 		local layer = LayerConfig.LayerForLevel(1, data.MaxLayerOpened)
 		local creature, variant = rollNext(data, layer, rng, 0)
 		local sledLeft = 0
 		local log = { firstBuilding = nil, firstRescue = nil, layers = {}, rescues = 0, levelAt = {}, coresAt = {},
-			tools = {}, share = {}, pace = {}, lastRescue = 0, tiers = {} }
+			tools = {}, share = {}, pace = {}, lastRescue = 0, tiers = {}, held = 0 }
 		local target = nil
 		local tapCarry = 0
 		local nextReview = 0
@@ -313,6 +319,12 @@ return function(sources)
 		while t < limit and not rebirthNow do
 			breathe()
 			t += DT
+			-- (the AFK profile: from afkFrom seconds, no taps at all; the buildings keep hitting)
+			if scenario.afkFrom and t >= scenario.afkFrom and not afk then
+				afk = true
+				taps = 0
+				log.afkLevel, log.afkCrystals, log.afkRescues = data.BlockLevel, data.CrystalsThisRun, log.rescues
+			end
 			if sledLeft > 0 then
 				sledLeft -= DT
 			else
@@ -332,9 +344,15 @@ return function(sources)
 				local crystals = damage * crystalMult(data)
 				data.Crystals += crystals
 				data.CrystalsThisRun += crystals
-				hp -= damage
-				if hp <= 0 then
-					rescue()
+				if FINAL_BLOW and hp - damage <= 0 and count == 0 then
+					-- the buildings brought it to 0 without a tap this tick: it waits on its sliver for the player's own hit
+					hp = math.min(hp, HELD_HP)
+					log.held += DT
+				else
+					hp -= damage
+					if hp <= 0 then
+						rescue()
+					end
 				end
 			end
 			if t >= nextSample then
@@ -590,6 +608,20 @@ return function(sources)
 		return table.concat(lines, "\n")
 	end
 
+	-- 0b. AFK: the buildings only (no taps, no Auto Pick) after 10 minutes of normal play: the final blow is the player's,
+	-- so the depth stops while the crystals keep coming.
+	local function sayAfk()
+		say(`== AFK: 4 taps/s for 10 minutes, then 20 minutes of buildings only (no taps, no Auto Pick){if FINAL_BLOW then "" else " [old rule: buildings rescue]"} ==`)
+		for seed = 1, SEEDS do
+			local data = newSave()
+			local log = playRun(data, { name = "AFK", taps = 4, afkFrom = 600, minutes = 30 }, seedRng(seed), { uid = 1 })
+			say(string.format("seed %d: level %d at 10:00 -> level %d at 30:00 (%d rescues while AFK); crystals while AFK %s (%s/min); held on its sliver %s",
+				seed, log.afkLevel or 0, log.level, log.rescues - (log.afkRescues or 0), NumberFormat.Short(log.crystalsThisRun - (log.afkCrystals or 0)),
+				NumberFormat.Short((log.crystalsThisRun - (log.afkCrystals or 0)) / 20), mmss(log.held)))
+		end
+	end
+	sayAfk()
+
 	-- 1. Every tap speed's first run, three seeds each (the same seeds as the normal player's runs below).
 	-- Auto Pick taps 2 a second on top of the player's own; the server takes at most 10 a second (GameConfig.Taps).
 	local speeds = {
@@ -612,6 +644,7 @@ return function(sources)
 			sayTools(log)
 			sayShare(log)
 			table.insert(times, log.levelAt[RebirthConfig.RequiredLevel] or math.huge)
+			say(`held on its sliver for a tap: {mmss(log.held)} of the run`)
 			for number, share in log.share do
 				local sum = shares[number] or { tool = 0, taps = 0, total = 0 }
 				shares[number] = sum

@@ -262,6 +262,11 @@ function BlockBar.new(parent: Instance)
 	hpLimit.MaxTextSize = 32
 	hpLimit.Parent = hpLabel
 	self.hpLabel = hpLabel
+	self.hpColour = hpLabel.TextColor3
+	-- (the final blow: "TAP!" over the HP, bouncing)
+	local hpBounce = Instance.new("UIScale")
+	hpBounce.Parent = hpLabel
+	self.hpBounce = hpBounce
 
 	-- the chips: chunks and flakes (in the bar, not the track: the track clips; above the track, beneath the ends)
 	local chips = Instance.new("Frame")
@@ -684,7 +689,16 @@ function BlockBar:Update(dt: number, info)
 		end
 	end
 
-	self.hpLabel.Text = `{NumberFormat.Short(math.max(0, self.shownHp))} / {NumberFormat.Short(hpMax)}`
+	if info.awaitTap then
+		-- the block waits for your own hit: the word, bouncing, in place of the HP
+		self.hpLabel.Text = info.tapWord or "TAP!"
+		self.hpLabel.TextColor3 = LOOK.TapWord
+		self.hpBounce.Scale = 1 + 0.16 * math.abs(math.sin(self.clock * 5))
+	else
+		self.hpLabel.Text = `{NumberFormat.Short(math.max(0, self.shownHp))} / {NumberFormat.Short(hpMax)}`
+		self.hpLabel.TextColor3 = self.hpColour
+		self.hpBounce.Scale = 1
+	end
 	self.level.Text = tostring(info.level)
 	local layer = math.clamp(info.layer or 1, 1, #LOOK.LayerColours)
 	self.badge.BackgroundColor3 = LOOK.LayerColours[layer]

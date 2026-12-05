@@ -125,12 +125,14 @@ Auras follow the effect rules (your plot at full rate, others at half within 70 
 | 20% | Hairline cracks appear on the surface; one or two chunks break off and fall (at every stage) |
 | 40% | The cracks spread; the frost thins, so the creature's shape is clear |
 | 60% | Long cracks; a little of the creature's real colours shows through the frost |
-| 80% | It wiggles inside, more of its colours show, the glow gets brighter, a heartbeat sound starts |
+| 80% | It wiggles inside, more of its colours show, the glow gets brighter, a heartbeat sound starts (it stops if the block waits for your final blow) |
 | 100% | The ice shatters and the creature breaks free |
 
 [Concept image in the Claude doc: Crack stages: an Epic Mini Yeti gets clearer at 20, 40, 60 and 80 percent, then breaks free at 100 percent\]
 
 **Every hit.** The block squashes about 3% and springs back (a new tap restarts it, never stacking), a small white glint flashes where the tool strikes, and ice chips, crystal bits and the tool's sparks burst out of the exact spot the player clicked or touched (where that ray meets the block, out along the face and towards the camera; a tap that misses the block uses the nearest point of the face towards the camera, a gamepad the middle of that face), and a crunch plays. Its pitch rises slightly during fast tapping streaks. Where the player clicked or touched, a small white flash with a few short white streaks bursts out (about 0.25 s), and "+N" pops up 30-70 px away at a random angle: the crystals that tap earned (the server's figure, so it matches the counter), in the chunky UI font, white with a dark outline and short numbers (+6, +1.2K), popping in with a little jiggle, then floating up and fading in about 0.7 s. With a gamepad it shows at the ice block. Auto Pick's taps don't show it, and reduced effects keeps the number but drops the streaks.
+
+**The final blow is yours.** A block is only rescued by the player's own hit: a tap (through the server's usual checks: in your plot, at most 10 a second) or Auto Pick's taps (the pass taps for you). Buildings never rescue: a building hit that would bring the block to zero holds it on its last sliver instead, with crystals still paid for every point of damage, until your next hit breaks it. So buildings can't break blocks faster than the reveals play, and a player who walks away keeps earning crystals but stops going deeper. While a block waits, it glows and pulses at its last crack stage, a big "TAP!" bounces over it ("CLICK!" with a mouse, the A button's picture with a gamepad), the block bar shows "TAP!" over the HP with a bounce, and a soft ready chime plays once (the 80% heartbeat stops). The prompt never covers the block bar, its chips, PLOT or a reveal, and is at least 13 px on phones. Shatter Now still rescues at once; Comet Power and the Server Frost Rush work as before. A full inventory's hold comes first: its own "Too many pets" notice shows and no TAP! prompt until a pet is deleted. Offline earnings are unchanged (crystals only). In the economy simulation the run times barely change (the rebirth level at 37:09 at 2 taps a second against 37:07 before, 30:35 at 4, 26:20 with Auto Pick: a tapping player's block waits at most a few seconds a run), and a player who stops tapping after 10 minutes stays at level 18 for the next 20 minutes while still earning about 380–500K crystals a minute (`docs/economy_sim_2026-12-04_final_blow.txt`).
 
 **The rescue reveal: the roulette.** When your own block's HP reaches zero, the rescue is revealed with a roulette that shows how lucky it was. There are two versions:
 
@@ -745,7 +747,7 @@ Launch with 6 passes and 7 kinds of products. Prices were checked against 12 pop
 | Item | Type | Price (Robux) | What it does |
 | --- | --- | --- | --- |
 | 2x Crystals | Pass | 349 | Doubles all crystals, forever |
-| Auto Pick | Pass | 199 | The server taps 2 times a second for you while you're in your plot |
+| Auto Pick | Pass | 199 | The server taps 2 times a second for you while you're in your plot; its taps count as yours, so they deal the final blow |
 | VIP | Pass | 299 | +20% crystals and a gold name tag |
 | Extra Pet Slot | Pass | 399 | One more pet follows you |
 | Pet Squad | Pass | 699 | Two more pets follow you (with Extra Pet Slot, +3 in all) |
