@@ -102,6 +102,19 @@ Nothing else changed (no prices, no other item, no gift twin). The read-back mat
 - The darker pieces in the burst are the kit pieces' inner faces (the block's inside), as in the game's shatter.
 - The Divine number's size at 384x216 (`thumb_odds_titan_preview.png`).
 
-## Part C: the 30-second store video — not started
-- ffmpeg is not installed (not on PATH, no copy anywhere on C:). winget is present at
-  `%LOCALAPPDATA%\Microsoft\WindowsApps\winget.exe`.
+## Part C: the 30-second store video — stopped: ffmpeg is not installed
+
+As asked, Part C stops here. ffmpeg isn't on PATH and there's no copy anywhere on C:. Nothing else was installed. The
+one command to install it (winget is present on this machine):
+
+    winget install --id Gyan.FFmpeg -e
+
+(Gyan's full build includes gdigrab for the screen recording.) Open a new terminal afterwards so PATH has it, and
+`ffmpeg -version` should answer. Nothing for Part C has been built yet: the storyboard debug actions, the recording,
+the soundtrack and `tools/make_store_video.py` all start once ffmpeg is there.
+
+## Finish
+- Not merged: the request merges `store-assets-pass` into main once every check passes, and Part C hasn't run. Parts A
+  and B are committed on the branch (442b3dd, 2fe7210); nothing pushed.
+- Studio left in Edit, Device Simulator off (default viewport, scaling back to Fit to Window), no Workspace test
+  switches, nothing staged left in the place. The place wasn't saved (nothing in it changed).
