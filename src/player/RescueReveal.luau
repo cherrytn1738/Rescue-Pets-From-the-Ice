@@ -247,6 +247,13 @@ local function finish(state, why: string?)
 	log(string.format("%s %s ended at %.2f s (%s)", state.result.CreatureId, if state.full then "full" else "quick", state.t, why or "done"))
 	breakBlock(state)
 	clearCracks(state)
+	if state.full then
+		Effects.SetRevealFocus(nil)
+	end
+	if not state.jingled and why ~= "another rescue" then
+		state.jingled = true -- (the reveal ended before its fill: the rescue still sounds)
+		IceBlocks.Jingle(state.result.CreatureId)
+	end
 	restoreScene(state)
 	if state.connection then
 		state.connection:Disconnect()
@@ -566,6 +573,7 @@ local function begin(payload, blockView, force: string?)
 		end
 		state.ui = RouletteView.new(true)
 		saveScene(state)
+		Effects.SetRevealFocus(state.focus) -- (flying ice crossing the silhouette fades: Effects.Flying)
 		holds[result.CreatureId] = { HoldSeconds = state.line.End - state.line.Break }
 	else
 		state.broken = true

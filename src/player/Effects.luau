@@ -6,6 +6,9 @@ Effects (client): shared bits for world effects.
   Effects.Dip(depth, seconds)  the camera dips down and comes back up (a new layer; skipped with reduced effects)
   Effects.Nudge(depth, seconds) a tiny jolt down and back (the pick's impact; skipped with reduced effects)
   Effects.Debris(props)        a short-lived loose part flying off (chips, shards, crystals)
+  Effects.Flying(part)         a flying piece that fades out of the camera's way (IceLooks.PieceFade): near the camera,
+                               or across a full reveal's silhouette (Effects.SetRevealFocus); Debris parts are flying
+  Effects.SetRevealFocus(position?)  where a full reveal's camera looks (the broken block), nil when it ends
   Effects.Sound(name)          a sound effect from AudioConfig (quiet until the game has sound ids)
 ]]
 local Debris = game:GetService("Debris")
@@ -14,6 +17,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
+
+local IceLooks = require(ReplicatedStorage.IceLooks)
 local MapConfig = require(ReplicatedStorage.MapConfig)
 local UIKit = require(ReplicatedStorage.UIKit)
 local ClientState = require(script.Parent.ClientState)
@@ -75,6 +82,88 @@ function Effects.DebrisGroup(part: BasePart)
 	end
 end
 
+-- Flying pieces fade out of the camera's way (a zoomed-in reveal sent dark slabs of a deep layer's ice past the lens).
+local FADE = IceLooks.PieceFade
+local flying = {} -- [part] = its fade now (0..1)
+local revealFocus = nil
+local fadeConnection = nil
+
+function Effects.SetRevealFocus(position: Vector3?)
+	revealFocus = position
+end
+
+-- The full reveal's card on screen (its silhouette), in viewport pixels: min, max; nil when no reveal is up.
+local function revealCard(): (Vector2?, Vector2?)
+	local gui = Players.LocalPlayer and Players.LocalPlayer.PlayerGui:FindFirstChild("RouletteReveal")
+	local card = gui and gui:FindFirstChild("Card")
+	if not card or not card:IsA("GuiObject") then
+		return nil, nil
+	end
+	local offset = if gui.IgnoreGuiInset then Vector2.zero else Vector2.new(0, GuiService:GetGuiInset().Y)
+	local low = card.AbsolutePosition + offset
+	return low, low + card.AbsoluteSize
+end
+
+local function fadeFrame(dt: number)
+	local camera = Workspace.CurrentCamera
+	if not camera then
+		return
+	end
+	local eye = camera.CFrame.Position
+	local low, high = nil, nil
+	local focusDepth = nil
+	if revealFocus then
+		low, high = revealCard()
+		focusDepth = (revealFocus - eye).Magnitude * FADE.CrossDepth
+	end
+	local any = false
+	local pixelsPerStud = camera.ViewportSize.Y / 2 / math.tan(math.rad(camera.FieldOfView / 2)) -- (at one stud's depth)
+	for part, fade in flying do
+		if not part.Parent then
+			flying[part] = nil
+			continue
+		end
+		any = true
+		local reach = part.Size.Magnitude * 0.5
+		local away = (part.Position - eye).Magnitude - reach
+		local want = math.clamp((FADE.Near + FADE.Soft - away) / FADE.Soft, 0, 1)
+		if want < 1 then
+			local point = camera:WorldToViewportPoint(part.Position)
+			if point.Z > 0 then
+				local radius = reach * pixelsPerStud / point.Z -- (how big it is drawn, in pixels)
+				if radius > FADE.Big * camera.ViewportSize.Y then
+					want = 1 -- a slab right in front of the lens
+				elseif low and focusDepth and point.Z - reach < focusDepth then
+					-- any of it over the silhouette's card, nearer than the block
+					local nearestX = math.clamp(point.X, low.X, high.X)
+					local nearestY = math.clamp(point.Y, low.Y, high.Y)
+					if (point.X - nearestX) ^ 2 + (point.Y - nearestY) ^ 2 <= radius * radius then
+						want = 1
+					end
+				end
+			end
+		end
+		local speed = if want > fade then FADE.InSpeed else FADE.OutSpeed
+		local now = fade + (want - fade) * math.min(1, dt * speed)
+		if math.abs(now - fade) > 0.005 or (want == 0 and fade ~= 0) then
+			now = if now < 0.01 then 0 elseif now > 0.99 then 1 else now
+			flying[part] = now
+			part.LocalTransparencyModifier = now
+		end
+	end
+	if not any and fadeConnection then
+		fadeConnection:Disconnect()
+		fadeConnection = nil
+	end
+end
+
+function Effects.Flying(part: BasePart)
+	flying[part] = 0
+	if not fadeConnection then
+		fadeConnection = RunService.RenderStepped:Connect(fadeFrame)
+	end
+end
+
 function Effects.Debris(props)
 	local part = Instance.new("Part")
 	part.Size = props.Size or Vector3.one * 0.6
@@ -95,6 +184,7 @@ function Effects.Debris(props)
 	part.AssemblyAngularVelocity = props.Spin or Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 12
 	part.Parent = Effects.Folder()
 	Debris:AddItem(part, props.Life or 1.2)
+	Effects.Flying(part)
 	return part
 end
 

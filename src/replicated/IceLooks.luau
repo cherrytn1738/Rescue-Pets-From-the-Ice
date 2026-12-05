@@ -40,6 +40,13 @@ IceLooks.Glow = {
 -- look's glow strengthens, and the block swells gently by Swell (a share of its size) with each pulse.
 IceLooks.Ready = { Glow = { Color = Color3.fromRGB(205, 240, 255), Brightness = 2.2, Range = 16 }, Boost = 1.6, PulseSpeed = 5, Swell = 0.035 }
 
+-- Flying ice (the shatter's pieces, the crack stages' chunks, debris: Effects.Flying) fades out of the camera's way, like
+-- PetFade does for pets: a piece whose nearest side comes within Near studs of the camera (fading in over Soft studs
+-- before that), one drawn bigger than Big of the screen's height across (a slab right in front of the lens), or, while a
+-- full reveal is up, one crossing the view of its silhouette (any of it over the reveal's card, nearer the camera than
+-- CrossDepth of the way to the broken block). Fades out at InSpeed (quick), back at OutSpeed.
+IceLooks.PieceFade = { Near = 4, Soft = 3, Big = 0.18, CrossDepth = 0.7, InSpeed = 25, OutSpeed = 6 }
+
 -- The rarity colours used by banners and labels (also the Book's page tabs).
 IceLooks.RarityColors = {
 	Common = Color3.fromRGB(205, 215, 230),

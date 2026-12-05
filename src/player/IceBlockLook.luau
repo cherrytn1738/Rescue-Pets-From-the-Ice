@@ -449,6 +449,7 @@ local function chunkFrom(look, template: BasePart, pivot: CFrame): BasePart
 	Effects.DebrisGroup(part)
 	part.CastShadow = false
 	part.Parent = Effects.Folder()
+	Effects.Flying(part) -- (fades out of the camera's way: IceLooks.PieceFade)
 	return part
 end
 
