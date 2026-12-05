@@ -5,6 +5,10 @@ the server works luck out and applies it when it rolls a block (IceBlockService.
 Sources: Lucky Ice (a pass with Luck, GamePasses), the Luck Potion (data.LuckPotion: seconds left, counting down only
 while the player is in the game, saved), Server Luck (everyone in this server, not saved), the rebirth rank and the
 Creature Book's Golden page, plus a debug bonus for the session (Studio's debug menu).
+Luck boosts bought with Robux are paid random items (MonetizationConfig's LuckBoost): where they're restricted
+(PaidRandomPolicy, StudioPaidRandomRestricted) a Lucky Ice owner's luck and Server Luck don't apply; free luck does
+(ranks, the Golden page, and every Luck Potion: one can't be bought there, so a potion they have came free). The
+player attribute LuckRestricted (true) tells the Luck window why.
 
   LuckService.Multiplier(player) -> L        1 + the sum of the bonuses, capped (LuckRules.Multiplier)
   LuckService.Bonuses(player) -> { { Source, Bonus } }
@@ -30,6 +34,7 @@ local MonetizationConfig = require(ReplicatedStorage.MonetizationConfig)
 local MonetizationRules = require(ReplicatedStorage.MonetizationRules)
 local Economy = require(script.Parent.Economy)
 local GamePasses = require(script.Parent.GamePasses)
+local PaidRandomPolicy = require(script.Parent.PaidRandomPolicy)
 local PlayerData = require(script.Parent.PlayerData)
 local PurchaseRewards = require(script.Parent.PurchaseRewards)
 
@@ -67,15 +72,16 @@ end
 
 function LuckService.Bonuses(player: Player)
 	local data = PlayerData.Get(player)
+	local paidAllowed = PaidRandomPolicy.IsAllowed(player) -- (luck boosts are paid random items)
 	local bonuses = LuckRules.Bonuses({
 		LuckyIce = false, -- (the pass's own Luck, below: a pass may carry any amount)
 		PotionLeft = if data then data.LuckPotion else 0,
-		ServerLuck = LuckService.ServerLuckOn(),
+		ServerLuck = paidAllowed and LuckService.ServerLuckOn(),
 		Rebirths = if data then data.Rebirths else 0,
 		GoldenBook = goldenBook(data),
 		Debug = debugBonus[player],
 	})
-	local fromPasses = passLuck(player)
+	local fromPasses = if paidAllowed then passLuck(player) else 0
 	if fromPasses > 0 then
 		table.insert(bonuses, 1, { Source = "LuckyIce", Bonus = fromPasses })
 	end
@@ -105,6 +111,10 @@ local function publish(player: Player, data)
 	local shownEnd = player:GetAttribute("LuckPotionEndsAt") or 0
 	if (endsAt == 0) ~= (shownEnd == 0) or math.abs(endsAt - shownEnd) > 2 then
 		player:SetAttribute("LuckPotionEndsAt", endsAt)
+	end
+	local restricted = not PaidRandomPolicy.IsAllowed(player)
+	if player:GetAttribute("LuckRestricted") ~= (restricted or nil) then
+		player:SetAttribute("LuckRestricted", restricted or nil)
 	end
 	if published[player] ~= text then
 		published[player] = text
@@ -177,7 +187,7 @@ Kinds.LuckPotion = {
 			return nil, "Your data isn't ready yet."
 		end
 		local left = PlayerData.Get(player).LuckPotion
-		return `a Luck Potion (x2 luck, {math.floor(left / 60 + 0.5)} minutes left)`
+		return `a Luck Potion ({LuckRules.ItemLabel(LuckConfig.Potion.Bonus)}, {math.floor(left / 60 + 0.5)} minutes left)`
 	end,
 }
 

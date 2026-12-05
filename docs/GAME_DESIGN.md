@@ -84,8 +84,12 @@ Luck raises the chance of rarer creatures and of variants. It is a multiplier L:
 - **The server owns luck:** it works out each player's luck and applies it when it rolls a block; the client only shows it.
 - **The Luck Potion's time** counts down only while the player is in the game and is saved, so a potion bought before leaving is still there next time. Buying more adds time; it never stacks to x3.
 - **Server Luck** works like Server Frost Rush: the buyer's name is announced, another one adds 15 minutes, and it isn't saved (it ends with the server).
-- **Showing it:** a clover readout on the HUD ("Luck x2.5") opens the Luck panel: where the luck comes from (pictures and numbers), this layer's odds per rarity with and without the player's luck (rarities at √L), the variant odds with luck (full L), and buttons for the potion and Server Luck. The potion's and Server Luck's time left show as chips under the block bar. The shop has a Luck section: Lucky Ice, the Luck Potion and Server Luck.
-- **Paid random items:** like Lucky Ice, the Luck Potion and Server Luck aren't paid random items (they change the odds of a free roll and say exactly how), so they are on sale everywhere; only the Mythic Blocks are refused where paid random items are restricted.
+- **Showing it:** a clover readout on the HUD ("Luck x2.5") opens the Luck panel: where the luck comes from (pictures and numbers) and this layer's odds without and with the player's luck, live with every source, in three tabs: RARITIES (√L), VARIANTS and TITLES (full L), every row a percentage (or "1 in X" when tiny) under Roblox's note "Probabilities are rounded; total of displayed individual probabilities may not equal 100%." (the rows add up to 100% before rounding); then the Luck Potion and Server Luck, each with its honest label, SEE ODDS (the odds box switches to now -> with that item) and its price. The potion's and Server Luck's time left show as chips under the block bar. The shop has a Luck section: Lucky Ice, the Luck Potion and Server Luck.
+- **Luck boosts are paid random items.** Roblox's policy lists "probability modifier items: luck boosts", so Lucky Ice, the Luck Potion and Server Luck follow its rules:
+  - **Honest labels:** never just "x2 luck", since the rarities get only √L. Each says what it really does: "x2 variant & title luck, x1.41 rarity luck" (the shop's badge: "x2 VARIANTS & TITLES / x1.41 RARITIES").
+  - **Before purchase:** each shop card's "i ODDS" (beside its buy button) shows this layer's rarity, variant and title odds now and with the item, for this player's luck (a boost they already have adds time, not luck, and says so); the Luck panel's SEE ODDS does the same.
+  - **While active:** the Luck panel's odds are the true odds with every source, updating live.
+  - **Where paid random items are restricted** (PolicyService, per player): all three and their gift twins are hidden in the shop and the Luck panel and refused by the server before any prompt, as gifts (to or from such a player) and as receipts, like the Mythic Blocks. A Lucky Ice owner there keeps the pass, but its luck doesn't apply, nor does Server Luck bought by someone else; the panel says so. Free luck stays: ranks, the Golden page, and every Luck Potion they have (advent, daily calendar, invites: one can't be bought there).
 
 ## The ice block
 
@@ -793,18 +797,18 @@ Launch with 6 passes and 7 kinds of products. Prices were checked against 12 pop
 | VIP | Pass | 299 | +20% crystals and a gold name tag |
 | Extra Pet Slot | Pass | 399 | One more pet follows you |
 | Pet Squad | Pass | 699 | Two more pets follow you (with Extra Pet Slot, +3 in all) |
-| Lucky Ice | Pass | 349 | Doubles your luck, forever (+100% luck: see Luck) |
+| Lucky Ice | Pass | 349 | +100% luck, forever: x2 variant & title luck, x1.41 rarity luck (a paid random item: see Luck) |
 | Crystal bundles | Product | 29 / 99 / 499 / 999 | 10 minutes, 1 hour, 6 hours or 24 hours of your income (Crystal Pouch, Sack, Chest, Giant Crystal Chest) |
 | Shatter Now | Product | 29 | Breaks the current block instantly |
 | Server Frost Rush | Product | 99 | ×2 crystals for everyone in the server for 15 minutes, with your name announced |
-| Luck Potion | Product | 49 | +100% luck for 15 minutes of play (another one adds 15 minutes) |
-| Server Luck | Product | 99 | +100% luck for everyone in the server for 15 minutes, with your name announced |
+| Luck Potion | Product | 49 | +100% luck for 15 minutes of play (another one adds 15 minutes): x2 variant & title luck, x1.41 rarity luck (a paid random item) |
+| Server Luck | Product | 99 | +100% luck for everyone in the server for 15 minutes, with your name announced: x2 variant & title luck, x1.41 rarity luck (a paid random item) |
 | Mythic Block | Product | 199 | Your next block rolls from a pool with better odds |
 | Mythic Block x3 | Product | 499 | Your next three blocks each roll like a Mythic Block |
 | Double Welcome Back | Product | 19 | On the Welcome Back screen only: the crystals earned while away, paid once more (x2) |
 
 - **Gifts:** every pass and product can be bought as a gift for another player, at the same price, except Double Welcome Back (the offer is the buyer's own).
-- **Mythic Block (and its 3-pack) is a paid random item:** show its odds behind an info button and check PolicyService on the server, as in Steal Safari Pets.
+- **Paid random items:** the Mythic Block (and its 3-pack), with every outcome's odds behind INFO (creature rarities, variants and titles), and the three luck boosts (Lucky Ice, Luck Potion, Server Luck; see Luck), with their numeric effect behind "i ODDS". The server checks PolicyService for each player and refuses them, and their gifts, where they're restricted.
 - **Shatter Now sells best on a glowing block:** its button is a picture of an ice block cracking apart with a lightning burst, sticking out past the button's left edge; "SHATTER NOW!" in big chunky white letters with a thick dark outline and a slight tilt, on a hot orange-red button with a gold rim; the price as a green Robux pill on its corner. A shine sweeps across it once every 8 seconds; it never wiggles, bounces or pulses. When a Rare or better creature is inside it's bigger, with a tag in the rarity's colour under it ("EPIC inside!") and the creature's silhouette. It doesn't show during the tutorial (a new player's first blocks break in a minute).
 - **Crystal bundles scale with income,** so they stay worth buying at every stage.
 

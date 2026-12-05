@@ -84,8 +84,8 @@ Every step you do by hand to launch Rescue Pets From the Ice, in order. Tick eac
 - [ ] **Genre:** Simulation (or Simulator, whichever the Hub offers).
 - [ ] **Devices:** Computer, Phone, Tablet, Console (gamepad is supported: R2/A tap; every window works with the D-pad).
 - [ ] **Audio:** every sound effect is the game's own, uploaded by the group, so it plays in the group's game. Toolbox music from Roblox's licensed libraries is public.
-- [ ] **Maturity questionnaire:** fill it in (no violence, no chat changes; random paid items: yes, the Mythic Block, with odds shown).
-- [ ] **Paid random items:** the Mythic Block shows its odds and is refused where they're restricted (PolicyService); nothing to switch on.
+- [ ] **Maturity & Compliance questionnaire:** fill it in (no violence, no chat changes). **Paid random items: YES.** The game has two kinds: the Mythic Block and Mythic Block x3 (random creatures, every outcome and its odds behind INFO), and luck boosts, which Roblox lists as paid random items ("probability modifier items: luck boosts"): the Lucky Ice pass, the Luck Potion and Server Luck (their numeric effect on this layer's rarity, variant and title odds before purchase, the true odds live in the Luck window while they're active).
+- [ ] **Paid random items:** the Mythic Blocks and the three luck boosts (and every gift twin) are hidden and refused by the server where they're restricted (PolicyService `ArePaidRandomItemsRestricted`; a Lucky Ice owner's luck and Server Luck don't apply there); nothing to switch on. Test it with the debug switch "Paid random items restricted (region)".
 - [ ] **Icon and thumbnails:** pick from `store-assets/launch/` (icon concepts and 1920x1080 thumbnails) and upload them on the Hub (Places > Start place > Icon / Thumbnails).
 - [ ] **Description:** what the game is, the launch code, and the group (+10% crystals for members).
 - [ ] **Studio access to API services** is only needed in Studio (DataStores); live servers always have it.

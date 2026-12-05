@@ -7,7 +7,10 @@
 -- through each pass's gift product) is then bought for them. With nothing in MonetizationConfig the page
 -- says so.
 -- Every card's "i INFO" button shows its description; a paid random item's also shows every chance (the
--- config's Odds) before purchase, as Roblox requires. No crossed-out prices.
+-- config's Odds) before purchase, as Roblox requires. A luck boost (also a paid random item) has "i ODDS" instead: this
+-- layer's rarity, variant and title odds now and with it (LuckOdds.Compare), and its badge is its honest label
+-- (LuckRules.ItemBadge: "x2 VARIANTS & TITLES / x1.41 RARITIES"). Where paid random items are restricted none of
+-- them is shown. No crossed-out prices.
 --
 -- The window only asks: a buy button sends an intent on PurchaseRequest (the item's key, and who it
 -- is for). The server checks it, opens Roblox's purchase prompt, and the receipt grants it. Prices
@@ -22,6 +25,11 @@ local visitRemote = ReplicatedStorage:WaitForChild("ShopVisit") :: RemoteEvent
 local noticeRemote = ReplicatedStorage:WaitForChild("PurchaseNotice") :: RemoteEvent
 
 local PriceCache = require(script.Parent:WaitForChild("PriceCache"))
+local ClientState = require(script.Parent:WaitForChild("ClientState"))
+local HttpService = game:GetService("HttpService")
+local LayerConfig = require(ReplicatedStorage.LayerConfig)
+local LuckOdds = require(ReplicatedStorage.LuckOdds)
+local LuckRules = require(ReplicatedStorage.LuckRules)
 local VariantConfig = require(ReplicatedStorage.VariantConfig)
 local VariantRules = require(ReplicatedStorage.VariantRules)
 local MonetizationConfig = require(ReplicatedStorage.MonetizationConfig)
@@ -174,8 +182,19 @@ end
 infoPanel = ShowcaseKit.Panel(content, "InfoPanel")
 infoPanel.Visible = false
 infoPanel.ZIndex = 20
-infoText = UIKit.Label(infoPanel, "Text", "", 22, nil, true)
-infoText.Position, infoText.Size = UDim2.new(0, 20, 0, 16), UDim2.new(1, -40, 1, -84)
+-- (in a scroll: a paid random item's chances and a luck boost's odds run long)
+local infoScroll = UIKit.Scroll(infoPanel, "TextScroll")
+infoScroll.BackgroundTransparency = 1
+infoScroll.Selectable = true -- (nothing to press in it: a gamepad selects it to scroll)
+infoScroll.Position, infoScroll.Size = UDim2.new(0, 14, 0, 12), UDim2.new(1, -28, 1, -80)
+infoScroll.ZIndex = 21
+local infoStroke = infoScroll:FindFirstChildOfClass("UIStroke")
+if infoStroke then
+	infoStroke.Enabled = false
+end
+infoText = UIKit.Label(infoScroll, "Text", "", 22, nil, true)
+infoText.Size = UDim2.new(1, -16, 0, 0)
+infoText.AutomaticSize = Enum.AutomaticSize.Y
 infoText.TextYAlignment = Enum.TextYAlignment.Top
 infoText.ZIndex = 21
 local infoClose = UIKit.Button(infoPanel, "CloseInfo", "CLOSE", "Done", 22)
@@ -209,13 +228,41 @@ list:GetPropertyChangedSignal("CanvasPosition"):Connect(updateJump)
 
 -- Cards ------------------------------------------------------------------------------------------
 
+-- This player's luck now and with a luck boost (the LuckSources attribute, LuckService), on their current layer.
+local function luckNowAndWith(entry)
+	local ok, list = pcall(HttpService.JSONDecode, HttpService, localPlayer:GetAttribute("LuckSources") or "[]")
+	list = if ok and type(list) == "table" then list else {}
+	local source, bonus = LuckRules.ItemSource(entry)
+	local now = LuckRules.Multiplier(list)
+	return now, if source then LuckRules.WithItem(list, source, bonus) else now
+end
+
+local function currentLayer()
+	local data = ClientState.Data()
+	local level = localPlayer:GetAttribute("BlockLevel") or 1
+	return LayerConfig.LayerForLevel(level, if data then data.MaxLayerOpened or LayerConfig.FloorLayer else LayerConfig.FloorLayer)
+end
+
 local function showInfo(entry)
 	local lines = { entry.Name, "" }
 	if entry.Description then
 		table.insert(lines, entry.Description)
 		table.insert(lines, "")
 	end
-	if entry.Odds then
+	if MonetizationConfig.IsLuckBoost(entry) then
+		-- a luck boost: its effect in numbers before purchase, on this layer
+		local _, bonus = LuckRules.ItemSource(entry)
+		local now, with = luckNowAndWith(entry)
+		local layer = currentLayer()
+		table.insert(lines, `What it does: {LuckRules.ItemLabel(bonus)}.`)
+		table.insert(lines, `Your luck: {LuckRules.MultiplierText(now)} now, {LuckRules.MultiplierText(with)} with it.`)
+		if with <= now + 1e-9 then
+			table.insert(lines, "(You already have this boost: another one adds time.)")
+		end
+		table.insert(lines, "")
+		table.insert(lines, `{layer.Name}, the odds of every block:`)
+		table.insert(lines, LuckOdds.Compare(layer, now, with))
+	elseif entry.Odds then
 		table.insert(lines, "Chances:")
 		for _, odd in entry.Odds do
 			table.insert(lines, `{odd.Name}: {string.format("%.2f", odd.Chance * 100)}%`)
@@ -283,6 +330,11 @@ local function card(entry, isPass: boolean, x: number, y: number, width: number,
 	local textWidth = width - textX - 14
 	local title = ShowcaseKit.CardTitle(box, entry.Name, paletteName)
 	local badgeText = MonetizationConfig.Shop.Badges[entry.Key]
+	if MonetizationConfig.IsLuckBoost(entry) then
+		-- (never just "x2 luck": the rarities get its square root)
+		local _, bonus = LuckRules.ItemSource(entry)
+		badgeText = LuckRules.ItemBadge(bonus) -- (its time is in its INFO: two lines stay readable on a phone)
+	end
 	local badge = UIKit.Label(box, "Badge", badgeText or "", 60, UIKit.Colors.Gold)
 	badge.TextXAlignment = Enum.TextXAlignment.Left
 	badge.TextScaled = true
@@ -307,6 +359,9 @@ local function card(entry, isPass: boolean, x: number, y: number, width: number,
 	local info = ShowcaseKit.InfoButton(box)
 	info.Position, info.Size = UDim2.fromOffset(textX, rowY + 4), UDim2.fromOffset(108, 48)
 	info.ZIndex = 6
+	if MonetizationConfig.IsLuckBoost(entry) then
+		UIKit.SetButton(info, "ODDS") -- (its odds now and with it: one tap from the buy button)
+	end
 	info.Activated:Connect(function()
 		showInfo(entry)
 	end)
