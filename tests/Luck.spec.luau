@@ -205,6 +205,8 @@ return function(sources)
 	end
 	check(LuckOdds.Value(0.6123) == "61%" and LuckOdds.Value(0.042) == "4.2%" and LuckOdds.Value(0.0038) == "0.38%", "percentages: 61%, 4.2%, 0.38%")
 	check(LuckOdds.Value(1 / 500) == "0.2%" and LuckOdds.Value(1 / 5000) == "1 in 5,000" and LuckOdds.Value(0) == "0%" and LuckOdds.Value(0 / 0) == "–", "...a rare one as 1 in X")
+	check(LuckOdds.Compact(1 / 1e7) == "1 in 10M" and LuckOdds.Compact(1 / 2.86e6) == "1 in 2.86M" and LuckOdds.Compact(1 / 1e13) == "1 in 10T"
+		and LuckOdds.Compact(1 / 2860) == "1 in 2,860" and LuckOdds.Compact(0.25) == "25%", "the Luck window's compact odds: 1 in 10M, 1 in 2.86M, 1 in 10T")
 	check(LuckOdds.NOTE == "Probabilities are rounded; total of displayed individual probabilities may not equal 100%.", "Roblox's note on rounded odds")
 	local compare = LuckOdds.Compare(layer5, 1, 2)
 	check(string.find(compare, "Mythic: 0.5% -> 0.71%", 1, true) ~= nil and string.find(compare, LuckOdds.NOTE, 1, true) ~= nil,

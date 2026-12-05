@@ -378,8 +378,11 @@ local function card(entry, isPass: boolean, x: number, y: number, width: number,
 	badge.Visible = badgeText ~= nil
 	if compact then
 		-- a short card: the name and the badge share the top line
-		title.Position, title.Size = UDim2.fromOffset(textX, 6), UDim2.fromOffset(math.floor(textWidth * 0.52), 46)
-		badge.Position, badge.Size = UDim2.fromOffset(textX + math.floor(textWidth * 0.55), 2), UDim2.fromOffset(math.floor(textWidth * 0.45), 52)
+		-- (a luck boost, one card a row: its name a narrower share, its two-line badge a wider one)
+		local nameShare = if MonetizationConfig.IsLuckBoost(entry) then 0.4 else 0.52
+		title.Position, title.Size = UDim2.fromOffset(textX, 6), UDim2.fromOffset(math.floor(textWidth * nameShare), 46)
+		badge.Position = UDim2.fromOffset(textX + math.floor(textWidth * (nameShare + 0.03)), 2)
+		badge.Size = UDim2.fromOffset(math.floor(textWidth * (0.97 - nameShare)), 52)
 	else
 		title.Position, title.Size = UDim2.fromOffset(textX, 8), UDim2.fromOffset(textWidth, 34)
 		badge.Position, badge.Size = UDim2.fromOffset(textX + 2, 42), UDim2.fromOffset(textWidth - 4, height - 42 - 74)
@@ -511,12 +514,19 @@ function refresh()
 			local header = ShowcaseKit.SectionHeader(list, tab.Name)
 			header.Position, header.Size = UDim2.fromOffset(0, y), UDim2.fromOffset(inner, headerHeight - 8)
 			y += headerHeight + 18 -- (room for the first row's pictures)
-			for index, item in items do
-				local column = (index - 1) % columns
-				local row = (index - 1) // columns
-				card(item.entry, item.isPass, column * (cardWidth + CARD_GAP), y + row * (cardHeight + ROW_GAP), cardWidth, cardHeight)
+			-- (a short window: luck boosts one a row, so their two-line honest badge reads at 13.5 px)
+			local luckSection = false
+			for _, item in items do
+				luckSection = luckSection or MonetizationConfig.IsLuckBoost(item.entry)
 			end
-			y += math.ceil(#items / columns) * (cardHeight + ROW_GAP) + 4
+			local sectionColumns = if compact and luckSection then 1 else columns
+			local sectionWidth = math.floor((inner - (sectionColumns - 1) * CARD_GAP) / sectionColumns)
+			for index, item in items do
+				local column = (index - 1) % sectionColumns
+				local row = (index - 1) // sectionColumns
+				card(item.entry, item.isPass, column * (sectionWidth + CARD_GAP), y + row * (cardHeight + ROW_GAP), sectionWidth, cardHeight)
+			end
+			y += math.ceil(#items / sectionColumns) * (cardHeight + ROW_GAP) + 4
 		end
 	end
 	giftToggle.Visible = any

@@ -63,3 +63,45 @@ The list (TitleConfig; docs/GAME_DESIGN.md, "Titles"):
   - Titles (new, 636 checks): the doc table, sums to 100% at every luck, roll sweep, names, protection, the exact odds, inventory rules.
   - Also updated: PlayerData, Luck (the TITLES tab rows add up to 100%), Debug.
 - **Fixed on the way:** the shop's INFO panel text was cut off. Its label never grew inside the scroll, so long odds lists (the Mythic Block's, a luck boost's) were unreachable. It is now sized from the measured text. The HUD's potion chip said "LUCK POTION x2"; it now says "+100%".
+
+## Part 3: store thumbnails (done, not uploaded)
+
+- `store-assets/launch/thumb_odds_titan.png` and `thumb_odds_titan_celestial.png` (1920x1080), with 384x216 `_preview.png` copies.
+- **How they were made** (scripts in `store-assets/launch/thumb_parts/`):
+  - Staged in Studio on the player's plot, on a Frozen Core block (layer 6): the debug "force the next block" (Glacier Titan, Absolute Zero, Divine), the block at 8% HP for its crack stage, and the HUD hidden.
+  - The block's frozen creature is drawn as a dark silhouette. For the shot, that silhouette was hidden and the real Glacier Titan pet model, in its real variant look (`PetLooks.Build` + `PetVariants.Apply`, the same code the following pets use), was placed inside the block and scaled to fill it.
+  - The block's own crack meshes (`IceCrack1-4`) were lit cyan Neon, with a cyan light, for the "light through the cracks".
+  - Captured from slightly below (`capture.py`). Studio's viewport only captures at 1102x620, so the capture is upscaled to 1920x1080 and sharpened. The block stays sharp and the rest is blurred and brightened (`compose.py`).
+  - Added in compositing: speed lines, ice chips, the crack light's glow, the hand and pickaxe, and the number.
+  - Hand and pickaxe: the game's real Iron Pick (`Tool_T4.fbx`, the real palette texture) in a blocky Roblox hand, rendered in Blender (`hand_pick.py`, `hand_pick_post.py`), with a faint ice-blue glow and a motion trail.
+  - The number is in Fredoka One (the game's font), heavy dark outline, rainbow gradient, on one line. The long one is 122 px with letters tightened 6%; the short one is 190 px.
+- **The numbers**, from the game's own rules (`RevealRules.ResultChance`, `VariantRules.OneIn`, `FormatFull`) for a normal Frozen Core block with no luck:
+  - The Glacier Titan is Mythic. Frozen Core gives Mythic 1%, and its pool has 2 Mythics (Aurora Kitsune, Glacier Titan): 0.01 / 2 = 1 in 200.
+  - Divine Absolute Zero: 1/200 x 1/10,000,000,000,000 (Absolute Zero) x 1/1,000,000 (Divine) = **1 in 2,000,000,000,000,000,000,000** (2 sextillion).
+  - Royal Celestial: 1/200 x 1/10,000,000 (Celestial) x 1/1,000 (Royal) = **1 in 2,000,000,000,000** (2 trillion).
+- **At 384x216:** both numbers read, the long one small but clear digit by digit, and the Titan reads as a figure in the cracking block.
+
+## Checks (done)
+
+- `python tools/run_specs.py`: 40/40 specs pass, 24,994 checks.
+- `tools/text_size_audit.py --min 13` on Pets, Luck and Shop at 844x390 and 667x375: nothing under 13 px and nothing spilling (smallest 13.5 px; the shop 14.2 px). The first run found two problems, both fixed:
+  - The Luck window's odds rows overlapped on the 667x375 phone (the new tabs, header, note and taller buy row left too little height). Phones now get their own layout: the odds box at full height on the right, the buy items stacked under the sources, and rare odds written short ("1 in 10M").
+  - The shop's two-line luck badges were 12 px on phone cards. Luck boosts now take one card per row on short windows.
+- `tools/gamepad_audit.py Pets Luck Shop`: every control reachable (63, 8 and 37 controls; the shop's 3 tabs).
+- `tools/economy_sim.py`: the branch and main give identical output, all 430 lines. For this run the sim also rolls a title per rescue from its own random stream, so make-room protection of titled pets is included. Output: `docs/economy_sim_2026-12-05_titles.txt`.
+- Shots: `store-assets/visual-review/titles/`, sheet `store-assets/visual-review/TITLES.png` (21 pictures, the two thumbnails included).
+  - Reveals with a Common title (quick and full), a Rare title (Royal Frosted Seal Pup, 1 in 357,000; the rules' 1 in 357) and a Mythic title (Divine Polar Bear Cub, 1 in 26,100,000; it climbs to "Insanely Lucky!" by its own 1 in 1,000,000), on PC and the 667x375 phone.
+  - The Luck window's three tabs (PC and phone) and SEE ODDS with Server Luck; the shop's ODDS (Server Luck: x3.5 now, x4.5 with it) and the Mythic Block INFO's title list.
+  - The restricted-region shop (no LUCK section, no Mythic Blocks) and the Pets window sorted by title (PC and phone).
+- Studio left with no test switches and the Device Simulator stopped.
+
+## To check by eye
+
+- **The thumbnails** (`store-assets/launch/thumb_odds_titan*.png`). The Titan's look is real, but staged: the block normally draws its frozen creature as a dark silhouette, so the real variant model was placed inside it, and the cracks were lit cyan for the shot. The capture is upscaled from 1102x620, so look closely at the block edges.
+- **A real restricted account** can't be tested in Studio beyond the switch. After launch, check that a player in a restricted region doesn't see the LUCK section.
+- **The reveal's subtitle on small phones** ("RARE TITLE · FROSTED x1.5 · UNCOMMON") sits right above the bottom letterbox bar.
+
+## By hand
+
+- Run `python tools/create_products.py --dry-run`, then for real, to send the new luck descriptions to Roblox (Part 0).
+- Thumbnails aren't uploaded (as asked).

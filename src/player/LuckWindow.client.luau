@@ -63,15 +63,35 @@ local function limitText(label: TextLabel, max: number)
 end
 
 local layoutWidth, layoutHeight = 760, 420
+-- A short window (a landscape phone: about 750 x 270 units): the odds box takes the whole height on the right, and the
+-- buy items stack under the sources on the left, so the odds rows (eight variants) still read at 13.5 px.
+local SHORT = 330
+local shortLayout = false
 local window = ShowcaseKit.Window("LuckWindow", "Luck", {
 	cornerIcon = UIKit.Theme.Icons.Luck,
 	width = 780,
 	height = 470,
 	onLayout = function(width, height)
 		layoutWidth, layoutHeight = width, height
+		shortLayout = height < SHORT
+		if shortLayout then
+			local left = math.floor(width * 0.44)
+			local buyHeight = 142
+			big.Position, big.Size = UDim2.fromOffset(0, 0), UDim2.fromOffset(left, 40)
+			bigLabel.Position, bigLabel.Size = UDim2.fromOffset(110, 0), UDim2.new(1, -110, 1, 0)
+			sourcesBox.Position, sourcesBox.Size = UDim2.fromOffset(0, 42), UDim2.fromOffset(left, height - 42 - buyHeight - 4)
+			oddsBox.Position, oddsBox.Size = UDim2.fromOffset(left + 10, 0), UDim2.fromOffset(width - left - 10, height)
+			buyRow.Position, buyRow.Size = UDim2.fromOffset(0, height - buyHeight), UDim2.fromOffset(left, buyHeight)
+			feedback.Position, feedback.Size = UDim2.fromOffset(0, height - buyHeight - 26), UDim2.fromOffset(left, 24)
+			if refresh then
+				refresh()
+			end
+			return
+		end
 		local left = math.floor(width * 0.42)
-		local buyHeight = if height < 300 then 84 else 100
+		local buyHeight = 100
 		big.Position, big.Size = UDim2.fromOffset(0, 0), UDim2.fromOffset(left, 64)
+		bigLabel.Position, bigLabel.Size = UDim2.fromOffset(110, 2), UDim2.new(1, -110, 0, 60)
 		sourcesBox.Position, sourcesBox.Size = UDim2.fromOffset(0, 70), UDim2.fromOffset(left, height - 70 - buyHeight - 24)
 		oddsBox.Position, oddsBox.Size = UDim2.fromOffset(left + 14, 0), UDim2.fromOffset(width - left - 14, height - buyHeight - 12)
 		buyRow.Position, buyRow.Size = UDim2.fromOffset(0, height - buyHeight), UDim2.fromOffset(width, buyHeight)
@@ -186,7 +206,42 @@ local function buildBuyRow()
 	local height = buyRow.Size.Y.Offset
 	for index, key in BUY_KEYS do
 		local product = MonetizationConfig.GetProduct(key)
-		if product and (MonetizationConfig.IsLive(product) or IS_STUDIO) then
+		if product and shortLayout and (MonetizationConfig.IsLive(product) or IS_STUDIO) then
+			-- (a phone: the items stacked, each its name and honest label on one row, SEE ODDS and the price below)
+			local _, bonus = LuckRules.ItemSource(product)
+			local itemHeight = math.floor((height - 6) / 2)
+			local y = (index - 1) * (itemHeight + 6)
+			local width = buyRow.Size.X.Offset
+			local rowA = math.floor(itemHeight * 0.52)
+			local name = UIKit.Label(buyRow, key .. "Name", product.Name, 22)
+			name.Position, name.Size = UDim2.fromOffset(0, y), UDim2.fromOffset(math.floor(width * 0.4), rowA)
+			limitText(name, 22)
+			local label = UIKit.Label(buyRow, key .. "Label", LuckRules.ItemLabel(bonus), TEXT_MIN, Color3.fromRGB(150, 255, 160), true)
+			label.TextSize = TEXT_MIN
+			label.Position, label.Size = UDim2.fromOffset(math.floor(width * 0.41), y - 2), UDim2.fromOffset(width - math.floor(width * 0.41), rowA + 4)
+			local odds = UIKit.Button(buyRow, key .. "Odds", if previewKey == key then "NOW" else "SEE ODDS", "Frost", 20)
+			odds.Position, odds.Size = UDim2.fromOffset(0, y + rowA + 2), UDim2.fromOffset(math.floor(width * 0.5) - 3, itemHeight - rowA - 2)
+			odds.Activated:Connect(function()
+				previewKey = if previewKey == key then nil else key
+				shownKey = nil
+				refresh()
+			end)
+			local button, setPrice = ShowcaseKit.BuyButton(buyRow)
+			button.Name = key .. "Buy"
+			button.Position = UDim2.fromOffset(math.floor(width * 0.5) + 3, y + rowA + 2)
+			button.Size = UDim2.fromOffset(width - math.floor(width * 0.5) - 3, itemHeight - rowA - 2)
+			local function showPrice(price: number)
+				if button.Parent then
+					setPrice("Buy", tostring(price), true)
+				end
+			end
+			showPrice(if MonetizationConfig.IsLive(product)
+				then PriceCache.Get(product.Id, Enum.InfoType.Product, product.ExpectedPrice, showPrice)
+				else product.ExpectedPrice)
+			button.Activated:Connect(function()
+				buy(key)
+			end)
+		elseif product and (MonetizationConfig.IsLive(product) or IS_STUDIO) then
 			local x = (index - 1) * (each + gap)
 			local _, bonus = LuckRules.ItemSource(product)
 			-- (three rows: the picture and name; the honest label across the whole width; SEE ODDS and the price)
@@ -260,7 +315,7 @@ function refresh()
 		clear(sourcesBox)
 		table.clear(sourceRows)
 		local slots = #list + (if restricted then 1 else 0)
-		local rowHeight = math.clamp(math.floor(sourcesBox.Size.Y.Offset / math.max(slots, 1)), 36, 54)
+		local rowHeight = math.clamp(math.floor(sourcesBox.Size.Y.Offset / math.max(slots, 1)), if shortLayout then 24 else 36, 54)
 		if #list == 0 then
 			local none = UIKit.Label(sourcesBox, "None", "No luck yet: rebirth, or try a potion!", 22, Colors.Muted, true)
 			none.Size = UDim2.new(1, 0, 0, 60)
@@ -289,9 +344,10 @@ function refresh()
 		clear(oddsBox)
 		local width = oddsBox.Size.X.Offset
 		local tabWidth = math.floor((width - 16 - 6 * (#LuckOdds.Modes - 1)) / #LuckOdds.Modes)
+		local tabHeight = if shortLayout then 32 else 38
 		for index, mode in LuckOdds.Modes do
 			local tab = UIKit.Button(oddsBox, mode .. "Tab", string.upper(mode), if mode == oddsMode then "Go" else "Frost", 20)
-			tab.Position, tab.Size = UDim2.fromOffset(8 + (index - 1) * (tabWidth + 6), 4), UDim2.fromOffset(tabWidth, 38)
+			tab.Position, tab.Size = UDim2.fromOffset(8 + (index - 1) * (tabWidth + 6), 4), UDim2.fromOffset(tabWidth, tabHeight)
 			tab.Activated:Connect(function()
 				oddsMode = mode
 				shownKey = nil
@@ -307,34 +363,35 @@ function refresh()
 			headerText = `{itemName}: you have it, another adds time`
 		end
 		local header = UIKit.Label(oddsBox, "Header", headerText, 20, if itemName then Color3.fromRGB(150, 255, 160) else Colors.Muted)
-		header.Position, header.Size = UDim2.fromOffset(12, 44), UDim2.fromOffset(width - 24, 28)
+		header.Position, header.Size = UDim2.fromOffset(12, tabHeight + 6), UDim2.fromOffset(width - 24, if shortLayout then 22 else 28)
 		limitText(header, 20)
-		local top = 74
-		local noteHeight = 50
+		local top = if shortLayout then tabHeight + 30 else 74
+		local noteHeight = if shortLayout then 42 else 50
 		local rowsA = LuckOdds.Rows(oddsMode, layer, luckA)
 		local rowsB = LuckOdds.Rows(oddsMode, layer, luckB)
 		local rowH = math.min(math.floor((oddsBox.Size.Y.Offset - top - noteHeight - 4) / math.max(#rowsA, 1)), 44)
+		local gapH = if shortLayout then 1 else 4 -- (each row's label is its height less this)
 		for index, row in rowsA do
 			local y = top + (index - 1) * rowH
 			local colour = IceLooks.RarityColors[row.Id] or LuckOdds.VariantColours[row.Id] or (row.Colour) or Colors.Text
 			-- (a title tier: "RARE x6", each title's odds)
-			local label = if row.Count then `{string.upper((string.gsub(row.Name, " titles$", "")))} x{row.Count}` else string.upper(row.Name)
+			local label = string.upper((string.gsub(row.Name, " titles$", ""))) -- (a title tier: its name, each title's odds)
 			local name = UIKit.Label(oddsBox, row.Id, label, 22, colour)
-			name.Position, name.Size = UDim2.fromOffset(12, y), UDim2.fromOffset(math.floor(width * 0.4), rowH - 4)
+			name.Position, name.Size = UDim2.fromOffset(12, y), UDim2.fromOffset(math.floor(width * 0.31), rowH - gapH)
 			limitText(name, 22)
 			local a = row.Each or row.Chance
 			local after = rowsB[index]
 			local b = after and (after.Each or after.Chance) or a
-			local before = UIKit.Label(oddsBox, row.Id .. "Without", LuckOdds.Value(a), 22, Colors.Muted)
+			local before = UIKit.Label(oddsBox, row.Id .. "Without", LuckOdds.Compact(a), 22, Colors.Muted)
 			before.TextXAlignment = Enum.TextXAlignment.Right
-			before.Position, before.Size = UDim2.fromOffset(math.floor(width * 0.4), y), UDim2.fromOffset(math.floor(width * 0.27), rowH - 4)
+			before.Position, before.Size = UDim2.fromOffset(math.floor(width * 0.32), y), UDim2.fromOffset(math.floor(width * 0.31), rowH - gapH)
 			limitText(before, 22)
 			local better = b > a * (1 + 1e-9)
 			local worse = b < a * (1 - 1e-9)
-			local now = UIKit.Label(oddsBox, row.Id .. "With", (if better or worse then "→ " else "  ") .. LuckOdds.Value(b), 24,
+			local now = UIKit.Label(oddsBox, row.Id .. "With", (if better or worse then "→ " else "  ") .. LuckOdds.Compact(b), 24,
 				if better then Color3.fromRGB(150, 255, 160) else Colors.Text)
 			now.TextXAlignment = Enum.TextXAlignment.Right
-			now.Position, now.Size = UDim2.fromOffset(math.floor(width * 0.67), y), UDim2.fromOffset(math.floor(width * 0.33) - 12, rowH - 4)
+			now.Position, now.Size = UDim2.fromOffset(math.floor(width * 0.63), y), UDim2.fromOffset(math.floor(width * 0.37) - 10, rowH - gapH)
 			limitText(now, 24)
 		end
 		local note = UIKit.Label(oddsBox, "Note", LuckOdds.NOTE, TEXT_MIN, Colors.Muted, true)

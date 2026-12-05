@@ -10,6 +10,8 @@ odds now and with the item, before purchase: luck boosts are paid random items) 
                        (TitleRules.TierOdds: the full L)
       Chance is 0-1; a mode's rows add up to exactly 1 before rounding (tests/Luck.spec.luau).
   Value(chance) -> string        what a row shows: a percentage ("61%", "4.2%", "0.38%") from 0.1% up, else "1 in X"
+  Compact(chance) -> string      the same, short enough for the Luck window's table: "1 in 2,860", "1 in 10M", "1 in 1B",
+                                 "1 in 10T" (the full "1 in X" is in the shop's ODDS and the Mythic Block's INFO)
   Compare(layer, luckNow, luckWith) -> string   every mode's rows, now -> with, as text lines (the shop's SEE ODDS)
   NOTE                           Roblox's wording for rounded odds
 ]]
@@ -69,6 +71,28 @@ function LuckOdds.Value(chance: number): string
 		return trim(string.format("%.2f%%", percent))
 	end
 	return VariantRules.Format(VariantRules.OneIn(chance) or 1)
+end
+
+local SHORT = { { 1e12, "T" }, { 1e9, "B" }, { 1e6, "M" } }
+
+function LuckOdds.Compact(chance: number): string
+	local text = LuckOdds.Value(chance)
+	local oneIn = type(chance) == "number" and chance > 0 and chance < 0.001 and VariantRules.OneIn(chance)
+	if not oneIn or oneIn < 1e6 or oneIn >= 1e15 then
+		return text
+	end
+	for _, step in SHORT do
+		if oneIn >= step[1] then
+			local value = oneIn / step[1]
+			local digits = if value >= 100 then string.format("%d", math.floor(value + 0.5))
+				elseif value >= 10 then string.format("%.1f", value) else string.format("%.2f", value)
+			if string.find(digits, ".", 1, true) then
+				digits = string.gsub(string.gsub(digits, "0+$", ""), "%.$", "")
+			end
+			return `1 in {digits}{step[2]}`
+		end
+	end
+	return text
 end
 
 local HEADINGS = { Rarities = "Rarity", Variants = "Variant (on top)", Titles = "Title (on top)" }

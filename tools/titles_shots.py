@@ -82,7 +82,7 @@ SHOTS = {
     "luck_rarities": 'me.PlayerScripts.LuckWindow.LuckPreview:Fire(nil, "Rarities") task.wait(1) return ""',
     "luck_variants": 'me.PlayerScripts.LuckWindow.LuckPreview:Fire(nil, "Variants") task.wait(1) return ""',
     "luck_titles": 'me.PlayerScripts.LuckWindow.LuckPreview:Fire(nil, "Titles") task.wait(1) return ""',
-    "luck_seeodds_potion": 'me.PlayerScripts.LuckWindow.LuckPreview:Fire("ServerLuck", "Titles") task.wait(1) return ""',
+    "luck_seeodds_serverluck": 'me.PlayerScripts.LuckWindow.LuckPreview:Fire("ServerLuck", "Titles") task.wait(1) return ""',
     "shop_serverluck_odds": 'return "PlayerGui.HUD.Root.Menu.Grid.ShopButton,PlayerGui.ShopWindow.Root.Panel.Box.Content.List.ServerLuck.InfoButton"',
     "shop_mythic_info": 'return "PlayerGui.HUD.Root.Menu.Grid.ShopButton,PlayerGui.ShopWindow.Root.Panel.Box.Content.List.MythicBlock.InfoButton"',
     "pets_titles": (
