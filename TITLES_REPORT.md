@@ -1,6 +1,6 @@
 # Titles and odds: report
 
-Branch `titles-odds`. One part per commit.
+Branch `titles-odds`, one part per commit, merged into main as 9adccc1 (normal merge, pushed).
 
 ## Part 0: luck items are paid random items (done)
 
