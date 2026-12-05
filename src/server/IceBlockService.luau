@@ -30,7 +30,9 @@ IceBlockService: each player's ice block (docs/GAME_DESIGN.md, "The ice block", 
    creature inside (EventRules.PresentCreature); never a bought Mythic Block or the first run's guaranteed Rare. A
    player's first one comes early (EventRules.FirstPresentDue: the block after their first rescue).
    When the event ends, a Present Block still on the mound is unwrapped: a normal creature from its layer, the
-   same HP left), RescuedPresent (the block just broken was a Present Block: the clients' festive burst).
+   same HP left), RescuedPresent (the block just broken was a Present Block: the clients' festive burst),
+   GrandRarity and GrandAt (a Legendary or Mythic was just rescued: RouletteConfig.Grand; the server time it was, so
+   every other client shows the grand beam and sparks over the plot for a few seconds: RareWatch.client).
    Player attributes BlockLevel, BlockHp, BlockHpMax for the HUD.
  - Events to the owner on GameEvent: "Rescue", "NewLayer"; to everyone else: "Announce" (a Legendary or
    Mythic block arrived, with its PlotIndex, so others can come and watch: RareWatch.client; and again
@@ -51,6 +53,7 @@ local EventRules = require(ReplicatedStorage.EventRules)
 local LayerConfig = require(ReplicatedStorage.LayerConfig)
 local LuckRules = require(ReplicatedStorage.LuckRules)
 local RevealRules = require(ReplicatedStorage.RevealRules)
+local RouletteConfig = require(ReplicatedStorage.RouletteConfig)
 local VariantRules = require(ReplicatedStorage.VariantRules)
 local MapConfig = require(ReplicatedStorage.MapConfig)
 local MonetizationConfig = require(ReplicatedStorage.MonetizationConfig)
@@ -385,6 +388,11 @@ local function rescue(player: Player, data)
 	if plot then
 		plot.Block:SetAttribute("RescuedPresent", wasPresent)
 		plot.Block:SetAttribute("Rescued", creature.Id)
+		if RouletteConfig.Grand[creature.Rarity] then
+			-- (everyone else sees the grand reveal's beam over this plot: RareWatch.client)
+			plot.Block:SetAttribute("GrandRarity", creature.Rarity)
+			plot.Block:SetAttribute("GrandAt", Workspace:GetServerTimeNow())
+		end
 		plot.Block:SetAttribute("RescueCount", (plot.Block:GetAttribute("RescueCount") or 0) + 1)
 	end
 	publish(player, data)

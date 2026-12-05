@@ -16,6 +16,11 @@ Shared by the client (RescueReveal) and the specs.
   Candidates(args) -> { { CreatureId, Variant, OneIn } }   the roulette's steps, the last one the real result.
                                       args: { Chances, VariantLuck, Result = { CreatureId, Variant, OneIn }, Count,
                                       Random = function() -> [0, 1) }
+  Grand(rarity) -> "Legendary" | "Mythic" | nil   the grand reveal's kind (RouletteConfig.Grand)
+  GrandTimeline(kind, tier) -> { ... }   the grand reveal's moments: Break, Pulses, Steps (the last three: the tease, the
+                                      near miss, the final press), Tease, NearMiss, Landed, Slam, Rungs, Reveal, Leave, End
+  GrandCandidates(args) -> list       Candidates, then the tease: the step before last but one a silhouette of the
+                                      result's rarity (another creature when the pool has one), the next a lesser one
   RevealLevel(rarity, variant, oneIn) -> 1..7   the reveal bloom's level (RouletteConfig.RevealLevels): the rarity's,
                                       lifted to the result's ladder tier when it is a variant; Top from TopFromTier for any
 ]]
@@ -55,7 +60,14 @@ function RouletteRules.Rung(tier: number)
 	return LADDER[tier]
 end
 
+function RouletteRules.Grand(rarity: string?): string?
+	return if type(rarity) == "string" and RouletteConfig.Grand[rarity] then rarity else nil
+end
+
 function RouletteRules.IsFull(args): (boolean, string)
+	if RouletteRules.Grand(args.Rarity) then
+		return true, "a " .. args.Rarity -- (always, whatever the odds; reduced effects too, without its camera moves)
+	end
 	if args.Reduced then
 		return false, "reduced effects"
 	end
@@ -240,6 +252,79 @@ function RouletteRules.Candidates(args)
 		oneIn = VariantRules.OneIn(chanceOf[result.CreatureId] * VariantRules.Chance(variantId, luck))
 	end
 	table.insert(list, { CreatureId = result.CreatureId, Variant = variantId, OneIn = oneIn, Result = true })
+	return list
+end
+
+function RouletteRules.GrandTimeline(kind: string, tier: number)
+	local grand = RouletteConfig.Grand[kind]
+	local line = { Grand = kind }
+	line.Break = grand.BuildUp
+	line.Pulses = table.clone(grand.Pulses)
+	line.RouletteStart = line.Break + TIMING.Pop
+	line.Steps = { line.RouletteStart }
+	local eased = grand.Steps - 2 -- (up to the tease, slowing down)
+	for i = 1, eased - 1 do
+		local k = (i - 1) / math.max(1, eased - 2)
+		line.Steps[i + 1] = line.Steps[i] + TIMING.FirstGap + (grand.LastGap - TIMING.FirstGap) * k ^ TIMING.Ease
+	end
+	line.Tease = line.Steps[#line.Steps]
+	line.NearMiss = line.Tease + grand.TeaseGap
+	table.insert(line.Steps, line.NearMiss)
+	line.Landed = line.NearMiss + grand.Silence
+	table.insert(line.Steps, line.Landed)
+	line.Slam = line.Landed + grand.HitAt
+	line.Rungs = {}
+	local at = line.Slam + grand.RungsAfter
+	for rung = 1, tier do
+		line.Rungs[rung] = at
+		at += grand.Rung
+	end
+	line.Reveal = math.max(if tier > 0 then at + 0.15 else 0, line.Slam + grand.RevealAfter)
+	line.Leave = line.Reveal + grand.RevealHold
+	line.End = line.Leave + TIMING.Bars.Out
+	return line
+end
+
+function RouletteRules.GrandCandidates(args)
+	local list = RouletteRules.Candidates(args)
+	local count = #list
+	local result = args.Result
+	local rarity = (CreatureConfig.Get(result.CreatureId) or {}).Rarity
+	if count < 3 or not rarity then
+		return list
+	end
+	local same, lesser = {}, {}
+	for _, entry in args.Chances or {} do
+		if entry.Rarity == rarity and entry.Id ~= result.CreatureId then
+			table.insert(same, entry)
+		elseif (ORDER[entry.Rarity] or 0) < (ORDER[rarity] or 0) then
+			table.insert(lesser, entry)
+		end
+	end
+	local random = args.Random
+	local tease
+	if #same > 0 then
+		local entry = same[math.floor(random() * #same) + 1]
+		tease = { CreatureId = entry.Id, Variant = "Normal", OneIn = VariantRules.OneIn(entry.Chance) }
+	else
+		tease = { CreatureId = result.CreatureId, Variant = "Normal", OneIn = list[count].OneIn }
+	end
+	list[count - 2] = tease
+	if #lesser > 0 then
+		-- the near miss: one of the rarest lesser creatures, so it reads as "almost"
+		table.sort(lesser, function(a, b)
+			return (ORDER[a.Rarity] or 0) > (ORDER[b.Rarity] or 0)
+		end)
+		local top = ORDER[lesser[1].Rarity]
+		local best = {}
+		for _, entry in lesser do
+			if ORDER[entry.Rarity] == top then
+				table.insert(best, entry)
+			end
+		end
+		local entry = best[math.floor(random() * #best) + 1]
+		list[count - 1] = { CreatureId = entry.Id, Variant = "Normal", OneIn = VariantRules.OneIn(entry.Chance) }
+	end
 	return list
 end
 

@@ -17,6 +17,14 @@ RouletteConfig, rules RouletteRules, drawing RouletteView, sounds AudioConfig.Ro
    before the fill so its pop lands on it, with the rescue jingle (and the Christmas sleigh bells: IceBlocks.Jingle) on
    the pop; the quick version has the short bloom and the jingle too. The shatter leaves your own jingle out while a
    reveal plays (view.revealSounds). The music comes back up once the bloom has finished, not under it.
+ - The grand reveal (RouletteRules.Grand: every Legendary and Mythic, always the full version whatever the odds; its
+   world side in GrandReveal, its numbers in RouletteConfig.Grand, its sounds in AudioConfig.Grand): a longer build-up
+   (the riser, the sky darkening, ground pulses, beams out of the cracks, the camera circling in), the roulette's tease
+   (a giant silhouette, a lesser one with its "almost" note, then real silence: the music fully ducked), the landing
+   (the hit, a white-gold slam, the shockwave, the camera punch, slow motion, "LEGENDARY!" / "MYTHIC!" letter by letter),
+   the ladder, then the reveal: the creature rises out of the light in the world with its flourish and voice, the camera
+   tilts up to it, the fanfare (the rescue jingle and sleigh bells under its end). The music comes back after the
+   fanfare. Reduced effects: no camera moves, no slow motion; the text, colours and sound stay.
  - Tap, click or a gamepad button skips to the result; a window that opens ends it at once.
  - Nothing big draws over it (Banners.Hold): the rescue banner, the Book card and the toasts follow it.
  - Studio: the client's Workspace attribute StudioRevealAt (seconds) pins its clock (frame strips).
@@ -44,6 +52,7 @@ local VariantRules = require(ReplicatedStorage.VariantRules)
 local Banners = require(script.Parent.Banners)
 local ClientState = require(script.Parent.ClientState)
 local Effects = require(script.Parent.Effects)
+local GrandReveal = require(script.Parent.GrandReveal)
 local IceBlocks = require(script.Parent.IceBlocks)
 local RouletteView = require(script.Parent.RouletteView)
 
@@ -53,6 +62,7 @@ local player = Players.LocalPlayer
 local TIMING = RouletteConfig.Timing
 local QUICK = RouletteConfig.Quick
 local SOUND = AudioConfig.Roulette
+local GRAND_SOUND = AudioConfig.Grand
 local HIDDEN_GUIS = { "HUD", "ShatterOffer" } -- hidden during the full version
 local IS_STUDIO = RunService:IsStudio()
 
@@ -222,8 +232,49 @@ local function easeInOut(x: number): number
 	return x * x * (3 - 2 * x)
 end
 
+-- The grand reveal's camera: circling in over the build-up, a punch at the slam, then on to the risen creature, tilting
+-- up to show its size, and back exactly where it was as the bars leave. Reduced effects: it doesn't move.
+local function grandCamera(state)
+	local saved = state.camera
+	if state.reduced then
+		return
+	end
+	local grand = RouletteConfig.Grand[state.grand]
+	local line, t = state.line, state.t
+	local camera = Workspace.CurrentCamera
+	local from, focus = saved.cframe, state.focus
+	local offset = from.Position - focus
+	local circle = math.rad(grand.Orbit) * easeInOut(t / math.max(line.Landed, 0.1))
+	local around = CFrame.Angles(0, circle, 0):VectorToWorldSpace(offset)
+	local push = grand.Push * easeInOut(t / math.max(line.Break, 0.1))
+	local fov = saved.fov
+	if state.slamAt and t >= state.slamAt then
+		local kick = math.exp(-(t - state.slamAt) * 6) * math.min(1, (t - state.slamAt) * 25)
+		push += grand.Punch * kick
+		fov -= grand.PunchFov * kick
+	end
+	local cf = CFrame.lookAt(focus + around * (1 - push), focus)
+	if state.fx and t >= line.Reveal then
+		local framed = state.fx:Frame(easeInOut((t - line.Reveal) / math.max(line.Leave - line.Reveal, 0.1)), saved.fov)
+		if framed then
+			cf = cf:Lerp(framed, easeInOut((t - line.Reveal) / 0.9))
+		end
+	end
+	if t >= line.Leave then
+		local back = easeInOut((t - line.Leave) / TIMING.Camera.Out)
+		cf = cf:Lerp(from, back)
+		fov += (saved.fov - fov) * back
+	end
+	camera.CFrame = cf
+	camera.FieldOfView = fov
+end
+
 local function stepCamera(state)
 	if not state.camera then
+		return
+	end
+	if state.grand then
+		grandCamera(state)
 		return
 	end
 	local line = state.line
@@ -249,6 +300,13 @@ local function finish(state, why: string?)
 	clearCracks(state)
 	if state.full then
 		Effects.SetRevealFocus(nil)
+	end
+	if state.grand and state.line and state.t < state.line.Break then
+		Audio.Stop(`GrandRiser{state.grand}`, 0.3) -- (ended during its build-up)
+	end
+	if state.fx then
+		state.handoff = state.fx:Destroy() -- (RescueMoment takes the creature on from where it stood)
+		state.fx = nil
 	end
 	if not state.jingled and why ~= "another rescue" then
 		state.jingled = true -- (the reveal ended before its fill: the rescue still sounds)
@@ -337,7 +395,19 @@ local function reveal(state)
 		return
 	end
 	state.revealed = true
-	if state.full then
+	local grand = state.grand and RouletteConfig.Grand[state.grand]
+	if grand then
+		-- the fanfare (the music stays fully ducked until it ends), the rescue jingle and sleigh bells under its end
+		local length = (GRAND_SOUND.FanfareSeconds[GRAND_SOUND.Style] or {})[state.grand] or 5
+		Audio.Play(`GrandFanfare{GRAND_SOUND.Style}{state.grand}`)
+		Audio.DuckMusic(GRAND_SOUND.FullDuckDb)
+		state.bloomEnds = state.t + length
+		state.jingled = true
+		task.delay(math.max(0, length - grand.JingleLead), IceBlocks.Jingle, state.result.CreatureId)
+		if state.fx then
+			state.fx:Rise(state.t)
+		end
+	elseif state.full then
 		bloom(state)
 		jingle(state)
 	end
@@ -356,9 +426,36 @@ local function reveal(state)
 			sub = `{string.upper(variant.Name)} x{variant.Bonus}  ·  {sub}`
 		end
 		ui:Name(name, if variant.Id ~= "Normal" then (VariantConfig.BadgeColours[variant.Id] or colour) else colour, sub, colour)
+		if grand then
+			ui:NameStyle(if grand.Rainbow then "Rainbow" else "Gold")
+		end
 		ui:Bump(0.8)
 	end
 	log(string.format("reveal at %.2f s", state.t))
+end
+
+-- The grand landing: a white-gold (Mythic: bright white) slam, the shockwave and eruption (GrandReveal), the title
+-- slammed on letter by letter over the final "1 in X", the creature filling in on the card
+local function slam(state)
+	if state.slammed then
+		return
+	end
+	state.slammed = true
+	state.slamAt = state.t
+	local grand = RouletteConfig.Grand[state.grand]
+	local result, ui = state.result, state.ui
+	ui:Flash(1, grand.Flash)
+	ui:Show(result.CreatureId, rimColour(result))
+	ui:Reveal(result.CreatureId, result.Variant, false)
+	local colour = IceLooks.RarityColors[rarityOf(result.CreatureId)] or Color3.new(1, 1, 1)
+	ui:OneIn(oneInText(result.OneIn), colour, nil, nil, state.lucky)
+	ui:Title(grand.Title, if grand.Rainbow then "Rainbow" else "Gold", grand.LetterGap)
+	ui:Burst(GrandReveal.Colour(state.grand, os.clock(), 1))
+	ui:Bump(1.6)
+	if state.fx then
+		state.fx:Slam(state.t)
+	end
+	log(string.format("slam at %.2f s", state.t))
 end
 
 local function step(state, dt: number)
@@ -387,8 +484,15 @@ local function step(state, dt: number)
 	local line = state.line
 	-- the bars and the backdrop
 	ui:Bars(math.min(t / TIMING.Bars.In, 1 - (t - line.Leave) / TIMING.Bars.Out))
-	ui:Backdrop(math.min((t - line.Break) / 0.3, 1 - (t - line.Leave) / TIMING.Bars.Out))
+	local backdrop = math.min((t - line.Break) / 0.3, 1 - (t - line.Leave) / TIMING.Bars.Out)
+	if state.grand then
+		backdrop = math.min(backdrop, 1 - (t - line.Reveal) / 0.5) -- (the grand reveal's creature is in the world)
+	end
+	ui:Backdrop(backdrop)
 	stepCamera(state)
+	if state.fx then
+		state.fx:Step(t, dt)
+	end
 	if not state.broken then
 		-- the build-up: the block trembles harder and harder, cracks of light spread, the crackle quickens
 		local share = math.clamp(t / line.Break, 0, 1)
@@ -401,7 +505,8 @@ local function step(state, dt: number)
 			crack.part.CFrame = block.CFrame * crack.local_
 		end
 		if t >= state.nextCrack then
-			Audio.Play(if share > 0.6 then "Crack3" elseif share > 0.3 then "Crack2" else "Crack1", { Volume = 0.25 + 0.35 * share, Speed = 0.9 + 0.3 * share })
+			Audio.Play(if share > 0.6 then "Crack3" elseif share > 0.3 then "Crack2" else "Crack1",
+				{ Volume = (0.25 + 0.35 * share) * (if state.grand then 0.6 else 1), Speed = 0.9 + 0.3 * share })
 			state.nextCrack = t + math.max(0.1, 0.4 - 0.3 * share)
 		end
 		if t >= line.Break then
@@ -422,9 +527,36 @@ local function step(state, dt: number)
 		if index == #line.Steps then
 			Audio.Play("RouletteLand" .. SOUND.Press)
 			ui:Bump(1.2)
+		elseif state.grand and index == #line.Steps - 1 then
+			-- the near miss: a lesser one, its "almost" note, then real silence until the landing
+			pressSound(index, #line.Steps)
+			Audio.Play("GrandAlmost")
+			Audio.DuckMusic(GRAND_SOUND.FullDuckDb)
+			Audio.Hush(math.max(0, line.Slam - GRAND_SOUND.HitLead - t)) -- (no other sound until the hit's swell)
+			ui:Bump(0.2)
 		else
 			pressSound(index, #line.Steps)
 			ui:Bump(0.35)
+		end
+	end
+	-- the grand landing: the hit (its swell first), the slam, the card filling in, the giant's voice
+	if state.grand then
+		if not state.hit and t >= line.Slam - GRAND_SOUND.HitLead then
+			state.hit = true
+			Audio.Play(`GrandHit{GRAND_SOUND.Style}{state.grand}`)
+		end
+		if not state.slammed and t >= line.Slam then
+			slam(state)
+		end
+		if state.slammed and not state.revealed then
+			ui:Fill((t - state.slamAt) / TIMING.Fill)
+		end
+		if state.revealed and not state.voiced and t >= line.Reveal + RouletteConfig.Grand[state.grand].VoiceAt then
+			state.voiced = true
+			local voice = GRAND_SOUND.Voices[state.result.CreatureId]
+			if voice then
+				Audio.Play(voice)
+			end
 		end
 	end
 	-- the luck ladder
@@ -433,12 +565,16 @@ local function step(state, dt: number)
 		rung(state, state.rungIndex)
 	end
 	-- the reveal (its bloom starts just before, so the pop lands on the fill)
-	if t >= line.Reveal - SOUND.BloomPop then
+	if t >= line.Reveal - SOUND.BloomPop and not state.grand then -- (the grand reveal has its fanfare instead)
 		bloom(state)
 	end
 	if t >= line.Reveal then
 		reveal(state)
 		ui:Fill((t - line.Reveal) / TIMING.Fill)
+		if state.grand then
+			ui:HideCard((t - line.Reveal) / 0.5)
+			ui:TitleFade((t - line.Reveal - 0.9) / 0.4)
+		end
 	end
 	if t >= line.Leave then
 		ui:Fade((t - line.Leave) / TIMING.Bars.Out)
@@ -471,6 +607,32 @@ local function skip(state)
 	state.skipped = true
 	breakBlock(state)
 	local line = state.line
+	if state.grand then
+		-- straight to the result: the landing now (if it hasn't come), then the creature rising
+		local grand = RouletteConfig.Grand[state.grand]
+		Audio.Stop(`GrandRiser{state.grand}`, 0.25)
+		if not state.slammed then
+			state.stepIndex = #line.Steps
+			Audio.DuckMusic(GRAND_SOUND.FullDuckDb)
+			if not state.hit then
+				state.hit = true
+				Audio.Play(`GrandHit{GRAND_SOUND.Style}{state.grand}`)
+			end
+			line.Slam = state.t
+			slam(state)
+			if state.tier > 0 and state.rungIndex < state.tier then
+				state.rungIndex = state.tier
+				rung(state, state.tier, true)
+			end
+		end
+		if not state.revealed then
+			line.Reveal = math.max(state.t, (state.slamAt or state.t) + 0.6)
+		end
+		line.Leave = math.min(line.Leave, line.Reveal + grand.SkipTail)
+		line.End = line.Leave + TIMING.Bars.Out
+		log(string.format("skipped at %.2f s", state.t))
+		return
+	end
 	if not state.revealed then
 		-- the reached rung shows (no stings), the landing press, the result
 		if not state.popped then
@@ -509,6 +671,7 @@ local function begin(payload, blockView, force: string?)
 	local result = { CreatureId = payload.CreatureId, Variant = VariantRules.IdOf(payload.Variant), OneIn = payload.OneIn }
 	local reduced = Effects.Reduced()
 	local full, why = RouletteRules.IsFull({
+		Rarity = rarityOf(result.CreatureId),
 		Reduced = reduced,
 		First = payload.First == true,
 		FirstVariant = payload.FirstVariant == true,
@@ -521,7 +684,10 @@ local function begin(payload, blockView, force: string?)
 		full, why = false, "debug"
 	end
 	local tier = RouletteRules.LadderTier(result.OneIn)
+	local grand = if full then RouletteRules.Grand(rarityOf(result.CreatureId)) else nil
 	local state = {
+		grand = grand,
+		reduced = reduced,
 		result = result,
 		full = full,
 		tier = tier,
@@ -538,9 +704,9 @@ local function begin(payload, blockView, force: string?)
 	if full then
 		lastFullAt = os.clock()
 		local kind = if type(payload.Kind) == "string" then payload.Kind else "Normal"
-		local count = RouletteRules.StepCount(tier)
-		state.line = RouletteRules.Timeline(tier, count)
-		state.candidates = RouletteRules.Candidates({
+		local count = if grand then RouletteConfig.Grand[grand].Steps else RouletteRules.StepCount(tier)
+		state.line = if grand then RouletteRules.GrandTimeline(grand, tier) else RouletteRules.Timeline(tier, count)
+		state.candidates = (if grand then RouletteRules.GrandCandidates else RouletteRules.Candidates)({
 			Chances = RouletteRules.CreatureChances(kind, tonumber(payload.Layer), tonumber(payload.Luck)),
 			VariantLuck = if kind == "Normal" then tonumber(payload.Luck) or 1 else 1,
 			Result = result,
@@ -551,8 +717,8 @@ local function begin(payload, blockView, force: string?)
 		if blockView and blockView.built and not interrupted then
 			state.block = blockView
 			state.focus = blockView.block.Position + Vector3.new(0, blockView.block.Size.Y * 0.1, 0)
-			state.tremble = TIMING.Tremble[tier + 1] or 3
-			state.crackCount = TIMING.Cracks[tier + 1] or 6
+			state.tremble = if grand then RouletteConfig.Grand[grand].Tremble else (TIMING.Tremble[tier + 1] or 3)
+			state.crackCount = if grand then RouletteConfig.Grand[grand].Cracks else (TIMING.Cracks[tier + 1] or 6)
 			state.crackColour = if tier >= 2 then (IceLooks.RarityColors[rarityOf(result.CreatureId)] or CRACK_COLOUR) else CRACK_COLOUR
 		else
 			-- nothing to hold: straight to the break
@@ -562,7 +728,7 @@ local function begin(payload, blockView, force: string?)
 					state.line[key] = value - shift
 				end
 			end
-			for _, list in { state.line.Steps, state.line.Rungs } do
+			for _, list in { state.line.Steps, state.line.Rungs, state.line.Pulses or {} } do
 				for i, value in list do
 					list[i] = value - shift
 				end
@@ -571,10 +737,30 @@ local function begin(payload, blockView, force: string?)
 			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 			state.focus = if blockView then blockView.block.Position else (root and root.Position or Workspace.CurrentCamera.CFrame.Position)
 		end
-		state.ui = RouletteView.new(true)
+		state.ui = RouletteView.new(true, grand)
 		saveScene(state)
 		Effects.SetRevealFocus(state.focus) -- (flying ice crossing the silhouette fades: Effects.Flying)
-		holds[result.CreatureId] = { HoldSeconds = state.line.End - state.line.Break }
+		holds[result.CreatureId] = { HoldSeconds = state.line.End - state.line.Break, Grand = if grand then state else nil }
+		if grand then
+			local camera = Workspace.CurrentCamera.CFrame.Position
+			local towards = camera - state.focus
+			towards = Vector3.new(towards.X, 0, towards.Z)
+			local block = blockView and blockView.block
+			state.fx = GrandReveal.new({
+				Kind = grand,
+				Line = state.line,
+				Focus = state.focus,
+				Ground = if blockView then blockView.base.Position else state.focus,
+				BlockSize = if block then block.Size else Vector3.new(8, 8, 8),
+				ToCamera = if towards.Magnitude > 1e-3 then towards.Unit else Vector3.zAxis,
+				CreatureId = result.CreatureId,
+				Variant = result.Variant,
+				Reduced = reduced,
+			})
+			if state.line.Break > 0 then
+				Audio.Play(`GrandRiser{grand}`)
+			end
+		end
 	else
 		state.broken = true
 		state.ends = QUICK.Pop + QUICK.Fill + QUICK.Hold + QUICK.Fade

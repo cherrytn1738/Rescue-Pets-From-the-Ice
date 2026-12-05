@@ -2,7 +2,14 @@
 RouletteView (client): draws the roulette reveal over the screen (docs/GAME_DESIGN.md, "The rescue moment"; numbers and
 colours in RouletteConfig.Look; RescueReveal drives it frame by frame). Display only.
 
-  local view = RouletteView.new(full)       full: letterbox bars, the backdrop, the big card; else the quick card
+  local view = RouletteView.new(full, grand?)   full: letterbox bars, the backdrop, the big card; else the quick card;
+                                            grand ("Legendary" | "Mythic"): the card a little smaller and lower, room for
+                                            the title above "1 in X", every text between the bars
+  view:Title(text, style, letterGap)        the grand title ("LEGENDARY!") slammed on letter by letter above "1 in X":
+                                            style "Gold" (metallic, a shine sweeping over it) or "Rainbow" (cycling)
+  view:TitleFade(share)                     the title and "1 in X" fading (1 = gone)
+  view:NameStyle(style)                     the name's colours: "Gold", "Rainbow" or nil (its own colour)
+  view:HideCard(share)                      the card and the backdrop fading out (the grand reveal's creature is in the world)
   view:Bars(share)                          0 = gone, 1 = in
   view:Backdrop(share)                      0 = clear, 1 = the dark backdrop behind the creature
   view:Show(creatureId, rim)                that creature's silhouette (solid dark, a thin rim in colour `rim`)
@@ -10,7 +17,7 @@ colours in RouletteConfig.Look; RescueReveal drives it frame by frame). Display 
   view:Bump(strength)                       a little pop of the card (each roulette step)
   view:Word(text?, colour?)                 the big word under the card (a ladder rung), with a pop; nil hides it
   view:Rays(colour?)                        rays turning behind the card (nil: none)
-  view:Confetti()  view:Flash(strength)  view:Burst(colour)   the ladder's celebrations
+  view:Confetti()  view:Flash(strength, colour?)  view:Burst(colour)   the ladder's celebrations
   view:Reveal(creatureId, variant, golden)  builds the real creature (its variant look) behind the silhouette
   view:Fill(share)                          0 = the silhouette, 1 = the real creature
   view:Name(text, colour, sub?, subColour?) the creature's name big under the card (the word's place), a smaller line
@@ -103,9 +110,25 @@ local function flatViewport(parent: GuiObject, creatureId: string, zIndex: numbe
 	return view
 end
 
-function RouletteView.new(full: boolean)
+local GOLD_METAL = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 246, 190)),
+	ColorSequenceKeypoint.new(0.45, Color3.fromRGB(255, 205, 70)),
+	ColorSequenceKeypoint.new(0.62, Color3.fromRGB(205, 130, 25)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 226, 120)),
+})
+
+local function rainbow(shift: number): ColorSequence
+	local keys = {}
+	for i = 0, 6 do
+		table.insert(keys, ColorSequenceKeypoint.new(i / 6, Color3.fromHSV((shift + i / 6) % 1, 0.6, 1)))
+	end
+	return ColorSequence.new(keys)
+end
+
+function RouletteView.new(full: boolean, grand: string?)
 	local self = setmetatable({}, RouletteView)
 	self.full = full
+	self.grand = grand
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "RouletteReveal"
 	gui.ResetOnSpawn = false
@@ -129,11 +152,11 @@ function RouletteView.new(full: boolean)
 	self.barHeight = math.floor(h * RouletteConfig.Timing.Bars.Share + 0.5)
 	-- the card: the creature's square frame, centred (the quick version: just under the HUD's block bar and chips, with
 	-- its texts above it, so it never covers the HP or a chip)
-	local card = math.floor(h * (if full then LOOK.Card else LOOK.QuickCard))
+	local card = math.floor(h * (if grand then LOOK.GrandCard elseif full then LOOK.Card else LOOK.QuickCard))
 	local textBand = math.floor(h * LOOK.OneIn)
 	local oneInHeight = math.max(textBand, LOOK.MinTextPixels + 6)
 	local tagHeight = math.max(math.floor(textBand * 0.7), LOOK.MinTextPixels + 4)
-	local centre = math.floor(h * 0.5)
+	local centre = math.floor(h * (if grand then LOOK.GrandCentre else 0.5))
 	if not full then
 		centre = math.floor(h * 0.42)
 		local clear = hudTopClear()
@@ -192,6 +215,48 @@ function RouletteView.new(full: boolean)
 	self.tag.AnchorPoint = Vector2.new(0.5, 1)
 	self.tag.Size = UDim2.fromOffset(math.floor(size.X * 0.6), tagHeight)
 	self.tag.Position = UDim2.new(0.5, 0, centreY, centre - math.floor(card / 2) - 2 - oneInHeight)
+	-- the grand title over "1 in X" (and its shine: the same text, white, a bright band sweeping across it)
+	if grand then
+		local titleHeight = math.max(math.floor(h * LOOK.Title), LOOK.MinTextPixels + 10)
+		local titleBottom = centre - math.floor(card / 2) - 2 - oneInHeight
+		self.title = textLabel(gui, "Title")
+		self.title.AnchorPoint = Vector2.new(0.5, 1)
+		self.title.Size = UDim2.fromOffset(math.floor(size.X * 0.9), titleHeight)
+		self.title.Position = UDim2.new(0.5, 0, 0, titleBottom)
+		self.title.TextColor3 = WHITE
+		self.title.ZIndex = 9
+		self.title.Visible = false
+		self.titleGradient = Instance.new("UIGradient")
+		self.titleGradient.Rotation = 90
+		self.titleGradient.Parent = self.title
+		self.titleScale = Instance.new("UIScale")
+		self.titleScale.Parent = self.title
+		self.shine = textLabel(self.title, "Shine")
+		self.shine.Size = UDim2.fromScale(1, 1)
+		self.shine.ZIndex = 10
+		self.shine.TextColor3 = WHITE
+		local outline = self.shine:FindFirstChild("Outline")
+		if outline then
+			outline.Transparency = 1
+		end
+		self.shineGradient = Instance.new("UIGradient")
+		self.shineGradient.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.42, 1), NumberSequenceKeypoint.new(0.5, 0.15),
+			NumberSequenceKeypoint.new(0.58, 1), NumberSequenceKeypoint.new(1, 1),
+		})
+		self.shineGradient.Rotation = 20
+		self.shineGradient.Parent = self.shine
+		-- (the title is the lowest it can be under the top bar: on a short screen the card moves down a little)
+		local topRoom = self.barHeight + 4
+		local titleTop = titleBottom - titleHeight
+		if titleTop < topRoom then
+			local drop = topRoom - titleTop
+			for _, item in { self.title, self.oneIn, self.tag, self.card } do
+				item.Position += UDim2.fromOffset(0, drop)
+			end
+			centre += drop
+		end
+	end
 	-- the big word under the card (a rung, then the name) and its smaller second line
 	local wordBand = math.floor(h * LOOK.Rung)
 	self.word = textLabel(gui, "Word")
@@ -319,8 +384,74 @@ function RouletteView:Confetti()
 	end
 end
 
-function RouletteView:Flash(strength: number)
+function RouletteView:Flash(strength: number, colour: Color3?)
 	self.flashLevel = math.max(self.flashLevel, strength)
+	self.flash.BackgroundColor3 = colour or WHITE
+end
+
+function RouletteView:Title(text: string, style: string, letterGap: number)
+	if not self.title then
+		return
+	end
+	self.title.Text, self.shine.Text = text, text
+	self.title.Visible = true
+	self.titleStyle = style
+	self.titleGap = letterGap
+	self.titleAge = 0
+	self.titleShown = 0
+	self.title.MaxVisibleGraphemes, self.shine.MaxVisibleGraphemes = 0, 0
+	self.titleGradient.Color = if style == "Rainbow" then rainbow(0) else GOLD_METAL
+end
+
+function RouletteView:TitleFade(share: number)
+	share = math.clamp(share, 0, 1)
+	for _, label in { self.title, self.shine, self.oneIn, self.tag } do
+		if label then
+			label.TextTransparency = share
+			local outline = label:FindFirstChild("Outline")
+			if outline and label ~= self.shine then
+				outline.Transparency = share
+			end
+		end
+	end
+	self.clover.ImageTransparency = share
+end
+
+function RouletteView:NameStyle(style: string?)
+	local gradient = self.word:FindFirstChild("NameGradient")
+	if not style then
+		if gradient then
+			gradient:Destroy()
+		end
+		self.nameStyle = nil
+		return
+	end
+	if not gradient then
+		gradient = Instance.new("UIGradient")
+		gradient.Name = "NameGradient"
+		gradient.Rotation = 90
+		gradient.Parent = self.word
+	end
+	gradient.Color = if style == "Rainbow" then rainbow(0) else GOLD_METAL
+	self.nameStyle = style
+	self.word.TextColor3 = WHITE
+end
+
+function RouletteView:HideCard(share: number)
+	share = math.clamp(share, 0, 1)
+	for _, slot in self.slots do
+		for _, key in { "shadow", "rim", "main" } do
+			if slot[key] then
+				slot[key].frame.ImageTransparency = math.max(slot[key].frame.ImageTransparency, share)
+			end
+		end
+	end
+	for _, ray in self.rayBars do
+		ray.BackgroundTransparency = math.max(ray.BackgroundTransparency, share)
+	end
+	if share > 0 then
+		self:Backdrop(1 - share)
+	end
 end
 
 function RouletteView:Burst(colour: Color3)
@@ -431,6 +562,29 @@ function RouletteView:Step(dt: number)
 	if self.clover.Visible then
 		local width = math.min(self.oneIn.TextBounds.X, self.oneIn.AbsoluteSize.X)
 		self.clover.Position = UDim2.new(0.5, math.floor(width / 2) + 6, 0.5, 0)
+	end
+	-- the grand title: a letter at a time, each slammed on (a pop), then the shine sweeping over it (or the rainbow cycling)
+	if self.titleAge then
+		self.titleAge += dt
+		local letters = math.min(utf8.len(self.title.Text) or #self.title.Text, math.floor(self.titleAge / math.max(self.titleGap, 0.01)) + 1)
+		if letters ~= self.titleShown then
+			self.titleShown = letters
+			self.title.MaxVisibleGraphemes, self.shine.MaxVisibleGraphemes = letters, letters
+			self.titleBump = 1
+		end
+		self.titleBump = math.max(0, (self.titleBump or 0) - dt * 7)
+		self.titleScale.Scale = 1 + 0.22 * self.titleBump
+		local now = os.clock()
+		self.shineGradient.Offset = Vector2.new(-1.1 + ((now * 0.7) % 1) * 2.2, 0)
+		if self.titleStyle == "Rainbow" then
+			self.titleGradient.Color = rainbow(now * 0.25)
+		end
+	end
+	if self.nameStyle == "Rainbow" then
+		local gradient = self.word:FindFirstChild("NameGradient")
+		if gradient then
+			gradient.Color = rainbow(os.clock() * 0.25)
+		end
 	end
 	-- the real creature's changing colours (Aurora, Prismatic)
 	local slot = self.shown

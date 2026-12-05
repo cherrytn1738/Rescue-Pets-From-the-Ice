@@ -82,6 +82,11 @@ return function(sources)
 	check(R.IsFull({ OneIn = 3, SinceLast = 20 }), "20 s since the last full one: full")
 	check(R.IsFull({ OneIn = 3, SinceLast = nil }), "no full one yet this session: full")
 	check(not R.IsFull({ Reduced = true, First = true, OneIn = 1e12 }), "reduced effects: always quick")
+	-- the grand reveal: a Legendary or Mythic is always the full version (reduced effects too), whatever the odds
+	check(R.Grand("Legendary") == "Legendary" and R.Grand("Mythic") == "Mythic" and R.Grand("Epic") == nil and R.Grand(nil) == nil, "Grand(rarity)")
+	check(R.IsFull({ Rarity = "Legendary", OneIn = 5, SinceLast = 1 }), "a Legendary at 1 in 5, 1 s after a full one: full")
+	check(R.IsFull({ Rarity = "Mythic", Reduced = true, OneIn = 2, SinceLast = 0 }), "a Mythic with reduced effects: still full")
+	check(not R.IsFull({ Rarity = "Epic", OneIn = 5, SinceLast = 1 }), "an Epic keeps the normal rule")
 	check(Config.Full.OneInAtLeast == 100 and Config.Full.CooldownSeconds == 20, "the rule's numbers")
 
 	-- Steps, gaps and timings ------------------------------------------------------------------------------------------------
@@ -178,6 +183,60 @@ return function(sources)
 	-- no pool at all: just the result
 	local alone = R.Candidates({ Chances = {}, Result = { CreatureId = "SnowBunny" }, Count = 8, Random = random })
 	check(#alone == 1 and alone[1].Result, "no pool: the result alone")
+
+	-- The grand reveal's timeline ---------------------------------------------------------------------------------------------
+	for kind, target in { Legendary = 11, Mythic = 13 } do
+		local grand = Config.Grand[kind]
+		check(grand and type(grand.Title) == "string" and #grand.Colours >= 3, `{kind}: its title and colours`)
+		check(#grand.Pulses >= 4 and grand.Pulses[#grand.Pulses] < grand.BuildUp, `{kind}: ground pulses inside the build-up`)
+		for i = 2, #grand.Pulses do
+			check(grand.Pulses[i] > grand.Pulses[i - 1], `{kind}: pulses in order`)
+		end
+		local typical = if kind == "Legendary" then 2 else 3 -- (the usual rungs: a plain Legendary is about 1 in 100-1,000)
+		local line = R.GrandTimeline(kind, typical)
+		check(math.abs(line.End - target) <= 0.75, `{kind}: about {target} s in all ({string.format("%.2f", line.End)})`)
+		check(#line.Steps == grand.Steps and line.Landed == line.Steps[#line.Steps], `{kind}: {grand.Steps} steps, landing on the last`)
+		check(line.Tease == line.Steps[#line.Steps - 2] and line.NearMiss == line.Steps[#line.Steps - 1], `{kind}: the tease, then the near miss`)
+		check(math.abs(line.Landed - line.NearMiss - grand.Silence) < 1e-9 and grand.Silence >= 0.8, `{kind}: the silence before the final press`)
+		for i = 2, #line.Steps - 2 do
+			check(line.Steps[i] - line.Steps[i - 1] >= (line.Steps[2] - line.Steps[1]) - 1e-9, `{kind}: it slows down`)
+		end
+		check(line.Break == grand.BuildUp and line.RouletteStart > line.Break, `{kind}: the roulette after the build-up`)
+		check(line.Slam > line.Landed and line.Reveal >= line.Slam + grand.RevealAfter, `{kind}: slam, then the reveal`)
+		check(#line.Rungs == typical and line.Rungs[1] > line.Slam and line.Reveal > line.Rungs[typical], `{kind}: the ladder between slam and reveal`)
+		check(math.abs(line.Leave - line.Reveal - grand.RevealHold) < 1e-9 and line.End > line.Leave, `{kind}: the reveal holds, then the bars leave`)
+		check(R.GrandTimeline(kind, 7).End > line.End, `{kind}: a variant up the ladder takes a little longer`)
+	end
+	check(R.GrandTimeline("Mythic", 3).End > R.GrandTimeline("Legendary", 3).End + 1, "a Mythic's is longer than a Legendary's")
+
+	-- The grand roulette's tease: a giant silhouette, then a lesser one, then the result
+	local rng = Random.new(5)
+	local legendary, mythic = nil, nil
+	for _, creature in CreatureConfig.Creatures do
+		if creature.Rarity == "Legendary" and not legendary then
+			legendary = creature
+		elseif creature.Rarity == "Mythic" and not mythic then
+			mythic = creature
+		end
+	end
+	for _, giant in { legendary, mythic } do
+		local chances = R.CreatureChances("Normal", 6, 1)
+		for round = 1, 20 do
+			local list = R.GrandCandidates({ Chances = chances, VariantLuck = 1, Result = { CreatureId = giant.Id, Variant = "Normal", OneIn = 500 },
+				Count = Config.Grand[giant.Rarity].Steps, Random = function() return rng:NextNumber() end })
+			local n = #list
+			check(n == Config.Grand[giant.Rarity].Steps and list[n].CreatureId == giant.Id and list[n].Result, `{giant.Rarity}: lands on the result`)
+			local tease = CreatureConfig.Get(list[n - 2].CreatureId)
+			check(tease.Rarity == giant.Rarity, `{giant.Rarity}: the step before last but one is a {giant.Rarity} silhouette`)
+			local near = CreatureConfig.Get(list[n - 1].CreatureId)
+			local order = {}
+			for index, rarity in CreatureConfig.Rarities do
+				order[rarity.Id] = index
+			end
+			check(order[near.Rarity] < order[giant.Rarity], `{giant.Rarity}: then a lesser one (round {round})`)
+			check(list[n - 1].OneIn ~= nil and list[n - 2].OneIn ~= nil, "their real odds")
+		end
+	end
 
 	return passed
 end

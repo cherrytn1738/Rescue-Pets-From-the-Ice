@@ -126,6 +126,105 @@
    "sha256": "56e46d304f90b48cf0b42097070254ca3b21c91a2d3f1cae0b132a245ce31739",
    "updated": "2026-11-25T11:47:18+00:00"
   },
+  "GrandAlmost.ogg": {
+   "assetId": "79066443341292",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "9fa1913ef1b59bc391dc0c7552d47d28b843c366c0ce7e4f39d4f5218dcf2ac2",
+   "updated": "2026-12-05T09:15:31+00:00"
+  },
+  "GrandFanfareALegendary.ogg": {
+   "assetId": "120983971561643",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "4834396abf5256ab776f5f83c844e8bc49c61909a308460e2dcd1dae222129b7",
+   "updated": "2026-12-05T09:15:33+00:00"
+  },
+  "GrandFanfareAMythic.ogg": {
+   "assetId": "94114733817142",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "965df0cc1c8cc6a05f6ac2e390457725e4c29ffa481e3b778014e978fdea4340",
+   "updated": "2026-12-05T09:15:36+00:00"
+  },
+  "GrandFanfareBLegendary.ogg": {
+   "assetId": "137809618272348",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "569f88e76c86be0ef2cf549283a001a98efcd942622eec4ca6cc35ceb80b0b38",
+   "updated": "2026-12-05T09:15:38+00:00"
+  },
+  "GrandFanfareBMythic.ogg": {
+   "assetId": "89247884629020",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "0186717a0b7a4ef65a8de602af44afd156d55f95910ce15d15a76d7602426e95",
+   "updated": "2026-12-05T09:15:40+00:00"
+  },
+  "GrandHitALegendary.ogg": {
+   "assetId": "72579761307677",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "ad6948e8834541e0b1ff8e0b85abdd47eb92a17ef5f03afc8b0666e2638be10c",
+   "updated": "2026-12-05T09:15:42+00:00"
+  },
+  "GrandHitAMythic.ogg": {
+   "assetId": "129606304707371",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "b0787fe92d2a9df28ec6e1aaaf386e7fa07a0650322832fc219dcbefcd18536c",
+   "updated": "2026-12-05T09:15:44+00:00"
+  },
+  "GrandHitBLegendary.ogg": {
+   "assetId": "117670896127565",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "99c422629df215cfa388aed80ca15185a52f8eaadb2f276c256a0bc962a39d18",
+   "updated": "2026-12-05T09:15:46+00:00"
+  },
+  "GrandHitBMythic.ogg": {
+   "assetId": "135531351528620",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "6b312317e4db4144d2eaf2c4590daf7570f4964ed971fdc1dde1fd0ec5edfa6d",
+   "updated": "2026-12-05T09:15:48+00:00"
+  },
+  "GrandRiserLegendary.ogg": {
+   "assetId": "101982681111217",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "d7ec160a73d80c042bdd567885bebf352411d28e82b424c5e52bc459265e3b54",
+   "updated": "2026-12-05T09:15:50+00:00"
+  },
+  "GrandRiserMythic.ogg": {
+   "assetId": "138152118467495",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "e7a7d8d12f0d533abeee422700825b99fedfe1da275eb3dbf795d01d537ca25e",
+   "updated": "2026-12-05T09:15:53+00:00"
+  },
   "Heartbeat.ogg": {
    "assetId": "85965699278351",
    "creator": {
@@ -921,6 +1020,42 @@
    "previousAssetId": "98596548969935",
    "sha256": "7a7e35521e31607c7e0b414b67c8e8c8e00d54f61b202a38000105aced0f4921",
    "updated": "2026-12-04T01:43:26+00:00"
+  },
+  "VoiceKitsune.ogg": {
+   "assetId": "120653581696405",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "5b76af871614908fcdc602248cf49c9563db2e02d7d3d66536198a67070b3ba5",
+   "updated": "2026-12-05T09:15:55+00:00"
+  },
+  "VoicePhoenix.ogg": {
+   "assetId": "128399370258561",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "2a4af8644a7c1169e40dd6cb43f745f15e849608767a3130dac5eda3971327d2",
+   "updated": "2026-12-05T09:15:57+00:00"
+  },
+  "VoiceTitan.ogg": {
+   "assetId": "130300227916473",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "674b65e55babcc13c19aff4900103cefb26a848669a4aa9b277ad5e3a18991d1",
+   "updated": "2026-12-05T09:15:59+00:00"
+  },
+  "VoiceWyrm.ogg": {
+   "assetId": "106129876604657",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "adeee97bf60aec5fc0b92fc969f50069e47236fda197070bcbf0f5e65581fe15",
+   "updated": "2026-12-05T09:16:01+00:00"
   },
   "WindowClose.ogg": {
    "assetId": "123968088944203",

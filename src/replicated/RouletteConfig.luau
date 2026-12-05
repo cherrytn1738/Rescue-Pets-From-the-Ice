@@ -71,6 +71,9 @@ RouletteConfig.Look = {
 	Rim = 0.035, -- the rim's width (share of the creature's frame)
 	Card = 0.46, -- the creature's frame: share of the screen's height (full)
 	QuickCard = 0.24, -- ... in the quick version
+	GrandCard = 0.36, -- ... in the grand reveal (Legendary, Mythic): a little smaller,
+	GrandCentre = 0.54, -- ... and lower (its centre: share of the screen's height), so its title fits under the top bar
+	Title = 0.1, -- the grand title ("LEGENDARY!"): share of the screen's height
 	OneIn = 0.06, -- "1 in X": share of the screen's height
 	Name = 0.075, -- the name
 	Rung = 0.085, -- the ladder's words
@@ -81,6 +84,65 @@ RouletteConfig.Look = {
 	ConfettiCount = 48, -- (reduced effects never get here: they play the quick version)
 	Confetti = { Color3.fromRGB(255, 255, 255), Color3.fromRGB(140, 220, 255), Color3.fromRGB(255, 220, 90), Color3.fromRGB(255, 140, 220) },
 }
+-- The grand reveal (RouletteRules.Grand, the Timeline from GrandTimeline): Legendary and Mythic creatures get their own
+-- reveal on top of the ladder, always the full version whatever the odds (reduced effects too: no camera moves, no slow
+-- motion, half the particles; the text, colours and sound stay). About 11 s for a Legendary, 13 s for a Mythic (with the
+-- usual one or two rungs; a tap skips to the result). The Mythic has everything the Legendary has, bigger and in shifting
+-- aurora and rainbow colours instead of gold.
+--  1. Build-up (BuildUp s): the sky darkens (Darken, Tint), the ground shakes in Pulses (seconds; tools/make_sfx.py reads
+--     them for the riser's heartbeat thumps), a beam of light shoots up out of the cracks at each pulse (BeamHeight
+--     studs), embers and snow lift off the ground, the camera circles in (Orbit degrees, Push of the way).
+--  2. The tease: Steps steps easing to LastGap; the step before last but one is a Legendary/Mythic silhouette, the next
+--     a lesser one TeaseGap later (its "almost" note), then Silence seconds before the final press: the music fully
+--     ducked, real silence once the "almost" note and before the landing hit's reversed-cymbal swell (its first
+--     AudioConfig.Grand.HitLead seconds, which start HitLead - HitAt before the press).
+--  3. The landing: the hit's boom HitAt after the final press: a white-gold slam, a shockwave ring across the ground,
+--     a camera punch (Punch of the way, PunchFov degrees), slow motion (SlowSeconds at SlowRate), particles erupting,
+--     Title slammed letter by letter (LetterGap s each) above "1 in X".
+--  4. The ladder's rungs from RungsAfter after the slam, Rung s each; the reveal at least RevealAfter after the slam:
+--     the creature rises out of the light (Rise s), its flourish and voice FlourishAt s in, the camera tilts up, god
+--     rays (GodRays) behind it, an aura ring on the ground, its name big; the bars leave RevealHold s later (SkipTail
+--     after a tap). The rescue jingle starts JingleLead s before the fanfare ends.
+--  5. Everyone else: a tall beam (Beacon: Seconds, Height, Width) and a burst of sparks over the plot (RareWatch.client).
+local GOLD = { Color3.fromRGB(255, 236, 160), Color3.fromRGB(255, 200, 70), Color3.fromRGB(255, 170, 40) }
+local AURORA = { Color3.fromRGB(90, 255, 170), Color3.fromRGB(70, 220, 240), Color3.fromRGB(170, 110, 255), Color3.fromRGB(255, 120, 220) }
+RouletteConfig.Grand = {
+	Legendary = {
+		Title = "LEGENDARY!",
+		BuildUp = 3.0,
+		Pulses = { 0.5, 1.15, 1.7, 2.15, 2.55, 2.85 },
+		Steps = 12, LastGap = 0.42, TeaseGap = 0.5, Silence = 1.3,
+		HitAt = 0.12, LetterGap = 0.07,
+		RungsAfter = 1.1, Rung = 0.33, RevealAfter = 1.4, RevealHold = 2.2, SkipTail = 2.2,
+		Rise = 1.0, FlourishAt = 0.45, VoiceAt = 0.45,
+		Tremble = 7, Cracks = 16,
+		Orbit = 28, Push = 0.3, Punch = 0.14, PunchFov = 8,
+		SlowSeconds = 1.2, SlowRate = 0.25,
+		BeamHeight = 45, GodRays = 10, Eruption = 90,
+		Darken = 0.22, Tint = Color3.fromRGB(255, 228, 185),
+		Colours = GOLD, Rainbow = false, Flash = Color3.fromRGB(255, 245, 210),
+		JingleLead = 1.6,
+		Beacon = { Seconds = 5, Height = 140, Width = 9, Sparks = 60 },
+	},
+	Mythic = {
+		Title = "MYTHIC!",
+		BuildUp = 3.6,
+		Pulses = { 0.5, 1.15, 1.75, 2.3, 2.75, 3.15, 3.45 },
+		Steps = 14, LastGap = 0.5, TeaseGap = 0.6, Silence = 1.4,
+		HitAt = 0.12, LetterGap = 0.09,
+		RungsAfter = 1.2, Rung = 0.33, RevealAfter = 1.5, RevealHold = 2.4, SkipTail = 2.6,
+		Rise = 1.2, FlourishAt = 0.5, VoiceAt = 0.5,
+		Tremble = 9, Cracks = 22,
+		Orbit = 40, Push = 0.32, Punch = 0.18, PunchFov = 11,
+		SlowSeconds = 1.6, SlowRate = 0.2,
+		BeamHeight = 60, GodRays = 14, Eruption = 140,
+		Darken = 0.3, Tint = Color3.fromRGB(200, 205, 255),
+		Colours = AURORA, Rainbow = true, Flash = Color3.fromRGB(240, 250, 255),
+		JingleLead = 1.8,
+		Beacon = { Seconds = 5, Height = 170, Width = 12, Sparks = 90 },
+	},
+}
+
 -- The reveal bloom's level (RouletteRules.RevealLevel; the sound AudioConfig.Roulette.Bloom): by the creature's rarity,
 -- lifted to the luck ladder's tier for a variant (a Frosted common stays light, an Aurora reaches Epic's 4, a Celestial
 -- Legendary's 5), and Top (7) for any result from the ladder's TopFromTier (Glacier Miracle, ABSOLUTE ZERO).

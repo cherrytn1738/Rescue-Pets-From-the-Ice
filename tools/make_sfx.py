@@ -15,7 +15,7 @@ The names are the cue names in src/replicated/AudioConfig.luau (which gives each
 each file is normalised to the same short-term loudness (the loudest 100 ms at LOUDNESS_DB), then kept
 under PEAK, so AudioConfig's volumes alone set the mix.
 """
-import hashlib, json, os, sys
+import hashlib, json, os, re, sys
 import numpy as np
 from scipy import signal
 import soundfile
@@ -778,11 +778,314 @@ def ready_chime():
     return trim(reverb(lowpass(out, 6500), 0.2, 0.8, 0.6), -52)
 
 
+# ------------------------------------------------------------------------------------------ the grand reveal
+# Legendary and Mythic creatures get their own reveal (RouletteConfig.Grand; docs/GAME_DESIGN.md "Sound and effects").
+# The build-up's length and ground pulses are read from RouletteConfig.luau (one source of truth), so the riser's
+# heartbeat thumps land on the pulses. Everything here keeps the >6 kHz content soft, like the reveal bloom B.
+
+def _grand_config():
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "replicated", "RouletteConfig.luau")
+    text = open(path, encoding="utf-8").read()
+    out = {}
+    for kind in ("Legendary", "Mythic"):
+        block = text[text.index("\t" + kind + " = {"):]
+        block = block[: block.index("\n\t},")]
+        build = float(re.search(r"BuildUp = ([\d.]+)", block).group(1))
+        pulses = [float(x) for x in re.search(r"Pulses = \{([^}]*)\}", block).group(1).split(",") if x.strip()]
+        out[kind] = {"BuildUp": build, "Pulses": pulses}
+    return out
+
+
+GRAND = _grand_config()
+HIT_LEAD = 0.4  # seconds into a landing-hit file its boom lands (the reversed-cymbal swell before it): AudioConfig.Grand.HitLead
+
+
+def moving_lowpass(sound, cutoffs, chunk=256):
+    """A one-pole low-pass whose cutoff follows `cutoffs` (one value per sample), in chunks."""
+    y, state = np.zeros(len(sound)), 0.0
+    for start in range(0, len(sound), chunk):
+        a = np.exp(-TAU * max(20.0, float(cutoffs[min(start, len(cutoffs) - 1)])) / RATE)
+        seg = sound[start:start + chunk]
+        filtered, zf = signal.lfilter([1 - a], [1, -a], seg, zi=[state * a])
+        y[start:start + chunk], state = filtered, zf[0] / a if a else 0.0
+    return y
+
+
+def choir(freqs, seconds, rng, vowel=(700, 1150), rise=None, release=None):
+    """A choir-like 'ahh': detuned saws with a little vibrato through two vowel formants."""
+    t = t_axis(seconds)
+    out = np.zeros(len(t))
+    for f in freqs:
+        for detune in (-0.005, 0.0, 0.006):
+            vib = 1 + 0.004 * np.sin(TAU * 5.2 * t + rng.uniform(0, TAU))
+            out += signal.sawtooth(TAU * np.cumsum(f * (1 + detune) * vib) / RATE)
+    out /= 3 * len(freqs)
+    voiced = band(out, vowel[0] * 0.8, vowel[0] * 1.25) + 0.6 * band(out, vowel[1] * 0.85, vowel[1] * 1.2) + 0.35 * lowpass(out, 550)
+    env = attack(t, rise or seconds * 0.3) * np.clip((seconds - t) / (release or seconds * 0.35), 0, 1)
+    return voiced * env
+
+
+def supersaw(freq, seconds, rng, bright=5.0, attack_s=0.03, release=0.25):
+    """A synth-brass stack: seven detuned saws, low-passed at `bright` times the note, opening a little as it starts."""
+    t = t_axis(seconds)
+    out = np.zeros(len(t))
+    for detune in (-0.011, -0.007, -0.003, 0.0, 0.004, 0.008, 0.012):
+        out += signal.sawtooth(TAU * freq * (1 + detune) * t + rng.uniform(0, TAU))
+    cut = freq * bright * (0.6 + 0.4 * attack(t, 0.12))
+    out = moving_lowpass(out / 7, np.minimum(cut, 6500))
+    env = attack(t, attack_s) * np.clip((seconds - t) / release, 0, 1)
+    return out * env
+
+
+def timpani(freq, seconds=1.2, level=1.0):
+    """A timpani-like thump: a tuned membrane (the pitch settling a little) and a soft mallet body."""
+    t = t_axis(seconds)
+    f = freq * (1 + 0.08 * decay(t, 0.08))
+    tone = np.sin(TAU * np.cumsum(f) / RATE) * decay(t, seconds) + 0.45 * np.sin(TAU * np.cumsum(f * 1.5) / RATE) * decay(t, seconds * 0.5)
+    rng = np.random.default_rng(int(freq))
+    body = band(noise(rng, seconds), 60, 420) * decay(t, 0.12) * 0.8
+    return level * (tone + body) * raised_attack(t, 0.003)
+
+
+def harp(freq, seconds=0.9):
+    """A plucked harp string: a few harmonics, the high ones dying first."""
+    t = t_axis(seconds)
+    out = sum((0.6 ** (k - 1)) * np.sin(TAU * freq * k * t) * decay(t, seconds / (1 + 0.8 * (k - 1))) for k in range(1, 5))
+    return out * raised_attack(t, 0.002)
+
+
+def reversed_cymbal(seconds):
+    """A reversed-cymbal swell: bright noise rising (exponentially) into the hit, its top kept soft."""
+    rng = np.random.default_rng(7777)
+    t = t_axis(seconds)
+    shimmer = lowpass(highpass(noise(rng, seconds), 1800, order=2), 6000, order=3)
+    return shimmer * (t / seconds) ** 3
+
+
+def grand_riser(kind):
+    """The build-up: a swelling low drone, an orchestral-style swell, a choir 'ahh', heartbeat thumps on the ground
+    pulses and a shimmer of icy bells growing on top; it peaks at the break (RouletteConfig.Grand[kind].BuildUp)."""
+    g = GRAND[kind]
+    mythic = kind == "Mythic"
+    rng = np.random.default_rng(8100 + (50 if mythic else 0))
+    length = g["BuildUp"]
+    t = t_axis(length + 0.1)
+    k = np.clip(t / length, 0, 1)
+    root = note("C2")
+    drone = (np.sin(TAU * root * t) + 0.6 * np.sin(TAU * root * 1.5 * t)
+             + 0.5 * lowpass(signal.sawtooth(TAU * root * 2.003 * t), 280)) * (0.3 + 0.7 * k ** 1.4)
+    chord = ["C3", "G3", "C4", "E4"] + (["B4", "D5"] if mythic else ["G4"])
+    strings = np.zeros(len(t))
+    for n in chord:
+        for detune in (-0.004, 0.0, 0.005):
+            strings += signal.sawtooth(TAU * note(n) * (1 + detune) * t + rng.uniform(0, TAU))
+    strings = moving_lowpass(strings / (3 * len(chord)), 250 + 2600 * k ** 1.6) * (0.15 + 0.85 * k ** 2)
+    voices = choir([note(n) for n in (["C4", "E4", "G4", "B4", "D5"] if mythic else ["C4", "E4", "G4"])], length + 0.1, rng,
+                   rise=length * 0.85, release=0.12) * 0.9
+    parts = [(drone * 0.7, 0), (strings * 0.9, 0), (voices, 0)]
+    for i, at in enumerate(g["Pulses"]):  # the heartbeat on each ground pulse, stronger towards the break
+        level = 0.55 + 0.45 * i / max(1, len(g["Pulses"]) - 1)
+        parts.append((thump(0.32, 85, 38, level), at))
+        parts.append((thump(0.25, 70, 34, level * 0.55), at + 0.16))
+    bells = silence(length + 0.3)
+    scale = ["C6", "E6", "G6", "B6", "D7"] if mythic else ["C6", "E6", "G6", "C7"]
+    for i in range(34 if mythic else 24):
+        at = length * (rng.uniform(0, 1) ** 0.45) * 0.97
+        f = note(scale[rng.integers(len(scale))])
+        bells = place(bells, bell(f, 0.5, index=0.9) * (0.08 + 0.3 * (at / length) ** 2), at)
+    parts.append((lowpass(bells, 6500), 0))
+    if mythic:  # an aurora shimmer: a slow rising glass glissando
+        gl = t_axis(length)
+        gliss = np.sin(TAU * np.cumsum(note("G5") * 2 ** (1.0 * gl / length)) / RATE) * (gl / length) ** 2 * 0.12
+        parts.append((gliss, 0))
+    out = mix(*parts)
+    end = int((length + 0.05) * RATE)
+    out = out[: end + int(0.05 * RATE)]
+    out[-int(0.05 * RATE):] *= np.linspace(1, 0, int(0.05 * RATE))
+    return reverb(lowpass(out, 7000), 0.18, 1.0, 0.3)
+
+
+def grand_almost():
+    """The near miss: a tiny falling 'almost' note (a soft glass ping sliding down a semitone)."""
+    t = t_axis(0.45)
+    f = note("E6") * 2 ** (-1.2 * np.clip(t / 0.22, 0, 1) / 12)
+    tone = (np.sin(TAU * np.cumsum(f) / RATE) + 0.3 * np.sin(TAU * np.cumsum(f * 2.0) / RATE) * decay(t, 0.15)) * decay(t, 0.42)
+    return trim(reverb(tone * raised_attack(t, 0.004), 0.15, 0.7, 0.4))
+
+
+def grand_hit(style, kind):
+    """The landing: a reversed-cymbal swell into a huge cinematic hit (HIT_LEAD s in): a deep boom and a sub drop, a
+    timpani-like thump, a bright fanfare chord stab (A: brass; B: supersaw synth and choir) and a long sparkling tail."""
+    mythic = kind == "Mythic"
+    rng = np.random.default_rng(8300 + (5 if style == "B" else 0) + (50 if mythic else 0))
+    st = t_axis(2.2)
+    sub = np.sin(TAU * np.cumsum(66 * 2 ** (-1.3 * np.clip(st / 1.6, 0, 1))) / RATE) * decay(st, 2.0) * raised_attack(st, 0.004)
+    chord = ["C3", "G3", "C4", "E4", "G4", "C5"] + (["D5", "E5"] if mythic else [])
+    if style == "A":
+        stab = mix(*[(brass(note(n), 1.3, rng) * 0.5, 0) for n in chord]) / 2.2
+        stab = mix((stab, 0), *[(bell(note(n), 1.6, index=1.2) * 0.12, 0.01) for n in ("C6", "E6", "G6")])
+    else:
+        stab = mix(*[(supersaw(note(n), 1.4, rng, bright=4.0, attack_s=0.01, release=0.9) * 0.55, 0) for n in chord]) / 2.0
+        stab = mix((stab, 0), (choir([note(n) for n in ("C4", "E4", "G4", "C5")], 1.8, rng, rise=0.05, release=1.2) * 0.8, 0))
+    hit = mix((thump(1.6, 120, 28, 1.2), 0), (sub * 0.9, 0), (timpani(note("C2"), 1.4, 0.9), 0.0), (stab, 0.005),
+              (lowpass(crunch(rng, 0.12, 300, 2500), 2500) * 0.5, 0))
+    tail = sparkle(rng, 2.4 if mythic else 1.8, 40 if mythic else 26, 2800, 6800, 0.22)
+    parts = [(reversed_cymbal(HIT_LEAD) * 0.55, 0), (hit, HIT_LEAD), (tail, HIT_LEAD + 0.1)]
+    if mythic:  # a rainbow sweep: a glass glissando up over the stab
+        g = t_axis(0.8)
+        gliss = np.sin(TAU * np.cumsum(note("C5") * 2 ** (2 * g / 0.8)) / RATE) * decay(g, 0.9) * attack(g, 0.05) * 0.15
+        parts.append((gliss, HIT_LEAD + 0.05))
+    out = mix(*parts)
+    return trim(reverb(lowpass(out, 7000, order=3), 0.4, 1.3, 2.4), -54)
+
+
+def _transpose(name, semitones):
+    return note(name) * 2 ** (semitones / 12)
+
+
+FANFARE = [  # (start, note, length): da-da-da DAA, up the C major chord, through F and G, home on a big C
+    (0.0, "G4", 0.14), (0.16, "C5", 0.14), (0.32, "E5", 0.14), (0.48, "G5", 0.55),
+    (1.05, "F5", 0.14), (1.2, "A5", 0.14), (1.36, "C6", 0.5),
+    (1.9, "B5", 0.14), (2.06, "D6", 0.14), (2.22, "G5", 0.25), (2.5, "C6", 1.9),
+]
+FANFARE_CHORDS = [(0.0, ["C3", "G3", "C4", "E4"], 1.0), (1.05, ["F3", "C4", "F4", "A4"], 0.8),
+                  (1.9, ["G3", "D4", "G4", "B4"], 0.6), (2.5, ["C3", "G3", "C4", "E4", "G4", "C5"], 2.0)]
+
+
+def grand_fanfare(style, kind):
+    """The reveal fanfare: triumphant, icy and golden; bright brass (A) or synth brass and choir (B), bells, ending on a
+    big major chord. The Mythic: a harp glissando into choir and shimmering chimes, then the tune again a whole step up."""
+    mythic = kind == "Mythic"
+    rng = np.random.default_rng(8500 + (5 if style == "B" else 0) + (50 if mythic else 0))
+    lead = (lambda f, d: brass(f, d + 0.08, rng) * 0.55) if style == "A" else (lambda f, d: supersaw(f, d + 0.1, rng, bright=4.5, release=0.12) * 0.6)
+    pad_of = (lambda fs, d: mix(*[(brass(f, d, rng) * 0.3, 0) for f in fs]) / 1.6) if style == "A" else \
+        (lambda fs, d: mix((mix(*[(supersaw(f, d, rng, bright=2.5, attack_s=0.05, release=0.3) * 0.3, 0) for f in fs]) / 1.6, 0),
+                           (choir(fs[1:], d, rng, rise=0.08, release=0.4) * 0.7, 0)))
+    parts = []
+
+    def phrase(at, shift, final_hold):
+        for start, name, length in FANFARE:
+            hold = final_hold if (start, name) == FANFARE[-1][:2] else length
+            f = _transpose(name, shift)
+            parts.append((lead(f, hold), at + start))
+            parts.append((lead(f / 2, hold) * 0.45, at + start))
+            parts.append((bell(f * 2, 0.5 + hold * 0.4, index=1.0) * 0.14, at + start))
+        for start, names, length in FANFARE_CHORDS:
+            last = names == FANFARE_CHORDS[-1][1]
+            parts.append((pad_of([_transpose(n, shift) for n in names], final_hold + 0.4 if last else length), at + start))
+            parts.append((timpani(_transpose("C2", shift) * (1.5 if start in (1.05,) else 1.0), 1.0, 0.6 if style == "A" else 0.35), at + start))
+        end = at + 2.5
+        if style == "A":  # a timpani roll into the last chord
+            for i in range(10):
+                parts.append((timpani(_transpose("G2", shift), 0.3, 0.12 + 0.03 * i), end - 0.4 + i * 0.04))
+        else:
+            parts.append((thump(1.0, 70, 30, 0.6), end))
+        parts.append((choir([_transpose(n, shift) for n in ("C4", "E4", "G4", "C5")], final_hold + 0.6, rng, rise=0.15, release=0.8) * 0.8, end))
+        parts.append((sparkle(rng, final_hold, 18, 2800, 6500, 0.16), end + 0.05))
+        return end + final_hold
+
+    if mythic:
+        gliss = mix(*[(harp(_transpose(n, 0), 1.0) * 0.32, i * 0.035) for i, n in enumerate(
+            ["C4", "D4", "E4", "G4", "A4", "C5", "D5", "E5", "G5", "A5", "C6", "D6", "E6"])])
+        parts.append((gliss, 0))
+        parts.append((choir([note(n) for n in ("C4", "G4", "E5")], 0.9, rng, rise=0.3, release=0.4) * 0.5, 0.25))
+        first = 0.55
+        # the tune's opening in C, then a whole step up (D) to the end
+        for start, name, length in FANFARE[:4]:
+            f = note(name)
+            parts.append((lead(f, length), first + start))
+            parts.append((lead(f / 2, length) * 0.45, first + start))
+        for start, names, length in FANFARE_CHORDS[:1]:
+            parts.append((pad_of([note(n) for n in names], length), first + start))
+        parts.append((timpani(note("C2"), 1.0, 0.5), first))
+        up = first + 1.1
+        parts.append((mix(*[(bell(_transpose(n, 2), 0.5, index=1.2) * 0.2, i * 0.05) for i, n in enumerate(["C6", "E6", "G6", "C7"])]), up - 0.22))
+        total = phrase(up, 2, 1.4)
+        chimes = silence(1.6)
+        for i in range(20):
+            at = rng.uniform(0, 1.2)
+            chimes = place(chimes, bell(_transpose(["C6", "E6", "G6", "D7", "C7"][rng.integers(5)], 2), 0.6, index=0.8) * 0.12, at)
+        parts.append((lowpass(chimes, 6500), up + 2.5))
+        parts = [(sound, at) for sound, at in parts]
+    else:
+        total = phrase(0.0, 0, 1.6)
+    out = mix(*parts)
+    return trim(reverb(lowpass(out, 6800, order=3), 0.32, 1.2, 1.2), -48)
+
+
+def voice_wyrm():
+    """The Frost Wyrm: a deep icy roar (a growl gliding down through two formants, roughness, an icy breath and
+    glassy shimmer on its tail)."""
+    rng = np.random.default_rng(8700)
+    t = t_axis(1.7)
+    f = 95 + 40 * np.sin(np.pi * np.clip(t / 1.4, 0, 1)) - 25 * np.clip(t / 1.7, 0, 1)
+    rough = 1 + 0.35 * np.sin(TAU * 31 * t) * (0.5 + 0.5 * np.sin(TAU * 7 * t))
+    source = signal.sawtooth(TAU * np.cumsum(f) / RATE) * rough
+    growl = band(source, 180, 520) + 0.8 * band(source, 700, 1400) + 0.6 * lowpass(source, 160)
+    breath = band(noise(rng, 1.7), 900, 3800) * 0.25
+    env = attack(t, 0.12) * np.clip((1.7 - t) / 0.6, 0, 1)
+    shimmer = mix(*[(glass(rng.uniform(1800, 3600), 0.5, rng, bright=0.5) * 0.12, 0.3 + i * 0.1) for i in range(8)])
+    out = mix(((growl + breath) * env, 0), (shimmer, 0), (thump(0.6, 90, 40, 0.5), 0.05))
+    return trim(reverb(lowpass(out, 6000), 0.3, 1.1, 1.0))
+
+
+def voice_phoenix():
+    """The Blizzard Phoenix: a bright ringing cry (a bird-like FM call rising and falling, with a bell ring after)."""
+    t = t_axis(1.3)
+    f = 850 + 600 * np.sin(np.pi * np.clip(t / 0.55, 0, 1)) * (t < 0.55) + (1150 - 300 * np.clip((t - 0.55) / 0.7, 0, 1)) * (t >= 0.55)
+    vib = 1 + 0.015 * np.sin(TAU * 9 * t)
+    phase = TAU * np.cumsum(f * vib) / RATE
+    cry = np.sin(phase + 1.2 * np.sin(phase * 2.0) * decay(t, 0.8)) * attack(t, 0.03) * np.clip((1.3 - t) / 0.4, 0, 1)
+    ring = mix(*[(bell(note(n), 1.0, index=1.2) * 0.25, 0.55 + i * 0.06) for i, n in enumerate(["G5", "C6", "E6"])])
+    out = mix((lowpass(cry, 5500) * 0.8, 0), (ring, 0))
+    return trim(reverb(out, 0.32, 1.1, 1.0))
+
+
+def voice_kitsune():
+    """The Aurora Kitsune: an ethereal chime-howl (a soft sung 'oo' gliding up and back, with chimes around it)."""
+    rng = np.random.default_rng(8800)
+    t = t_axis(1.9)
+    f = 440 * 2 ** ((7 * np.sin(np.pi * np.clip(t / 1.5, 0, 1))) / 12)
+    vib = 1 + 0.01 * np.sin(TAU * 5.5 * t) * attack(t, 0.4)
+    src = signal.sawtooth(TAU * np.cumsum(f * vib) / RATE)
+    howl = band(src, 280, 520) + 0.5 * band(src, 700, 1000) + 0.6 * np.sin(TAU * np.cumsum(f * vib) / RATE)
+    howl *= attack(t, 0.25) * np.clip((1.9 - t) / 0.6, 0, 1)
+    chimes = mix(*[(bell(note(n), 0.9, index=0.8) * 0.18, 0.1 + i * 0.16) for i, n in enumerate(["E6", "G6", "B6", "D7", "G6", "E7"])])
+    out = mix((howl * 0.5, 0), (lowpass(chimes, 6500), 0), (choir([note("E4"), note("B4")], 1.6, rng, vowel=(400, 900)) * 0.25, 0.1))
+    return trim(reverb(out, 0.4, 1.2, 1.2))
+
+
+TITAN_SLAM_AT = 1.0  # seconds into the Titan's voice its fists hit the ground (PetMotion's flourish slam)
+
+
+def voice_titan():
+    """The Glacier Titan: a rumbling grind of ice (a low growl and grinding crackle) and a boom with its fist slam."""
+    rng = np.random.default_rng(8900)
+    t = t_axis(2.2)
+    grind = lowpass(noise(rng, 2.2), 260, order=3) * (1 + 0.6 * np.sin(TAU * 9 * t)) * attack(t, 0.2) * np.clip((TITAN_SLAM_AT + 0.1 - t) / 0.2, 0, 1)
+    f = 55 + 10 * np.sin(TAU * 0.7 * t)
+    growl = band(signal.sawtooth(TAU * np.cumsum(f) / RATE), 90, 420) * attack(t, 0.3) * np.clip((TITAN_SLAM_AT + 0.05 - t) / 0.3, 0, 1)
+    crack = crackle(rng, TITAN_SLAM_AT, 40, 600, 3000, 0.5)
+    slam = mix((thump(1.1, 100, 28, 1.3), 0), (lowpass(crunch(rng, 0.2, 300, 2800), 2800) * 0.9, 0),
+               (band(noise(rng, 0.6), 150, 1200) * decay(t_axis(0.6), 0.4) * 0.6, 0))
+    out = mix((grind * 0.9, 0), (growl * 0.8, 0), (crack, 0.05), (slam, TITAN_SLAM_AT))
+    return trim(reverb(lowpass(out, 6000), 0.3, 1.2, 1.2))
+
+
 SOUNDS = {
     **{f"TapIce{v}": (lambda v=v: tap_ice(v)) for v in (1, 2, 3, 4)},
     **{f"RevealBloom{s}{lv}": (lambda s=s, lv=lv: reveal_bloom(s, lv)) for s in ("A", "B") for lv in range(1, 8)},
     **{f"RevealQuick{s}{lv}": (lambda s=s, lv=lv: reveal_bloom(s, lv, short=True)) for s in ("A", "B") for lv in range(1, 8)},
     "ReadyChime": ready_chime,
+    "GrandRiserLegendary": lambda: grand_riser("Legendary"),
+    "GrandRiserMythic": lambda: grand_riser("Mythic"),
+    "GrandAlmost": grand_almost,
+    **{f"GrandHit{s}{k}": (lambda s=s, k=k: grand_hit(s, k)) for s in ("A", "B") for k in ("Legendary", "Mythic")},
+    **{f"GrandFanfare{s}{k}": (lambda s=s, k=k: grand_fanfare(s, k)) for s in ("A", "B") for k in ("Legendary", "Mythic")},
+    "VoiceWyrm": voice_wyrm,
+    "VoicePhoenix": voice_phoenix,
+    "VoiceKitsune": voice_kitsune,
+    "VoiceTitan": voice_titan,
     **{f"Key{s}{v}": (lambda s=s, v=v: key_press(s, v)) for s in KEY_STYLES for v in range(1, KEY_VARIANTS + 1)},
     **{f"KeyLand{s}": (lambda s=s: key_press(s, 1, land=True)) for s in KEY_STYLES},
     **{f"Ladder{s}{t}": (lambda s=s, t=t: ladder(s, t)) for s in ("A", "B") for t in range(1, 8)},
@@ -838,7 +1141,10 @@ def main():
         if hashes.get(name) == digest and os.path.exists(path):
             print("%-18s unchanged" % name)
             continue
-        soundfile.write(path, sound, RATE, format="OGG", subtype="VORBIS")
+        # (in blocks: libsndfile's Vorbis encoder overflows its stack on a long buffer written at once, on Windows)
+        with soundfile.SoundFile(path, "w", RATE, 1, format="OGG", subtype="VORBIS") as handle:
+            for start in range(0, len(sound), 4096):
+                handle.write(sound[start:start + 4096])
         hashes[name] = digest
         print("%-18s %5.2f s  peak %.2f  %s" % (name, len(sound) / RATE, np.max(np.abs(sound)), os.path.relpath(path)))
     with open(hashes_path, "w", encoding="utf-8") as handle:

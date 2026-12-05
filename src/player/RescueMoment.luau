@@ -42,15 +42,27 @@ local function frostPuff(position: Vector3)
 	end
 end
 
-local function play(creatureId: string, view)
+local function play(creatureId: string, view, grandStart: CFrame?)
 	local data = PetLooks.Data(creatureId)
 	if not data then
 		return
 	end
 	-- the roulette reveal (RescueReveal) plays over the screen: the creature stays by the block until it ends
-	local label = RescueReveal.LabelFor(creatureId)
+	local label = if grandStart then nil else RescueReveal.LabelFor(creatureId)
+	if label and label.Grand then
+		-- a grand reveal (Legendary, Mythic) raises its own creature: this one takes over from where it stood when it ends
+		task.spawn(function()
+			local state = label.Grand
+			local deadline = os.clock() + (label.HoldSeconds or 15) + 3
+			while not state.done and os.clock() < deadline do
+				task.wait()
+			end
+			play(creatureId, view, state.handoff or view.base * CFrame.new(0, 0.2, 0))
+		end)
+		return
+	end
 	local stay = if label then math.max(0, label.HoldSeconds - 1.1) else 0
-	local start = view.base * CFrame.new(0, 0.2, 0)
+	local start = grandStart or view.base * CFrame.new(0, 0.2, 0)
 	local model = PetLooks.Build(creatureId, start, "Normal")
 	if not model then
 		return
@@ -60,7 +72,7 @@ local function play(creatureId: string, view)
 	-- (a pet wider than a few studs stops beside you: half its width and a bit)
 	local beside = if math.max(extents.X, extents.Z) > 4 then math.max(extents.X, extents.Z) / 2 + 2.5 else 0
 	local baseScale = model:GetScale() -- (its follow size; ScaleTo is absolute: a big pet is built already scaled)
-	local bigScale = baseScale * (view.block.Size.Y * IceLooks.SilhouetteShare) / math.max(petHeight, 0.5)
+	local bigScale = if grandStart then baseScale else baseScale * (view.block.Size.Y * IceLooks.SilhouetteShare) / math.max(petHeight, 0.5)
 	if SantaHat.Wanted() then
 		SantaHat.Wear(model, creatureId) -- (the Christmas event; before the scaling, which carries the hat with it)
 	end
@@ -70,11 +82,13 @@ local function play(creatureId: string, view)
 	if animator then
 		animator:Play("Cheer", true, 0.1)
 	end
-	frostPuff(start.Position + Vector3.new(0, 2, 0)) -- (the jingle plays with the shatter: IceBlocks)
+	if not grandStart then -- (a grand reveal already celebrated: straight to the run)
+		frostPuff(start.Position + Vector3.new(0, 2, 0)) -- (the jingle plays with the reveal: RescueReveal)
+	end
 	-- confetti in the rarity colour (and white), falling over the mound
 	local creature = CreatureConfig.Get(creatureId)
 	local colour = creature and IceLooks.RarityColors[creature.Rarity] or Color3.new(1, 1, 1)
-	for i = 1, Effects.Count(IceLooks.Confetti) do
+	for i = 1, if grandStart then 0 else Effects.Count(IceLooks.Confetti) do
 		task.delay(i * 0.01, function()
 			Effects.Debris({
 				Size = Vector3.new(0.5, 0.06, 0.3),
@@ -88,7 +102,7 @@ local function play(creatureId: string, view)
 		end)
 	end
 
-	local t0 = os.clock()
+	local t0 = if grandStart then os.clock() - 1.1 else os.clock() -- (a grand hand-off starts with the run)
 	local parts = PetFade.Parts(model)
 	local fade, shown = 0, nil
 	local connection

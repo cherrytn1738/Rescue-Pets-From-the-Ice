@@ -99,6 +99,22 @@ local Files = {
 	RevealQuickB6 = id(110600134612366),
 	RevealQuickB7 = id(136940086684578),
 	ReadyChime = id(139988972150783),
+	-- the grand reveal (make_sfx.py grand_riser, grand_almost, grand_hit and grand_fanfare A and B, the giants' voices)
+	GrandRiserLegendary = id(101982681111217),
+	GrandRiserMythic = id(138152118467495),
+	GrandAlmost = id(79066443341292),
+	GrandHitALegendary = id(72579761307677),
+	GrandHitAMythic = id(129606304707371),
+	GrandHitBLegendary = id(117670896127565),
+	GrandHitBMythic = id(135531351528620),
+	GrandFanfareALegendary = id(120983971561643),
+	GrandFanfareAMythic = id(94114733817142),
+	GrandFanfareBLegendary = id(137809618272348),
+	GrandFanfareBMythic = id(89247884629020),
+	VoiceWyrm = id(106129876604657),
+	VoicePhoenix = id(128399370258561),
+	VoiceKitsune = id(120653581696405),
+	VoiceTitan = id(130300227916473),
 	BookNew = id(116859084848172),
 	BookPage = id(72693009271940),
 	BuyBuilding = id(75418146893361),
@@ -165,6 +181,21 @@ AudioConfig.Roulette = {
 	BloomSeconds = { A = { 1.07, 1.1, 1.15, 1.31, 1.28, 1.43, 1.8 }, B = { 1.04, 1.16, 1.25, 1.34, 1.41, 1.5, 1.7 } },
 }
 
+-- The grand reveal's sounds (Legendary and Mythic: RouletteConfig.Grand, RescueReveal): the riser under the build-up (its
+-- heartbeat on the ground pulses), the near miss's "almost" note, the landing hit (a reversed-cymbal swell, its boom
+-- HitLead s into the file), the reveal fanfare and the giant's own voice. Two candidates for the hit and the fanfare:
+-- "A" orchestral brass and timpani (chosen by tools/roulette_demos.py's listening analysis: as soft above 6 kHz, a
+-- little more punch, its end leaves the jingle a little clearer), "B" synth-heavy epic with choir: one line to swap.
+-- The music is fully ducked (FullDuckDb) from the near miss to the fanfare's end.
+AudioConfig.Grand = {
+	Style = "A",
+	HitLead = 0.4,
+	FullDuckDb = -80,
+	FanfareSeconds = { A = { Legendary = 4.83, Mythic = 6.31 }, B = { Legendary = 4.77, Mythic = 6.3 } },
+	Voices = { FrostDragonHatchling = "VoiceWyrm", SnowPhoenix = "VoicePhoenix", AuroraFox = "VoiceKitsune", SpiritWhale = "VoiceTitan" },
+	TitanSlamAt = 1.0, -- (seconds into the Titan's voice its fists hit the ground: PetMotion's flourish slam)
+}
+
 -- Where the music and sound effects sliders start (0..1) until the player's own setting is known (the
 -- MusicVolume / SfxVolume player attributes, from the saved Settings, whose default is 1 too). At the default
 -- each sound plays at its Volume below; a lower slider scales every sound down.
@@ -220,6 +251,22 @@ AudioConfig.Sfx = {
 	-- (the reveal's blooms, RevealBloom<style><level> and RevealQuick<style><level>: added below)
 	-- your block waits on its last sliver for your own hit (the final blow): once per held block, soft
 	ReadyChime = { Id = Files.ReadyChime, Volume = 0.3, Cooldown = 1 },
+	-- the grand reveal: the loudest, biggest moment in the game (AudioConfig.Grand)
+	GrandRiserLegendary = { Id = Files.GrandRiserLegendary, Volume = 0.75 },
+	GrandRiserMythic = { Id = Files.GrandRiserMythic, Volume = 0.75 },
+	GrandAlmost = { Id = Files.GrandAlmost, Volume = 0.5 },
+	GrandHitALegendary = { Id = Files.GrandHitALegendary, Volume = 1 },
+	GrandHitAMythic = { Id = Files.GrandHitAMythic, Volume = 1 },
+	GrandHitBLegendary = { Id = Files.GrandHitBLegendary, Volume = 1 },
+	GrandHitBMythic = { Id = Files.GrandHitBMythic, Volume = 1 },
+	GrandFanfareALegendary = { Id = Files.GrandFanfareALegendary, Volume = 0.85 },
+	GrandFanfareAMythic = { Id = Files.GrandFanfareAMythic, Volume = 0.85 },
+	GrandFanfareBLegendary = { Id = Files.GrandFanfareBLegendary, Volume = 0.85 },
+	GrandFanfareBMythic = { Id = Files.GrandFanfareBMythic, Volume = 0.85 },
+	VoiceWyrm = { Id = Files.VoiceWyrm, Volume = 0.8 },
+	VoicePhoenix = { Id = Files.VoicePhoenix, Volume = 0.8 },
+	VoiceKitsune = { Id = Files.VoiceKitsune, Volume = 0.8 },
+	VoiceTitan = { Id = Files.VoiceTitan, Volume = 0.8 },
 	-- the rescue jingle by rarity (your own; other plots: Rules.OtherPlots)
 	RescueCommon = { Id = Files.RescueCommon, Volume = 0.45 },
 	RescueUncommon = { Id = Files.RescueUncommon, Volume = 0.48 },

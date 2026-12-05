@@ -36,7 +36,7 @@ return function(sources)
 		return modules[name]
 	end
 	for _, name in { "BuildingConfig", "CreatureConfig", "LayerConfig", "RebirthConfig", "UpgradeConfig", "MonetizationConfig", "NumberFormat",
-		"LuckConfig", "LuckRules", "BlockRules", "EventConfig", "EventRules", "RevealRules", "VariantConfig", "VariantRules", "EconomyRules", "MapConfig" } do
+		"LuckConfig", "LuckRules", "BlockRules", "EventConfig", "EventRules", "RevealRules", "VariantConfig", "VariantRules", "EconomyRules", "MapConfig", "RouletteConfig" } do
 		loadPure(name)
 	end
 	local LayerConfig = modules.LayerConfig

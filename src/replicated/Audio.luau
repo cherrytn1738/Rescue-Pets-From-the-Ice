@@ -7,6 +7,8 @@ name AudioConfig doesn't list, or an entry without an id, plays nothing.
                                share of the entry's volume) and Speed (times the entry's speed). Returns
                                whether it played (false in its Cooldown).
  * Audio.Preload()             loads every sound up front (done when a client starts).
+ * Audio.Stop(name, seconds?)  stops a playing 2D cue (fading over seconds).
+ * Audio.Hush(seconds)         no sound effect starts for that long (the grand reveal's silence).
  * Audio.PlayAt(name, where)   a sound effect at a point or part in the world (3D; louder near).
  * Audio.Group(kind)           the "Music" or "SFX" SoundGroup.
  * Audio.Preview(setting, v)   a volume while its slider is dragged, before the server has it.
@@ -168,7 +170,38 @@ function Audio.MusicDuck(): number
 	return musicDuck
 end
 
+-- No sound effect starts for `seconds` (the grand reveal's real silence before its landing): Play and PlayAt refuse.
+local hushUntil = 0
+function Audio.Hush(seconds: number)
+	hushUntil = os.clock() + seconds
+end
+
+-- Stops a 2D cue that is playing (every copy of it), fading over `seconds` (0: at once). (The grand reveal's riser when a
+-- tap skips its build-up.)
+function Audio.Stop(name: string, seconds: number?)
+	for poolKey, voices in pooled do
+		if string.sub(poolKey, 1, #name + 1) == name .. "|" then
+			for _, sound in voices do
+				if sound.IsPlaying then
+					if (seconds or 0) > 0 then
+						local tween = game:GetService("TweenService"):Create(sound, TweenInfo.new(seconds), { Volume = 0 })
+						tween.Completed:Connect(function()
+							sound:Stop()
+						end)
+						tween:Play()
+					else
+						sound:Stop()
+					end
+				end
+			end
+		end
+	end
+end
+
 function Audio.Play(name: string, options: { Volume: number?, Speed: number? }?): boolean
+	if os.clock() < hushUntil then
+		return false
+	end
 	local entry = cue(name)
 	if not entry or not allowed(name, entry) then
 		return false
@@ -212,6 +245,9 @@ end
 
 -- where: a BasePart (the sound follows it) or a Vector3.
 function Audio.PlayAt(name: string, where: BasePart | Vector3)
+	if os.clock() < hushUntil then
+		return
+	end
 	local entry = cue(name)
 	if not entry or not allowed(name .. tostring(where), entry) then
 		return

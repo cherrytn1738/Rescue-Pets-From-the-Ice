@@ -17,9 +17,15 @@ stings), written to store-assets/audio/candidates/roulette/ (never uploaded):
   reveal_quick_A.ogg, reveal_quick_B.ogg           three quick reveals (Common, Uncommon, Rare): the landing press, the
                                                    short bloom and the jingle
   ready_chime.ogg                                  the final-blow cue (a block waiting for your tap)
+  grand_legendary_A.ogg, grand_legendary_B.ogg     a whole grand Legendary reveal (a Frost Wyrm) at the game's mix, music
+                                                   on: the riser and ground pulses, the tease, the silence, the landing
+                                                   hit, two rungs, the fanfare, the Wyrm's roar, the jingle and sleigh
+                                                   bells under the fanfare's end, the music back after; A orchestral
+                                                   brass and timpani, B synth-heavy epic with choir
+  grand_mythic_A.ogg, grand_mythic_B.ogg           the same for a Mythic (an Aurora Kitsune, three rungs)
 
     python tools/roulette_demos.py            (the chosen styles: CHOSEN below, the same as AudioConfig.Roulette)
-    python tools/roulette_demos.py --analyse  the listening analysis of the bloom candidates only (no files)
+    python tools/roulette_demos.py --analyse  the listening analysis of the bloom and grand candidates only (no files)
 """
 import os, sys
 import numpy as np
@@ -32,12 +38,13 @@ import make_sfx as S  # noqa: E402
 
 OUT = os.path.join(HERE, "..", "store-assets", "audio", "candidates", "roulette")
 RATE = S.RATE
-CHOSEN = {"Key": "C", "Ladder": "A", "Bloom": "B"}
+CHOSEN = {"Key": "C", "Ladder": "A", "Bloom": "B", "Grand": "A"}
 # the game's mix (AudioConfig.Roulette and Music): volumes at the default sliders
 MIX = {"Press": 0.36, "Land": 0.55, "Burst": 0.55, "Crackle": 0.45, "Music": 0.35, "Duck": 10 ** (-8 / 20),
        "Ladder": [0.62, 0.7, 0.78, 0.85, 0.9, 0.95, 1.0],
        "Bloom": [0.4, 0.43, 0.46, 0.5, 0.55, 0.6, 0.65], "Quick": [0.36, 0.38, 0.4, 0.43, 0.46, 0.5, 0.54],
-       "Jingle": {"Common": 0.45, "Uncommon": 0.48, "Rare": 0.5, "Epic": 0.55, "Legendary": 0.6, "Mythic": 0.65}, "Ready": 0.3}
+       "Jingle": {"Common": 0.45, "Uncommon": 0.48, "Rare": 0.5, "Epic": 0.55, "Legendary": 0.6, "Mythic": 0.65}, "Ready": 0.3,
+       "Riser": 0.75, "Almost": 0.5, "Hit": 1.0, "Fanfare": 0.85, "Voice": 0.8, "Bells": 0.4}
 # the roulette's steps: 12, ease-out (RouletteConfig.Timing: FirstGap, LastGap at rung 4, Ease)
 STEPS, FIRST_GAP, LAST_GAP = 12, 0.06, 0.38
 
@@ -223,9 +230,139 @@ def quick_reveals(style):
     return S.place(music_bed(len(timeline) / RATE + 0.5), timeline, 0)
 
 
+def grand_config():
+    """RouletteConfig.Grand's numbers for each kind (read from the Luau file: one source of truth)."""
+    import re
+    text = open(os.path.join(HERE, "..", "src", "replicated", "RouletteConfig.luau"), encoding="utf-8").read()
+    out = {}
+    for kind in ("Legendary", "Mythic"):
+        block = text[text.index("\t" + kind + " = {"):]
+        block = block[: block.index("\n\t},")]
+        values = {k: float(v) for k, v in re.findall(r"(\w+) = (-?[\d.]+)(?=[,\s])", block)}
+        values["Pulses"] = [float(x) for x in re.search(r"Pulses = \{([^}]*)\}", block).group(1).split(",") if x.strip()]
+        out[kind] = values
+    timing = text[text.index("RouletteConfig.Timing"):]
+    out["FirstGap"] = float(re.search(r"FirstGap = ([\d.]+)", timing).group(1))
+    out["Ease"] = float(re.search(r"Ease = ([\d.]+)", timing).group(1))
+    out["Pop"] = float(re.search(r"Pop = ([\d.]+)", timing).group(1))
+    return out
+
+
+def grand_timeline(kind, tier):
+    """RouletteRules.GrandTimeline, in Python (the demos play the game's own timings)."""
+    c = grand_config()
+    g = c[kind]
+    line = {"Break": g["BuildUp"], "Pulses": g["Pulses"]}
+    steps = [g["BuildUp"] + c["Pop"]]
+    eased = int(g["Steps"]) - 2
+    for i in range(1, eased):
+        k = (i - 1) / max(1, eased - 2)
+        steps.append(steps[-1] + c["FirstGap"] + (g["LastGap"] - c["FirstGap"]) * k ** c["Ease"])
+    line["Tease"] = steps[-1]
+    line["NearMiss"] = steps[-1] + g["TeaseGap"]
+    line["Landed"] = line["NearMiss"] + g["Silence"]
+    line["Steps"] = steps + [line["NearMiss"], line["Landed"]]
+    line["Slam"] = line["Landed"] + g["HitAt"]
+    at = line["Slam"] + g["RungsAfter"]
+    line["Rungs"] = []
+    for _ in range(tier):
+        line["Rungs"].append(at)
+        at += g["Rung"]
+    line["Reveal"] = max(at + 0.15 if tier else 0, line["Slam"] + g["RevealAfter"])
+    line["Leave"] = line["Reveal"] + g["RevealHold"]
+    line["VoiceAt"] = g["VoiceAt"]
+    line["JingleLead"] = g["JingleLead"]
+    return line
+
+
+def analyse_grand():
+    """The landing-hit and fanfare candidates side by side: harsh share above 6 kHz (keep it soft, like bloom B), the
+    hit's punch (crest factor: peak over loudness) and weight (lows under 120 Hz), clicks, each fanfare's length, and how
+    much the fanfare's end masks the rescue jingle layered under it. Prints a score per candidate."""
+    scores = {}
+    for style in ("A", "B"):
+        print(f"== Grand {style} ==")
+        harsh, weight, punch, clicks, overlaps, lengths = [], [], [], [], [], []
+        for kind in ("Legendary", "Mythic"):
+            hit = mastered(S.grand_hit(style, kind))
+            fan = mastered(S.grand_fanfare(style, kind))
+            hm, fm = bloom_metrics(hit), bloom_metrics(fan)
+            f, p = hm["spectrum"]
+            low = float(p[f < 120].sum())
+            rms = np.sqrt(np.mean(hit[int(S.HIT_LEAD * RATE): int((S.HIT_LEAD + 0.5) * RATE)] ** 2)) + 1e-9
+            crest = float(np.max(np.abs(hit)) / rms)
+            jingle = bloom_metrics(mastered(S.rescue(kind)))
+            end = bloom_metrics(fan[-int(2.0 * RATE):])
+            ov = overlap(end, jingle)
+            harsh += [hm["harsh"], fm["harsh"]]
+            weight.append(low)
+            punch.append(crest)
+            clicks += [hm["rise"], fm["rise"]]
+            overlaps.append(ov)
+            lengths.append(len(fan) / RATE)
+            print(f"{kind:9s} hit: harsh>6k {100 * hm['harsh']:.1f}%  lows<120 {100 * low:.1f}%  crest {crest:.1f}  onset {hm['rise']:.2f}"
+                  f" | fanfare: {len(fan) / RATE:.2f} s  harsh>6k {100 * fm['harsh']:.1f}%  centroid {fm['centroid']:.0f} Hz  end-vs-jingle overlap {ov:.2f}")
+        h, w, c, o = np.mean(harsh), np.mean(weight), np.mean(punch), np.mean(overlaps)
+        within = np.mean([1.0 if 4.0 <= L <= 6.5 else 0.0 for L in lengths])
+        score = 3 * min(1, w / 0.3) + 0.4 * min(c, 6) + 3 * (1 - o) + 2 * within - 20 * h - (2 if max(clicks) > 0.9 else 0)
+        scores[style] = score
+        print(f"harsh {100 * h:.1f}%  lows {100 * w:.1f}%  crest {c:.1f}  jingle overlap {o:.2f}  lengths ok {within:.2f}  sharpest onset {max(clicks):.2f}"
+              f"  ->  score {score:.2f}")
+    best = max(scores, key=scores.get)
+    print(f"chosen by the analysis: {best}")
+    return best
+
+
+def grand_demo(style, kind, creature_voice, tier):
+    """A whole grand reveal at the game's mix (AudioConfig volumes), music on: ducked 8 dB with the bars, fully from the
+    near miss (the silence) to the fanfare's end, then back up."""
+    line = grand_timeline(kind, tier)
+    riser = mastered(S.grand_riser(kind)) * MIX["Riser"]
+    crackle = S.mix(*[(mastered(S.crack(min(4, 1 + i // 2))) * MIX["Crackle"] * 0.5 * (0.5 + 0.1 * i), line["Break"] * (i / 8) ** 0.8) for i in range(8)])
+    burst = mastered(S.reveal_burst()) * MIX["Burst"]
+    presses = [mastered(S.key_press(CHOSEN["Key"], v)) for v in range(1, S.KEY_VARIANTS + 1)]
+    parts = [(riser, 0), (crackle, 0.2), (burst, line["Break"])]
+    steps = line["Steps"]
+    for i, at in enumerate(steps[1:-1]):
+        k = i / max(1, len(steps) - 3)
+        parts.append((at_speed(presses[i % len(presses)], 1.0 - 0.07 * k) * MIX["Press"] * (1 + 0.25 * k), at))
+    parts.append((mastered(S.grand_almost()) * MIX["Almost"], line["NearMiss"]))
+    parts.append((mastered(S.key_press(CHOSEN["Key"], 1, land=True)) * MIX["Land"], line["Landed"]))
+    parts.append((mastered(S.grand_hit(style, kind)) * MIX["Hit"], line["Slam"] - S.HIT_LEAD))
+    for rung, at in enumerate(line["Rungs"], start=1):
+        parts.append((mastered(S.ladder(CHOSEN["Ladder"], rung)) * MIX["Ladder"][rung - 1], at))
+    fanfare = mastered(S.grand_fanfare(style, kind)) * MIX["Fanfare"]
+    parts.append((fanfare, line["Reveal"]))
+    parts.append((mastered(creature_voice()) * MIX["Voice"], line["Reveal"] + line["VoiceAt"]))
+    fanfare_end = line["Reveal"] + len(fanfare) / RATE
+    jingle_at = fanfare_end - line["JingleLead"]
+    parts.append((mastered(S.rescue(kind)) * MIX["Jingle"][kind], jingle_at))
+    parts.append((mastered(S.sleigh_bells()) * MIX["Bells"], jingle_at))
+    timeline = S.mix(*parts)
+    total = len(timeline) / RATE + 1.5
+    music = music_bed(total)
+    t = np.arange(len(music)) / RATE
+    gain = np.ones(len(t))
+    gain = np.where(t >= 0.3, 1 - (1 - MIX["Duck"]) * np.clip((t - 0.3) / 0.4, 0, 1), gain)
+    gain = np.where(t >= line["NearMiss"], MIX["Duck"] * (1 - np.clip((t - line["NearMiss"]) / 0.15, 0, 1)), gain)
+    gain = np.where(t >= fanfare_end, np.clip((t - fanfare_end) / 0.8, 0, 1), gain)
+    print(f"  {kind} {style}: break {line['Break']:.2f}, near miss {line['NearMiss']:.2f}, slam {line['Slam']:.2f}, reveal {line['Reveal']:.2f}, "
+          f"bars leave {line['Leave']:.2f}, fanfare ends {fanfare_end:.2f}")
+    return S.place(music * gain, timeline, 0)
+
+
 def main():
     if "--analyse" in sys.argv:
         analyse()
+        analyse_grand()
+        return
+    if "--grand" in sys.argv:  # (only the grand reveal's demos)
+        best = analyse_grand()
+        if best != CHOSEN["Grand"]:
+            print(f"(note: CHOSEN['Grand'] is {CHOSEN['Grand']}, the analysis prefers {best})")
+        for style in ("A", "B"):
+            write(f"grand_legendary_{style}.ogg", grand_demo(style, "Legendary", S.voice_wyrm, 2))
+            write(f"grand_mythic_{style}.ogg", grand_demo(style, "Mythic", S.voice_kitsune, 3))
         return
     best = analyse()
     if best != CHOSEN["Bloom"]:
