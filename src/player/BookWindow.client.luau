@@ -11,6 +11,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CreatureConfig = require(ReplicatedStorage.CreatureConfig)
+local TitleRules = require(ReplicatedStorage.TitleRules)
 local EconomyRules = require(ReplicatedStorage.EconomyRules)
 local EventConfig = require(ReplicatedStorage.EventConfig)
 local EventRules = require(ReplicatedStorage.EventRules)
@@ -218,7 +219,25 @@ function render()
 		local isNew = found and table.find(data.BookNew, entryId) ~= nil
 		local revealing = isNew and not revealed[entryId]
 		local view = PetViewport.new(holder, creature.Id, if revealing and not golden then "Silhouette" elseif revealing then "Normal" else look)
-		local name = UIKit.Label(card, "Name", if found then creature.Name else "???", 22, nil, true)
+		-- the creature's rarest title rescued (data.BookTitles), from Rare up: in its name ("Royal Seal Pup") and a sticker
+		local bestTitle = if found and not golden then TitleRules.IdOf((data.BookTitles or {})[creature.Id]) else nil
+		local titleTier = TitleRules.TierOf(bestTitle)
+		if titleTier and titleTier.Tier < 2 then
+			bestTitle, titleTier = nil, nil
+		end
+		local name = UIKit.Label(card, "Name", if found then TitleRules.Name(creature.Name, nil, bestTitle) else "???", 22, nil, true)
+		if titleTier then
+			local sticker = ShowcaseKit.Sticker(card, string.upper(bestTitle), "Gold")
+			sticker.Name = "TitleSticker"
+			local gradient = sticker:FindFirstChildOfClass("UIGradient")
+			if gradient then
+				gradient:Destroy() -- (the tier's own colour)
+			end
+			sticker.BackgroundColor3 = titleTier.Colour
+			sticker.AnchorPoint = Vector2.new(0, 0)
+			sticker.Position, sticker.Size = UDim2.fromOffset(6, 6), UDim2.new(0.6, 0, 0, 26)
+			sticker.Rotation = -4
+		end
 		name.Position, name.Size = UDim2.new(0, 8, 1, -(CARD_TEXT + 22)), UDim2.new(1, -16, 0, 46)
 		name.TextScaled = true
 		local nameLimit = Instance.new("UITextSizeConstraint")

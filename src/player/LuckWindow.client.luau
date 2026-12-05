@@ -300,6 +300,9 @@ function refresh()
 		end
 		local luckA, luckB, itemName = columns(list, luck)
 		local headerText = if itemName then `{layer.Name}: now -> with {itemName}` else `{layer.Name}: no luck -> your luck`
+		if oddsMode == "Titles" then
+			headerText = if itemName then `Each title: now -> with {itemName}` else "Each title: no luck -> your luck"
+		end
 		if itemName and math.abs(luckB - luckA) < 1e-9 then
 			headerText = `{itemName}: you have it, another adds time`
 		end
@@ -314,8 +317,9 @@ function refresh()
 		for index, row in rowsA do
 			local y = top + (index - 1) * rowH
 			local colour = IceLooks.RarityColors[row.Id] or LuckOdds.VariantColours[row.Id] or (row.Colour) or Colors.Text
-			local each = if row.Count and row.Count > 1 then ` ({row.Count})` else ""
-			local name = UIKit.Label(oddsBox, row.Id, string.upper(row.Name) .. each, 22, colour)
+			-- (a title tier: "RARE x6", each title's odds)
+			local label = if row.Count then `{string.upper((string.gsub(row.Name, " titles$", "")))} x{row.Count}` else string.upper(row.Name)
+			local name = UIKit.Label(oddsBox, row.Id, label, 22, colour)
 			name.Position, name.Size = UDim2.fromOffset(12, y), UDim2.fromOffset(math.floor(width * 0.4), rowH - 4)
 			limitText(name, 22)
 			local a = row.Each or row.Chance
@@ -352,12 +356,16 @@ function refresh()
 	end
 end
 
--- Opened at a luck boost's odds (the shop's SEE ODDS on a card, the potion chip): LuckWindow's BindableEvent "Preview".
+-- Opens the window at a luck boost's odds (now -> with it), or with none, and a tab (LuckOdds.Modes): the BindableEvent
+-- LuckPreview under this script (the review shots).
 local previewEvent = Instance.new("BindableEvent")
 previewEvent.Name = "LuckPreview"
 previewEvent.Parent = script
-previewEvent.Event:Connect(function(itemKey)
+previewEvent.Event:Connect(function(itemKey, mode)
 	previewKey = if type(itemKey) == "string" and MonetizationConfig.GetProduct(itemKey) then itemKey else nil
+	if table.find(LuckOdds.Modes, mode) then
+		oddsMode = mode
+	end
 	shownKey = nil
 	if not window.IsOpen() then
 		window.Open()

@@ -47,7 +47,7 @@ RebirthConfig.ColourValues = {
 
 -- Saved fields (PlayerData) a rebirth resets, and the ones it keeps.
 RebirthConfig.ResetOnRebirth = { "Crystals", "CrystalsThisRun", "BlockLevel", "CurrentBlock", "Buildings", "Upgrades" }
-RebirthConfig.KeptOnRebirth = { "CrystalsAllTime", "Pets", "Equipped", "BookSeen", "FrostCores", "Rebirths", "MaxLayerOpened", "CreaturesRescued", "LuckPotion", "VariantsSeen",
+RebirthConfig.KeptOnRebirth = { "CrystalsAllTime", "Pets", "Equipped", "BookSeen", "FrostCores", "Rebirths", "MaxLayerOpened", "CreaturesRescued", "LuckPotion", "VariantsSeen", "BookTitles",
 	"ExclusiveTools", "EquippedExclusive", "Daily", "Referrals", "ReferredBy" }
 
 -- Frost Cores earned for a run: floor(cube root(crystalsThisRun / 1,000,000)), exact for whole cubes.

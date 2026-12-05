@@ -16,6 +16,7 @@ local MonetizationConfig = require(ReplicatedStorage.MonetizationConfig)
 local PetRules = require(ReplicatedStorage.PetRules)
 local VariantConfig = require(ReplicatedStorage.VariantConfig)
 local VariantRules = require(ReplicatedStorage.VariantRules)
+local TitleRules = require(ReplicatedStorage.TitleRules)
 local RebirthConfig = require(ReplicatedStorage.RebirthConfig)
 local ShowcaseKit = require(ReplicatedStorage.ShowcaseKit)
 local UIKit = require(ReplicatedStorage.UIKit)
@@ -50,7 +51,11 @@ local FILTERS = {
 	{ Name = "ALL", Test = function(_) return true end },
 	{ Name = "VARIANTS", Test = function(pet) return VariantRules.IdOf(pet.Variant) ~= "Normal" end },
 	{ Name = "CRYSTAL+", Test = function(pet) return VariantRules.Protected(pet.Variant) end },
+	{ Name = "TITLES+", Test = function(pet) return TitleRules.Protected(pet.Title) end }, -- (a Rare title and up)
 }
+-- the order: best bonus first, or the rarest title first (then the best bonus)
+local sortByTitle = false
+local sortButton
 local filterIndex = 1
 local filterButton
 local function matchesFilter(pet): boolean
@@ -106,8 +111,10 @@ local window = ShowcaseKit.Window("PetsWindow", "Pets", {
 		local filterWidth = if short then 112 else 150
 		filterButton.Size = UDim2.fromOffset(filterWidth, if short then 30 else 34)
 		filterButton.Position = UDim2.fromOffset(width - filterWidth, if short then math.floor((slotSize - 30) / 2) else slotSize + 6)
+		sortButton.Size = filterButton.Size
+		sortButton.Position = filterButton.Position - UDim2.fromOffset(filterWidth + 6, 0)
 		if short then
-			summary.Size = UDim2.new(0, summary.Size.X.Offset - filterWidth - 6, 0, 30)
+			summary.Size = UDim2.new(0, summary.Size.X.Offset - 2 * (filterWidth + 6), 0, 30)
 		end
 		if short then
 			-- as many cards of at least SHORT_TILE as fit the row, sharing its width, and no taller than the grid shows
@@ -221,6 +228,11 @@ feedback = UIKit.Label(content, "Feedback", "", 22, Colors.Gold)
 filterButton = UIKit.Button(content, "VariantFilter", FILTERS[1].Name, "Neutral", 20)
 filterButton.Activated:Connect(function()
 	filterIndex = filterIndex % #FILTERS + 1
+	refresh()
+end)
+sortButton = UIKit.Button(content, "TitleSort", "SORT: BEST", "Neutral", 20)
+sortButton.Activated:Connect(function()
+	sortByTitle = not sortByTitle
 	refresh()
 end)
 feedback.TextXAlignment = Enum.TextXAlignment.Center
@@ -364,9 +376,24 @@ function refresh()
 
 	-- the inventory grid, best first (a variant multiplies the bonus, so variants rise), through the variant filter
 	UIKit.SetButton(filterButton, FILTERS[filterIndex].Name, if filterIndex == 1 then "Neutral" else "Go", true)
+	UIKit.SetButton(sortButton, if sortByTitle then "SORT: TITLE" else "SORT: BEST", if sortByTitle then "Go" else "Neutral", true)
 	local goldenReady = PetRules.GoldenReady(data.Pets)
 	local seen = {}
-	for order, pet in PetRules.Sorted(data.Pets) do
+	local ordered = PetRules.Sorted(data.Pets)
+	if sortByTitle then
+		local rank = {}
+		for index, pet in ordered do
+			rank[pet.Uid] = index
+		end
+		table.sort(ordered, function(a, b)
+			local ta, tb = TitleRules.Tier(a.Title), TitleRules.Tier(b.Title)
+			if ta ~= tb then
+				return ta > tb
+			end
+			return rank[a.Uid] < rank[b.Uid]
+		end)
+	end
+	for order, pet in ordered do
 		seen[pet.Uid] = true
 		local tile = tiles[pet.Uid]
 		if not tile then
@@ -378,7 +405,30 @@ function refresh()
 			holder.ZIndex = 4
 			holder.Parent = card
 			local view = PetViewport.new(holder, pet.CreatureId, if pet.Golden then "Golden" else "Normal", pet.Variant)
-			local name = UIKit.Label(card, "Name", (if pet.Golden then "Golden " else "") .. VariantRules.Label(creature.Name, pet.Variant), 20, nil, true)
+			-- "Royal Frosted Seal Pup" (title, variant, creature)
+			local name = UIKit.Label(card, "Name", (if pet.Golden then "Golden " else "") .. TitleRules.Name(creature.Name, pet.Variant, pet.Title), 20, nil, true)
+			-- a Rare title and up: a small sticker in its tier's colour, at the picture's foot
+			local titleTier = TitleRules.TierOf(pet.Title)
+			if titleTier and titleTier.Tier >= 2 then
+				local sticker = Instance.new("Frame")
+				sticker.Name = "TitleSticker"
+				sticker.AnchorPoint = Vector2.new(0.5, 1)
+				sticker.Position, sticker.Size = UDim2.new(0.5, 0, 1, -76), UDim2.new(0.66, 0, 0, 22)
+				sticker.BackgroundColor3 = titleTier.Colour
+				sticker.ZIndex = 7
+				sticker.Parent = card
+				UIKit.Corner(sticker, 11)
+				UIKit.Stroke(sticker, nil, 2)
+				local stickerText = UIKit.Label(sticker, "Text", string.upper(pet.Title), 18)
+				stickerText.Size = UDim2.fromScale(1, 1)
+				stickerText.TextXAlignment = Enum.TextXAlignment.Center
+				stickerText.TextScaled = true
+				stickerText.ZIndex = 8
+				local stickerLimit = Instance.new("UITextSizeConstraint")
+				stickerLimit.MaxTextSize, stickerLimit.MinTextSize = 18, if shortLayout then MIN_TEXT else 1
+				stickerLimit.Parent = stickerText
+				table.insert(textLimits, stickerLimit)
+			end
 			-- its variant's badge (VariantConfig.BadgeColours), over the picture
 			if pet.Variant and pet.Variant ~= "Normal" then
 				local badge = Instance.new("Frame")

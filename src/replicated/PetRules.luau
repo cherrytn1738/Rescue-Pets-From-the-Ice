@@ -8,7 +8,10 @@ PetRules: the pet rules as pure functions (docs/GAME_DESIGN.md, "Pets"), shared 
   CombineGroup(pets, uid, equipped)  the five uids a Golden combine would use for that pet (the pet
                                  itself plus four more non-Golden, unlocked copies of the same creature,
                                  unequipped ones first), or nil when there aren't five (or it's locked).
-  KindOf(pet) -> "creature:variant"   a Golden combine needs five of the same kind (creature AND variant)
+  KindOf(pet) -> "creature:variant"   a Golden combine needs five of the same kind (creature AND variant; titles don't
+                                 count: the Golden pet keeps the rarest title of the five, TitleRules.Best)
+  Keeps(pet) -> boolean          never removed to make room or by "Delete all below": locked, Golden, a variant from
+                                 Crystal up or a title from Rare up
   GoldenReady(pets) -> { [kind] = uid }   the kinds a Golden combine could be made from now (five
                                  non-Golden, unlocked copies; equipped ones count, as in CombineGroup), each with the
                                  uid of its first copy in display order (the Pets window's "Golden ready" sticker).
@@ -31,6 +34,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CreatureConfig = require(ReplicatedStorage.CreatureConfig)
 local EconomyRules = require(ReplicatedStorage.EconomyRules)
 local RebirthConfig = require(ReplicatedStorage.RebirthConfig)
+local TitleRules = require(ReplicatedStorage.TitleRules)
 local VariantRules = require(ReplicatedStorage.VariantRules)
 
 local PetRules = {}
@@ -78,10 +82,12 @@ function PetRules.KindOf(pet): string
 	return pet.CreatureId .. ":" .. VariantRules.IdOf(pet.Variant)
 end
 
--- Kept like a locked pet: a variant from Crystal up is never removed to make room or by "Delete all below".
+-- Kept like a locked pet: a variant from Crystal up, or a title from Rare up, is never removed to make room or by
+-- "Delete all below".
 local function keeps(pet): boolean
-	return pet.Locked == true or pet.Golden == true or VariantRules.Protected(pet.Variant)
+	return pet.Locked == true or pet.Golden == true or VariantRules.Protected(pet.Variant) or TitleRules.Protected(pet.Title)
 end
+PetRules.Keeps = keeps
 
 function PetRules.CombineGroup(pets, uid: string, equipped)
 	local target

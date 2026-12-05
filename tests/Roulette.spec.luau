@@ -20,7 +20,7 @@ return function(sources)
 		return modules[name]
 	end
 	for _, name in { "CreatureConfig", "LayerConfig", "RebirthConfig", "LuckConfig", "LuckRules", "BlockRules", "MonetizationConfig",
-		"EventConfig", "EventRules", "RevealRules", "VariantConfig", "VariantRules", "RouletteConfig", "RouletteRules" } do
+		"EventConfig", "EventRules", "RevealRules", "VariantConfig", "VariantRules", "TitleConfig", "TitleRules", "RouletteConfig", "RouletteRules" } do
 		loadPure(name)
 	end
 	local R, Config, CreatureConfig, VariantRules = modules.RouletteRules, modules.RouletteConfig, modules.CreatureConfig, modules.VariantRules

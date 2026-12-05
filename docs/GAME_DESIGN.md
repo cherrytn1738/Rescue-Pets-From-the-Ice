@@ -504,6 +504,26 @@ Every rescue also rolls a variant, so the reveal shows real, huge odds. The serv
 - **Looks** (every pet, the four giants included, with the pet effect rules: others' at half rate nearby, none far away, far versions plain; reduced effects keeps the colour and drops the particles): Frosted a frost-white sheen and a few sparkles (the four mesh giants, whose colours are in their meshes, wear a see-through frost-white shell over their whole body instead, with bigger, more sparkles that read on snow by day, so Frosted is clearly frosty on them by day and at night); Crystal translucent ice-blue; Aurora slowly shifting green, teal and purple; Prismatic a cycling rainbow; Celestial deep blue with drifting stars and a halo; Eternal radiant white-gold with light rays; Absolute Zero black ice with blue flame wisps and a frost aura on the ground. A variant badge on pet cards, the Pets window, the reveal and the rescue banner, and its name before the pet's ("Crystal Snow Bunny"). The Pets window can filter and sort by variant.
 - **Announcements:** Aurora and rarer to the whole server ("Kim found an AURORA Seal Pup! 1 in 80,000"), Celestial and rarer to every server, in the announcement style, never over an open window.
 
+## Titles
+
+Every rescued pet also rolls a cosmetic **title**, after its creature and its variant, so the reveal's "1 in X" is the real odds of the exact result (creature x variant x title). A title changes nothing else about the pet: no bonus, no look. Names read title, variant, creature: "Sleepy Snow Bunny", "Royal Frosted Seal Pup".
+
+| Title tier | Titles | Each title |
+|---|---|---|
+| Common | Sleepy, Brave, Fluffy, Frosty, Shy, Bouncy, Chilly, Snug, Curious, Sparkly, Cheerful, Cozy, Jolly, Gentle, Happy, Playful, Silly, Sneaky, Speedy, Tiny, Chubby, Fuzzy, Giggly, Grumpy, Hungry, Merry, Nimble, Plucky, Puffy, Snowy, Sunny, Wiggly, Zippy, Clever, Dreamy, Breezy, Bubbly, Cuddly, Daring, Wobbly, Peppy, Toasty | the rest, shared equally: about 1 in 42 each (99.37% together) |
+| Rare | Royal, Noble, Heroic, Majestic, Valiant, Radiant | 1 in 1,000 |
+| Epic | Ancient, Fabled, Enchanted | 1 in 10,000 |
+| Mythic | Divine, Primordial | 1 in 1,000,000 |
+
+- **The roll:** the server rolls it with the block (`CurrentBlock.Title`), after the creature and the variant, on every kind of block (Mythic Blocks and Present Blocks too). Luck multiplies every Rare, Epic and Mythic title's chance by the full luck multiplier, like the variants, the extra taken from the Common titles; a Mythic Block, a Present Block and the first run's guaranteed Rare roll without luck. The whole table adds up to 100%. No title reuses a rarity or variant name.
+- **The number:** "1 in X" everywhere = creature odds x variant odds x title odds, with luck, as rolled (see The ice block, "1 in X").
+- **What the excitement follows:** the full or quick reveal, the luck ladder, the grand reveal and the announcements keep using the creature x variant odds only, so common rescues stay quick. Exception: a Mythic title is announced to the server like an Aurora variant, and climbs the ladder by its own odds (1 in 1,000,000: "Insanely Lucky!").
+- **Where names show:** the reveal (the name, and a "ROYAL TITLE" line), the rescue banner, pet cards and the Pets window, and the Creature Book (each entry's rarest Rare-or-better title rescued, saved in `BookTitles`). A Rare-and-up title has a small sticker in its tier's colour.
+- **Inventory:** Rare titles and up are protected from make-room and "Delete all below" (like Crystal and up). Golden combines ignore titles (five of the same creature and variant); the Golden pet keeps the rarest title of the five. The Pets window sorts by title (SORT: TITLE) and filters TITLES+ (Rare and up).
+- **Showing the odds:** the Luck panel's TITLES tab lists every tier's odds per title, without luck and with it; the Mythic Block's INFO lists every title and its odds (a paid random item: every outcome).
+- **Analytics:** custom event `TitleRolled` (value = the tier: 3 Epic, 4 Mythic).
+- Old pets saved before titles have none and show their plain name.
+
 ## Creature roster
 
 Twenty-two creatures at launch: cute and fantasy snow animals, from today's and from the ice age. Each creature first appears in a set layer and keeps appearing in every layer below the floor.
@@ -955,14 +975,15 @@ A plan for Claude Code: what is saved, where the numbers live, and how the clien
 | crystals | number | Yes |
 | crystalsThisRun, crystalsAllTime | number | This run only |
 | blockLevel | number | Yes (back to 1) |
-| currentBlock | { creatureId, hpLeft, variant (rolled with the block), oneIn (the reveal's "1 in X" of the creature and its variant, from the roll), oneInLucky } | Yes |
+| currentBlock | { creatureId, hpLeft, variant and title (rolled with the block), oneIn (the creature x variant "1 in X" the reveal's rules use), exactOneIn (the exact result's "1 in X", creature x variant x title: what players see), oneInLucky } | Yes |
 | buildings | map of buildingId → count | Yes |
 | upgrades | list of upgradeIds | Yes |
 | equippedTool | tool tier held, or none (the best owned) | Kept, but ignored until that tool is owned again (the best owned is held) |
-| pets | list of { uid, creatureId, golden, variant (absent = Normal), locked } | No |
+| pets | list of { uid, creatureId, golden, variant (absent = Normal), title (absent = no title), locked } | No |
 | equipped | list of pet uids | No |
 | bookSeen | map of creatureId → rescue count | No |
 | variantsSeen | map of variant → true: the variants the player has rescued (a new one plays the full roulette) | No |
+| bookTitles | map of creature → its rarest title rescued (the Book's entry shows it) | No |
 | frostCores, rebirths | number | No (they grow) |
 | maxLayerOpened | number | No |
 | creaturesRescued | number | No |

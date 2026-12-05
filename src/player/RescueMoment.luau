@@ -17,6 +17,7 @@ local NumberFormat = require(ReplicatedStorage.NumberFormat)
 local PetLooks = require(ReplicatedStorage.Pets.PetLooks)
 local UIKit = require(ReplicatedStorage.UIKit)
 local VariantRules = require(ReplicatedStorage.VariantRules)
+local TitleRules = require(ReplicatedStorage.TitleRules)
 local Banners = require(script.Parent.Banners)
 local ClientState = require(script.Parent.ClientState)
 local Effects = require(script.Parent.Effects)
@@ -200,7 +201,7 @@ function RescueMoment.Start()
 		if payload.First then
 			subtitle = "NEW!  " .. subtitle
 		end
-		local headline = `{VariantRules.Label(creature.Name, variant)} rescued! +{bonus}% breaking`
+		local headline = `{TitleRules.Name(creature.Name, variant, payload.Title)} rescued! +{bonus}% breaking`
 		Banners.Big(headline, subtitle, color, 2.8, nil, {
 			Small = true,
 			Image = UIKit.IconImage("Creature_" .. creature.Id),

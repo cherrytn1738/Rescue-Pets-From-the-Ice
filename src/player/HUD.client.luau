@@ -494,7 +494,7 @@ RunService.RenderStepped:Connect(function(dt)
 	local potionLeft = if type(potionEndsAt) == "number" and potionEndsAt > 0 then potionEndsAt - now else 0
 	potionChip.Visible = potionLeft > 0
 	if potionChip.Visible then
-		setPotionChip(`LUCK POTION x2  {clock(potionLeft)}`)
+		setPotionChip(`LUCK POTION +100%  {clock(potionLeft)}`) -- (never a bare "x2": the rarities get its square root)
 	end
 	local luckEndsAt = Workspace:GetAttribute("ServerLuckEndsAt")
 	local luckLeft = if type(luckEndsAt) == "number" then luckEndsAt - now else 0

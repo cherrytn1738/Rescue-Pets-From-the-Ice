@@ -22,7 +22,7 @@ return function(sources)
 		return modules[name]
 	end
 	for _, name in { "CreatureConfig", "LayerConfig", "RebirthConfig", "LuckConfig", "LuckRules", "BlockRules", "MonetizationConfig", "EventConfig",
-		"VariantConfig", "VariantRules", "LuckOdds" } do
+		"VariantConfig", "VariantRules", "TitleConfig", "TitleRules", "LuckOdds" } do
 		loadPure(name)
 	end
 	local LuckConfig, LuckRules, BlockRules, LayerConfig = modules.LuckConfig, modules.LuckRules, modules.BlockRules, modules.LayerConfig
@@ -204,7 +204,7 @@ return function(sources)
 		end
 	end
 	check(LuckOdds.Value(0.6123) == "61%" and LuckOdds.Value(0.042) == "4.2%" and LuckOdds.Value(0.0038) == "0.38%", "percentages: 61%, 4.2%, 0.38%")
-	check(LuckOdds.Value(1 / 500) == "0.2%" and LuckOdds.Value(1 / 5000) == "1 in 5,000" and LuckOdds.Value(0) == "–", "...a rare one as 1 in X")
+	check(LuckOdds.Value(1 / 500) == "0.2%" and LuckOdds.Value(1 / 5000) == "1 in 5,000" and LuckOdds.Value(0) == "0%" and LuckOdds.Value(0 / 0) == "–", "...a rare one as 1 in X")
 	check(LuckOdds.NOTE == "Probabilities are rounded; total of displayed individual probabilities may not equal 100%.", "Roblox's note on rounded odds")
 	local compare = LuckOdds.Compare(layer5, 1, 2)
 	check(string.find(compare, "Mythic: 0.5% -> 0.71%", 1, true) ~= nil and string.find(compare, LuckOdds.NOTE, 1, true) ~= nil,

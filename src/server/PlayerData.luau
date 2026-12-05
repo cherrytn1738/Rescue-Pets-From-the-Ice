@@ -34,6 +34,7 @@ local EventRules = require(ReplicatedStorage.EventRules)
 local LayerConfig = require(ReplicatedStorage.LayerConfig)
 local LuckConfig = require(ReplicatedStorage.LuckConfig)
 local VariantRules = require(ReplicatedStorage.VariantRules)
+local TitleRules = require(ReplicatedStorage.TitleRules)
 local MonetizationConfig = require(ReplicatedStorage.MonetizationConfig)
 local MonetizationRules = require(ReplicatedStorage.MonetizationRules)
 local UpgradeConfig = require(ReplicatedStorage.UpgradeConfig)
@@ -118,6 +119,10 @@ end
 
 -- The block in progress: { CreatureId, HpLeft, Mythic?, Present? }, or nil (the server rolls a new block). It isn't
 -- paid for, so one that can't be read is simply rolled again. Present: a Present Block (the Christmas event).
+local function isOneIn(value): boolean
+	return type(value) == "number" and value >= 1 and value < 1e40 and value % 1 == 0
+end
+
 local function cleanBlock(block)
 	if type(block) ~= "table" or not CreatureConfig.Get(block.CreatureId) or not isAmount(block.HpLeft) then
 		return nil
@@ -129,9 +134,12 @@ local function cleanBlock(block)
 		Present = if block.Present == true then true else nil,
 		-- the reveal's "1 in X" (RevealRules), worked out when the block was rolled; an unreadable one is left out (the
 		-- rescue works it out again from the block's kind)
-		OneIn = if type(block.OneIn) == "number" and block.OneIn >= 1 and block.OneIn < 1e12 and block.OneIn % 1 == 0 then block.OneIn else nil,
+		OneIn = if isOneIn(block.OneIn) then block.OneIn else nil,
 		OneInLucky = if block.OneInLucky == true then true else nil,
 		Variant = if VariantRules.IdOf(block.Variant) ~= "Normal" then block.Variant else nil, -- (rolled with the creature)
+		-- the title rolled with it (an unknown one: none), and the exact result's "1 in X" (creature x variant x title)
+		Title = TitleRules.IdOf(block.Title),
+		ExactOneIn = if isOneIn(block.ExactOneIn) then block.ExactOneIn else nil,
 	}
 end
 
@@ -144,8 +152,9 @@ local function cleanPet(pet)
 	end
 	-- the variant: absent = Normal; an unknown one is Normal too (dropped)
 	local variant = VariantRules.IdOf(pet.Variant)
+	-- the title: absent = none; an unknown one is none too (dropped)
 	return { Uid = pet.Uid, CreatureId = pet.CreatureId, Golden = pet.Golden == true, Locked = if pet.Locked == true then true else nil,
-		Variant = if variant ~= "Normal" then variant else nil }
+		Variant = if variant ~= "Normal" then variant else nil, Title = TitleRules.IdOf(pet.Title) }
 end
 
 -- Purchase bookkeeping --------------------------------------------------------------------------
@@ -203,11 +212,13 @@ end
 
 -- Schema history (bump SCHEMA_VERSION and add a step for every change once the game is live):
 --   1  The game (docs/GAME_DESIGN.md, "Data and code structure"): Crystals, CrystalsThisRun,
---        CrystalsAllTime, BlockLevel, CurrentBlock ({ CreatureId, HpLeft, Mythic, Present, OneIn, OneInLucky } or none; Mythic true for a Mythic Block bought
+--        CrystalsAllTime, BlockLevel, CurrentBlock ({ CreatureId, HpLeft, Mythic, Present, OneIn, OneInLucky, Variant, Title,
+--        ExactOneIn } or none; Title the title rolled with it, ExactOneIn the exact result's "1 in X"; Mythic true for a Mythic Block bought
 --        with Robux, Present true for a Present Block of the Christmas event; OneIn the reveal's "1 in X" and
 --        OneInLucky true when luck raised it, both from the roll), Buildings
 --        ({ [building id] = count }), Upgrades (upgrade ids), EquippedTool (the tool tier held, or absent: the best
---        owned), Pets ({ Uid, CreatureId, Golden, Locked?, Variant? }; Variant absent or unknown = Normal),
+--        owned), Pets ({ Uid, CreatureId, Golden, Locked?, Variant?, Title? }; Variant absent or unknown = Normal, Title absent or
+--        unknown = no title), BookTitles ({ [creature id] = its rarest title rescued }),
 --        Equipped (pet uids), BookSeen ({ [creature id] = rescue count }), FrostCores, Rebirths,
 --        MaxLayerOpened, CreaturesRescued, TutorialStep, Advent (the Christmas advent calendar: { Year, Opened =
 --        door days }; another year's starts empty), Daily (the 7-day calendar: { Day, LastClaim, Weeks }, DailyRules),
@@ -497,6 +508,17 @@ local function validate(record)
 		end
 	end
 	data.VariantsSeen = seen
+	-- BookTitles: { [creature id] = title id }, each creature's rarest title rescued (the Book's entry); unknown
+	-- creatures and titles are dropped
+	local bookTitles = {}
+	if type(data.BookTitles) == "table" then
+		for id, title in data.BookTitles do
+			if CreatureConfig.Get(id) and TitleRules.IdOf(title) then
+				bookTitles[id] = title
+			end
+		end
+	end
+	data.BookTitles = bookTitles
 	-- LuckPotion: the potion's seconds left (bought, or an advent door). Not a number, or negative: fail closed;
 	-- more than a save keeps (LuckConfig.Potion.MaxSeconds): cut to that.
 	if data.LuckPotion ~= nil and not (type(data.LuckPotion) == "number" and data.LuckPotion == data.LuckPotion and data.LuckPotion >= 0) then
@@ -650,6 +672,7 @@ local function publish(player, session)
 		BookSeen = data.BookSeen,
 		BookNew = data.BookNew,
 		BookGolden = data.BookGolden,
+		BookTitles = data.BookTitles,
 		BlockLevel = data.BlockLevel,
 		MaxLayerOpened = data.MaxLayerOpened,
 		FrostCores = data.FrostCores,
@@ -716,7 +739,7 @@ local function gameFieldsValid(data): boolean
 	local uids = {}
 	for _, pet in data.Pets do
 		if cleanPet(pet) == nil or uids[pet.Uid] or (pet.Golden ~= true and pet.Golden ~= false)
-			or (pet.Locked ~= nil and pet.Locked ~= true) then
+			or (pet.Locked ~= nil and pet.Locked ~= true) or (pet.Title ~= nil and TitleRules.IdOf(pet.Title) == nil) then
 			return false
 		end
 		uids[pet.Uid] = true
@@ -755,6 +778,14 @@ local function gameFieldsValid(data): boolean
 	end
 	for id, value in data.BookGolden do
 		if not CreatureConfig.Get(id) or value ~= true then
+			return false
+		end
+	end
+	if type(data.BookTitles) ~= "table" then
+		return false
+	end
+	for id, title in data.BookTitles do
+		if not CreatureConfig.Get(id) or TitleRules.IdOf(title) == nil then
 			return false
 		end
 	end

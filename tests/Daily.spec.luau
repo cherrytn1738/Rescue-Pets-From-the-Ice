@@ -24,7 +24,7 @@ return function(sources)
 		return replicated[name]
 	end
 	for _, name in { "NumberFormat", "BuildingConfig", "CreatureConfig", "LayerConfig", "UpgradeConfig", "RebirthConfig", "LuckConfig",
-		"LuckRules", "VariantConfig", "VariantRules", "DailyConfig", "DailyRules", "EconomyRules" } do
+		"LuckRules", "VariantConfig", "VariantRules", "TitleConfig", "TitleRules", "DailyConfig", "DailyRules", "EconomyRules" } do
 		loadShared(name)
 	end
 	local DailyConfig, DailyRules, EconomyRules, UpgradeConfig = replicated.DailyConfig, replicated.DailyRules, replicated.EconomyRules, replicated.UpgradeConfig

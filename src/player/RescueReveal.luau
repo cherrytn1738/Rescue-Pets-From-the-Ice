@@ -51,6 +51,25 @@ local RouletteRules = require(ReplicatedStorage.RouletteRules)
 local UIKit = require(ReplicatedStorage.UIKit)
 local VariantConfig = require(ReplicatedStorage.VariantConfig)
 local VariantRules = require(ReplicatedStorage.VariantRules)
+local TitleRules = require(ReplicatedStorage.TitleRules)
+
+-- A result's tag over its "1 in X": its title from Rare up and its variant ("ROYAL · CRYSTAL"), and the tag's colour.
+local function resultTag(result): (string?, Color3?)
+	local variant = VariantRules.Get(result.Variant)
+	local tier = TitleRules.TierOf(result.Title)
+	local words = {}
+	if tier and tier.Tier >= 2 then
+		table.insert(words, string.upper(result.Title))
+	end
+	if variant.Id ~= "Normal" then
+		table.insert(words, string.upper(variant.Name))
+	end
+	if #words == 0 then
+		return nil, nil
+	end
+	local colour = if variant.Id ~= "Normal" then VariantConfig.BadgeColours[variant.Id] else nil
+	return table.concat(words, " · "), colour or (tier and tier.Colour)
+end
 local Banners = require(script.Parent.Banners)
 local ClientState = require(script.Parent.ClientState)
 local Effects = require(script.Parent.Effects)
@@ -426,12 +445,17 @@ local function reveal(state)
 	local creature = CreatureConfig.Get(result.CreatureId)
 	local variant = VariantRules.Get(result.Variant)
 	local colour = IceLooks.RarityColors[creature and creature.Rarity or "Common"] or Color3.new(1, 1, 1)
-	ui:OneIn(oneInText(state, result.OneIn), colour, nil, nil, state.lucky)
+	ui:OneIn(oneInText(state, result.Shown), colour, nil, nil, state.lucky)
 	if state.full then
-		local name = VariantRules.Label(creature and creature.Name or result.CreatureId, variant.Id)
+		-- "Royal Frosted Seal Pup": title, variant, creature
+		local name = TitleRules.Name(creature and creature.Name or result.CreatureId, variant.Id, result.Title)
 		local sub = string.upper(creature and creature.Rarity or "")
 		if variant.Id ~= "Normal" then
 			sub = `{string.upper(variant.Name)} x{variant.Bonus}  ·  {sub}`
+		end
+		local tier = TitleRules.TierOf(result.Title)
+		if tier and tier.Tier >= 2 then
+			sub = `{string.upper(tier.Name)} TITLE  ·  {sub}`
 		end
 		ui:Name(name, if variant.Id ~= "Normal" then (VariantConfig.BadgeColours[variant.Id] or colour) else colour, sub, colour)
 		if grand then
@@ -456,7 +480,7 @@ local function slam(state)
 	ui:Show(result.CreatureId, rimColour(result))
 	ui:Reveal(result.CreatureId, result.Variant, false)
 	local colour = IceLooks.RarityColors[rarityOf(result.CreatureId)] or Color3.new(1, 1, 1)
-	ui:OneIn(oneInText(state, result.OneIn), colour, nil, nil, state.lucky)
+	ui:OneIn(oneInText(state, result.Shown), colour, nil, nil, state.lucky)
 	ui:Title(grand.Title, if grand.Rainbow then "Rainbow" else "Gold", grand.LetterGap)
 	ui:Burst(GrandReveal.Colour(state.grand, os.clock(), 1))
 	ui:Bump(1.6)
@@ -677,7 +701,10 @@ local function begin(payload, blockView, force: string?)
 		end
 		return nil
 	end
-	local result = { CreatureId = payload.CreatureId, Variant = VariantRules.IdOf(payload.Variant), OneIn = payload.OneIn }
+	-- OneIn: what the rules follow (creature x variant; a Mythic title's own odds when rarer); Shown: the exact result's
+	-- real odds (creature x variant x title), the "1 in X" on screen
+	local result = { CreatureId = payload.CreatureId, Variant = VariantRules.IdOf(payload.Variant), OneIn = payload.OneIn,
+		Title = TitleRules.IdOf(payload.Title), Shown = payload.ExactOneIn or payload.OneIn }
 	local reduced = Effects.Reduced()
 	local full, why = RouletteRules.IsFull({
 		Rarity = rarityOf(result.CreatureId),
@@ -719,7 +746,7 @@ local function begin(payload, blockView, force: string?)
 		state.candidates = (if grand then RouletteRules.GrandCandidates else RouletteRules.Candidates)({
 			Chances = RouletteRules.CreatureChances(kind, tonumber(payload.Layer), tonumber(payload.Luck)),
 			VariantLuck = if kind == "Normal" then tonumber(payload.Luck) or 1 else 1,
-			Result = result,
+			Result = { CreatureId = result.CreatureId, Variant = result.Variant, OneIn = result.Shown }, -- (the landing shows the exact odds)
 			Count = count,
 			Random = math.random,
 		})
@@ -785,9 +812,8 @@ local function begin(payload, blockView, force: string?)
 		state.ui:Reveal(result.CreatureId, result.Variant, false)
 		state.ui:Fill(0)
 		local colour = IceLooks.RarityColors[rarityOf(result.CreatureId)] or Color3.new(1, 1, 1)
-		local variant = VariantRules.Get(result.Variant)
-		state.ui:OneIn(oneInText(state, result.OneIn), colour, if variant.Id ~= "Normal" then string.upper(variant.Name) else nil,
-			VariantConfig.BadgeColours[variant.Id], state.lucky)
+		local tag, tagColour = resultTag(result)
+		state.ui:OneIn(oneInText(state, result.Shown), colour, tag, tagColour, state.lucky)
 		state.ui:Bump(1)
 		Audio.Play("RouletteLand" .. SOUND.Press)
 		-- the short bloom: its pop (QuickPop in) lands with the fill (QUICK.Pop)
@@ -818,8 +844,9 @@ local function begin(payload, blockView, force: string?)
 		step(state, dt)
 	end)
 	current = state
-	log(string.format("%s%s: %s (%s), tier %d, %s%s", result.CreatureId, if result.Variant ~= "Normal" then " " .. result.Variant else "",
-		if full then "full" else "quick", why, tier, oneInText(state, result.OneIn), if full then string.format(", %.1f s", state.line.End) else ""))
+	log(string.format("%s%s%s: %s (%s), tier %d, %s%s", if result.Title then result.Title .. " " else "", result.CreatureId,
+		if result.Variant ~= "Normal" then " " .. result.Variant else "",
+		if full then "full" else "quick", why, tier, oneInText(state, result.Shown), if full then string.format(", %.1f s", state.line.End) else ""))
 	return if state.block then state else nil
 end
 

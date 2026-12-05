@@ -31,6 +31,8 @@ local LayerConfig = require(ReplicatedStorage.LayerConfig)
 local LuckOdds = require(ReplicatedStorage.LuckOdds)
 local LuckRules = require(ReplicatedStorage.LuckRules)
 local VariantConfig = require(ReplicatedStorage.VariantConfig)
+local TitleConfig = require(ReplicatedStorage.TitleConfig)
+local TitleRules = require(ReplicatedStorage.TitleRules)
 local VariantRules = require(ReplicatedStorage.VariantRules)
 local MonetizationConfig = require(ReplicatedStorage.MonetizationConfig)
 local ShowcaseKit = require(ReplicatedStorage.ShowcaseKit)
@@ -192,11 +194,22 @@ local infoStroke = infoScroll:FindFirstChildOfClass("UIStroke")
 if infoStroke then
 	infoStroke.Enabled = false
 end
+infoScroll.AutomaticCanvasSize = Enum.AutomaticSize.None
 infoText = UIKit.Label(infoScroll, "Text", "", 22, nil, true)
-infoText.Size = UDim2.new(1, -16, 0, 0)
-infoText.AutomaticSize = Enum.AutomaticSize.Y
+infoText.Size = UDim2.new(1, -16, 0, 100)
 infoText.TextYAlignment = Enum.TextYAlignment.Top
 infoText.ZIndex = 21
+-- (sized from its measured text: an AutomaticSize label in the scroll stayed one screen tall, so the odds below were cut)
+local TextService = game:GetService("TextService")
+local function fitInfo()
+	local width = math.max(100, infoText.AbsoluteSize.X / pageScale())
+	local params = Instance.new("GetTextBoundsParams")
+	params.Text, params.Font, params.Size, params.Width = infoText.Text, infoText.FontFace, infoText.TextSize, width
+	local ok, bounds = pcall(TextService.GetTextBoundsAsync, TextService, params)
+	local height = if ok then bounds.Y + 24 else 2000
+	infoText.Size = UDim2.new(1, -16, 0, height)
+	infoScroll.CanvasSize = UDim2.fromOffset(0, height + 20)
+end
 local infoClose = UIKit.Button(infoPanel, "CloseInfo", "CLOSE", "Done", 22)
 infoClose.Position, infoClose.Size = UDim2.new(1, -150, 1, -60), UDim2.fromOffset(130, 46)
 infoClose.ZIndex = 21
@@ -257,7 +270,9 @@ local function showInfo(entry)
 		table.insert(lines, `What it does: {LuckRules.ItemLabel(bonus)}.`)
 		table.insert(lines, `Your luck: {LuckRules.MultiplierText(now)} now, {LuckRules.MultiplierText(with)} with it.`)
 		if with <= now + 1e-9 then
-			table.insert(lines, "(You already have this boost: another one adds time.)")
+			local owned = localPlayer:GetAttribute("Owns_" .. entry.Key) == true
+			table.insert(lines, if owned then "(You own it: its luck is already in your odds.)"
+				else "(You already have this boost: another one adds time, not more luck.)")
 		end
 		table.insert(lines, "")
 		table.insert(lines, `{layer.Name}, the odds of every block:`)
@@ -275,9 +290,25 @@ local function showInfo(entry)
 				table.insert(lines, `{variant.Name}: {VariantRules.Format(variant.OneIn)} (x{variant.Bonus})`)
 			end
 		end
+		-- and a cosmetic title (TitleRules; a Mythic Block's without luck): every title and its odds
+		table.insert(lines, "")
+		table.insert(lines, "Title (on top, cosmetic):")
+		for _, tier in TitleRules.TierOdds(1) do
+			local names = {}
+			for _, title in TitleConfig.Titles do
+				if `{title.Tier} titles` == tier.Name then
+					table.insert(names, title.Id)
+				end
+			end
+			table.insert(lines, `{tier.Name}, each {LuckOdds.Value(tier.Each)}: {table.concat(names, ", ")}`)
+		end
+		table.insert(lines, "")
+		table.insert(lines, LuckOdds.NOTE)
 	end
 	infoText.Text = table.concat(lines, "\n")
+	infoScroll.CanvasPosition = Vector2.zero
 	infoPanel.Visible = true
+	task.spawn(fitInfo)
 	visitRemote:FireServer("Info", "Robux", entry.Key)
 end
 

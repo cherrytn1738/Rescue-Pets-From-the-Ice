@@ -6,6 +6,8 @@ odds now and with the item, before purchase: luck boosts are paid random items) 
   Rows(mode, layer, luck) -> { { Id, Name, Chance, Each?, Count? } }
       mode "Rarities": this layer's rarities (BlockRules.Odds: the rarity luck, √L)
            "Variants": every variant, Normal included (VariantRules.Odds: the full L)
+           "Titles":   every title tier: its titles' chance in all (Chance) and each one's (Each), its Count and Colour
+                       (TitleRules.TierOdds: the full L)
       Chance is 0-1; a mode's rows add up to exactly 1 before rounding (tests/Luck.spec.luau).
   Value(chance) -> string        what a row shows: a percentage ("61%", "4.2%", "0.38%") from 0.1% up, else "1 in X"
   Compare(layer, luckNow, luckWith) -> string   every mode's rows, now -> with, as text lines (the shop's SEE ODDS)
@@ -16,11 +18,18 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BlockRules = require(ReplicatedStorage.BlockRules)
 local VariantRules = require(ReplicatedStorage.VariantRules)
 local VariantConfig = require(ReplicatedStorage.VariantConfig)
+local TitleConfig = require(ReplicatedStorage.TitleConfig)
+local TitleRules = require(ReplicatedStorage.TitleRules)
+
+local tierColour = {}
+for _, tier in TitleConfig.Tiers do
+	tierColour[tier.Id] = tier.Colour
+end
 
 local LuckOdds = {}
 
 LuckOdds.NOTE = "Probabilities are rounded; total of displayed individual probabilities may not equal 100%."
-LuckOdds.Modes = { "Rarities", "Variants" }
+LuckOdds.Modes = { "Rarities", "Variants", "Titles" }
 
 function LuckOdds.Rows(mode: string, layer, luck: number?)
 	local rows = {}
@@ -32,6 +41,11 @@ function LuckOdds.Rows(mode: string, layer, luck: number?)
 		for _, entry in VariantRules.Odds(luck) do
 			table.insert(rows, { Id = entry.Id, Name = VariantRules.Get(entry.Id).Name, Chance = entry.Chance })
 		end
+	elseif mode == "Titles" then
+		for _, tier in TitleRules.TierOdds(luck) do
+			table.insert(rows, { Id = "Title" .. tier.Id, Name = tier.Name, Chance = tier.Chance, Each = tier.Each, Count = tier.Count,
+				Colour = tierColour[tier.Id] })
+		end
 	end
 	return rows
 end
@@ -41,8 +55,10 @@ local function trim(text: string): string
 end
 
 function LuckOdds.Value(chance: number): string
-	if type(chance) ~= "number" or chance ~= chance or chance <= 0 then
+	if type(chance) ~= "number" or chance ~= chance then
 		return "–"
+	elseif chance <= 0 then
+		return "0%"
 	end
 	local percent = chance * 100
 	if percent >= 10 then
