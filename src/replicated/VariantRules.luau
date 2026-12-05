@@ -14,8 +14,11 @@ VariantRules: pet variants' pure rules (docs/GAME_DESIGN.md, "Variants"; numbers
   Protected(id) -> boolean        never removed to make room (Crystal and up)
   Announce(id) -> nil | "Server" | "Global"
   Label(creatureName, id) -> string   "Crystal Snow Bunny" ("Snow Bunny" for Normal)
-  OneIn(chance) -> number         1 / chance, rounded: under 10,000 as RevealRules.Round; then 2 significant digits
-  Format(x) -> string             "1 in 2,500", "1 in 80,000", "1 in 50 million", "1 in 4 quadrillion"
+  OneIn(chance) -> number         1 / chance, rounded: under 1,000 to the nearest whole number, then 3 significant digits
+                                  (the real odds of the result; every "1 in X" players see goes through it)
+  Format(x) -> string             in full with commas up to the trillions ("1 in 211", "1 in 4,230,000,000,000"), then
+                                  words ("1 in 4.23 quadrillion", "1 in 2 sextillion")
+  FormatFull(x) -> string         every digit with commas at any size ("1 in 2,000,000,000,000,000,000,000")
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -124,19 +127,15 @@ function VariantRules.OneIn(chance: number?): number?
 		return nil
 	end
 	local x = 1 / chance
-	if x < 100 then
+	if x < 1000 then
 		return math.max(1, math.floor(x + 0.5))
-	elseif x < 1000 then
-		return math.floor(x / 10 + 0.5) * 10
-	elseif x < 10000 then
-		return math.floor(x / 100 + 0.5) * 100
 	end
-	return significant(x, 2)
+	return significant(x, 3)
 end
 
 local WORDS = {
 	{ 1e30, "nonillion" }, { 1e27, "octillion" }, { 1e24, "septillion" }, { 1e21, "sextillion" }, { 1e18, "quintillion" },
-	{ 1e15, "quadrillion" }, { 1e12, "trillion" }, { 1e9, "billion" }, { 1e6, "million" },
+	{ 1e15, "quadrillion" },
 }
 
 local function commas(n: number): string
@@ -145,19 +144,51 @@ local function commas(n: number): string
 	return (string.gsub(grouped, "^,", ""))
 end
 
+-- a number's digits, in full, with commas (any size: from a quadrillion the digits after the third significant one
+-- are zeros, as OneIn rounds them)
+local function fullDigits(x: number): string
+	x = math.max(0, x)
+	if x < 1e15 then
+		return commas(x)
+	end
+	local exponent = math.floor(math.log10(x))
+	local leading = math.floor(x / 10 ^ (exponent - 2) + 0.5)
+	if leading >= 1000 then
+		leading //= 10
+		exponent += 1
+	end
+	local digits = tostring(leading) .. string.rep("0", exponent - 2)
+	local grouped = string.reverse((string.gsub(string.reverse(digits), "(%d%d%d)", "%1,")))
+	return (string.gsub(grouped, "^,", ""))
+end
+
+local function trimmed(value: number): string
+	local text = if value >= 100 then tostring(math.floor(value + 0.5))
+		elseif value >= 10 then string.format("%.1f", value)
+		else string.format("%.2f", value)
+	if string.find(text, ".", 1, true) then
+		text = string.gsub(string.gsub(text, "0+$", ""), "%.$", "")
+	end
+	return text
+end
+
+-- "1 in 5", "1 in 211", "1 in 42,300", "1 in 4,230,000,000,000" in full up to the trillions; then words:
+-- "1 in 4.23 quadrillion", "1 in 2 sextillion"
 function VariantRules.Format(x: number): string
 	if x >= 1e33 then
 		return "1 in " .. commas(x / 1e30) .. " nonillion"
 	end
 	for _, word in WORDS do
 		if x >= word[1] then
-			local value = x / word[1]
-			local text = if value >= 100 or math.abs(value - math.floor(value + 0.5)) < 0.05 then tostring(math.floor(value + 0.5))
-				else string.format("%.1f", value)
-			return `1 in {text} {word[2]}`
+			return `1 in {trimmed(x / word[1])} {word[2]}`
 		end
 	end
 	return "1 in " .. commas(x)
+end
+
+-- Every digit, with commas, at any size (the store thumbnails: "1 in 2,000,000,000,000,000,000,000").
+function VariantRules.FormatFull(x: number): string
+	return "1 in " .. fullDigits(x)
 end
 
 return VariantRules

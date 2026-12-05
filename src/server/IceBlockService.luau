@@ -54,7 +54,6 @@ local LayerConfig = require(ReplicatedStorage.LayerConfig)
 local LuckRules = require(ReplicatedStorage.LuckRules)
 local RevealRules = require(ReplicatedStorage.RevealRules)
 local RouletteConfig = require(ReplicatedStorage.RouletteConfig)
-local RouletteRules = require(ReplicatedStorage.RouletteRules)
 local VariantRules = require(ReplicatedStorage.VariantRules)
 local MapConfig = require(ReplicatedStorage.MapConfig)
 local MonetizationConfig = require(ReplicatedStorage.MonetizationConfig)
@@ -170,9 +169,8 @@ local function oneInFor(kind: string, creature, layerNumber: number, luck: numbe
 		end
 	end
 	-- the real odds of the result: the creature's (with luck) x the variant's (with luck)
-	local creatureChance = RevealRules.Chance(kind, args)
 	local id = VariantRules.IdOf(variant)
-	local chance = creatureChance and creatureChance * VariantRules.Chance(id, variantLuck(kind, luck))
+	local chance = RevealRules.ResultChance(kind, args, id, variantLuck(kind, luck))
 	local oneIn = VariantRules.OneIn(chance)
 	local helped = RevealRules.LuckHelped(kind, creature.Rarity, luck) or (id ~= "Normal" and variantLuck(kind, luck) > 1 + 1e-9)
 	return oneIn, oneIn ~= nil and helped
@@ -364,12 +362,11 @@ local function rescue(player: Player, data)
 	local reach = VariantRules.Announce(variant)
 	if reach then
 		local label = VariantRules.Label(creature.Name, variant)
-		local shown = RouletteRules.ShownOneIn(oneIn, rollKind, creature.Rarity) -- (the same "1 in X" the finder's reveal shows)
-		local odds = if shown then " " .. VariantRules.Format(shown) .. "!" else ""
+		local odds = if oneIn then " " .. VariantRules.Format(oneIn) .. "!" else "" -- (the real odds: the finder's reveal shows the same)
 		local text = `{player.DisplayName} found {if string.match(label, "^[AEIOU]") then "an" else "a"} {string.upper(VariantRules.Get(variant).Name)} {creature.Name}!{odds}`
 		fireOthers(player, "Announce", { Text = text, Rarity = creature.Rarity, Variant = variant, PlotIndex = PlotService.IndexOf(player), Freed = true })
 		if reach == "Global" then
-			task.spawn(announceEverywhere, player, VariantRules.Get(variant).Name, creature.Name, RouletteRules.ShownOneIn(oneIn, rollKind, creature.Rarity))
+			task.spawn(announceEverywhere, player, VariantRules.Get(variant).Name, creature.Name, oneIn)
 		end
 		require(script.Parent.Analytics).Custom(player, "VariantRolled", VariantRules.Tier(variant)) -- (required here: no load cycle)
 	end

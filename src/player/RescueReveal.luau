@@ -99,11 +99,10 @@ local function rimColour(candidate): Color3
 	return IceLooks.RarityColors[rarityOf(candidate.CreatureId)] or Color3.new(1, 1, 1)
 end
 
--- The "1 in X" shown (RouletteRules.ShownOneIn: the real odds inflated, a bought Mythic Block's real); every rule uses
--- the real odds
-local function oneInText(state, oneIn: number?, creatureId: string?): string
-	local shown = RouletteRules.ShownOneIn(oneIn, state and state.kind, rarityOf(creatureId or (state and state.result.CreatureId) or ""))
-	return if shown then VariantRules.Format(shown) else ""
+-- The "1 in X" shown: the real odds of that exact result, as rolled (the server's number for the result, each
+-- candidate's own real odds)
+local function oneInText(_state, oneIn: number?, _creatureId: string?): string
+	return if type(oneIn) == "number" and oneIn == oneIn and oneIn >= 1 then VariantRules.Format(oneIn) else ""
 end
 
 -- the card's top line for a candidate: "1 in X" in its colour, a variant's name above it
