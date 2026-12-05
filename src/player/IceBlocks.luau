@@ -449,14 +449,17 @@ local function shatter(view, creatureId: string, slow: number?)
 			})
 		end)
 	end
-	-- the sound: your own block's shatter and jingle; another plot's jingle only for the rarest, nearby
+	-- the sound: your own block's shatter and jingle; another plot's jingle only for the rarest, nearby. Your own jingle
+	-- and its sleigh bells wait for the reveal's fill when a reveal plays (view.revealSounds: RescueReveal plays them)
 	local isMine = view.plot:GetAttribute("Owner") == player.UserId
 	if isMine then
 		Effects.Sound("Shatter")
 	end
+	local revealPlays = isMine and view.revealSounds == true
+	view.revealSounds = nil
 	local creature = creatureId and CreatureConfig.Get(creatureId)
 	local jingle, volume = SoundRules.RescueCue(isMine, creature and creature.Rarity, listenerDistance(origin), AudioConfig.Rules.OtherPlots)
-	if jingle then
+	if jingle and not revealPlays then
 		task.delay(AudioConfig.Rules.JingleDelay, Audio.Play, jingle, { Volume = volume })
 		-- (the Christmas event: sleigh bells with every jingle)
 		if EventRules.Live("Christmas") then
@@ -466,7 +469,7 @@ local function shatter(view, creatureId: string, slow: number?)
 	-- a Present Block: the unwrapping pop (and its bells, even when the jingle stays quiet)
 	if isMine and view.attrs:GetAttribute("RescuedPresent") == true then
 		Audio.Play("PresentOpen")
-		if not jingle then
+		if not jingle and not revealPlays then
 			Audio.Play("SleighBells")
 		end
 	end
@@ -485,6 +488,7 @@ local function update(view, dt: number)
 		view.rescueCount = rescues
 		if not first then
 			local rescued = attrs:GetAttribute("Rescued")
+			view.revealSounds = nil -- (a reveal that starts sets it again: the jingle is then its)
 			if isMine and revealer and rescued then
 				local ok, state = pcall(revealer, view, rescued)
 				view.reveal = if ok then state else nil
@@ -694,6 +698,19 @@ function IceBlocks.Break(view, slow: number?)
 	view.reveal = nil
 	view.present = false -- (the next block slides in on its sled when it shows)
 	shatter(view, reveal.creatureId, slow)
+end
+
+-- Your own rescue's jingle by the creature's rarity, with the Christmas sleigh bells (RescueReveal plays it at the
+-- reveal's fill: a reveal that starts sets view.revealSounds, so the shatter leaves it out).
+function IceBlocks.Jingle(creatureId: string)
+	local creature = CreatureConfig.Get(creatureId)
+	local jingle, volume = SoundRules.RescueCue(true, creature and creature.Rarity, 0, AudioConfig.Rules.OtherPlots)
+	if jingle then
+		Audio.Play(jingle, { Volume = volume })
+	end
+	if EventRules.Live("Christmas") then
+		Audio.Play("SleighBells", { Volume = volume })
+	end
 end
 
 -- The block's look is built again on the next frame (a debug replay shattered a block that wasn't really broken).

@@ -52,6 +52,27 @@ return function(sources)
 	check(R.LadderTier(nil) == 0 and R.LadderTier(0 / 0) == 0, "no odds: no rung")
 	check(R.Rung(3).Text == "Super Lucky!" and R.Rung(0) == nil, "Rung(tier)")
 
+	-- The reveal bloom's level: the rarity, a variant lifted to its ladder tier, the top for a miracle
+	check(R.RevealLevel("Common", nil, 3) == 1 and R.RevealLevel("Epic", nil, 400) == 4 and R.RevealLevel("Mythic", nil, 5000) == 6,
+		"the bloom's level is the rarity's (Common 1, Epic 4, Mythic 6)")
+	check(R.RevealLevel("Common", "Frosted", 50) == 1, "a Frosted common (1 in 50, Lucky!) stays light")
+	check(R.RevealLevel("Common", "Aurora", 20000) == 4, "an Aurora common (1 in 20,000, Ultra Lucky!) blooms like an Epic")
+	check(R.RevealLevel("Rare", "Celestial", 3e7) == 5, "a Celestial (Insanely Lucky!) blooms like a Legendary")
+	check(R.RevealLevel("Legendary", "Crystal", 2e5) == 5, "a variant never lowers the rarity's level")
+	check(R.RevealLevel("Common", nil, 2e9) == 7 and R.RevealLevel("Common", "AbsoluteZero", 1e13) == 7, "a Glacier Miracle or ABSOLUTE ZERO: the top level")
+	check(R.RevealLevel(nil, nil, nil) == 1 and R.RevealLevel("Rare", "Normal", 1e5) == 3, "no rarity: 1; a Normal result keeps its rarity's level")
+	local AudioConfig = loadPure("AudioConfig")
+	for _, style in { "A", "B" } do
+		for level = 1, 7 do
+			local full, quick = AudioConfig.Sfx[`RevealBloom{style}{level}`], AudioConfig.Sfx[`RevealQuick{style}{level}`]
+			check(full and quick and string.match(full.Id, "^rbxassetid://%d+$") and string.match(quick.Id, "^rbxassetid://%d+$"),
+				`bloom {style}{level} and its quick version are uploaded sounds`)
+		end
+		check(#AudioConfig.Roulette.BloomSeconds[style] == 7, `bloom {style}: a length for every level`)
+	end
+	check(AudioConfig.Sfx["RevealBloom" .. AudioConfig.Roulette.Bloom .. "1"] ~= nil, "the chosen bloom style exists")
+	check(AudioConfig.Sfx.ReadyChime and AudioConfig.Sfx.ReadyChime.Volume <= 0.35, "the final blow's ready cue is soft")
+
 	-- The full/quick rule --------------------------------------------------------------------------------------------------
 	check(R.IsFull({ First = true, OneIn = 2, SinceLast = 1 }), "a new creature: full")
 	check(R.IsFull({ FirstVariant = true, OneIn = 2, SinceLast = 1 }), "a new variant: full")

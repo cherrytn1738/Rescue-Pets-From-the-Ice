@@ -16,6 +16,8 @@ Shared by the client (RescueReveal) and the specs.
   Candidates(args) -> { { CreatureId, Variant, OneIn } }   the roulette's steps, the last one the real result.
                                       args: { Chances, VariantLuck, Result = { CreatureId, Variant, OneIn }, Count,
                                       Random = function() -> [0, 1) }
+  RevealLevel(rarity, variant, oneIn) -> 1..7   the reveal bloom's level (RouletteConfig.RevealLevels): the rarity's,
+                                      lifted to the result's ladder tier when it is a variant; Top from TopFromTier for any
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -239,6 +241,19 @@ function RouletteRules.Candidates(args)
 	end
 	table.insert(list, { CreatureId = result.CreatureId, Variant = variantId, OneIn = oneIn, Result = true })
 	return list
+end
+
+function RouletteRules.RevealLevel(rarity: string?, variant: string?, oneIn: number?): number
+	local levels = RouletteConfig.RevealLevels
+	local level = levels[rarity or "Common"] or 1
+	local tier = RouletteRules.LadderTier(oneIn)
+	if tier >= levels.TopFromTier then
+		return levels.Top
+	end
+	if variant and variant ~= "Normal" then
+		level = math.max(level, tier)
+	end
+	return math.clamp(level, 1, levels.Top)
 end
 
 return RouletteRules

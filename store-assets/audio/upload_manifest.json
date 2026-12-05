@@ -531,6 +531,15 @@
    "sha256": "259816ac19d7eb6094227e48b22454ddde0a76a1d0c95b68edfe7d32f5973ea5",
    "updated": "2026-11-30T01:53:35+00:00"
   },
+  "ReadyChime.ogg": {
+   "assetId": "139988972150783",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "3ae0f7960c32e3771c1002ed42fa6df5a1f2af3afdfc4af1f518f885f7e2bee9",
+   "updated": "2026-12-05T07:47:55+00:00"
+  },
   "Rebirth.ogg": {
    "assetId": "104386884141424",
    "creator": {
@@ -594,6 +603,132 @@
    "sha256": "d12fe4035463275726f4961f64e91f16d448511d01b680ea700d59cd499dd889",
    "updated": "2026-11-25T11:47:35+00:00"
   },
+  "RevealBloomA1.ogg": {
+   "assetId": "118384926538393",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "445b53a6801b1cbba5dfa1fa0823fddcdca17138538749c1543d6c8b7d2a9f0c",
+   "updated": "2026-12-05T07:47:57+00:00"
+  },
+  "RevealBloomA2.ogg": {
+   "assetId": "70751593871217",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "50eb4b8697a1adbe4fbb2cde88a4394b1c136a57b861828c9e17f4fc58b32f73",
+   "updated": "2026-12-05T07:48:00+00:00"
+  },
+  "RevealBloomA3.ogg": {
+   "assetId": "127912223109432",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "a3923b4880d4c60be5b2db45f4abac89b7db1558cf0135b8cad43622f9283305",
+   "updated": "2026-12-05T07:48:02+00:00"
+  },
+  "RevealBloomA4.ogg": {
+   "assetId": "97623212138104",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "b20b110fb08c32615e83cfc7d395682be87259ed1b4bad4c12ca1dd24c36d8f2",
+   "updated": "2026-12-05T07:48:04+00:00"
+  },
+  "RevealBloomA5.ogg": {
+   "assetId": "77348665604958",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "707dd11c7ca55e0d449a445227c39e0eaa2d44cade6c7b6a9cdb715d047634d7",
+   "updated": "2026-12-05T07:48:06+00:00"
+  },
+  "RevealBloomA6.ogg": {
+   "assetId": "84011023945851",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "0cc3ead547de09dbcaed56734ba3e7e68b0482cfef9d49d822bec870129cc6d8",
+   "updated": "2026-12-05T07:48:08+00:00"
+  },
+  "RevealBloomA7.ogg": {
+   "assetId": "92521369101300",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "b16752b25368a6b732600a8efc96457b19cd11dad2d18d837a9d9d95a4d23c41",
+   "updated": "2026-12-05T07:48:10+00:00"
+  },
+  "RevealBloomB1.ogg": {
+   "assetId": "114177824966850",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "4e641631a87a305eea7a8858146f0e749a4dc19519b5d6851da256f2048b882e",
+   "updated": "2026-12-05T07:48:12+00:00"
+  },
+  "RevealBloomB2.ogg": {
+   "assetId": "120778208880040",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "9b19d8257d15047847171869683da3fc8c7925c89438a29a972852ce1e21187f",
+   "updated": "2026-12-05T07:48:14+00:00"
+  },
+  "RevealBloomB3.ogg": {
+   "assetId": "129141838526791",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "8992a945aefe600772126a4c8372580e2c9e7bafc050990bc83cc1ef7eeef8f2",
+   "updated": "2026-12-05T07:48:17+00:00"
+  },
+  "RevealBloomB4.ogg": {
+   "assetId": "136596249307882",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "28370d9eaff272c99e68becec396b210cebc2adf84c34355bf9ebbdae412c734",
+   "updated": "2026-12-05T07:48:19+00:00"
+  },
+  "RevealBloomB5.ogg": {
+   "assetId": "114617999194198",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "6b66308d503b01d3e7256303754dc51b532eeee29dd4054c8b45d565c3d7ad53",
+   "updated": "2026-12-05T07:48:21+00:00"
+  },
+  "RevealBloomB6.ogg": {
+   "assetId": "131630820232722",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "ceb8c97b1198347fbb030d9ab1a9dd09f1fbb51de044ed539f57829e155c1651",
+   "updated": "2026-12-05T07:48:23+00:00"
+  },
+  "RevealBloomB7.ogg": {
+   "assetId": "78279426398742",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "e95dfaf4f200a3bec06b422f95449e278baaa7de4d008ea1edcf226f5428a0e8",
+   "updated": "2026-12-05T07:48:25+00:00"
+  },
   "RevealBurst.ogg": {
    "assetId": "129433956290803",
    "creator": {
@@ -602,6 +737,132 @@
    "moderationState": "Approved",
    "sha256": "404d0232e1223d0c2b0da71f8685708c6821b71ac5e7e4438174a26712eab807",
    "updated": "2026-12-04T13:24:27+00:00"
+  },
+  "RevealQuickA1.ogg": {
+   "assetId": "105567044021446",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "4cc90feae42442e76052e07535feda208ddcea6eaa16251bd95a07761f048cc1",
+   "updated": "2026-12-05T07:48:27+00:00"
+  },
+  "RevealQuickA2.ogg": {
+   "assetId": "129569989687212",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "33576be7244dc0f29d5a3a831df7dd7651bd208fbb625c98f4005f682a0f1c35",
+   "updated": "2026-12-05T07:48:29+00:00"
+  },
+  "RevealQuickA3.ogg": {
+   "assetId": "80341966025603",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "b54580df23115a96ab925b520f7a5a77e17398ec91837cdc2bac9bab11e53706",
+   "updated": "2026-12-05T07:48:32+00:00"
+  },
+  "RevealQuickA4.ogg": {
+   "assetId": "84218455545033",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "4865ceaf7b8d00d67c7828dc4b7275794bdc67d33a8fee1e0d879fb70d1afd67",
+   "updated": "2026-12-05T07:48:36+00:00"
+  },
+  "RevealQuickA5.ogg": {
+   "assetId": "116447671606618",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "39dd262e64e3a94d9569c4f813b7ec81449a40879dc8f4b04dd84622b1263d45",
+   "updated": "2026-12-05T07:48:38+00:00"
+  },
+  "RevealQuickA6.ogg": {
+   "assetId": "80776319166400",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "24f335cd32784972d5c4d37b6228ef03762d8ee6d1eafd70cc25b6b85021f4eb",
+   "updated": "2026-12-05T07:48:40+00:00"
+  },
+  "RevealQuickA7.ogg": {
+   "assetId": "123574679968518",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "cf87002245aa237e25cdf9e28a7c05813e0597d4772355d8201a69af47f64909",
+   "updated": "2026-12-05T07:48:42+00:00"
+  },
+  "RevealQuickB1.ogg": {
+   "assetId": "122184115177421",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "50033697d1d21cfada15f8c043c1972cb22113dff910a79d632663ef2630c534",
+   "updated": "2026-12-05T07:48:45+00:00"
+  },
+  "RevealQuickB2.ogg": {
+   "assetId": "84222447792183",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "8187a732b62d6a66b3cfb71b3ecfd8ec4018de60be7cbaf43194b45f52467c58",
+   "updated": "2026-12-05T07:48:47+00:00"
+  },
+  "RevealQuickB3.ogg": {
+   "assetId": "99484569591473",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "02a05652624a37ccd75e3bfb91973bfa0ea11a8c212c8075214b8f002e33891c",
+   "updated": "2026-12-05T07:48:49+00:00"
+  },
+  "RevealQuickB4.ogg": {
+   "assetId": "135502715471117",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "ef58b1d54801657008efa55b55bdf542dd65556f19fec61958d1367f7099d167",
+   "updated": "2026-12-05T07:48:51+00:00"
+  },
+  "RevealQuickB5.ogg": {
+   "assetId": "129779606925501",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "eb49574d55838ec9ab48c2ebe72387e554cdabacd5bb5f2dffedbc531322572f",
+   "updated": "2026-12-05T07:48:53+00:00"
+  },
+  "RevealQuickB6.ogg": {
+   "assetId": "110600134612366",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "96ac7860315257fea64beaf99fae4bda065a60d9f0303ebe209c515bd6d466a0",
+   "updated": "2026-12-05T07:48:55+00:00"
+  },
+  "RevealQuickB7.ogg": {
+   "assetId": "136940086684578",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "333e3dc2079c889b78b7dac8fe869e1ff540f32e8171c52690bb3025ababa26e",
+   "updated": "2026-12-05T07:48:57+00:00"
   },
   "Shatter.ogg": {
    "assetId": "93089824607966",

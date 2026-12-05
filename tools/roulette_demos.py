@@ -9,8 +9,17 @@ stings), written to store-assets/audio/candidates/roulette/ (never uploaded):
   complete_demo.ogg                                the chosen pair at the game's mix (AudioConfig volumes): the plot
                                                    music ducking 8 dB, the rising crackle, the burst, the roulette and
                                                    the ladder up to "Ultra Lucky!"
+  bloom_levels_A.ogg, bloom_levels_B.ogg           each reveal-bloom candidate, levels 1 (Common) to 7 (a miracle)
+  reveal_full_A.ogg, reveal_full_B.ogg             a whole full reveal at the game's mix, music on: the crackle, the
+                                                   burst, the presses, the ladder to "Super Lucky!", the bloom with the
+                                                   jingle on its pop (an Epic Crystal: level 4), the music back up after
+  reveal_legendary_A.ogg, reveal_legendary_B.ogg   the same for a Legendary (level 5: the deep swell under it)
+  reveal_quick_A.ogg, reveal_quick_B.ogg           three quick reveals (Common, Uncommon, Rare): the landing press, the
+                                                   short bloom and the jingle
+  ready_chime.ogg                                  the final-blow cue (a block waiting for your tap)
 
     python tools/roulette_demos.py            (the chosen styles: CHOSEN below, the same as AudioConfig.Roulette)
+    python tools/roulette_demos.py --analyse  the listening analysis of the bloom candidates only (no files)
 """
 import os, sys
 import numpy as np
@@ -23,10 +32,12 @@ import make_sfx as S  # noqa: E402
 
 OUT = os.path.join(HERE, "..", "store-assets", "audio", "candidates", "roulette")
 RATE = S.RATE
-CHOSEN = {"Key": "C", "Ladder": "A"}
+CHOSEN = {"Key": "C", "Ladder": "A", "Bloom": "B"}
 # the game's mix (AudioConfig.Roulette and Music): volumes at the default sliders
 MIX = {"Press": 0.36, "Land": 0.55, "Burst": 0.55, "Crackle": 0.45, "Music": 0.35, "Duck": 10 ** (-8 / 20),
-       "Ladder": [0.62, 0.7, 0.78, 0.85, 0.9, 0.95, 1.0]}
+       "Ladder": [0.62, 0.7, 0.78, 0.85, 0.9, 0.95, 1.0],
+       "Bloom": [0.4, 0.43, 0.46, 0.5, 0.55, 0.6, 0.65], "Quick": [0.36, 0.38, 0.4, 0.43, 0.46, 0.5, 0.54],
+       "Jingle": {"Common": 0.45, "Uncommon": 0.48, "Rare": 0.5, "Epic": 0.55, "Legendary": 0.6, "Mythic": 0.65}, "Ready": 0.3}
 # the roulette's steps: 12, ease-out (RouletteConfig.Timing: FirstGap, LastGap at rung 4, Ease)
 STEPS, FIRST_GAP, LAST_GAP = 12, 0.06, 0.38
 
@@ -95,7 +106,137 @@ def write(name, sound):
     print("%-20s %5.2f s  peak %.2f" % (name, len(sound) / RATE, min(peak, 0.97)))
 
 
+def bloom_metrics(sound):
+    """What the listening analysis measures on a (mastered) bloom."""
+    spectrum = np.abs(np.fft.rfft(sound * np.hanning(len(sound))))
+    freqs = np.fft.rfftfreq(len(sound), 1 / RATE)
+    power = spectrum ** 2
+    total = power.sum() + 1e-12
+    window = int(0.01 * RATE)
+    env = np.sqrt(np.convolve(sound ** 2, np.ones(window) / window, mode="same"))
+    peak_at = np.argmax(env) / RATE
+    rise = np.max(np.diff(env[:: window // 2])) / (env.max() + 1e-9)  # the sharpest 5 ms step up (1 = a click)
+    return {
+        "length": len(sound) / RATE,
+        "centroid": float((freqs * power).sum() / total),
+        "low": float(power[freqs < 250].sum() / total),
+        "harsh": float(power[freqs > 6000].sum() / total),
+        "peak_at": float(peak_at),
+        "rise": float(rise),
+        "spectrum": (freqs, power / total),
+    }
+
+
+def overlap(a, b):
+    """How much two sounds sit in the same bands (0 = apart, 1 = the same spectrum): cosine of their 1/3-octave powers."""
+    edges = 100 * 2 ** (np.arange(0, 22) / 3)
+    def bands(m):
+        f, p = m["spectrum"]
+        return np.array([p[(f >= lo) & (f < hi)].sum() for lo, hi in zip(edges[:-1], edges[1:])])
+    x, y = bands(a), bands(b)
+    return float(np.dot(x, y) / (np.linalg.norm(x) * np.linalg.norm(y) + 1e-12))
+
+
+def analyse():
+    """The bloom candidates side by side: each level's length, brightness (spectral centroid), low share (the swell),
+    harsh share above 6 kHz, where its loudest moment lands (it should be the pop, BLOOM_POP) and how sharp its onset
+    is (no clicks); how much it masks the rescue jingle it plays under (a lower overlap leaves the jingle clear); and
+    whether the levels grow (brightness, lows from Legendary, length). Prints a score per candidate."""
+    rarities = ["Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Mythic"]
+    scores = {}
+    for style in ("A", "B"):
+        print(f"== Bloom {style} ==")
+        print("level  length  centroid  low<250  harsh>6k  peak at  onset  overlap with jingle")
+        rows = []
+        for level in range(1, 8):
+            m = bloom_metrics(mastered(S.reveal_bloom(style, level)))
+            jingle = bloom_metrics(mastered(S.rescue(rarities[level - 1])))
+            m["overlap"] = overlap(m, jingle)
+            rows.append(m)
+            print("%5d  %5.2fs  %6.0f Hz  %6.1f%%  %7.1f%%  %5.2fs  %5.2f  %5.2f" % (level, m["length"], m["centroid"], 100 * m["low"],
+                  100 * m["harsh"], m["peak_at"], m["rise"], m["overlap"]))
+        quick = [bloom_metrics(mastered(S.reveal_bloom(style, lv, short=True))) for lv in range(1, 8)]
+        grows = sum(1 for a, b in zip(rows, rows[1:]) if b["length"] >= a["length"] - 0.05) / 6
+        swell = np.mean([r["low"] for r in rows[4:]]) / max(1e-6, np.mean([r["low"] for r in rows[:4]]))
+        harsh = np.mean([r["harsh"] for r in rows])
+        mask = np.mean([r["overlap"] for r in rows])
+        on_pop = np.mean([1.0 if abs(r["peak_at"] - S.BLOOM_POP) < 0.12 else 0.0 for r in rows])
+        clicks = max(r["rise"] for r in rows + quick)
+        score = 2 * grows + min(3, swell) + 2 * on_pop + 3 * (1 - mask) - 10 * harsh - (2 if clicks > 0.9 else 0)
+        scores[style] = score
+        print(f"quick lengths {', '.join('%.2f' % q['length'] for q in quick)} s")
+        print(f"levels grow {grows:.2f}  swell (lows L5-7 / L1-4) x{swell:.1f}  harsh {100 * harsh:.1f}%  jingle overlap {mask:.2f}"
+              f"  loudest on the pop {on_pop:.2f}  sharpest onset {clicks:.2f}  ->  score {score:.2f}")
+    best = max(scores, key=scores.get)
+    print(f"chosen by the analysis: {best}")
+    return best
+
+
+def music_bed(total):
+    music, rate = soundfile.read(os.path.join(HERE, "..", "store-assets", "audio", "music", "WinterPlot.ogg"))
+    if music.ndim > 1:
+        music = music.mean(axis=1)
+    if rate != RATE:
+        music = signal.resample(music, int(len(music) * RATE / rate))
+    return np.tile(music, int(np.ceil(total * RATE / len(music))) + 1)[: int(total * RATE)] * MIX["Music"]
+
+
+def duck(music, duck_in, duck_out):
+    t = np.arange(len(music)) / RATE
+    gain = np.ones(len(t))
+    gain = np.where(t >= duck_in, 1 - (1 - MIX["Duck"]) * np.clip((t - duck_in) / 0.4, 0, 1), gain)
+    gain = np.where(t >= duck_out, MIX["Duck"] + (1 - MIX["Duck"]) * np.clip((t - duck_out) / 0.8, 0, 1), gain)
+    return music * gain
+
+
+def full_reveal(style, level, rarity, rungs):
+    """A whole full reveal at the game's mix: the bars and duck at 0.3 s, the crackle build-up, the burst, the roulette,
+    the ladder, then the bloom starting BLOOM_POP before the fill with the jingle on its pop; the music comes back up
+    once the bloom has finished (RescueReveal: max(the bars leaving, the bloom's end))."""
+    crackle = S.mix(*[(mastered(S.crack(min(4, 1 + i // 2))) * MIX["Crackle"] * (0.5 + 0.1 * i), 0.18 * i ** 0.8) for i in range(8)])
+    burst = mastered(S.reveal_burst()) * MIX["Burst"]
+    press_track, press_end = roulette(CHOSEN["Key"], np.random.default_rng(3))
+    ladder_track, ladder_end = ladder_climb(CHOSEN["Ladder"], upto=rungs) if rungs > 0 else (np.zeros(1), 0.0)
+    build = 1.0
+    start = 0.3 + build + 0.25 + 0.25
+    ladder_at = start + press_end + 0.35
+    fill_at = ladder_at + (ladder_end + 0.1 if rungs > 0 else 0)
+    bloom = mastered(S.reveal_bloom(style, level)) * MIX["Bloom"][level - 1]
+    jingle = mastered(S.rescue(rarity)) * MIX["Jingle"][rarity]
+    timeline = S.mix((crackle, 0.3), (burst, 0.3 + build), (press_track, start), (ladder_track, ladder_at),
+                     (bloom, fill_at - S.BLOOM_POP), (jingle, fill_at))
+    total = len(timeline) / RATE + 1.2
+    leave = fill_at + 1.25
+    back = max(leave, fill_at - S.BLOOM_POP + len(bloom) / RATE)
+    return S.place(duck(music_bed(total), 0.3, back), timeline, 0)
+
+
+def quick_reveals(style):
+    land = mastered(S.key_press(CHOSEN["Key"], 1, land=True)) * MIX["Land"]
+    parts, at = [], 0.6
+    for level, rarity in ((1, "Common"), (2, "Uncommon"), (3, "Rare")):
+        quick = mastered(S.reveal_bloom(style, level, short=True)) * MIX["Quick"][level - 1]
+        jingle = mastered(S.rescue(rarity)) * MIX["Jingle"][rarity]
+        parts += [(land, at), (quick, at), (jingle, at + S.QUICK_POP)]
+        at += 2.6
+    timeline = S.mix(*parts)
+    return S.place(music_bed(len(timeline) / RATE + 0.5), timeline, 0)
+
+
 def main():
+    if "--analyse" in sys.argv:
+        analyse()
+        return
+    best = analyse()
+    if best != CHOSEN["Bloom"]:
+        print(f"(note: CHOSEN['Bloom'] is {CHOSEN['Bloom']}, the analysis prefers {best})")
+    for style in ("A", "B"):
+        levels = S.mix(*[(mastered(S.reveal_bloom(style, lv)) * MIX["Bloom"][lv - 1], (lv - 1) * 2.2) for lv in range(1, 8)])
+        write(f"bloom_levels_{style}.ogg", levels)
+        write(f"reveal_full_{style}.ogg", full_reveal(style, 4, "Epic", 3))
+        write(f"reveal_legendary_{style}.ogg", full_reveal(style, 5, "Legendary", 2))
+        write(f"reveal_quick_{style}.ogg", quick_reveals(style))
+    write("ready_chime.ogg", S.mix((mastered(S.ready_chime()) * MIX["Ready"], 0.2), (mastered(S.ready_chime()) * MIX["Ready"], 2.2)))
     rng = np.random.default_rng(12)
     for style in S.KEY_STYLES:
         track, _ = roulette(style, rng)

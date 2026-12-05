@@ -68,6 +68,37 @@ local Files = {
 	LadderB6 = id(99453033127211),
 	LadderB7 = id(124076471740174),
 	RevealBurst = id(129433956290803),
+	-- the reveal's bloom (make_sfx.py reveal_bloom: A and B, levels 1-7; RevealQuick = the quick reveal's short version)
+	-- and the final blow's ready cue (ready_chime)
+	RevealBloomA1 = id(118384926538393),
+	RevealBloomA2 = id(70751593871217),
+	RevealBloomA3 = id(127912223109432),
+	RevealBloomA4 = id(97623212138104),
+	RevealBloomA5 = id(77348665604958),
+	RevealBloomA6 = id(84011023945851),
+	RevealBloomA7 = id(92521369101300),
+	RevealBloomB1 = id(114177824966850),
+	RevealBloomB2 = id(120778208880040),
+	RevealBloomB3 = id(129141838526791),
+	RevealBloomB4 = id(136596249307882),
+	RevealBloomB5 = id(114617999194198),
+	RevealBloomB6 = id(131630820232722),
+	RevealBloomB7 = id(78279426398742),
+	RevealQuickA1 = id(105567044021446),
+	RevealQuickA2 = id(129569989687212),
+	RevealQuickA3 = id(80341966025603),
+	RevealQuickA4 = id(84218455545033),
+	RevealQuickA5 = id(116447671606618),
+	RevealQuickA6 = id(80776319166400),
+	RevealQuickA7 = id(123574679968518),
+	RevealQuickB1 = id(122184115177421),
+	RevealQuickB2 = id(84222447792183),
+	RevealQuickB3 = id(99484569591473),
+	RevealQuickB4 = id(135502715471117),
+	RevealQuickB5 = id(129779606925501),
+	RevealQuickB6 = id(110600134612366),
+	RevealQuickB7 = id(136940086684578),
+	ReadyChime = id(139988972150783),
 	BookNew = id(116859084848172),
 	BookPage = id(72693009271940),
 	BuyBuilding = id(75418146893361),
@@ -123,6 +154,15 @@ AudioConfig.Roulette = {
 	SlowSpeed = 0.93,
 	SlowBoost = 0.25,
 	MusicDuckDb = -8, -- the music, while the letterbox bars are in
+	-- the reveal's bloom (the instant the silhouette fills in with the real creature: under the rescue jingle, which moves
+	-- there from the shatter for your own block): "A" a celesta-and-glass bloom, "B" a rounder bubble-pop with a glass-harp
+	-- shimmer (chosen by tools/roulette_demos.py's listening analysis: as clear of the jingle, much less harsh above 6 kHz).
+	-- Its level: RouletteRules.RevealLevel (rarity, a variant's ladder tier).
+	Bloom = "B",
+	BloomPop = 0.2, -- seconds into a bloom file its pop lands (it starts that much before the fill)
+	QuickPop = 0.12, -- ... in a quick one
+	-- each bloom's length by level (the music comes back up after it, not under it)
+	BloomSeconds = { A = { 1.07, 1.1, 1.15, 1.31, 1.28, 1.43, 1.8 }, B = { 1.04, 1.16, 1.25, 1.34, 1.41, 1.5, 1.7 } },
 }
 
 -- Where the music and sound effects sliders start (0..1) until the player's own setting is known (the
@@ -177,6 +217,9 @@ AudioConfig.Sfx = {
 	LadderB6 = { Id = Files.LadderB6, Volume = 0.95 },
 	LadderB7 = { Id = Files.LadderB7, Volume = 1.0 },
 	RevealBurst = { Id = Files.RevealBurst, Volume = 0.55 },
+	-- (the reveal's blooms, RevealBloom<style><level> and RevealQuick<style><level>: added below)
+	-- your block waits on its last sliver for your own hit (the final blow): once per held block, soft
+	ReadyChime = { Id = Files.ReadyChime, Volume = 0.3, Cooldown = 1 },
 	-- the rescue jingle by rarity (your own; other plots: Rules.OtherPlots)
 	RescueCommon = { Id = Files.RescueCommon, Volume = 0.45 },
 	RescueUncommon = { Id = Files.RescueUncommon, Volume = 0.48 },
@@ -203,6 +246,16 @@ AudioConfig.Sfx = {
 	PresentOpen = { Id = Files.PresentOpen, Volume = 0.5, Cooldown = 0.2 },
 }
 
+-- The reveal's blooms by level (1 Common .. 6 Mythic, 7 a miracle): a touch louder each level, always under the jingle.
+local BLOOM_VOLUMES = { 0.4, 0.43, 0.46, 0.5, 0.55, 0.6, 0.65 }
+local QUICK_VOLUMES = { 0.36, 0.38, 0.4, 0.43, 0.46, 0.5, 0.54 }
+for _, style in { "A", "B" } do
+	for level = 1, 7 do
+		AudioConfig.Sfx[`RevealBloom{style}{level}`] = { Id = Files[`RevealBloom{style}{level}`], Volume = BLOOM_VOLUMES[level], Cooldown = 0.2 }
+		AudioConfig.Sfx[`RevealQuick{style}{level}`] = { Id = Files[`RevealQuick{style}{level}`], Volume = QUICK_VOLUMES[level], Cooldown = 0.1 }
+	end
+end
+
 -- When sounds play (SoundRules; tests/SoundRules.spec.luau).
 AudioConfig.Rules = {
 	-- Your taps always sound, but at most MaxOverlap at once (one lasts about Length seconds) and at least
@@ -219,8 +272,9 @@ AudioConfig.Rules = {
 	CrystalTick = { MinGap = 2, Chance = 0.35, QuietAfterTap = 0.8 },
 	-- The hover tick (HoverClick.client): at most one every MinGap seconds.
 	Hover = { MinGap = 0.08 },
-	-- A rescue's jingle starts this long after the shatter. (A new creature's book ding and a completed page's
-	-- flourish play with the Book moment's card: BookMoment.client.)
+	-- Another plot's rescue jingle starts this long after its shatter. Your own block's jingle (and the Christmas sleigh
+	-- bells) play at the reveal's fill instead, on the bloom's pop (RescueReveal), and at the shatter only when no reveal
+	-- plays. (A new creature's book ding and a completed page's flourish play with the Book moment's card: BookMoment.client.)
 	JingleDelay = 0.15,
 }
 

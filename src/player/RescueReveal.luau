@@ -13,6 +13,10 @@ RouletteConfig, rules RouletteRules, drawing RouletteView, sounds AudioConfig.Ro
    landing press; under a second, no bars, no camera, no roulette. The block shatters at once.
  - Never slows the game: the server's rescue, rewards and next block never wait. The block holds only for the full
    version's build-up; a rescue meanwhile breaks it at once and plays its own (never queued: the current reveal ends).
+ - The sound of the result: the bloom (AudioConfig.Roulette.Bloom, its level RouletteRules.RevealLevel) starts BloomPop
+   before the fill so its pop lands on it, with the rescue jingle (and the Christmas sleigh bells: IceBlocks.Jingle) on
+   the pop; the quick version has the short bloom and the jingle too. The shatter leaves your own jingle out while a
+   reveal plays (view.revealSounds). The music comes back up once the bloom has finished, not under it.
  - Tap, click or a gamepad button skips to the result; a window that opens ends it at once.
  - Nothing big draws over it (Banners.Hold): the rescue banner, the Book card and the toasts follow it.
  - Studio: the client's Workspace attribute StudioRevealAt (seconds) pins its clock (frame strips).
@@ -56,6 +60,7 @@ local rescues = {} -- [creature id] = the latest Rescue payload for it
 local holds = {} -- [creature id] = { HoldSeconds } for RescueMoment
 local current = nil
 local lastFullAt = nil -- (os.clock() of the last full reveal)
+local duckToken = 0 -- (a later reveal's duck isn't lifted by an earlier one's delayed return)
 -- (the Rescue event comes just before the block's attributes change: the banners are held from it, so the rescue banner
 -- RescueMoment shows for the same event waits for the reveal; released if no reveal starts)
 local earlyHold = nil
@@ -168,7 +173,28 @@ local function saveScene(state)
 			gui.Enabled = false
 		end
 	end
+	duckToken += 1
+	state.duckToken = duckToken
 	Audio.DuckMusic(SOUND.MusicDuckDb)
+end
+
+-- The music comes back up once the bloom has finished (never under it)
+local function unduck(state)
+	if not state.full or state.unducked then
+		return
+	end
+	state.unducked = true
+	local left = if state.bloomEnds then state.bloomEnds - state.t else 0
+	if left <= 0.02 then
+		Audio.DuckMusic(nil)
+		return
+	end
+	local token = state.duckToken
+	task.delay(left, function()
+		if duckToken == token then
+			Audio.DuckMusic(nil)
+		end
+	end)
 end
 
 local function showHud(state)
@@ -188,9 +214,7 @@ local function restoreScene(state)
 		state.camera = nil
 	end
 	showHud(state)
-	if state.full then
-		Audio.DuckMusic(nil)
-	end
+	unduck(state)
 end
 
 local function easeInOut(x: number): number
@@ -275,11 +299,41 @@ local function rung(state, index: number, quiet: boolean?)
 	log(string.format("rung %d %s at %.2f s", index, entry.Text, state.t))
 end
 
+-- The bloom: started BloomPop before the fill so its pop lands on it (full version)
+local function bloom(state)
+	if state.bloomed then
+		return
+	end
+	state.bloomed = true
+	state.bloomAt = state.t
+	Audio.Play(`RevealBloom{SOUND.Bloom}{state.level}`)
+	local lengths = SOUND.BloomSeconds[SOUND.Bloom] or {}
+	state.bloomEnds = state.t + (lengths[state.level] or 1.5)
+end
+
+-- The jingle on the bloom's pop (late by what's left of the lead when a skip brought the fill early)
+local function jingle(state)
+	if state.jingled then
+		return
+	end
+	state.jingled = true
+	local wait = if state.bloomAt then math.max(0, state.bloomAt + SOUND.BloomPop - state.t) else 0
+	if wait > 0.02 then
+		task.delay(wait, IceBlocks.Jingle, state.result.CreatureId)
+	else
+		IceBlocks.Jingle(state.result.CreatureId)
+	end
+end
+
 local function reveal(state)
 	if state.revealed then
 		return
 	end
 	state.revealed = true
+	if state.full then
+		bloom(state)
+		jingle(state)
+	end
 	local result = state.result
 	local ui = state.ui
 	ui:Show(result.CreatureId, rimColour(result))
@@ -311,7 +365,10 @@ local function step(state, dt: number)
 	end
 	local ui = state.ui
 	if not state.full then
-		-- the quick version: pop, fill, a beat, fade
+		-- the quick version: pop, fill (the short bloom's pop and the jingle on it), a beat, fade
+		if t >= QUICK.Pop then
+			jingle(state)
+		end
 		ui:Fill((t - QUICK.Pop) / QUICK.Fill)
 		ui:Fade((t - (QUICK.Pop + QUICK.Fill + QUICK.Hold)) / QUICK.Fade)
 		ui:Step(dt)
@@ -368,7 +425,10 @@ local function step(state, dt: number)
 		state.rungIndex += 1
 		rung(state, state.rungIndex)
 	end
-	-- the reveal
+	-- the reveal (its bloom starts just before, so the pop lands on the fill)
+	if t >= line.Reveal - SOUND.BloomPop then
+		bloom(state)
+	end
 	if t >= line.Reveal then
 		reveal(state)
 		ui:Fill((t - line.Reveal) / TIMING.Fill)
@@ -377,7 +437,7 @@ local function step(state, dt: number)
 		ui:Fade((t - line.Leave) / TIMING.Bars.Out)
 		if not state.leaving then
 			state.leaving = true
-			Audio.DuckMusic(nil)
+			unduck(state)
 			showHud(state)
 		end
 	end
@@ -466,6 +526,7 @@ local function begin(payload, blockView, force: string?)
 		rungIndex = 0,
 		lucky = payload.OneInLucky == true,
 		replay = payload.Replay == true,
+		level = RouletteRules.RevealLevel(rarityOf(result.CreatureId), result.Variant, result.OneIn),
 	}
 	if full then
 		lastFullAt = os.clock()
@@ -519,6 +580,12 @@ local function begin(payload, blockView, force: string?)
 			VariantConfig.BadgeColours[variant.Id], state.lucky)
 		state.ui:Bump(1)
 		Audio.Play("RouletteLand" .. SOUND.Press)
+		-- the short bloom: its pop (QuickPop in) lands with the fill (QUICK.Pop)
+		task.delay(math.max(0, QUICK.Pop - SOUND.QuickPop), Audio.Play, `RevealQuick{SOUND.Bloom}{state.level}`)
+	end
+	-- the shatter leaves your own jingle to this reveal (it plays at the fill)
+	if blockView then
+		blockView.revealSounds = true
 	end
 	if earlyHold then
 		earlyHold = nil -- (the hold the Rescue event took is this reveal's)

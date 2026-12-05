@@ -81,6 +81,11 @@ RouletteConfig.Look = {
 	ConfettiCount = 48, -- (reduced effects never get here: they play the quick version)
 	Confetti = { Color3.fromRGB(255, 255, 255), Color3.fromRGB(140, 220, 255), Color3.fromRGB(255, 220, 90), Color3.fromRGB(255, 140, 220) },
 }
+-- The reveal bloom's level (RouletteRules.RevealLevel; the sound AudioConfig.Roulette.Bloom): by the creature's rarity,
+-- lifted to the luck ladder's tier for a variant (a Frosted common stays light, an Aurora reaches Epic's 4, a Celestial
+-- Legendary's 5), and Top (7) for any result from the ladder's TopFromTier (Glacier Miracle, ABSOLUTE ZERO).
+RouletteConfig.RevealLevels = { Common = 1, Uncommon = 2, Rare = 3, Epic = 4, Legendary = 5, Mythic = 6, Top = 7, TopFromTier = 6 }
+
 -- (the sounds, their styles and the music's duck: AudioConfig.Roulette)
 
 return RouletteConfig

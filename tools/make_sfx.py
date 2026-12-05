@@ -677,8 +677,112 @@ def reveal_burst():
     return trim(reverb(lowpass(out, 3200, order=4), 0.18, 0.8, 0.7))
 
 
+# The reveal's bloom: the instant the silhouette fills in with the real creature (under the rescue jingle). A soft icy
+# whoosh rising into a bright, warm sparkle-pop, in the roulette's family (C major, ladder A's bells, the key presses'
+# rounded lows). Seven levels (RouletteRules.RevealLevel: Common 1 .. Mythic 6 by rarity, a variant's luck ladder tier
+# lifting it, 7 = a Glacier Miracle or ABSOLUTE ZERO): light and quick at 1, fuller at Epic (4), a deep warm swell under
+# it from Legendary (5). Two candidates: A (a celesta-and-glass bloom) and B (a rounder bubble-pop with a glass-harp
+# shimmer). short: the quick reveal's version (the pop lands sooner, about half as long, no swell).
+# The pop lands BLOOM_POP seconds in (QUICK_POP for the short one): RescueReveal starts it that much before the fill.
+BLOOM_POP, QUICK_POP = 0.2, 0.12
+BLOOM_CHORDS = [["E6", "G6"], ["E6", "G6", "C7"], ["C6", "E6", "G6", "C7"], ["G5", "C6", "E6", "G6", "C7"],
+                ["G5", "C6", "E6", "G6", "C7", "E7"], ["C5", "G5", "C6", "E6", "G6", "C7", "E7"], ["C5", "G5", "C6", "E6", "G6", "C7", "E7", "G7"]]
+
+
+def soft_pop(freq_from, freq_to, seconds=0.09, level=1.0):
+    """A round 'bloop': a sine gliding up, a soft attack, a quick decay (no click)."""
+    t = t_axis(seconds)
+    freq = freq_to + (freq_from - freq_to) * decay(t, seconds * 0.4)
+    return level * np.sin(TAU * np.cumsum(freq) / RATE) * decay(t, seconds) * raised_attack(t, 0.004)
+
+
+def swell(freqs, seconds, rng, peak_at, brightness=2.4):
+    """A deep warm swell: a soft pad that rises to `peak_at` seconds and dies away slowly."""
+    t = t_axis(seconds)
+    out = np.zeros(len(t))
+    for freq in freqs:
+        for detune in (-0.004, 0.0, 0.005):
+            out += np.sin(TAU * freq * (1 + detune) * t + rng.uniform(0, TAU)) + 0.3 * signal.sawtooth(TAU * freq * (1 + detune) * t)
+    out = lowpass(out / (3 * len(freqs)), freqs[0] * brightness)
+    rise = raised_attack(t, peak_at)
+    fall = np.where(t > peak_at, decay(np.maximum(t - peak_at, 0), seconds - peak_at), 1.0)
+    return out * rise * fall
+
+
+def reveal_bloom(style, level, short=False):
+    rng = np.random.default_rng(7000 + level * 10 + (0 if style == "A" else 5) + (500 if short else 0))
+    pop_at = QUICK_POP if short else BLOOM_POP
+    k = (level - 1) / 6  # 0 (Common) .. 1 (a miracle)
+    parts = []
+    # the whoosh: noise through a band rising into the pop, faded in (B: a narrower, more 'blown glass' band)
+    lead = pop_at + 0.03
+    whoosh = sweep_band(rng, lead, 500 if style == "A" else 700, 4200 + 1800 * k, q=2.2 if style == "A" else 4.5)
+    tw = t_axis(lead)
+    whoosh = whoosh * raised_attack(tw, lead * 0.85) * np.clip((lead - tw) / 0.04, 0, 1)
+    parts.append((lowpass(whoosh, 6500) * (0.55 + 0.25 * k), 0))
+    # the pop
+    if style == "A":
+        pop = mix((soft_pop(420, 880, 0.08, 0.9), 0), (0.35 * soft_pop(840, 1760, 0.05, 1.0), 0))
+    else:
+        pop = mix((soft_pop(300, 760, 0.12, 1.0), 0), (0.25 * lowpass(noise(rng, 0.03) * decay(t_axis(0.03), 0.02), 2400), 0))
+    parts.append((pop, pop_at - 0.01))
+    # the bloom: the chord (A: celesta bells and a glass shine; B: glass-harp partials, rounder)
+    chord = BLOOM_CHORDS[level - 1]
+    if short:
+        chord = chord[-3:]
+    ring = (0.7 + 0.5 * k) * (0.55 if short else 1.0)
+    spread = 0.012 if style == "A" else 0.018
+    for i, name in enumerate(chord):
+        f = note(name)
+        if style == "A":
+            tone = mix((bell(f, ring + 0.2, index=1.3, ratio=3.5) * 0.55, 0), (0.25 * glass(f * 2, ring * 0.5, rng, partials=(1.0, 2.76), bright=0.5), 0))
+        else:
+            tone = mix((glass(f, ring + 0.3, rng, partials=(1.0, 2.0, 3.01), bright=0.55) * 0.6, 0), (0.2 * bell(f, ring, index=0.6, ratio=2.0), 0))
+        parts.append((tone / max(2, len(chord)) * 2.2, pop_at + i * spread))
+    # warmth under the pop: a soft low note (the key press's rounded low), fuller with the level
+    low = note("C4") if level < 5 else note("C3")
+    parts.append((marimba(low, 0.35 + 0.25 * k) * (0.25 + 0.25 * k), pop_at))
+    # sparkle: more and longer with the level
+    count = int((6 + 26 * k) * (0.5 if short else 1.0))
+    parts.append((sparkle(rng, (0.35 + 0.9 * k) * (0.6 if short else 1.0), count, 3200, 8500, 0.2 + 0.08 * k), pop_at + 0.02))
+    if not short and level >= 4:
+        # Epic and up: a second, higher shimmer (a rising glass run)
+        run = ["G6", "C7", "E7"] if level < 6 else ["E6", "G6", "C7", "E7", "G7"]
+        maker = (lambda f, **kw: bell(f, 0.4, index=1.0) * 0.3) if style == "A" else (lambda f, **kw: glass(f, 0.45, rng, partials=(1.0, 2.0), bright=0.5) * 0.35)
+        parts.append((arpeggio(run, 0.045, maker), pop_at + 0.08))
+    if not short and level >= 5:
+        # Legendary and up: the deep warm swell under it (and a soft low boom at the pop)
+        hold = 1.4 + 0.45 * (level - 5)
+        notes = [note("C3"), note("G3"), note("C4")] if level == 5 else [note("C2"), note("C3"), note("G3"), note("C4"), note("E4")]
+        parts.append((swell(notes, hold, rng, 0.35) * (0.55 + 0.1 * (level - 5)), pop_at - 0.12))
+        parts.append((thump(0.6 + 0.2 * (level - 5), 120, 40, 0.5 + 0.1 * (level - 5)), pop_at))
+    if not short and level >= 6:
+        # Mythic and up: a rising glissando into the pop
+        tg = t_axis(0.3)
+        gliss = np.sin(TAU * np.cumsum(note("C5") * 2 ** (2 * tg / 0.3)) / RATE) * raised_attack(tg, 0.25) * 0.12
+        parts.append((gliss, pop_at - 0.3 if pop_at > 0.3 else 0))
+    if level == 7 and not short:
+        parts.append((sparkle(rng, 1.4, 34, 3800, 9500, 0.3), 0.35))
+    out = mix(*parts)
+    out = lowpass(out, 9000 if style == "A" else 7500, order=2)
+    return trim(reverb(out, 0.22 + 0.05 * k, 0.9 + 0.2 * k, 0.6 + 0.8 * k * (0.4 if short else 1.0)), -52)
+
+
+def ready_chime():
+    """The final-blow cue (your block waits for your tap): one gentle two-note glass chime, G5 then C6, a breath of
+    sparkle; soft, short, played once per held block."""
+    rng = np.random.default_rng(7700)
+    a = mix((bell(note("G5"), 0.6, index=0.9, ratio=3.5) * 0.5, 0), (0.2 * glass(note("G6"), 0.3, rng, partials=(1.0, 2.76), bright=0.4), 0))
+    b = mix((bell(note("C6"), 0.8, index=0.9, ratio=3.5) * 0.55, 0), (0.2 * glass(note("C7"), 0.35, rng, partials=(1.0, 2.76), bright=0.4), 0))
+    out = mix((a, 0), (b, 0.11), (sparkle(rng, 0.35, 5, 3500, 7000, 0.12), 0.14), (marimba(note("C4"), 0.3) * 0.18, 0.11))
+    return trim(reverb(lowpass(out, 6500), 0.2, 0.8, 0.6), -52)
+
+
 SOUNDS = {
     **{f"TapIce{v}": (lambda v=v: tap_ice(v)) for v in (1, 2, 3, 4)},
+    **{f"RevealBloom{s}{lv}": (lambda s=s, lv=lv: reveal_bloom(s, lv)) for s in ("A", "B") for lv in range(1, 8)},
+    **{f"RevealQuick{s}{lv}": (lambda s=s, lv=lv: reveal_bloom(s, lv, short=True)) for s in ("A", "B") for lv in range(1, 8)},
+    "ReadyChime": ready_chime,
     **{f"Key{s}{v}": (lambda s=s, v=v: key_press(s, v)) for s in KEY_STYLES for v in range(1, KEY_VARIANTS + 1)},
     **{f"KeyLand{s}": (lambda s=s: key_press(s, 1, land=True)) for s in KEY_STYLES},
     **{f"Ladder{s}{t}": (lambda s=s, t=t: ladder(s, t)) for s in ("A", "B") for t in range(1, 8)},
