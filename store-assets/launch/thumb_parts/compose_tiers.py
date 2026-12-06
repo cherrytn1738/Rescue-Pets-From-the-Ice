@@ -14,16 +14,24 @@ from the black and white wall shots keeps it out), so each pet stands out:
           numbers a full rainbow
 
 The numbers are the game's own (computed in Studio with its modules; no luck):
-  Sleepy Snow Bunny, Fresh Snow (layer 1): Common 75% / 4 Commons = 1 in 5.33; Normal 1 in 1.04 (what the variants
-      leave); Sleepy, one of 42 Common titles sharing what the rarer ones leave = 1 in 42.27  -> 1 in 235
-  Frosted Polar Bear Cub, Frozen Core (layer 6: Rares most common there, 20%): 20% / 5 Rares = 1 in 25; Frosted 1 in 25;
-      a Common title (any: each the same) 1 in 42.27  -> 1 in 26,400 = "26.4K"
-  Royal Celestial Aurora Kitsune (AuroraFox), Frozen Core (layer 6: Mythics most common there, 1% against Primordial
-      Ice's 0.5%): Mythic 1% / 2 Mythics (the Kitsune and the Glacier Titan) = 1 in 200; Celestial 1 in 10,000,000;
-      Royal, a Rare title, 1 in 1,000  -> 1 in 2,000,000,000,000 = "2T"
-  (VariantRules.OneIn of RevealRules.ResultChance, written short by NumberFormat.Short: 235, 26.4K, 2T)
-  Bonuses, EconomyRules.PetBonusOf: Common 5% x Normal 1 = +5%; Rare 20% x Frosted 1.5 = +30%; Mythic 400% x
-      Celestial 10 = +4,000% (the Kitsune and the Titan are both Mythic: the same)
+The pets: their main colours clearly apart (store-assets/visual-review/pet-colours/PET_COLOURS.png): no Common has a warm
+main colour, so the most colourful, the Puffin Pal (navy and white, an orange beak); a Rare in a third colour, the brown
+Glacier Otter; the Aurora Kitsune in Frosted, the rarest variant that keeps its own colours (KITSUNE_LOOKS.png: from
+Crystal up a giant is rebuilt from its grey twin and tinted one colour). Frosted would turn the Puffin and the Otter
+frost-blue, so both are in their Normal look.
+
+The numbers are the game's own (computed in Studio with its modules; no luck):
+  Puffy Puffin Pal, Fresh Snow (layer 1: Commons most common there): Common 75% / 4 Commons = 1 in 5.33; Normal 1 in
+      1.044 (what the variants leave); Puffy, one of 42 Common titles sharing what the rarer ones leave = 1 in 42.27
+      -> 1 in 235.3 = "235"
+  Playful Glacier Otter, Frozen Core (layer 6: Rares most common there, 20%): 20% / 5 Rares = 1 in 25; Normal 1 in
+      1.044; Playful 1 in 42.27  -> 1 in 1,103 (3 significant digits: 1,100) = "1.1K"
+  Royal Frosted Aurora Kitsune (AuroraFox), Frozen Core (layer 6: Mythics most common there, 1% against Primordial Ice's
+      0.5%): Mythic 1% / 2 Mythics (the Kitsune and the Glacier Titan) = 1 in 200; Frosted 1 in 25; Royal, a Rare title,
+      1 in 1,000  -> 1 in 5,000,000 = "5M"
+  (VariantRules.OneIn of RevealRules.ResultChance, written short by NumberFormat.Short: 235, 1.1K, 5M)
+  Bonuses, EconomyRules.PetBonusOf: Common 5% x Normal 1 = +5%; Rare 20% x Normal 1 = +20%; Mythic 400% x Frosted 1.5
+      = +600%
 
     python store-assets/launch/thumb_parts/compose_tiers.py
 """
@@ -42,9 +50,9 @@ LINE = 10  # px: the white lines between the panels
 OUTLINE = (18, 22, 48)
 
 PANELS = [
-    dict(name="bunny", text="1 in 235", tag="+5%", grade="sky", fill=[(255, 255, 255), (150, 215, 255)]),
-    dict(name="bear", text="1 in 26.4K", tag="+30%", grade="teal", fill=[(255, 255, 255), (60, 235, 255)]),
-    dict(name="fox", text="1 in 2T", tag="+4,000%", grade="magenta", fill="rainbow", headBias=0.55, solidFromWhite=True),
+    dict(name="puffin", text="1 in 235", tag="+5%", grade="sky", fill=[(255, 255, 255), (150, 215, 255)]),
+    dict(name="otter", text="1 in 1.1K", tag="+20%", grade="teal", fill=[(255, 255, 255), (60, 235, 255)]),
+    dict(name="fox", text="1 in 5M", tag="+600%", grade="magenta", fill="rainbow", headBias=0.85, petFromBlack=True),
 ]
 RAINBOW = compose.RAINBOW
 
@@ -53,8 +61,8 @@ def load(name):
     return np.asarray(Image.open(os.path.join(HERE, name)).convert("RGB")).astype(np.float32)
 
 
-def matte(name, solid_from_white=False):
-    """The pet's alpha and its colour on black (premultiplied), from the four wall shots when they're here (then kept as
+def matte(name):
+    """The pet's alpha and its colour on black (premultiplied), from the wall shots when they're here (then kept as
     tier_<name>_alpha.png, tier_<name>_colour.png and tier_<name>_glow.png (what the pet adds on black), committed). The soft glow round its Neon parts (the
     Kitsune's tail tips) has a partial alpha: its colour comes from the shot on black, not from the full shot (where the
     dark wall behind it would come along)."""
@@ -63,20 +71,17 @@ def matte(name, solid_from_white=False):
     if not os.path.exists(os.path.join(HERE, f"tier_{name}_fg_black.png")):
         return (np.asarray(Image.open(alpha_path)).astype(np.float32) / 255, load(f"tier_{name}_colour.png"),
                 load(f"tier_{name}_glow.png"))
-    fb, fw = load(f"tier_{name}_fg_black.png"), load(f"tier_{name}_fg_white.png")
+    fb = load(f"tier_{name}_fg_black.png")
+    flat = load(f"tier_{name}_fg_flat.png")
     bb, bw = load(f"tier_{name}_bg_black.png"), load(f"tier_{name}_bg_white.png")
+    # the outline: the pet turned flat black on the white wall (its Neon glow and particles left out, so they aren't
+    # read as solid); alpha = how much of the wall it hides
     spread = (bw - bb).mean(2)
-    alpha = np.clip(1 - (fw - fb).mean(2) / np.maximum(spread, 1), 0, 1)
+    alpha = np.clip(1 - flat.mean(2) / np.maximum(bw.mean(2), 1), 0, 1)
     # where the wall doesn't show (the floor in front of it), the pet is what differs with and without it
-    differ = np.clip(np.abs(fb - bb).max(2) / 30, 0, 1)
+    differ = np.clip(np.abs(flat - bw).max(2) / 30, 0, 1)
     low = spread < 60
     alpha[low] = differ[low]
-    if solid_from_white:
-        # (a pet with no white body (the deep-blue Kitsune): the soft glow round its Neon parts turns the white wall
-        # pure white, so the triangulation reads it as solid; it is solid only where it darkens the white wall, and the
-        # glow is added as light)
-        seen = ~low  # (only where the white wall shows behind it)
-        alpha[seen] = np.minimum(alpha, np.clip((bw - fw).max(2) / 25, 0, 1))[seen]
     alpha[alpha < 0.03] = 0
     Image.fromarray((alpha * 255 + 0.5).astype(np.uint8)).save(alpha_path)
     Image.fromarray(fb.astype(np.uint8)).save(colour_path)
@@ -93,7 +98,7 @@ def grade(img, kind):
     """The background in its palette: its own light and shade, recoloured."""
     L = lum(img)[..., None]
     if kind == "sky":
-        # (deep enough that the white bunny stands out on it)
+        # (deep enough that a white pet stands out on it)
         dark, light = np.array([58, 128, 205]), np.array([168, 214, 250])
         out = dark + (light - dark) * np.clip((L - 0.35) * 1.5, 0, 1)
         return 0.9 * out + 0.1 * img
@@ -217,12 +222,15 @@ def main():
         name = spec["name"]
         data = info[name]
         full = load(f"tier_{name}_full.png")
-        alpha, on_black, added = matte(name, spec.get("solidFromWhite", False))
+        alpha, on_black, added = matte(name)
         # (the solid pet from the full shot, with its shading and bloom, where it agrees with the shot on black; its soft
         # glow from the shot on black: in the full shot the dark wall behind the glow comes along)
         straight = np.clip(on_black / np.maximum(alpha[..., None], 0.004), 0, 255)
         solid = (alpha > 0.97) & (np.abs(full - on_black).max(2) < 45)
         pet_colour = np.where(solid[..., None], full, straight)
+        if spec.get("petFromBlack"):
+            # (a white pet: the full shot's bloom washes its fur out; the shot on black has the same light, without bloom)
+            pet_colour = straight
         # (the pet itself is what lies within a few pixels of its solid body; everything else the matte caught, the soft
         # glow round Neon parts and the particles, is light: added on top, as Roblox draws it)
         body = np.asarray(Image.fromarray(((alpha > 0.9) * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(9))
@@ -243,16 +251,16 @@ def main():
             aur, stars = aurora_and_stars(panel, 3)
             panel.alpha_composite(aur)
             panel.alpha_composite(stars)
-            glow = a_img.filter(ImageFilter.GaussianBlur(44)).point(lambda v: min(255, int(v * 2.1)))
-            gl = Image.new("RGBA", panel.size, (255, 205, 250, 0))
+            # (the glow round the pet kept off its edges: a white pet's outline must stay readable)
+            glow = a_img.filter(ImageFilter.GaussianBlur(70)).point(lambda v: min(255, int(v * 1.3)))
+            gl = Image.new("RGBA", panel.size, (255, 150, 235, 0))
             gl.putalpha(glow)
             panel.alpha_composite(gl)
         # a soft dark halo round the pet, so it stands off its background
         halo = a_img.filter(ImageFilter.GaussianBlur(14)).point(lambda v: int(min(255, v * 1.2) * 0.5))
         dark = Image.new("RGBA", panel.size, (12, 18, 50, 0))
         dark.putalpha(halo)
-        if spec["grade"] != "magenta":
-            panel.alpha_composite(dark)
+        panel.alpha_composite(dark)
         pet = Image.fromarray(petc.astype(np.uint8)).convert("RGBA")
         pet.putalpha(a_img)
         panel.alpha_composite(pet)

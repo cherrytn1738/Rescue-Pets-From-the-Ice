@@ -104,6 +104,17 @@ local function weldedPart(model: Model, root: BasePart, name: string, size: Vect
 	return part
 end
 
+-- The pet's head: a part-built pet's "B_head" box, a mesh giant's head mesh (its "head__Normal" or "head__Gold" twin).
+local HEADS = { b_head = true, head__normal = true, head__gold = true }
+local function headPart(model: Model): BasePart?
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") and HEADS[string.lower(part.Name)] then
+			return part
+		end
+	end
+	return nil
+end
+
 function PetVariants.Apply(model: Model, creatureId: string, variantId: string?, size: number)
 	local variant = VariantRules.Get(variantId)
 	local look = variant.Look
@@ -161,17 +172,30 @@ function PetVariants.Apply(model: Model, creatureId: string, variantId: string?,
 	local root = model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart")
 	local handle = { emitters = {}, parts = parts, look = look }
 	if root then
-		local pivot = model:GetPivot()
-		local _, extents = model:GetBoundingBox()
+		-- (placed from the pet's bounding box, not its pivot: a pet's pivot is at its feet)
+		local box, extents = model:GetBoundingBox()
+		local middle = box.Position
+		local top = middle.Y + extents.Y * 0.5
+		local bottom = middle.Y - extents.Y * 0.5
 		local at = Instance.new("Attachment")
 		at.Name = "VariantFX"
-		at.WorldPosition = pivot.Position + Vector3.new(0, extents.Y * 0.45, 0)
-		at.Parent = root
+		at.Parent = root -- (parented first: a WorldPosition set before has no part to be relative to, and ends up off the pet)
+		at.WorldPosition = middle
+		-- the drifting particles (sparkles, stars, wisps) start on the surface of a box round the pet: an invisible part
+		-- its size, welded on (PetFade and PetFollow skip invisible parts). From the middle of a big pet they never left
+		-- its body.
+		local surface = weldedPart(model, root, "VariantFXBox", extents, box, Color3.new(1, 1, 1), 1)
+		local function onSurface(e: ParticleEmitter)
+			e.Shape = Enum.ParticleEmitterShape.Box
+			e.ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface
+			e.ShapeInOut = Enum.ParticleEmitterShapeInOut.Outward
+			return e
+		end
 		local spark = look.Sparkle or look.Stars or look.Wisps
 		if look.Sparkle then
 			local giant = mesh and look.GiantSparkleRate
-			local sparkles = emitter(at, "VariantSparkles", TEX.Sparkle, look.Sparkle, size * (if giant then 0.09 else 0.06),
-				if giant then look.GiantSparkleRate else (look.SparkleRate or 3))
+			local sparkles = onSurface(emitter(surface, "VariantSparkles", TEX.Sparkle, look.Sparkle, size * (if giant then 0.09 else 0.06),
+				if giant then look.GiantSparkleRate else (look.SparkleRate or 3)))
 			if giant then
 				-- (a giant's spread out over its whole body, slowing as they go, so they twinkle on it, not in a clump)
 				sparkles.Speed = NumberRange.new(size * 0.05, size * 0.12)
@@ -183,7 +207,7 @@ function PetVariants.Apply(model: Model, creatureId: string, variantId: string?,
 			table.insert(handle.emitters, sparkles)
 		end
 		if look.Stars then
-			local stars = emitter(at, "VariantStars", TEX.Star or TEX.Sparkle, look.Stars, size * 0.07, look.SparkleRate or 5)
+			local stars = onSurface(emitter(surface, "VariantStars", TEX.Star or TEX.Sparkle, look.Stars, size * 0.07, look.SparkleRate or 5))
 			stars.Speed = NumberRange.new(size * 0.02, size * 0.06)
 			stars.Lifetime = NumberRange.new(2, 3.5)
 			table.insert(handle.emitters, stars)
@@ -203,26 +227,28 @@ function PetVariants.Apply(model: Model, creatureId: string, variantId: string?,
 			handle.light = light
 		end
 		if look.Wisps then
-			local wisps = emitter(at, "VariantWisps", TEX.Ember, look.Wisps, size * 0.12, look.SparkleRate or 6)
+			local wisps = onSurface(emitter(surface, "VariantWisps", TEX.Ember, look.Wisps, size * 0.12, look.SparkleRate or 6))
 			wisps.Acceleration = Vector3.new(0, size * 0.4, 0)
 			wisps.Speed = NumberRange.new(size * 0.05, size * 0.15)
 			table.insert(handle.emitters, wisps)
 		end
 		if look.Halo then
-			-- a ring of small glowing pieces over the head
-			local top = pivot.Position.Y + extents.Y * 0.5 + size * 0.08
+			-- a ring of small glowing pieces over the head: just above the top of the pet, centred over its head
+			local head = headPart(model)
+			local over = if head then head.Position else middle
+			local y = top + size * 0.08
 			local radius = math.max(0.35, size * 0.16)
 			for k = 0, 11 do
 				local a = k / 12 * math.pi * 2
-				local position = Vector3.new(pivot.Position.X + math.cos(a) * radius, top, pivot.Position.Z + math.sin(a) * radius)
+				local position = Vector3.new(over.X + math.cos(a) * radius, y, over.Z + math.sin(a) * radius)
 				weldedPart(model, root, "VariantHalo", Vector3.new(radius * 0.55, size * 0.025, size * 0.025),
 					CFrame.lookAt(position, position + Vector3.new(-math.sin(a), 0, math.cos(a))), look.Halo, 0.15)
 			end
 		end
 		if look.Frost then
-			local feet = pivot.Position.Y - extents.Y * 0.5 + 0.05
+			-- a disc just above the pet's lowest point (its feet), under its middle
 			weldedPart(model, root, "VariantFrost", Vector3.new(0.06, extents.X * 1.3 + 1, extents.Z * 1.3 + 1),
-				CFrame.new(pivot.Position.X, feet, pivot.Position.Z) * CFrame.Angles(0, 0, math.rad(90)), look.Frost, 0.6).Shape = Enum.PartType.Cylinder
+				CFrame.new(middle.X, bottom + 0.05, middle.Z) * CFrame.Angles(0, 0, math.rad(90)), look.Frost, 0.6).Shape = Enum.PartType.Cylinder
 		end
 		handle.sparkColour = spark
 	end

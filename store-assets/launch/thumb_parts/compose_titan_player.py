@@ -2,6 +2,7 @@
 and thumb_odds_titan_preview.png, 384x216), from stage_titan_player.py's native Studio captures (one camera for all):
   plate_titan.png                       the snowy hills, pines and sky, nothing staged
   titan_colour.png, titan_alpha.png     the Divine Absolute Zero Glacier Titan, in its own light (shot in the sky)
+  titan_glow.png                        its blue flame wisps and glow outside its outline (added as light)
   block_colour.png, block_alpha.png     the clear Frozen Core block, its frosted edges, glowing cracks, chunks and crystals
   avatar_colour.png, avatar_alpha.png   the default bacon-hair avatar with the Iron Pick and the Santa hat
   block.json, avatar.json               where the block's corners and the avatar's face are on screen
@@ -170,6 +171,9 @@ def main():
     out = over(out, titan, ta)
     hot = ((titan[..., 1] > 238) & (titan[..., 2] > 245) & (titan[..., 0] < 200)).astype(np.float32) * ta
     out = screen(out, (blur(hot, 6) * 1.1 + blur(hot, 20) * 0.45)[..., None] * CYAN)
+    # its Absolute Zero wisps (and the glow round its Neon parts) outside its outline: light, added as Roblox draws it
+    if os.path.exists(os.path.join(HERE, "titan_glow.png")):
+        out = screen(out, load("titan_glow.png") * region[..., None])
 
     # the clear block over it (its plain glass thinned a little over the Titan, so the creature reads; the frosted edges,
     # cracks and chunks keep their full strength), then the cracks' light

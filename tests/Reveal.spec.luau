@@ -21,7 +21,8 @@ return function(sources)
 		modules[name] = chunk()
 		return modules[name]
 	end
-	for _, name in { "CreatureConfig", "LayerConfig", "RebirthConfig", "LuckConfig", "LuckRules", "BlockRules", "MonetizationConfig", "EventConfig", "EventRules", "RevealRules" } do
+	for _, name in { "CreatureConfig", "LayerConfig", "RebirthConfig", "LuckConfig", "LuckRules", "BlockRules", "MonetizationConfig", "EventConfig", "EventRules",
+		"VariantConfig", "VariantRules", "TitleConfig", "TitleRules", "RevealRules" } do
 		loadPure(name)
 	end
 	local R, CreatureConfig, LayerConfig = modules.RevealRules, modules.CreatureConfig, modules.LayerConfig
@@ -87,6 +88,24 @@ return function(sources)
 		check(near(R.Chance("Present", { Chance = entry.Chance, Luck = 9 }), entry.Chance), `a Present's {entry.Id}: the present's own chance`)
 	end
 	check(R.Chance("Present", {}) == nil, "a Present without its chance: none")
+
+	-- ResultChance: one definition, the same before and after OneIn ----------------------------------------------------
+	-- (it was once also pasted inside OneIn, which redefined it on every call)
+	local _, definitions = string.gsub(sources.RevealRules, "function RevealRules%.ResultChance", "")
+	check(definitions == 1, "RevealRules defines ResultChance once")
+	local resultChance = R.ResultChance
+	R.OneIn(0.25)
+	check(R.ResultChance == resultChance, "...and OneIn leaves it alone")
+	local V = modules.VariantRules
+	local function same(a, b) -- (relative: these chances are tiny)
+		return a ~= nil and b ~= nil and math.abs(a - b) <= 1e-9 * math.abs(b)
+	end
+	local frozenCore = { Layer = 6, Rarity = "Mythic", Luck = 1 }
+	check(same(R.ResultChance("Normal", frozenCore, "Celestial", 1, "Royal"), 0.01 / poolCount(6, "Mythic") / 1e7 / 1000),
+		"a Royal Celestial Frozen Core Mythic: 1% / the Mythics x 1 in 10 million x 1 in 1,000")
+	check(V.OneIn(R.ResultChance("Normal", frozenCore, "Celestial", 1, "Royal")) == 2e12, "...1 in 2 trillion (two Mythics there)")
+	check(same(R.ResultChance("Normal", frozenCore, "Celestial", 1), R.ResultChance("Normal", frozenCore, "Celestial", 1, nil)),
+		"no title: the creature x variant odds")
 
 	-- The clover: luck helped -----------------------------------------------------------------------------------------
 	check(R.LuckHelped("Normal", "Rare", 2) and R.LuckHelped("Normal", "Mythic", 1.05), "luck above x1 on a Rare or rarer normal block: the clover")

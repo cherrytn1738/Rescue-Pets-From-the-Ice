@@ -98,22 +98,7 @@ function RevealRules.OneIn(chance: number?): number?
 	if type(chance) ~= "number" or chance ~= chance or chance <= 0 then
 		return nil
 	end
-	-- (VariantRules is required here, not at the top: VariantRules doesn't need RevealRules, so no cycle either way)
-function RevealRules.ResultChance(kind: string, args, variant: string?, variantLuck: number?, title: string?): number?
-	local creatureChance = RevealRules.Chance(kind, args)
-	if not creatureChance then
-		return nil
-	end
-	local VariantRules = require(ReplicatedStorage.VariantRules)
-	local chance = creatureChance * VariantRules.Chance(VariantRules.IdOf(variant), variantLuck)
-	if title ~= nil then
-		local TitleRules = require(ReplicatedStorage.TitleRules)
-		chance *= TitleRules.Chance(title, variantLuck)
-	end
-	return chance
-end
-
-return RevealRules.Round(1 / chance)
+	return RevealRules.Round(1 / chance)
 end
 
 function RevealRules.Format(x: number): string

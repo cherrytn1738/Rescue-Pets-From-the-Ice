@@ -15,9 +15,7 @@ is the game's own, built by the game's own code, one camera for every pass:
               glowing eyes, cores and cracks, blue flame wisps), upright at rest facing the camera, scaled down for the
               picture (TITAN_SCALE) so it stands beside the player; shot in the sky (no ground) against a black Neon and a
               white plastic wall with its own light: a cool key light and two strong cyan rim lights (the Day sun washes
-              its stud overlay tan). Two PetVariants slips are put right on the staged copy only: the VariantFX attachment
-              is placed after it is parented (Apply sets WorldPosition before, so the wisps start off the pet), and the
-              frost aura is put at its feet.
+              its stud overlay tan). Its wisps and frost aura are PetVariants' own, as the game places them.
   the block   the ice kit's own block body (IceTemplates.Kit IceShell) made clear for this picture (Glass, a faint cyan
               tint; in the game it is the Frozen Core atlas with the creature as a silhouette), frosted edges, the kit's
               crack lines (IceCrack2) in glowing cyan, the kit's chunks as clear ice and glowing cyan crystals on the snow
@@ -31,7 +29,7 @@ its colour is the shot on black (premultiplied), un-premultiplied here.
 """
 import json, os, sys
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -132,7 +130,13 @@ end
 local titan, titanHandle
 if P.titan then
 	local PetLooks = require(RS.Pets.PetLooks)
-	local PetVariants = require(game.StarterPlayer.StarterPlayerScripts.PetVariants)
+	local PetVariants = (function() -- (a fresh copy: Edit mode keeps a module's first require even after Rojo updates its source)
+	local copy = game.StarterPlayer.StarterPlayerScripts.PetVariants:Clone()
+	copy.Parent = game.ServerStorage
+	local module = require(copy)
+	copy:Destroy()
+	return module
+end)()
 	local CreatureConfig = require(RS.CreatureConfig)
 	local foot = at(P.titanRight, P.titanAhead)
 	local look = facing(foot)
@@ -148,11 +152,6 @@ if P.titan then
 		if d:IsA("BasePart") then d.Anchored = true end
 	end
 	cf, size = titan:GetBoundingBox()
-	-- (staged copy only: the particles from the middle of the Titan, the frost aura at its feet)
-	local fx = titan:FindFirstChild("VariantFX", true)
-	if fx then fx.WorldPosition = cf.Position end
-	local frost = titan:FindFirstChild("VariantFrost", true)
-	if frost then frost.CFrame = CFrame.new(cf.Position.X, cf.Position.Y - size.Y / 2 + 0.05, cf.Position.Z) * CFrame.Angles(0, 0, math.rad(90)) end
 	for _, e in titanHandle and titanHandle.emitters or {} do
 		e.Enabled = true
 		e.Rate *= P.wispRate or 1
@@ -393,6 +392,25 @@ end
 if P.hide then
 	for _, name in P.hide do local m = stage:FindFirstChild(name) if m then hide(m) end end
 end
+if P.flat then
+	-- (the shape alone, for the matte: every visible part flat black, no texture, glow, particles or light. On the white
+	-- wall that is the exact outline; the wisps and glow are light, added in the compose step)
+	for _, name in P.flat do
+		local m = stage:FindFirstChild(name)
+		for _, d in m and m:GetDescendants() or {} do
+			if d:IsA("BasePart") and d.Transparency < 1 then
+				d.Color, d.Material = Color3.new(0, 0, 0), Enum.Material.SmoothPlastic
+				if d:IsA("MeshPart") then d.TextureID = "" end
+			elseif d:IsA("SurfaceAppearance") or d:IsA("Decal") or d:IsA("Texture") then
+				d:Destroy()
+			elseif d:IsA("ParticleEmitter") then
+				d:Clear() d.Enabled = false
+			elseif d:IsA("Light") then
+				d.Enabled = false
+			end
+		end
+	end
+end
 task.wait(0.6)
 return HttpService:JSONEncode(report)
 '''
@@ -416,16 +434,24 @@ TITAN_LIGHT = dict(
 )
 
 
-def matte(e, prefix, subject, wall_ahead, solid=False, **kw):
+def matte(e, prefix, subject, wall_ahead, solid=False, flat=False, **kw):
     """Four shots (subject on black / white with its shadows off, and hidden), the alpha by triangulation, the colour from
     the shot on black, both saved as <prefix>_colour.png and <prefix>_alpha.png. solid: the subject has no see-through
     parts (the Titan), so the alpha is also at least how much it darkens the white wall: a near-black subject picks up a
-    faint reflection of the white wall, which the triangulation alone reads as partly see-through."""
+    faint reflection of the white wall, which the triangulation alone reads as partly see-through. flat: one more shot
+    on the white wall with the subject turned flat black gives the alpha (the exact outline: its wisps and glow are light,
+    not solid), and what the subject adds on black outside that outline is kept as <prefix>_glow.png."""
     shots = {}
     info = None
     for name, extra in [("fb", dict(wall="black")), ("fw", dict(wall="white")),
-                        ("bb", dict(wall="black", hide=[subject])), ("bw", dict(wall="white", hide=[subject]))]:
-        data = run(e, noShadows=True, noBloom=True, freeze=True, wallAhead=wall_ahead, **{subject.lower(): True}, **extra, **kw)
+                        ("bb", dict(wall="black", hide=[subject])), ("bw", dict(wall="white", hide=[subject]))] + (
+                        # (the outline under the plain look, its own lights off: they light the white wall unevenly)
+                        [("ff", dict(wall="white", flat=[subject], titanLights=False, lighting={})),
+                         ("fbw", dict(wall="white", hide=[subject], titanLights=False, lighting={}))] if flat else []):
+        args = dict(noShadows=True, noBloom=True, freeze=True, wallAhead=wall_ahead, **{subject.lower(): True})
+        args.update(kw)
+        args.update(extra)
+        data = run(e, **args)
         info = info or data
         image = e.capture(f"{prefix}_{name}")
         if os.environ.get("THUMB_RAW"):  # (the raw wall shots kept for retuning, outside the repo)
@@ -436,6 +462,11 @@ def matte(e, prefix, subject, wall_ahead, solid=False, **kw):
     alpha = np.clip(1 - (shots["fw"] - shots["fb"]).mean(2) / spread, 0, 1)
     if solid:
         alpha = np.maximum(alpha, np.clip((shots["bw"] - shots["fw"]).max(2) / 25, 0, 1))
+    if flat:
+        alpha = np.clip(1 - shots["ff"].mean(2) / np.maximum(shots["fbw"].mean(2), 1), 0, 1)
+        body = np.asarray(Image.fromarray(((alpha > 0.5) * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(5))).astype(np.float32) / 255
+        added = np.clip(shots["fb"] - shots["bb"], 0, 255) * (1 - body[..., None])
+        Image.fromarray(added.astype(np.uint8)).save(os.path.join(HERE, f"{prefix}_glow.png"))
     alpha[alpha < 0.012] = 0
     Image.fromarray((alpha * 255 + 0.5).astype(np.uint8)).save(os.path.join(HERE, f"{prefix}_alpha.png"))
     Image.fromarray(shots["fb"].astype(np.uint8)).save(os.path.join(HERE, f"{prefix}_colour.png"))
@@ -458,7 +489,7 @@ def main():
         e.capture("plate").save(os.path.join(HERE, "plate_titan.png"))
         print(json.dumps(info), flush=True)
     elif step == "titan":
-        info = matte(e, "titan", "Titan", SET["titanAhead"] + 7, solid=True, sky=SKY, **TITAN_LIGHT)
+        info = matte(e, "titan", "Titan", SET["titanAhead"] + 7, flat=True, sky=SKY, **TITAN_LIGHT)
         print(json.dumps(info), flush=True)
     elif step == "block":
         info = matte(e, "block", "Block", SET["titanAhead"] + 0.6, sky=SKY)

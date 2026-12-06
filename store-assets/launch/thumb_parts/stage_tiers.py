@@ -2,21 +2,20 @@
 1920x1080 in Edit mode (edit_stage.py: Device Simulator hd_1080 at Actual Resolution, the Day look, Studio in front),
 standing on a floor and a stepped wall of their layer's real ice blocks.
 
-    python store-assets/launch/thumb_parts/stage_tiers.py [bunny|bear|fox ...]     # -> tier_<name>_*.png, tiers.json
+    python store-assets/launch/thumb_parts/stage_tiers.py [puffin|otter|fox ...]   # -> tier_<name>_*.png, tiers.json
     python store-assets/launch/thumb_parts/edit_stage.py clean                      # (or stage_titan_player.py clean)
 
-The pets are built by the game's own code, as a rescue gives them (a debug give needs a save, which this Edit-mode
-staging doesn't have): PetLooks.Build in PetVariants.BuildLook(variant) + PetVariants.Apply (the variant's real look:
-the Frosted sheen, Ice and sparkles; Celestial's deep blue, drifting stars and halo), scaled for the picture: each until
+The pets are built by the game's own code, as they follow their owner on the plot (PetFollow's build: PetLooks.Build in
+PetVariants.BuildLook(variant), { Strip, KeepTwin }, + PetVariants.Apply: the Frosted giant's frost shell and sparkles),
+never the in-ice silhouette; scaled for the picture: each until
 its height on screen is its panel's share (PANELS target: 40%, 65%, 90%), measured from its visible parts' corners, its
 feet on the floor; the camera tilts down a little if a big pet's front paws reach below the frame. The blocks are the ice
-kit's own block body (IceTemplates.Kit IceShell) on the layer's atlas (IceLooks.LayerLooks: Fresh Snow for the bunny's
-layer, Frozen Core for the bear's and the Kitsune's; the Kitsune's wall stands a block further back, so the matte walls
-fit in front of it, behind its tails). Two PetVariants slips are put right on the staged copy only: the particles start
-from the pet's middle (Apply sets VariantFX's WorldPosition before parenting it) and the halo sits over the head (Apply
-puts it at the pivot, a pet's feet, plus half its height).
-Each panel is shot four more times against a black Neon and a white plastic wall just behind the pet, with and without
-it (its shadows off, its particles frozen: TimeScale 0), so compose_tiers.py can grade the background and not the pet.
+kit's own block body (IceTemplates.Kit IceShell) on the layer's atlas (IceLooks.LayerLooks: Fresh Snow for the Puffin's
+layer, Frozen Core for the Otter's and the Kitsune's; the Kitsune's wall stands a block further back, so the matte walls
+fit in front of it, behind its tails).
+Each panel is shot five more times against a black Neon and a white plastic wall just behind the pet, with and without
+it (its shadows off, its particles frozen: TimeScale 0), and once more on the white wall with the pet turned flat black
+(the exact outline, its Neon glow left out), so compose_tiers.py can grade the background and not the pet.
 """
 import json, os, sys
 
@@ -29,21 +28,29 @@ CAMERA = {"eye": (0.0, 10.4, -26.5), "target": (0.0, 8.8, 0.0), "fov": 40}
 TURN = 128  # degrees: the set turned so the sun comes from behind the camera, a little from its side (Day: sun from -X, +Z)
 BLOCK = 5.2
 FEET_Y = 1050  # px: the lowest a pet may reach on screen
-WALL_Z = {"bunny": 4.6, "bear": 4.6, "fox": 10.0}  # studs behind the pet: the matte walls, clear of its back
+WALL_Z = {"puffin": 4.6, "otter": 4.6, "fox": 10.0}  # studs behind the pet: the matte walls, clear of its back
 
 PANELS = {
     # name: creature, variant, title, layer (its block look), turn (degrees toward the camera's side), target (its
     # height on screen as a share of the panel's: the size progression, not the real sizes)
-    "bunny": dict(creature="SnowBunny", variant="Normal", title="Sleepy", layer=1, yaw=24, target=0.40),
-    "bear": dict(creature="PolarBearCub", variant="Frosted", title="Fluffy", layer=6, yaw=-22, target=0.65),
-    "fox": dict(creature="AuroraFox", variant="Celestial", title="Royal", layer=6, yaw=18, target=0.94, wallBack=1),
+    # (the pets' main colours clearly apart: navy and white, orange-brown, white with aurora tails; each in a real look
+    # that keeps its own colours: store-assets/visual-review/pet-colours/)
+    "puffin": dict(creature="PuffinPal", variant="Normal", title="Puffy", layer=1, yaw=24, target=0.40),
+    "otter": dict(creature="GlacierOtter", variant="Normal", title="Playful", layer=6, yaw=-22, target=0.65),
+    "fox": dict(creature="AuroraFox", variant="Frosted", title="Royal", layer=6, yaw=18, target=0.985, wallBack=1),
 }
 
 LUAU = r'''
 local RS = game:GetService("ReplicatedStorage")
 local HttpService = game:GetService("HttpService")
 local PetLooks = require(RS.Pets.PetLooks)
-local PetVariants = require(game.StarterPlayer.StarterPlayerScripts.PetVariants)
+local PetVariants = (function() -- (a fresh copy: Edit mode keeps a module's first require even after Rojo updates its source)
+	local copy = game.StarterPlayer.StarterPlayerScripts.PetVariants:Clone()
+	copy.Parent = game.ServerStorage
+	local module = require(copy)
+	copy:Destroy()
+	return module
+end)()
 local CreatureConfig = require(RS.CreatureConfig)
 local IceLooks = require(RS.IceLooks)
 local P = HttpService:JSONDecode([==[%PARAMS%]==])
@@ -89,7 +96,7 @@ if pet then pet:Destroy() end
 -- the pet, as the game builds a rescued one, standing on the floor, turned a little toward the camera's side
 local size = CreatureConfig.PetSize(P.creature)
 local at = O * CFrame.Angles(0, math.rad(P.yaw), 0) -- (facing -Z: the camera)
-pet = PetLooks.Build(P.creature, at, PetVariants.BuildLook(P.variant), {})
+pet = PetLooks.Build(P.creature, at, PetVariants.BuildLook(P.variant), { Strip = true, KeepTwin = PetVariants.KeepsTwin(P.variant) }) -- (PetFollow's build)
 pet.Name = "Pet"
 pet.Parent = root
 -- scaled for the picture: its height on screen P.target of the panel's, its feet on the floor (measured from every
@@ -117,33 +124,6 @@ end
 size *= pet:GetScale() / scale0
 local spanLo, spanHi = screenSpan()
 local handle = PetVariants.Apply(pet, P.creature, P.variant, size)
--- (staged copy only, two PetVariants slips put right: the particles from the pet's middle (Apply sets the attachment's
--- WorldPosition before parenting it), the halo over the head (Apply puts it at the pivot plus half the height, and a
--- pet's pivot is at its feet))
-local bcf, bsz = pet:GetBoundingBox()
-for _, d in pet:GetDescendants() do
-	if d.Name == "VariantHalo" or d.Name == "VariantFrost" then
-		for _, w in d:GetChildren() do if w:IsA("WeldConstraint") then w:Destroy() end end
-		d.Anchored = true
-	end
-end
-local fx = pet:FindFirstChild("VariantFX", true)
-if fx then fx.WorldPosition = bcf.Position end
-local headPart = pet:FindFirstChild("head__Gold", true) or pet:FindFirstChild("B_head", true)
-local halo = {}
-for _, d in pet:GetDescendants() do if d.Name == "VariantHalo" then table.insert(halo, d) end end
-if headPart and #halo > 0 then
-	local hcf, hsz = headPart.CFrame, headPart.Size
-	local topY = -1e9
-	for _, sx in { -1, 1 } do for _, sy in { -1, 1 } do for _, sz in { -1, 1 } do
-		topY = math.max(topY, (hcf * CFrame.new(hsz.X / 2 * sx, hsz.Y / 2 * sy, hsz.Z / 2 * sz)).Position.Y)
-	end end end
-	local centre = Vector3.zero
-	for _, h in halo do centre += h.Position end
-	centre /= #halo
-	local target = Vector3.new(hcf.Position.X, topY + size * 0.06, hcf.Position.Z)
-	for _, h in halo do h.CFrame = h.CFrame + (target - centre) end
-end
 local list = {}
 for _, p in pet:GetDescendants() do if p:IsA("MeshPart") then table.insert(list, p) end end
 for _, p in root:GetDescendants() do if p:IsA("MeshPart") and p.Parent == root then table.insert(list, p) break end end
@@ -170,6 +150,22 @@ if P.wall then
 	wall.Parent = stage
 end
 if P.noShadows then for _, d in pet:GetDescendants() do if d:IsA("BasePart") then d.CastShadow = false end end end
+if P.flatBlack then
+	-- (the shape alone, for the matte: every visible part flat black, no texture, no glow, no particles or light; a
+	-- part's own see-through (the Frosted shell) kept. On the white wall that is the exact outline, glow left out)
+	for _, d in pet:GetDescendants() do
+		if d:IsA("BasePart") and d.Transparency < 1 then
+			d.Color, d.Material = Color3.new(0, 0, 0), Enum.Material.SmoothPlastic
+			if d:IsA("MeshPart") then d.TextureID = "" end
+		elseif d:IsA("SurfaceAppearance") or d:IsA("Decal") or d:IsA("Texture") then
+			d:Destroy()
+		elseif d:IsA("ParticleEmitter") then
+			d:Clear() d.Enabled = false
+		elseif d:IsA("Light") then
+			d.Enabled = false
+		end
+	end
+end
 if P.hidePet then
 	-- (the last shots of a panel: its frozen particles go with it)
 	for _, d in pet:GetDescendants() do
@@ -233,7 +229,8 @@ def main():
         e.capture("tier_" + name).save(os.path.join(HERE, f"tier_{name}_full.png"))
         print(name, data, flush=True)
         e.luau("for _, b in game.Lighting:GetChildren() do if b:IsA('BloomEffect') or b:IsA('SunRaysEffect') then b.Enabled = false end end return 'ok'")
-        for shot, kw in [("fg_black", dict(wall="black", noShadows=True)), ("fg_white", dict(wall="white", noShadows=True)),
+        for shot, kw in [("fg_black", dict(wall="black", noShadows=True)),
+                         ("fg_flat", dict(wall="white", noShadows=True, flatBlack=True)),
                          ("bg_black", dict(wall="black", hidePet=True)), ("bg_white", dict(wall="white", hidePet=True))]:
             run(e, name, **kw)
             e.capture(f"tier_{name}_{shot}").save(os.path.join(HERE, f"tier_{name}_{shot}.png"))

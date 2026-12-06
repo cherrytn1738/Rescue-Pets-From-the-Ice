@@ -97,6 +97,11 @@ end
 for name in workspace:GetAttributes() do
 	if name:match("^Studio") or name:match("^Video") then table.insert(report, "SWITCH: " .. name) end
 end
+-- the Device Simulator back to Studio's own viewport (Fit to Window kept as the scaling: it persists)
+local svc = game:GetService("StudioDeviceSimulatorService")
+pcall(function() svc:SetScalingModeAsync(Enum.DeviceSimulatorScalingMode.FitToWindow) end)
+pcall(function() svc:StopSimulationAsync() end)
+table.insert(report, "device " .. tostring(svc:GetDeviceAsync()))
 table.insert(report, "workspace children: " .. #workspace:GetChildren() .. ", Lighting children: " .. #Lighting:GetChildren())
 return table.concat(report, "\n")
 '''
