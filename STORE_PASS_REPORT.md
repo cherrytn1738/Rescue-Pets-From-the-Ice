@@ -176,8 +176,11 @@ over in the Studio save (`IcePets_PlayerData_Studio`, never live): two rescues f
 (a Snow Bunny and an Aurora Kitsune: BookSeen +1 each, their best titles, CreaturesRescued 57).
 
 ## Finish
-- Parts A, B and C committed on `store-assets-pass`, merged into main with a normal merge and pushed (the merge hash is
-  in the next commit's report line).
+- Parts A, B and C committed on `store-assets-pass` (442b3dd, 2fe7210, 453de2c), merged into main with a normal merge
+  (**b32e9c2**) and pushed, the branch too.
+- Studio crashed after the merge, while a last spec spot-check was running through its MCP server (the full run had
+  passed 40/40 before the merge). Its auto-recovery copy (4:44 PM) has the whole place; a copy of it is in
+  `Documents/RobloxProjects/PlaceBackups/`.
 - Studio left in Edit, Device Simulator off (the default viewport), Studio's window back where it was (0,0,
   1920x1080), no Workspace test switches, nothing staged left in the place. The place wasn't saved (nothing in it
   changed). The storyboard actions are Studio only (`studioOnly()`, like the rest of the Video section).
