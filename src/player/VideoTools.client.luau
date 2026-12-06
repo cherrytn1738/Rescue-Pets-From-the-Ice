@@ -1,87 +1,132 @@
 --[[
 VideoTools (client, Studio only): the debug menu's Video section on your screen (the server's VideoService sends
-GameEvent "VideoHud" and "VideoCamera").
-  - Hide the HUD: every screen of the game and Roblox's own (chat, player list...) is hidden, and stays hidden as new
-    ones appear (banners, toasts), until "Show". The debug menu itself stays: F2 still opens it (its DEBUG button is
-    hidden too).
+GameEvent "VideoHud", "VideoCamera" and "VideoShot").
+  - The HUD: "Hide" hides every screen of the game and Roblox's own (chat, player list, the top bar...), and keeps them
+    hidden as new ones appear (banners, toasts), until "Show". The debug menu itself stays: F2 still opens it (its DEBUG
+    button is hidden too). The storyboard shots also use "Game" (the game's own HUD, without the DEBUG and ADMIN buttons
+    or Roblox's bars) and "Moments" (only the banners).
   - Camera moves (VideoPaths): the camera follows the move smoothly and holds its last frame, so a recording never
     snaps back mid-shot; "Stop" gives the camera back (or another move takes over).
+  - The store video's storyboard shots (VideoShots): the character placed, your name hidden (your rank tag, your plot's
+    name boards and Masterwork plates), the HUD mode, the scripted camera, the taps
+    (through TapInput's VideoTap, exactly as clicks), the quick reveal forced for shot 3, a white sync flash at
+    VideoShots.FlashAt, the mouse pointer hidden, and every game sound logged (Audio.StartLog) with the music's volume
+    each frame. The take's log stays in the BindableFunction VideoTakeLog (under this script) for the recorder
+    (tools/record_video_shots.py): { Shot, Zero = os.clock() at t = 0, Events, Music = { { At, Name, Volume } },
+    Groups = { Music, SFX } }.
 Nothing here is saved: leaving Play resets it all.
 ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
 local StarterGui = game:GetService("StarterGui")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 if not RunService:IsStudio() then
 	return
 end
 
+local Audio = require(ReplicatedStorage.Audio)
+local BuildingConfig = require(ReplicatedStorage.BuildingConfig)
 local MapConfig = require(ReplicatedStorage.MapConfig)
 local VideoPaths = require(ReplicatedStorage.VideoPaths)
+local VideoShots = require(ReplicatedStorage.VideoShots)
 local ClientState = require(script.Parent:WaitForChild("ClientState"))
+local RescueReveal = require(script.Parent:WaitForChild("RescueReveal"))
 
 local player = Players.LocalPlayer
-local KEEP_SHOWN = { DebugMenu = true } -- (the menu's window: F2 still opens it)
+local KEEP_SHOWN = { DebugMenu = true, VideoSync = true } -- (the menu's window: F2 still opens it; the sync flash)
+local EDGE_BUTTONS = { { "DebugMenu", "DebugButton" }, { "AdminWindow", "AdminButton" } }
 
 -- ---------------------------------------------------------------- the HUD
 
-local hidden = false
+local mode = "Show" -- "Show", "Hide", "Game" or "Moments"
 local was = {} -- [ScreenGui] = Enabled before hiding
-local debugButtonWas = nil
+
+-- (never in a store video: a Robux price or a paid boost's timer; Roblox's rules allow in-game UI but no prices or
+-- promotions)
+local NOT_IN_VIDEO_SCREENS = { ShatterOffer = true }
+local NOT_IN_VIDEO_PARTS = { "LuckPotionChip", "ServerLuckChip" }
+
+local function hides(gui: Instance): boolean
+	if not gui:IsA("ScreenGui") or KEEP_SHOWN[gui.Name] then
+		return false
+	end
+	return mode == "Hide" or (mode == "Moments" and gui.Name ~= "Banners") or (mode == "Game" and NOT_IN_VIDEO_SCREENS[gui.Name] == true)
+end
 
 local function hideOne(gui)
-	if gui:IsA("ScreenGui") and not KEEP_SHOWN[gui.Name] and was[gui] == nil then
+	if hides(gui) and was[gui] == nil then
 		was[gui] = gui.Enabled
 		gui.Enabled = false
 	end
 end
 
-local function setHud(show: boolean)
-	if show == not hidden then
+local function edgeButtons(): { GuiObject }
+	local list = {}
+	for _, pair in EDGE_BUTTONS do
+		local gui = player.PlayerGui:FindFirstChild(pair[1])
+		local button = gui and gui:FindFirstChild(pair[2], true)
+		if button and button:IsA("GuiObject") then
+			table.insert(list, button)
+		end
+	end
+	return list
+end
+
+local function setHud(newMode: string)
+	if newMode == mode then
 		return
 	end
-	hidden = not show
-	local debugButton = player.PlayerGui:FindFirstChild("DebugMenu") and player.PlayerGui.DebugMenu:FindFirstChild("DebugButton", true)
-	if hidden then
-		for _, gui in player.PlayerGui:GetChildren() do
-			hideOne(gui)
+	-- (everything back as it was, then the new mode's hiding)
+	for gui, enabled in was do
+		if gui.Parent then
+			gui.Enabled = enabled
 		end
-		if debugButton and debugButton:IsA("GuiObject") then
-			debugButtonWas = debugButton.Visible
-			debugButton.Visible = false
-		end
-		pcall(StarterGui.SetCoreGuiEnabled, StarterGui, Enum.CoreGuiType.All, false)
-	else
-		for gui, enabled in was do
-			if gui.Parent then
-				gui.Enabled = enabled
-			end
-		end
-		table.clear(was)
-		if debugButton and debugButton:IsA("GuiObject") and debugButtonWas ~= nil then
-			debugButton.Visible = debugButtonWas
-		end
-		pcall(StarterGui.SetCoreGuiEnabled, StarterGui, Enum.CoreGuiType.All, true)
 	end
+	table.clear(was)
+	mode = newMode
+	local show = mode == "Show"
+	for _, gui in player.PlayerGui:GetChildren() do
+		hideOne(gui)
+	end
+	for _, button in edgeButtons() do
+		button.Visible = show
+	end
+	pcall(StarterGui.SetCoreGuiEnabled, StarterGui, Enum.CoreGuiType.All, show)
+	pcall(StarterGui.SetCore, StarterGui, "TopbarEnabled", show)
 end
 
 player.PlayerGui.ChildAdded:Connect(function(gui)
-	if hidden then
-		hideOne(gui)
+	hideOne(gui)
+end)
+-- (a window or banner script may switch its screen back on, ActionMenu shows its edge button again: keep them off)
+RunService.Heartbeat:Connect(function()
+	if mode == "Show" then
+		return
+	end
+	for gui in was do
+		if gui.Parent and gui.Enabled then
+			gui.Enabled = false
+		end
+	end
+	for _, button in edgeButtons() do
+		button.Visible = false
+	end
+	local hud = player.PlayerGui:FindFirstChild("HUD")
+	for _, name in NOT_IN_VIDEO_PARTS do
+		local part = hud and hud:FindFirstChild(name, true)
+		if part and part:IsA("GuiObject") and part.Visible then
+			part.Visible = false
+		end
 	end
 end)
--- (a window or banner script may switch its screen back on: keep them off while hidden)
 task.spawn(function()
 	while true do
 		task.wait(0.25)
-		if hidden then
-			for gui in was do
-				if gui.Parent and gui.Enabled then
-					gui.Enabled = false
-				end
-			end
+		if mode ~= "Show" then
 			for _, gui in player.PlayerGui:GetChildren() do
 				hideOne(gui)
 			end
@@ -90,7 +135,7 @@ task.spawn(function()
 end)
 
 ClientState.Event("VideoHud", function(payload)
-	setHud(type(payload) == "table" and payload.Show == true)
+	setHud(if type(payload) == "table" and payload.Show == true then "Show" else "Hide")
 end)
 
 -- ---------------------------------------------------------------- camera moves
@@ -152,5 +197,259 @@ end
 ClientState.Event("VideoCamera", function(payload)
 	if type(payload) == "table" and type(payload.Move) == "string" then
 		play(payload.Move, if type(payload.Seconds) == "number" then payload.Seconds else nil)
+	end
+end)
+
+-- ---------------------------------------------------------------- the storyboard shots (VideoShots)
+
+local takeLog = Instance.new("BindableFunction")
+takeLog.Name = "VideoTakeLog"
+local lastTake = nil
+takeLog.OnInvoke = function()
+	return lastTake
+end
+takeLog.Parent = script
+
+local syncGui = Instance.new("ScreenGui")
+syncGui.Name = "VideoSync"
+syncGui.DisplayOrder = 100000
+syncGui.IgnoreGuiInset = true
+syncGui.ScreenInsets = Enum.ScreenInsets.None
+syncGui.ResetOnSpawn = false
+syncGui.Enabled = false
+local white = Instance.new("Frame")
+white.Size = UDim2.fromScale(1, 1)
+white.BackgroundColor3 = Color3.new(1, 1, 1)
+white.BorderSizePixel = 0
+white.Parent = syncGui
+syncGui.Parent = player.PlayerGui
+
+local running = nil -- the shot being played: { stop = function }
+
+local function blockView()
+	local plotIndex = player:GetAttribute("PlotIndex") or 1
+	local folder = Workspace:FindFirstChild("ClientIce")
+	local view = folder and folder:FindFirstChild("IceView" .. tostring(plotIndex))
+	return view and view:FindFirstChild("IceBlock")
+end
+
+-- the ground under a point (the plot's own floors and the terrain; nothing of the character's or the ice's)
+local function groundAt(position: Vector3): number
+	local params = RaycastParams.new()
+	local ignore = { player.Character }
+	for _, name in { "ClientIce", "ClientEffects", "PetFollow", "Pets" } do
+		local folder = Workspace:FindFirstChild(name)
+		if folder then
+			table.insert(ignore, folder)
+		end
+	end
+	params.FilterDescendantsInstances = ignore
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.IgnoreWater = true
+	local hit = Workspace:Raycast(position + Vector3.new(0, 40, 0), Vector3.new(0, -120, 0), params)
+	return if hit then hit.Position.Y else MapConfig.Ground
+end
+
+local function standAt(position: Vector3, facing: Vector3)
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not humanoid or not root then
+		return
+	end
+	local y = groundAt(position) + humanoid.HipHeight + root.Size.Y / 2
+	local spot = Vector3.new(position.X, y, position.Z)
+	local ahead = Vector3.new(facing.X, 0, facing.Z)
+	character:PivotTo(CFrame.lookAt(spot, spot + (if ahead.Magnitude > 1e-3 then ahead.Unit else -Vector3.zAxis)))
+	root.AssemblyLinearVelocity = Vector3.zero
+end
+
+local function runShot(n: number, startsAt: number)
+	local shot = VideoShots.Get(n)
+	if not shot then
+		return
+	end
+	if running then
+		running.stop()
+	end
+	if playing then
+		playing.stop()
+	end
+	local camera = Workspace.CurrentCamera
+	local zero = os.clock() + (startsAt - Workspace:GetServerTimeNow()) -- (os.clock() at t = 0)
+	local me = { alive = true }
+	running = me
+	local musicSamples = {}
+	local bindName = "VideoShot" .. tostring(math.random(1, 1e6))
+	local connections = {}
+	local function clockT(): number
+		return os.clock() - zero
+	end
+	local function at(t: number, callback)
+		task.delay(math.max(0, zero + t - os.clock()), function()
+			if me.alive then
+				callback()
+			end
+		end)
+	end
+
+	-- your own name stays out of the video: your rank tag and your plot's name boards (put back after)
+	local namesOff = {}
+	local plotModel = Workspace:FindFirstChild("Plots") and Workspace.Plots:FindFirstChild("Plot" .. tostring(player:GetAttribute("PlotIndex") or 0))
+	local function namesMe(gui: Instance): boolean
+		for _, label in gui:GetDescendants() do
+			if label:IsA("TextLabel") and (string.find(label.Text, player.Name, 1, true) or string.find(label.Text, player.DisplayName, 1, true)) then
+				return true
+			end
+		end
+		return false
+	end
+	for _, holder in { player.Character, plotModel } do
+		for _, gui in if holder then holder:GetDescendants() else {} do
+			local onBoard = gui:IsA("SurfaceGui") and gui.Parent and string.find(gui.Parent.Name, "NameBoard") ~= nil
+			local tag = gui:IsA("BillboardGui") and (holder == player.Character or namesMe(gui)) -- (your rank tag, "<you>'s Masterwork")
+			if (tag or onBoard) and gui.Enabled then
+				gui.Enabled = false
+				table.insert(namesOff, gui)
+			end
+		end
+	end
+
+	Audio.StartLog()
+	setHud(shot.Hud)
+	UserInputService.MouseIconEnabled = false
+	camera.FieldOfView = shot.Fov or 70
+	if shot.Reveal then
+		RescueReveal.ForceNext = shot.Reveal
+	end
+
+	-- where things are: the plot's frame, the block (plot space), the pads (plot space)
+	local plotIndex = player:GetAttribute("PlotIndex") or 1
+	local plotFrame = MapConfig.PlotCFrame(plotIndex)
+	local block = blockView()
+	local waited = 0
+	while not block and waited < 3 do
+		waited += task.wait(0.1)
+		block = blockView()
+	end
+	local blockLocal = if block then plotFrame:PointToObjectSpace(block.Position) else Vector3.new(0, 8, 0)
+	local blockSize = if block then block.Size else Vector3.new(12, 12, 12)
+	local pads = {}
+	for _, building in BuildingConfig.Buildings do
+		pads[building.Id] = Vector3.new(building.Pad.X, 0, building.Pad.Z)
+	end
+	local blockWorld = plotFrame:PointToWorldSpace(blockLocal)
+
+	-- the character
+	if shot.Character == "Ring" then
+		local spot = plotFrame:PointToWorldSpace(VideoShots.RingSpot(blockSize))
+		standAt(spot, blockWorld - spot)
+	elseif shot.Character == "Away" then
+		local spot = plotFrame:PointToWorldSpace(VideoShots.Away(n))
+		standAt(spot, blockWorld - spot)
+	elseif shot.Character == "Walk" then
+		standAt(shot.WalkFrom, shot.WalkTo - shot.WalkFrom)
+		at(shot.WalkAt, function()
+			local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+			if humanoid then
+				humanoid:MoveTo(Vector3.new(shot.WalkTo.X, groundAt(shot.WalkTo), shot.WalkTo.Z))
+			end
+		end)
+	end
+
+	-- the camera: scripted, or the game's own (shot 6: just set behind you to start)
+	local heading = if shot.WalkTo then Vector3.new(shot.WalkTo.X - shot.WalkFrom.X, 0, shot.WalkTo.Z - shot.WalkFrom.Z).Unit else nil
+	local function scripted(t: number): CFrame?
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local position, lookAt = VideoShots.Camera(n, t, {
+			Block = blockLocal, BlockSize = blockSize, Pads = pads,
+			Walker = if root then root.Position else Vector3.zero, Heading = heading,
+		})
+		if not position then
+			return nil
+		end
+		if VideoShots.Space(n) == "Plot" then
+			position, lookAt = plotFrame:PointToWorldSpace(position), plotFrame:PointToWorldSpace(lookAt)
+		end
+		return CFrame.lookAt(position, lookAt)
+	end
+	if scripted(-VideoShots.Handle) then
+		RunService:BindToRenderStep(bindName, Enum.RenderPriority.Camera.Value + 1, function()
+			local frame = scripted(clockT())
+			if frame then
+				camera.CameraType = Enum.CameraType.Scriptable
+				camera.CFrame = frame
+			end
+		end)
+	else
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		camera.CameraType = Enum.CameraType.Custom
+		if root then
+			local flat = Vector3.new(blockWorld.X - root.Position.X, 0, blockWorld.Z - root.Position.Z).Unit
+			local side = flat:Cross(Vector3.yAxis)
+			camera.CFrame = CFrame.lookAt(root.Position - flat * 13 + side * 2.5 + Vector3.new(0, 5.5, 0), blockWorld + Vector3.new(0, 1, 0))
+		end
+	end
+
+	-- the taps, the sync flash, the music's volume each frame
+	for _, t in shot.Taps or {} do
+		at(t, function()
+			local tapper = player.PlayerScripts:FindFirstChild("TapInput")
+			local event = tapper and tapper:FindFirstChild("VideoTap")
+			local target = blockView()
+			if event and target then
+				local point = camera:WorldToScreenPoint(target.Position)
+				Audio.Mark("Tap", { T = clockT() })
+				event:Fire(Vector2.new(point.X, point.Y))
+			end
+		end)
+	end
+	at(VideoShots.FlashAt, function()
+		syncGui.Enabled = true
+		Audio.Mark("Flash", { T = clockT() })
+		task.delay(VideoShots.FlashSeconds, function()
+			syncGui.Enabled = false
+		end)
+	end)
+	table.insert(connections, RunService.Heartbeat:Connect(function()
+		local loudest, volume = nil, 0
+		for _, sound in SoundService:GetChildren() do
+			if sound:IsA("Sound") and string.sub(sound.Name, 1, 6) == "Music_" and sound.IsPlaying and sound.Volume > volume then
+				loudest, volume = sound.Name, sound.Volume
+			end
+		end
+		table.insert(musicSamples, { At = os.clock(), Name = loudest or "", Volume = volume })
+	end))
+
+	function me.stop()
+		if not me.alive then
+			return
+		end
+		me.alive = false
+		RunService:UnbindFromRenderStep(bindName)
+		for _, connection in connections do
+			connection:Disconnect()
+		end
+		syncGui.Enabled = false
+		for _, gui in namesOff do
+			gui.Enabled = true
+		end
+		camera.CameraType = Enum.CameraType.Custom
+		camera.FieldOfView = 70
+		UserInputService.MouseIconEnabled = true
+		lastTake = {
+			Shot = n, Zero = zero, Events = Audio.TakeLog(), Music = musicSamples,
+			Groups = { Music = Audio.Group("Music").Volume, SFX = Audio.Group("SFX").Volume },
+		}
+		if running == me then
+			running = nil
+		end
+	end
+	at(shot.Seconds + VideoShots.Tail + 0.3, me.stop)
+end
+
+ClientState.Event("VideoShot", function(payload)
+	if type(payload) == "table" and type(payload.Shot) == "number" and type(payload.StartsAt) == "number" then
+		task.spawn(runShot, payload.Shot, payload.StartsAt)
 	end
 end)

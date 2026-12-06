@@ -743,6 +743,7 @@ local function begin(payload, blockView, force: string?)
 		local kind = if type(payload.Kind) == "string" then payload.Kind else "Normal"
 		local count = if grand then RouletteConfig.Grand[grand].Steps else RouletteRules.StepCount(tier)
 		state.line = if grand then RouletteRules.GrandTimeline(grand, tier) else RouletteRules.Timeline(tier, count)
+		Audio.Mark("RevealLine", { Grand = grand, Tier = tier, Line = state.line }) -- (Studio: the store video's sound log)
 		state.candidates = (if grand then RouletteRules.GrandCandidates else RouletteRules.Candidates)({
 			Chances = RouletteRules.CreatureChances(kind, tonumber(payload.Layer), tonumber(payload.Luck)),
 			VariantLuck = if kind == "Normal" then tonumber(payload.Luck) or 1 else 1,
@@ -850,6 +851,9 @@ local function begin(payload, blockView, force: string?)
 	return if state.block then state else nil
 end
 
+-- Studio only (VideoTools.client, the store video): "Quick" or "Full" forces the next real rescue's version.
+RescueReveal.ForceNext = nil :: string?
+
 function RescueReveal.LabelFor(creatureId: string)
 	local hold = holds[creatureId]
 	holds[creatureId] = nil
@@ -921,7 +925,9 @@ function RescueReveal.Start()
 	IceBlocks.SetRevealer(function(view, creatureId: string)
 		local payload = rescues[creatureId] or { CreatureId = creatureId }
 		rescues[creatureId] = nil
-		local state = begin(payload, view, nil)
+		local force = RescueReveal.ForceNext -- (Studio: the store video's shot 3 asks for the quick version)
+		RescueReveal.ForceNext = nil
+		local state = begin(payload, view, force)
 		if state then
 			state.creatureId = creatureId
 		end

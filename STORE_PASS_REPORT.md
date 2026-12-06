@@ -102,19 +102,82 @@ Nothing else changed (no prices, no other item, no gift twin). The read-back mat
 - The darker pieces in the burst are the kit pieces' inner faces (the block's inside), as in the game's shatter.
 - The Divine number's size at 384x216 (`thumb_odds_titan_preview.png`).
 
-## Part C: the 30-second store video — stopped: ffmpeg is not installed
+## Part C: the 30-second store video — done
 
-As asked, Part C stops here. ffmpeg isn't on PATH and there's no copy anywhere on C:. Nothing else was installed. The
-one command to install it (winget is present on this machine):
+`store-assets/launch/video/store_video_christmas.mp4`: **29.950 s, 50.9 MB**, H.264 High, 1920x1080, 60 fps, CRF 18,
+AAC 192 kbps, audio peaks -1.5 dBFS. `VIDEO_FRAMES.png` beside it (6 frames per shot). Nothing uploaded.
 
-    winget install --id Gyan.FFmpeg -e
+### How it was made
+- **Shot setups** (Studio only): the debug action "Video: storyboard shot N" (`VideoShots`, `VideoService.Shot`,
+  `VideoTools.client`) sets the look, block, buildings, pets, character and HUD, and starts the shot on a 3 s countdown,
+  with the scripted camera. Real gameplay throughout: real blocks, real taps (TapInput's Studio-only `VideoTap`, the
+  same path as a click), the real rescue and reveal, the real building moments; only the camera is scripted (shot 6
+  uses the game's own reveal camera). For the takes: Auto Pick and the Luck Potion are off for the session, the quick
+  reveal is forced for shot 3, and your name (rank tag, name boards, Masterwork plates), the Shatter Now offer with its
+  Robux price and the DEBUG/ADMIN buttons are hidden. Everything is put back when Play stops.
+- **Recording** (`tools/record_video_shots.py`): solo Play, Studio in front, display kept awake, the mouse hidden.
+  1920x1080 natively: the monitor is 1920x1080 and Studio's bars take room, so the script stretches Studio's window
+  until the game viewport covers exactly the whole screen (checked with a magenta screen: viewport 1920x1080 at 0,0),
+  then puts the window back. This replaces the Device Simulator (it can't show a 1080-high viewport on a 1080-high
+  screen); the game sees exactly a 1080p PC screen. 3 takes of each of the 8 shots with 2 s handles, each with its sound
+  log, in `store-assets/launch/video/raw/` (in .gitignore).
+- **ddagrab, not gdigrab:** the first full pass with gdigrab captured only about 43 fps at 1080p (the game itself ran at
+  58-60), so everything was recorded again with ffmpeg's other Windows grabber, ddagrab (Desktop Duplication):
+  59-60 fps. The gdigrab pass is kept in `raw/gdigrab_first_pass/`.
+- **Soundtrack**: rebuilt by `tools/make_store_video.py` from the game's own ogg files at the logged times and volumes
+  (3D sounds by distance), the music at the game's volume with the game's own duck under the roulette (the music's
+  volume logged every frame). The music is "Jingle Bells" (ChristmasPlaza, 126 bpm): it comes in on a bar line as the
+  hook's riser ends, and is spliced into its final bar (the G chord of "sleigh") for the end card. The hook's riser is
+  the grand reveal's own (GrandRiserMythic). Every cut lands on a beat. No other audio.
+- **Edit** (`tools/make_store_video.py`, re-runnable): the take where the game ran smoothest for each shot, lined up
+  with its log through a white sync flash in the head handle (never in the video), a light grade (contrast 1.04,
+  saturation 1.06), three overlays and the end card in Fredoka One, white with a thick dark outline (92 px, about 6% of
+  the height), in on a beat.
 
-(Gyan's full build includes gdigrab for the screen recording.) Open a new terminal afterwards so PATH has it, and
-`ffmpeg -version` should answer. Nothing for Part C has been built yet: the storyboard debug actions, the recording,
-the soundtrack and `tools/make_store_video.py` all start once ffmpeg is there.
+| Shot | Time | What |
+|---|---|---|
+| 1 | 0:00.0-0:03.3 | Night, a Mythic block (an Aurora Kitsune's silhouette) in the Frozen Core, cracks spreading to the glowing final-tap state; low push-in; "Break the ice"; the riser and crackle into the music |
+| 2 | 0:03.3-0:06.2 | The Thunder Hammer on a Mini Yeti block: over the shoulder, low at the impact, the side; chips, "+11.8M", the bar chipping; HUD on |
+| 3 | 0:06.2-0:09.0 | A Snow Bunny's quick reveal (1 in 1,410), it joins your two small pets; "Rescue the creatures inside"; bloom, jingle, sleigh bells |
+| 4 | 0:09.0-0:12.9 | An Ice Pick Post rises, then Workshop, Frost-tech, Enchanted, a cut to a new angle at each; "Build and evolve" |
+| 5 | 0:12.9-0:16.2 | The last lightning strike, the Eclipse Tower erupts (its boom, the game's own, on the beat), "The Eclipse Tower rises!", tilting up the tower |
+| 6 | 0:16.2-0:25.2 | The real roulette of a forced Aurora Glacier Titan (it rolled the title Cozy): the tap and tremble, the burst and the first silhouettes, then unbroken from the last steps: the near miss, the silence, "MYTHIC!", the ladder to "Very Lucky!", the Titan rising, the god rays, **1 in 21,600,000** |
+| 7 | 0:25.2-0:28.1 | Night, walking out from the tree with the four giants following, Santa hats, the aurora, the other plots' dark towers |
+| 8 | 0:28.1-0:29.95 | End card: "Rescue Pets From the Ice" over a still of a glowing ice block, the final G chord |
+
+Shot 6 went from about 13.6 s to 9.05 s: two jump cuts in the build-up only (inside the tremble, inside the first
+roulette steps). Everything from the tease on is unbroken, and the number is the game's own, untouched.
+
+### Checks
+- 29.950 s (under 30.0), audio peak -1.50 dBFS.
+- Every 10th frame (180): no sync flash, no DEBUG/ADMIN-coloured patch at the right edge. The contact sheet shows no
+  Studio UI, no cursor and no test text.
+- Text: only the three overlays and the end card title; no prices, codes or claims.
+- `python tools/run_specs.py`: 40/40 specs (the Video spec checks the storyboard: every shot's camera above the ground,
+  no jumps except at its cuts, the flash in the handle, each shot's setup against fakes, everything put back on leaving).
+
+### To check by eye (C)
+- **Listen to it**: I can't hear it. The mix is the logged game sounds at their game volumes, the music at its game
+  volume, then the whole raised to -1.5 dBFS peak.
+- **Roblox's top bar** (the small Roblox logo and menu buttons, top left) is in every frame. It is Roblox's own in-game
+  UI, but no script can hide it (TopbarEnabled no longer does).
+- **The Thunder Hammer** swings its Strong swing: it's tier 12, and the heavy swings are tiers 14-18 (the Comet Hammer
+  is the heavy hammer). `VideoShots` shot 2's `Tool = 12` is the one line to change.
+- Shot 4's name board is blank: the owner's name is hidden.
+- Shot 5 is dark after the eruption, as the rise darkens the sky until it lifts.
+- Shot 7: a decorated pine passes in front for a moment.
+
+### The Studio save
+One session was kicked mid-shot by the save's own safety check. Equipping the four giants pushed the pets over the cap
+of 55 (the Studio save has 19 Titans and 19 Kitsunes but no Wyrm or Phoenix). That session wrote nothing, but its
+earlier autosave had the shots' buildings. The buildings were put back by hand (Heat Lamp 5, Sun Mirror Tower 100 with
+its 5 upgrades, the rest 0), and EquipGiants now sets a pet aside for the session instead (spec check added). Left
+over in the Studio save (`IcePets_PlayerData_Studio`, never live): two rescues from that session in the Book's counts
+(a Snow Bunny and an Aurora Kitsune: BookSeen +1 each, their best titles, CreaturesRescued 57).
 
 ## Finish
-- Not merged: the request merges `store-assets-pass` into main once every check passes, and Part C hasn't run. Parts A
-  and B are committed on the branch (442b3dd, 2fe7210); nothing pushed.
-- Studio left in Edit, Device Simulator off (default viewport, scaling back to Fit to Window), no Workspace test
-  switches, nothing staged left in the place. The place wasn't saved (nothing in it changed).
+- Parts A, B and C committed on `store-assets-pass`, merged into main with a normal merge and pushed (the merge hash is
+  in the next commit's report line).
+- Studio left in Edit, Device Simulator off (the default viewport), Studio's window back where it was (0,0,
+  1920x1080), no Workspace test switches, nothing staged left in the place. The place wasn't saved (nothing in it
+  changed). The storyboard actions are Studio only (`studioOnly()`, like the rest of the Video section).

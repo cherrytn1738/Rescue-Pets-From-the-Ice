@@ -64,6 +64,7 @@ local LightingConfig = require(ReplicatedStorage.LightingConfig)
 local RebirthConfig = require(ReplicatedStorage.RebirthConfig)
 local MonetizationConfig = require(ReplicatedStorage.MonetizationConfig)
 local VideoPaths = require(ReplicatedStorage.VideoPaths)
+local VideoShots = require(ReplicatedStorage.VideoShots)
 local VideoService = require(script.Parent.VideoService)
 
 local NONE = "__none" -- the placeholder choice of an empty list
@@ -159,6 +160,11 @@ for _, move in VideoPaths.Moves do
 	table.insert(videoMoves, { Value = move.Id, Label = move.Label })
 end
 table.insert(videoMoves, { Value = "Stop", Label = "Stop: the camera is yours again" })
+-- the store video's storyboard shots (VideoShots)
+local videoShots = {}
+for index, shot in VideoShots.Shots do
+	table.insert(videoShots, { Value = tostring(index), Label = shot.Label })
+end
 
 local lastSimulated = {} -- [buyer] = { product, gift, purchaseId }: the "duplicate receipt" action replays it
 
@@ -1264,6 +1270,18 @@ local ACTIONS = {
 		Run = function(target, args)
 			studioOnly()
 			local message, problem = VideoService.Camera(target, args.Move, if args.Seconds > 0 then args.Seconds else nil)
+			if not message then
+				fail(problem)
+			end
+			return message
+		end,
+	},
+	{
+		Id = "VideoShot", Group = "Video", Label = "Video: storyboard shot N (the store video: sets the world, block, pets, look, HUD and camera up, then starts in 3 s)",
+		Params = { { Name = "Shot", Label = "Shot", Kind = "choice", Choices = videoShots, Default = "1" } },
+		Run = function(target, args)
+			studioOnly()
+			local message, problem = VideoService.Shot(target, tonumber(args.Shot) or 1)
 			if not message then
 				fail(problem)
 			end
