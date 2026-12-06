@@ -11,7 +11,9 @@ The number is the real odds, worked out with the game's own rules (RevealRules.R
 written in full with commas (VariantRules.FormatFull): see TITLES_REPORT.md.
 
     python store-assets/launch/thumb_parts/compose.py
-Writes store-assets/launch/thumb_odds_titan.png, thumb_odds_titan_celestial.png and 384x216 previews (_preview.png).
+Writes store-assets/launch/thumb_odds_titan_celestial.png and its 384x216 preview. (thumb_odds_titan.png is now "the Titan
+and the player", compose_titan_player.py; its scene_divine.png entry is kept below, commented out, so this never
+overwrites it.) compose_titan_player.py uses this module's title() and crack_glow().
 """
 import glob, math, os, random
 import numpy as np
@@ -24,7 +26,7 @@ W, H = 1920, 1080
 THUMBS = [
     # (scene, output, the real odds in full: a Divine Absolute Zero Glacier Titan / a Royal Celestial one, a normal
     # Frozen Core block, no luck)
-    ("scene_divine.png", "thumb_odds_titan", "1 in 2,000,000,000,000,000,000,000"),
+    # ("scene_divine.png", "thumb_odds_titan", "1 in 2,000,000,000,000,000,000,000"),  (replaced: compose_titan_player.py)
     ("scene_celestial.png", "thumb_odds_titan_celestial", "1 in 2,000,000,000,000"),
 ]
 
