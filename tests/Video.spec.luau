@@ -11,6 +11,8 @@ return function(sources)
 
 	local CreatureConfig = assert(loadstring(sources.CreatureConfig))()
 	local VideoPaths = assert(loadstring(sources.VideoPaths))()
+	local VideoShots = assert(loadstring(sources.VideoShots))()
+	local BuildingConfig = assert(loadstring(sources.BuildingConfig))()
 
 	-- The camera moves -----------------------------------------------------------------------------
 	check(#VideoPaths.Moves == 3, "three camera moves: the orbit, the push-in and the fly-over")
@@ -60,6 +62,8 @@ return function(sources)
 			Equipped = { "p1" },
 			BookSeen = { SnowBunny = 2, AuroraFox = 1 }, BookNew = {},
 			CurrentBlock = { CreatureId = "SnowBunny", HpLeft = 77 },
+			Buildings = { IcePickPost = 100, SunMirrorTower = 100 }, Upgrades = { "Tool2", "Tool3" },
+			Settings = { AutoEquip = false }, MaxLayerOpened = 5, LuckPotion = 600,
 			Receipts = {}, Codes = {},
 		}
 	end
@@ -67,6 +71,7 @@ return function(sources)
 	local beforeClose = nil
 	local overrides, published, forced, rerolls = {}, 0, nil, 0
 	local slotsFromPasses = 0
+	local forcedVariant, held, lookSet, toolTier, dummies, sentHome = nil, false, nil, nil, false, 0
 	local fakes = {
 		PlayerData = {
 			Edit = function()
@@ -95,14 +100,59 @@ return function(sources)
 			end,
 			Reroll = function()
 				rerolls += 1
-				data.CurrentBlock = { CreatureId = forced, HpLeft = 1e9 }
+				data.CurrentBlock = { CreatureId = forced, HpLeft = 1e9, Variant = forcedVariant }
+			end,
+			ForceNextVariant = function(_, variant)
+				forcedVariant = variant
+			end,
+			ForceNextTitle = function() end,
+			CanShatter = function()
+				return true
+			end,
+			Damage = function(_, _, amount, source)
+				if source == "Buildings" and data.CurrentBlock.HpLeft <= amount then
+					data.CurrentBlock.HpLeft = 1
+					held = true
+				end
+				return amount
+			end,
+			Refresh = function() end,
+		},
+		LuckService = { Refresh = function() end },
+		LightingService = { SetLook = function(look)
+			lookSet = look
+			return true
+		end },
+		PickService = { SetTier = function(_, tier)
+			toolTier = tier
+			return true
+		end },
+		PlotService = {
+			ClearDummies = function()
+				dummies = false
+				return 0
+			end,
+			FillDummies = function()
+				dummies = true
+				return 7
+			end,
+			RefreshBuildings = function() end,
+			SendHome = function()
+				sentHome += 1
+				return true
 			end,
 		},
 	}
+	fakes.PlayerData.Publish = function() end
 	local fired = {}
 	local replicated = {
 		CreatureConfig = CreatureConfig,
 		VideoPaths = VideoPaths,
+		VideoShots = VideoShots,
+		BuildingConfig = BuildingConfig,
+		LayerConfig = { Layers = { {}, {}, {}, {}, {}, {} }, BlockHp = function(level)
+			return level * 1000
+		end },
 		MonetizationConfig = { GetPass = function(key)
 			return { Key = key }
 		end },
@@ -121,6 +171,10 @@ return function(sources)
 				end }
 			elseif name == "ReplicatedStorage" then
 				return replicated
+			elseif name == "Workspace" then
+				return { GetServerTimeNow = function()
+					return 1000
+				end }
 			end
 			error("unexpected service " .. tostring(name))
 		end },
@@ -182,6 +236,84 @@ return function(sources)
 	check(VideoService.Snapshot(me), "...taking it again keeps the first one")
 	beforeClose(me, data)
 	check(data.Crystals == 500, "...so leaving puts back the save as it was before the first Video action")
+
+	-- a full inventory: the giants still fit, a small pet set aside for the session
+	data = freshData()
+	for index = 1, 53 do
+		table.insert(data.Pets, { Uid = "small" .. index, CreatureId = "PenguinChick", Golden = false })
+	end
+	VideoService.EquipGiants(me)
+	check(#data.Pets == 55, "with a full inventory, adding the giants never takes the pets over the cap (55)")
+	beforeClose(me, data)
+	check(#data.Pets == 55 and data.Pets[55].Uid == "small53", "...and leaving puts the set-aside pets back")
+
+	-- The storyboard (VideoShots) ----------------------------------------------------------------------
+	check(#VideoShots.Shots == 8, "eight storyboard shots")
+	check(VideoShots.FlashAt < 0 and VideoShots.FlashAt > -VideoShots.Handle - 0.5 and VideoShots.FlashAt + VideoShots.FlashSeconds < -VideoShots.Handle + 0.5,
+		"the sync flash comes in the head handle, before the frames the edit may use")
+	check(VideoShots.Countdown == 3 and VideoShots.Handle >= 2 and VideoShots.Tail >= 2, "a 3-second countdown and 2 s handles")
+	local shotPlaces = { Block = Vector3.new(0, 9, 0), BlockSize = Vector3.new(12, 12, 12), Pads = {}, Walker = Vector3.new(-40, 3, 26), Heading = Vector3.new(1, 0, 0) }
+	for _, building in BuildingConfig.Buildings do
+		shotPlaces.Pads[building.Id] = Vector3.new(building.Pad.X, 0, building.Pad.Z)
+	end
+	for n, shot in VideoShots.Shots do
+		check(type(shot.Label) == "string" and string.sub(shot.Label, 1, 1) == tostring(n), `shot {n} is labelled with its number`)
+		check(shot.Hud == "Hide" or shot.Hud == "Game" or shot.Hud == "Moments", `shot {n}: a known HUD mode`)
+		if shot.Creature then
+			check(CreatureConfig.Get(shot.Creature) ~= nil, `shot {n}: its creature exists ({shot.Creature})`)
+		end
+		local cuts = {}
+		for _, t in shot.Cuts or {} do
+			cuts[t] = true
+		end
+		for _, step in shot.Steps or {} do
+			cuts[step[1]] = true
+		end
+		local before = nil
+		for step = 0, 300 do
+			local t = -VideoShots.Handle + (shot.Seconds + VideoShots.Handle + VideoShots.Tail) * step / 300
+			local position, lookAt = VideoShots.Camera(n, t, shotPlaces)
+			if n == 6 then
+				check(position == nil, "shot 6 uses the game's own reveal camera")
+				break
+			end
+			check(position.Y > 1 and (position - lookAt).Magnitude > 4, `shot {n}: the camera is above the ground and off what it looks at`)
+			local crossedCut = false
+			for cut in cuts do
+				if before and t >= cut and t - (shot.Seconds + VideoShots.Handle + VideoShots.Tail) / 300 < cut then
+					crossedCut = true
+				end
+			end
+			if before and not crossedCut then
+				check((position - before).Magnitude < 1.5, `shot {n}: no jump between two frames except at a cut`)
+			end
+			before = position
+		end
+	end
+	check(VideoShots.Get(6).Creature == "SpiritWhale" and VideoShots.Get(6).Variant == "Aurora" and VideoShots.Get(6).Await, "shot 6: a held Aurora Glacier Titan, broken by a real tap")
+	check(VideoShots.Get(3).Reveal == "Quick" and CreatureConfig.Get(VideoShots.Get(3).Creature).Rarity == "Common", "shot 3: a Common's quick reveal")
+
+	data = freshData()
+	me.Character = {} -- (a shot needs a character)
+	message = VideoService.Shot(me, 6)
+	check(message ~= nil and forced == "SpiritWhale" and forcedVariant == "Aurora" and held, "shot 6 is set up: the Titan with its Aurora variant, held for the tap")
+	check(data.BlockLevel == 400 and data.MaxLayerOpened == 6 and lookSet == "PinkDusk" and sentHome >= 1, "...in the Frozen Core, at dusk, at home")
+	check(data.LuckPotion == 0, "...with no paid boost's timer on screen (the Luck Potion used up for the session)")
+	check(fired[#fired].kind == "VideoShot" and fired[#fired].payload.Shot == 6 and fired[#fired].payload.StartsAt == 1003, "...and it starts on your client 3 s later")
+	VideoService.Shot(me, 4)
+	check(next(data.Buildings) == nil, "shot 4: an empty plot for the Ice Pick Post to rise in")
+	VideoService.Shot(me, 2)
+	check(data.Buildings.IcePickPost == 100 and data.Buildings.SunMirrorTower == 100 and toolTier == 12, "shot 2: the save's own buildings back, the Thunder Hammer in hand")
+	VideoService.Shot(me, 3)
+	check(#data.Equipped == 2 and data.Settings.AutoEquip and data.BookSeen.SnowBunny >= 1, "shot 3: two small pets out, room for the rescued one to join")
+	VideoService.Shot(me, 7)
+	check(dummies and #data.Equipped == 4 and lookSet == "Night", "shot 7: night, the four giants, the other plots filled")
+	VideoService.Shot(me, 1)
+	check(not dummies, "...and the next shot frees those plots again")
+	check(VideoService.Shot(me, 9) == nil, "an unknown shot is refused")
+	beforeClose(me, data)
+	check(data.Crystals == 500 and data.BlockLevel == 42 and #data.Pets == 2 and data.Buildings.IcePickPost == 100 and data.LuckPotion == 600,
+		"leaving Play puts the save back after the shots too (the Luck Potion's time included)")
 
 	-- the HUD and the camera reach the player's client
 	VideoService.Hud(me, false)

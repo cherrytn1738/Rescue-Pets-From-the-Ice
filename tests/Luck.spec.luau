@@ -211,6 +211,34 @@ return function(sources)
 	local compare = LuckOdds.Compare(layer5, 1, 2)
 	check(string.find(compare, "Mythic: 0.5% -> 0.71%", 1, true) ~= nil and string.find(compare, LuckOdds.NOTE, 1, true) ~= nil,
 		"the shop's ODDS: this layer's odds now -> with the item, and the note")
+	-- the odds panel (OddsPanel: a luck boost's ODDS, a Mythic Block's INFO): every table adds up to 100% before rounding,
+	-- and shows the same numbers as the rows
+	for _, luck in { 1, 2, 3.5 } do
+		for _, section in LuckOdds.Sections(layer5, luck, luck * 2) do
+			local rows = { LuckOdds.Rows(section.Mode, layer5, luck), LuckOdds.Rows(section.Mode, layer5, luck * 2) }
+			for column = 1, 2 do
+				local total, same = 0, true
+				for index, row in section.Rows do
+					total += row.Chances[column] * row.Count
+					local source = rows[column][index]
+					same = same and row.Values[column] == LuckOdds.Value(source.Each or source.Chance)
+				end
+				check(math.abs(total - 1) < 1e-9, `the odds panel's {section.Mode} at x{luck} (column {column}) adds up to 100%`)
+				check(same, `...and shows the rows' own numbers`)
+			end
+		end
+	end
+	local mythicOdds = Monetization.GetProduct("MythicBlock").Odds
+	local fixed = LuckOdds.FixedSections(mythicOdds)
+	check(#fixed == 3 and #fixed[1].Columns == 1 and fixed[1].Rows[1].Values[1] == "50%", "a Mythic Block's INFO: its rarities (50% Rare...), then variants and titles")
+	for _, section in fixed do
+		local total = 0
+		for _, row in section.Rows do
+			total += row.Chances[1] * row.Count
+		end
+		check(math.abs(total - 1) < 1e-9, `a Mythic Block's {section.Mode} add up to 100%`)
+	end
+	check(string.find(fixed[3].Rows[#fixed[3].Rows].Detail or "", "Divine", 1, true) ~= nil, "...every title tier lists its titles")
 
 	-- The potion's time ------------------------------------------------------------------------------------------
 	check(LuckRules.PotionAdd(0, 900) == 900 and LuckRules.PotionAdd(300, 900) == 1200, "another potion adds 15 minutes to what's left")

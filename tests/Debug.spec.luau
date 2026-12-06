@@ -226,6 +226,10 @@ return function(sources)
 		IceCometService = { SpawnNow = record("SpawnNow"), EndNow = record("EndNow") },
 		VideoService = {
 			Hud = record("VideoHud"),
+			Shot = function(player, n)
+				table.insert(calls, { name = "VideoShot", args = { player, n } })
+				return "Shot " .. n .. " starts in 3 s"
+			end,
 			Snapshot = record("VideoSnapshot"),
 			PutBlock = function(player, rarity)
 				table.insert(calls, { name = "VideoPutBlock", args = { player, rarity } })
@@ -273,6 +277,7 @@ return function(sources)
 			return 20000
 		end },
 		VideoPaths = assert(loadstring(sources.VideoPaths))(),
+		VideoShots = assert(loadstring(sources.VideoShots))(),
 		LightingConfig = { Default = "PinkDusk", Presets = { Day = {}, PinkDusk = {}, Night = {} }, Cycle = { Order = { "Day", "PinkDusk", "Night" } } },
 		GameEvent = { FireClient = function(_, player, kind, payload)
 			table.insert(soundEvents, { player = player, kind = kind, payload = payload })
@@ -457,6 +462,9 @@ return function(sources)
 	check(rarities.Legendary and rarities.Mythic and ids.VideoBlock.Params[1].Default == "Mythic", "...or a Mythic one")
 	ok = run("VideoGiants")
 	check(ok and calls[#calls].name == "VideoGiants", "equip all four giants")
+	check(ids.VideoShot ~= nil and ids.VideoShot.Group == "Video" and #ids.VideoShot.Params[1].Choices == 8, "the store video's eight storyboard shots, in the Video section")
+	ok = run("VideoShot", { Shot = "6" })
+	check(ok and calls[#calls].name == "VideoShot" and calls[#calls].args[2] == 6, "...a shot is set up and started for the target")
 	ok = run("VideoRescue")
 	check(ok and calls[#calls].name == "Shatter" and calls[#calls - 1].name == "VideoSnapshot", "start a rescue (the save is copied first, to be put back)")
 	local looks = {}

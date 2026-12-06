@@ -1,7 +1,7 @@
 """titles_shots.py - review shots for titles and odds (TITLES_REPORT.md): reveals with a Common, a Rare and a Mythic
 title (the full reveal held at its reveal moment through the client's StudioRevealAt; the quick one at its card), the
-Luck window's three tabs, a luck boost's odds before purchase (the Luck window's SEE ODDS and the shop's ODDS), the
-Pets window with titles (sorted by title), and the shop where paid random items are restricted.
+Luck window's three tabs, the Pets window with titles (sorted by title), and the shop where paid random items are
+restricted. (A luck boost's odds before purchase and the Mythic Block's INFO, the odds panel: tools/odds_button_shots.py.)
 
     python tools/titles_shots.py                                    # PC (Device Simulator hd_1080)
     python tools/titles_shots.py reveal_common reveal_rare reveal_mythic --tag phone_667x375 --screen 667x355
@@ -82,9 +82,6 @@ SHOTS = {
     "luck_rarities": 'me.PlayerScripts.LuckWindow.LuckPreview:Fire(nil, "Rarities") task.wait(1) return ""',
     "luck_variants": 'me.PlayerScripts.LuckWindow.LuckPreview:Fire(nil, "Variants") task.wait(1) return ""',
     "luck_titles": 'me.PlayerScripts.LuckWindow.LuckPreview:Fire(nil, "Titles") task.wait(1) return ""',
-    "luck_seeodds_serverluck": 'me.PlayerScripts.LuckWindow.LuckPreview:Fire("ServerLuck", "Titles") task.wait(1) return ""',
-    "shop_serverluck_odds": 'return "PlayerGui.HUD.Root.Menu.Grid.ShopButton,PlayerGui.ShopWindow.Root.Panel.Box.Content.List.ServerLuck.InfoButton"',
-    "shop_mythic_info": 'return "PlayerGui.HUD.Root.Menu.Grid.ShopButton,PlayerGui.ShopWindow.Root.Panel.Box.Content.List.MythicBlock.InfoButton"',
     "pets_titles": (
         'for _, t in { { "SealPup", "Frosted", "Royal" }, { "PolarBearCub", "Normal", "Divine" }, { "PolarBearCub", "Normal", "Ancient" },'
         ' { "ArcticFoxKit", "Crystal", "Sleepy" }, { "MiniYeti", "Normal", "Heroic" } } do'
@@ -152,10 +149,6 @@ def main():
             press(path)
         if shot == "shop_restricted":
             luau(SCROLL_TO_LUCK)
-        if shot in ("shop_serverluck_odds", "shop_mythic_info"):
-            # (the odds are below the description: scroll the INFO panel to them)
-            luau('local s = find("PlayerGui.ShopWindow.Root.Panel.Box.Content.InfoPanel.TextScroll") if s then s.CanvasPosition = Vector2.new(0, '
-                 + ('150' if shot == "shop_serverluck_odds" else '2000') + ') end task.wait(0.3) return ""')
         luau('GuiService.SelectedObject = nil task.wait(0.4) return ""')
         capture(f"{args.tag}_{shot}")
         if shot == "shop_restricted":

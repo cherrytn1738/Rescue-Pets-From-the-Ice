@@ -150,6 +150,17 @@ ContextActionService:BindActionAtPriority("IceTapKeys", function(_, inputState)
 	return Enum.ContextActionResult.Sink
 end, false, Enum.ContextActionPriority.High.Value, table.unpack(SINK_KEYS))
 
+-- Studio only: the store video's storyboard shots tap through here (VideoTools.client fires VideoTap with a screen point),
+-- exactly as a click there would.
+if game:GetService("RunService"):IsStudio() then
+	local videoTap = Instance.new("BindableEvent")
+	videoTap.Name = "VideoTap"
+	videoTap.Event:Connect(function(screenPosition)
+		tap(if typeof(screenPosition) == "Vector2" then screenPosition else nil)
+	end)
+	videoTap.Parent = script
+end
+
 task.spawn(function()
 	while true do
 		task.wait(TAPS.BatchSeconds)

@@ -1,6 +1,6 @@
 --[[
 LuckOdds: the odds a player is shown, with a given luck (docs/GAME_DESIGN.md, "Luck"). Pure; shared by the Luck window
-(its RARITIES / VARIANTS / TITLES tabs, live with every luck source), the shop's SEE ODDS on a luck boost (this layer's
+(its RARITIES / VARIANTS / TITLES tabs, live with every luck source), the odds panel of a luck boost's ODDS button (OddsPanel: this layer's
 odds now and with the item, before purchase: luck boosts are paid random items) and the specs.
 
   Rows(mode, layer, luck) -> { { Id, Name, Chance, Each?, Count? } }
@@ -12,8 +12,9 @@ odds now and with the item, before purchase: luck boosts are paid random items) 
   Value(chance) -> string        what a row shows: a percentage ("61%", "4.2%", "0.38%") from 0.1% up, else "1 in X"
   Compact(chance) -> string      the same, short enough for the Luck window's table: "1 in 2,860", "1 in 10M", "1 in 1B",
                                  "1 in 10T" (the full "1 in X" is in the shop's ODDS and the Mythic Block's INFO)
-  Compare(layer, luckNow, luckWith) -> string   every mode's rows, now -> with, as text lines (the shop's SEE ODDS)
+  Compare(layer, luckNow, luckWith) -> string   every mode's rows, now -> with, as text lines
   NOTE                           Roblox's wording for rounded odds
+  Sections / FixedSections       the odds panel's tables (below)
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -118,5 +119,68 @@ end
 
 -- (the badge colours of the variant rows, for the window)
 LuckOdds.VariantColours = VariantConfig.BadgeColours
+
+local function colourOf(mode: string, row)
+	if mode == "Variants" then
+		return LuckOdds.VariantColours and LuckOdds.VariantColours[row.Id]
+	elseif mode == "Titles" then
+		return row.Colour
+	end
+	return nil -- (a rarity: the panel colours it by IceLooks.RarityColors)
+end
+
+local function titleNames(tierName: string): string
+	local names = {}
+	for _, title in TitleConfig.Titles do
+		if `{title.Tier} titles` == tierName then
+			table.insert(names, title.Id)
+		end
+	end
+	return table.concat(names, ", ")
+end
+
+--[[
+The odds panel's tables (OddsPanel, opened by a luck boost's ODDS and the Mythic Block's INFO):
+  Sections(layer, luckNow, luckWith) -> { { Mode, Heading, Columns, Rows = { { Id, Name, Colour, Values = { now, with },
+      Chances = { now, with } (a title tier's: each title's), Each (a tier of several), Count } } } }   a luck boost: every mode, now and with it (the numbers Compare writes)
+  FixedSections(odds) -> the same with one column (CHANCE): a Mythic Block's rarities (its Odds), the variants and the
+      titles without luck (a Mythic Block rolls without luck), each title tier's names as its Detail
+Every section's chances add up to 1 before rounding.
+]]
+function LuckOdds.Sections(layer, luckNow: number, luckWith: number)
+	local sections = {}
+	for _, mode in LuckOdds.Modes do
+		local now, with = LuckOdds.Rows(mode, layer, luckNow), LuckOdds.Rows(mode, layer, luckWith)
+		local rows = {}
+		for index, row in now do
+			local after = with[index]
+			local a, b = row.Each or row.Chance, after and (after.Each or after.Chance) or 0
+			table.insert(rows, { Id = row.Id, Name = row.Name, Colour = colourOf(mode, row), Each = row.Each ~= nil and (row.Count or 1) > 1,
+				Count = row.Count or 1, Chances = { a, b }, Values = { LuckOdds.Value(a), LuckOdds.Value(b) } })
+		end
+		table.insert(sections, { Mode = mode, Heading = HEADINGS[mode] or mode, Columns = { "NOW", "WITH IT" }, Rows = rows })
+	end
+	return sections
+end
+
+function LuckOdds.FixedSections(odds)
+	local sections = {}
+	local rarityRows = {}
+	for _, odd in odds or {} do
+		table.insert(rarityRows, { Id = odd.Name, Name = odd.Name, Count = 1, Chances = { odd.Chance },
+			Values = { LuckOdds.Value(odd.Chance) } })
+	end
+	table.insert(sections, { Mode = "Rarities", Heading = "Rarity", Columns = { "CHANCE" }, Rows = rarityRows })
+	for _, mode in { "Variants", "Titles" } do
+		local rows = {}
+		for _, row in LuckOdds.Rows(mode, nil, 1) do
+			local value = row.Each or row.Chance
+			table.insert(rows, { Id = row.Id, Name = row.Name, Colour = colourOf(mode, row), Each = row.Each ~= nil and (row.Count or 1) > 1,
+				Count = row.Count or 1, Chances = { value }, Values = { LuckOdds.Value(value) }, Detail = if mode == "Titles" then titleNames(row.Name) else nil })
+		end
+		table.insert(sections, { Mode = mode, Heading = HEADINGS[mode] or mode, Columns = { "CHANCE" }, Rows = rows })
+	end
+	return sections
+end
 
 return LuckOdds

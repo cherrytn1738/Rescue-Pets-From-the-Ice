@@ -38,7 +38,7 @@ Fields:
    gifts and by receipts).
  * LuckBoost (with PaidRandom): a luck boost (Lucky Ice, the Luck Potion, Server Luck). It has no Odds of its
    own: what it does to the odds is shown before purchase as numbers, this layer's rarities, variants and titles
-   now and with it (LuckRules.WithItem, the shop's SEE ODDS and the Luck window's), and the Luck window shows the
+   now and with it (LuckRules.WithItem: each luck boost's ODDS button, the odds panel), and the Luck window shows the
    true odds live while it's active. Where paid random items are restricted a Lucky Ice owner's luck and Server
    Luck don't apply (LuckService); free luck (ranks, the Golden page, potions from the advent, the daily
    calendar and invites) does.

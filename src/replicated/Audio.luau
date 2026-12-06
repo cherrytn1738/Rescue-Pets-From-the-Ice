@@ -14,6 +14,10 @@ name AudioConfig doesn't list, or an entry without an id, plays nothing.
  * Audio.Preview(setting, v)   a volume while its slider is dragged, before the server has it.
  * Audio.DuckMusic(db?)        turns the music down by db (the roulette reveal: -8), nil = back up;
    Audio.MusicDuck() -> number  the music's gain now wanted (MusicPlayer eases towards it).
+ * Audio.StartLog() / Audio.TakeLog() -> events   Studio only (the store video, VideoTools.client): every sound that
+                               starts, with its time (os.clock()), cue, id, volume, speed and, for a 3D sound, its
+                               distance from the camera; and the Hush, Stop and Mark events. Off unless a take records.
+   Audio.Mark(name, data?)     a marker in that log (RescueReveal: the reveal's timeline).
 
 Volumes come from the player's MusicVolume / SfxVolume attributes when the server sets them (a
 saved volume setting), and AudioConfig.DefaultVolumes otherwise. Any other Sound that appears in the
@@ -147,6 +151,27 @@ local function voiceFor(key: string, entry, soundId: string): Sound
 	return voices[index]
 end
 
+-- Studio only: the store video's sound log (VideoTools.client starts it for a take and takes it back after).
+local IS_STUDIO = RunService:IsStudio()
+local soundLog = nil -- { events } while a take records
+function Audio.StartLog()
+	soundLog = if IS_STUDIO then {} else nil
+end
+function Audio.TakeLog()
+	local events = soundLog or {}
+	soundLog = nil
+	return events
+end
+local function logEvent(event)
+	if soundLog then
+		event.At = os.clock()
+		table.insert(soundLog, event)
+	end
+end
+function Audio.Mark(name: string, data)
+	logEvent({ Kind = "Mark", Name = name, Data = data })
+end
+
 local function playPooled(key: string, entry, options)
 	local soundId = pickId(key, entry)
 	if not soundId then
@@ -157,6 +182,7 @@ local function playPooled(key: string, entry, options)
 	sound.PlaybackSpeed = speedOf(entry, options)
 	sound.TimePosition = entry.StartAt or 0
 	sound:Play()
+	logEvent({ Kind = "Play", Name = key, Id = soundId, Volume = sound.Volume, Speed = sound.PlaybackSpeed, StartAt = entry.StartAt })
 end
 
 -- A cue with Layers plays each layer together (a layer may start Delay seconds later), as one sound
@@ -174,11 +200,13 @@ end
 local hushUntil = 0
 function Audio.Hush(seconds: number)
 	hushUntil = os.clock() + seconds
+	logEvent({ Kind = "Hush", Seconds = seconds })
 end
 
 -- Stops a 2D cue that is playing (every copy of it), fading over `seconds` (0: at once). (The grand reveal's riser when a
 -- tap skips its build-up.)
 function Audio.Stop(name: string, seconds: number?)
+	logEvent({ Kind = "Stop", Name = name, Seconds = seconds or 0 })
 	for poolKey, voices in pooled do
 		if string.sub(poolKey, 1, #name + 1) == name .. "|" then
 			for _, sound in voices do
@@ -270,6 +298,12 @@ function Audio.PlayAt(name: string, where: BasePart | Vector3)
 	sound.Parent = holder or where
 	sound.TimePosition = entry.StartAt or 0
 	sound:Play()
+	if soundLog then
+		local at = if typeof(where) == "Vector3" then where else (where :: BasePart).Position
+		local camera = Workspace.CurrentCamera
+		logEvent({ Kind = "Play", Name = name, Id = soundId, Volume = sound.Volume, Speed = sound.PlaybackSpeed, StartAt = entry.StartAt,
+			Distance = if camera then (camera.CFrame.Position - at).Magnitude else 0, RollOffMin = sound.RollOffMinDistance, RollOffMax = sound.RollOffMaxDistance })
+	end
 	task.delay(entry.Lifetime or 4, function()
 		sound:Destroy()
 		if holder then
