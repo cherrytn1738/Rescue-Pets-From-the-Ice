@@ -5,8 +5,9 @@ thumbnail, which is kept as thumb_tiers_voxel.png; compose_tiers.py still makes 
 The picture (1376x768, a little wider than 16:9, no text on it) is scaled to 1080 high with Lanczos, centre-cropped to
 1920 wide (7 px off each side: no pet is touched) and lightly sharpened. Then the same text as the voxel thumbnail, in its
 style (compose_tiers.gradient_text: the outlined numbers, white-to-sky-blue, white-to-cyan, the rainbow): each panel's
-"1 in X" across its top, as big as fits its width and the band above its pet's head and ears, and the bonus tag beside
-the pet, clear of its face. The Kitsune's ears came within 85 px of the top, so its panel's picture is scaled to 88%,
+"1 in X" across its top, as big as fits its width and the band above its pet's head and ears, and the bonus tag in the
+same spot in every panel: its bottom-right corner, the same size, the same distance in (over a paw or tail, never a
+face). The Kitsune's ears came within 85 px of the top, so its panel's picture is scaled to 88%,
 anchored at the bottom, the freed band filled with the same panel blurred (make_room): its number gets the same room. The numbers and bonuses are the voxel thumbnail's
 (compose_tiers.py: 1 in 235 +5%, 1 in 1.1K +20%, 1 in 5M +600%).
 
@@ -23,6 +24,8 @@ from compose_tiers import gradient_text  # noqa: E402
 
 W, H = 1920, 1080
 SOURCE = os.path.join(LAUNCH, "source", "thumb_tiers_enhanced.png")
+TAG_SIZE = 104  # px: every bonus tag's font size
+TAG_MARGIN = 22  # px: each tag's ink from its panel's right edge and from the image's bottom
 SHRINK = (1290, 0.88)  # the Kitsune's panel (from just right of its divider) and its picture's scale
 PANELS = [
     # x range of the panel (between the picture's own white dividers), the number, its fill, the deepest its ink may
@@ -86,9 +89,13 @@ def main():
         number, size, (ix0, iy0, ix1, iy1) = fitted(p["text"], p["fill"], x1 - x0 - 30, p["bottom"])
         nx = x0 + (x1 - x0 - (ix1 - ix0)) // 2 - ix0
         out.alpha_composite(number, (nx, 6 - iy0))
-        tag, tsize = gradient_text(p["tag"], p["fill"], (x1 - x0) * 0.62, 118 if p["tag"] != "+600%" else 104)
-        out.alpha_composite(tag, p["at"])
-        print(f"{p['text']}: {size}px font, ink {iy1 - iy0}px tall; {p['tag']}: {tsize}px at {p['at']}")
+        # the tag: the same size in every panel, in its bottom-right corner, the same distance in from the panel's right
+        # edge and the image's bottom (its ink, shadow included)
+        tag, tsize = gradient_text(p["tag"], p["fill"], 10000, TAG_SIZE)
+        tx0, ty0, tx1, ty1 = ink_box(tag)
+        at = (x1 - TAG_MARGIN - tx1, H - TAG_MARGIN - ty1)
+        out.alpha_composite(tag, at)
+        print(f"{p['text']}: {size}px font, ink {iy1 - iy0}px tall; {p['tag']}: {tsize}px, ink {tx0 + at[0]}-{tx1 + at[0]} x {ty0 + at[1]}-{ty1 + at[1]}")
     path = os.path.join(LAUNCH, "thumb_tiers.png")
     out.convert("RGB").save(path)
     out.convert("RGB").resize((384, 216), Image.LANCZOS).save(os.path.join(LAUNCH, "thumb_tiers_preview.png"))
