@@ -13,7 +13,7 @@ written in full with commas (VariantRules.FormatFull): see TITLES_REPORT.md.
     python store-assets/launch/thumb_parts/compose.py
 Writes store-assets/launch/thumb_odds_titan_celestial.png and its 384x216 preview. (thumb_odds_titan.png is now "the Titan
 and the player", compose_titan_player.py; its scene_divine.png entry is kept below, commented out, so this never
-overwrites it.) compose_titan_player.py uses this module's title() and crack_glow().
+overwrites it.) compose_titan_player.py and compose_tiers.py use this module's title() and font.
 """
 import glob, math, os, random
 import numpy as np

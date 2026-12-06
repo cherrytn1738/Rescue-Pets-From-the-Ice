@@ -1,16 +1,15 @@
 """compose_titan_player.py - thumbnail 1, "the Titan and the player" (store-assets/launch/thumb_odds_titan.png, 1920x1080,
-and thumb_odds_titan_preview.png, 384x216), from stage_titan_player.py's native Studio captures:
-  scene_titan.png         the Divine Absolute Zero Glacier Titan bursting out of a huge Frozen Core block (left half)
-  avatar_fg_colour.png    the default avatar on a black Neon wall (his colours; black is exactly zero there)
-  avatar_fg_black/white, avatar_bg_black/white   the same camera with and without him on a black Neon and a white
-                          plastic wall (his shadows off): an exact matte by triangulation, alpha = 1 - (Fw - Fb)/(Bw - Bb),
-                          kept as avatar_alpha.png (the four shots themselves aren't committed)
-  avatar.json             where his face is on screen (the head's front corners)
-Composition after the reference thumbnail (its layout, mirrored, and its energy; nothing of its art): the avatar big and
-sharp in the right third, the Titan towering on the left, the rainbow "1 in X" across the top. Drawn here: the avatar's
-face (original: one brow high, one low, half-lidded eyes on the viewer, a lopsided closed grin with a row of teeth, flat
-black like the default face), a rim light and a soft shadow so he pops, a faint glow on the pick, a slight saturation
-boost. No upscaling: every picture is used at its native size.
+and thumb_odds_titan_preview.png, 384x216), from stage_titan_player.py's native Studio captures (one camera for all):
+  plate_titan.png                       the snowy hills, pines and sky, nothing staged
+  titan_colour.png, titan_alpha.png     the Divine Absolute Zero Glacier Titan, in its own light (shot in the sky)
+  block_colour.png, block_alpha.png     the clear Frozen Core block, its frosted edges, glowing cracks, chunks and crystals
+  avatar_colour.png, avatar_alpha.png   the default bacon-hair avatar with the Iron Pick and the Santa hat
+  block.json, avatar.json               where the block's corners and the avatar's face are on screen
+(each *_colour.png is the shot on a black Neon wall, so premultiplied; each *_alpha.png the triangulation matte)
+Layers, back to front: the plate, a soft cold glow round the block, the Titan seen through the ice (its glowing eyes and
+cores bloomed), the block (glass alpha exact), the crack light, the avatar (his drawn face, a rim light, a faint glow on
+the pick), the rainbow "1 in X". Composition after the reference thumbnail (its layout mirrored and its energy, nothing of
+its art): the block on the left half, the avatar in the right third, both in the foreground. No upscaling anywhere.
 
 The number is the real odds (RevealRules.ResultChance in Studio, no luck, a normal Frozen Core block):
   Glacier Titan  Mythic 1% of a Frozen Core block, 2 Mythic creatures in its pool   = 1 in 200
@@ -20,7 +19,7 @@ The number is the real odds (RevealRules.ResultChance in Studio, no luck, a norm
 
     python store-assets/launch/thumb_parts/compose_titan_player.py
 """
-import json, math, os, random, sys
+import json, os, sys
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter
 
@@ -31,29 +30,45 @@ import compose  # noqa: E402  (the rainbow title, shared with the earlier odds t
 
 W, H = 1920, 1080
 TEXT = "1 in 2,000,000,000,000,000,000,000"
-AVATAR_SHIFT = (0, 52)  # px: the avatar's layer moved down, so the title never touches his hat (his knees go to the edge)
-AVATAR_FROM_X = 980  # (the walls covered only the avatar's side: everything left of this is never him)
 INK = (22, 22, 28)
+CYAN = np.array([110, 235, 255], np.float32)
+SKIN = (234, 184, 146)
 
 
 def load(name):
     return np.asarray(Image.open(os.path.join(HERE, name)).convert("RGB")).astype(np.float32)
 
 
-def matte():
-    # the matte from the four wall shots when they're here (then kept as avatar_alpha.png, which is committed)
-    alpha_path = os.path.join(HERE, "avatar_alpha.png")
-    if os.path.exists(os.path.join(HERE, "avatar_fg_black.png")):
-        fb, fw, bb, bw = load("avatar_fg_black.png"), load("avatar_fg_white.png"), load("avatar_bg_black.png"), load("avatar_bg_white.png")
-        spread = np.maximum((bw - bb).mean(2), 1)
-        alpha = np.clip(1 - (fw - fb).mean(2) / spread, 0, 1)
-        alpha[:, :AVATAR_FROM_X] = 0
-        alpha[alpha < 0.02] = 0
-        Image.fromarray((alpha * 255 + 0.5).astype(np.uint8)).save(alpha_path)
-    alpha = np.asarray(Image.open(alpha_path)).astype(np.float32) / 255
-    colour = load("avatar_fg_colour.png")  # (on black: the premultiplied colour)
+def layer(prefix):
+    colour = load(prefix + "_colour.png")
+    alpha = np.asarray(Image.open(os.path.join(HERE, prefix + "_alpha.png"))).astype(np.float32) / 255
     straight = np.where(alpha[..., None] > 0.004, colour / np.maximum(alpha[..., None], 0.004), 0)
     return np.clip(straight, 0, 255), alpha
+
+
+def over(base, colour, alpha):
+    return base * (1 - alpha[..., None]) + colour * alpha[..., None]
+
+
+def blur(mask, radius):
+    img = Image.fromarray(np.clip(mask * 255, 0, 255).astype(np.uint8))
+    return np.asarray(img.filter(ImageFilter.GaussianBlur(radius))).astype(np.float32) / 255
+
+
+def screen(base, light):
+    return 255 - (255 - base) * (255 - np.clip(light, 0, 255)) / 255
+
+
+def hull(points):
+    pts = sorted(set(map(tuple, points)))
+    def half(seq):
+        out = []
+        for p in seq:
+            while len(out) >= 2 and (out[-1][0] - out[-2][0]) * (p[1] - out[-2][1]) - (out[-1][1] - out[-2][1]) * (p[0] - out[-2][0]) <= 0:
+                out.pop()
+            out.append(p)
+        return out
+    return half(pts)[:-1] + half(pts[::-1])[:-1]
 
 
 def perspective_coeffs(dest, src):
@@ -68,8 +83,10 @@ def perspective_coeffs(dest, src):
 
 
 def draw_face(size=1000):
-    """The original face on a square that maps onto the head's front: one brow high, one low, half-lidded eyes looking
-    straight out, a wide lopsided closed grin with a row of teeth. Flat ink like the default face, bold enough for 384 px."""
+    """The original smug face, on a square that maps onto the Man Head's front. The Pal Hair's fringe covers the top third
+    of the head, so the face sits in the lower two thirds: one brow low and flat, the other raised high in an arch,
+    half-lidded eyes looking straight out, a wide lopsided closed grin with a row of teeth. Flat ink like a classic face,
+    bold enough for 384 px."""
     s = size
     img = Image.new("RGBA", (s, s), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
@@ -77,46 +94,42 @@ def draw_face(size=1000):
     def p(u, v):
         return (u * s, v * s)
 
-    stroke = int(0.068 * s)
-    # brows: the viewer's left one low and flat, slanting down to the nose; the right one raised high in an arch
-    d.line([p(0.22, 0.255), p(0.43, 0.285)], fill=INK, width=stroke, joint="curve")
-    arch = [p(0.56, 0.17), p(0.63, 0.125), p(0.71, 0.115), p(0.79, 0.14)]
+    stroke = int(0.06 * s)
+    # brows: the viewer's left one low and flat, slanting down to the nose; the right one raised in an arch
+    low = [p(0.2, 0.395), p(0.42, 0.425)]
+    arch = [p(0.57, 0.36), p(0.64, 0.315), p(0.72, 0.305), p(0.8, 0.33)]
+    d.line(low, fill=INK, width=stroke, joint="curve")
     d.line(arch, fill=INK, width=stroke, joint="curve")
-    for q in (p(0.22, 0.255), p(0.43, 0.285), arch[0], arch[-1]):
+    for q in (low[0], low[-1], arch[0], arch[-1]):
         r = stroke / 2
         d.ellipse([q[0] - r, q[1] - r, q[0] + r, q[1] + r], fill=INK)
-    # half-lidded eyes: an oval with its top cut off by a straight, heavy lid (the lid on the low-brow side lower still)
-    for cx, lid in ((0.335, 0.395), (0.665, 0.37)):
+    # half-lidded eyes: an oval with its top cut off by a straight, heavy lid (lower on the low-brow side)
+    for cx, lid in ((0.32, 0.505), (0.68, 0.485)):
         eye = Image.new("L", (s, s), 0)
-        ImageDraw.Draw(eye).ellipse([p(cx - 0.095, 0.3)[0], p(0, 0.3)[1], p(cx + 0.095, 0.48)[0], p(0, 0.48)[1]], fill=255)
+        ImageDraw.Draw(eye).ellipse([p(cx - 0.09, 0)[0], p(0, 0.43)[1], p(cx + 0.09, 0)[0], p(0, 0.59)[1]], fill=255)
         cut = Image.new("L", (s, s), 0)
         ImageDraw.Draw(cut).rectangle([0, lid * s, s, s], fill=255)
-        eye = ImageChops.multiply(eye, cut)
-        img.paste(INK + (255,), (0, 0), eye)
-        d.line([p(cx - 0.1, lid + 0.004), p(cx + 0.1, lid - 0.004)], fill=INK, width=int(0.035 * s))
-        # a glint low in each eye: looking straight at you
-        g = 0.022 * s
+        img.paste(INK + (255,), (0, 0), ImageChops.multiply(eye, cut))
+        d.line([p(cx - 0.1, lid + 0.004), p(cx + 0.1, lid - 0.004)], fill=INK, width=int(0.032 * s))
+        g = 0.02 * s
         gx, gy = p(cx + 0.03, lid + 0.035)
         d.ellipse([gx - g, gy - g, gx + g, gy + g], fill=(255, 255, 255, 255))
     # the grin: wide, closed, lopsided (the right corner higher), a row of teeth
-    top = [p(0.25, 0.585), p(0.4, 0.6), p(0.6, 0.59), p(0.8, 0.53)]
-    bottom = [p(0.8, 0.53), p(0.7, 0.66), p(0.5, 0.715), p(0.33, 0.68), p(0.25, 0.585)]
+    top = [p(0.24, 0.66), p(0.4, 0.675), p(0.6, 0.665), p(0.8, 0.615)]
+    bottom = [p(0.8, 0.615), p(0.7, 0.735), p(0.5, 0.78), p(0.33, 0.75), p(0.24, 0.66)]
     outline = top + bottom[1:]
     d.polygon(outline, fill=(255, 255, 255, 255))
-    d.line(outline + [outline[0]], fill=INK, width=int(0.05 * s), joint="curve")
-    # the teeth: a bite line and the gaps between them
-    d.line([p(0.27, 0.6), p(0.45, 0.645), p(0.62, 0.635), p(0.78, 0.55)], fill=INK, width=int(0.026 * s), joint="curve")
-    for u in (0.35, 0.44, 0.53, 0.62, 0.7):
-        upper = 0.59 + (0.0 if u < 0.6 else -0.03 * (u - 0.6) / 0.2)
-        d.line([p(u, upper), p(u + 0.005, upper + 0.1)], fill=INK, width=int(0.022 * s))
-    # the smirk's dimple at the high corner
-    d.arc([p(0.77, 0.49)[0], p(0, 0.49)[1], p(0.86, 0.58)[0], p(0, 0.58)[1]], 300, 60, fill=INK, width=int(0.02 * s))
+    d.line(outline + [outline[0]], fill=INK, width=int(0.045 * s), joint="curve")
+    d.line([p(0.26, 0.675), p(0.45, 0.715), p(0.62, 0.705), p(0.78, 0.632)], fill=INK, width=int(0.024 * s), joint="curve")
+    for u in (0.34, 0.43, 0.52, 0.61, 0.7):
+        upper = 0.668 + (0.0 if u < 0.6 else -0.025 * (u - 0.6) / 0.2)
+        d.line([p(u, upper), p(u + 0.005, upper + 0.085)], fill=INK, width=int(0.02 * s))
+    d.arc([p(0.77, 0.575)[0], p(0, 0.575)[1], p(0.85, 0.655)[0], p(0, 0.655)[1]], 300, 60, fill=INK, width=int(0.018 * s))
     return img
 
 
 def face_layer(info):
     pts = [tuple(c) for c in info["face"]]
-    # (the head's own right is the viewer's left: put the corners in screen order TL, TR, BR, BL)
     pts.sort(key=lambda q: q[1])
     top, bottom = sorted(pts[:2]), sorted(pts[2:])
     quad = [top[0], top[1], bottom[1], bottom[0]]
@@ -127,62 +140,74 @@ def face_layer(info):
 
 
 def main():
+    block_info = json.load(open(os.path.join(HERE, "block.json")))
     info = json.load(open(os.path.join(HERE, "avatar.json")))
-    scene = Image.open(os.path.join(HERE, "scene_titan.png")).convert("RGB")
-    # the scene: a little more colour and punch, the cyan crack light spilling out of the block
-    scene = ImageEnhance.Color(scene).enhance(1.18)
-    scene = ImageEnhance.Contrast(scene).enhance(1.05)
-    scene = compose.crack_glow(scene, (520, 760))
+    out = load("plate_titan.png")
+    titan, ta = layer("titan")
+    block, ba = layer("block")
+    avatar, aa = layer("avatar")
 
-    colour, alpha = matte()
-    avatar = Image.fromarray(colour.astype(np.uint8))
-    a_img = Image.fromarray((alpha * 255).astype(np.uint8))
-    # the face, only on the head (inside the matte)
+    # the block's outline on screen (its eight corners), a little grown: the Titan shows only inside it
+    region = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(region).polygon([tuple(p) for p in hull(block_info["blockCorners"])], fill=255)
+    region = np.asarray(region.filter(ImageFilter.MaxFilter(9))).astype(np.float32) / 255
+
+    # a soft cold glow round the block, behind everything
+    glow = blur(region, 55) * 0.55
+    out = screen(out, glow[..., None] * CYAN)
+
+    # the Titan seen through the ice: a contact shadow, then the Titan, its glowing eyes and cores bloomed
+    ta = ta * region
+    rows = np.where((ta > 0.6).any(1))[0]
+    feet = rows.max() if len(rows) else 900
+    cols = np.where(ta[feet - 30:feet].max(0) > 0.6)[0]
+    shadow = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(shadow).ellipse([cols.min() - 30, feet - 26, cols.max() + 30, feet + 22], fill=150)
+    shadow = np.asarray(shadow.filter(ImageFilter.GaussianBlur(18))).astype(np.float32) / 255
+    out = out * (1 - shadow[..., None] * 0.55) + np.array([20, 40, 80]) * shadow[..., None] * 0.55
+    # (a little more contrast, so its dark ice and bright glow read through the glass)
+    titan = np.clip((titan - 128) * 1.12 + 120, 0, 255)
+    out = over(out, titan, ta)
+    hot = ((titan[..., 1] > 238) & (titan[..., 2] > 245) & (titan[..., 0] < 200)).astype(np.float32) * ta
+    out = screen(out, (blur(hot, 6) * 1.1 + blur(hot, 20) * 0.45)[..., None] * CYAN)
+
+    # the clear block over it (its plain glass thinned a little over the Titan, so the creature reads; the frosted edges,
+    # cracks and chunks keep their full strength), then the cracks' light
+    ba = np.where(ba < 0.45, ba * (1 - 0.45 * ta), ba)
+    out = over(out, block, ba)
+    crack = ((block[..., 1] > 205) & (block[..., 2] > 225) & (block[..., 0] < 190)).astype(np.float32) * ba
+    out = screen(out, (blur(crack, 7) * 1.3 + blur(crack, 22) * 0.6)[..., None] * CYAN)
+
+    # the avatar: his face (only on his skin: the fringe stays in front), more colour, a rim light, a faint pick glow
     face, quad = face_layer(info)
-    head_mask = Image.new("L", (W, H), 0)
-    ImageDraw.Draw(head_mask).polygon([tuple(q) for q in quad], fill=255)
-    face_alpha = ImageChops.multiply(face.split()[3], ImageChops.multiply(head_mask, a_img))
-    avatar.paste(face.convert("RGB"), (0, 0), face_alpha)
-    avatar = ImageEnhance.Color(avatar).enhance(1.12)
+    face_rgba = np.asarray(face).astype(np.float32)
+    skin = (np.abs(avatar - np.array(SKIN, np.float32)).max(2) < 70) & (avatar[..., 0] > 150)
+    head = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(head).polygon([tuple(q) for q in quad], fill=255)
+    fa = face_rgba[..., 3] / 255 * (np.asarray(head) / 255) * skin
+    fa = blur(fa, 0.6) * (aa > 0.9)
+    avatar = over(avatar, face_rgba[..., :3], fa)
+    av_img = ImageEnhance.Color(Image.fromarray(np.clip(avatar, 0, 255).astype(np.uint8))).enhance(1.12)
+    avatar = np.asarray(av_img).astype(np.float32)
 
-    # rim light: cyan on the edges facing the Titan (the left), white on the top edges (the sky)
-    a = np.asarray(a_img).astype(np.float32) / 255
-    def edge(dx, dy, blur):
-        shifted = np.roll(np.roll(a, dy, axis=0), dx, axis=1)
-        e = np.clip(a - shifted, 0, 1)
-        return np.asarray(Image.fromarray((e * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(blur))).astype(np.float32) / 255 * a
-    left = edge(9, 0, 3.5)
-    up = edge(0, 7, 3.0)
-    av = np.asarray(avatar).astype(np.float32)
-    av = av + left[..., None] * np.array([90, 235, 255]) * 0.9 + up[..., None] * np.array([255, 255, 255]) * 0.55
-    avatar = Image.fromarray(np.clip(av, 0, 255).astype(np.uint8))
-
-    # the faint magic glow on the pick's head: a soft cyan halo round the avatar's shape near it, behind him
+    def edge(dx, dy, radius):
+        shifted = np.roll(np.roll(aa, dy, axis=0), dx, axis=1)
+        return blur(np.clip(aa - shifted, 0, 1), radius) * aa
+    avatar = avatar + edge(9, 0, 3.5)[..., None] * CYAN * 0.85 + edge(0, 7, 3.0)[..., None] * 255 * 0.5
     px, py = info["pickHead"]
     near = Image.new("L", (W, H), 0)
-    ImageDraw.Draw(near).ellipse([px - 300, py - 120, px + 170, py + 110], fill=255)
-    pick_shape = ImageChops.multiply(a_img, near)
-    halo = pick_shape.filter(ImageFilter.GaussianBlur(16)).point(lambda v: min(255, int(v * 1.6)))
+    ImageDraw.Draw(near).ellipse([px - 200, py - 230, px + 200, py + 200], fill=255)
+    pick = aa * np.asarray(near).astype(np.float32) / 255
+    out = screen(out, (blur(pick, 16) * 0.9)[..., None] * CYAN * (1 - aa[..., None]))
+    out = over(out, np.clip(avatar, 0, 255), aa)
 
-    # the soft shadow behind him, down and to the left, so he stands off the scene
-    shadow = a_img.filter(ImageFilter.GaussianBlur(26)).point(lambda v: int(v * 0.5))
-
-    out = scene.convert("RGBA")
-    dx, dy = AVATAR_SHIFT
-    shadow_layer = Image.new("RGBA", (W, H), (8, 16, 40, 0))
-    shadow_layer.putalpha(shadow)
-    out.alpha_composite(shadow_layer, (dx - 26, dy + 18))
-    halo_layer = Image.new("RGBA", (W, H), (110, 235, 255, 0))
-    halo_layer.putalpha(halo)
-    out.alpha_composite(halo_layer, (dx, dy))
-    avatar_layer = avatar.convert("RGBA")
-    avatar_layer.putalpha(a_img)
-    out.alpha_composite(avatar_layer, (dx, dy))
-
-    out, size, tracking = compose.title(out, TEXT)
+    image = Image.fromarray(np.clip(out, 0, 255).astype(np.uint8))
+    image = ImageEnhance.Color(image).enhance(1.1)
+    image = ImageEnhance.Contrast(image).enhance(1.04)
+    image, size, tracking = compose.title(image.convert("RGBA"), TEXT)
     path = os.path.join(LAUNCH, "thumb_odds_titan.png")
-    out.convert("RGB").save(path)
-    out.convert("RGB").resize((384, 216), Image.LANCZOS).save(os.path.join(LAUNCH, "thumb_odds_titan_preview.png"))
+    image.convert("RGB").save(path)
+    image.convert("RGB").resize((384, 216), Image.LANCZOS).save(os.path.join(LAUNCH, "thumb_odds_titan_preview.png"))
     print(f"{path}: {TEXT} (font {size}px, tracking -{tracking:.2f} em)")
 
 

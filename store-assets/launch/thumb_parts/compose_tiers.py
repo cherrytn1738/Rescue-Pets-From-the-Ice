@@ -3,9 +3,10 @@ thumb_tiers_preview.png, 384x216), from stage_tiers.py's native Studio captures 
 kept as tier_<pet>_alpha.png).
 
 Composition after the three-panel reference (its layout and energy only): three equal panels split by thin white lines,
-one pet big in each on a wall and floor of its layer's real ice blocks, at their real relative sizes (one camera for all
-three: Common 3 studs, Rare 4.05, Mythic 15), the "1 in X" across the top of each panel and the pet's breaking bonus
-floating beside it. Each panel's background is colour-graded to its palette; the pet itself is never graded (the matte
+one pet big in each on a wall and floor of its layer's real ice blocks, scaled for the picture so the size grows from
+panel to panel (each pet's height about 40%, 65% and 90% of its panel's: stage_tiers.py measures and scales it in Studio),
+the "1 in X" across the top of each panel and the pet's breaking bonus beside it (placed where it covers the least of the
+pet). Each panel's background is colour-graded to its palette; the pet itself is never graded (the matte
 from the black and white wall shots keeps it out), so each pet stands out:
   left    soft pale sky blue                      numbers white to sky blue
   middle  vivid aqua-teal                         numbers white to cyan
@@ -17,11 +18,12 @@ The numbers are the game's own (computed in Studio with its modules; no luck):
       leave); Sleepy, one of 42 Common titles sharing what the rarer ones leave = 1 in 42.27  -> 1 in 235
   Frosted Polar Bear Cub, Frozen Core (layer 6: Rares most common there, 20%): 20% / 5 Rares = 1 in 25; Frosted 1 in 25;
       a Common title (any: each the same) 1 in 42.27  -> 1 in 26,400 = "26.4K"
-  Royal Celestial Glacier Titan, Frozen Core: Mythic 1% / 2 Mythics = 1 in 200; Celestial 1 in 10,000,000; Royal, a Rare
-      title, 1 in 1,000  -> 1 in 2,000,000,000,000 = "2T"
+  Royal Celestial Aurora Kitsune (AuroraFox), Frozen Core (layer 6: Mythics most common there, 1% against Primordial
+      Ice's 0.5%): Mythic 1% / 2 Mythics (the Kitsune and the Glacier Titan) = 1 in 200; Celestial 1 in 10,000,000;
+      Royal, a Rare title, 1 in 1,000  -> 1 in 2,000,000,000,000 = "2T"
   (VariantRules.OneIn of RevealRules.ResultChance, written short by NumberFormat.Short: 235, 26.4K, 2T)
   Bonuses, EconomyRules.PetBonusOf: Common 5% x Normal 1 = +5%; Rare 20% x Frosted 1.5 = +30%; Mythic 400% x
-      Celestial 10 = +4,000%
+      Celestial 10 = +4,000% (the Kitsune and the Titan are both Mythic: the same)
 
     python store-assets/launch/thumb_parts/compose_tiers.py
 """
@@ -40,9 +42,9 @@ LINE = 10  # px: the white lines between the panels
 OUTLINE = (18, 22, 48)
 
 PANELS = [
-    dict(name="bunny", text="1 in 235", tag="+5%", grade="sky", fill=[(255, 255, 255), (150, 215, 255)], tagSide="right"),
-    dict(name="bear", text="1 in 26.4K", tag="+30%", grade="teal", fill=[(255, 255, 255), (60, 235, 255)], tagSide="right"),
-    dict(name="titan", text="1 in 2T", tag="+4,000%", grade="magenta", fill="rainbow", tagSide="lowleft"),
+    dict(name="bunny", text="1 in 235", tag="+5%", grade="sky", fill=[(255, 255, 255), (150, 215, 255)]),
+    dict(name="bear", text="1 in 26.4K", tag="+30%", grade="teal", fill=[(255, 255, 255), (60, 235, 255)]),
+    dict(name="fox", text="1 in 2T", tag="+4,000%", grade="magenta", fill="rainbow", headBias=0.55, solidFromWhite=True),
 ]
 RAINBOW = compose.RAINBOW
 
@@ -51,11 +53,16 @@ def load(name):
     return np.asarray(Image.open(os.path.join(HERE, name)).convert("RGB")).astype(np.float32)
 
 
-def matte(name):
-    # from the four wall shots when they're here (then kept as tier_<name>_alpha.png, which is committed)
+def matte(name, solid_from_white=False):
+    """The pet's alpha and its colour on black (premultiplied), from the four wall shots when they're here (then kept as
+    tier_<name>_alpha.png, tier_<name>_colour.png and tier_<name>_glow.png (what the pet adds on black), committed). The soft glow round its Neon parts (the
+    Kitsune's tail tips) has a partial alpha: its colour comes from the shot on black, not from the full shot (where the
+    dark wall behind it would come along)."""
     alpha_path = os.path.join(HERE, f"tier_{name}_alpha.png")
+    colour_path = os.path.join(HERE, f"tier_{name}_colour.png")
     if not os.path.exists(os.path.join(HERE, f"tier_{name}_fg_black.png")):
-        return np.asarray(Image.open(alpha_path)).astype(np.float32) / 255
+        return (np.asarray(Image.open(alpha_path)).astype(np.float32) / 255, load(f"tier_{name}_colour.png"),
+                load(f"tier_{name}_glow.png"))
     fb, fw = load(f"tier_{name}_fg_black.png"), load(f"tier_{name}_fg_white.png")
     bb, bw = load(f"tier_{name}_bg_black.png"), load(f"tier_{name}_bg_white.png")
     spread = (bw - bb).mean(2)
@@ -64,9 +71,18 @@ def matte(name):
     differ = np.clip(np.abs(fb - bb).max(2) / 30, 0, 1)
     low = spread < 60
     alpha[low] = differ[low]
+    if solid_from_white:
+        # (a pet with no white body (the deep-blue Kitsune): the soft glow round its Neon parts turns the white wall
+        # pure white, so the triangulation reads it as solid; it is solid only where it darkens the white wall, and the
+        # glow is added as light)
+        seen = ~low  # (only where the white wall shows behind it)
+        alpha[seen] = np.minimum(alpha, np.clip((bw - fw).max(2) / 25, 0, 1))[seen]
     alpha[alpha < 0.03] = 0
     Image.fromarray((alpha * 255 + 0.5).astype(np.uint8)).save(alpha_path)
-    return alpha
+    Image.fromarray(fb.astype(np.uint8)).save(colour_path)
+    added = np.clip(fb - bb, 0, 255)  # (what the pet adds on black: its glow and particles, not the floor)
+    Image.fromarray(added.astype(np.uint8)).save(os.path.join(HERE, f"tier_{name}_glow.png"))
+    return alpha, fb, added
 
 
 def lum(a):
@@ -170,6 +186,30 @@ def gradient_text(text, fill, max_width, start_size, min_track=0.0, max_track=0.
     return shadow, size
 
 
+def place_tag(alpha, size):
+    """Where the bonus tag covers the least of the pet, close beside it, under the number, inside the panel."""
+    tw, th = size
+    rows = np.where((alpha > 0.5).sum(1) > 3)[0]
+    cols = np.where((alpha > 0.5).sum(0) > 3)[0]
+    top, bottom = rows.min(), rows.max()
+    cx = (cols.min() + cols.max()) / 2
+    solid = (alpha > 0.3).astype(np.float32)
+    integral = np.pad(solid.cumsum(0).cumsum(1), ((1, 0), (1, 0)))
+    best = None
+    for ty in range(230, H - th - 20, 10):
+        for tx in range(6, PW - tw - 6, 8):
+            covered = integral[ty + th, tx + tw] - integral[ty, tx + tw] - integral[ty + th, tx] + integral[ty, tx]
+            share = covered / (tw * th)
+            # (beside the pet's middle, not far off in a corner)
+            mid = (top + bottom) / 2
+            off = abs(ty + th / 2 - mid) / H + 0.25 * abs(tx + tw / 2 - cx) / PW
+            cost = share * 3 + off
+            if best is None or cost < best[0]:
+                best = (cost, tx, ty, share)
+    print(f"  tag at {best[1]},{best[2]} covering {best[3] * 100:.0f}% of its box")
+    return best[1], best[2]
+
+
 def main():
     info = json.load(open(os.path.join(HERE, "tiers.json")))
     out = Image.new("RGB", (W, H), (255, 255, 255))
@@ -177,12 +217,25 @@ def main():
         name = spec["name"]
         data = info[name]
         full = load(f"tier_{name}_full.png")
-        alpha = matte(name)
-        x0, y0, x1, y1 = data["box"]
-        cx = (x0 + x1) / 2 if name != "titan" else data["head"][0]
+        alpha, on_black, added = matte(name, spec.get("solidFromWhite", False))
+        # (the solid pet from the full shot, with its shading and bloom, where it agrees with the shot on black; its soft
+        # glow from the shot on black: in the full shot the dark wall behind the glow comes along)
+        straight = np.clip(on_black / np.maximum(alpha[..., None], 0.004), 0, 255)
+        solid = (alpha > 0.97) & (np.abs(full - on_black).max(2) < 45)
+        pet_colour = np.where(solid[..., None], full, straight)
+        # (the pet itself is what lies within a few pixels of its solid body; everything else the matte caught, the soft
+        # glow round Neon parts and the particles, is light: added on top, as Roblox draws it)
+        body = np.asarray(Image.fromarray(((alpha > 0.9) * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(9))
+                          .filter(ImageFilter.GaussianBlur(1.5))).astype(np.float32) / 255
+        glow_light = added * (1 - body[..., None])
+        alpha = alpha * body
+        cols = np.where((alpha > 0.5).sum(0) > 3)[0]
+        cx = (cols.min() + cols.max()) / 2
+        if spec.get("headBias"):  # (a wide pet: centred more on its head, so its face isn't at the panel's edge)
+            cx = cx + (data["head"][0] - cx) * spec["headBias"]
         left = int(min(max(cx - PW / 2, 0), W - PW))
         crop = (slice(None), slice(left, left + PW))
-        img, a = full[crop], alpha[crop]
+        img, a, petc, light = full[crop], alpha[crop], pet_colour[crop], glow_light[crop]
         bg = grade(img, spec["grade"])
         panel = Image.fromarray(np.clip(bg, 0, 255).astype(np.uint8)).convert("RGBA")
         a_img = Image.fromarray((a * 255).astype(np.uint8))
@@ -190,8 +243,8 @@ def main():
             aur, stars = aurora_and_stars(panel, 3)
             panel.alpha_composite(aur)
             panel.alpha_composite(stars)
-            glow = a_img.filter(ImageFilter.GaussianBlur(40)).point(lambda v: min(255, int(v * 1.5)))
-            gl = Image.new("RGBA", panel.size, (255, 190, 245, 0))
+            glow = a_img.filter(ImageFilter.GaussianBlur(44)).point(lambda v: min(255, int(v * 2.1)))
+            gl = Image.new("RGBA", panel.size, (255, 205, 250, 0))
             gl.putalpha(glow)
             panel.alpha_composite(gl)
         # a soft dark halo round the pet, so it stands off its background
@@ -200,9 +253,12 @@ def main():
         dark.putalpha(halo)
         if spec["grade"] != "magenta":
             panel.alpha_composite(dark)
-        pet = Image.fromarray(img.astype(np.uint8)).convert("RGBA")
+        pet = Image.fromarray(petc.astype(np.uint8)).convert("RGBA")
         pet.putalpha(a_img)
         panel.alpha_composite(pet)
+        lit = np.asarray(panel.convert("RGB")).astype(np.float32)
+        lit = 255 - (255 - lit) * (255 - light) / 255
+        panel = Image.fromarray(lit.astype(np.uint8)).convert("RGBA")
         if spec["grade"] == "magenta":
             d = ImageDraw.Draw(panel)
             rnd = random.Random(11)
@@ -212,13 +268,8 @@ def main():
         num, size = gradient_text(spec["text"], spec["fill"], PW - 40, 170)
         panel.alpha_composite(num, ((PW - num.width) // 2 + 8, 16))
         # the bonus tag beside the pet
-        tag, tsize = gradient_text(spec["tag"], spec["fill"], PW * 0.62, 118 if name != "titan" else 112)
-        px0, py0, px1, py1 = x0 - left, y0, x1 - left, y1
-        if spec["tagSide"] == "right":
-            tx = int(min(px1 + 6, PW - tag.width - 10))
-            ty = int(max(py0 - tag.height * 0.35, 250))
-        else:
-            tx, ty = 14, int(H - tag.height - 70)
+        tag, tsize = gradient_text(spec["tag"], spec["fill"], PW * 0.62, 118 if name != "fox" else 104)
+        tx, ty = place_tag(a, tag.size)
         panel.alpha_composite(tag, (tx, ty))
         out.paste(panel.convert("RGB"), (index * PW, 0))
         print(f"{name}: {spec['text']} ({size}px), {spec['tag']} ({tsize}px), crop x {left}")

@@ -1,423 +1,478 @@
 """stage_titan_player.py - thumbnail 1's pictures ("the Titan and the player", thumb_odds_titan.png), captured natively at
-1920x1080 in Edit mode (edit_stage.py: Device Simulator hd_1080 at Actual Resolution, the Day look, Studio in front).
+1920x1080 in Edit mode (edit_stage.py: Device Simulator hd_1080 at Actual Resolution, Studio in front).
 
-    python store-assets/launch/thumb_parts/stage_titan_player.py scene    # -> scene_titan.png
-    python store-assets/launch/thumb_parts/stage_titan_player.py pose     # a look at the pose in the scene -> _pose.png
-    python store-assets/launch/thumb_parts/stage_titan_player.py avatar   # -> avatar_fg_colour/fg_*/bg_*.png, avatar.json
+    python store-assets/launch/thumb_parts/stage_titan_player.py layout   # everything together, one look -> _layout.png
+    python store-assets/launch/thumb_parts/stage_titan_player.py plate    # the world alone -> plate_titan.png
+    python store-assets/launch/thumb_parts/stage_titan_player.py titan    # the Titan's pass -> titan_colour.png, titan_alpha.png
+    python store-assets/launch/thumb_parts/stage_titan_player.py block    # the clear block's pass -> block_colour.png, block_alpha.png
+    python store-assets/launch/thumb_parts/stage_titan_player.py avatar   # the avatar's pass -> avatar_colour.png, avatar_alpha.png, avatar.json
     python store-assets/launch/thumb_parts/stage_titan_player.py clean    # everything staged removed, Lighting restored
 
 Staged in Edit mode because a Play needs the player's save (this copy of the place can't reach DataStores); every piece
-is the game's own, built by the game's own code:
-  the Titan   PetLooks.Build("SpiritWhale") in PetVariants.BuildLook("AbsoluteZero") + PetVariants.Apply (black ice, blue
-              flame wisps, its glow), posed at the grand reveal's flourish (PetMotion's own Titan motion, fists raised,
-              jaw open: the joints' Transforms baked into the parts, edit_stage.BAKE), turned to the camera
-  the block   a huge Frozen Core block: the ice kit's own 11 pre-cut shatter pieces (ServerStorage.IceTemplates.Kit, the
-              Frozen Core atlas, IceLooks) put back together round the Titan's legs, then pushed apart, the top ones
-              flung up; a Neon cyan core inside lights the cracks, with two cyan lights
-  ground      the kit's ice chunks and pieces scattered on the snow, and glowing cyan crystals (kit chunk shapes in Neon)
-  the avatar  Roblox's default R15 character (CreateHumanoidModelFromDescription with a blank HumanoidDescription: the
-              blocky grey default Studio's Rig Builder makes; the face is drawn later, compose_titan_player.py) wearing
-              the game's own Santa hat (PlayerHats.Dress), posed through its joints' Transforms, the Iron Pick
-              (ToolTemplates.Tool4) resting on his shoulder; shot by the same camera against a black Neon and a white
-              plastic wall, with and without him, for an exact matte; avatar.json has the face's corners on screen
+is the game's own, built by the game's own code, one camera for every pass:
+  the plate   the snowy hills, pines and sky (the Day look), nothing staged
+  the Titan   PetLooks.Build("SpiritWhale") in PetVariants.BuildLook("AbsoluteZero") + PetVariants.Apply (black ice, its
+              glowing eyes, cores and cracks, blue flame wisps), upright at rest facing the camera, scaled down for the
+              picture (TITAN_SCALE) so it stands beside the player; shot in the sky (no ground) against a black Neon and a
+              white plastic wall with its own light: a cool key light and two strong cyan rim lights (the Day sun washes
+              its stud overlay tan). Two PetVariants slips are put right on the staged copy only: the VariantFX attachment
+              is placed after it is parented (Apply sets WorldPosition before, so the wisps start off the pet), and the
+              frost aura is put at its feet.
+  the block   the ice kit's own block body (IceTemplates.Kit IceShell) made clear for this picture (Glass, a faint cyan
+              tint; in the game it is the Frozen Core atlas with the creature as a silhouette), frosted edges, the kit's
+              crack lines (IceCrack2) in glowing cyan, the kit's chunks as clear ice and glowing cyan crystals on the snow
+              at its base; shot against the two walls set through the block's middle, so the glass's own alpha is exact
+  the avatar  Roblox's default "bacon hair" avatar from Roblox's own catalog items (AVATAR_ITEMS: the Man bundle's body,
+              Pal Hair, the Blue and Black Motorcycle Shirt, Dark Green Jeans; the face is drawn later), the game's Santa
+              hat (PlayerHats.Dress), body turned to the Titan, seen three-quarters from behind, head turned back to the
+              camera, the Iron Pick (ToolTemplates.Tool4) hanging from his near hand; shot against the two walls
+Each pass's alpha is the triangulation alpha = 1 - (Fw - Fb)/(Bw - Bb) (with and without the subject, its shadows off);
+its colour is the shot on black (premultiplied), un-premultiplied here.
 """
 import json, os, sys
+import numpy as np
+from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from edit_stage import Edit, BAKE  # noqa: E402
 
-TITAN_AT = (205.0, 0.0, -12.0)
-# the camera: low on the Titan's front, aimed to its right so it stands in the left half
-CAMERA = {"eye": (175.6, 5.0, 2.9), "target": (207.1, 11.35, -4.75), "fov": 32}
+SKY = 600.0  # studs: the Titan's and the block's passes are shot this far up, clear of the ground
+TITAN_SCALE = 0.41  # the Titan at half its real 15 studs, so it and its block stand beside the player
+AVATAR_ITEMS = dict(  # Roblox's own free catalog items (creator Roblox, user id 1; checked with GetProductInfo)
+    Head=86498048,       # Man Head (the classic one: the Man bundle 238 now ships a dynamic head with its own face)
+    Torso=86500008,      # Man Torso       (bundle 238 "Man")
+    RightArm=86500036,   # Man Right Arm   (bundle 238)
+    LeftArm=86500054,    # Man Left Arm    (bundle 238)
+    LeftLeg=86500064,    # Man Left Leg    (bundle 238)
+    RightLeg=86500078,   # Man Right Leg   (bundle 238)
+    HairAccessory=63690008,  # Pal Hair
+    Shirt=144076358,     # Blue and Black Motorcycle Shirt
+    Pants=144076760,     # Dark Green Jeans
+)
 
-SCENE = dict(
-    titanAt=TITAN_AT, titanYaw=112, titanSink=0.0,
-    clip=0.85, flourish=1.0, cheer=0.0,  # (the flourish at its top: both fists raised high, the jaw open)
-    blockHeight=7.5, blockWidthScale=1.6, blockSink=-1.0, burst=1.4, lift=0.35, tilt=0.18, seed=5,
-    dropPieces=["IcePiece07", "IcePiece06"],  # (the top: burst away)
-    flung=[  # (top pieces in the air round the Titan: kit piece, (right, up, back) from the block's top centre in
-        # the camera's frame, scale)
-        ["IcePiece07", [-11.0, 6.0, 2.0], 0.42], ["IcePiece06", [-14.0, 11.0, 4.0], 0.36],
-        ["IcePiece01", [-9.0, 15.0, 4.0], 0.26], ["IcePiece11", [-12.0, -1.0, -2.0], 0.26],
-        ["IcePiece02", [6.5, 17.0, 5.0], 0.2],
-    ],
-    coreHeight=0.85, coreWidth=0.45, lightBrightness=3,
-    groundY=2.0,
-    props=[  # { right, ahead, kind, size, yaw } in the camera's ground frame (studs; the ground shows from ~34 out)
-        [-7.5, 19, "chunk", 2.4, 30], [-3.0, 17, "crystal", 2.2, 10], [-10.5, 24, "crystal", 3.0, -20],
-        [0.5, 21, "chunk", 1.5, 70], [-12.5, 28, "chunk", 2.6, 0], [3.5, 24, "crystal", 1.8, 40],
-        [-5.0, 26, "chunk", 1.6, 15], [-8.5, 15, "chunk", 1.2, 45], [-1.0, 15.5, "chunk", 1.0, 20],
-        [-14.5, 31, "crystal", 3.2, 5], [5.5, 30, "chunk", 2.0, 60],
-        [1.6, 35, "crystal", 2.6, 15], [3.4, 37.5, "chunk", 2.2, 40], [0.4, 39, "chunk", 1.4, 75],
-        [5.8, 41, "crystal", 3.0, -10], [2.6, 44, "chunk", 1.8, 20], [7.5, 38, "chunk", 1.6, 55],
+SET = dict(
+    camAt=[175.6, 2.9], camYaw=[31.5, -7.65],  # the camera's spot on the ground and its heading (the hills and pines)
+    eyeH=3.0, pitch=6.2, fov=40,
+    titanRight=-5.0, titanAhead=18.0, titanYaw=0, titanScale=TITAN_SCALE,
+    blockW=8.4, blockH=7.8, blockD=8.4, blockYaw=-30, blockSink=0.6,
+    glass=[185, 236, 255], glassT=0.62,
+    frost=[236, 250, 255], frostT=0.2, frostW=0.32,
+    crack=[110, 240, 255],
+    avRight=3.7, avAhead=12.0, avLift=0.0,
+    skin=[234, 184, 146],  # (Light orange)
+    hips=-26, waist=16, headTilt=-6, headExtraYaw=0, headExtraPitch=0,
+    lShoulder=[24, 0, -14], lElbow=[22, 0, 0], lWrist=[0, 0, 0],
+    rShoulder=[4, 0, 9], rElbow=[14, 0, 0],
+    lHip=[0, 0, -3], rHip=[4, 0, 5],
+    pickDown=0.5, pickOut=0.7, pickFwd=0.25,
+    props=[  # { right, ahead, kind, size, yaw } in the camera's ground frame, round the block's foot
+        [-9.6, 12.4, "chunk", 1.4, 30], [-7.2, 12.0, "crystal", 1.6, 10], [-1.2, 12.6, "chunk", 1.0, 70],
+        [-0.2, 13.5, "crystal", 1.3, 40], [-10.4, 14.0, "crystal", 2.0, -20], [-5.0, 11.6, "chunk", 0.8, 15],
+        [-3.2, 12.2, "chunk", 1.1, 55], [0.9, 14.6, "chunk", 0.9, 20],
     ],
 )
 
-SCENE_LUAU = BAKE + r'''
+LUAU = BAKE + r'''
 local RS = game:GetService("ReplicatedStorage")
-local HttpService = game:GetService("HttpService")
-local PetLooks = require(RS.Pets.PetLooks)
-local PetVariants = require(game.StarterPlayer.StarterPlayerScripts.PetVariants)
-local CreatureConfig = require(RS.CreatureConfig)
-local IceLooks = require(RS.IceLooks)
-local P = HttpService:JSONDecode([==[%PARAMS%]==])
-local function v3(t) return Vector3.new(t[1], t[2], t[3]) end
-local stage = workspace.ThumbStage
-for _, c in stage:GetChildren() do
-	c:Destroy() -- (the avatar too: he is shot on his own, avatar step)
-end
-local scene = Instance.new("Model")
-scene.Name = "Scene"
-scene.Parent = stage
--- the Titan, posed at the flourish's top (PetMotion's own Titan motion), turned to the camera
-local titan = PetLooks.Build("SpiritWhale", CFrame.new(v3(P.titanAt) + Vector3.new(0, P.titanSink, 0)) * CFrame.Angles(0, math.rad(P.titanYaw), 0),
-	PetVariants.BuildLook("AbsoluteZero"), {})
-titan.Name = "Titan"
-local motion = PetLooks.Animator(titan, "SpiritWhale")
-local fake = {}
-for name in motion.Motors do fake[name] = { Transform = CFrame.identity } end
-motion.Motors = fake
-motion.ClipTime = P.clip
-motion:_titan(1, 0, 0, P.cheer, P.flourish)
-local transforms = {}
-for name, f in fake do transforms[name] = f.Transform end
-BAKE(titan, transforms)
-titan.Parent = scene
-local handle = PetVariants.Apply(titan, "SpiritWhale", "AbsoluteZero", CreatureConfig.PetSize("SpiritWhale"))
-for _, e in handle and handle.emitters or {} do
-	e.Enabled = true
-	e.Rate *= 4
-end
-local box, size = titan:GetBoundingBox()
--- the huge Frozen Core block, burst apart round the Titan's legs
-local kit = game.ServerStorage.IceTemplates.Kit
-local atlas = IceLooks.Textures[IceLooks.LayerLooks[6].Atlas]
-local scale = P.blockHeight / IceLooks.TemplateHeight
-local kitPivot = kit:GetPivot()
-local base = v3(P.titanAt) + Vector3.new(0, P.blockSink, 0)
-local blockAt = CFrame.new(base) * CFrame.Angles(0, math.rad(P.titanYaw), 0)
-local rng = Random.new(P.seed)
-local function style(part)
-	part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch = true, false, false, false
-	part.CastShadow = false
-	if part:IsA("MeshPart") and part.TextureID ~= "" then part.TextureID = atlas end
-	part.Transparency = 0
-end
-local function scaled(t, k)
-	-- a piece at the block's scale (wider than tall by blockWidthScale, so the Titan's legs fit inside)
-	local s = Vector3.new(P.blockWidthScale, 1, P.blockWidthScale) * k
-	local rel = kitPivot:ToObjectSpace(t.CFrame)
-	local part = t:Clone()
-	part.Size = t.Size * s
-	return part, rel.Position * s, rel.Rotation
-end
-local centre = blockAt.Position + Vector3.new(0, P.blockHeight * 0.45, 0)
-local count = 0
-for _, t in kit:GetChildren() do
-	if t:IsA("BasePart") and t.Name:match("^IcePiece") and not table.find(P.dropPieces, t.Name) then
-		local part, offset, rotation = scaled(t, scale)
-		local cf = blockAt * CFrame.new(offset) * rotation
-		local out = cf.Position - centre
-		local flat = Vector3.new(out.X, 0, out.Z)
-		local push = (if flat.Magnitude > 0.01 then flat.Unit else Vector3.zero) * P.burst + Vector3.new(0, math.max(0, out.Y) * P.lift, 0)
-		local tilt = CFrame.Angles(rng:NextNumber(-1, 1) * P.tilt, rng:NextNumber(-1, 1) * P.tilt * 0.5, rng:NextNumber(-1, 1) * P.tilt)
-		part.CFrame = CFrame.new(cf.Position + push) * tilt * cf.Rotation
-		style(part)
-		part.Parent = scene
-		count += 1
-	end
-end
-local top = (blockAt * CFrame.new(0, P.blockHeight, 0)).Position
-local camLook = ((v3(P.camTarget) - v3(P.camEye)) * Vector3.new(1, 0, 1)).Unit
-local camRight = camLook:Cross(Vector3.yAxis)
-for _, f in P.flung do
-	local t = kit:FindFirstChild(f[1])
-	local part = t:Clone()
-	part.Size = t.Size * scale * f[3] * 2
-	local o = f[2]
-	part.CFrame = CFrame.new(top + camRight * o[1] + Vector3.yAxis * o[2] + camLook * o[3]) * CFrame.Angles(rng:NextNumber(0, 6.28), rng:NextNumber(0, 6.28), rng:NextNumber(0, 6.28))
-	style(part)
-	part.Name = "Flung" .. f[1]
-	part.Parent = scene
-end
-local core = Instance.new("Part")
-core.Name = "CrackCore"
-core.Material = Enum.Material.Neon
-core.Color = Color3.fromRGB(110, 240, 255)
-core.Shape = Enum.PartType.Cylinder
-local coreH, coreW = P.blockHeight * P.coreHeight, P.blockHeight * P.coreWidth * P.blockWidthScale
-core.Size = Vector3.new(coreH, coreW, coreW)
-core.CFrame = CFrame.new(blockAt.Position + Vector3.new(0, coreH / 2, 0)) * CFrame.Angles(0, 0, math.rad(90))
-core.Anchored, core.CanCollide, core.CanQuery, core.CanTouch, core.CastShadow = true, false, false, false, false
-core.Parent = scene
-local eye = v3(P.camEye)
-for i, at in { 0.4, 0.95 } do
-	local holder = Instance.new("Part")
-	holder.Name = "CrackLight" .. i
-	holder.Transparency, holder.Anchored, holder.CanCollide, holder.CanQuery, holder.CanTouch = 1, true, false, false, false
-	holder.Size = Vector3.one
-	holder.Position = blockAt.Position + Vector3.new(0, P.blockHeight * at, 0) + ((eye - blockAt.Position) * Vector3.new(1, 0, 1)).Unit * P.blockHeight * 0.55
-	holder.Parent = scene
-	local light = Instance.new("PointLight")
-	light.Color, light.Brightness, light.Range, light.Shadows = Color3.fromRGB(110, 235, 255), P.lightBrightness, P.blockHeight * 1.8, false
-	light.Parent = holder
-end
--- the foreground: the kit's ice chunks and glowing cyan crystals on the snow, between the camera and the block
-local look = (v3(P.camTarget) - eye) * Vector3.new(1, 0, 1)
-local function groundAt(p)
-	local hit = workspace:Raycast(Vector3.new(p.X, 200, p.Z), Vector3.new(0, -400, 0), (function() local r = RaycastParams.new() r.FilterDescendantsInstances = { stage } r.FilterType = Enum.RaycastFilterType.Exclude return r end)())
-	return (hit and hit.Position.Y or 0) + P.groundY
-end
-local ground = CFrame.lookAt(Vector3.new(eye.X, 0, eye.Z), Vector3.new(eye.X, 0, eye.Z) + look.Unit)
-local chunkNames = { "IceChunk1", "IceChunk2", "IceChunk3", "IcePiece03", "IcePiece10", "IcePiece08" }
-for i, prop in P.props do
-	local flat = (ground * CFrame.new(prop[1], 0, -prop[2])).Position
-	local at = CFrame.new(flat.X, groundAt(flat), flat.Z) * (ground - ground.Position)
-	local kind, sz, yaw = prop[3], prop[4], math.rad(prop[5] or 0)
-	local t = kit:FindFirstChild(chunkNames[(i % #chunkNames) + 1])
-	local part = t:Clone()
-	if kind == "chunk" then
-		local k = sz / math.max(t.Size.X, t.Size.Y, t.Size.Z)
-		part.Size = t.Size * k
-		part.CFrame = at * CFrame.new(0, part.Size.Y * 0.2, 0) * CFrame.Angles(rng:NextNumber(-0.5, 0.5), yaw, rng:NextNumber(-0.5, 0.5))
-		style(part)
-	else
-		part.Name = "Crystal" .. i
-		part.TextureID = ""
-		part.Material = Enum.Material.Neon
-		part.Color = Color3.fromRGB(120, 240, 255)
-		part.Size = Vector3.new(sz * 0.42, sz, sz * 0.42)
-		part.CFrame = at * CFrame.new(0, sz * 0.3, 0) * CFrame.Angles(rng:NextNumber(-0.3, 0.3), yaw, rng:NextNumber(-0.3, 0.3))
-		part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = true, false, false, false, false
-		local glow = Instance.new("PointLight")
-		glow.Color, glow.Brightness, glow.Range, glow.Shadows = part.Color, 1, sz * 2.5, false
-		glow.Parent = part
-	end
-	part.Parent = scene
-end
--- everything loaded before the picture
-local list = {}
-for _, p in scene:GetDescendants() do if p:IsA("MeshPart") then table.insert(list, p) end end
-game:GetService("ContentProvider"):PreloadAsync(list)
-for _, e in handle and handle.emitters or {} do pcall(function() e:Emit(25) end) end
-task.wait(1)
-local cam = workspace.CurrentCamera
-local report = { string.format("titan box %.1f x %.1f x %.1f, pieces %d", size.X, size.Y, size.Z, count) }
-for _, name in { "head__Gold", "foreL__Gold", "foreR__Gold", "body__Gold", "legL__Gold" } do
-	local part = titan:FindFirstChild(name, true)
-	if part then
-		local p = cam:WorldToViewportPoint(part.Position)
-		local topP = cam:WorldToViewportPoint(part.Position + Vector3.new(0, part.Size.Y / 2, 0))
-		table.insert(report, string.format("%s at %.0f,%.0f (top y %.0f) world y %.1f", name, p.X, p.Y, topP.Y, part.Position.Y))
-	end
-end
-local bp = cam:WorldToViewportPoint(blockAt.Position + Vector3.new(0, P.blockHeight, 0))
-local bb = cam:WorldToViewportPoint(blockAt.Position)
-table.insert(report, string.format("block top %.0f,%.0f bottom %.0f,%.0f", bp.X, bp.Y, bb.X, bb.Y))
-return table.concat(report, "\n")
-'''
-
-
-AVATAR = dict(
-    dist=10.2, side=3.5, lift=0.8, hatTopY=215,  # (studs ahead of the camera and to its right; the hat's tip on screen, px)
-    turn=28,  # (degrees his body turns from the camera toward the Titan, on the screen's left)
-    bodyColour=[163, 162, 165],  # (Medium stone grey: the Rig Builder's default body)
-    waist=[0, -6, 0], headTilt=-7, headExtraYaw=0, headExtraPitch=0,
-    rShoulder=[30, 0, 26], rElbow=[112, 0, 0], rWrist=[0, 0, 0],
-    lShoulder=[6, 0, -14], lElbow=[18, 0, 0], lWrist=[0, 0, 0],
-    rHip=[0, 0, 4], lHip=[0, 0, -4],
-    pickOut=0.3, pickRise=0.95, pickBack=0.35, pickLean=0.25,
-    shoulderLift=0.12,  # (the handle rests on the shoulder's top, a little above the attachment)
-    wall=False,
-)
-
-AVATAR_LUAU = BAKE + r'''
 local Players = game:GetService("Players")
 local HttpService = game:GetService("HttpService")
+local Lighting = game:GetService("Lighting")
 local P = HttpService:JSONDecode([==[%PARAMS%]==])
 local function v3(t) return Vector3.new(t[1], t[2], t[3]) end
+local function c3(t) return Color3.fromRGB(t[1], t[2], t[3]) end
 local function ang(t) return CFrame.Angles(math.rad(t[1]), math.rad(t[2]), math.rad(t[3])) end
 local stage = workspace.ThumbStage
-local old = stage:FindFirstChild("Avatar") if old then old:Destroy() end
-local oldWall = stage:FindFirstChild("MatteWall") if oldWall then oldWall:Destroy() end
-local eye, target = v3(P.camEye), v3(P.camTarget)
-local look = ((target - eye) * Vector3.new(1, 0, 1)).Unit
-local right = look:Cross(Vector3.yAxis)
-local flat = eye + look * P.dist + right * P.side
+for _, c in stage:GetChildren() do c:Destroy() end
+-- the look: Day, then this pass's own changes
+do
+	local fresh = RS.LightingConfig:Clone()
+	fresh.Parent = game.ServerStorage
+	local LightingConfig = require(fresh)
+	fresh:Destroy()
+	LightingConfig.Apply(Lighting, "Day")
+	for name, value in P.lighting or {} do
+		if type(value) == "table" then Lighting[name] = c3(value) else Lighting[name] = value end
+	end
+	for _, b in Lighting:GetChildren() do
+		if b:IsA("BloomEffect") or b:IsA("SunRaysEffect") then b.Enabled = not P.noBloom end
+	end
+end
 local params = RaycastParams.new()
 params.FilterDescendantsInstances = { stage }
 params.FilterType = Enum.RaycastFilterType.Exclude
-local hit = workspace:Raycast(Vector3.new(flat.X, 300, flat.Z), Vector3.new(0, -600, 0), params)
-local feetY = (hit and hit.Position.Y or 0) + 2 + (P.lift or 0) -- (smooth terrain draws its surface 2 studs up)
-local rig = Players:CreateHumanoidModelFromDescription(Instance.new("HumanoidDescription"), Enum.HumanoidRigType.R15)
-rig.Name = "Avatar"
-for _, d in rig:GetDescendants() do
-	if d:IsA("LocalScript") or d:IsA("Script") or d:IsA("Animator") then d:Destroy() end
-	if d:IsA("BasePart") and d.Name ~= "HumanoidRootPart" then d.Color = Color3.fromRGB(P.bodyColour[1], P.bodyColour[2], P.bodyColour[3]) end
-	if d:IsA("Decal") then d:Destroy() end
+local function groundY(x, z)
+	local hit = workspace:Raycast(Vector3.new(x, 300, z), Vector3.new(0, -600, 0), params)
+	return (hit and hit.Position.Y or 0) + 2 -- (smooth terrain draws its surface 2 studs up)
 end
--- the default head's face is its texture: a plain head here, the original face is drawn in the compose step
-rig.Head.TextureID = ""
-local humanoid = rig:FindFirstChildOfClass("Humanoid")
-local rootPart = rig.HumanoidRootPart
-local a = math.rad(P.turn)
-local toCam = -look
-local face = (toCam * math.cos(a) - right * math.sin(a)).Unit -- (turned toward the screen's left: the Titan)
-local rootPos = Vector3.new(flat.X, feetY + humanoid.HipHeight + rootPart.Size.Y / 2, flat.Z)
-local rootCF = CFrame.lookAt(rootPos, rootPos + face)
--- the head turned back to look straight into the lens: the yaw and pitch from the torso's facing to the camera
-local headPos = rootPos + Vector3.new(0, 2.6, 0)
-local toEye = rootCF:VectorToObjectSpace(eye - headPos)
-local waistYaw = math.rad(P.waist[2])
-local yaw = math.atan2(-toEye.X, -toEye.Z) - waistYaw + math.rad(P.headExtraYaw)
-local pitch = math.atan2(toEye.Y, Vector2.new(toEye.X, toEye.Z).Magnitude) + math.rad(P.headExtraPitch)
-local transforms = {
-	Waist = ang(P.waist),
-	Neck = CFrame.Angles(0, yaw, 0) * CFrame.Angles(pitch, 0, 0) * CFrame.Angles(0, 0, math.rad(P.headTilt)),
-	RightShoulder = ang(P.rShoulder), RightElbow = ang(P.rElbow), RightWrist = ang(P.rWrist),
-	LeftShoulder = ang(P.lShoulder), LeftElbow = ang(P.lElbow), LeftWrist = ang(P.lWrist),
-	RightHip = ang(P.rHip), LeftHip = ang(P.lHip),
-}
-rootPart.CFrame = rootCF
-for _, d in rig:GetDescendants() do if d:IsA("BasePart") then d.Anchored = true end end
-BAKE(rig, transforms)
-rig.Parent = stage
--- the game's own Santa hat (PlayerHats: sized from the head, welded at its HatAttachment)
-local PlayerHats = require(game.ServerScriptService.PlayerHats)
-PlayerHats.Dress(rig, true)
-for _, d in rig:GetDescendants() do if d:IsA("BasePart") then d.Anchored = true d.CastShadow = true end end
--- the Iron Pick (ToolTemplates.Tool4) in his right hand, its handle resting on his right shoulder
-local template = game.ServerStorage.ToolTemplates.Tool4
-local handleTemplate = template.Handle
-local grip = rig.RightHand:FindFirstChild("RightGripAttachment").WorldPosition
--- (the handle rests on the top of his right shoulder: from the fist through a point just over the shoulder, out toward
--- his right (the screen's left, the Titan's side) and a little back, so the head stands clear above the shoulder)
-local body = rig.UpperTorso.CFrame
-local rest = rig.RightUpperArm:FindFirstChild("RightShoulderAttachment").WorldPosition
-	+ Vector3.yAxis * P.pickRise + body.RightVector * P.pickOut - body.LookVector * P.pickBack
-local axis = ((rest - grip).Unit + body.RightVector * P.pickLean).Unit
-local viewDir = (grip - eye).Unit
-local xAxis = axis:Cross(viewDir).Unit -- (the head's picks across the picture: its double-headed shape reads)
-if P.flipPick then xAxis = -xAxis end
-local zAxis = xAxis:Cross(axis).Unit
-local handleCF = CFrame.fromMatrix(grip, xAxis, axis, zAxis)
-local pick = Instance.new("Model")
-pick.Name = "IronPick"
-for _, part in template:GetDescendants() do
-	if part:IsA("BasePart") and part ~= handleTemplate then
-		local copy = part:Clone()
-		for _, c in copy:GetChildren() do if c:IsA("JointInstance") or c:IsA("WeldConstraint") then c:Destroy() end end
-		copy.CFrame = handleCF * handleTemplate.CFrame:ToObjectSpace(part.CFrame)
-		copy.Anchored, copy.CanCollide = true, false
-		copy.Parent = pick
+local UP = Vector3.new(0, P.sky, 0)
+local camFlat = Vector3.new(P.camAt[1], 0, P.camAt[2])
+local heading = Vector3.new(P.camYaw[1], 0, P.camYaw[2]).Unit
+local F = CFrame.lookAt(camFlat, camFlat + heading) -- (the camera's ground frame: -Z ahead, +X right)
+local function at(right, ahead)
+	local p = (F * CFrame.new(right, 0, -ahead)).Position
+	return Vector3.new(p.X, groundY(p.X, p.Z), p.Z) + UP
+end
+local eye = Vector3.new(camFlat.X, groundY(camFlat.X, camFlat.Z) + P.eyeH, camFlat.Z) + UP
+local cam = workspace.CurrentCamera
+cam.FieldOfView = P.fov
+cam.CFrame = CFrame.new(eye) * F.Rotation * CFrame.Angles(math.rad(P.pitch), 0, 0)
+cam.Focus = cam.CFrame * CFrame.new(0, 0, -20)
+game:GetService("Selection"):Set({})
+local function sp(p) local v = cam:WorldToViewportPoint(p) return { math.floor(v.X + 0.5), math.floor(v.Y + 0.5) } end
+local function facing(from) local d = (eye - from) * Vector3.new(1, 0, 1) return d.Unit end
+local report = {}
+local loading = {}
+
+local function quiet(part)
+	part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch = true, false, false, false
+end
+
+-- the Titan ---------------------------------------------------------------------------------------------------------
+local titan, titanHandle
+if P.titan then
+	local PetLooks = require(RS.Pets.PetLooks)
+	local PetVariants = require(game.StarterPlayer.StarterPlayerScripts.PetVariants)
+	local CreatureConfig = require(RS.CreatureConfig)
+	local foot = at(P.titanRight, P.titanAhead)
+	local look = facing(foot)
+	titan = PetLooks.Build("SpiritWhale", CFrame.lookAt(foot, foot + look) * CFrame.Angles(0, math.rad(P.titanYaw), 0), PetVariants.BuildLook("AbsoluteZero"), {})
+	titan.Name = "Titan"
+	titan:ScaleTo(titan:GetScale() * P.titanScale)
+	local cf, size = titan:GetBoundingBox()
+	titan:PivotTo(titan:GetPivot() + Vector3.new(0, foot.Y - (cf.Position.Y - size.Y / 2), 0))
+	titan.Parent = stage
+	titanHandle = PetVariants.Apply(titan, "SpiritWhale", "AbsoluteZero", CreatureConfig.PetSize("SpiritWhale") * P.titanScale)
+	for _, d in titan:GetDescendants() do
+		if d:IsA("WeldConstraint") or d:IsA("JointInstance") then d:Destroy() end
+		if d:IsA("BasePart") then d.Anchored = true end
 	end
+	cf, size = titan:GetBoundingBox()
+	-- (staged copy only: the particles from the middle of the Titan, the frost aura at its feet)
+	local fx = titan:FindFirstChild("VariantFX", true)
+	if fx then fx.WorldPosition = cf.Position end
+	local frost = titan:FindFirstChild("VariantFrost", true)
+	if frost then frost.CFrame = CFrame.new(cf.Position.X, cf.Position.Y - size.Y / 2 + 0.05, cf.Position.Z) * CFrame.Angles(0, 0, math.rad(90)) end
+	for _, e in titanHandle and titanHandle.emitters or {} do
+		e.Enabled = true
+		e.Rate *= P.wispRate or 1
+	end
+	for _, p in titan:GetDescendants() do if p:IsA("MeshPart") then table.insert(loading, p) end end
+	if P.titanLights then
+		local chest = cf.Position + Vector3.new(0, size.Y * 0.12, 0)
+		local toCam = facing(chest)
+		local side = toCam:Cross(Vector3.yAxis)
+		local function spot(name, pos, colour, brightness, range, angle)
+			local holder = Instance.new("Part")
+			holder.Name = name
+			holder.Transparency, holder.Size = 1, Vector3.one
+			quiet(holder)
+			holder.CFrame = CFrame.lookAt(pos, chest)
+			holder.Parent = stage
+			local light = Instance.new("SpotLight")
+			light.Color, light.Brightness, light.Range, light.Angle, light.Shadows, light.Face = colour, brightness, range, angle, false, Enum.NormalId.Front
+			light.Parent = holder
+		end
+		local s = size.Y
+		spot("TitanKey", chest + toCam * s * 1.1 + side * s * 0.45 + Vector3.yAxis * s * 0.55, c3(P.keyColour), P.keyBrightness, s * 3, 70)
+		spot("TitanRimL", chest - toCam * s * 0.55 - side * s * 0.7 + Vector3.yAxis * s * 0.35, c3(P.rimColour), P.rimBrightness, s * 2.2, 75)
+		spot("TitanRimR", chest - toCam * s * 0.55 + side * s * 0.7 + Vector3.yAxis * s * 0.35, c3(P.rimColour), P.rimBrightness, s * 2.2, 75)
+		spot("TitanFill", chest + toCam * s * 0.9 - side * s * 0.6 - Vector3.yAxis * s * 0.2, c3(P.fillColour), P.fillBrightness, s * 3, 80)
+	end
+	local head = titan:FindFirstChild("head__Gold", true)
+	report.titanBox = { sp(cf.Position + Vector3.new(0, size.Y / 2, 0)), sp(cf.Position - Vector3.new(0, size.Y / 2, 0)) }
+	report.titanHead = head and sp(head.Position)
+	report.titanSize = { size.X, size.Y, size.Z }
 end
-pick.Parent = rig
-local list = {}
-for _, p in rig:GetDescendants() do if p:IsA("MeshPart") then table.insert(list, p) end end
-game:GetService("ContentProvider"):PreloadAsync(list)
--- the matte wall: a Neon wall just behind him, square to the camera (P.wall = "black" / "white"), and the rig shown or not
+
+-- the block -----------------------------------------------------------------------------------------------------------
+local blockCF
+do
+	local foot = at(P.titanRight, P.titanAhead)
+	blockCF = CFrame.lookAt(foot, foot + facing(foot)) * CFrame.Angles(0, math.rad(P.blockYaw), 0) * CFrame.new(0, P.blockH / 2 - P.blockSink, 0)
+	report.blockCorners = {}
+	for _, sx in { -1, 1 } do for _, sy in { -1, 1 } do for _, sz in { -1, 1 } do
+		table.insert(report.blockCorners, sp((blockCF * CFrame.new(sx * P.blockW / 2, sy * P.blockH / 2, sz * P.blockD / 2)).Position))
+	end end end
+end
+if P.block then
+	local kit = game.ServerStorage.IceTemplates.Kit
+	local block = Instance.new("Model")
+	block.Name = "Block"
+	local shell = kit.IceShell:Clone()
+	local s = Vector3.new(P.blockW / kit.IceShell.Size.X, P.blockH / kit.IceShell.Size.Y, P.blockD / kit.IceShell.Size.Z)
+	shell.Size = kit.IceShell.Size * s
+	shell.CFrame = blockCF
+	shell.TextureID = ""
+	shell.Material = Enum.Material.Glass
+	shell.Color = c3(P.glass)
+	shell.Transparency = P.glassT
+	shell.CastShadow = false
+	quiet(shell)
+	shell.Parent = block
+	-- the kit's crack lines, lit cyan
+	local kitCentre = kit.IceShell.CFrame
+	for _, name in P.cracks or { "IceCrack2" } do
+		local t = kit:FindFirstChild(name)
+		local c = t:Clone()
+		local rel = kitCentre:ToObjectSpace(t.CFrame)
+		c.Size = t.Size * s
+		c.CFrame = blockCF * CFrame.new(rel.Position * s) * rel.Rotation
+		c.TextureID = ""
+		c.Material = Enum.Material.Neon
+		c.Color = c3(P.crack)
+		c.Transparency = 0
+		c.CastShadow = false
+		quiet(c)
+		c.Parent = block
+	end
+	-- frosted edges and corners (just inside the shell's rounded edges)
+	local hw, hh, hd = P.blockW / 2 - P.frostIn, P.blockH / 2 - P.frostIn, P.blockD / 2 - P.frostIn
+	local function strip(a, b)
+		local part = Instance.new("Part")
+		part.Name = "Frost"
+		part.Material = Enum.Material.SmoothPlastic
+		part.Color = c3(P.frost)
+		part.Transparency = P.frostT
+		part.CastShadow = false
+		local pa, pb = (blockCF * a).Position, (blockCF * b).Position
+		part.Size = Vector3.new(P.frostW, P.frostW, (pb - pa).Magnitude + P.frostW)
+		part.CFrame = CFrame.lookAt((pa + pb) / 2, pb)
+		quiet(part)
+		part.Parent = block
+	end
+	for _, sy in { -1, 1 } do for _, sz in { -1, 1 } do strip(CFrame.new(-hw, sy * hh, sz * hd), CFrame.new(hw, sy * hh, sz * hd)) end end
+	for _, sx in { -1, 1 } do for _, sz in { -1, 1 } do strip(CFrame.new(sx * hw, -hh, sz * hd), CFrame.new(sx * hw, hh, sz * hd)) end end
+	for _, sx in { -1, 1 } do for _, sy in { -1, 1 } do strip(CFrame.new(sx * hw, sy * hh, -hd), CFrame.new(sx * hw, sy * hh, hd)) end end
+	-- the chunks (clear ice, the kit's shapes) and glowing cyan crystals on the snow at its foot
+	local rng = Random.new(5)
+	local names = { "IceChunk1", "IceChunk2", "IceChunk3", "IcePiece03", "IcePiece10", "IcePiece08" }
+	for i, prop in P.props do
+		local base = at(prop[1], prop[2])
+		local kind, sz, yaw = prop[3], prop[4], math.rad(prop[5] or 0)
+		local t = kit:FindFirstChild(names[(i % #names) + 1])
+		local part = t:Clone()
+		part.TextureID = ""
+		part.CastShadow = false
+		if kind == "chunk" then
+			part.Size = t.Size * (sz / math.max(t.Size.X, t.Size.Y, t.Size.Z))
+			part.CFrame = CFrame.new(base + Vector3.new(0, part.Size.Y * 0.3, 0)) * CFrame.Angles(rng:NextNumber(-0.5, 0.5), yaw, rng:NextNumber(-0.5, 0.5))
+			part.Material = Enum.Material.Glass
+			part.Color = c3(P.glass)
+			part.Transparency = 0.25
+		else
+			part.Name = "Crystal" .. i
+			part.Material = Enum.Material.Neon
+			part.Color = c3(P.crack)
+			part.Size = Vector3.new(sz * 0.42, sz, sz * 0.42)
+			part.CFrame = CFrame.new(base + Vector3.new(0, sz * 0.3, 0)) * CFrame.Angles(rng:NextNumber(-0.3, 0.3), yaw, rng:NextNumber(-0.3, 0.3))
+		end
+		quiet(part)
+		part.Parent = block
+	end
+	block.Parent = stage
+	for _, p in block:GetDescendants() do if p:IsA("MeshPart") then table.insert(loading, p) end end
+end
+
+-- the avatar ----------------------------------------------------------------------------------------------------------
+local rig
+if P.avatar then
+	local desc = Instance.new("HumanoidDescription")
+	for key, id in P.items do
+		if key == "HairAccessory" then desc.HairAccessory = tostring(id) else desc[key] = id end
+	end
+	desc.Face = 0
+	for _, key in { "HeadColor", "TorsoColor", "LeftArmColor", "RightArmColor", "LeftLegColor", "RightLegColor" } do desc[key] = c3(P.skin) end
+	rig = Players:CreateHumanoidModelFromDescription(desc, Enum.HumanoidRigType.R15)
+	rig.Name = "Avatar"
+	for _, d in rig:GetDescendants() do
+		if d:IsA("LocalScript") or d:IsA("Script") or d:IsA("Animator") then d:Destroy() end
+		if d:IsA("Decal") and d.Parent and d.Parent.Name == "Head" then d:Destroy() end -- (the face is drawn in the compose step)
+	end
+	local humanoid = rig:FindFirstChildOfClass("Humanoid")
+	local rootPart = rig.HumanoidRootPart
+	local foot = at(P.avRight, P.avAhead) + Vector3.new(0, P.avLift, 0)
+	local toCam = facing(foot)
+	-- his hips turned from facing away from the camera toward the Titan (the screen's left) by P.hips degrees
+	local away = -toCam
+	local face = CFrame.lookAt(Vector3.zero, away):VectorToWorldSpace(Vector3.new(math.sin(math.rad(P.hips)), 0, -math.cos(math.rad(P.hips))))
+	local rootPos = foot + Vector3.new(0, humanoid.HipHeight + rootPart.Size.Y / 2, 0)
+	local rootCF = CFrame.lookAt(rootPos, rootPos + face)
+	local headPos = rootPos + Vector3.new(0, 2.6, 0)
+	local toEye = rootCF:VectorToObjectSpace(eye - headPos)
+	local waistYaw = math.rad(P.waist)
+	local yaw = math.atan2(-toEye.X, -toEye.Z) - waistYaw + math.rad(P.headExtraYaw)
+	if yaw > math.pi then yaw -= 2 * math.pi elseif yaw < -math.pi then yaw += 2 * math.pi end
+	local pitch = math.atan2(toEye.Y, Vector2.new(toEye.X, toEye.Z).Magnitude) + math.rad(P.headExtraPitch)
+	rootPart.CFrame = rootCF
+	for _, d in rig:GetDescendants() do if d:IsA("BasePart") then d.Anchored = true end end
+	BAKE(rig, {
+		Waist = CFrame.Angles(0, waistYaw, 0),
+		Neck = CFrame.Angles(0, yaw, 0) * CFrame.Angles(pitch, 0, 0) * CFrame.Angles(0, 0, math.rad(P.headTilt)),
+		LeftShoulder = ang(P.lShoulder), LeftElbow = ang(P.lElbow), LeftWrist = ang(P.lWrist),
+		RightShoulder = ang(P.rShoulder), RightElbow = ang(P.rElbow),
+		LeftHip = ang(P.lHip), RightHip = ang(P.rHip),
+	})
+	rig.Parent = stage
+	local PlayerHats = require(game.ServerScriptService.PlayerHats)
+	PlayerHats.Dress(rig, true)
+	for _, d in rig:GetDescendants() do if d:IsA("BasePart") then d.Anchored = true d.CastShadow = not P.noShadows end end
+	-- the Iron Pick hanging from his near (left) hand: the handle down from the fist, a little out and forward
+	local template = game.ServerStorage.ToolTemplates.Tool4
+	local handleTemplate = template.Handle
+	local grip = rig.LeftHand:FindFirstChild("LeftGripAttachment").WorldPosition
+	local body = rig.LowerTorso.CFrame
+	local axis = (-Vector3.yAxis * P.pickDown - body.RightVector * P.pickOut + body.LookVector * P.pickFwd).Unit
+	local viewDir = (grip - eye).Unit
+	local xAxis = axis:Cross(viewDir).Unit
+	if P.flipPick then xAxis = -xAxis end
+	local zAxis = xAxis:Cross(axis).Unit
+	local handleCF = CFrame.fromMatrix(grip, xAxis, axis, zAxis)
+	local pick = Instance.new("Model")
+	pick.Name = "IronPick"
+	for _, part in template:GetDescendants() do
+		if part:IsA("BasePart") and part ~= handleTemplate then
+			local copy = part:Clone()
+			for _, c in copy:GetChildren() do if c:IsA("JointInstance") or c:IsA("WeldConstraint") then c:Destroy() end end
+			copy.CFrame = handleCF * handleTemplate.CFrame:ToObjectSpace(part.CFrame)
+			copy.Anchored, copy.CanCollide, copy.CastShadow = true, false, not P.noShadows
+			copy.Parent = pick
+		end
+	end
+	pick.Parent = rig
+	for _, p in rig:GetDescendants() do if p:IsA("MeshPart") then table.insert(loading, p) end end
+	local head = rig.Head
+	local faceAt = head:FindFirstChild("FaceFrontAttachment")
+	local fc = if faceAt then faceAt.WorldCFrame else head.CFrame * CFrame.new(0, 0, -head.Size.Z / 2)
+	local hw, hh = head.Size.X / 2, head.Size.Y / 2
+	local r, u = head.CFrame.RightVector, head.CFrame.UpVector
+	local front = head.CFrame.Position - head.CFrame.LookVector * 0 + head.CFrame.LookVector * (head.Size.Z / 2)
+	report.face = { sp(front - r * hw + u * hh), sp(front + r * hw + u * hh), sp(front + r * hw - u * hh), sp(front - r * hw - u * hh) }
+	report.faceAttachment = sp(fc.Position)
+	report.headSize = { head.Size.X, head.Size.Y, head.Size.Z }
+	report.headClass = head.ClassName
+	report.headFacesCamera = head.CFrame.LookVector:Dot((eye - head.Position).Unit)
+	report.pickHead = sp((handleCF * CFrame.new(0, 2.97, 0)).Position)
+	report.grip = sp(grip)
+	local top = head.Position.Y
+	for _, p in rig:GetDescendants() do if p:IsA("BasePart") and p.Transparency < 1 then top = math.max(top, p.Position.Y + p.Size.Y / 2) end end
+	report.top = sp(Vector3.new(head.Position.X, top, head.Position.Z))
+	report.feet = sp(foot)
+	report.hasHat = rig:FindFirstChild("SantaHat") ~= nil
+	local acc = {}
+	for _, a in rig:GetChildren() do if a:IsA("Accessory") then table.insert(acc, a.Name) end end
+	report.accessories = acc
+	report.clothes = { rig:FindFirstChildOfClass("Shirt") ~= nil, rig:FindFirstChildOfClass("Pants") ~= nil }
+end
+
+game:GetService("ContentProvider"):PreloadAsync(loading)
+for _, e in titanHandle and titanHandle.emitters or {} do pcall(function() e:Emit(P.burst or 6) end) end
+task.wait(P.settle or 1)
+if P.freeze then for _, e in titanHandle and titanHandle.emitters or {} do e.TimeScale = 0 end end
+
+-- the matte wall, square to the camera (P.wall = "black" / "white"), at P.wallAhead studs along the view
 if P.wall then
 	local wall = Instance.new("Part")
 	wall.Name = "MatteWall"
-	-- (black: Neon, which draws pure black and shows no shadow; white: SmoothPlastic, since white Neon glows over his
-	-- edges even without Bloom)
 	wall.Material = if P.wall == "white" then Enum.Material.SmoothPlastic else Enum.Material.Neon
 	wall.Color = if P.wall == "white" then Color3.new(1, 1, 1) else Color3.new(0, 0, 0)
-	wall.Anchored, wall.CanCollide, wall.CanQuery, wall.CanTouch, wall.CastShadow = true, false, false, false, false
-	local at = rootPos + (rootPos - eye).Unit * 6
-	wall.Size = Vector3.new(30, 30, 0.2)
-	wall.CFrame = CFrame.lookAt(at, eye)
+	wall.CastShadow = false
+	quiet(wall)
+	wall.Size = Vector3.new(400, 400, 0.2)
+	local centre = eye + cam.CFrame.LookVector * P.wallAhead
+	wall.CFrame = CFrame.lookAt(centre, centre + cam.CFrame.LookVector)
 	wall.Parent = stage
 end
-if P.noShadows then
-	for _, d in rig:GetDescendants() do if d:IsA("BasePart") then d.CastShadow = false end end
+local function hide(model)
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then d.Transparency = 1 end
+		if d:IsA("ParticleEmitter") then d:Clear() d.Enabled = false end
+		if d:IsA("Light") then d.Enabled = false end
+	end
 end
-if P.hideRig then
-	for _, d in rig:GetDescendants() do if d:IsA("BasePart") then d.Transparency = 1 end end
+if P.hide then
+	for _, name in P.hide do local m = stage:FindFirstChild(name) if m then hide(m) end end
 end
-task.wait(0.8)
--- where things land on screen
-local cam = workspace.CurrentCamera
-local function sp(p) local v = cam:WorldToViewportPoint(p) return { v.X, v.Y } end
-local head = rig.Head
-local hat = rig:FindFirstChild("SantaHat")
-local hatTop = head.Position.Y
-if hat then for _, p in hat:GetDescendants() do if p:IsA("BasePart") then hatTop = math.max(hatTop, p.Position.Y + p.Size.Y / 2) end end end
-local faceAt = head:FindFirstChild("FaceFrontAttachment")
-local fc = if faceAt then faceAt.WorldCFrame else head.CFrame * CFrame.new(0, 0, -head.Size.Z / 2)
-local hw, hh = head.Size.X / 2, head.Size.Y / 2
-local r, u = head.CFrame.RightVector, head.CFrame.UpVector
-local centre = fc.Position
-local out = {
-	face = { sp(centre - r * hw + u * hh), sp(centre + r * hw + u * hh), sp(centre + r * hw - u * hh), sp(centre - r * hw - u * hh) },
-	faceCentre = sp(centre), headCentre = sp(head.Position),
-	hatTop = sp(Vector3.new(head.Position.X, hatTop, head.Position.Z)),
-	knee = sp(rig.RightLowerLeg.Position + Vector3.new(0, rig.RightLowerLeg.Size.Y / 2, 0)),
-	pickHead = sp((handleCF * CFrame.new(0, 2.97, 0)).Position),
-	headSize = { head.Size.X, head.Size.Y, head.Size.Z },
-	hasHat = hat ~= nil,
-}
-return HttpService:JSONEncode(out)
+task.wait(0.6)
+return HttpService:JSONEncode(report)
 '''
 
 
-def avatar(e, **overrides):
-    params = dict(AVATAR, camEye=CAMERA["eye"], camTarget=CAMERA["target"], **overrides)
-    raw = e.luau(AVATAR_LUAU.replace("%PARAMS%", json.dumps(params)))
+def run(e, **kw):
+    params = dict(SET, sky=0.0, items=AVATAR_ITEMS, frostIn=0.12)
+    params.update(kw)
+    raw = e.luau(LUAU.replace("%PARAMS%", json.dumps(params)), 240)
     try:
         return json.loads(raw.replace('\\"', '"'))
     except ValueError:
-        raise SystemExit("avatar step failed: " + raw)
+        raise SystemExit("staging failed: " + raw)
 
 
-def bloom(e, on):
-    return e.luau(f"for _, b in game.Lighting:GetChildren() do if b:IsA('BloomEffect') or b:IsA('SunRaysEffect') then b.Enabled = {str(on).lower()} end end return 'bloom {on}'")
+TITAN_LIGHT = dict(
+    titanLights=True, keyColour=[225, 238, 255], keyBrightness=4, rimColour=[80, 225, 255], rimBrightness=14,
+    fillColour=[120, 170, 255], fillBrightness=1.5,
+    lighting=dict(Brightness=0.6, ColorShift_Top=[150, 190, 255], OutdoorAmbient=[70, 95, 150], Ambient=[40, 55, 95],
+                  ExposureCompensation=0.35, EnvironmentSpecularScale=0.15),
+)
 
 
-def scene(e):
-    params = dict(SCENE, camEye=CAMERA["eye"], camTarget=CAMERA["target"])
-    print(e.camera(CAMERA["eye"], CAMERA["target"], CAMERA["fov"]), flush=True)
-    print(e.luau(SCENE_LUAU.replace("%PARAMS%", json.dumps(params))), flush=True)
-    image = e.capture("scene_titan")
-    out = os.path.join(HERE, "scene_titan.png")
-    image.save(out)
-    print(out, flush=True)
+def matte(e, prefix, subject, wall_ahead, solid=False, **kw):
+    """Four shots (subject on black / white with its shadows off, and hidden), the alpha by triangulation, the colour from
+    the shot on black, both saved as <prefix>_colour.png and <prefix>_alpha.png. solid: the subject has no see-through
+    parts (the Titan), so the alpha is also at least how much it darkens the white wall: a near-black subject picks up a
+    faint reflection of the white wall, which the triangulation alone reads as partly see-through."""
+    shots = {}
+    info = None
+    for name, extra in [("fb", dict(wall="black")), ("fw", dict(wall="white")),
+                        ("bb", dict(wall="black", hide=[subject])), ("bw", dict(wall="white", hide=[subject]))]:
+        data = run(e, noShadows=True, noBloom=True, freeze=True, wallAhead=wall_ahead, **{subject.lower(): True}, **extra, **kw)
+        info = info or data
+        image = e.capture(f"{prefix}_{name}")
+        if os.environ.get("THUMB_RAW"):  # (the raw wall shots kept for retuning, outside the repo)
+            image.save(os.path.join(os.environ["THUMB_RAW"], f"{prefix}_{name}.png"))
+        shots[name] = np.asarray(image).astype(np.float32)
+        print(prefix, name, flush=True)
+    spread = np.maximum((shots["bw"] - shots["bb"]).mean(2), 1)
+    alpha = np.clip(1 - (shots["fw"] - shots["fb"]).mean(2) / spread, 0, 1)
+    if solid:
+        alpha = np.maximum(alpha, np.clip((shots["bw"] - shots["fw"]).max(2) / 25, 0, 1))
+    alpha[alpha < 0.012] = 0
+    Image.fromarray((alpha * 255 + 0.5).astype(np.uint8)).save(os.path.join(HERE, f"{prefix}_alpha.png"))
+    Image.fromarray(shots["fb"].astype(np.uint8)).save(os.path.join(HERE, f"{prefix}_colour.png"))
+    return info
 
 
 def main():
     step = sys.argv[1] if len(sys.argv) > 1 else ""
     e = Edit()
-    if step == "scene":
-        print(e.prep("Day"), flush=True)
-        scene(e)
-    elif step == "pose":  # a look at the pose in the scene (no matte)
-        print(e.camera(CAMERA["eye"], CAMERA["target"], CAMERA["fov"]), flush=True)
-        print(json.dumps(avatar(e)), flush=True)
-        e.capture("pose").save(sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, "_pose.png"))
-    elif step == "avatar":
-        print(e.camera(CAMERA["eye"], CAMERA["target"], CAMERA["fov"]), flush=True)
-        print(bloom(e, False), flush=True)  # (a white Neon wall would bloom over his edges)
-        info = None
-        # colour: on black Neon with his own shadows; matte: black Neon and white plastic, his shadows off in both
-        for name, kw in [("fg_colour", dict(wall="black")),
-                         ("fg_black", dict(wall="black", noShadows=True)), ("fg_white", dict(wall="white", noShadows=True)),
-                         ("bg_black", dict(wall="black", hideRig=True)), ("bg_white", dict(wall="white", hideRig=True))]:
-            data = avatar(e, **kw)
-            info = info or data
-            e.capture("avatar_" + name).save(os.path.join(HERE, f"avatar_{name}.png"))
-            print(f"avatar_{name}.png", flush=True)
-        print(bloom(e, True), flush=True)
-        avatar(e)  # (back without the wall)
-        e.luau("local w = workspace.ThumbStage:FindFirstChild('MatteWall') if w then w:Destroy() end return 'ok'")
-        with open(os.path.join(HERE, "avatar.json"), "w") as f:
-            json.dump(dict(info, camera=CAMERA), f, indent=1)
-        print(json.dumps(info), flush=True)
-    elif step == "clean":
+    if step == "clean":
         print(e.clean())
+        return
+    print(e.prep("Day"), flush=True)
+    if step == "layout":
+        info = run(e, titan=True, block=True, avatar=True, **TITAN_LIGHT)
+        e.capture("layout").save(sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, "_layout.png"))
+        print(json.dumps(info), flush=True)
+    elif step == "plate":
+        info = run(e)
+        e.capture("plate").save(os.path.join(HERE, "plate_titan.png"))
+        print(json.dumps(info), flush=True)
+    elif step == "titan":
+        info = matte(e, "titan", "Titan", SET["titanAhead"] + 7, solid=True, sky=SKY, **TITAN_LIGHT)
+        print(json.dumps(info), flush=True)
+    elif step == "block":
+        info = matte(e, "block", "Block", SET["titanAhead"] + 0.6, sky=SKY)
+        with open(os.path.join(HERE, "block.json"), "w") as f:
+            json.dump(info, f, indent=1)
+        print(json.dumps(info), flush=True)
+    elif step == "avatar":
+        info = matte(e, "avatar", "Avatar", SET["avAhead"] + 4)
+        with open(os.path.join(HERE, "avatar.json"), "w") as f:
+            json.dump(info, f, indent=1)
+        print(json.dumps(info), flush=True)
     else:
         raise SystemExit(__doc__)
+    run(e)  # (the stage emptied again)
 
 
 if __name__ == "__main__":
