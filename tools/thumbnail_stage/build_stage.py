@@ -3,7 +3,8 @@ thumbnails laid out on a props shelf, and installs the "Thumbnail Stage" Studio 
 
     python tools/thumbnail_stage/build_stage.py            # the whole build (the game place open in Studio, the stage closed)
     python tools/thumbnail_stage/build_stage.py plugin     # only (re)install the plugin
-    python tools/thumbnail_stage/build_stage.py capture [OUT.png]   # the stage's current view at 1920x1080
+    python tools/thumbnail_stage/build_stage.py capture [OUT.png]   # the stage's current view at 1920x1080 (the
+                                                                    # shelf's signs, name plates and BillboardGuis hidden)
     python tools/thumbnail_stage/build_stage.py example    # set up the example scene in the open stage
     (with the stage open: kit, layout, step <names>, patch, save; see the README)
 
@@ -313,7 +314,51 @@ def save(st, stage):
         raise SystemExit("the stage wasn't saved: " + out)
 
 
+# Hides every shelf sign and name plate (the shelf's Label and RowSign parts) and every BillboardGui in the Workspace
+# for the capture, remembering each one's state in an attribute; SHOW_LABELS puts them back exactly.
+HIDE_LABELS = r'''
+local shelf = workspace:FindFirstChild("ThumbnailStage") and workspace.ThumbnailStage:FindFirstChild("Shelf")
+local n = 0
+for _, d in (shelf and shelf:GetDescendants() or {}) do
+	if d:IsA("BasePart") and (d.Name == "Label" or d.Name == "RowSign") and d:GetAttribute("CaptureHidden") == nil then
+		d:SetAttribute("CaptureHidden", d.Transparency)
+		d.Transparency = 1
+		n += 1
+	end
+end
+for _, d in workspace:GetDescendants() do
+	local plateGui = d:IsA("SurfaceGui") and d.Parent and d.Parent:GetAttribute("CaptureHidden") ~= nil
+	if (d:IsA("BillboardGui") or plateGui) and d:GetAttribute("CaptureHidden") == nil then
+		d:SetAttribute("CaptureHidden", d.Enabled)
+		d.Enabled = false
+		n += 1
+	end
+end
+return tostring(n)
+'''
+SHOW_LABELS = r'''
+local n = 0
+for _, d in workspace:GetDescendants() do
+	local was = d:GetAttribute("CaptureHidden")
+	if was ~= nil then
+		if d:IsA("BasePart") then d.Transparency = was else d.Enabled = was end
+		d:SetAttribute("CaptureHidden", nil)
+		n += 1
+	end
+end
+return tostring(n)
+'''
+
+
 def capture(st, stage, out):
+    print(f"labels hidden: {st.luau(stage['id'], HIDE_LABELS)}", flush=True)
+    try:
+        _capture(st, stage, out)
+    finally:
+        print(f"labels shown again: {st.luau(stage['id'], SHOW_LABELS)}", flush=True)
+
+
+def _capture(st, stage, out):
     import io
     from PIL import Image
     st.luau(stage["id"], r'''

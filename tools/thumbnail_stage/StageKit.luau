@@ -453,52 +453,40 @@ local function ribbons(model: Model, blockCF: CFrame, w: number, h: number)
 	end
 end
 
--- The clear version: the kit's own block body as glass with a faint tint, frosted edges and its crack lines in cyan
--- (as in the Titan thumbnail, stage_titan_player.py).
+-- The clear version: a solid-reading block of clear ice round the pet. A plain glass box (the kit's rounded shell made
+-- its edges look uneven through the glass), twelve frost bars of one thickness centred on its edges, a frosted top
+-- face and a faint tinted inner volume, so it reads as a block from any angle and the pet stays clearly visible. No
+-- crack lines: on clear ice the kit's glowing cracks read as stray streaks across the pet (the real look keeps them).
 local function clearIce(model: Model, t, blockCF: CFrame, w: number, h: number)
-	local k = kit()
-	local shell = k.IceShell:Clone()
-	local s = Vector3.new(w / k.IceShell.Size.X, h / k.IceShell.Size.Y, w / k.IceShell.Size.Z)
-	shell.Size = k.IceShell.Size * s
-	shell.CFrame = blockCF
-	shell.TextureID = ""
-	shell.Material = Enum.Material.Glass
-	shell.Color = CLEAR_TINT[t.Id] or CLEAR_TINT.FreshSnow
-	shell.Transparency = 0.62
-	shell.CastShadow = false
-	quiet(shell)
-	shell.Parent = model
-	local centre = k.IceShell.CFrame
-	for _, name in { "IceCrack2" } do
-		local template = k:FindFirstChild(name)
-		if template then
-			local c = template:Clone()
-			local rel = centre:ToObjectSpace(template.CFrame)
-			c.Size = template.Size * s
-			c.CFrame = blockCF * CFrame.new(rel.Position * s) * rel.Rotation
-			c.TextureID = ""
-			c.Material = Enum.Material.Neon
-			c.Color = if t.Mythic then Color3.fromRGB(235, 170, 255) else CRACK
-			c.Transparency = 0
-			c.CastShadow = false
-			quiet(c)
-			c.Parent = model
-		end
-	end
-	local inset, fw = 0.12 * h / 7.8, 0.32 * h / 7.8
-	local hw, hh = w / 2 - inset, h / 2 - inset
-	local function strip(a: Vector3, b: Vector3)
+	local tint = CLEAR_TINT[t.Id] or CLEAR_TINT.FreshSnow
+	local fw = 0.3 * h / 7.8 -- the frost edge's thickness, the same on every edge
+	local function box(name: string, size: Vector3, cf: CFrame, material: Enum.Material, colour: Color3, transparency: number)
 		local part = Instance.new("Part")
-		part.Name = "Frost"
-		part.Material = Enum.Material.SmoothPlastic
-		part.Color = Color3.fromRGB(236, 250, 255)
-		part.Transparency = 0.2
+		part.Name = name
+		part.Size = size
+		part.CFrame = cf
+		part.Material = material
+		part.Color = colour
+		part.Transparency = transparency
 		part.CastShadow = false
-		local pa, pb = blockCF * a, blockCF * b
-		part.Size = Vector3.new(fw, fw, (pb - pa).Magnitude + fw)
-		part.CFrame = CFrame.lookAt((pa + pb) / 2, pb)
 		quiet(part)
 		part.Parent = model
+		return part
+	end
+	-- the glass, and inside it a faint tint (a hair smaller, so their faces never fight)
+	box("IceShell", Vector3.new(w, h, w), blockCF, Enum.Material.Glass, tint, 0.6)
+	box("IceTint", Vector3.new(w, h, w) - Vector3.one * fw * 1.2, blockCF, Enum.Material.SmoothPlastic,
+		tint:Lerp(Color3.fromRGB(90, 170, 255), 0.45), 0.86)
+	-- the top face: frosted, just over the glass, inside the edge bars
+	box("IceTop", Vector3.new(w - fw, 0.06 * h / 7.8, w - fw), blockCF * CFrame.new(0, h / 2 + 0.01, 0), Enum.Material.SmoothPlastic,
+		Color3.fromRGB(232, 248, 255), 0.3)
+	-- the twelve edges, each centred on the box's edge line
+	local hw, hh = w / 2, h / 2
+	local function strip(a: Vector3, b: Vector3)
+		local pa, pb = blockCF * a, blockCF * b
+		local part = box("Frost", Vector3.new(fw, fw, (pb - pa).Magnitude + fw), CFrame.lookAt((pa + pb) / 2, pb),
+			Enum.Material.SmoothPlastic, Color3.fromRGB(236, 250, 255), 0.15)
+		return part
 	end
 	for _, sy in { -1, 1 } do
 		for _, sz in { -1, 1 } do
@@ -515,6 +503,7 @@ local function clearIce(model: Model, t, blockCF: CFrame, w: number, h: number)
 			strip(Vector3.new(sx * hw, sy * hh, -hw), Vector3.new(sx * hw, sy * hh, hw))
 		end
 	end
+	local k = kit()
 	if t.Present then
 		ribbons(model, blockCF, w, h)
 	end
@@ -1517,6 +1506,38 @@ function STEPS.ice()
 	return `{count} blocks`
 end
 
+-- Rebuilds every clear block already in the stage with the current clearIce (the shelf's row and pets frozen in clear
+-- ice), so a change to the look needs no rebuild: build_stage.py step clearice.
+function STEPS.clearice()
+	local blocks, pets = 0, 0
+	for _, prop in props():GetChildren() do
+		if prop:GetAttribute("StageKind") == "Ice" and prop:GetAttribute("IceKind") == "Clear" then
+			local scale = prop:GetScale()
+			prop:ScaleTo(1) -- (ScaleTo is absolute: built at 1, then back to its size)
+			local pivot = prop:GetPivot()
+			local fresh = StageKit.MakeIce("Clear", prop:GetAttribute("BlockType"), pivot * CFrame.new(0, 4, 0), 8)
+			fresh.WorldPivot = pivot
+			for _, child in prop:GetChildren() do
+				if child:IsA("BasePart") then
+					child:Destroy()
+				end
+			end
+			for _, child in fresh:GetChildren() do
+				child.Parent = prop
+			end
+			fresh:Destroy()
+			if math.abs(scale - 1) > 1e-4 then
+				prop:ScaleTo(scale)
+			end
+			blocks += 1
+		elseif prop:GetAttribute("StageKind") == "Pet" and prop:GetAttribute("Ice") == "Clear" then
+			StageKit.Freeze(prop, "Clear")
+			pets += 1
+		end
+	end
+	return `{blocks} clear blocks and {pets} frozen pets rebuilt`
+end
+
 function STEPS.tools()
 	local list = {}
 	for tier = 1, 20 do
@@ -1595,36 +1616,53 @@ function STEPS.finish()
 	return table.concat(parts, ", ")
 end
 
--- The example scene (build_stage.py example): the Iron Pick avatar with the pick on his shoulder, looking back over
--- his shoulder at the camera, beside the Glacier Titan in clear ice, Bright day. Reset Scene puts it all back.
-StageKit.ExampleCamera = { Eye = Vector3.new(-11, 4.5, -25), At = Vector3.new(-1.5, 8.8, 4), Fov = 42 }
+-- The example scene (build_stage.py example): the Iron Pick avatar with the pick on his shoulder, standing on a snow
+-- drift near the camera and looking back over his shoulder at it, and the Glacier Titan in clear ice behind, Bright day.
+-- Reset Scene puts it all back. Why the drift: the camera has to be above the block's top for its top face to show;
+-- from there an avatar standing on flat snow near the camera is seen steeply from above and falls out of the bottom of
+-- the frame. On the drift his head comes up to near the camera's height.
+StageKit.Example = {
+	Eye = Vector3.new(-7.3, 17.9, -21.8), At = Vector3.new(-2.8, 11.1, -3.6), Fov = 40, -- the camera
+	TitanAt = Vector3.new(7, 0, 9), TitanScale = 0.62, TitanTurn = 22, -- degrees past facing the camera: a 3/4 view
+	Drift = 1.4, -- the shelf's snow drift at this scale (crest 8.4 studs), centred under the avatar
+	Feet = Vector3.new(-8.4, 11.4, -9.8), Facing = Vector3.new(1, 0, 0.25), -- the avatar's root and where his body faces
+}
 function STEPS.example()
 	StageKit.Reset()
-	local avatar, titan
+	local avatar, titan, drift
 	for _, prop in props():GetChildren() do
 		local id = prop:GetAttribute("StageId")
 		if id == "Avatar/A" then
 			avatar = prop
 		elseif id == "Pet/SpiritWhale" then
 			titan = prop
+		elseif id == "Scenery/Hill2" then
+			drift = prop
 		end
 	end
-	assert(avatar and titan, "the Iron Pick avatar or the Glacier Titan isn't on the shelf")
-	local view = StageKit.ExampleCamera
+	assert(avatar and titan and drift, "the Iron Pick avatar, the Glacier Titan or the snow drift isn't on the shelf")
+	local view = StageKit.Example
 	local camera = Workspace.CurrentCamera
 	camera.FieldOfView = view.Fov
 	camera.CFrame = CFrame.lookAt(view.Eye, view.At)
 	camera.Focus = CFrame.new(view.At)
 
-	-- the Titan, a little to the right and behind, turned toward the camera
-	titan:ScaleTo(titan:GetScale() * 0.75)
+	-- the Titan behind, to the left, turned a little past facing the camera so its clear block shows two sides and
+	-- its top
+	titan:ScaleTo(titan:GetScale() * view.TitanScale)
 	local y = titan:GetPivot().Y
-	titan:PivotTo(CFrame.lookAt(Vector3.new(4, y, 8), Vector3.new(view.Eye.X, y, view.Eye.Z)))
+	local at = Vector3.new(view.TitanAt.X, y, view.TitanAt.Z)
+	titan:PivotTo(CFrame.lookAt(at, Vector3.new(view.Eye.X, y, view.Eye.Z)) * CFrame.Angles(0, math.rad(view.TitanTurn), 0))
 	StageKit.Freeze(titan, "Clear")
 
-	-- the avatar in front of it, his back three-quarters to the camera, then the head turned back to the camera
-	local feet = Vector3.new(-8, 3, -10)
-	avatar = StageKit.Repose(avatar, CFrame.lookAt(feet, feet + Vector3.new(1, 0, 0.25)), {
+	-- the drift: a squashed ball whose middle sits on the ground, so its dome rises to its crest under his feet
+	drift:ScaleTo(drift:GetScale() * view.Drift)
+	drift:PivotTo(CFrame.new(view.Feet.X, 0, view.Feet.Z))
+
+	-- the avatar near the camera on the right, clear of the block, his back three-quarters to the camera, then the head
+	-- turned back to the camera
+	local feet = view.Feet
+	avatar = StageKit.Repose(avatar, CFrame.lookAt(feet, feet + view.Facing), {
 		Pose = "PickOnShoulder", Face = "Smug", HeldTool = StageKit.IronPick,
 	})
 	avatar = StageKit.Pose(avatar, "LookBack", camera.CFrame)

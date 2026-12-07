@@ -27,7 +27,9 @@ A separate Studio place for setting up store thumbnails by hand. Everything you 
 
    The Backdrop row has pines, mountains, snow hills and a sky panel.
 
-   A freshly built stage opens on the **example scene**: the Iron Pick avatar with the pick on his shoulder, looking back over his shoulder, beside the Glacier Titan in clear ice, in Bright day. **Reset Scene** puts both back on the shelf.
+   A freshly built stage opens on the **example scene** (`store-assets/visual-review/thumbnail-stage/example_scene.png`): the Iron Pick avatar with the pick on his shoulder, standing on the shelf's snow drift close to the camera and looking back over his shoulder at it, and the Glacier Titan in clear ice behind him to the left, seen from a little above so the block's top shows, in Bright day. **Reset Scene** puts all three back on the shelf. Its numbers (camera, Titan, drift, avatar) are in `StageKit.Example`.
+
+   Why the drift: the camera has to be above a block's top to see its top face. From that height, an avatar standing on flat snow near the camera is seen steeply from above and drops out of the bottom of the frame. On the drift his head comes up to about the camera's height. Use the same trick for your own scenes with a big block and a close avatar.
 
 **Never connect Rojo in the stage's window.** While the game's `rojo serve` is running, Rojo pops up in the stage with "Project 'RescuePetsFromTheIce' is serving... Would you like to connect?": press **Dismiss**, never Connect. Connecting would sync the game's scripts into the stage and replace its ReplicatedStorage. The stage puts its own templates back by itself, and the panel warns you if the game's scripts arrived. To clean it up, close the stage without saving and rebuild.
 
@@ -67,7 +69,7 @@ Each button acts on what is selected, and every one can be undone with **Ctrl+Z*
 
 **Ice** (select a pet):
 
-- **Clear ice:** glass with a faint tint and frosted edges, so the pet stays visible.
+- **Clear ice:** a solid-looking block of clear ice: glass with a faint tinted inside, frost edges of the same thickness on every side and a frosted top face, so the pet stays clearly visible. It has no crack lines: on clear ice the kit's glowing cracks read as stray streaks across the pet (the real look keeps them). The top face shows only when the camera is above the block, and the block reads best turned a little from the camera (a 3/4 view).
 - **Real ice:** the game's own block look, with the aura for the pet's rarity.
 - **Mid-shatter:** the block's real pre-cut pieces bursting out.
 - **Remove ice.**
@@ -108,7 +110,7 @@ I'll run:
 python tools/thumbnail_stage/build_stage.py capture store-assets/launch/my_scene.png
 ```
 
-This switches the Device Simulator to HD 1080 at Actual Resolution (so the picture is exactly 1920x1080), brings Studio to the front, captures, and then puts the viewport back to normal. The view you framed with the guide is the one captured. Keep Studio visible: with the display asleep or Studio hidden, the capture comes back black.
+This hides every shelf sign and name plate and every BillboardGui label, switches the Device Simulator to HD 1080 at Actual Resolution (so the picture is exactly 1920x1080), brings Studio to the front, captures, and then puts the viewport and the labels back as they were (even if the capture fails). Scenery's own pictures, like the sky panel, stay. The view you framed with the guide is the one captured. Keep Studio visible: with the display asleep or Studio hidden, the capture comes back black.
 
 ## Rebuild the stage (new pets, a new update)
 
@@ -138,6 +140,7 @@ Other commands, with the stage open:
 | `build_stage.py example` | Sets up the example scene again. |
 | `build_stage.py save` | Saves the stage (refuses if the game's scripts got into it). |
 | `build_stage.py step pets` | Re-runs one layout step: `world`, `avatars`, `pets`, `ice`, `tools`, `scenery` or `finish`. |
+| `build_stage.py step clearice` | Rebuilds every clear block already in the stage (the shelf's row and pets frozen in clear ice) with the current look, after a change to it in `StageKit.luau` (run `kit` first). |
 
 ## Files
 
