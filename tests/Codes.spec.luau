@@ -277,6 +277,12 @@ return function(sources)
 	check(math.abs(base - 373) <= 2 and math.abs(base + W.Panel.Gap + card - 561) <= 2 and math.abs(base + W.Panel.Gap + pill - 457) <= 2,
 		`the window's heights match the design within 2 px ({base}, {base + W.Panel.Gap + card}, {base + W.Panel.Gap + pill})`)
 	check(W.Width - W.Panel.PadX * 2 - W.Row.Gap - W.Redeem.Width > 300, "the input box keeps most of the row")
+	check(W.Styles.Refused == "Amber" and W.Styles.NotFound == "Red" and W.Styles.Expired == "Red" and W.Styles.AlreadyUsed == "Amber"
+		and type(W.RefusedText) == "string" and #W.RefusedText > 0, "Refused is amber with its own message (never silent); NotFound and Expired red")
+	check(W.BigTile.Size > W.Tile.Size and W.BigTile.Icon > W.Tile.Icon and W.BigTile.Amount > W.Tile.Amount, "one reward: a bigger tile than a row of them")
+	local doneWidth = 34 * W.FontScale * 5.5 -- ("Redeemed!" at most this wide)
+	check(W.Card.PadX * 2 + doneWidth + W.Card.Gap + W.BigTile.Size < W.Width - W.Panel.PadX * 2, "...and it fits beside the tick")
+	check(W.FontScale > 1 and W.FontScale < 1.3, "text sizes are lifted by the measured Fredoka One factor, not more")
 
 	return passed
 end

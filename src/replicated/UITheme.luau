@@ -316,7 +316,13 @@ UITheme.CodesWindow = {
 		},
 	},
 	-- which look each result takes
-	Styles = { Success = "Success", NotFound = "Red", Expired = "Red", Refused = "Red", AlreadyUsed = "Amber" },
+	Styles = { Success = "Success", NotFound = "Red", Expired = "Red", Refused = "Amber", AlreadyUsed = "Amber" },
+	RefusedText = "Try again in a moment", -- (any refusal but the four known results: never a silent failure)
+	-- Text sizes below are the design's (Figma) sizes. Roblox draws Fredoka One about 15% smaller at the same size
+	-- (measured against codes_window_states.png: the title 42 px tall against 49, REDEEM 109 px wide against 128), so
+	-- the window multiplies every text size by FontScale. Outlines are the design's pixels as they are (they measured
+	-- the same: the title's 8, REDEEM's 5).
+	FontScale = 1.17,
 	Width = 760,
 	TopSpace = 44, -- transparent space above the panel: the ticket and the close button hang over its edge
 	Panel = { Corner = 26, Outline = 6, Lip = 10, PadY = 26, PadX = 40, Gap = 18 },
@@ -328,14 +334,16 @@ UITheme.CodesWindow = {
 	Input = { Corner = 18, Outline = 3, StateOutline = 4, Pad = 24, Placeholder = 28, Typed = 30 },
 	Redeem = { Width = 210, Corner = 20, Outline = 5, Lip = 6, Text = 32, TextOutline = 5 },
 	Card = { Corner = 20, Outline = 3, PadY = 16, PadX = 20, Gap = 24, TickSize = 64, TickGap = 6, Redeemed = 34, RedeemedOutline = 5 },
-	Tile = { Size = 132, Corner = 18, Outline = 4, Lip = 5, Gap = 14, Icon = 76, Amount = 26, AmountOutline = 4 },
+	Tile = { Size = 132, Corner = 18, Outline = 4, Lip = 5, Gap = 14, Icon = 76, IconTop = 12, Amount = 26, AmountOutline = 4, AmountBottom = 8 },
+	-- a code's only reward: one bigger tile beside the tick, so it feels like a reward
+	BigTile = { Size = 170, Corner = 22, Outline = 4, Lip = 6, Icon = 100, IconTop = 12, Amount = 36, AmountOutline = 5, AmountBottom = 10 },
 	Pill = { Outline = 3, PadY = 10, PadLeft = 14, PadRight = 26, Gap = 12, Dot = 40, DotOutline = 3, Bang = 28, Text = 26 },
 	Footnote = { Size = 22, Height = 27, MinPx = 13.2 }, -- (MinPx: on a small phone it grows to stay this many screen px)
 	-- the window's scale: the screen's height / Height (1 at 1080p, a TV a bit bigger; never under the menus' floor,
 	-- UITheme.Scale.MenuFloor, so a phone starts from a readable size), made small enough that the
-	-- tallest state (Success: from the close button's top, VisualTop px down the window, to the lip) fits the screen
-	-- with Margin px to spare, never under MinScale
-	Scale = { Height = 1080, MinScale = 0.55, Margin = 6, VisualTop = 20 },
+	-- tallest state (Success with one big tile: from the ticket's top, VisualTop px down the window (it hangs above the
+	-- window), to the lip) fits the screen below Roblox's top bar with Margin px to spare, never under MinScale
+	Scale = { Height = 1080, MinScale = 0.45, Margin = 4, VisualTop = -40 },
 	Motion = { TileFrom = 0.6, TileTime = 0.12, TileStart = 0.18, ShakePx = 8, ShakeStep = 0.04 },
 }
 UITheme.Windows.Codes = {

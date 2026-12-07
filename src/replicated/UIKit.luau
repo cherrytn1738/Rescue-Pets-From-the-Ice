@@ -739,7 +739,9 @@ function UIKit.Screen(name: string, displayOrder: number): (ScreenGui, Frame)
 	local edge -- the red outline of a pretend screen (Studio only)
 	local function size()
 		if UIKit.IsPretendScreen() then
-			root.Size = UDim2.fromOffset(UIKit.ScreenSize().X, UIKit.ScreenSize().Y)
+			-- (a screen that ignores the top bar starts at the top of the phone: it gets the whole phone)
+			local area = if gui.IgnoreGuiInset then UIKit.Viewport() else UIKit.ScreenSize()
+			root.Size = UDim2.fromOffset(area.X, area.Y)
 			if not edge then
 				edge = Instance.new("Frame")
 				edge.Name = "StudioScreenEdge"
@@ -759,6 +761,7 @@ function UIKit.Screen(name: string, displayOrder: number): (ScreenGui, Frame)
 	end
 	size()
 	UIKit.OnScreenChanged(size)
+	gui:GetPropertyChangedSignal("IgnoreGuiInset"):Connect(size)
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 	return gui, root
 end

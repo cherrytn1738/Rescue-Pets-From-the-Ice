@@ -9,8 +9,9 @@ The window only sends what was typed (RedeemCode); the server checks the code, g
  * Empty        the blue outline, no result
  * Success      green outline, a card with the tick, "Redeemed!" and one tile per reward the code really gave
                 (CodeTiles): ReadyChime, then the tiles pop in one after another, a Click as each lands
- * NotFound, Expired (and Refused: any other refusal, with the server's message)   red outline and pill
+ * NotFound, Expired   red outline and pill
  * AlreadyUsed  amber outline and pill
+ * Refused      any other refusal (typing too fast, data loading, no answer): amber, "Try again in a moment"
  An error plays Nope and shakes the window. Typing again goes back to Empty.
 
 Gamepad: the input box is selected when the window opens; A on it types (empty) or redeems (a code typed); the
@@ -32,20 +33,30 @@ local T = UITheme.CodesWindow
 local C = T.Colours
 local WHITE = Color3.new(1, 1, 1)
 
--- Heights of the window's parts (the panel's rows), for the window's height in each state.
-local CARD_HEIGHT = T.Card.PadY * 2 + math.max(T.Tile.Size + T.Tile.Lip, T.Card.TickSize + T.Card.TickGap + math.ceil(T.Card.Redeemed * 1.2))
+-- A text size from the design: Roblox draws Fredoka One about 15% smaller than Figma at the same size, so every
+-- size is multiplied by FontScale to read as the design does (outlines stay at the design's pixels).
+local function fs(size: number): number
+	return math.floor(size * T.FontScale + 0.5)
+end
+
+-- Heights of the window's parts (the panel's rows), for the window's height in each state. One reward shows one big
+-- tile (T.BigTile), two or more the row of normal tiles (T.Tile).
+local function cardHeight(rewards: number): number
+	local tile = if rewards == 1 then T.BigTile else T.Tile
+	return T.Card.PadY * 2 + math.max(tile.Size + tile.Lip, T.Card.TickSize + T.Card.TickGap + math.ceil(T.Card.Redeemed * 1.2))
+end
 local PILL_HEIGHT = T.Pill.PadY * 2 + T.Pill.Dot + T.Pill.DotOutline * 2
 local BASE_HEIGHT = T.TopSpace + T.Panel.PadY * 2 + T.Panel.Lip + T.Title.Height + T.Subtitle.Height + T.Row.Height + T.Footnote.Height + T.Panel.Gap * 3
 
-local function heightFor(state: string): number
+local function heightFor(state: string, rewards: number?): number
 	if state == "Success" then
-		return BASE_HEIGHT + T.Panel.Gap + CARD_HEIGHT
+		return BASE_HEIGHT + T.Panel.Gap + cardHeight(rewards or 1)
 	elseif state == "Empty" then
 		return BASE_HEIGHT
 	end
 	return BASE_HEIGHT + T.Panel.Gap + PILL_HEIGHT
 end
-local TALLEST = heightFor("Success")
+local TALLEST = math.max(heightFor("Success", 1), heightFor("Success", 2))
 
 -- The window's scale (UITheme.CodesWindow.Scale): the screen's height over 1080, fitted to the screen.
 local function windowScale(): number
@@ -117,7 +128,7 @@ local options = {
 	theme = "Codes",
 	width = T.Width,
 	height = heightFor("Empty"),
-	titleSize = T.Title.Size,
+	titleSize = fs(T.Title.Size),
 	titleRise = T.TopSpace,
 	titleOutline = T.Title.Outline,
 	closeSize = T.Close.Size,
@@ -132,7 +143,8 @@ local options = {
 		local panel = window.panel
 		local titleY = T.TopSpace + T.Panel.PadY + T.Title.Height / 2
 		window.title.Position = UDim2.fromOffset(width / 2, titleY)
-		window.title.Size = UDim2.fromOffset(width - 2 * (T.Close.Size + T.Panel.PadX), T.Title.Height)
+		-- (taller than its row: the kit fits the title to 95% of its box's height)
+		window.title.Size = UDim2.fromOffset(width - 2 * (T.Close.Size + T.Panel.PadX), math.ceil(fs(T.Title.Size) * 1.12))
 		local shadow = panel:FindFirstChild("TitleShadow") :: TextLabel
 		shadow.Position, shadow.Size = window.title.Position + UDim2.fromOffset(0, 5), window.title.Size
 		local ticket = panel:FindFirstChild("CornerIcon") :: ImageLabel?
@@ -141,13 +153,13 @@ local options = {
 		end
 		local close = panel:FindFirstChild("Close") :: TextButton
 		close.Position = UDim2.new(1, T.Close.Centre.X - T.Width, 0, T.Close.Centre.Y)
-		-- the panel above its lip; centred on what shows (from the close button's top down)
+		-- the panel above its lip; centred on what shows (from the ticket's top, above the window, down to the lip)
 		window.box.Size = UDim2.new(1, 0, 1, -T.TopSpace - T.Panel.Lip)
 		panel.Position = UDim2.new(0.5, 0, 0.5, -T.Scale.VisualTop / 2 * window.scale)
 		-- the smallest text stays readable on a small phone (the only one that would drop under 13 px)
 		local footnote = body:FindFirstChild("Footnote") :: TextLabel?
 		if footnote then
-			footnote.TextSize = math.max(T.Footnote.Size, math.ceil(T.Footnote.MinPx / window.scale))
+			footnote.TextSize = math.max(fs(T.Footnote.Size), math.ceil(T.Footnote.MinPx / window.scale))
 		end
 	end,
 	onOpen = function()
@@ -200,10 +212,10 @@ do
 		rim:Destroy()
 	end
 	local x = visual:FindFirstChild("X") :: TextLabel
-	x.TextSize = T.Close.X
+	x.TextSize = fs(T.Close.X)
 	x:GetPropertyChangedSignal("TextSize"):Connect(function()
-		if x.TextSize ~= T.Close.X then
-			x.TextSize = T.Close.X
+		if x.TextSize ~= fs(T.Close.X) then
+			x.TextSize = fs(T.Close.X)
 		end
 	end)
 	x.Outline.Color, x.Outline.Thickness = C.Outline, T.Close.XOutline
@@ -239,7 +251,7 @@ titleSpace.Size = UDim2.new(1, 0, 0, T.Title.Height)
 titleSpace.LayoutOrder = 1
 titleSpace.Parent = body
 
-local subtitle = text(body, "Subtitle", "Enter a code for free rewards!", T.Subtitle.Size, C.Subtitle)
+local subtitle = text(body, "Subtitle", "Enter a code for free rewards!", fs(T.Subtitle.Size), C.Subtitle)
 subtitle.Size = UDim2.new(1, 0, 0, T.Subtitle.Height)
 subtitle.LayoutOrder = 2
 
@@ -257,7 +269,7 @@ box.BackgroundColor3 = C.Input
 box.TextColor3 = C.Typed
 box.PlaceholderColor3 = C.Placeholder
 box.TextXAlignment = Enum.TextXAlignment.Left
-box.TextSize = T.Input.Placeholder
+box.TextSize = fs(T.Input.Placeholder)
 box:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0, T.Input.Corner)
 local boxLine = box:FindFirstChildOfClass("UIStroke") :: UIStroke
 boxLine.Color, boxLine.Thickness = C.Field.Empty, T.Input.Outline
@@ -268,7 +280,7 @@ local boxPad = box:FindFirstChildOfClass("UIPadding") :: UIPadding
 boxPad.PaddingLeft, boxPad.PaddingRight = UDim.new(0, T.Input.Pad), UDim.new(0, T.Input.Pad)
 UIKit.MarkSelectable(box)
 
-redeem = UIKit.Button(row, "RedeemButton", "REDEEM", "Go", T.Redeem.Text)
+redeem = UIKit.Button(row, "RedeemButton", "REDEEM", "Go", fs(T.Redeem.Text))
 redeem.AnchorPoint = Vector2.new(1, 0)
 redeem.Position = UDim2.fromScale(1, 0)
 redeem.Size = UDim2.fromOffset(T.Redeem.Width, T.Row.Height)
@@ -292,7 +304,7 @@ do
 	-- window's UIScale it would fill the button on a phone)
 	local caption = visual:FindFirstChild("Caption") :: TextLabel
 	caption.TextScaled = false
-	caption.TextSize = T.Redeem.Text
+	caption.TextSize = fs(T.Redeem.Text)
 	caption.Outline.Color, caption.Outline.Thickness = C.Outline, T.Redeem.TextOutline
 	local shadow = Instance.new("Frame")
 	shadow.Name = "Lip"
@@ -313,7 +325,7 @@ result.LayoutOrder = 4
 result.Visible = false
 result.Parent = body
 
-local footnote = text(body, "Footnote", "Not case-sensitive  ·  Each code works once", T.Footnote.Size, C.Footnote)
+local footnote = text(body, "Footnote", "Not case-sensitive  ·  Each code works once", fs(T.Footnote.Size), C.Footnote)
 footnote.Size = UDim2.new(1, 0, 0, T.Footnote.Height)
 footnote.LayoutOrder = 5
 
@@ -322,9 +334,9 @@ footnote.LayoutOrder = 5
 local version = 0 -- (a newer state cancels the tiles still popping in from an older one)
 
 -- The window's height follows the state (the kit reads options.height on every layout).
-local function setHeight(newState: string)
+local function setHeight(newState: string, rewards: number?)
 	state = newState
-	options.height = heightFor(newState)
+	options.height = heightFor(newState, rewards)
 	window.Layout()
 end
 
@@ -350,40 +362,41 @@ local function icon(parent: Instance, name: string, image: string?, size: number
 	return picture
 end
 
--- One reward tile (132 px, gold outline, lip) with the reward's icon above its amount.
-local function tile(parent: Instance, order: number, reward): Frame
+-- One reward tile (gold outline, lip) with the reward's icon above its amount: sizes T.Tile, or T.BigTile for a
+-- code's only reward.
+local function tile(parent: Instance, order: number, reward, sizes): Frame
 	local look = CodeTiles.For(reward)
 	local holder = Instance.new("Frame")
 	holder.Name = "Tile" .. order
 	holder.BackgroundTransparency = 1
-	holder.Size = UDim2.fromOffset(T.Tile.Size, T.Tile.Size + T.Tile.Lip)
+	holder.Size = UDim2.fromOffset(sizes.Size, sizes.Size + sizes.Lip)
 	holder.LayoutOrder = order
 	holder.Parent = parent
 	local face = Instance.new("Frame")
 	face.Name = "Face"
 	face.BackgroundColor3 = WHITE
 	face.BorderSizePixel = 0
-	face.Size = UDim2.fromOffset(T.Tile.Size, T.Tile.Size)
+	face.Size = UDim2.fromOffset(sizes.Size, sizes.Size)
 	face.ZIndex = 5
-	UIKit.Corner(face, T.Tile.Corner)
+	UIKit.Corner(face, sizes.Corner)
 	UIKit.Gradient(face, C.Tile.Top, C.Tile.Bottom)
-	stroke(face, C.Tile.Outline, T.Tile.Outline, true)
+	stroke(face, C.Tile.Outline, sizes.Outline, true)
 	face.Parent = holder
-	lip(holder, face, C.Lip, T.Tile.Lip, T.Tile.Corner)
-	local picture = icon(face, "Icon", look.Icon, T.Tile.Icon)
-	picture.AnchorPoint, picture.Position = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 12)
+	lip(holder, face, C.Lip, sizes.Lip, sizes.Corner)
+	local picture = icon(face, "Icon", look.Icon, sizes.Icon)
+	picture.AnchorPoint, picture.Position = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, sizes.IconTop)
 	picture.ZIndex = 6
-	local amount = text(face, "Amount", look.Text, T.Tile.Amount, C.Amount, T.Tile.AmountOutline)
-	amount.AnchorPoint, amount.Position = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -8)
-	amount.Size = UDim2.fromOffset(T.Tile.Size - 12, math.ceil(T.Tile.Amount * 1.2))
+	local amount = text(face, "Amount", look.Text, fs(sizes.Amount), C.Amount, sizes.AmountOutline)
+	amount.AnchorPoint, amount.Position = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -sizes.AmountBottom)
+	amount.Size = UDim2.fromOffset(sizes.Size - 12, math.ceil(fs(sizes.Amount) * 1.1))
 	amount.ZIndex = 7
-	UIKit.FitOneLine(amount, T.Tile.Amount, T.Tile.AmountOutline)
+	UIKit.FitOneLine(amount, fs(sizes.Amount), sizes.AmountOutline)
 	return holder
 end
 
 local function showSuccess(rewards)
 	result:ClearAllChildren()
-	result.Size = UDim2.new(1, 0, 0, CARD_HEIGHT)
+	result.Size = UDim2.new(1, 0, 0, cardHeight(#rewards))
 	local card = Instance.new("Frame")
 	card.Name = "SuccessCard"
 	card.BackgroundColor3 = C.SuccessCard.Fill
@@ -399,12 +412,12 @@ local function showSuccess(rewards)
 	done.Name = "Redeemed"
 	done.BackgroundTransparency = 1
 	done.LayoutOrder = 1
-	local doneWidth = textWidth("Redeemed!", T.Card.Redeemed) + T.Card.RedeemedOutline * 2
+	local doneWidth = textWidth("Redeemed!", fs(T.Card.Redeemed)) + T.Card.RedeemedOutline * 2
 	done.Size = UDim2.fromOffset(doneWidth, T.Card.TickSize + T.Card.TickGap + math.ceil(T.Card.Redeemed * 1.2))
 	done.Parent = card
 	list(done, Enum.FillDirection.Vertical, T.Card.TickGap)
 	icon(done, "Tick", UIKit.IconImage("Tick"), T.Card.TickSize).LayoutOrder = 1
-	local word = text(done, "Word", "Redeemed!", T.Card.Redeemed, C.Redeemed, T.Card.RedeemedOutline)
+	local word = text(done, "Word", "Redeemed!", fs(T.Card.Redeemed), C.Redeemed, T.Card.RedeemedOutline)
 	word.Size = UDim2.fromOffset(doneWidth, math.ceil(T.Card.Redeemed * 1.2))
 	word.LayoutOrder = 2
 
@@ -413,8 +426,9 @@ local function showSuccess(rewards)
 	tiles.BackgroundTransparency = 1
 	tiles.LayoutOrder = 2
 	local count = math.max(1, #rewards)
-	local rowWidth = count * T.Tile.Size + (count - 1) * T.Tile.Gap
-	tiles.Size = UDim2.fromOffset(rowWidth, T.Tile.Size + T.Tile.Lip)
+	local sizes = if count == 1 then T.BigTile else T.Tile
+	local rowWidth = count * sizes.Size + (count - 1) * T.Tile.Gap
+	tiles.Size = UDim2.fromOffset(rowWidth, sizes.Size + sizes.Lip)
 	tiles.Parent = card
 	list(tiles, Enum.FillDirection.Horizontal, T.Tile.Gap)
 	-- (more tiles than the card holds: the row shrinks to fit)
@@ -428,7 +442,7 @@ local function showSuccess(rewards)
 	UIKit.PlaySound("ReadyChime")
 	local myVersion = version
 	for index, reward in rewards do
-		local holder = tile(tiles, index, reward)
+		local holder = tile(tiles, index, reward, sizes)
 		local pop = Instance.new("UIScale")
 		pop.Name = "PopScale"
 		pop.Scale = T.Motion.TileFrom
@@ -489,19 +503,19 @@ local function showError(style: string, message: string)
 	dotRound.Parent = dot
 	stroke(dot, C.Outline, T.Pill.DotOutline)
 	dot.Parent = dotBox
-	local bang = text(dot, "Bang", "!", T.Pill.Bang, WHITE)
+	local bang = text(dot, "Bang", "!", fs(T.Pill.Bang), WHITE)
 	bang.Size = UDim2.fromScale(1, 1)
 	bang.ZIndex = 6
 
 	-- the message: one line, or two for a long refusal
 	local most = innerWidth - T.Pill.PadLeft - T.Pill.PadRight - T.Pill.Gap - dotBox.Size.X.Offset - 8
-	local words = text(pill, "Message", message, T.Pill.Text, colours.Text)
+	local words = text(pill, "Message", message, fs(T.Pill.Text), colours.Text)
 	words.LayoutOrder = 2
 	words.ZIndex = 5
-	local width = math.min(most, math.ceil(textWidth(message, T.Pill.Text)) + 2)
+	local width = math.min(most, math.ceil(textWidth(message, fs(T.Pill.Text))) + 2)
 	words.Size = UDim2.fromOffset(width, PILL_HEIGHT - T.Pill.PadY * 2)
-	if textWidth(message, T.Pill.Text) > most then
-		UIKit.FitOneLine(words, T.Pill.Text) -- (a long refusal from a reward kind: smaller, on one line)
+	if textWidth(message, fs(T.Pill.Text)) > most then
+		UIKit.FitOneLine(words, fs(T.Pill.Text)) -- (a long refusal from a reward kind: smaller, on one line)
 	end
 end
 
@@ -541,16 +555,19 @@ local function show(reply)
 		kind = "Refused"
 	end
 	local look = T.Styles[kind]
+	-- (a refusal never fails silently: anything but the four known results reads "Try again in a moment", except the
+	-- window's own "Type a code first")
+	local message = if kind == "Refused" and not reply.local_ then T.RefusedText else tostring(reply.message or "")
 	result.Visible = true
 	setOutline(look)
 	if kind == "Success" then
 		showSuccess(if type(reply.rewards) == "table" then reply.rewards else {})
 	else
-		showError(look, tostring(reply.message or ""))
+		showError(look, message)
 		UIKit.PlaySound("Invalid")
 		shake()
 	end
-	setHeight(kind)
+	setHeight(kind, if kind == "Success" and type(reply.rewards) == "table" then #reply.rewards else nil)
 end
 
 -- Redeeming ---------------------------------------------------------------------------------------
@@ -561,7 +578,7 @@ local function send()
 		return
 	end
 	if string.match(box.Text, "^%s*$") then
-		show({ ok = false, result = "Refused", message = "Type a code first" })
+		show({ ok = false, result = "Refused", message = "Type a code first", local_ = true })
 		return
 	end
 	busy = true
@@ -599,7 +616,7 @@ UserInputService.InputBegan:Connect(function(input)
 end)
 -- Typing again goes back to the empty look; the typed code is a little bigger than the placeholder.
 box:GetPropertyChangedSignal("Text"):Connect(function()
-	box.TextSize = if box.Text == "" then T.Input.Placeholder else T.Input.Typed
+	box.TextSize = if box.Text == "" then fs(T.Input.Placeholder) else fs(T.Input.Typed)
 	if state ~= "Empty" and not busy then
 		showEmpty()
 	end

@@ -15,6 +15,11 @@ a gamepad does (selected, Return), waits for the tiles to land and captures:
     notfound      WINTR2026 (no such code)
     expired       LIKES1K (switched off until its likes milestone: reads as expired)
     alreadyused   THAWED again
+    refused       WINTR2026 pressed twice inside the server's 1 s spacing: the second is refused (amber, "Try again
+                  in a moment")
+
+Each shot also says whether the whole window (the ticket hanging over its corner included) is inside the screen below
+Roblox's top bar: the red rectangle a phone capture shows (UIKit's StudioScreenEdge).
 
 Codes are rate-limited (1 s apart, 6 a minute), so it waits between them. Pictures: <tag>_<state>.jpg (the whole
 screen, or the phone's part of it) and <tag>_<state>_window.png (the window alone, for the sheet), in
@@ -35,7 +40,8 @@ OLD = os.path.join(ROOT, "store-assets", "visual-review", "behind-windows", "cod
 CODES_BUTTON = "PlayerGui.HUD.Root.Menu.Grid.CodesButton"
 WINDOW = "PlayerGui.CodesWindow.Root.Panel"
 ROW = WINDOW + ".Box.Body.InputRow"
-STATES = [("empty", None), ("success", "THAWED"), ("notfound", "WINTR2026"), ("expired", "LIKES1K"), ("alreadyused", "THAWED")]
+STATES = [("empty", None), ("success", "THAWED"), ("notfound", "WINTR2026"), ("expired", "LIKES1K"), ("alreadyused", "THAWED"),
+          ("refused", "WINTR2026")]
 
 # The window's bounds on the screen (the panel with the ticket and close button hanging over it), in viewport pixels.
 BOUNDS = r'''
@@ -45,13 +51,22 @@ local inset = GuiService:GetGuiInset().Y
 local x0, y0, x1, y1 = math.huge, math.huge, -math.huge, -math.huge
 for _, item in { panel.Box, panel:FindFirstChild("CornerIcon"), panel.Close, panel:FindFirstChild("BoxLip") } do
 	if item then
-		x0, y0 = math.min(x0, item.AbsolutePosition.X), math.min(y0, item.AbsolutePosition.Y)
-		x1, y1 = math.max(x1, item.AbsolutePosition.X + item.AbsoluteSize.X), math.max(y1, item.AbsolutePosition.Y + item.AbsoluteSize.Y)
+		local at, size = item.AbsolutePosition, item.AbsoluteSize
+		if item.Rotation ~= 0 then -- (a turned picture's corners reach past its box)
+			local turn = math.rad(math.abs(item.Rotation))
+			local grown = size * (math.cos(turn) + math.sin(turn))
+			at, size = at + size / 2 - grown / 2, grown
+		end
+		x0, y0 = math.min(x0, at.X), math.min(y0, at.Y)
+		x1, y1 = math.max(x1, at.X + size.X), math.max(y1, at.Y + size.Y)
 	end
 end
+local root = panel.Parent
+local inside = x0 >= root.AbsolutePosition.X - 0.5 and y0 >= root.AbsolutePosition.Y - 0.5
+	and x1 <= root.AbsolutePosition.X + root.AbsoluteSize.X + 0.5 and y1 <= root.AbsolutePosition.Y + root.AbsoluteSize.Y + 0.5
 local view = workspace.CurrentCamera.ViewportSize
 return game:GetService("HttpService"):JSONEncode({ x0 = x0, y0 = y0 + inset, x1 = x1, y1 = y1 + inset, vw = view.X, vh = view.Y,
-	scale = panel.WindowScale.Scale, state = find("%WINDOW%.Box.Body.Result").Visible })
+	scale = panel.WindowScale.Scale, inside = inside })
 '''.replace("%WINDOW%", WINDOW)
 
 
@@ -97,7 +112,8 @@ def shoot(args):
         box = (max(0, round((bounds["x0"] - pad) * k)), max(0, round((bounds["y0"] - pad) * k)),
                min(image.width, round((bounds["x1"] + pad) * k)), min(image.height, round((bounds["y1"] + pad) * k)))
         image.crop(box).save(os.path.join(OUT, name + "_window.png"))
-        print("saved", name, f"(window scale {bounds['scale']:.3f})", flush=True)
+        print("saved", name, f"(window scale {bounds['scale']:.3f}, inside the screen below the top bar: "
+              f"{'yes' if bounds['inside'] else 'NO'})", flush=True)
 
     if args.screen:
         w, h = args.screen.split("x")
@@ -109,9 +125,12 @@ def shoot(args):
         press(CODES_BUTTON)
         time.sleep(0.8)
         if code:
-            time.sleep(1.2)  # (the server takes one attempt a second)
+            time.sleep(1.2 if state != "refused" else 11)  # (the server takes one attempt a second, six a minute)
             luau(f'find("{ROW}.CodeBox").Text = "{code}" task.wait(0.2) return ""')
             press(ROW + ".RedeemButton")
+            if state == "refused":
+                time.sleep(0.15)
+                press(ROW + ".RedeemButton")  # (inside the 1 s spacing: refused)
             time.sleep(1.6)  # (the tiles pop in, the shake settles)
         luau('GuiService.SelectedObject = nil task.wait(0.3) return ""')
         bounds = json.loads(luau(BOUNDS) or "{}")
@@ -163,7 +182,7 @@ def sheet():
     label(draw, (gap, y), "FIGMA: EMPTY, SUCCESS (example rewards), NOT FOUND, ALREADY USED")
     canvas.paste(states_fit, (gap, y + head))
     y += head + states_fit.height + gap
-    label(draw, (gap, y), "BUILD (PC): EMPTY, SUCCESS (THAWED's real reward), NOT FOUND, EXPIRED, ALREADY USED")
+    label(draw, (gap, y), "BUILD (PC): EMPTY, SUCCESS (THAWED's one real reward: the big tile), NOT FOUND, EXPIRED, ALREADY USED, REFUSED")
     for i, image in enumerate(mine_fit):
         canvas.paste(image, (gap + i * (cell + gap), y + head))
     y += head + max(i.height for i in mine_fit) + gap
