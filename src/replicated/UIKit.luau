@@ -806,7 +806,8 @@ end
 --   onClose(). Bigger looks (ShowcaseKit.Window sets these): titleSize, titleRise, titleOutline,
 --   closeSize, cornerIcon (an image id: a big picture over the window's top-left corner) and
 --   cornerIconSize. besideMenu = true: the window fits in the space right of the HUD's menu column (it never
---   covers the menu buttons), centred there.
+--   covers the menu buttons), centred there. scale = a function returning the window's own scale (in place of
+--   MenuScale: the Codes window's design scale).
 -- Returns window: { gui, root, panel, box, content, title, Open(), Close(), Toggle(), IsOpen() }.
 function UIKit.Window(name: string, titleText: string, options)
 	options = options or {}
@@ -944,7 +945,7 @@ function UIKit.Window(name: string, titleText: string, options)
 	window.SelectFirst = selectFirst
 
 	local function layout()
-		local menuScale = UIKit.MenuScale()
+		local menuScale = if options.scale then options.scale() else UIKit.MenuScale()
 		local screen = root.AbsoluteSize
 		if screen.X < 10 then
 			screen = UIKit.ScreenSize()

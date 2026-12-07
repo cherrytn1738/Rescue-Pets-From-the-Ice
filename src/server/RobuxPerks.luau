@@ -121,6 +121,9 @@ Kinds.CrystalBundle = {
 		local data = PlayerData.Edit(player)
 		local amount = math.max(reward.Minimum or 0, RobuxPerks.BundleAmount(player, data, reward.Seconds)) -- (Minimum: an advent door)
 		Economy.Grant(player, data, amount, context.Source or "Bundle", context.Sku or context.Key)
+		if type(context.Granted) == "table" then -- (a code's reward tile: CodeService)
+			table.insert(context.Granted, { Kind = "Crystals", Amount = amount })
+		end
 		return `{NumberFormat.Short(amount)} crystals`
 	end,
 }

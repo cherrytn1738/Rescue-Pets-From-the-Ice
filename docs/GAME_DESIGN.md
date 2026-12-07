@@ -1013,7 +1013,7 @@ A plan for Claude Code: what is saved, where the numbers live, and how the clien
 | BuyUpgrade | upgradeId | Checks unlock rule and price |
 | EquipPet, CombineGolden, DeletePet | Pet uids | Checks ownership and slots |
 | Rebirth | Nothing | Checks requirement, resets, grants Frost Cores |
-| RedeemCode | Code text | Server-only code table |
+| RedeemCode | Code text | Server-only code table; answers the result (Success, NotFound, Expired, AlreadyUsed) and the rewards given |
 | CometTap | Nothing | Only next to a standing Ice Comet, once per player per comet: gives Comet Power |
 | DailyRequest | "Claim" | One claim per UTC day: the day's rewards |
 | EquipTool | A tool tier, or an exclusive tool's id | Checks it's owned (this run, or won), puts it in the hand |

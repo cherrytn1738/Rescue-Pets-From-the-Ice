@@ -289,6 +289,59 @@ UITheme.Icons.ServerLuck = UITheme.ShopIcons.ServerLuck
 -- The showcase look (ShowcaseKit): window title, corner picture and close button sizes, in menu units.
 UITheme.Showcase = { TitleSize = 92, TitleRise = 50, TitleOutline = 8, CornerIcon = 170, CloseSize = 78, SectionSize = 44, CardTitle = 38 }
 
+-- The Codes window (CodesWindow.client), from its design (store-assets/visual-review/codes-redesign/figma/SPEC.md).
+-- Sizes are pixels at 1920x1080: the window lays out in them under one UIScale (1 at 1080p), so it shrinks by
+-- the same factor on every screen (Scale: the factor's rule). States: Empty, Success, NotFound, Expired,
+-- AlreadyUsed (and Refused: the server's other refusals, in the red style).
+UITheme.CodesWindow = {
+	Colours = {
+		Outline = rgb(11, 21, 38),
+		Lip = rgb(6, 12, 23), -- the panel's and the tiles' hard shadow
+		Subtitle = rgb(220, 235, 255),
+		Input = rgb(14, 28, 51),
+		Placeholder = rgb(127, 156, 196),
+		Typed = WHITE,
+		Footnote = rgb(159, 182, 214),
+		Redeem = { rgb(75, 224, 138), rgb(31, 164, 87), rgb(14, 90, 46) }, -- top, bottom, lip
+		Close = { rgb(255, 90, 100), rgb(212, 42, 58), rgb(122, 19, 32) },
+		SuccessCard = { Fill = rgb(18, 58, 42), Outline = rgb(61, 209, 122) },
+		Redeemed = rgb(140, 255, 178),
+		Tile = { Top = rgb(46, 90, 143), Bottom = rgb(27, 53, 92), Outline = rgb(255, 211, 77) },
+		Amount = rgb(255, 226, 122),
+		-- the input's outline by state, and the error pills (fill, outline and "!" dot, text)
+		Field = { Empty = rgb(62, 107, 163), Success = rgb(61, 209, 122), Red = rgb(255, 90, 106), Amber = rgb(255, 181, 71) },
+		Pills = {
+			Red = { Fill = rgb(74, 16, 25), Outline = rgb(255, 90, 106), Text = rgb(255, 212, 216) },
+			Amber = { Fill = rgb(74, 50, 10), Outline = rgb(255, 181, 71), Text = rgb(255, 235, 194) },
+		},
+	},
+	-- which look each result takes
+	Styles = { Success = "Success", NotFound = "Red", Expired = "Red", Refused = "Red", AlreadyUsed = "Amber" },
+	Width = 760,
+	TopSpace = 44, -- transparent space above the panel: the ticket and the close button hang over its edge
+	Panel = { Corner = 26, Outline = 6, Lip = 10, PadY = 26, PadX = 40, Gap = 18 },
+	Ticket = { Size = 150, Rotation = -12, Centre = Vector2.new(52, 49) }, -- (a centre measured on the design's pictures)
+	Close = { Size = 84, Corner = 20, Outline = 5, Lip = 6, X = 50, XOutline = 5, Centre = Vector2.new(740, 62) },
+	Title = { Size = 64, Outline = 8, Height = 78 },
+	Subtitle = { Size = 26, Height = 32 },
+	Row = { Height = 76, Gap = 14 },
+	Input = { Corner = 18, Outline = 3, StateOutline = 4, Pad = 24, Placeholder = 28, Typed = 30 },
+	Redeem = { Width = 210, Corner = 20, Outline = 5, Lip = 6, Text = 32, TextOutline = 5 },
+	Card = { Corner = 20, Outline = 3, PadY = 16, PadX = 20, Gap = 24, TickSize = 64, TickGap = 6, Redeemed = 34, RedeemedOutline = 5 },
+	Tile = { Size = 132, Corner = 18, Outline = 4, Lip = 5, Gap = 14, Icon = 76, Amount = 26, AmountOutline = 4 },
+	Pill = { Outline = 3, PadY = 10, PadLeft = 14, PadRight = 26, Gap = 12, Dot = 40, DotOutline = 3, Bang = 28, Text = 26 },
+	Footnote = { Size = 22, Height = 27, MinPx = 13.2 }, -- (MinPx: on a small phone it grows to stay this many screen px)
+	-- the window's scale: the screen's height / Height (1 at 1080p, a TV a bit bigger; never under the menus' floor,
+	-- UITheme.Scale.MenuFloor, so a phone starts from a readable size), made small enough that the
+	-- tallest state (Success: from the close button's top, VisualTop px down the window, to the lip) fits the screen
+	-- with Margin px to spare, never under MinScale
+	Scale = { Height = 1080, MinScale = 0.55, Margin = 6, VisualTop = 20 },
+	Motion = { TileFrom = 0.6, TileTime = 0.12, TileStart = 0.18, ShakePx = 8, ShakeStep = 0.04 },
+}
+UITheme.Windows.Codes = {
+	top = rgb(44, 79, 128), bottom = rgb(23, 42, 74), checker = rgb(0, 10, 30), title = WHITE, transparency = 0, outline = 6,
+}
+
 UITheme.Sizes = {
 	Outline = 4, -- windows, cards, buttons
 	ThinOutline = 3, -- tiles, troughs, fields

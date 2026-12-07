@@ -39,6 +39,9 @@ function RewardService.Start()
 				return nil, "Couldn't give the crystals."
 			end
 			Economy.Grant(player, data, amount, context.Source or "Code", context.Sku or context.Key)
+			if type(context.Granted) == "table" then -- (a code's reward tile: CodeService)
+				table.insert(context.Granted, { Kind = "Crystals", Amount = amount })
+			end
 			PlayerData.Publish(player)
 			return `{NumberFormat.Short(amount)} crystals`
 		end,

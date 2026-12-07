@@ -86,16 +86,54 @@ function CodeRules.AllowAttempt(history, now: number, limit): boolean
 	return true
 end
 
--- The message a player sees for each refusal.
+-- The message a player sees for each refusal (the Codes window shows it in its pill).
 CodeRules.Messages = {
-	Empty = "Type a code first.",
-	Unknown = "That code doesn't exist. Check the spelling.",
-	Expired = "That code has expired.",
-	EventOff = "That code only works during its event.",
-	Used = "You already redeemed that code.",
-	TooFast = "Too many tries. Wait a moment, then try again.",
-	DataNotReady = "Your data is still loading.",
+	Empty = "Type a code first",
+	Unknown = "That code doesn't exist",
+	Expired = "This code has expired",
+	EventOff = "This code has expired", -- (its event is over: to a player, that is an expired code)
+	Used = "You already used this code",
+	TooFast = "Too many tries. Wait a moment",
+	DataNotReady = "Your data is still loading",
 }
+
+-- The result type the Codes window shows for each reason (its outline and pill colour): NotFound and
+-- Expired red, AlreadyUsed amber, Success green. Anything else (typing too fast, data loading, a
+-- reward that can't apply now) is Refused: red, with its own message.
+CodeRules.Results = {
+	Unknown = "NotFound",
+	Expired = "Expired",
+	EventOff = "Expired",
+	Used = "AlreadyUsed",
+}
+
+function CodeRules.ResultFor(reason: string?): string
+	return CodeRules.Results[reason or ""] or "Refused"
+end
+
+-- What a reward gave, for the window's reward tile: { Kind, Amount?, Seconds?, Count?, CreatureId?,
+-- Golden?, Pass? }, only plain values copied from the config. granted: the amount the reward kind
+-- reported (crystals from minutes of income are only known once given), else nil.
+function CodeRules.Item(reward, granted)
+	if type(granted) == "table" and type(granted.Kind) == "string" then
+		return granted
+	end
+	local item = { Kind = tostring(reward.Kind) }
+	for _, key in { "Amount", "Seconds", "Count" } do
+		if type(reward[key]) == "number" then
+			item[key] = reward[key]
+		end
+	end
+	for _, key in { "CreatureId", "Pass" } do
+		if type(reward[key]) == "string" then
+			item[key] = reward[key]
+		end
+	end
+	if reward.Golden == true then
+		item.Golden = true
+	end
+	return item
+end
 
 -- Load-time check of a code list: every code readable, no two the same once normalized, every
 -- expiry date readable.

@@ -61,6 +61,20 @@ return function(sources)
 	for _, reason in { "Empty", "Unknown", "Expired", "EventOff", "Used", "TooFast", "DataNotReady" } do
 		check(type(CodeRules.Messages[reason]) == "string" and #CodeRules.Messages[reason] > 0, "a clear message for " .. reason)
 	end
+	-- the Codes window's result types (its outline and pill colours)
+	check(CodeRules.ResultFor("Unknown") == "NotFound" and CodeRules.ResultFor("Expired") == "Expired" and CodeRules.ResultFor("Used") == "AlreadyUsed",
+		"reasons -> the window's result types: NotFound, Expired, AlreadyUsed")
+	check(CodeRules.ResultFor("EventOff") == "Expired" and CodeRules.Messages.EventOff == "This code has expired", "an event's code after its event reads as Expired")
+	check(CodeRules.ResultFor("TooFast") == "Refused" and CodeRules.ResultFor(nil) == "Refused", "any other refusal is Refused (red, its own message)")
+	check(CodeRules.Messages.Unknown == "That code doesn't exist" and CodeRules.Messages.Expired == "This code has expired"
+		and CodeRules.Messages.Used == "You already used this code", "the design's three messages")
+	-- a reward, as the window's tile reads it
+	local item = CodeRules.Item({ Kind = "LuckPotion", Seconds = 900, Note = "not sent" })
+	check(item.Kind == "LuckPotion" and item.Seconds == 900 and item.Note == nil, "a reward's tile item: its kind and plain amounts only")
+	item = CodeRules.Item({ Kind = "Pet", CreatureId = "SealPup", Golden = true })
+	check(item.CreatureId == "SealPup" and item.Golden == true, "...a pet's creature and Golden")
+	check(CodeRules.Item({ Kind = "CrystalBundle", Seconds = 600 }, { Kind = "Crystals", Amount = 4321 }).Amount == 4321,
+		"...and what the kind reported giving wins (crystals from minutes of income)")
 
 	-- Rate limit ------------------------------------------------------------------------------------
 	local history, limit = {}, { MinSeconds = 1, PerMinute = 6 }
@@ -90,10 +104,13 @@ return function(sources)
 	-- that can't always apply); anything else is a kind the game doesn't know.
 	local room, given = {}, {}
 	local fakeRewards = {
-		Give = function(player, product)
+		Give = function(player, product, context)
 			table.insert(given, product)
 			local reward = product.Reward
-			if reward.Kind == "Test" then
+			if reward.Kind == "Bundle" then
+				table.insert(context.Granted, { Kind = "Crystals", Amount = 1234 })
+				return "1.23K crystals"
+			elseif reward.Kind == "Test" then
 				dataOf[player].Points += reward.Amount
 				return `{reward.Amount} points`
 			elseif reward.Kind == "Limited" then
@@ -150,6 +167,7 @@ return function(sources)
 	table.insert(CodesConfig.Codes, { Code = "ROOMTEST", Name = "Ice Crate", Reward = { Kind = "Limited" }, Active = true })
 	table.insert(CodesConfig.Codes, { Code = "NOKIND", Reward = { Kind = "Unbuilt" }, Active = true })
 	table.insert(CodesConfig.Codes, { Code = "XMASTEST", Reward = { Kind = "Test", Amount = 7 }, Active = true, Event = "Christmas" })
+	table.insert(CodesConfig.Codes, { Code = "BUNDLETEST", Reward = { Kind = "Bundle", Seconds = 600 }, Active = true })
 	modules.PlayerData = fakeData
 	modules.PurchaseRewards = fakeRewards
 	local christmasOn = false
@@ -168,22 +186,31 @@ return function(sources)
 	dataOf[player] = { Points = 0, Codes = {} }
 	reply = redeem("release")
 	check(reply.ok and dataOf[player].Points == 5 and dataOf[player].Codes[1] == "RELEASE", "RELEASE (any case): its reward, and the code is saved as redeemed")
+	check(reply.result == "Success" and #reply.rewards == 1 and reply.rewards[1].Kind == "Test" and reply.rewards[1].Amount == 5,
+		"...the reply says Success and lists the reward it gave (the window's tiles)")
 	check(given[1].Key == "Code_RELEASE" and given[1].Name == "reward" and given[1].Reward.Kind == "Test", "the reward goes through PurchaseRewards as product Code_<CODE>")
 	check(important >= 1 and published >= 1 and string.find(reply.message, "5 points", 1, true), "...an important save is asked for, and the message says what it gave")
 	reply = redeem(" Release ")
 	check(not reply.ok and reply.message == CodeRules.Messages.Used and dataOf[player].Points == 5 and #dataOf[player].Codes == 1, "the same code again: already redeemed, nothing given")
+	check(reply.result == "AlreadyUsed" and reply.rewards == nil, "...result AlreadyUsed, no rewards")
 	reply = redeem("ROOMTEST")
 	check(not reply.ok and string.find(reply.message, "No room for the Ice Crate", 1, true) and #dataOf[player].Codes == 1,
 		"a reward that can't apply now: refused with a clear message, and NOT used up (its own Name in the message)")
+	check(reply.result == "Refused", "...result Refused (the window shows the message in red)")
 	room[player] = 1
 	reply = redeem("roomtest")
 	check(reply.ok and dataOf[player].Codes[2] == "ROOMTEST" and room[player] == 0, "...and works once it can")
 	reply = redeem("NOKIND")
 	check(not reply.ok and reply.message == "This reward isn't available yet." and #dataOf[player].Codes == 2, "a reward kind the game doesn't have: refused, code not used up")
 	reply = redeem("NOSUCHCODE")
-	check(not reply.ok and reply.message == CodeRules.Messages.Unknown, "an unknown code: clear message")
+	check(not reply.ok and reply.message == CodeRules.Messages.Unknown and reply.result == "NotFound", "an unknown code: clear message, result NotFound")
 	reply = redeem("OLDCODE")
 	check(not reply.ok and reply.message == CodeRules.Messages.Expired and #dataOf[player].Codes == 2, "an expired code: clear message, nothing given")
+	check(reply.result == "Expired", "...result Expired")
+	reply = redeem("BUNDLETEST")
+	check(reply.ok and reply.rewards[1].Kind == "Crystals" and reply.rewards[1].Amount == 1234,
+		"a reward whose amount is known only once given (minutes of income): the tile gets the crystals it really gave")
+	table.remove(dataOf[player].Codes, table.find(dataOf[player].Codes, "BUNDLETEST"))
 	reply = redeem("   ")
 	check(not reply.ok and reply.message == CodeRules.Messages.Empty, "nothing typed: clear message")
 	reply = redeem({ "not", "text" })
@@ -200,7 +227,7 @@ return function(sources)
 	clock += 5
 	CodeService.Redeem(player, "NOPE")
 	reply = CodeService.Redeem(player, "RELEASE")
-	check(not reply.ok and reply.message == CodeRules.Messages.TooFast, "attempts closer than 1 s apart are refused")
+	check(not reply.ok and reply.message == CodeRules.Messages.TooFast and reply.result == "Refused", "attempts closer than 1 s apart are refused")
 	local spammer = { Name = "Spammer", UserId = 6 }
 	dataOf[spammer] = { Points = 0, Codes = {} }
 	local refused = 0
@@ -225,6 +252,31 @@ return function(sources)
 	reply = CodeService.Redeem(collector, "FROSTY")
 	check(reply.ok and #dataOf[collector].Codes == 200 and dataOf[collector].Codes[200] == "FROSTY" and dataOf[collector].Codes[1] == "OLD2",
 		"redeeming with 200 codes saved keeps the most recent 200 (the save would refuse more)")
+
+	-- The window's reward tiles (src/replicated/CodeTiles.luau) ------------------------------------
+	local UITheme = load("UITheme")
+	load("NumberFormat")
+	local CodeTiles = load("CodeTiles")
+	local look = CodeTiles.For({ Kind = "Crystals", Amount = 5000 })
+	check(look.Text == "+5K" and look.Icon == UITheme.Icons.Crystal, "crystals: the crystal icon, \"+5K\"")
+	look = CodeTiles.For({ Kind = "LuckPotion", Seconds = 900 })
+	check(look.Text == "15 MIN" and look.Icon == UITheme.Icons.LuckPotionCut, "a Luck Potion: the bottle, \"15 MIN\"")
+	check(CodeTiles.For({ Kind = "CometPower", Seconds = 45 }).Text == "45 SEC", "under a minute: seconds")
+	check(CodeTiles.For({ Kind = "MythicBlock", Count = 3 }).Text == "x3" and CodeTiles.For({ Kind = "MythicBlock", Count = 3 }).Icon == UITheme.Icons.MythicBlock3,
+		"Mythic Blocks: the count, the 3-pack's picture")
+	look = CodeTiles.For({ Kind = "Pet", CreatureId = "SealPup" })
+	check(look.Icon == UITheme.Icons.Creature_SealPup and look.Text == "PET", "a pet: the creature's picture")
+	look = CodeTiles.For({ Kind = "SomethingNew" })
+	check(look.Icon == UITheme.Icons.Codes and look.Text == "+1", "a kind without a tile look: the ticket, never an error")
+	check(type(CodeTiles.For(nil).Text) == "string", "...even for nothing")
+	-- the design's sizes add up to its measured heights (SPEC.md: Empty 373, Success 561, errors 457)
+	local W = UITheme.CodesWindow
+	local base = W.TopSpace + W.Panel.PadY * 2 + W.Panel.Lip + W.Title.Height + W.Subtitle.Height + W.Row.Height + W.Footnote.Height + W.Panel.Gap * 3
+	local card = W.Card.PadY * 2 + math.max(W.Tile.Size + W.Tile.Lip, W.Card.TickSize + W.Card.TickGap + math.ceil(W.Card.Redeemed * 1.2))
+	local pill = W.Pill.PadY * 2 + W.Pill.Dot + W.Pill.DotOutline * 2
+	check(math.abs(base - 373) <= 2 and math.abs(base + W.Panel.Gap + card - 561) <= 2 and math.abs(base + W.Panel.Gap + pill - 457) <= 2,
+		`the window's heights match the design within 2 px ({base}, {base + W.Panel.Gap + card}, {base + W.Panel.Gap + pill})`)
+	check(W.Width - W.Panel.PadX * 2 - W.Row.Gap - W.Redeem.Width > 300, "the input box keeps most of the row")
 
 	return passed
 end

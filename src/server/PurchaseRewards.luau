@@ -25,7 +25,9 @@ sold registers its own kind, for example:
 A product whose kind isn't registered can't be given: the shop refuses it and its receipt stays
 unresolved (NotProcessedYet), so no one pays for nothing.
 context: { giftFrom = the sender's name, for a gift; Prompting = true when the shop asks before opening Roblox's
-prompt (a receipt's CanGive has no Prompting); anything else the caller adds }.
+prompt (a receipt's CanGive has no Prompting); Granted = a list a kind may add { Kind, Amount } to when the amount
+is only known once given (crystals from minutes of income: the Codes window's reward tiles); anything else the caller
+adds }.
 
 A kind may also have hooks the shop calls around Roblox's prompt (WelcomeBackDouble uses them: its offer is
 bound to the prompt): OnPrompt(player, reward) just before the prompt opens, OnPromptFinished(player, reward,
