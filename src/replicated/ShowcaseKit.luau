@@ -651,6 +651,36 @@ function ShowcaseKit.RoundButton(parent: Instance, name: string, iconKey: string
 	return button
 end
 
+-- A small green square button with a big white "+" (UITheme.Hud.Friends.Plus: the friend boost's invite), built at
+-- Plus px: the Green palette, a dark outline and a hard lip, like the menu tiles.
+function ShowcaseKit.PlusButton(parent: Instance, name: string): TextButton
+	local F = Hud.Friends
+	local T = Hud.Tile
+	local palette = paletteFor("Green")
+	local button = UIKit.Button(parent, name, "", "Go")
+	button.Size = UDim2.fromOffset(F.Plus, F.Plus)
+	local visual = button.Visual
+	visual.ZIndex = 2
+	visual.Face.Color = ColorSequence.new(palette.top, palette.bottom)
+	visual.UICorner.CornerRadius = UDim.new(0, 14)
+	visual.UIStroke.Thickness, visual.UIStroke.Color = T.Outline, Hud.Outline
+	visual.Studs:Destroy()
+	visual.Edge:Destroy()
+	local rim = visual.Rim
+	rim.Size = UDim2.new(1, -8, 1, -8)
+	rim.UICorner.CornerRadius = UDim.new(0, 10)
+	rim.UIStroke.Color, rim.UIStroke.Thickness, rim.UIStroke.Transparency = palette.rim, 2, 0.25
+	lipUnder(button, visual, palette.bottom:Lerp(Color3.new(0, 0, 0), 1 - T.LipShade), 5, UDim.new(0, 14))
+	local mark = UIKit.Label(visual, "Mark", "+", hudText(F.PlusText))
+	mark.Size = UDim2.fromScale(1, 1)
+	mark.Position = UDim2.fromOffset(0, -2)
+	mark.TextXAlignment = Enum.TextXAlignment.Center
+	mark.TextTruncate = Enum.TextTruncate.None
+	mark.Outline.Thickness, mark.Outline.Color = 5, Hud.Outline
+	mark.ZIndex = visual.ZIndex + 4
+	return button
+end
+
 -- An offer's price hanging under its bottom edge (UITheme.Hud.Offer): "ONLY", the Robux icon in a dark round badge and the
 -- price, in green with a heavy outline. Returns the row (AnchorPoint 0.5, 0.5: put its centre on the edge) and
 -- set(price).

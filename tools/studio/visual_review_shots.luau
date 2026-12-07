@@ -1744,6 +1744,34 @@ shot("ui/window_rebirth_ready", function()
 	uiCamera()
 	return { Clicks = { menu("Rebirth") }, Close = { closeOf("Rebirth") }, Wait = 1.5 }
 end, PHONES)
+-- A HUD button wherever it is now (DAILY and INVITE move to the right-hand column on touch screens).
+local function hudButton(name: string): string
+	local hud = me.PlayerGui:FindFirstChild("HUD")
+	local found = hud and hud:FindFirstChild(name .. "Button", true)
+	return if found then (string.gsub(found:GetFullName(), "^Players%.", "game.Players.")) else menu(name)
+end
+-- The daily calendar: today's day ready (day 4 of the second week), then claimed.
+shot("ui/window_daily", function()
+	dbg("DailySetDay", { Day = 4, Weeks = 1 })
+	home()
+	uiCamera()
+	return { Clicks = { hudButton("Daily") }, Close = { closeOf("Daily") }, Wait = 1.5 }
+end, PHONES)
+shot("ui/window_daily_claimed", function()
+	dbg("DailySetDay", { Day = 4, Weeks = 1 })
+	dbg("DailyClaimNow")
+	home()
+	uiCamera()
+	task.wait(4) -- (the claim's reward moment passes)
+	return { Clicks = { hudButton("Daily") }, Close = { closeOf("Daily") }, Wait = 1.5 }
+end, PHONES)
+-- The advent calendar on 7 December with the first doors open.
+shot("ui/window_advent", function()
+	dbg("AdventPretendDay", { Day = 7 })
+	home()
+	uiCamera()
+	return { Clicks = { hudButton("Advent") }, Close = { closeOf("Advent") }, Wait = 1.5 }
+end, PHONES)
 shot("ui/window_settings", function()
 	home()
 	uiCamera()
@@ -1954,10 +1982,34 @@ shot("ui/made_room_toast", function()
 	end
 	return { Wait = 0.6 }
 end, PHONES)
+-- Too many pets: the red "Too many pets!" pill under the block bar (and the friend boost line, the offer and the menu
+-- round it). The bunnies it adds are deleted again by "?cleanup" (VisualReviewPetsBefore).
+shot("ui/hud_too_many_pets", function()
+	if not workspace:GetAttribute("VisualReviewPetsBefore") then
+		local uids = {}
+		for _, pet in pets() do
+			table.insert(uids, pet.Uid)
+		end
+		workspace:SetAttribute("VisualReviewPetsBefore", HttpService:JSONEncode(uids))
+	end
+	dbg("FillPets", { Count = CreatureConfig.Pets.InventorySize + 3, Locked = "Off" })
+	freshBlock(15, "AuroraFox")
+	uiCamera()
+	return { Wait = 1.5 }
+end, PHONES)
 shot("ui/server_message", function()
 	home()
 	uiCamera()
 	dbg("PreviewRestartWarning")
+	return { Wait = 1.2 }
+end, PHONES)
+-- The admin window's Announce: the message panel every player in the server sees (Announcements, ServerNotices.client).
+shot("ui/server_announce", function()
+	home()
+	uiCamera()
+	ReplicatedStorage.AdminRequest:InvokeServer("Run", {
+		Action = "Announce", Args = { Text = "Double crystals weekend starts now. Have fun!" }, Confirmed = true,
+	})
 	return { Wait = 1.2 }
 end, PHONES)
 
@@ -2577,6 +2629,26 @@ elseif SHOT == "?cleanup" then
 	workspace:SetAttribute("StudioScreenSize", nil)
 	workspace:SetAttribute("StudioGamepad", nil)
 	workspace:SetAttribute("StudioTenFoot", nil)
+	-- the pets a shot added (ui/hud_too_many_pets) go again
+	local before = workspace:GetAttribute("VisualReviewPetsBefore")
+	if type(before) == "string" then
+		local ok, uids = pcall(HttpService.JSONDecode, HttpService, before)
+		if ok and type(uids) == "table" then
+			local kept, extra = {}, {}
+			for _, uid in uids do
+				kept[uid] = true
+			end
+			for _, pet in pets() do
+				if not kept[pet.Uid] then
+					table.insert(extra, pet.Uid)
+				end
+			end
+			if #extra > 0 then
+				ReplicatedStorage.PetRequest:InvokeServer("Delete", extra)
+			end
+		end
+		workspace:SetAttribute("VisualReviewPetsBefore", nil)
+	end
 	game:GetService("GuiService").SelectedObject = nil
 	for _, gui in me.PlayerGui:GetChildren() do
 		if gui:IsA("ScreenGui") and (gui:GetAttribute("VisualReviewHidden") or gui.Name == "HUD" or string.find(gui.Name, "Debug") or string.find(gui.Name, "Admin") or string.find(gui.Name, "Tutorial")) then

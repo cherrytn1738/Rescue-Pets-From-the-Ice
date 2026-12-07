@@ -416,7 +416,12 @@ UITheme.Hud = {
 	Progress = { Size = 26, Outline = 4, Height = 34, Top = 2 }, -- "50%" just inside a tile's top edge
 	Counter = { Width = 460, Height = 104, Icon = 92, NumberX = 100, Number = 72, NumberOutline = 7, NumberHeight = 74,
 		NumberFade = { WHITE, rgb(155, 232, 255) }, RateX = 104, Rate = 30, RateOutline = 4, RateColour = rgb(255, 211, 77) },
-	Friends = { Height = 56, Icon = 52, Text = 30, Outline = 5, Idle = rgb(220, 235, 255), Active = rgb(255, 190, 235) },
+	-- the friend boost line: the Friends icon, the big "+N%" over a small "Friend Boost", and the green "+" (invite)
+	Friends = { Height = 92, Icon = 84, Gap = 8, Number = 52, NumberOutline = 6, NumberHeight = 58, Caption = 26,
+		CaptionOutline = 4, Idle = rgb(235, 244, 255), Active = rgb(255, 170, 225), CaptionColour = rgb(200, 225, 255),
+		Plus = 72, PlusText = 60, PlusGap = 12 },
+	-- the red pill just under the block bar while there are too many pets (centred; never over the counter, menu or offer)
+	Warning = { Height = 58, Icon = 52, Text = 28, Outline = 5, Gap = 8, Fill = { rgb(255, 92, 104), rgb(200, 36, 54) } },
 	Grid = { Top = 136, TouchTop = 8, AlertRoom = 14 },
 	Plot = { Size = 136, Bottom = 14 },
 	-- round dark corner buttons (settings, the luck readout)

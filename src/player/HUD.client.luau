@@ -14,8 +14,10 @@
 --   Crystal counter (top left on PC, above the menu; beside the menu on touch screens, above the thumbstick): a big
 --     crystal, the amount, "+N/s" under it, counting smoothly toward the server's display copies (the Crystals and
 --     CrystalsPerSecond attributes). Hidden while a window is open.
---   Friend boost (bottom left; above the counter on touch screens): the friends' crystal boost, "+0%" when none.
---   Block bar (top centre, under Roblox's top bar): only while you're in your own plot.
+--   Friend boost (bottom left; beside the counter on touch screens): the friends' crystal boost, "+0%" when none, and a
+--     green "+" that opens Roblox's invite prompt.
+--   Block bar (top centre, under Roblox's top bar): only while you're in your own plot. "Too many pets!" (a red pill)
+--     sits just under it while there are more pets than the inventory holds.
 --   The final blow (docs/GAME_DESIGN.md "The rescue"): while your block waits on its last sliver for your own hit (the
 --     plot's AwaitTap: the buildings brought it there), a big "TAP!" bounces over it ("CLICK!" with a mouse, the A
 --     button's picture with a gamepad), the bar shows it over the HP, and a soft cue plays once. Never over the bar, its
@@ -179,8 +181,10 @@ rateLabel.Position, rateLabel.Size = UDim2.fromOffset(C.RateX, C.NumberHeight - 
 rateLabel.TextTruncate = Enum.TextTruncate.None
 rateLabel.Outline.Thickness, rateLabel.Outline.Color = C.RateOutline, H.Outline
 
--- The friend boost: your Roblox friends in this server, +10% crystals each (SocialService's FriendsHere attribute;
--- "+0%" when none, so the boost is there to see). A label, not a control.
+-- The friend boost, a HUD line like the counter: the Friends icon, the boost ("+0%" when no friend is here, so it's
+-- there to see) big and outlined over a small "Friend Boost", and a green "+" that opens Roblox's invite prompt
+-- (InviteButton.client wires it and hides it while invites aren't allowed, like INVITE). Your Roblox friends in this
+-- server give +10% crystals each (SocialService's FriendsHere attribute).
 local F = H.Friends
 local friendBoost = Instance.new("Frame")
 friendBoost.Name = "FriendBoost"
@@ -194,18 +198,81 @@ local friendLayout = Instance.new("UIListLayout")
 friendLayout.FillDirection = Enum.FillDirection.Horizontal
 friendLayout.VerticalAlignment = Enum.VerticalAlignment.Center
 friendLayout.SortOrder = Enum.SortOrder.LayoutOrder
-friendLayout.Padding = UDim.new(0, 8)
+friendLayout.Padding = UDim.new(0, F.Gap)
 friendLayout.Parent = friendBoost
 local friendIcon = ShowcaseKit.Picture(friendBoost, "Icon", "Friends")
 friendIcon.AnchorPoint = Vector2.zero
 friendIcon.Size = UDim2.fromOffset(F.Icon, F.Icon)
 friendIcon.LayoutOrder = 1
-local friendLabel = UIKit.Label(friendBoost, "Text", "Friend Boost +0%", ShowcaseKit.HudText(F.Text), F.Idle)
+local friendText = Instance.new("Frame")
+friendText.Name = "Lines"
+friendText.BackgroundTransparency = 1
+friendText.AutomaticSize = Enum.AutomaticSize.X
+friendText.Size = UDim2.fromOffset(0, F.Height)
+friendText.LayoutOrder = 2
+friendText.Parent = friendBoost
+local friendLines = Instance.new("UIListLayout")
+friendLines.VerticalAlignment = Enum.VerticalAlignment.Center
+friendLines.SortOrder = Enum.SortOrder.LayoutOrder
+friendLines.Padding = UDim.new(0, -6)
+friendLines.Parent = friendText
+local friendLabel = UIKit.Label(friendText, "Boost", "+0%", ShowcaseKit.HudText(F.Number), F.Idle)
 friendLabel.AutomaticSize = Enum.AutomaticSize.X
-friendLabel.Size = UDim2.fromOffset(0, F.Height)
+friendLabel.Size = UDim2.fromOffset(0, F.NumberHeight)
 friendLabel.TextTruncate = Enum.TextTruncate.None
-friendLabel.Outline.Thickness, friendLabel.Outline.Color = F.Outline, H.Outline
-friendLabel.LayoutOrder = 2
+friendLabel.Outline.Thickness, friendLabel.Outline.Color = F.NumberOutline, H.Outline
+friendLabel.LayoutOrder = 1
+local friendCaption = UIKit.Label(friendText, "Caption", "Friend Boost", ShowcaseKit.HudText(F.Caption), F.CaptionColour)
+friendCaption.AutomaticSize = Enum.AutomaticSize.X
+friendCaption.Size = UDim2.fromOffset(0, F.Height - F.NumberHeight + 6)
+friendCaption.TextTruncate = Enum.TextTruncate.None
+friendCaption.Outline.Thickness, friendCaption.Outline.Color = F.CaptionOutline, H.Outline
+friendCaption.LayoutOrder = 2
+local friendGap = Instance.new("Frame") -- (a little more room before the "+")
+friendGap.Name = "Gap"
+friendGap.BackgroundTransparency = 1
+friendGap.Size = UDim2.fromOffset(F.PlusGap - F.Gap, 1)
+friendGap.LayoutOrder = 3
+friendGap.Parent = friendBoost
+local invitePlus = ShowcaseKit.PlusButton(friendBoost, "InvitePlus")
+invitePlus.LayoutOrder = 4
+invitePlus.Visible = false -- (InviteButton.client shows it while this player can send invites)
+
+-- "Too many pets!": a red pill just under the block bar while there are more pets than the inventory holds (the
+-- PETS tile's red "!" says the same). A label, not a control.
+local W = H.Warning
+local petsWarning = Instance.new("Frame")
+petsWarning.Name = "PetsWarning"
+petsWarning.AnchorPoint = Vector2.new(0.5, 0)
+petsWarning.AutomaticSize = Enum.AutomaticSize.X
+petsWarning.Size = UDim2.fromOffset(0, W.Height)
+petsWarning.BackgroundColor3 = Color3.new(1, 1, 1)
+petsWarning.Visible = false
+petsWarning.Parent = root
+UIKit.Corner(petsWarning, W.Height / 2)
+UIKit.Stroke(petsWarning, H.Outline, W.Outline)
+UIKit.Gradient(petsWarning, W.Fill[1], W.Fill[2])
+local warningScale = Instance.new("UIScale")
+warningScale.Parent = petsWarning
+local warningPadding = Instance.new("UIPadding")
+warningPadding.PaddingLeft, warningPadding.PaddingRight = UDim.new(0, 6), UDim.new(0, 22)
+warningPadding.Parent = petsWarning
+local warningLayout = Instance.new("UIListLayout")
+warningLayout.FillDirection = Enum.FillDirection.Horizontal
+warningLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+warningLayout.SortOrder = Enum.SortOrder.LayoutOrder
+warningLayout.Padding = UDim.new(0, W.Gap)
+warningLayout.Parent = petsWarning
+local warningIcon = ShowcaseKit.Picture(petsWarning, "Icon", "Pets")
+warningIcon.AnchorPoint = Vector2.zero
+warningIcon.Size = UDim2.fromOffset(W.Icon, W.Icon)
+warningIcon.LayoutOrder = 1
+local warningText = UIKit.Label(petsWarning, "Text", "Too many pets!", ShowcaseKit.HudText(W.Text))
+warningText.AutomaticSize = Enum.AutomaticSize.X
+warningText.Size = UDim2.fromOffset(0, W.Height - 8)
+warningText.TextTruncate = Enum.TextTruncate.None
+warningText.Outline.Thickness, warningText.Outline.Color = W.Outline, H.Outline
+warningText.LayoutOrder = 2
 
 -- The block bar (top centre) and the chips under it -----------------------------------------------------
 
@@ -316,6 +383,9 @@ local function placeTapPrompt(view, word: string, image: string?)
 	local area = root.AbsoluteSize
 	local bounce = math.abs(math.sin(os.clock() * 5))
 	local top = bar.frame.AbsolutePosition.Y + bar.frame.AbsoluteSize.Y
+	if petsWarning.Visible then
+		top = math.max(top, petsWarning.AbsolutePosition.Y + petsWarning.AbsoluteSize.Y)
+	end
 	for _, chip in chips:GetChildren() do
 		if chip:IsA("GuiObject") and chip.Visible then
 			top = math.max(top, chip.AbsolutePosition.Y + chip.AbsoluteSize.Y)
@@ -326,6 +396,20 @@ local function placeTapPrompt(view, word: string, image: string?)
 	local y = point.Y - GuiService:GetGuiInset().Y - origin.Y - 8 -- (the HUD starts under Roblox's top bar)
 	y = math.clamp(y, top, math.max(top, bottom))
 	local x = math.clamp(point.X - origin.X, width / 2 + 8, area.X - width / 2 - 8)
+	-- never over the friend boost line (beside the counter on touch screens): lifted above it, else not shown (the bar
+	-- says TAP! over the HP; beside the line it would cover the counter or the right-hand column)
+	local friendLeft = friendBoost.AbsolutePosition.X - origin.X
+	local friendTop = friendBoost.AbsolutePosition.Y - origin.Y
+	local friendRight = friendLeft + friendBoost.AbsoluteSize.X
+	local friendBottom = friendTop + friendBoost.AbsoluteSize.Y
+	if friendBoost.Visible and y - height * 1.12 < friendBottom and y > friendTop
+		and x + width / 2 > friendLeft and x - width / 2 < friendRight then
+		if friendTop - 4 >= top then
+			y = friendTop - 4
+		else
+			return false
+		end
+	end
 	tapPrompt.Position = UDim2.fromOffset(x, y - bounce * height * 0.12)
 	tapPromptScale.Scale = 1 + 0.08 * bounce
 	return true
@@ -480,9 +564,16 @@ RunService.RenderStepped:Connect(function(dt)
 		tapWord = word,
 	})
 
-	-- the chips row: under the bar when it shows, else at the top
+	-- "Too many pets!" just under the bar (at the top when it doesn't show), then the chips row under that
+	local data = ClientState.Data()
+	local petCount = if data and data.Pets then #data.Pets else 0
 	local px = chipsScale.Scale
 	local barBottom = if showBar then bar.frame.Position.Y.Offset + bar.frame.AbsoluteSize.Y + 10 * px else 10 * px
+	petsWarning.Visible = petCount > CreatureConfig.Pets.InventorySize and not windowOpen
+	petsWarning.Position = UDim2.new(0.5, 0, 0, barBottom)
+	if petsWarning.Visible then
+		barBottom += W.Height * px + 8 * px
+	end
 	chips.Position = UDim2.new(0.5, 0, 0, barBottom)
 	chips.Visible = not windowOpen
 	cometPowerChip.Visible = powerLeft > 0 and not showBar
@@ -508,7 +599,7 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	local friendsHere = localPlayer:GetAttribute("FriendsHere") or 0
 	friendBoost.Visible = not windowOpen
-	friendLabel.Text = `Friend Boost +{math.floor((SocialRules.FriendMultiplier(friendsHere) - 1) * 100 + 0.5)}%`
+	friendLabel.Text = `+{math.floor((SocialRules.FriendMultiplier(friendsHere) - 1) * 100 + 0.5)}%`
 	friendLabel.TextColor3 = if friendsHere > 0 then F.Active else F.Idle
 	local serverEndsAt = Workspace:GetAttribute("ServerRushEndsAt")
 	local serverLeft = if type(serverEndsAt) == "number" then serverEndsAt - now else 0
@@ -518,7 +609,6 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 
 	-- REBIRTH's "!"
-	local data = ClientState.Data()
 	local aim = data and RebirthConfig.Goal(data.BlockLevel or localPlayer:GetAttribute("BlockLevel") or 1, data.CrystalsThisRun)
 	local ready = aim ~= nil and aim.Ready
 	rebirthAlert.Visible = ready
@@ -526,7 +616,6 @@ RunService.RenderStepped:Connect(function(dt)
 		ShowcaseKit.BobAlert(rebirthAlert, 0)
 	end
 	-- PETS' "!": the inventory nearly full (amber), or over the limit (red); else a Golden combine ready (gold)
-	local petCount = if data and data.Pets then #data.Pets else 0
 	local petsLook = if petCount > CreatureConfig.Pets.InventorySize then "Red"
 		elseif petCount >= CreatureConfig.Pets.WarnAt then "Amber"
 		elseif goldenReady then "Gold"
@@ -546,7 +635,7 @@ end)
 -- Everything is placed in screen px from its 1080p design px times the HUD's scale (UIKit.HudPx; the round buttons at
 -- least H.Round.MinPx on screen). PC: the counter at the top left with the menu under it and the friend boost in the
 -- bottom-left corner. Touch: the menu at the top left, clear of the thumbstick (bottom left) and the jump button
--- (bottom right), the counter beside it just above the thumbstick, the friend boost above the counter, and DAILY and
+-- (bottom right), the counter beside it just above the thumbstick, the friend boost beside the counter, and DAILY and
 -- INVITE in a column on the right.
 local function layout()
 	local s = UIKit.HudPx()
@@ -558,6 +647,7 @@ local function layout()
 	counterScale.Scale = s
 	friendScale.Scale = s
 	chipsScale.Scale = s
+	warningScale.Scale = s
 	sideScale.Scale = s
 	plotScale.Scale = s * H.Plot.Size / BUTTON
 	gearScale.Scale = round
@@ -584,8 +674,9 @@ local function layout()
 		local menuRight = margin + gridWidth * s
 		local bottom = screen.Y - math.min(screen.Y * H.Thumbstick, H.ThumbstickMax)
 		counter.Position = UDim2.fromOffset(menuRight + 14 * s, bottom - COUNTER.Y * s)
-		friendBoost.AnchorPoint = Vector2.new(0, 1)
-		friendBoost.Position = UDim2.fromOffset(menuRight + 14 * s, bottom - COUNTER.Y * s)
+		-- (beside the counter, on its row: above it, the chips under the bar ran into it on a small phone)
+		friendBoost.AnchorPoint = Vector2.new(0, 0.5)
+		friendBoost.Position = UDim2.fromOffset(menuRight + (14 + COUNTER.X + 8) * s, bottom - COUNTER.Y / 2 * s)
 	else
 		counter.Position = UDim2.fromOffset(margin, 12 * s)
 		menu.Position = UDim2.fromOffset(margin, (H.Grid.Top - TOP_ROOM) * s)

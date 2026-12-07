@@ -23,14 +23,18 @@ local player = Players.LocalPlayer
 -- (by name anywhere in the HUD: on touch screens it lives in the column on the right, not the menu)
 local button = UIKit.MenuButton("Invite")
 
+-- the friend boost line's green "+" (HUD.client) does the same
+local plus = player:WaitForChild("PlayerGui"):WaitForChild("HUD"):WaitForChild("Root"):WaitForChild("FriendBoost"):WaitForChild("InvitePlus") :: GuiButton
+
 local function canInvite(): boolean
 	local ok, allowed = pcall(SocialService.CanSendGameInviteAsync, SocialService, player)
 	return ok and allowed == true
 end
 
-button.Activated:Connect(function()
+local function invite()
 	if not canInvite() then
 		button.Visible = false
+		plus.Visible = false
 		return
 	end
 	UIKit.PlaySound("Click")
@@ -38,11 +42,15 @@ button.Activated:Connect(function()
 	if not ok then
 		warn("[Invite] the invite prompt failed: " .. tostring(err))
 	end
-end)
+end
+button.Activated:Connect(invite)
+plus.Activated:Connect(invite)
 
 task.spawn(function()
 	while true do
-		button.Visible = canInvite()
+		local allowed = canInvite()
+		button.Visible = allowed
+		plus.Visible = allowed
 		task.wait(RECHECK_SECONDS)
 	end
 end)

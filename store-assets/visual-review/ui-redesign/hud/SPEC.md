@@ -49,11 +49,12 @@ Retake them with `python tools/visual_review.py --only ui/hud --only ui/hud_rebi
 | Element | PC (1920x1080) | Touch (phones) |
 |---|---|---|
 | Crystal counter | top left, (16, 12), 460x104 | beside the menu (14 px right of it), its bottom just above the thumbstick zone (bottom 36% of the height, at most 170 px) |
-| Friend boost | bottom left, (16, height - 16) | just above the crystal counter |
+| Friend boost | bottom left, (16, height - 16) | on the counter's row, 8 px right of the counter's box (above it, the chips under the bar ran into it at 667x375) |
 | Menu grid (2 wide) | under the counter, (16, 136) | top left, (12, 8) |
 | DAILY, INVITE | in the grid | a column on the right under the luck readout (a phone has room for four rows) |
 | Block bar | top centre, 10 px down; smaller if, grown for Comet Power with its x2 badge, it would come within 8 px of the counter or the settings button | the same, kept clear of the menu (667x375: x0.45 instead of x0.48) |
-| Chips | centred under the bar (or at the top without it) | the same |
+| "Too many pets!" | centred just under the bar, 10 px down (or at the top without it) | the same |
+| Chips | centred under the bar (or at the top without it); under "Too many pets!" while it shows | the same |
 | Settings | top right, (width - 16, 12), 76x76 | the same, at least 44 px |
 | Luck readout | under settings, 12 px gap, 76x76 | the same |
 | Shatter Now | right edge, 24 px in, centred at 60% of the height | the same, but never over the right column: its top stays 10 px under the column's bottom |
@@ -129,12 +130,19 @@ the Christmas event is on, and Invite only while Roblox lets the player invite. 
 
 ### Friend boost
 
-- **Content:** the `Friends` icon (52 px), then "Friend Boost +N%" (30 px design, 5 px outline) on one line.
+A HUD line like the counters (`UITheme.Hud.Friends`):
+
+- **Content:** the `Friends` icon (84 px); the boost "+N%" big (52 px design, 6 px outline) over a small "Friend
+  Boost" (26 px, 4 px outline, #C8E1FF); then a green "+" button (72 px, `ShowcaseKit.PlusButton`: the Green palette,
+  5 px outline, a lip, a white "+" with a 5 px outline) that opens Roblox's invite prompt, as INVITE does. The "+"
+  shows only while Roblox lets this player send invites (`InviteButton.client`, like INVITE).
+- **Phones:** the number is 29 px and the caption 14.6 px on screen (the HUD's floor scale, 0.48).
 - **Colour:**
-  - With no friend here: "+0%" in #DCEBFF, the boost explained by the label alone.
-  - With friends here: pink #FFBEEB.
+  - With no friend here: "+0%" in #EBF4FF.
+  - With friends here: pink #FFAAE1.
 - **Rule:** the % is `SocialRules.FriendMultiplier(FriendsHere)` (unchanged).
-- **Not a control:** it isn't selectable. It replaces the FRIENDS chip under the bar.
+- **Controls:** the line is a label; only the "+" is selectable. It replaces the FRIENDS chip under the bar.
+- **Never covered:** the "TAP!" prompt over the block moves right of it when they would meet.
 - **Visibility:** hidden while a window is open.
 
 ### Block bar (`BlockBar`, `UITheme.BlockBar`)
@@ -151,6 +159,18 @@ the Christmas event is on, and Invite only while Roblox lets the player invite. 
 - **Creature:** a 92x92 rounded square (corner 22), a 6 px outline (the rarity colour once shown), a 6 px lip, and the
   silhouette inside.
 - **Behaviour unchanged:** "TAP!" over the HP for the final blow, the Comet Power x2 badge on its end.
+
+### "Too many pets!" (`UITheme.Hud.Warning`)
+
+- **When:** while the player has more pets than the inventory holds (`CreatureConfig.Pets.InventorySize`): the
+  same moment the PETS tile's alert turns red.
+- **Look:** a red pill (the alert's red gradient #FF5C68 to #C82436, a 5 px Outline, fully rounded, 58 px tall) with
+  the `Pets` icon (52 px) and "Too many pets!" (28 px design, 5 px outline, white).
+- **Place:** centred just under the block bar, above the chips; never over the counter, the friend boost, the menu or
+  the offer at 1920x1080, 844x390 or 667x375 (measured from the elements' boxes).
+- **It replaces** the full-inventory toasts: the rescue banner's "Too many pets (over 50)!" and the server's held-block
+  notice (sent with `Kind = "PetsFull"`, which the client leaves to the pill).
+- A label, not a control: the gamepad skips it.
 
 ### Chips (`ShowcaseKit.Chip`)
 

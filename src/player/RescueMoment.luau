@@ -208,9 +208,7 @@ function RescueMoment.Start()
 			WaitForWindows = true,
 			ToastText = headline,
 		})
-		if payload.InventoryFull or payload.OverLimit then
-			Banners.Toast(`Too many pets (over {CreatureConfig.Pets.InventorySize})! Delete some in PETS.`, Color3.fromRGB(255, 120, 120))
-		end
+		-- (too many pets: the HUD's red "Too many pets!" pill under the block bar says it while it lasts)
 		pendingCreature = payload.CreatureId
 	end)
 	IceBlocks.OnShatter(function(plotIndex, creatureId, view)
@@ -246,6 +244,9 @@ function RescueMoment.Start()
 		Effects.Sound("GoldenSparkle")
 	end)
 	ClientState.Event("Notice", function(payload)
+		if payload.Kind == "PetsFull" then
+			return -- (the HUD's "Too many pets!" pill shows it, in its own spot)
+		end
 		Banners.Toast(payload.Text, if payload.Error then Color3.fromRGB(255, 120, 120) else Color3.fromRGB(200, 240, 255))
 	end)
 	-- a full inventory made room for a new pet (PetService): both pictures, the old one and the new one
