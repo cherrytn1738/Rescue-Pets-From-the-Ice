@@ -1,0 +1,46 @@
+{
+  "name": "ThumbnailStage",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "$className": "ReplicatedStorage",
+      "$path": "../../src/replicated"
+    },
+    "ServerStorage": {
+      "$className": "ServerStorage",
+      "ThumbnailStage": {
+        "$className": "Folder",
+        "StageKit": {
+          "$path": "StageKit.luau"
+        },
+        "Game": {
+          "$className": "Folder",
+          "PetVariants": {
+            "$path": "../../src/player/PetVariants.luau"
+          },
+          "IceBlockLook": {
+            "$path": "../../src/player/IceBlockLook.luau"
+          },
+          "PlayerHats": {
+            "$path": "../../src/server/PlayerHats.luau"
+          },
+          "EventService": {
+            "$path": "EventServiceStandIn.luau"
+          },
+          "IceLookStandIns": {
+            "$path": "IceLookStandIns.luau"
+          }
+        }
+      }
+    },
+    "Workspace": {
+      "$className": "Workspace",
+      "$properties": {
+        "StreamingEnabled": false
+      }
+    },
+    "Lighting": {
+      "$className": "Lighting"
+    }
+  }
+}
