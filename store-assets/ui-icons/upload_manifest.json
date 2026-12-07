@@ -1038,13 +1038,14 @@
    "updated": "2026-12-04T09:21:22+00:00"
   },
   "Rebirth.png": {
-   "assetId": "119002750297089",
+   "assetId": "83649304607840",
    "creator": {
     "groupId": "921449746"
    },
    "moderationState": "Approved",
-   "sha256": "bf2e1bae0eb74a2623be6e27af4e047051ea4e39456d9a13a17719389ce17955",
-   "updated": "2026-11-25T21:56:43+00:00"
+   "previousAssetId": "119002750297089",
+   "sha256": "07e3308f6ead61b5e5e1b4735517a61902f593647c5d72a05ef4d04835c5c718",
+   "updated": "2026-12-07T15:33:54+00:00"
   },
   "RebirthBadge.png": {
    "assetId": "107294862129002",
@@ -1072,6 +1073,15 @@
    "moderationState": "Approved",
    "sha256": "72877c287a2bd8a84b07af5fb72b1e0769131b46785fcf42f9f8874ace3971f7",
    "updated": "2026-11-29T10:28:45+00:00"
+  },
+  "Settings.png": {
+   "assetId": "112847881140606",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "77f973cdf83e08d29e6162a1228a9405c09fc18b21082c5ddd05bf2296fb89e4",
+   "updated": "2026-12-07T15:33:57+00:00"
   },
   "ShatterBurst.png": {
    "assetId": "110610016188818",

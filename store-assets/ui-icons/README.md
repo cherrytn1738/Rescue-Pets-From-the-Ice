@@ -16,7 +16,8 @@ on a checkerboard.
 | `Upgrades.png` | Upgrades menu button (green) | The gold ice pick in front of a big green up-arrow |
 | `Pets.png` | Pets menu button (pink) | Snow Bunny, cheering |
 | `Book.png` | Creature Book menu button (teal) | A chunky icy-blue book with a gold paw on the cover, Penguin Chick peeking over the top |
-| `Rebirth.png` | Rebirth menu button (purple) | A glowing faceted Frost Core inside two gold circular arrows |
+| `Rebirth.png` | The rebirth everywhere: the REBIRTH menu button (purple), the Rebirth window's corner badge | Our own drawing (2D, `flat_Rebirth`): a ring of two chunky glossy curved arrows chasing each other clockwise, the red one over the top and the white one underneath, each with a big pointed head, a darker side under its face, a curved gloss along its outer edge and the thick dark outline |
+| `Settings.png` | The HUD's round dark settings button (top right) | A chunky pale steel-blue gear, eight rounded teeth, a hole in the middle, the thick dark outline (2D, `flat_Settings`) |
 | `Home.png` | Home menu button (ice blue) | A cosy ice-brick igloo with a snow cap and a warm glowing doorway (reads better at 48 px than the wide plot gate) |
 | `Shop.png` | Shop menu button (glacier blue) | An open wooden treasure chest heaped with cyan crystals |
 | `Codes.png` | Codes menu button (slate) | A gold ticket with a blue snowflake and a tear line |
@@ -34,7 +35,7 @@ on a checkerboard.
 | `CrystalYield.png` | Upgrades window, ice upgrade | A crystal pile with a green 3D plus |
 | `FastSled.png` | Upgrades window, ice upgrade | A wooden sled on metal runners carrying an ice block (a pet silhouette inside), speed streaks |
 | `UpgradeBadge.png` | Overlay on a building icon (building upgrades) | A green up-arrow |
-| `RebirthBadge.png` | Rebirth window, big corner picture (~170 px) | Two glossy ice circular arrows (pale cyan to white) chasing round a glowing faceted Frost Core |
+| `RebirthBadge.png` | Retired (the Rebirth window wears `Rebirth.png` now); was the Rebirth window's big corner picture (~170 px) | Two glossy ice circular arrows (pale cyan to white) chasing round a glowing faceted Frost Core |
 | `FrostCore.png` | Frost Cores (Rebirth window, rewards; reads at 40-90 px) | The faceted glowing ice-blue Frost Core with three tiny ice shards floating round it |
 | `Rank0.png` | Rebirth rank badge: no rank yet | A chunky slate grey-blue shield with a light rim and a pale snowflake, no stars |
 | `Rank1.png` | Rebirth rank badge: rank 1 | The same shield in light blue, one gold star, a small white snowflake by the point |

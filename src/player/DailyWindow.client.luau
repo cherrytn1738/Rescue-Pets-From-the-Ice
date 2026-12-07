@@ -598,13 +598,7 @@ end
 -- The DAILY button and its "!" ---------------------------------------------------------------------------
 
 local menuButton = UIKit.MenuButton("Daily")
-local bubble = frame(menuButton, "ReadyBubble", { AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(46, 46), Position = UDim2.new(1, -6, 0, 8),
-	ZIndex = 20, Visible = false })
-UIKit.Corner(bubble, 23)
-UIKit.Stroke(bubble, OUTLINE, 4)
-UIKit.Gradient(bubble, rgb(255, 240, 140), rgb(255, 150, 40))
-local mark = UIKit.Label(bubble, "Mark", "!", 36)
-mark.Size, mark.TextXAlignment, mark.ZIndex = UDim2.fromScale(1, 1), Enum.TextXAlignment.Center, 21
+local bubble = ShowcaseKit.Alert(menuButton, "ReadyBubble", "Red") -- (the HUD's alert: today's reward waits)
 
 menuButton.Activated:Connect(function()
 	window.Toggle()
@@ -632,8 +626,7 @@ RunService.RenderStepped:Connect(function()
 	local shown = view()
 	bubble.Visible = shown.Ready ~= nil
 	if bubble.Visible then
-		bubble.Position = UDim2.new(1, -6, 0, 8 - math.abs(math.sin(t * 3)) * 8)
-		bubble.Rotation = math.sin(t * 3) * 6
+		ShowcaseKit.BobAlert(bubble, 0.9)
 	end
 	if not window.IsOpen() then
 		return

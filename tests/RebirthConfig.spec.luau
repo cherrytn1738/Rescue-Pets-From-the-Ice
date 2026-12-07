@@ -26,8 +26,8 @@ return function(sources)
 	check(tonumber(level) == RebirthConfig.RequiredLevel, "rebirth needs level 31")
 	check(LayerConfig.Layers[tonumber(layer)].MinLevel == RebirthConfig.RequiredLevel, "...the first level of Layer 4")
 
-	-- The rebirth goal (the HUD's "!" bubble on REBIRTH once it's ready).
-	check(string.find(text, 'a glowing, gently bouncing "!" bubble sits on the REBIRTH menu button', 1, true) ~= nil, "the doc tells of the ! bubble")
+	-- The rebirth goal (the HUD's "!" alert on the Rebirth tile once it's ready).
+	check(string.find(text, 'a red "!" alert, gently bobbing, sits over the corner of the Rebirth menu tile', 1, true) ~= nil, "the doc tells of the ! alert")
 	check(RebirthConfig.Goal(nil :: any, 1e9) == nil, "no level, no goal")
 	local goal = RebirthConfig.Goal(25, 8_000_000)
 	check(goal and not goal.Ready and goal.LevelsLeft == RebirthConfig.RequiredLevel - 25 and goal.Cores == 2,

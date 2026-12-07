@@ -14,7 +14,10 @@ and may return { Clicks = { instance paths under the player's PlayerGui, clicked
 Close = { paths clicked after the shot }, Wait = seconds before the capture }.
 The desktop shot lays the UI out in a 16:9 region at the top left of the viewport (StudioScreenSize)
 and turns the camera so its target sits in the middle of that region; the helper crops and scales it
-to 1920x1080. Phone sizes lay the UI out at exactly that size at the top left.
+to 1920x1080. A pretend screen gets the touch layout (UIKit.TouchLayout), so on a viewport that is
+already 16:9 (the Device Simulator on HD 1080 at Actual Resolution, set in Edit before Play) the
+desktop shot sets none and shows the real PC layout. Phone sizes lay the UI out at exactly that size
+at the top left.
 ]]
 local SHOT = "%SHOT%"
 local SIZE = "%SIZE%"
@@ -101,7 +104,11 @@ local staging = { hud = true, tutorial = false, banners = true, tools = false }
 local stageNumber = nil -- (this run's staging step; an older run's step lets go once the number moves on: a render
 -- step can only be unbound by the script that bound it, and every run of this file is its own script)
 local function stage()
-	workspace:SetAttribute("StudioScreenSize", regionSize())
+	-- a desktop shot on a viewport that is already 16:9 (the Device Simulator on HD 1080 at Actual Resolution) lays out
+	-- as the real screen: a pretend screen (StudioScreenSize) would switch the HUD to the touch layout
+	local vp = camera.ViewportSize
+	local real16x9 = SIZE == "desktop" and math.abs(vp.X - math.floor(vp.Y * 16 / 9)) <= 1
+	workspace:SetAttribute("StudioScreenSize", if real16x9 then nil else regionSize())
 	if stageNumber then
 		pcall(function()
 			RunService:UnbindFromRenderStep("VisualReviewStage" .. stageNumber)

@@ -690,6 +690,15 @@ function UIKit.HudScale(): number
 	return UIKit.MenuScale() * UITheme.Scale.Hud
 end
 
+-- The redesigned HUD's scale (UITheme.Hud.Scale; store-assets/visual-review/ui-redesign/hud/SPEC.md): its sizes are px at
+-- 1920x1080, so this is the viewport's height / 1080 (a TV: x TenFoot), never under the floor that keeps a phone's
+-- tiles tappable and its text 13 px or more. (HudScale stays for the pieces still sized in the old HUD units.)
+function UIKit.HudPx(): number
+	local rule = UITheme.Hud.Scale
+	local tv = if UIKit.IsTenFoot() then UITheme.Scale.TenFoot else 1
+	return math.max(rule.Floor, UIKit.Viewport().Y / rule.Height * tv)
+end
+
 -- Is this a small screen (a phone): the short side under 500 px?
 function UIKit.IsSmallScreen(): boolean
 	local viewport = UIKit.Viewport()

@@ -1,0 +1,205 @@
+# Rescue Pets From the Ice: UI style guide
+
+The look every redesigned screen follows. Windows and panels come from the Codes window redesign
+(`store-assets/visual-review/codes-redesign/figma/SPEC.md`, built in commit 94b1744). Buttons follow a reference
+screenshot from another game (`references/hud_buttons_reference.png`, never committed). Only its layout and energy
+are used, never its art, icons or text.
+
+Each screen gets its own spec beside this file (`<screen>/SPEC.md`) and its before/after pictures. Tokens live in
+`src/replicated/UITheme.luau`, and screens are built with `UIKit` and `ShowcaseKit`, never raw Instances when a
+kit piece exists.
+
+## Units and sizing
+
+- **Pixels at 1920x1080.** Every size here is in pixels on a 1080p screen. A screen lays out in these units under
+  one `UIScale`, so it shrinks or grows by the same factor everywhere ("Scale only"). There are no offsets mixed
+  with screen fractions inside a layout.
+- **The factor:** the viewport's height / 1080 (1 on a 1080p PC, 0.71 at 1366x768; times `UITheme.Scale.TenFoot`,
+  1.2, on a TV).
+  - **Floor:** it never goes under a floor that keeps text readable and buttons tappable on a phone.
+  - **Fit:** a window is then made small enough to fit the screen below Roblox's top bar. The Codes window's rule
+    is `UITheme.CodesWindow.Scale`; the HUD's is `UITheme.Hud.Scale`.
+- **Font size:** Roblox draws Fredoka One about 15% smaller than Figma at the same size. Text sizes in specs are
+  design sizes: multiply each by `FontScale` (1.17) for `TextSize`. Outlines stay at the design's pixels.
+
+## Font and text
+
+- **One font:** Fredoka One (`UITheme.Font`) for everything: titles, buttons, numbers and body text.
+- **Title Case** on buttons and titles ("Build", "Shatter Now!"). Upper case is only for short shouts, like a price's
+  "ONLY" or a sticker's "NEW!".
+- **Outlines:** every piece of text has a dark outline (`UIStroke`, colour Outline). Big text carries a heavy one:
+  - titles 64 px / 8 px outline
+  - button labels 30-40 px / 5-6 px
+  - counters' numbers 72 px / 7 px
+  - body 26 px / 3-4 px
+- **Smallest text: 13 screen px** on every supported screen (`tools/text_size_audit.py --min 13`). On a phone a
+  screen's scale floor keeps it there. A footnote may grow on its own so it stays at 13 px (the Codes window's
+  `MinPx`).
+- **Pictures over words.** A screen shows an icon (`UITheme.Icons`) wherever one says it.
+  - If an icon is missing, its spec lists it; nothing draws text in its place.
+  - Short words only: a button says one or two words, a line of body text one short sentence.
+
+## Colours
+
+| Role | Hex | Token |
+|---|---|---|
+| Outline (every dark outline and text stroke) | #0B1526 | `UITheme.CodesWindow.Colours.Outline` |
+| Hard lip under panels and tiles | #060C17 | `...Colours.Lip` |
+| Panel gradient, top to bottom | #2C4F80 to #172A4A | `UITheme.Windows.Codes` |
+| Subtitle / body text on a panel | #DCEBFF | `...Colours.Subtitle` |
+| Footnote | #9FB6D6 | `...Colours.Footnote` |
+| Input fill / its outline | #0E1C33 / #3E6BA3 | `...Colours.Input`, `...Field.Empty` |
+| Primary (green) button gradient / lip | #4BE08A to #1FA457 / #0E5A2E | `...Colours.Redeem` |
+| Close (red) button gradient / lip | #FF5A64 to #D42A3A / #7A1320 | `...Colours.Close` |
+| Reward tile gradient / outline | #2E5A8F to #1B355C / #FFD34D | `...Colours.Tile` |
+| Reward amount | #FFE27A | `...Colours.Amount` |
+| Success pill / card fill, outline, text | #123A2A, #3DD17A, #8CFFB2 | `...SuccessCard`, `...Redeemed` |
+| Error pill fill, outline, text | #4A1019, #FF5A6A, #FFD4D8 | `...Pills.Red` |
+| Warning pill fill, outline, text | #4A320A, #FFB547, #FFEBC2 | `...Pills.Amber` |
+| Price ("ONLY R$19") | #7CFF6B with the outline | `UITheme.Hud.Offer.Price` |
+
+The bright colour cards (menu tiles, offers) use `UITheme.CardPalettes`: one saturated gradient each (top lighter,
+bottom deeper), so each button can be told apart by colour alone.
+
+## Windows and panels (from the Codes window)
+
+- **Panel**
+  - Shape: corner radius 26, a 6 px Outline inside the edge, and the navy gradient filling it.
+  - A hard lip under it, 10 px of #060C17.
+  - Padding 26 top and bottom, 40 left and right; items centred, 18 px apart.
+- **Room on top:** a window keeps about 44 px of clear space above its panel, so its corner picture and close button
+  can hang over the edge.
+- **Corner picture:** the screen's icon, about 150 px, turned -12 degrees, hanging over the top-left corner (left edge
+  34 px outside the window).
+- **Close button:** 84x84, radius 20, 5 px outline, the red gradient, a 6 px lip and a white "X" (50 px, 5 px outline).
+  It sits over the top-right corner, with its top-left at (width - 62, 20).
+- **Title:** 64 px, white, 8 px outline, centred.
+- **Subtitle:** 26 px, #DCEBFF, under the title.
+- **Primary button:** the green gradient, radius 20, 5 px outline, a 6 px lip; its label 32 px, white, 5 px outline.
+  Secondary actions use the other `UITheme.Buttons` kinds, with the same shape.
+- **Input box:** #0E1C33, radius 18, 76 tall, 3 px outline (4 px once it shows a state, coloured by the state), 24 px
+  padding. Placeholder 28 px #7F9CC4; typed text 30 px white.
+- **Tiles** (a reward, an item):
+  - The square: 132x132 (170 for a lone reward), radius 18, a 4 px gold outline, the tile gradient and a 5 px lip.
+  - Inside: the icon (76, or 100 for the big tile) above the amount (26 px #FFE27A, 4 px outline; 36/5 for the big tile).
+- **Pills (results)**
+  - Shape: fully rounded, a 3 px outline, padding 10 top and bottom, 14 left, 26 right, 12 px gap.
+  - Content: a 40x40 dot in the outline colour with a white "!" (28 px), then the message (26 px).
+  - Colours: success green, error red, warning amber (table above). A message is never silent: anything the
+    server refuses shows a pill.
+- **Footnote:** 22 px, #9FB6D6.
+
+## Buttons (from the reference's layout and energy)
+
+### Menu tiles (the HUD's left grid)
+
+- **Grid:** big squares, 120x120, in a tight 2-wide grid, 8 px apart.
+- **Tile:**
+  - Each has its own bright saturated card palette (gradient), with a faint frosty checker over it (about 90%
+    see-through).
+  - Outline 5 px, corner 18, and a hard 6 px lip in a dark shade of its colour under it.
+- **Icon:** big and 3D, filling most of the tile (112 px, centred a little high).
+- **Label:**
+  - Sits on the bottom edge, overlapping the icon's lower part.
+  - Title Case ("Build"), white, 30 px with a heavy 5 px outline.
+  - A long word is fitted to the tile's width (never under 13 screen px).
+- **Alert:** a red rounded square, 40x40, with a white "!" (30 px, 3 px outline), 4 px outline, centred over the
+  tile's top-right corner.
+  - Motion: it bobs gently while it shows (5 px, a few degrees of tilt).
+  - Colour by meaning:
+    - Red: something is ready, go (rebirth ready, today's daily or advent door, Golden ready).
+    - Amber: a warning (the pet inventory is nearly full).
+    - Red again once the inventory is over its limit.
+- **Progress:** a value such as "50%" as outlined text (26 px, 4 px outline) along the tile's top edge, just inside it
+  (in a tight grid, text hanging over the edge would cover the label of the tile above).
+
+### Counters
+
+- **Layout:** a big icon (92 px) next to a huge, heavily outlined number (72 px, 7 px outline; white fading to ice
+  cyan).
+- **Rate:** a rate or detail line under the number, 30 px gold with a 4 px outline ("+1.2K/s").
+- **No box:** counters have no tile or panel behind them.
+
+### Offer buttons
+
+- **Shape:** wide and colourful, an offer's own hot gradient, 6 px outline, radius 22, an 8 px lip.
+- **Label:** big, 40 px, 6 px outline, Title Case.
+- **Picture:** the offer's picture may poke out past its left edge.
+- **Price:** hangs under the bottom edge, overlapping it: "ONLY", the Robux icon and the price in green (#7CFF6B, 30
+  px, 5 px outline).
+- **Motion:** a shine sweeps across it now and then; it never wiggles or pulses.
+- **Odds:** a paid random item keeps its ODDS button and odds panel exactly as they work now.
+
+### Free rewards
+
+- **Look:** a floating icon with a soft glow behind it and its label under it (30 px, 5 px outline). There's no tile:
+  the icon is the button.
+- **Motion:** it bobs gently while the reward waits.
+
+### Toggles
+
+- **Look:** pills, radius = half the height, 5 px outline, a 5 px lip.
+- **Colour and label:** red (#FF5A64 to #D42A3A) when off, green (the primary gradient) when on, and the state in the
+  label: "Music: ON", "Music: OFF".
+- **Behaviour:** a press flips it at once; the server's answer, if any, can put it back.
+
+### Small corner buttons
+
+- **Look:** round, dark, with an icon.
+  - Size and fill: 76x76, a dark navy gradient (#24395C to #0E1C33), 5 px outline and a 5 px lip.
+  - Icon: 52 px, centred.
+  - A value may ride on its bottom edge as outlined text (the luck readout's "x2").
+- **Phones:** never under 44 screen px.
+
+### Every button
+
+- **Pressable area:** the whole button's box. It never changes size.
+- **Motion:** hover grows the picture to 1.05, a press shrinks it to 0.94 (`UITheme.Motion`). A disabled button keeps
+  its look and plays Locked on a press.
+
+## Phones
+
+- **Screens:** check every screen at 844x390 and 667x375 (`StudioScreenSize`, the touch layout) as well as 1920x1080
+  and 1366x768.
+- **Safe area:** everything sits inside the safe area, below Roblox's top bar. On a pretend phone screen that's the
+  red rectangle (`StudioScreenEdge`). Nothing hangs off an edge, corner pictures and footnotes included.
+- **Keep clear:**
+  - The thumbstick: the bottom-left corner, about the bottom 36% of the height.
+  - The jump button: the bottom-right corner.
+  - The HUD's menu: windows and banners move beside it, never over it.
+- **Sizes:** text 13 screen px at least; buttons 44 screen px at least.
+
+## Gamepad
+
+- **Reach:** every control a screen shows is reachable with the D-pad (`tools/gamepad_audit.py`). Labels, counters,
+  chips and progress text are not selectable.
+- **Selection rim:** `UIKit.SelectionRim`, gold. The selected button lifts like a hovered one.
+- **Windows:**
+  - A window selects its main control when it opens (the Codes window: the input box).
+  - A closes nothing; B closes the window (or the newest panel on top of it first: `UIKit.PushBack`).
+- **HUD:** with nothing selected and no window open, D-pad left selects the first menu tile; from there the D-pad
+  reaches every HUD button.
+- **Lists:** a scroll list holding buttons is not selectable itself.
+
+## Sounds (always through `Audio`)
+
+| Action | Sound |
+|---|---|
+| Hover over a button (desktop) | `Hover` (HoverClick.client) |
+| Press a button | `Click` |
+| Press a disabled button | `Locked` |
+| Open a window | `Open` (WindowOpen) |
+| Close a window | `Close` (WindowClose) |
+| Confirm / success | `ReadyChime`, then `Click` as each result tile lands |
+| Error / refused | `Invalid` (Nope) and a short shake |
+| Reward received | `Reward` (BookNew), or the screen's own fanfare (DailyFanfare, PresentOpen) |
+| Toggle | `Click` (the pill's colour and label say the new state) |
+
+## Motion
+
+- **Windows:** they open with a short pop (`UITheme.Motion.OpenTime` 0.22 s) and close quicker (0.12 s).
+- **Arrivals:** tiles and rewards pop in from 0.6 to 1 over about 0.12 s, one after another.
+- **Errors:** an error shakes the window left and right twice, 8 px.
+- **Alerts:** they bob, and offers get a shine every 8 s. Nothing on screen pulses all the time, and nothing in the
+  HUD moves unless it has news.
+- **Reduced effects** (Settings) keep every message and drop the sparkles and extra particles.

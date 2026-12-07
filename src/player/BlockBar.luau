@@ -40,6 +40,7 @@ local UITheme = require(ReplicatedStorage.UITheme)
 local ScreenSparks = require(script.Parent.ScreenSparks)
 
 local LOOK = UITheme.BlockBar
+local POWER_WIDTH, POWER_TUCK = 96, 6 -- Comet Power's x2 badge: its width, and how far it tucks under the bar's end
 local ICE = LOOK.Ice
 local Colors = UITheme.Colors
 local FLAME = IceLooks.Textures.Flame
@@ -101,6 +102,23 @@ local function placeLine(f: Frame, a: Vector2, b: Vector2, thickness: number)
 	f.Rotation = math.deg(math.atan2(d.Y, d.X))
 end
 
+-- A hard lip under one of the bar's ends (the level badge, the creature): a dark copy of its shape LOOK.Lip px lower,
+-- just behind it (the ends never move, so neither do their lips).
+local function endLip(parent: Instance, over: GuiObject, corner: number): Frame
+	local lip = Instance.new("Frame")
+	lip.Name = over.Name .. "Lip"
+	lip.BackgroundColor3 = UITheme.Hud.Lip
+	lip.BorderSizePixel = 0
+	lip.AnchorPoint = over.AnchorPoint
+	lip.Position = over.Position + UDim2.fromOffset(0, LOOK.Lip)
+	lip.Size = over.Size
+	lip.ZIndex = over.ZIndex - 1
+	lip.Parent = parent
+	UIKit.Corner(lip, corner)
+	UIKit.Stroke(lip, Colors.Outline, LOOK.Outline)
+	return lip
+end
+
 function BlockBar.new(parent: Instance)
 	local self = setmetatable({}, BlockBar)
 	local width, height, badgeSize, iconSize = LOOK.Width, LOOK.Height, LOOK.Badge, LOOK.Icon
@@ -141,8 +159,19 @@ function BlockBar.new(parent: Instance)
 	track.ClipsDescendants = true
 	track.Parent = bar
 	UIKit.Corner(track, height / 2)
-	self.outline = UIKit.Stroke(track, Colors.Outline, 5)
+	self.outline = UIKit.Stroke(track, Colors.Outline, LOOK.Outline)
 	self.track = track
+	-- (a hard lip under the track, in the bar so it shakes with it)
+	local trackLip = Instance.new("Frame")
+	trackLip.Name = "TrackLip"
+	trackLip.BackgroundColor3 = UITheme.Hud.Lip
+	trackLip.BorderSizePixel = 0
+	trackLip.Position = UDim2.fromOffset(trackOrigin.X, trackOrigin.Y + LOOK.Lip)
+	trackLip.Size = UDim2.fromOffset(trackSize.X, trackSize.Y)
+	trackLip.ZIndex = 0
+	trackLip.Parent = bar
+	UIKit.Corner(trackLip, height / 2)
+	UIKit.Stroke(trackLip, Colors.Outline, LOOK.Outline)
 
 	-- the fill: a slab of ice (it clips its slab, so the streaks and cracks end where the fill ends)
 	local fill = Instance.new("Frame")
@@ -251,16 +280,14 @@ function BlockBar.new(parent: Instance)
 		bite.Rotation = 45
 		table.insert(self.bites, bite)
 	end
-	local hpLabel = UIKit.Label(track, "Hp", "", 30)
+	local hpLabel = UIKit.Label(track, "Hp", "", ShowcaseKit.HudText(LOOK.HpText))
 	hpLabel.AnchorPoint = Vector2.new(0.5, 0.5)
 	hpLabel.Position = UDim2.fromOffset(self.spanFrom + self.span / 2, height / 2)
-	hpLabel.Size = UDim2.fromOffset(self.span - 16, height - 8)
+	hpLabel.Size = UDim2.fromOffset(self.span - 16, height - 4)
 	hpLabel.TextXAlignment = Enum.TextXAlignment.Center
-	hpLabel.TextScaled = true
+	hpLabel.TextTruncate = Enum.TextTruncate.None
+	hpLabel.Outline.Thickness = LOOK.HpOutline
 	hpLabel.ZIndex = 5
-	local hpLimit = Instance.new("UITextSizeConstraint")
-	hpLimit.MaxTextSize = 32
-	hpLimit.Parent = hpLabel
 	self.hpLabel = hpLabel
 	self.hpColour = hpLabel.TextColor3
 	-- (the final blow: "TAP!" over the HP, bouncing)
@@ -301,23 +328,22 @@ function BlockBar.new(parent: Instance)
 	badge.Size = UDim2.fromOffset(badgeSize, badgeSize)
 	badge.ZIndex = 6
 	badge.Parent = frame
-	UIKit.Corner(badge, badgeSize / 2)
-	UIKit.Stroke(badge, Colors.Outline, 5)
+	UIKit.Corner(badge, LOOK.BadgeCorner)
+	UIKit.Stroke(badge, Colors.Outline, LOOK.Outline)
 	gradient(badge, { Color3.new(1, 1, 1), Color3.fromRGB(150, 165, 190) })
+	endLip(frame, badge, LOOK.BadgeCorner)
 	local layerIcon = ShowcaseKit.Picture(badge, "LayerIcon", "Layer1")
-	layerIcon.Position = UDim2.fromScale(0.5, 0.4)
-	layerIcon.Size = UDim2.fromScale(0.78, 0.78)
+	layerIcon.Position = UDim2.fromScale(0.5, 0.42)
+	layerIcon.Size = UDim2.fromOffset(LOOK.BadgeIcon, LOOK.BadgeIcon)
 	layerIcon.ZIndex = 7
-	local level = UIKit.Label(badge, "Level", "1", 34)
-	level.AnchorPoint = Vector2.new(0.5, 1)
-	level.Position = UDim2.new(0.5, 0, 1, 4)
-	level.Size = UDim2.new(1, 10, 0, 38)
+	local level = UIKit.Label(badge, "Level", "1", ShowcaseKit.HudText(LOOK.LevelText))
+	level.AnchorPoint = Vector2.new(0.5, 0.5)
+	level.Position = UDim2.new(0.5, 0, 1, -8)
+	level.Size = UDim2.new(1, 24, 0, 44)
 	level.TextXAlignment = Enum.TextXAlignment.Center
-	level.TextScaled = true
+	level.TextTruncate = Enum.TextTruncate.None
+	level.Outline.Thickness = LOOK.LevelOutline
 	level.ZIndex = 8
-	local levelLimit = Instance.new("UITextSizeConstraint")
-	levelLimit.MaxTextSize = 36
-	levelLimit.Parent = level
 	self.badge, self.layerIcon, self.level = badge, layerIcon, level
 
 	-- the creature inside on the right end: its silhouette, framed in its rarity colour once revealed (never moves)
@@ -329,8 +355,9 @@ function BlockBar.new(parent: Instance)
 	holder.Size = UDim2.fromOffset(iconSize, iconSize)
 	holder.ZIndex = 6
 	holder.Parent = frame
-	UIKit.Corner(holder, iconSize / 2)
-	self.creatureRim = UIKit.Stroke(holder, Colors.Outline, 5)
+	UIKit.Corner(holder, LOOK.IconCorner)
+	self.creatureRim = UIKit.Stroke(holder, Colors.Outline, LOOK.Outline)
+	endLip(frame, holder, LOOK.IconCorner)
 	gradient(holder, { Color3.fromRGB(235, 248, 255), Color3.fromRGB(150, 195, 235) })
 	local creature = ShowcaseKit.Picture(holder, "Picture", nil)
 	creature.Position = UDim2.fromScale(0.5, 0.52)
@@ -344,8 +371,8 @@ function BlockBar.new(parent: Instance)
 	power.Name = "PowerBadge"
 	power.AnchorPoint = Vector2.new(0, 0.5)
 	power.BackgroundTransparency = 1
-	power.Position = UDim2.new(1, -6, 0.5, 0)
-	power.Size = UDim2.fromOffset(96, 66)
+	power.Position = UDim2.new(1, -POWER_TUCK, 0.5, 0)
+	power.Size = UDim2.fromOffset(POWER_WIDTH, 66)
 	power.Visible = false
 	power.ZIndex = 9
 	power.Parent = frame
@@ -397,6 +424,13 @@ end
 function BlockBar:SetScale(scale: number)
 	self.baseScale = scale
 	self.scale.Scale = scale * self.powerScale
+end
+
+-- How far the bar can reach left and right of its centre, in its own units at scale 1, at its biggest (grown for
+-- Comet Power, the x2 badge past its right end): the HUD shrinks it on a narrow screen to keep it off the menu.
+function BlockBar.Reach(): (number, number)
+	local grow = LOOK.PowerScale
+	return (LOOK.Width / 2 + LOOK.Outline) * grow, (LOOK.Width / 2 + POWER_WIDTH - POWER_TUCK) * grow
 end
 
 function BlockBar:Kick(px: number)
@@ -560,7 +594,7 @@ function BlockBar:SetGold(on: boolean, reduced: boolean)
 	local gold = LOOK.Gold
 	self.fillGradient.Color = iceSequence(if on then gold.Fill else LOOK.Fill)
 	self.outline.Color = if on then gold.Outline else Colors.Outline
-	self.outline.Thickness = 5
+	self.outline.Thickness = LOOK.Outline
 	self.outline.Transparency = 0
 	self.shine.Visible = on
 	self.power.Visible = on
@@ -707,7 +741,7 @@ function BlockBar:Update(dt: number, info)
 	local revealed = info.stage >= 2 and type(info.rarity) == "string"
 	local rarityColour = revealed and IceLooks.RarityColors[info.rarity] or nil
 	self.creatureRim.Color = rarityColour or Colors.Outline
-	self.creatureRim.Thickness = if rarityColour then 6 else 5
+	self.creatureRim.Thickness = if rarityColour then LOOK.Outline + 1 else LOOK.Outline
 
 	-- Comet Power
 	local powered = (info.powerLeft or 0) > 0
@@ -726,7 +760,7 @@ function BlockBar:Update(dt: number, info)
 		self.powerTimes.Text = `x{info.multiplier or 2}`
 		self.powerSeconds.Text = `{math.ceil(info.powerLeft)}s`
 		local pulse = 0.5 + 0.5 * math.sin(now * 6)
-		self.outline.Thickness = 5 + pulse * 3
+		self.outline.Thickness = LOOK.Outline + pulse * 3
 		self.outline.Color = LOOK.Gold.Outline:Lerp(LOOK.Gold.Glow, pulse)
 		local sweep = (now % LOOK.ShineSeconds) / LOOK.ShineSeconds
 		self.shine.Position = UDim2.fromScale(-0.2 + sweep * 1.4, 0.5)

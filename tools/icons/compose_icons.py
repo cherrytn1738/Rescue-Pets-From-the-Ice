@@ -554,7 +554,7 @@ UI_RING = 28
 UI_BOX = (80, 80, 944, 944)         # the subject fills about 85% of the frame
 CARDS = {'Build': (255, 150, 50), 'Upgrades': (80, 200, 100), 'Pets': (255, 120, 180), 'Book': (40, 190, 190),
          'Rebirth': (150, 90, 230), 'Home': (120, 200, 255), 'Shop': (120, 200, 255), 'Codes': (90, 110, 140),
-         'Window': (40, 70, 130), 'Advent': (215, 45, 70)}
+         'Window': (40, 70, 130), 'Advent': (215, 45, 70), 'Settings': (30, 42, 66)}
 UI_BUILDINGS = ['IcePickPost', 'ChiselMill', 'IceDrill', 'HeatLamp', 'WreckingCrane', 'FlamethrowerTurret', 'LavaPump', 'SunMirrorTower']
 FROST = (215, 245, 255)
 # card: the colour it sits on (CARDS); glow: soft halo colour (or None); sparkles / glints: as for the store icons;
@@ -566,8 +566,8 @@ UI_SPECS = {
     'Pets': dict(card='Pets', what='Snow Bunny, cheering', glow=(255, 240, 250), sparkles=2),
     'Book': dict(card='Book', what='A chunky icy-blue book with a gold paw on the cover, Penguin Chick peeking over the top',
                  glow=(220, 255, 255), sparkles=2),
-    'Rebirth': dict(card='Rebirth', what='A glowing faceted Frost Core inside two gold circular arrows', glow=(170, 230, 255),
-                    glow_layer='core', glow_radius=60, sparkles=2, glints=1),
+    'Rebirth': dict(card='Rebirth', what='A ring of two chunky glossy curved arrows chasing each other clockwise, one red and one white (2D)'),
+    'Settings': dict(card='Settings', what='A chunky pale steel-blue gear with eight rounded teeth and a hole in its middle (2D)'),
     'Home': dict(card='Home', what='A cosy ice-brick igloo with a snow cap and a warm glowing doorway', glow=(255, 250, 235), sparkles=2),
     'Shop': dict(card='Shop', what='An open wooden treasure chest heaped with cyan crystals', glow=(200, 250, 255), sparkles=2, glints=2),
     'Codes': dict(card='Codes', what='A gold ticket with a blue snowflake and a tear line', glow=(255, 245, 200), sparkles=2),
@@ -1163,8 +1163,76 @@ def flat_DailyTwinblade():
     return path
 
 
+def _arc_arrow(start, sweep, r_mid, band, head_band, head_sweep, centre=(512, 512)):
+    """a curved arrow on a ring round `centre`, going clockwise on screen (angles in degrees, 0 = right, growing
+    downwards): a band `band` px thick from `start` for `sweep` degrees, its tail cut at a slant, then a head
+    `head_band` px wide reaching `head_sweep` degrees further to its point; corners rounded"""
+    cx, cy = centre
+    def at(angle, r):
+        a = math.radians(angle)
+        return (cx + r * math.cos(a), cy + r * math.sin(a))
+    steps = 48
+    outer = [at(start + sweep * i / steps, r_mid + band / 2) for i in range(steps + 1)]
+    inner = [at(start + sweep * i / steps, r_mid - band / 2) for i in range(steps, -1, -1)]
+    tail_in = at(start + 9, r_mid - band / 2)          # (the tail's slanted cut: the inner corner further on)
+    body = outer + inner[:-1] + [tail_in]
+    end = start + sweep
+    # the head: its back edge across the band, curving with the ring to its point
+    back_out, back_in = at(end - 2, r_mid + head_band / 2), at(end - 2, r_mid - head_band / 2)
+    tip = at(end + head_sweep, r_mid)
+    side_out = [at(end - 2 + (head_sweep + 2) * t, r_mid + head_band / 2 * (1 - t) ** 1.15) for t in (0.25, 0.5, 0.75)]
+    side_in = [at(end - 2 + (head_sweep + 2) * t, r_mid - head_band / 2 * (1 - t) ** 1.15) for t in (0.75, 0.5, 0.25)]
+    head = [back_out] + side_out + [tip] + side_in + [back_in]
+    m = Image.new('L', (S, S), 0)
+    d = ImageDraw.Draw(m)
+    d.polygon(body, fill=255)
+    d.polygon(head, fill=255)
+    return m.filter(ImageFilter.GaussianBlur(10)).point(lambda v: 255 if v > 128 else 0).filter(ImageFilter.GaussianBlur(1.2))
+
+
+def flat_Rebirth():
+    """the rebirth: two chunky glossy curved arrows chasing each other round a ring, red on top going right, white
+    below going left (each arrow's own face, dark side and ink ring; a curved gloss along the outer edge)"""
+    r_mid, band = 290, 156
+    red = _arc_arrow(196, 100, r_mid, band, 350, 54)
+    white = _arc_arrow(16, 100, r_mid, band, 350, 54)
+    path = chunky_parts('Rebirth', [
+        (white, (255, 255, 255), (196, 218, 240), (104, 134, 176)),
+        (red, (255, 120, 112), (214, 28, 44), (132, 14, 30)),
+    ], depth=30)
+    # a curved gloss along each arrow's outer edge (the light from above), on the saved icon
+    icon = Image.open(path).convert('RGBA').resize((S, S), Image.LANCZOS)
+    gloss = Image.new('L', (S, S), 0)
+    ImageDraw.Draw(gloss).ellipse((512 - r_mid - 52, 512 - r_mid - 52, 512 + r_mid + 52, 512 + r_mid + 52), outline=255, width=34)
+    gloss = gloss.filter(ImageFilter.GaussianBlur(7))
+    for mask, strength in ((red, 150), (white, 120)):
+        inside = mask.filter(ImageFilter.MinFilter(31))
+        shine = ImageChops.multiply(gloss, inside).point(lambda v: v * strength // 255)
+        icon.alpha_composite(colour_layer(shine, (255, 255, 255)))
+    icon.resize((UI_SIZE, UI_SIZE), Image.LANCZOS).save(path, optimize=True)
+    return path
+
+
+def flat_Settings():
+    """the settings gear: eight rounded teeth round a thick wheel with a hole in the middle, pale steel blue"""
+    cx, cy = 512, 512
+    def draw(d):
+        d.ellipse((cx - 300, cy - 300, cx + 300, cy + 300), fill=255)
+        for i in range(8):
+            a = math.radians(i * 45)
+            ux, uy = math.cos(a), math.sin(a)
+            px, py = -uy, ux
+            pts = [(cx + ux * 250 + px * w, cy + uy * 250 + py * w) for w in (-82, 82)]
+            pts += [(cx + ux * 405 + px * w, cy + uy * 405 + py * w) for w in (64, -64)]
+            d.polygon(pts, fill=255)
+    gear = _mask(draw).filter(ImageFilter.GaussianBlur(12)).point(lambda v: 255 if v > 128 else 0)
+    hole = _mask(lambda d: d.ellipse((cx - 118, cy - 118, cx + 118, cy + 118), fill=255))
+    gear = ImageChops.subtract(gear, hole).filter(ImageFilter.GaussianBlur(1.2))
+    return chunky_flat('Settings', gear, (250, 253, 255), (170, 196, 226), (88, 112, 150))
+
+
 UI_FLAT = {'DailyTwinblade': flat_DailyTwinblade, 'Sunburst': flat_Sunburst, 'Tick': flat_Tick, 'ArrowRight': flat_ArrowRight, 'Friends': flat_Friends,
-           'Invite': flat_Invite, 'Calendar': flat_Calendar, 'Daily': flat_Daily}
+           'Invite': flat_Invite, 'Calendar': flat_Calendar, 'Daily': flat_Daily, 'Rebirth': flat_Rebirth, 'Settings': flat_Settings}
 
 
 def card_tile(colour, size):

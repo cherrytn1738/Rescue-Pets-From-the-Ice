@@ -74,6 +74,7 @@ UITheme.CardPalettes = {
 	Gold = { top = rgb(255, 210, 60), bottom = rgb(230, 135, 20), rim = rgb(255, 240, 165), name = rgb(255, 252, 215) },
 	Orange = { top = rgb(255, 155, 50), bottom = rgb(205, 60, 25), rim = rgb(255, 212, 145), name = rgb(255, 240, 195) },
 	Crimson = { top = rgb(240, 65, 95), bottom = rgb(145, 15, 50), rim = rgb(255, 165, 180), name = rgb(255, 228, 232) },
+	Pine = { top = rgb(60, 200, 110), bottom = rgb(15, 110, 60), rim = rgb(175, 245, 195), name = rgb(230, 255, 235) }, -- (ADVENT: its red present stands out)
 	Slate = { top = rgb(150, 168, 195), bottom = rgb(78, 92, 120), rim = rgb(215, 228, 245), name = rgb(240, 246, 255) },
 	Locked = { top = rgb(66, 76, 96), bottom = rgb(36, 42, 58), rim = rgb(118, 130, 156), name = rgb(196, 206, 224) },
 }
@@ -96,11 +97,13 @@ UITheme.Icons = {
 	Upgrades = "rbxassetid://98369261128948",
 	Pets = "rbxassetid://119156189567977",
 	Book = "rbxassetid://130307156552089",
-	Rebirth = "rbxassetid://119002750297089",
+	-- (the rebirth everywhere: two chunky glossy arrows chasing round a ring, red and white; compose_icons.py --ui Rebirth)
+	Rebirth = "rbxassetid://83649304607840",
 	Home = "rbxassetid://77155447367974",
 	Shop = "rbxassetid://120557887995853",
 	Codes = "rbxassetid://131827593577086",
 	Advent = "rbxassetid://79480266559994", -- the Christmas advent calendar's menu button (a red present)
+	Settings = "rbxassetid://112847881140606", -- the HUD's round settings button (a pale steel gear; compose_icons.py --ui Settings)
 	-- the Build window (each building's tier-1 station)
 	Building_ChiselMill = "rbxassetid://99961407371116",
 	Building_FlamethrowerTurret = "rbxassetid://97345125768912",
@@ -183,7 +186,7 @@ UITheme.Icons = {
 	-- (store-assets/ui-icons/SelectionRing.png)
 	SelectionRing = "rbxassetid://115434156904091",
 	-- the Rebirth and Welcome Back screens (tools/icons: compose_icons.py --ui ...)
-	RebirthBadge = "rbxassetid://107294862129002",
+	RebirthBadge = "rbxassetid://107294862129002", -- (retired: the Rebirth window now wears Rebirth)
 	FrostCore = "rbxassetid://137088251726546",
 	Rank0 = "rbxassetid://111241988585148",
 	Rank1 = "rbxassetid://117570550955391",
@@ -362,6 +365,86 @@ UITheme.Sizes = {
 	CloseSize = 58,
 }
 
+-- The HUD (HUD.client, ShowcaseKit's HUD pieces), from its redesign (store-assets/visual-review/ui-redesign/hud/SPEC.md,
+-- in the style of ui-redesign/UI_STYLE.md). Sizes are px at 1920x1080 under one UIScale per element: the factor is the
+-- viewport's height / Height (a TV: x TenFoot), never under Floor (a phone: a tile 58 px, its label 13+ px); round
+-- buttons never under RoundMinPx on screen. Text sizes are design sizes: TextSize = size x FontScale.
+UITheme.Hud = {
+	FontScale = 1.17,
+	Scale = { Height = 1080, Floor = 0.48 },
+	Margin = 16,
+	TouchMargin = 12,
+	Outline = rgb(11, 21, 38),
+	Lip = rgb(6, 12, 23),
+	Thumbstick = 0.36, -- touch: the bottom share of the screen kept for the thumbstick (at most ThumbstickMax px)
+	ThumbstickMax = 170,
+	-- the menu's big square tiles (ShowcaseKit.HudButton)
+	Tile = {
+		Size = 120,
+		Gap = 8,
+		Corner = 18,
+		Outline = 5,
+		Lip = 6,
+		LipShade = 0.45, -- the lip: the palette's bottom colour times this
+		Checker = 26,
+		CheckerFade = { 0.88, 0.94 },
+		Icon = 112,
+		IconCentre = 52 / 120, -- (the icon's centre, a share of the tile's height from its top)
+		Label = 30,
+		LabelOutline = 5,
+		LabelBox = Vector2.new(128, 36),
+		LabelBottom = 2,
+		MinPx = 13,
+	},
+	-- the "!" over a tile's top-right corner: colours by meaning (top, bottom)
+	Alert = {
+		Size = 40,
+		Corner = 9,
+		Outline = 4,
+		Inset = 6,
+		Bang = 30,
+		BangOutline = 3,
+		Bob = 5,
+		Tilt = 6,
+		Speed = 3,
+		Colours = {
+			Red = { rgb(255, 90, 100), rgb(212, 42, 58) }, -- ready, go
+			Amber = { rgb(255, 200, 90), rgb(240, 138, 30) }, -- a warning
+			Gold = { rgb(255, 240, 110), rgb(255, 180, 30) }, -- a Golden combine ready
+		},
+	},
+	Progress = { Size = 26, Outline = 4, Height = 34, Top = 2 }, -- "50%" just inside a tile's top edge
+	Counter = { Width = 460, Height = 104, Icon = 92, NumberX = 100, Number = 72, NumberOutline = 7, NumberHeight = 74,
+		NumberFade = { WHITE, rgb(155, 232, 255) }, RateX = 104, Rate = 30, RateOutline = 4, RateColour = rgb(255, 211, 77) },
+	Friends = { Height = 56, Icon = 52, Text = 30, Outline = 5, Idle = rgb(220, 235, 255), Active = rgb(255, 190, 235) },
+	Grid = { Top = 136, TouchTop = 8, AlertRoom = 14 },
+	Plot = { Size = 136, Bottom = 14 },
+	-- round dark corner buttons (settings, the luck readout)
+	Round = { Size = 76, Icon = 52, Outline = 5, Lip = 5, Fill = { rgb(36, 57, 92), rgb(14, 28, 51) }, Gap = 12, MinPx = 44,
+		LuckIcon = 56, LuckText = 26, LuckOutline = 4, LuckColour = rgb(140, 255, 154) },
+	Chip = { Height = 52, Icon = 46, Text = 26, Outline = 4, Fill = rgb(14, 28, 51), FillTransparency = 0.1, Gap = 10 },
+	-- offer buttons (Shatter Now): the price hangs under the bottom edge
+	Offer = {
+		Size = Vector2.new(340, 100),
+		Corner = 22,
+		Outline = 6,
+		Lip = 8,
+		LipColour = rgb(122, 19, 32),
+		Fill = { rgb(255, 138, 61), rgb(224, 38, 42) },
+		Rim = rgb(255, 214, 70),
+		Text = 40,
+		TextOutline = 6,
+		Picture = 150,
+		Price = 30,
+		PriceOutline = 5,
+		PriceColour = rgb(124, 255, 107),
+		RobuxIcon = 30,
+		Right = 24,
+		Centre = 0.6,
+		BigScale = 1.25,
+	},
+}
+
 -- Responsive scale: min(screen / Baseline) clamped to [Min, Max], times Menu, never below MenuFloor
 -- (menus stay big and tappable on phones). The HUD uses Hud x the menu scale.
 -- TenFoot: a TV across the room (a console) draws the menus and the HUD this much bigger; a gamepad on a PC monitor
@@ -381,17 +464,27 @@ UITheme.Motion = { Hover = 1.05, Press = 0.94, HoverTime = 0.08, PressTime = 0.0
 
 UITheme.Blur = { Menu = 8 } -- while a window is open
 
--- The block bar at the top centre of the HUD (HUD.client, BlockBar), in HUD units: the bar's Width and Height, the
--- level Badge (a circle on its left end, coloured by the layer: LayerColours), the creature Icon (a circle on its right
--- end), the normal Fill and, during Comet Power, the Gold look: the bar grows to PowerScale, a shine sweeps across it
+-- The block bar at the top centre of the HUD (HUD.client, BlockBar), in px at 1920x1080 (UITheme.Hud's scale): the
+-- bar's Width and the track's Height (Outline px round it, a hard Lip px under it), the level Badge (a rounded square on
+-- its left end, coloured by the layer: LayerColours; the level number on its bottom edge), the creature Icon (a
+-- rounded square on its right end), the HP and level text (design sizes, x UITheme.Hud.FontScale), the normal Fill and, during Comet Power, the Gold look: the bar grows to PowerScale, a shine sweeps across it
 -- every ShineSeconds, it shakes HitShake px on a hit and StageShake px at a crack stage (ReducedShake times that with
 -- reduced effects), sparks fly off its edges (SparksPerSecond, none with reduced effects).
 UITheme.BlockBar = {
 	TapWord = rgb(255, 244, 170), -- the final blow's "TAP!" over the HP (the block waits for your own hit)
-	Width = 600,
-	Height = 56,
-	Badge = 92,
-	Icon = 74,
+	Width = 760,
+	Height = 64,
+	Outline = 6,
+	Lip = 8,
+	Badge = 108,
+	BadgeCorner = 24,
+	BadgeIcon = 84,
+	Icon = 92,
+	IconCorner = 22,
+	HpText = 36,
+	HpOutline = 5,
+	LevelText = 36,
+	LevelOutline = 5,
 	Fill = { rgb(150, 235, 255), rgb(40, 140, 230) },
 	Track = rgb(14, 28, 50),
 	LayerColours = { rgb(205, 225, 245), rgb(110, 190, 255), rgb(50, 95, 200), rgb(90, 230, 240), rgb(30, 120, 120), rgb(60, 40, 50) },

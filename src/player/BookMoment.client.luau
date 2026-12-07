@@ -42,10 +42,8 @@ end)
 local shownPercent = nil
 local function setPercent(percent: number)
 	shownPercent = percent
-	local visual = bookButton and bookButton:FindFirstChild("Visual")
-	local label = visual and visual:FindFirstChild("Label", true)
-	if label and label:IsA("TextLabel") then
-		label.Text = `BOOK {percent}%`
+	if bookButton then
+		ShowcaseKit.SetHudProgress(bookButton, `{percent}%`) -- (along the BOOK tile's top edge)
 	end
 end
 

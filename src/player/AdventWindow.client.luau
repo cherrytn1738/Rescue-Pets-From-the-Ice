@@ -301,17 +301,10 @@ end
 -- The ADVENT button and its "!" ----------------------------------------------------------------------
 
 local grid0 = player:WaitForChild("PlayerGui"):WaitForChild("HUD"):WaitForChild("Root"):WaitForChild("Menu"):WaitForChild("Grid")
-local menuButton = ShowcaseKit.HudButton(grid0, "AdventButton", Icons.Advent, "ADVENT", "Crimson")
-menuButton.LayoutOrder = 100
+local menuButton = ShowcaseKit.HudButton(grid0, "AdventButton", Icons.Advent, "Advent", "Pine")
+menuButton.LayoutOrder = 8 -- (the HUD's grid: after Codes, before Daily)
 menuButton.Visible = false
-local bubble = frame(menuButton, "ReadyBubble", WHITE, {
-	AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(46, 46), Position = UDim2.new(1, -6, 0, 8), ZIndex = 20, Visible = false,
-})
-UIKit.Corner(bubble, 23)
-UIKit.Stroke(bubble, UITheme.Colors.Outline, 4)
-UIKit.Gradient(bubble, Color3.fromRGB(255, 240, 140), Color3.fromRGB(255, 150, 40))
-local mark = UIKit.Label(bubble, "Mark", "!", 36)
-mark.Size, mark.TextXAlignment, mark.ZIndex = UDim2.fromScale(1, 1), Enum.TextXAlignment.Center, 21
+local bubble = ShowcaseKit.Alert(menuButton, "ReadyBubble", "Red") -- (the HUD's alert: a door is ready)
 
 menuButton.Activated:Connect(function()
 	window.Toggle()
@@ -346,8 +339,7 @@ task.spawn(function()
 		local ready = menuButton.Visible and EventRules.ReadyDoors(EVENT, opened(), today()) > 0
 		bubble.Visible = ready
 		if ready then
-			bubble.Position = UDim2.new(1, -6, 0, 8 - math.abs(math.sin(t * 3)) * 8)
-			bubble.Rotation = math.sin(t * 3) * 6
+			ShowcaseKit.BobAlert(bubble, 2.6)
 		end
 		if window.IsOpen() then
 			for _, door in doors do

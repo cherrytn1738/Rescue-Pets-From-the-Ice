@@ -54,7 +54,7 @@ end
 
 local window
 window = ShowcaseKit.Window("RebirthWindow", "Rebirth", {
-	cornerIcon = UIKit.IconImage("RebirthBadge"),
+	cornerIcon = UIKit.IconImage("Rebirth"),
 	width = 800,
 	height = 640,
 	besideMenu = true, -- (it never covers the menu: the BOOK % stays in view)

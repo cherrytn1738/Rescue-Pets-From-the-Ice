@@ -40,6 +40,7 @@ Picture-first screens (the Rebirth and Welcome Back screens: big icons and numbe
   Tick(parent)                  the small green tick in a corner of a picture (UITheme.Icons.Tick).
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TextService = game:GetService("TextService")
 local TweenService = game:GetService("TweenService")
 
 local UIKit = require(ReplicatedStorage.UIKit)
@@ -50,6 +51,12 @@ local ShowcaseKit = {}
 local WHITE = Color3.new(1, 1, 1)
 local Colors = UITheme.Colors
 local Look = UITheme.Showcase
+local Hud = UITheme.Hud
+
+-- A HUD text size: its design size x the font scale (UI_STYLE.md: Roblox draws Fredoka One about 15% smaller).
+local function hudText(size: number): number
+	return math.floor(size * Hud.FontScale + 0.5)
+end
 
 local function paletteFor(paletteName: string?)
 	return UITheme.CardPalettes[paletteName or ""] or UITheme.CardPalettes.Blue
@@ -432,20 +439,22 @@ end
 
 -- A small chip on the HUD (the Ice Comet's time left, a boost running): a dark rounded pill with a picture and a short
 -- line, sized to its text. Returns the chip and set(text). (It's a TextButton, so a tap on it can do something.)
+-- A status chip (the HUD's row under the block bar): a dark pill with a coloured outline, an icon and a short line.
 function ShowcaseKit.Chip(parent: Instance, name: string, iconKey: string?, text: string, color: Color3?): (TextButton, (string) -> ())
+	local C = Hud.Chip
 	local chip = Instance.new("TextButton")
 	chip.Name = name
 	chip.Text = ""
 	chip.AutoButtonColor = false
-	chip.BackgroundColor3 = Color3.fromRGB(12, 28, 52)
-	chip.BackgroundTransparency = 0.15
+	chip.BackgroundColor3 = C.Fill
+	chip.BackgroundTransparency = C.FillTransparency
 	chip.AutomaticSize = Enum.AutomaticSize.X
-	chip.Size = UDim2.fromOffset(0, 46)
+	chip.Size = UDim2.fromOffset(0, C.Height)
 	chip.Parent = parent
-	UIKit.Corner(chip, 23)
-	UIKit.Stroke(chip, color or Colors.Outline, 3)
+	UIKit.Corner(chip, C.Height / 2)
+	UIKit.Stroke(chip, color or Hud.Outline, C.Outline)
 	local padding = Instance.new("UIPadding")
-	padding.PaddingLeft, padding.PaddingRight = UDim.new(0, 6), UDim.new(0, 16)
+	padding.PaddingLeft, padding.PaddingRight = UDim.new(0, 5), UDim.new(0, 18)
 	padding.Parent = chip
 	local layout = Instance.new("UIListLayout")
 	layout.FillDirection = Enum.FillDirection.Horizontal
@@ -456,39 +465,76 @@ function ShowcaseKit.Chip(parent: Instance, name: string, iconKey: string?, text
 	if iconKey then
 		local icon = ShowcaseKit.Picture(chip, "Icon", iconKey)
 		icon.AnchorPoint = Vector2.zero
-		icon.Size = UDim2.fromOffset(42, 42)
+		icon.Size = UDim2.fromOffset(C.Icon, C.Icon)
 		icon.LayoutOrder = 1
 	end
-	local label = UIKit.Label(chip, "Text", text, 26, color)
+	local label = UIKit.Label(chip, "Text", text, hudText(C.Text), color)
 	label.AutomaticSize = Enum.AutomaticSize.X
-	label.Size = UDim2.fromOffset(0, 40)
+	label.Size = UDim2.fromOffset(0, C.Height - 8)
 	label.TextTruncate = Enum.TextTruncate.None
+	label.Outline.Color, label.Outline.Thickness = Hud.Outline, C.Outline
 	label.LayoutOrder = 2
 	return chip, function(value: string)
 		label.Text = value
 	end
 end
 
--- The HUD's buttons ---------------------------------------------------------------------------------
+-- The HUD's buttons (store-assets/visual-review/ui-redesign/hud/SPEC.md) ----------------------------------------
 
+-- A hard lip under a button's face: a dark copy of its shape, `drop` px lower, behind the Visual (so a press, which
+-- scales only the Visual, never moves it).
+local function lipUnder(button: GuiObject, visual: GuiObject, colour: Color3, drop: number, radius: UDim): Frame
+	local lip = Instance.new("Frame")
+	lip.Name = "Lip"
+	lip.BorderSizePixel = 0
+	lip.BackgroundColor3 = colour
+	lip.Position, lip.Size = UDim2.fromOffset(0, drop), UDim2.fromScale(1, 1)
+	lip.ZIndex = visual.ZIndex - 1
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = radius
+	corner.Parent = lip
+	lip.Parent = button
+	return lip
+end
+
+-- The largest TextSize, from `size` down to `floor`, at which `text` fits `width` (design px: measured without the
+-- UIScale, so it holds at every scale).
+local function fitText(text: string, size: number, width: number, floor: number): number
+	local at = size
+	while at > floor and TextService:GetTextSize(text, at, UITheme.Font, Vector2.new(4096, 1024)).X > width do
+		at -= 1
+	end
+	return at
+end
+ShowcaseKit.FitText = fitText
+ShowcaseKit.HudText = hudText
+
+-- The HUD's big square menu tile (UITheme.Hud.Tile, always built at Tile.Size: the caller scales it): a bright card
+-- palette with a faint frosty checker, a thick dark outline, a hard lip in a dark shade of its colour, a big icon
+-- filling most of it and its Title Case label on the bottom edge (a long word shrunk to fit). With no image (nil or ""),
+-- the label grows to fill the tile instead. button.Visual.Icon / .Label.
 function ShowcaseKit.HudButton(parent: Instance, name: string, image: string?, text: string, paletteName: string): TextButton
 	local palette = paletteFor(paletteName)
+	local T = Hud.Tile
 	local hasImage = type(image) == "string" and image ~= ""
 	local button = UIKit.Button(parent, name, "", "Go")
+	button.Size = UDim2.fromOffset(T.Size, T.Size)
 	local visual = button.Visual
+	visual.ZIndex = 2
 	visual.Face.Color = ColorSequence.new(palette.top, palette.bottom)
-	visual.UIStroke.Thickness = 5
-	-- a bolder frosty checker than a normal button's
+	visual.UICorner.CornerRadius = UDim.new(0, T.Corner)
+	visual.UIStroke.Thickness, visual.UIStroke.Color = T.Outline, Hud.Outline
 	local studs = visual.Studs
 	studs.ImageColor3 = WHITE
-	studs.TileSize = UDim2.fromOffset(32, 32)
-	studs.UIGradient.Transparency = NumberSequence.new(0.78, 0.9)
-	-- a thick light border inside the outline
+	studs.TileSize = UDim2.fromOffset(T.Checker, T.Checker)
+	studs.UIGradient.Transparency = NumberSequence.new(T.CheckerFade[1], T.CheckerFade[2])
+	studs.UICorner.CornerRadius = UDim.new(0, T.Corner)
+	visual.Edge:Destroy() -- (the lip below gives the depth)
 	local rim = visual.Rim
-	rim.Size = UDim2.new(1, -7, 1, -7)
-	rim.UIStroke.Color = palette.rim
-	rim.UIStroke.Thickness = 4
-	rim.UIStroke.Transparency = 0
+	rim.Size = UDim2.new(1, -8, 1, -8)
+	rim.UICorner.CornerRadius = UDim.new(0, T.Corner - 4)
+	rim.UIStroke.Color, rim.UIStroke.Thickness, rim.UIStroke.Transparency = palette.rim, 3, 0.25
+	lipUnder(button, visual, palette.bottom:Lerp(Color3.new(0, 0, 0), 1 - T.LipShade), T.Lip, UDim.new(0, T.Corner))
 	local icon = Instance.new("ImageLabel")
 	icon.Name = "Icon"
 	icon.BackgroundTransparency = 1
@@ -496,29 +542,169 @@ function ShowcaseKit.HudButton(parent: Instance, name: string, image: string?, t
 	icon.Visible = hasImage
 	icon.ScaleType = Enum.ScaleType.Fit
 	icon.AnchorPoint = Vector2.new(0.5, 0.5)
-	icon.Position = UDim2.fromScale(0.5, 0.36)
-	icon.Size = UDim2.fromScale(1.08, 1.08)
-	icon.Rotation = -6
+	icon.Position = UDim2.fromScale(0.5, T.IconCentre)
+	icon.Size = UDim2.fromOffset(T.Icon, T.Icon)
 	icon.ZIndex = visual.ZIndex + 3
 	icon.Parent = visual
-	local maxText = if hasImage then 26 else 34
-	local label = UIKit.Label(visual, "Label", text, maxText)
-	if hasImage then
-		label.AnchorPoint, label.Position, label.Size = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -4), UDim2.new(1, 10, 0, 30)
-	else
-		-- No picture yet: the word is the button.
-		label.AnchorPoint, label.Position, label.Size = Vector2.new(0.5, 0.5), UDim2.new(0.5, 0, 0.5, -2), UDim2.new(1, -10, 0, 44)
-	end
+	local size = hudText(if hasImage then T.Label else T.Label * 1.3)
+	local label = UIKit.Label(visual, "Label", text, size)
 	label.TextXAlignment = Enum.TextXAlignment.Center
 	label.TextTruncate = Enum.TextTruncate.None
-	label.TextScaled = true
-	label.Outline.Thickness = if hasImage then 4 else 5
-	label.Outline.Color = Colors.CaptionOutline
+	if hasImage then
+		label.AnchorPoint, label.Position = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -T.LabelBottom)
+		label.Size = UDim2.fromOffset(T.LabelBox.X, T.LabelBox.Y)
+	else
+		label.AnchorPoint, label.Position, label.Size = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.new(1, -8, 0, T.LabelBox.Y * 1.3)
+	end
+	label.TextSize = fitText(text, size, T.LabelBox.X - T.LabelOutline * 2, 26)
+	label.Outline.Thickness, label.Outline.Color = T.LabelOutline, Hud.Outline
 	label.ZIndex = visual.ZIndex + 4
-	local limit = Instance.new("UITextSizeConstraint")
-	limit.MinTextSize, limit.MaxTextSize = 12, maxText
-	limit.Parent = label
 	return button
+end
+
+-- The alert over a HUD button's top-right corner: a rounded square with a white "!" (UITheme.Hud.Alert), hidden until
+-- shown. colour: "Red" (ready, go; the default), "Amber" (a warning) or "Gold" (a Golden combine ready).
+function ShowcaseKit.Alert(button: GuiObject, name: string?, colour: string?): Frame
+	local A = Hud.Alert
+	local alert = Instance.new("Frame")
+	alert.Name = name or "Alert"
+	alert.AnchorPoint = Vector2.new(0.5, 0.5)
+	alert.BackgroundColor3 = WHITE
+	alert.Size = UDim2.fromOffset(A.Size, A.Size)
+	alert.Position = UDim2.new(1, -A.Inset, 0, A.Inset)
+	alert.ZIndex = 20
+	alert.Visible = false
+	alert.Parent = button
+	UIKit.Corner(alert, A.Corner)
+	UIKit.Stroke(alert, Hud.Outline, A.Outline)
+	UIKit.Gradient(alert, WHITE, WHITE).Name = "Face"
+	local mark = UIKit.Label(alert, "Mark", "!", hudText(A.Bang))
+	mark.Size = UDim2.fromScale(1, 1)
+	mark.Position = UDim2.fromOffset(0, -1)
+	mark.TextXAlignment = Enum.TextXAlignment.Center
+	mark.TextTruncate = Enum.TextTruncate.None
+	mark.Outline.Thickness, mark.Outline.Color = A.BangOutline, Hud.Outline
+	mark.ZIndex = 21
+	ShowcaseKit.SetAlert(alert, colour or "Red")
+	return alert
+end
+
+function ShowcaseKit.SetAlert(alert: Frame, colour: string)
+	local colours = Hud.Alert.Colours[colour] or Hud.Alert.Colours.Red
+	local face = alert:FindFirstChild("Face") :: UIGradient?
+	if face then
+		face.Color = ColorSequence.new(colours[1], colours[2])
+	end
+end
+
+-- The alert's gentle bob while it shows (call every frame; phase sets several apart).
+function ShowcaseKit.BobAlert(alert: Frame, phase: number?)
+	local A = Hud.Alert
+	local t = os.clock() * A.Speed + (phase or 0)
+	alert.Position = UDim2.new(1, -A.Inset, 0, A.Inset - math.abs(math.sin(t)) * A.Bob)
+	alert.Rotation = math.sin(t) * A.Tilt
+end
+
+-- A HUD button's progress ("50%") along its top edge, just inside it (the grid's gap is too tight for it to hang over:
+-- it would cover the label of the tile above); nil or "" hides it.
+function ShowcaseKit.SetHudProgress(button: GuiObject, text: string?)
+	local P = Hud.Progress
+	local label = button:FindFirstChild("Progress") :: TextLabel?
+	if not label then
+		local made = UIKit.Label(button, "Progress", "", hudText(P.Size))
+		made.AnchorPoint = Vector2.new(0.5, 0)
+		made.Position = UDim2.new(0.5, 0, 0, P.Top)
+		made.Size = UDim2.new(1, 8, 0, P.Height)
+		made.TextXAlignment = Enum.TextXAlignment.Center
+		made.TextTruncate = Enum.TextTruncate.None
+		made.Outline.Thickness, made.Outline.Color = P.Outline, Hud.Outline
+		made.ZIndex = 19
+		label = made
+	end
+	local shown = label :: TextLabel
+	shown.Text = text or ""
+	shown.Visible = text ~= nil and text ~= ""
+end
+
+-- A small round dark corner button with an icon (UITheme.Hud.Round: settings, the luck readout), built at Round.Size.
+-- button.Visual.Icon.
+function ShowcaseKit.RoundButton(parent: Instance, name: string, iconKey: string, iconSize: number?): TextButton
+	local R = Hud.Round
+	local button = UIKit.Button(parent, name, "", "Neutral")
+	button.Size = UDim2.fromOffset(R.Size, R.Size)
+	local visual = button.Visual
+	visual.ZIndex = 2
+	visual.Face.Color = ColorSequence.new(R.Fill[1], R.Fill[2])
+	visual.UICorner.CornerRadius = UDim.new(0.5, 0)
+	visual.UIStroke.Thickness, visual.UIStroke.Color = R.Outline, Hud.Outline
+	visual.Studs:Destroy()
+	visual.Edge:Destroy()
+	local rim = visual.Rim
+	rim.Size = UDim2.new(1, -8, 1, -8)
+	rim.UICorner.CornerRadius = UDim.new(0.5, 0)
+	rim.UIStroke.Color, rim.UIStroke.Thickness, rim.UIStroke.Transparency = Color3.fromRGB(120, 160, 215), 2, 0.45
+	lipUnder(button, visual, Hud.Lip, R.Lip, UDim.new(0.5, 0))
+	local icon = ShowcaseKit.Picture(visual, "Icon", iconKey)
+	icon.Position = UDim2.fromScale(0.5, 0.5)
+	icon.Size = UDim2.fromOffset(iconSize or R.Icon, iconSize or R.Icon)
+	icon.ZIndex = visual.ZIndex + 3
+	return button
+end
+
+-- An offer's price hanging under its bottom edge (UITheme.Hud.Offer): "ONLY", the Robux icon in a dark round badge and the
+-- price, in green with a heavy outline. Returns the row (AnchorPoint 0.5, 0.5: put its centre on the edge) and
+-- set(price).
+function ShowcaseKit.OfferPrice(parent: Instance): (Frame, (number) -> ())
+	local O = Hud.Offer
+	local row = Instance.new("Frame")
+	row.Name = "Price"
+	row.BackgroundTransparency = 1
+	row.AnchorPoint = Vector2.new(0.5, 0.5)
+	row.AutomaticSize = Enum.AutomaticSize.X
+	row.Size = UDim2.fromOffset(0, 44)
+	row.ZIndex = 12
+	row.Parent = parent
+	local layout = Instance.new("UIListLayout")
+	layout.FillDirection = Enum.FillDirection.Horizontal
+	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	layout.VerticalAlignment = Enum.VerticalAlignment.Center
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Padding = UDim.new(0, 5)
+	layout.Parent = row
+	local function word(name: string, text: string, order: number): TextLabel
+		local label = UIKit.Label(row, name, text, hudText(O.Price), O.PriceColour)
+		label.AutomaticSize = Enum.AutomaticSize.X
+		label.Size = UDim2.fromOffset(0, 40)
+		label.TextTruncate = Enum.TextTruncate.None
+		label.Outline.Thickness, label.Outline.Color = O.PriceOutline, Hud.Outline
+		label.LayoutOrder = order
+		label.ZIndex = 13
+		return label
+	end
+	word("Only", "ONLY", 1)
+	local badge = Instance.new("Frame")
+	badge.Name = "Robux"
+	badge.BackgroundColor3 = Hud.Outline
+	badge.Size = UDim2.fromOffset(O.RobuxIcon + 8, O.RobuxIcon + 8)
+	badge.LayoutOrder = 2
+	badge.ZIndex = 13
+	badge.Parent = row
+	UIKit.Corner(badge, (O.RobuxIcon + 8) / 2)
+	local icon = Instance.new("ImageLabel")
+	icon.Name = "Icon"
+	icon.BackgroundTransparency = 1
+	icon.Image = UITheme.Assets.Robux
+	icon.ImageColor3 = O.PriceColour
+	icon.ScaleType = Enum.ScaleType.Fit
+	icon.AnchorPoint = Vector2.new(0.5, 0.5)
+	icon.Position = UDim2.fromScale(0.5, 0.5)
+	icon.Size = UDim2.fromOffset(O.RobuxIcon - 4, O.RobuxIcon - 4)
+	icon.ZIndex = 14
+	icon.Parent = badge
+	local price = word("Amount", "", 3)
+	return row, function(robux: number)
+		price.Text = tostring(robux)
+	end
 end
 
 return ShowcaseKit

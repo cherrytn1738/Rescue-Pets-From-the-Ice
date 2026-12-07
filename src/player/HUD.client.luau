@@ -1,16 +1,20 @@
--- The HUD (docs/GAME_DESIGN.md, "UI and controls"): the menu buttons down the left edge (BUILD, UPGRADES, PETS, BOOK,
--- REBIRTH, SHOP, CODES), the big PLOT button at the bottom middle, the settings gear, the crystal counter in the bottom-left corner, your ice block's bar at
--- the top centre (BlockBar), and a row of chips under it (Chips: the Ice Comet's, IceComet.client; boosts running).
+-- The HUD (docs/GAME_DESIGN.md, "UI and controls"; its look: store-assets/visual-review/ui-redesign/hud/SPEC.md, sizes in
+-- UITheme.Hud, px at 1920x1080 under one UIScale per element, UIKit.HudPx): the crystal counter and the menu tiles at the
+-- left, the friend boost at the bottom left, the big PLOT tile at the bottom middle, the round settings button and luck
+-- readout at the top right, your ice block's bar at the top centre (BlockBar), and a row of chips under it (Chips: the
+-- Ice Comet's, IceComet.client; boosts running).
 --
---   Menu (left edge): a grid of big square buttons, two to a row. Each window finds its button by name
---     (UIKit.MenuButton("Shop") finds "ShopButton") and opens itself. On touch screens (and Studio's pretend phone
---     screen, StudioScreenSize) the menu sits at the top left, clear of the thumbstick and the jump button. When a
---     rebirth is ready, a glowing "!" bubble bounces on REBIRTH; from CreatureConfig.Pets.WarnAt pets one bounces on PETS
---     (amber; red once over the inventory size), and a gold one while five copies of a pet could become Golden
---     (PetRules.GoldenReady; the inventory warning comes first).
---   Crystal counter (bottom left): a big crystal, the amount, "+N/s" under it, counting smoothly toward the server's
---     display copies (the Crystals and CrystalsPerSecond attributes). Never over the menu; on touch screens it sits
---     above the thumbstick. Hidden while a window is open.
+--   Menu (left edge): a tight grid of big square tiles, two to a row (Build, Upgrades, Pets, Book, Rebirth, Shop, Codes,
+--     Advent, Daily, Invite: ShowcaseKit.HudButton). Each window finds its button by name (UIKit.MenuButton("Shop")
+--     finds "ShopButton") and opens itself. On touch screens (and Studio's pretend phone screen, StudioScreenSize) the
+--     menu sits at the top left, clear of the thumbstick and the jump button. When a rebirth is ready, a red "!" alert
+--     bobs on REBIRTH's corner; from CreatureConfig.Pets.WarnAt pets one bobs on PETS (amber; red once over the
+--     inventory size), and a gold one while five copies of a pet could become Golden (PetRules.GoldenReady; the
+--     inventory warning comes first). BOOK shows its % along its top edge (BookMoment.client).
+--   Crystal counter (top left on PC, above the menu; beside the menu on touch screens, above the thumbstick): a big
+--     crystal, the amount, "+N/s" under it, counting smoothly toward the server's display copies (the Crystals and
+--     CrystalsPerSecond attributes). Hidden while a window is open.
+--   Friend boost (bottom left; above the counter on touch screens): the friends' crystal boost, "+0%" when none.
 --   Block bar (top centre, under Roblox's top bar): only while you're in your own plot.
 --   The final blow (docs/GAME_DESIGN.md "The rescue"): while your block waits on its last sliver for your own hit (the
 --     plot's AwaitTap: the buildings brought it there), a big "TAP!" bounces over it ("CLICK!" with a mouse, the A
@@ -40,26 +44,28 @@ local ClientState = require(script.Parent:WaitForChild("ClientState"))
 local Effects = require(script.Parent:WaitForChild("Effects"))
 local IceBlocks = require(script.Parent:WaitForChild("IceBlocks"))
 
-local BUTTON = 104 -- the grid's squares, in HUD units
-local GAP = 14 -- (room for the pictures poking out of each button's top)
-local TOP_ROOM = 20 -- the top row's pictures poke above the grid
+local H = UIKit.Theme.Hud
+local BUTTON = H.Tile.Size -- the grid's squares (px at 1080p)
+local GAP = H.Tile.Gap
+local TOP_ROOM = H.Grid.AlertRoom -- the top row's alerts and the BOOK % poke above the grid
+local BOTTOM_ROOM = H.Tile.Lip -- the bottom row's lips hang below it
 local COLUMNS = 2
-local COUNTER = Vector2.new(400, 104) -- the crystal counter, in HUD units
-local THUMBSTICK = 0.36 -- touch screens: the bottom share of the screen kept for the thumbstick (at most 170 px)
-local PLOT = 124 -- the PLOT button at the bottom middle, in HUD units (between the thumbstick and the jump button on phones)
+local COUNTER = Vector2.new(H.Counter.Width, H.Counter.Height)
+local ROUND = H.Round.Size
 -- Each button: its name (the window looks for <Name>Button), its picture (a UITheme.Icons key; the
--- word alone until the icon is uploaded), its caption and its card palette.
+-- word alone until the icon is uploaded), its label (Title Case), its card palette and its place in the grid
+-- (ADVENT, 8, is added by AdventWindow.client).
 local MENU = {
-	{ Name = "Build", Icon = "Build", Text = "BUILD", Palette = "Orange" },
-	{ Name = "Upgrades", Icon = "Upgrades", Text = "UPGRADES", Palette = "Green" },
-	{ Name = "Pets", Icon = "Pets", Text = "PETS", Palette = "Pink" },
-	{ Name = "Book", Icon = "Book", Text = "BOOK", Palette = "Teal" },
-	{ Name = "Rebirth", Icon = "Rebirth", Text = "REBIRTH", Palette = "Purple" },
-	{ Name = "Shop", Icon = "Shop", Text = "SHOP", Palette = "Glacier" },
-	{ Name = "Daily", Icon = "Daily", Text = "DAILY", Palette = "Gold" }, -- (the 7-day calendar: DailyWindow.client, its "!")
-	{ Name = "Codes", Icon = "Codes", Text = "CODES", Palette = "Slate" },
+	{ Name = "Build", Icon = "Build", Text = "Build", Palette = "Orange", Order = 1 },
+	{ Name = "Upgrades", Icon = "Upgrades", Text = "Upgrades", Palette = "Green", Order = 2 },
+	{ Name = "Pets", Icon = "Pets", Text = "Pets", Palette = "Pink", Order = 3 },
+	{ Name = "Book", Icon = "Book", Text = "Book", Palette = "Teal", Order = 4 },
+	{ Name = "Rebirth", Icon = "Rebirth", Text = "Rebirth", Palette = "Purple", Order = 5 },
+	{ Name = "Shop", Icon = "Shop", Text = "Shop", Palette = "Glacier", Order = 6 },
+	{ Name = "Codes", Icon = "Codes", Text = "Codes", Palette = "Blue", Order = 7 },
+	{ Name = "Daily", Icon = "Daily", Text = "Daily", Palette = "Gold", Order = 9 }, -- (the 7-day calendar: DailyWindow.client, its "!")
 	-- (shown only while Roblox lets this player send invites: InviteButton.client)
-	{ Name = "Invite", Icon = "Invite", Text = "INVITE", Palette = "Teal", Hidden = true },
+	{ Name = "Invite", Icon = "Invite", Text = "Invite", Palette = "Crimson", Order = 10, Hidden = true },
 }
 local Icons = UIKit.Theme.Icons
 local localPlayer = Players.LocalPlayer
@@ -76,7 +82,7 @@ local gridHeight = BUTTON * rows + GAP * (rows - 1)
 local menu = Instance.new("Frame")
 menu.Name = "Menu"
 menu.BackgroundTransparency = 1
-menu.Size = UDim2.fromOffset(gridWidth, TOP_ROOM + gridHeight)
+menu.Size = UDim2.fromOffset(gridWidth, TOP_ROOM + gridHeight + BOTTOM_ROOM)
 menu.Parent = root
 local menuScale = Instance.new("UIScale")
 menuScale.Parent = menu
@@ -92,9 +98,9 @@ gridLayout.CellSize = UDim2.fromOffset(BUTTON, BUTTON)
 gridLayout.CellPadding = UDim2.fromOffset(GAP, GAP)
 gridLayout.SortOrder = Enum.SortOrder.LayoutOrder
 gridLayout.Parent = grid
-for order, def in MENU do
+for _, def in MENU do
 	local button = ShowcaseKit.HudButton(grid, def.Name .. "Button", Icons[def.Icon], def.Text, def.Palette)
-	button.LayoutOrder = order
+	button.LayoutOrder = def.Order
 	button.Visible = not def.Hidden
 end
 local layoutMenu -- (set below: the HUD's layout)
@@ -108,7 +114,7 @@ local function refreshGrid()
 	rows = math.max(1, math.ceil(shown / COLUMNS))
 	gridHeight = BUTTON * rows + GAP * (rows - 1)
 	grid.Size = UDim2.fromOffset(gridWidth, gridHeight)
-	menu.Size = UDim2.fromOffset(gridWidth, TOP_ROOM + gridHeight)
+	menu.Size = UDim2.fromOffset(gridWidth, TOP_ROOM + gridHeight + BOTTOM_ROOM)
 	if layoutMenu then
 		layoutMenu()
 	end
@@ -125,93 +131,81 @@ for _, child in grid:GetChildren() do
 	watchButton(child)
 end
 
--- A "!" bubble on a menu button: a glowing circle in the corner, gently bouncing while it shows. REBIRTH's is gold (a
--- rebirth is ready); PETS' amber from CreatureConfig.Pets.WarnAt pets, red past the inventory size.
-local function makeBubble(button: GuiObject, name: string)
-	local frame = Instance.new("Frame")
-	frame.Name = name
-	frame.AnchorPoint = Vector2.new(0.5, 0.5)
-	frame.BackgroundColor3 = Color3.new(1, 1, 1)
-	frame.Size = UDim2.fromOffset(46, 46)
-	frame.Position = UDim2.new(1, -6, 0, 8)
-	frame.ZIndex = 20
-	frame.Visible = false
-	frame.Parent = button
-	UIKit.Corner(frame, 23)
-	local rim = UIKit.Stroke(frame, UIKit.Colors.Outline, 4)
-	local gradient = UIKit.Gradient(frame, Color3.fromRGB(255, 240, 140), Color3.fromRGB(255, 150, 40))
-	local text = UIKit.Label(frame, "Mark", "!", 36)
-	text.Size = UDim2.fromScale(1, 1)
-	text.TextXAlignment = Enum.TextXAlignment.Center
-	text.ZIndex = 21
-	local glow = Instance.new("ImageLabel")
-	glow.Name = "Glow"
-	glow.BackgroundTransparency = 1
-	glow.Image = require(ReplicatedStorage.IceLooks).Textures.Glow or ""
-	glow.ImageColor3 = Color3.fromRGB(255, 220, 110)
-	glow.AnchorPoint = Vector2.new(0.5, 0.5)
-	glow.Position = UDim2.fromScale(0.5, 0.5)
-	glow.Size = UDim2.fromScale(2.2, 2.2)
-	glow.ZIndex = 19
-	glow.Parent = frame
-	return { frame = frame, rim = rim, gradient = gradient, glow = glow }
-end
-
--- (its look while it shows: the bounce, the rim, the glow's pulse)
-local function bounceBubble(bubble, phase: number)
-	local t = os.clock() + phase
-	bubble.frame.Position = UDim2.new(1, -6, 0, 8 - math.abs(math.sin(t * 3)) * 8)
-	bubble.frame.Rotation = math.sin(t * 3) * 6
-	bubble.glow.ImageTransparency = 0.35 + 0.25 * math.sin(t * 5)
-	bubble.rim.Thickness = 4
-end
-
-local rebirthBubble = makeBubble(grid:WaitForChild("RebirthButton"), "ReadyBubble")
-local petsBubble = makeBubble(grid:WaitForChild("PetsButton"), "FullBubble")
-local PETS_AMBER = { Color3.fromRGB(255, 225, 120), Color3.fromRGB(255, 160, 40), Color3.fromRGB(255, 200, 90) }
-local PETS_RED = { Color3.fromRGB(255, 140, 130), Color3.fromRGB(220, 40, 50), Color3.fromRGB(255, 90, 80) }
-local PETS_GOLDEN = { Color3.fromRGB(255, 250, 190), Color3.fromRGB(255, 196, 30), Color3.fromRGB(255, 236, 120) }
+-- The alerts: a red "!" square on REBIRTH while a rebirth is ready; on PETS amber from CreatureConfig.Pets.WarnAt pets,
+-- red past the inventory size, gold while a Golden combine is ready (ShowcaseKit.Alert; the conditions below).
+local rebirthAlert = ShowcaseKit.Alert(grid:WaitForChild("RebirthButton"), "ReadyBubble", "Red")
+local petsAlert = ShowcaseKit.Alert(grid:WaitForChild("PetsButton"), "FullBubble", "Amber")
 -- whether any pet could become Golden now (worked out when the save changes, not every frame)
 local goldenReady = false
 ClientState.Changed(function(data)
 	goldenReady = data ~= nil and data.Pets ~= nil and next(PetRules.GoldenReady(data.Pets)) ~= nil
 end)
-local petsBubbleLook = nil
+local petsAlertLook = nil
 
--- PLOT (bottom middle): one big button with the igloo, on its own so it's easy to find and reach with a thumb. (Roblox's
--- backpack bar, which would sit there, is hidden: TapInput.client; the tool is given by script.)
+-- PLOT (bottom middle): one big tile with the igloo, on its own so it's easy to find and reach with a thumb. (Roblox's
+-- backpack bar, which would sit there, is hidden: TapInput.client; the tool is given by script.) Built at a tile's size
+-- and scaled up to H.Plot.Size.
 local plotHolder = Instance.new("Frame")
 plotHolder.Name = "PlotHolder"
 plotHolder.BackgroundTransparency = 1
 plotHolder.AnchorPoint = Vector2.new(0.5, 1)
-plotHolder.Position = UDim2.new(0.5, 0, 1, -10)
-plotHolder.Size = UDim2.fromOffset(PLOT, PLOT)
+plotHolder.Size = UDim2.fromOffset(BUTTON, BUTTON)
 plotHolder.Parent = root
 local plotScale = Instance.new("UIScale")
 plotScale.Parent = plotHolder
-local plotButton = ShowcaseKit.HudButton(plotHolder, "PlotButton", Icons.Home, "PLOT", "Ice")
+local plotButton = ShowcaseKit.HudButton(plotHolder, "PlotButton", Icons.Home, "Plot", "Ice")
 plotButton.Size = UDim2.fromScale(1, 1)
 
--- The crystal counter (bottom left) ------------------------------------------------------------------
+-- The crystal counter: a big crystal next to a huge outlined number, the rate under it -------------------------
 
+local C = H.Counter
 local counter = Instance.new("Frame")
 counter.Name = "Counter"
 counter.BackgroundTransparency = 1
-counter.AnchorPoint = Vector2.new(0, 1)
 counter.Size = UDim2.fromOffset(COUNTER.X, COUNTER.Y)
 counter.Parent = root
 local counterScale = Instance.new("UIScale")
 counterScale.Parent = counter
 local crystalIcon = ShowcaseKit.Picture(counter, "Icon", "Crystal")
-crystalIcon.AnchorPoint = Vector2.new(0, 0.5)
-crystalIcon.Position = UDim2.new(0, -4, 0.5, 0)
-crystalIcon.Size = UDim2.fromOffset(104, 104)
-local crystalsLabel = UIKit.Label(counter, "Crystals", "0", 58)
-crystalsLabel.Position, crystalsLabel.Size = UDim2.fromOffset(100, 0), UDim2.new(1, -100, 0, 64)
+crystalIcon.Position = UDim2.new(0, C.Icon / 2, 0.5, 0)
+crystalIcon.Size = UDim2.fromOffset(C.Icon, C.Icon)
+local crystalsLabel = UIKit.Label(counter, "Crystals", "0", ShowcaseKit.HudText(C.Number))
+crystalsLabel.Position, crystalsLabel.Size = UDim2.fromOffset(C.NumberX, -6), UDim2.new(1, -C.NumberX, 0, C.NumberHeight)
 crystalsLabel.TextTruncate = Enum.TextTruncate.None
-local rateLabel = UIKit.Label(counter, "Rate", "+0/s", 30, UIKit.Colors.Gold)
-rateLabel.Position, rateLabel.Size = UDim2.fromOffset(104, 64), UDim2.new(1, -104, 0, 34)
+crystalsLabel.Outline.Thickness, crystalsLabel.Outline.Color = C.NumberOutline, H.Outline
+UIKit.Gradient(crystalsLabel, C.NumberFade[1], C.NumberFade[2])
+local rateLabel = UIKit.Label(counter, "Rate", "+0/s", ShowcaseKit.HudText(C.Rate), C.RateColour)
+rateLabel.Position, rateLabel.Size = UDim2.fromOffset(C.RateX, C.NumberHeight - 6), UDim2.new(1, -C.RateX, 0, COUNTER.Y - C.NumberHeight + 6)
 rateLabel.TextTruncate = Enum.TextTruncate.None
+rateLabel.Outline.Thickness, rateLabel.Outline.Color = C.RateOutline, H.Outline
+
+-- The friend boost: your Roblox friends in this server, +10% crystals each (SocialService's FriendsHere attribute;
+-- "+0%" when none, so the boost is there to see). A label, not a control.
+local F = H.Friends
+local friendBoost = Instance.new("Frame")
+friendBoost.Name = "FriendBoost"
+friendBoost.BackgroundTransparency = 1
+friendBoost.AutomaticSize = Enum.AutomaticSize.X
+friendBoost.Size = UDim2.fromOffset(0, F.Height)
+friendBoost.Parent = root
+local friendScale = Instance.new("UIScale")
+friendScale.Parent = friendBoost
+local friendLayout = Instance.new("UIListLayout")
+friendLayout.FillDirection = Enum.FillDirection.Horizontal
+friendLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+friendLayout.SortOrder = Enum.SortOrder.LayoutOrder
+friendLayout.Padding = UDim.new(0, 8)
+friendLayout.Parent = friendBoost
+local friendIcon = ShowcaseKit.Picture(friendBoost, "Icon", "Friends")
+friendIcon.AnchorPoint = Vector2.zero
+friendIcon.Size = UDim2.fromOffset(F.Icon, F.Icon)
+friendIcon.LayoutOrder = 1
+local friendLabel = UIKit.Label(friendBoost, "Text", "Friend Boost +0%", ShowcaseKit.HudText(F.Text), F.Idle)
+friendLabel.AutomaticSize = Enum.AutomaticSize.X
+friendLabel.Size = UDim2.fromOffset(0, F.Height)
+friendLabel.TextTruncate = Enum.TextTruncate.None
+friendLabel.Outline.Thickness, friendLabel.Outline.Color = F.Outline, H.Outline
+friendLabel.LayoutOrder = 2
 
 -- The block bar (top centre) and the chips under it -----------------------------------------------------
 
@@ -226,7 +220,7 @@ local chips = Instance.new("Frame")
 chips.Name = "Chips"
 chips.BackgroundTransparency = 1
 chips.AnchorPoint = Vector2.new(0.5, 0)
-chips.Size = UDim2.fromOffset(900, 50)
+chips.Size = UDim2.fromOffset(1100, H.Chip.Height)
 chips.Parent = root
 local chipsScale = Instance.new("UIScale")
 chipsScale.Parent = chips
@@ -234,7 +228,7 @@ local chipsLayout = Instance.new("UIListLayout")
 chipsLayout.FillDirection = Enum.FillDirection.Horizontal
 chipsLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 chipsLayout.SortOrder = Enum.SortOrder.LayoutOrder
-chipsLayout.Padding = UDim.new(0, 10)
+chipsLayout.Padding = UDim.new(0, H.Chip.Gap)
 chipsLayout.Parent = chips
 -- the boosts running: Comet Power (shown here only while the block bar isn't: the bar wears it) and the Server Frost Rush
 local cometPowerChip, setCometPowerChip = ShowcaseKit.Chip(chips, "CometPowerChip", "IceComet", "", Color3.fromRGB(255, 220, 110))
@@ -258,12 +252,6 @@ serverLuckChip.LayoutOrder = 5
 serverLuckChip.Visible = false
 serverLuckChip.Active = false
 serverLuckChip.Selectable = false -- (a label, not a control: the gamepad skips it)
--- your Roblox friends in this server: +10% crystals each (SocialService's FriendsHere attribute)
-local friendsChip, setFriendsChip = ShowcaseKit.Chip(chips, "FriendsChip", "Friends", "", Color3.fromRGB(255, 190, 235))
-friendsChip.LayoutOrder = 1
-friendsChip.Visible = false
-friendsChip.Active = false
-friendsChip.Selectable = false -- (a label, not a control: the gamepad skips it)
 
 -- The final blow's prompt: over your block while it waits for your own hit
 local TAP_COLOUR = Color3.fromRGB(255, 244, 170)
@@ -343,39 +331,37 @@ local function placeTapPrompt(view, word: string, image: string?)
 	return true
 end
 
--- The settings gear, top right.
-local gear = UIKit.Button(root, "SettingsButton", "⚙", "Frost", 34)
+-- The settings button, top right: a small round dark button with the gear (SettingsWindow.client finds it by name).
+local gear = ShowcaseKit.RoundButton(root, "SettingsButton", "Settings")
 gear.AnchorPoint = Vector2.new(1, 0)
-gear.Position = UDim2.new(1, -12, 0, 6)
-gear.Size = UDim2.fromOffset(58, 58)
 local gearScale = Instance.new("UIScale")
 gearScale.Parent = gear
 
--- The luck readout (docs/GAME_DESIGN.md "Luck"), under the gear: the clover and "x2.5", the player's luck as the server
--- works it out (the Luck attribute: LuckService). It opens the Luck panel (LuckWindow.client finds it by name).
+-- The luck readout (docs/GAME_DESIGN.md "Luck"), under the settings button: a round dark button with the clover and
+-- "x2.5" on its bottom edge, the player's luck as the server works it out (the Luck attribute: LuckService). It opens
+-- the Luck panel (LuckWindow.client finds it by name).
 local luckHolder = Instance.new("Frame")
 luckHolder.Name = "LuckHolder"
 luckHolder.BackgroundTransparency = 1
 luckHolder.AnchorPoint = Vector2.new(1, 0)
-luckHolder.Position = UDim2.new(1, -12, 0, 6 + 58 + 10)
-luckHolder.Size = UDim2.fromOffset(84, 84)
+luckHolder.Size = UDim2.fromOffset(ROUND, ROUND)
 luckHolder.Parent = root
 local luckScale = Instance.new("UIScale")
 luckScale.Parent = luckHolder
 
 -- Touch screens: DAILY and INVITE move out of the menu into a column on the right, under the luck readout (a phone
--- has room for four rows of menu buttons, and a fifth would run off the bottom). Same buttons, same names.
+-- has room for four rows of menu tiles, and a fifth would run off the bottom). Same buttons, same names.
 local SIDE_BUTTONS = { "DailyButton", "InviteButton" }
 local side = Instance.new("Frame")
 side.Name = "SideColumn"
 side.BackgroundTransparency = 1
 side.AnchorPoint = Vector2.new(1, 0)
-side.Size = UDim2.fromOffset(BUTTON, BUTTON * 2 + GAP)
+side.Size = UDim2.fromOffset(BUTTON, BUTTON * 2 + GAP + BOTTOM_ROOM)
 side.Parent = root
 local sideScale = Instance.new("UIScale")
 sideScale.Parent = side
 local sideList = Instance.new("UIListLayout")
-sideList.Padding = UDim.new(0, GAP)
+sideList.Padding = UDim.new(0, GAP + BOTTOM_ROOM)
 sideList.SortOrder = Enum.SortOrder.LayoutOrder
 sideList.HorizontalAlignment = Enum.HorizontalAlignment.Right
 sideList.Parent = side
@@ -390,9 +376,21 @@ local function placeSideButtons(touch: boolean)
 		end
 	end
 end
-local luckButton = ShowcaseKit.HudButton(luckHolder, "LuckButton", Icons.Luck, "x1", "Upgrades")
+local luckButton = ShowcaseKit.RoundButton(luckHolder, "LuckButton", "Luck", H.Round.LuckIcon)
 luckButton.Size = UDim2.fromScale(1, 1)
-local luckCaption = luckButton.Visual:FindFirstChild("Label") :: TextLabel?
+local luckIcon = luckButton.Visual:FindFirstChild("Icon") :: ImageLabel
+luckIcon.Position = UDim2.new(0.5, 0, 0.5, -4)
+local luckCaption: TextLabel? = UIKit.Label(luckButton.Visual, "Value", "x1", ShowcaseKit.HudText(H.Round.LuckText), H.Round.LuckColour)
+do
+	local value = luckCaption :: TextLabel
+	value.AnchorPoint = Vector2.new(0.5, 0.5)
+	value.Position = UDim2.new(0.5, 0, 1, -6)
+	value.Size = UDim2.fromOffset(ROUND + 24, 32)
+	value.TextXAlignment = Enum.TextXAlignment.Center
+	value.TextTruncate = Enum.TextTruncate.None
+	value.Outline.Thickness, value.Outline.Color = H.Round.LuckOutline, H.Outline
+	value.ZIndex = luckButton.Visual.ZIndex + 5
+end
 local function luckText(): string
 	local luck = localPlayer:GetAttribute("Luck")
 	luck = if type(luck) == "number" then luck else 1
@@ -483,7 +481,8 @@ RunService.RenderStepped:Connect(function(dt)
 	})
 
 	-- the chips row: under the bar when it shows, else at the top
-	local barBottom = if showBar then 6 + bar.frame.AbsoluteSize.Y + 8 else 8
+	local px = chipsScale.Scale
+	local barBottom = if showBar then bar.frame.Position.Y.Offset + bar.frame.AbsoluteSize.Y + 10 * px else 10 * px
 	chips.Position = UDim2.new(0.5, 0, 0, barBottom)
 	chips.Visible = not windowOpen
 	cometPowerChip.Visible = powerLeft > 0 and not showBar
@@ -508,10 +507,9 @@ RunService.RenderStepped:Connect(function(dt)
 		luckCaption.Text = luckText()
 	end
 	local friendsHere = localPlayer:GetAttribute("FriendsHere") or 0
-	friendsChip.Visible = friendsHere > 0
-	if friendsChip.Visible then
-		setFriendsChip(`FRIENDS +{math.floor((SocialRules.FriendMultiplier(friendsHere) - 1) * 100 + 0.5)}%`)
-	end
+	friendBoost.Visible = not windowOpen
+	friendLabel.Text = `Friend Boost +{math.floor((SocialRules.FriendMultiplier(friendsHere) - 1) * 100 + 0.5)}%`
+	friendLabel.TextColor3 = if friendsHere > 0 then F.Active else F.Idle
 	local serverEndsAt = Workspace:GetAttribute("ServerRushEndsAt")
 	local serverLeft = if type(serverEndsAt) == "number" then serverEndsAt - now else 0
 	serverRushChip.Visible = serverLeft > 0
@@ -519,77 +517,81 @@ RunService.RenderStepped:Connect(function(dt)
 		setServerRushChip(`SERVER RUSH x{Workspace:GetAttribute("ServerRushMultiplier") or 2} crystals  {clock(serverLeft)}`)
 	end
 
-	-- REBIRTH's "!" bubble
+	-- REBIRTH's "!"
 	local data = ClientState.Data()
 	local aim = data and RebirthConfig.Goal(data.BlockLevel or localPlayer:GetAttribute("BlockLevel") or 1, data.CrystalsThisRun)
 	local ready = aim ~= nil and aim.Ready
-	rebirthBubble.frame.Visible = ready
+	rebirthAlert.Visible = ready
 	if ready then
-		bounceBubble(rebirthBubble, 0)
+		ShowcaseKit.BobAlert(rebirthAlert, 0)
 	end
 	-- PETS' "!": the inventory nearly full (amber), or over the limit (red); else a Golden combine ready (gold)
 	local petCount = if data and data.Pets then #data.Pets else 0
-	local petsLook = if petCount > CreatureConfig.Pets.InventorySize then PETS_RED
-		elseif petCount >= CreatureConfig.Pets.WarnAt then PETS_AMBER
-		elseif goldenReady then PETS_GOLDEN
+	local petsLook = if petCount > CreatureConfig.Pets.InventorySize then "Red"
+		elseif petCount >= CreatureConfig.Pets.WarnAt then "Amber"
+		elseif goldenReady then "Gold"
 		else nil
-	petsBubble.frame.Visible = petsLook ~= nil
+	petsAlert.Visible = petsLook ~= nil
 	if petsLook then
-		if petsBubbleLook ~= petsLook then
-			petsBubbleLook = petsLook
-			petsBubble.gradient.Color = ColorSequence.new(petsLook[1], petsLook[2])
-			petsBubble.glow.ImageColor3 = petsLook[3]
+		if petsAlertLook ~= petsLook then
+			petsAlertLook = petsLook
+			ShowcaseKit.SetAlert(petsAlert, petsLook)
 		end
-		bounceBubble(petsBubble, 0.6)
+		ShowcaseKit.BobAlert(petsAlert, 1.8)
 	end
 end)
 
 -- Layout ------------------------------------------------------------------------------------------
 
--- Where the menu sits, in the HUD's own pixels: { left, top, right, bottom }.
-local function menuRect(scale: number, touch: boolean, screen: Vector2)
-	local width, height = gridWidth * scale, (TOP_ROOM + gridHeight) * scale
-	if touch then
-		return { 12, 6, 12 + width, 6 + height }
-	end
-	local centre = screen.Y * 0.46
-	return { 14, centre - height / 2, 14 + width, centre + height / 2 }
-end
-
+-- Everything is placed in screen px from its 1080p design px times the HUD's scale (UIKit.HudPx; the round buttons at
+-- least H.Round.MinPx on screen). PC: the counter at the top left with the menu under it and the friend boost in the
+-- bottom-left corner. Touch: the menu at the top left, clear of the thumbstick (bottom left) and the jump button
+-- (bottom right), the counter beside it just above the thumbstick, the friend boost above the counter, and DAILY and
+-- INVITE in a column on the right.
 local function layout()
-	local scale = UIKit.HudScale()
-	menuScale.Scale = scale
-	counterScale.Scale = scale
-	gearScale.Scale = scale
-	luckScale.Scale = scale
-	luckHolder.Position = UDim2.new(1, -12, 0, 6 + (58 + 10) * scale)
-	sideScale.Scale = scale
-	side.Position = UDim2.new(1, -12, 0, 6 + (58 + 10 + 84 + 12) * scale)
-	chipsScale.Scale = scale
-	plotScale.Scale = scale
-	bar:SetScale(scale)
+	local s = UIKit.HudPx()
+	local round = math.max(s, H.Round.MinPx / ROUND)
 	local touch = UIKit.TouchLayout()
 	local screen = UIKit.ScreenSize()
+	local margin = math.max(8, (if touch then H.TouchMargin else H.Margin) * s)
+	menuScale.Scale = s
+	counterScale.Scale = s
+	friendScale.Scale = s
+	chipsScale.Scale = s
+	sideScale.Scale = s
+	plotScale.Scale = s * H.Plot.Size / BUTTON
+	gearScale.Scale = round
+	luckScale.Scale = round
+	-- the block bar, centred: smaller on a narrow screen, so that at its biggest (Comet Power) it stays clear of the
+	-- menu (touch) or the counter (PC) on its left and the settings button on its right
+	local reachLeft, reachRight = BlockBar.Reach()
+	local leftEdge = margin + (if touch then gridWidth else COUNTER.X) * s
+	local rightEdge = screen.X - margin - ROUND * round
+	local barGap = 8 * s
+	bar:SetScale(math.min(s, (screen.X / 2 - leftEdge - barGap) / reachLeft, (rightEdge - screen.X / 2 - barGap) / reachRight))
+	bar.frame.Position = UDim2.new(0.5, 0, 0, 10 * s)
+	-- the right column: settings, the luck readout, then (touch) DAILY and INVITE
+	gear.Position = UDim2.new(1, -margin, 0, margin)
+	local luckTop = margin + (ROUND + H.Round.Gap) * round
+	luckHolder.Position = UDim2.new(1, -margin, 0, luckTop)
+	side.Position = UDim2.new(1, -margin, 0, luckTop + (ROUND + H.Round.Lip) * round + H.Grid.AlertRoom * s)
+	plotHolder.Position = UDim2.new(0.5, 0, 1, -(H.Plot.Bottom + H.Tile.Lip) * s)
 	placeSideButtons(touch)
 	sideWanted = touch
 	side.Visible = touch
 	if touch then
-		-- Touch: the top left, clear of the thumbstick (bottom left) and the jump button (bottom right).
-		menu.AnchorPoint = Vector2.new(0, 0)
-		menu.Position = UDim2.fromOffset(12, 6)
+		menu.Position = UDim2.fromOffset(margin, H.Grid.TouchTop * s)
+		local menuRight = margin + gridWidth * s
+		local bottom = screen.Y - math.min(screen.Y * H.Thumbstick, H.ThumbstickMax)
+		counter.Position = UDim2.fromOffset(menuRight + 14 * s, bottom - COUNTER.Y * s)
+		friendBoost.AnchorPoint = Vector2.new(0, 1)
+		friendBoost.Position = UDim2.fromOffset(menuRight + 14 * s, bottom - COUNTER.Y * s)
 	else
-		menu.AnchorPoint = Vector2.new(0, 0.5)
-		menu.Position = UDim2.new(0, 14, 0.46, 0)
+		counter.Position = UDim2.fromOffset(margin, 12 * s)
+		menu.Position = UDim2.fromOffset(margin, (H.Grid.Top - TOP_ROOM) * s)
+		friendBoost.AnchorPoint = Vector2.new(0, 1)
+		friendBoost.Position = UDim2.fromOffset(margin, screen.Y - margin)
 	end
-	-- the counter: the bottom-left corner (above the thumbstick on touch screens), never over the menu
-	local width, height = COUNTER.X * scale, COUNTER.Y * scale
-	local bottom = if touch then screen.Y - math.min(screen.Y * THUMBSTICK, 170) else screen.Y - 12
-	local left = 14
-	local m = menuRect(scale, touch, screen)
-	if left < m[3] and left + width > m[1] and bottom - height < m[4] and bottom > m[2] then
-		left = m[3] + 12 -- (beside the menu's column)
-	end
-	counter.Position = UDim2.fromOffset(left, bottom)
 end
 UIKit.OnScreenChanged(layout)
 layoutMenu = layout
