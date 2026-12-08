@@ -142,6 +142,10 @@ sets `UIKit.Window`'s `panel` option, whose sizes and colours are `UITheme.Panel
   1080p PC (`UIKit.HudPx`), about 17 px on a phone; blue for a notice or hint, red for a refusal, green for a purchase
   (with the tick), navy outlined and written in a rarity's colour for another player's find. Toasts sit just under
   the HUD's block bar and chips (measured each time), the purchase notice just above PLOT; a long one shrinks to fit.
+- **Cards outside a window (a server message):** the windows' panel (`ShowcaseKit.PanelBox`: navy, corner 26, the 6 px
+  outline inside, the 10 px lip), the message's picture over its top-left corner as on a window, a gold Title Case
+  title and the text under it, as tall as the text; under the HUD's block bar and chips, beside the menu on a touch
+  screen, and placed again when the screen changes.
 
 ## Buttons (from the reference's layout and energy)
 

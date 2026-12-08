@@ -2038,9 +2038,22 @@ shot("ui/hud_too_many_pets", function()
 	uiCamera()
 	return { Wait = 1.5 }
 end, PHONES)
+-- (one server message at a time: the last size's is still up for its 8-10 s; wait for it to go)
+local function noServerMessage()
+	local started = os.clock()
+	while os.clock() - started < 15 do
+		local gui = me.PlayerGui:FindFirstChild("ServerMessage")
+		local panel = gui and gui:FindFirstChild("Panel", true)
+		if not (panel and panel.Visible) then
+			return
+		end
+		task.wait(0.2)
+	end
+end
 shot("ui/server_message", function()
 	home()
 	uiCamera()
+	noServerMessage()
 	dbg("PreviewRestartWarning")
 	return { Wait = 1.2 }
 end, PHONES)
@@ -2048,6 +2061,7 @@ end, PHONES)
 shot("ui/server_announce", function()
 	home()
 	uiCamera()
+	noServerMessage()
 	ReplicatedStorage.AdminRequest:InvokeServer("Run", {
 		Action = "Announce", Args = { Text = "Double crystals weekend starts now. Have fun!" }, Confirmed = true,
 	})

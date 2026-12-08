@@ -3,11 +3,15 @@ ServerNotices (client): what the server tells everyone.
   * The update screen: while Workspace's "SoftShutdown" attribute holds a message (SoftShutdown on the
     server: the server is closing for an update, or this is the holding server on the way back), a
     full-screen panel says so. It sits above everything else.
-  * Server messages: a panel near the top with a title and a line of text for a few seconds
-    (GameEvent "ServerMessage": admin announcements, "update coming" warnings). One at a time, queued.
-Built from the UI kit (ShowcaseKit.Panel, UIKit labels).
+  * Server messages: a panel card just under the HUD's block bar and chips (beside the menu on a touch screen) with
+    a picture over its corner, a title and a line of text for a few seconds (GameEvent "ServerMessage": admin
+    announcements, "update coming" warnings, a player's rare find). One at a time, queued.
+Built from the UI kit (ShowcaseKit.PanelBox, UIKit labels); its look: store-assets/visual-review/ui-redesign/
+server-messages/SPEC.md.
 ]]
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TextService = game:GetService("TextService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
@@ -74,28 +78,92 @@ showUpdate()
 
 -- Server messages --------------------------------------------------------------------------------
 
+local P = UITheme.Panel
+local MESSAGE_WIDTH = 720 -- (the card's units: px at 1080p, UIKit.HudPx)
+local MESSAGE_PAD = 40
+local MESSAGE_TITLE, MESSAGE_TEXT = 50, 30
+local MESSAGE_PICTURE = 120
+-- the picture over the card's corner, by the message: the alarm clock for an update on its way, the Pets picture for a
+-- player's find (sent with WaitForWindows); an admin's announcement has none yet (a megaphone would suit it)
+local function messagePictureFor(item): string?
+	if item.Title == "UPDATE COMING" then
+		return "WelcomeClock"
+	elseif item.WaitForWindows then
+		return "Pets"
+	end
+	return nil
+end
+
 local _, messageRoot = UIKit.Screen("ServerMessage", 40)
-local messagePanel = ShowcaseKit.Panel(messageRoot, "Panel")
+local messagePanel, messageBox = ShowcaseKit.PanelBox(messageRoot, "Panel")
 messagePanel.AnchorPoint = Vector2.new(0.5, 0)
 messagePanel.Position = UDim2.new(0.5, 0, 0.18, 0)
-messagePanel.Size = UDim2.fromOffset(620, 170)
+messagePanel.Size = UDim2.fromOffset(MESSAGE_WIDTH, 220)
 messagePanel.Visible = false
 local messageScale = Instance.new("UIScale")
 messageScale.Parent = messagePanel
-local messageTitle = UIKit.Label(messagePanel, "Title", "", 40, UITheme.Buttons.Gold[1])
+local messagePicture = ShowcaseKit.Picture(messagePanel, "Picture", nil)
+messagePicture.Size = UDim2.fromOffset(MESSAGE_PICTURE, MESSAGE_PICTURE)
+messagePicture.Position = UDim2.fromOffset(38, 4) -- (its centre: hanging over the top-left corner, as a window's)
+messagePicture.Rotation = P.Picture.Rotation
+messagePicture.ZIndex = 5
+local messageTitle = UIKit.Label(messageBox, "Title", "", MESSAGE_TITLE, P.Colours.Amount)
 messageTitle.TextXAlignment = Enum.TextXAlignment.Center
-messageTitle.Position = UDim2.fromOffset(20, 14)
-messageTitle.Size = UDim2.new(1, -40, 0, 48)
-local messageText = UIKit.Label(messagePanel, "Text", "", 28, nil, true)
+messageTitle.Outline.Color, messageTitle.Outline.Thickness = P.Colours.Outline, 6
+messageTitle.Size = UDim2.fromOffset(MESSAGE_WIDTH - 2 * MESSAGE_PAD, 58)
+UIKit.FitOneLine(messageTitle, MESSAGE_TITLE, 6) -- (one line, fitted whenever its text or size changes)
+local messageText = UIKit.Label(messageBox, "Text", "", MESSAGE_TEXT, P.Colours.Subtitle, true)
 messageText.TextXAlignment = Enum.TextXAlignment.Center
 messageText.TextYAlignment = Enum.TextYAlignment.Top
-messageText.Position = UDim2.fromOffset(24, 66)
-messageText.Size = UDim2.new(1, -48, 0, 92)
-local textLimit = Instance.new("UITextSizeConstraint")
-textLimit.MaxTextSize = 28
-textLimit.MinTextSize = 14
-textLimit.Parent = messageText
-messageText.TextScaled = true
+messageText.TextTruncate = Enum.TextTruncate.None
+messageText.Outline.Color, messageText.Outline.Thickness = P.Colours.Outline, 3
+
+-- The card's height follows its text; it sits under the HUD's top centre (the block bar, the "Too many pets!" pill and
+-- the chips) and beside the menu on a touch screen, never over it. Returns its scale.
+local function layoutMessage(): number
+	local textWidth = MESSAGE_WIDTH - 2 * MESSAGE_PAD
+	local titleTop, titleHeight = 22, 58
+	local needed = TextService:GetTextSize(messageText.Text, MESSAGE_TEXT, messageText.Font, Vector2.new(textWidth, 1e4)).Y
+	local textTop = titleTop + titleHeight + 4
+	messagePanel.Size = UDim2.fromOffset(MESSAGE_WIDTH, textTop + needed + 30 + P.Lip)
+	-- (with a picture over the corner the title keeps clear of it)
+	local titleSide = if messagePicture.Visible then MESSAGE_PICTURE - 10 else MESSAGE_PAD
+	messageTitle.Position, messageTitle.Size = UDim2.fromOffset(titleSide, titleTop), UDim2.fromOffset(MESSAGE_WIDTH - 2 * titleSide, titleHeight)
+	messageText.Position, messageText.Size = UDim2.fromOffset(MESSAGE_PAD, textTop), UDim2.fromOffset(textWidth, needed + 4)
+
+	local screen = messageRoot.AbsoluteSize
+	local scale = math.min(UIKit.HudPx(), (screen.X - 24) / MESSAGE_WIDTH)
+	local overhang = if messagePicture.Visible then MESSAGE_PICTURE / 2 - 38 else 0
+	local left = 12
+	local hudRoot = Players.LocalPlayer.PlayerGui:FindFirstChild("HUD")
+	hudRoot = hudRoot and hudRoot:FindFirstChild("Root")
+	local menu = hudRoot and hudRoot:FindFirstChild("Menu", true)
+	if UIKit.TouchLayout() and menu and menu:IsA("GuiObject") and menu.AbsoluteSize.X > 0 then
+		left = menu.AbsolutePosition.X + menu.AbsoluteSize.X + 8 - messageRoot.AbsolutePosition.X
+	end
+	local centreX = screen.X / 2
+	if centreX - (MESSAGE_WIDTH / 2 + overhang) * scale < left then
+		local room = screen.X - 12 - left
+		scale = math.min(scale, room / (MESSAGE_WIDTH + overhang))
+		centreX = left + overhang * scale + MESSAGE_WIDTH * scale / 2
+	end
+	local top = screen.Y * 0.18
+	if hudRoot then
+		local bottom = nil
+		for _, name in { "BlockBar", "PetsWarning", "Chips" } do
+			local item = hudRoot:FindFirstChild(name)
+			if item and item:IsA("GuiObject") and item.Visible and item.AbsoluteSize.Y > 0 then
+				bottom = math.max(bottom or 0, item.AbsolutePosition.Y + item.AbsoluteSize.Y - messageRoot.AbsolutePosition.Y)
+			end
+		end
+		if bottom and bottom < screen.Y * 0.45 then
+			-- (the picture pokes above the card: keep it under the bar too)
+			top = bottom + 10 + (if messagePicture.Visible then (MESSAGE_PICTURE / 2 - 4) * scale else 0)
+		end
+	end
+	messagePanel.Position = UDim2.fromOffset(centreX, top)
+	return scale
+end
 
 local queue, showing = {}, false
 local function nextMessage()
@@ -116,9 +184,9 @@ local function nextMessage()
 			return
 		end
 	end
-	messageTitle.Text, messageText.Text = item.Title, item.Text
-	local viewport = UIKit.Viewport()
-	local target = math.min(UIKit.HudScale() * 1.15, (viewport.X - 24) / 620)
+	messageTitle.Text, messageText.Text = UIKit.TitleCase(item.Title), item.Text
+	ShowcaseKit.SetPicture(messagePicture, messagePictureFor(item))
+	local target = layoutMessage()
 	messageScale.Scale = 0.2
 	messagePanel.Visible = true
 	TweenService:Create(messageScale, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = target }):Play()
@@ -147,3 +215,11 @@ ClientState.Event("ServerMessage", function(payload)
 end)
 
 UIKit.OnScreenChanged(fitPanels)
+-- (a message on screen when the screen changes, a phone turned or Studio's pretend size: placed again for the new one)
+UIKit.OnScreenChanged(function()
+	task.defer(function()
+		if showing and messagePanel.Visible then
+			messageScale.Scale = layoutMessage()
+		end
+	end)
+end)

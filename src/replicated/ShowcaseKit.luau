@@ -139,6 +139,43 @@ function ShowcaseKit.Card(parent: Instance, name: string, paletteName: string): 
 	return card
 end
 
+-- The redesigned windows' panel for a card that isn't a window (a server message, the update screen): the navy gradient
+-- and checker, corner 26, the 6 px outline inside its edge and the 10 px hard lip under it (UITheme.Panel). Returns the
+-- holder (size, place and scale it: the lip is inside it, so a UIScale on it scales both) and the box (put the content
+-- in it).
+function ShowcaseKit.PanelBox(parent: Instance, name: string): (Frame, Frame)
+	local P = UITheme.Panel
+	local theme = UITheme.Windows.Panel
+	local holder = Instance.new("Frame")
+	holder.Name = name
+	holder.BackgroundTransparency = 1
+	holder.Parent = parent
+	local lip = Instance.new("Frame")
+	lip.Name = "Lip"
+	lip.BorderSizePixel = 0
+	lip.BackgroundColor3 = P.Colours.Lip
+	lip.Position, lip.Size = UDim2.fromOffset(0, P.Lip), UDim2.new(1, 0, 1, -P.Lip)
+	lip.ZIndex = 1
+	lip.Parent = holder
+	UIKit.Corner(lip, P.Corner)
+	local box = Instance.new("Frame")
+	box.Name = "Box"
+	box.Size = UDim2.new(1, 0, 1, -P.Lip)
+	box.BackgroundColor3 = WHITE
+	box.BorderSizePixel = 0
+	box.ZIndex = 2
+	box.Parent = holder
+	UIKit.Corner(box, P.Corner)
+	local line = UIKit.Stroke(box, P.Colours.Outline, theme.outline or P.Outline)
+	pcall(function()
+		(line :: any).BorderStrokePosition = (Enum :: any).BorderStrokePosition.Inner
+	end)
+	UIKit.Gradient(box, theme.top, theme.bottom)
+	local checker = UIKit.Checker(box, theme.checker, 30)
+	UIKit.Corner(checker, P.Corner)
+	return holder, box
+end
+
 -- A colour card in the panel look (UI_STYLE "Cards"): corner 18, the panel's Outline, and a hard lip under it: a
 -- sibling frame one ZIndex below that follows the card's position, size and visibility (a child would draw over it).
 -- For cards placed by hand; a card in a grid layout needs a cell holding both instead.
