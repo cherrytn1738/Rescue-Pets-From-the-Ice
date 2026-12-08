@@ -103,12 +103,14 @@ local MESSAGE_PAD = 40
 local MESSAGE_TITLE, MESSAGE_TEXT = 50, 30
 local MESSAGE_PICTURE = 120
 -- the picture over the card's corner, by the message: the alarm clock for an update on its way, the Pets picture for a
--- player's find (sent with WaitForWindows); an admin's announcement has none yet (a megaphone would suit it)
+-- player's find (sent with WaitForWindows), the megaphone for an admin's announcement (AdminCommands' "ANNOUNCEMENT")
 local function messagePictureFor(item): string?
 	if item.Title == "UPDATE COMING" then
 		return "WelcomeClock"
 	elseif item.WaitForWindows then
 		return "Pets"
+	elseif item.Title == "ANNOUNCEMENT" then
+		return "Megaphone"
 	end
 	return nil
 end

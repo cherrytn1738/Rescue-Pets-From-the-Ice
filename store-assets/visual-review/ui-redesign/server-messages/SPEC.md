@@ -30,7 +30,7 @@ store-assets/visual-review/ui-redesign/server-messages/shots`.
 - **Picture:** over the top-left corner, as on a window (120, turned -12 degrees):
   - the alarm clock (`UITheme.Icons.WelcomeClock`) for "Update Coming";
   - the Pets picture for a player's find (a message sent with `WaitForWindows`);
-  - none for an admin's announcement (see Missing icons).
+  - the megaphone (`UITheme.Icons.Megaphone`) for an admin's announcement (the title `ANNOUNCEMENT`).
 - **Title:** gold (#FFE27A) with a 6 px outline, Title Case ("Update Coming", "Announcement", "Celestial!"), one line
   (fitted), 50 px. With a picture it keeps clear of it.
 - **Text:** #DCEBFF, 30 px, 3 px outline, wrapped and centred, all of it shown: the card grows with it. On a phone 14.4
@@ -47,4 +47,4 @@ windows to close (dropped after 30 s), the update screen (its own spec).
 
 ## Missing icons
 
-- **Announcement:** a megaphone for an admin's announcement. It shows no picture until one exists.
+None. The megaphone (`Megaphone`) was drawn and uploaded in the review fixes.
