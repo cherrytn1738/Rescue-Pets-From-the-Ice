@@ -62,8 +62,23 @@ local function paletteFor(paletteName: string?)
 	return UITheme.CardPalettes[paletteName or ""] or UITheme.CardPalettes.Blue
 end
 
+-- options.look = "Panel": the redesigned screens' shell (UIKit.Window's panel option: the Codes window's navy panel,
+-- lip, corner picture, title and close button; store-assets/visual-review/ui-redesign/UI_STYLE.md), beside the HUD's
+-- menu on touch screens, and every kit button inside made chunky (UIKit.ChunkyAll).
 function ShowcaseKit.Window(name: string, title: string, options)
 	options = table.clone(options or {})
+	if options.look == "Panel" then
+		options.panel = true
+		if options.besideMenu == nil then
+			options.besideMenu = "touch"
+		end
+		if options.cornerIcon == "" then
+			options.cornerIcon = nil
+		end
+		local window = UIKit.Window(name, title, options)
+		UIKit.ChunkyAll(window.content)
+		return window
+	end
 	options.theme = options.theme or "Showcase"
 	options.titleSize = options.titleSize or Look.TitleSize
 	options.titleRise = options.titleRise or Look.TitleRise
@@ -649,6 +664,87 @@ function ShowcaseKit.RoundButton(parent: Instance, name: string, iconKey: string
 	icon.Size = UDim2.fromOffset(iconSize or R.Icon, iconSize or R.Icon)
 	icon.ZIndex = visual.ZIndex + 3
 	return button
+end
+
+-- The redesigned windows' pieces (UI_STYLE.md, UITheme.Panel) ---------------------------------------------------
+
+-- A tile (a reward, an item): a holder (transparent, the size you give it) with the hard lip under it and the face:
+-- the tile gradient, a gold outline (or `outline`), radius 18. Returns holder, face (put the icon and amount on face).
+function ShowcaseKit.Tile(parent: Instance, name: string, outline: Color3?): (Frame, Frame)
+	local P = UITheme.Panel
+	local holder = Instance.new("Frame")
+	holder.Name = name
+	holder.BackgroundTransparency = 1
+	holder.Parent = parent
+	local lip = Instance.new("Frame")
+	lip.Name = "Lip"
+	lip.BorderSizePixel = 0
+	lip.BackgroundColor3 = P.Colours.Lip
+	lip.Position, lip.Size = UDim2.fromOffset(0, P.Tile.Lip), UDim2.fromScale(1, 1)
+	lip.ZIndex = 1
+	UIKit.Corner(lip, P.Tile.Corner)
+	lip.Parent = holder
+	local face = Instance.new("Frame")
+	face.Name = "Face"
+	face.BackgroundColor3 = WHITE
+	face.Size = UDim2.fromScale(1, 1)
+	face.ZIndex = 2
+	face.Parent = holder
+	UIKit.Corner(face, P.Tile.Corner)
+	UIKit.Stroke(face, outline or P.Colours.Tile.Outline, P.Tile.Outline)
+	UIKit.Gradient(face, P.Colours.Tile.Top, P.Colours.Tile.Bottom)
+	return holder, face
+end
+
+-- A result pill (UI_STYLE "Pills"): fully rounded, the kind's fill and outline (UITheme.Panel.Pills: Green, Red,
+-- Amber, Blue), a round dot with "!" in the outline colour (Red and Amber), then the message. Sized to its text;
+-- hidden while the text is empty. Returns the pill and set(text, kind?). textSize: design size (x FontScale).
+function ShowcaseKit.Pill(parent: Instance, name: string, textSize: number?): (Frame, (string?, string?) -> ())
+	local P = UITheme.Panel
+	local size = math.floor((textSize or 26) * P.FontScale + 0.5)
+	local height = size + 28
+	local pill = Instance.new("Frame")
+	pill.Name = name
+	pill.AutomaticSize = Enum.AutomaticSize.X
+	pill.Size = UDim2.fromOffset(0, height)
+	pill.Visible = false
+	pill.Parent = parent
+	UIKit.Corner(pill, height / 2)
+	local line = UIKit.Stroke(pill, P.Pills.Red.Outline, 3)
+	local padding = Instance.new("UIPadding")
+	padding.PaddingLeft, padding.PaddingRight = UDim.new(0, 10), UDim.new(0, 24)
+	padding.Parent = pill
+	local layout = Instance.new("UIListLayout")
+	layout.FillDirection = Enum.FillDirection.Horizontal
+	layout.VerticalAlignment = Enum.VerticalAlignment.Center
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Padding = UDim.new(0, 10)
+	layout.Parent = pill
+	local dot = Instance.new("Frame")
+	dot.Name = "Dot"
+	dot.Size = UDim2.fromOffset(height - 16, height - 16)
+	dot.LayoutOrder = 1
+	dot.Parent = pill
+	UIKit.Corner(dot, (height - 16) / 2)
+	local bang = UIKit.Label(dot, "Bang", "!", size)
+	bang.Size = UDim2.fromScale(1, 1)
+	bang.TextXAlignment = Enum.TextXAlignment.Center
+	bang.Outline.Color, bang.Outline.Thickness = P.Colours.Outline, 3
+	local label = UIKit.Label(pill, "Text", "", size)
+	label.AutomaticSize = Enum.AutomaticSize.X
+	label.Size = UDim2.fromOffset(0, height - 6)
+	label.TextTruncate = Enum.TextTruncate.None
+	label.Outline.Color, label.Outline.Thickness = P.Colours.Outline, 3
+	label.LayoutOrder = 2
+	return pill, function(text: string?, kind: string?)
+		local look = P.Pills[kind or "Red"] or P.Pills.Red
+		pill.BackgroundColor3, line.Color = look.Fill, look.Outline
+		dot.BackgroundColor3 = look.Outline
+		dot.Visible = kind ~= "Green" and kind ~= "Blue"
+		label.TextColor3 = look.Text
+		label.Text = text or ""
+		pill.Visible = text ~= nil and text ~= ""
+	end
 end
 
 -- A small green square button with a big white "+" (UITheme.Hud.Friends.Plus: the friend boost's invite), built at

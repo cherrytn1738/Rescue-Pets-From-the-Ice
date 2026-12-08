@@ -353,6 +353,62 @@ UITheme.Windows.Codes = {
 	top = rgb(44, 79, 128), bottom = rgb(23, 42, 74), checker = rgb(0, 10, 30), title = WHITE, transparency = 0, outline = 6,
 }
 
+-- The redesigned windows' shell and buttons (store-assets/visual-review/ui-redesign/UI_STYLE.md, from the Codes window):
+-- sizes in the window's units (menu units: UIKit.MenuScale), text sizes design sizes (x FontScale).
+UITheme.Panel = {
+	FontScale = 1.17,
+	TopSpace = 44, -- clear room above the panel: the corner picture and the close button hang over its edge
+	Corner = 26,
+	Outline = 6,
+	Lip = 10,
+	PadTop = 14,
+	PadX = 28,
+	PadBottom = 22,
+	Title = { Size = 64, Outline = 8, Height = 78, Gap = 8 },
+	Picture = { Size = 150, Rotation = -12, Centre = Vector2.new(52, 49) },
+	Close = { Size = 84, Corner = 20, Outline = 5, Lip = 6, X = 50, XOutline = 5, Inset = Vector2.new(20, 62) },
+	Colours = {
+		Outline = rgb(11, 21, 38),
+		Lip = rgb(6, 12, 23),
+		Subtitle = rgb(220, 235, 255),
+		Footnote = rgb(159, 182, 214),
+		Input = rgb(14, 28, 51),
+		InputOutline = rgb(62, 107, 163),
+		Amount = rgb(255, 226, 122),
+		Tile = { Top = rgb(46, 90, 143), Bottom = rgb(27, 53, 92), Outline = rgb(255, 211, 77) },
+		Close = { rgb(255, 90, 100), rgb(212, 42, 58), rgb(122, 19, 32) },
+	},
+	-- a tile (a reward, an item): the square, its icon and amount
+	Tile = { Corner = 18, Outline = 4, Lip = 5 },
+	-- the pills (results, notices): fill, outline, text
+	Pills = {
+		Green = { Fill = rgb(18, 58, 42), Outline = rgb(61, 209, 122), Text = rgb(140, 255, 178) },
+		Red = { Fill = rgb(74, 16, 25), Outline = rgb(255, 90, 106), Text = rgb(255, 212, 216) },
+		Amber = { Fill = rgb(74, 50, 10), Outline = rgb(255, 181, 71), Text = rgb(255, 235, 194) },
+		Blue = { Fill = rgb(14, 28, 51), Outline = rgb(62, 107, 163), Text = WHITE },
+	},
+}
+UITheme.Windows.Panel = UITheme.Windows.Codes
+
+-- The chunky buttons of the redesigned screens (UIKit.Chunky): by meaning, as UITheme.Buttons; top, bottom and the lip.
+UITheme.Chunky = {
+	Corner = 20,
+	Outline = 5,
+	Lip = 6,
+	Kinds = {
+		Go = { rgb(75, 224, 138), rgb(31, 164, 87), rgb(14, 90, 46) }, -- the primary green (the Codes window's REDEEM)
+		Buy = { rgb(75, 224, 138), rgb(31, 164, 87), rgb(14, 90, 46) },
+		Done = { rgb(84, 104, 138), rgb(48, 64, 94), rgb(22, 30, 46) }, -- unselected, equipped elsewhere, disabled
+		Locked = { rgb(255, 90, 100), rgb(212, 42, 58), rgb(122, 19, 32) },
+		Neutral = { rgb(80, 175, 255), rgb(28, 96, 215), rgb(12, 44, 110) }, -- the selected tab, neutral actions
+		Gift = { rgb(185, 140, 255), rgb(118, 72, 230), rgb(56, 30, 120) },
+		Gold = { rgb(255, 226, 100), rgb(240, 160, 30), rgb(122, 74, 8) },
+		Close = { rgb(255, 90, 100), rgb(212, 42, 58), rgb(122, 19, 32) },
+		Frost = { rgb(230, 244, 255), rgb(150, 190, 225), rgb(70, 96, 130) },
+		Shatter = { rgb(255, 128, 64), rgb(222, 38, 32), rgb(110, 16, 12) },
+	},
+}
+
 UITheme.Sizes = {
 	Outline = 4, -- windows, cards, buttons
 	ThinOutline = 3, -- tiles, troughs, fields

@@ -89,6 +89,29 @@ bottom deeper), so each button can be told apart by colour alone.
     server refuses shows a pill.
 - **Footnote:** 22 px, #9FB6D6.
 
+### The shared window shell (every window but Codes)
+
+Every other window takes the Codes window's shell from the kit: `ShowcaseKit.Window(name, title, { look = "Panel" })`
+sets `UIKit.Window`'s `panel` option, whose sizes and colours are `UITheme.Panel`.
+
+- **Units:** a content window keeps its own units and scale (`UIKit.MenuScale`, about 1.18 px a unit at 1080p), so
+  its grids and lists keep their sizes. The shell's sizes below are in those units.
+- **Shell:** the Codes window's panel (navy, corner 26, 6 px inside outline, 10 px lip, opaque), the screen's picture
+  over the top-left corner (150, -12 degrees), the red 84 px close button over the top-right corner and the title
+  inside the panel's top (64 px, 8 px outline, white).
+- **Content padding:** 28 left and right, 14 above the title, 22 at the bottom: a content window needs the room the
+  Codes window's 40 px sides would take.
+- **Beside the menu:** on touch screens the window sits right of the HUD's menu (`besideMenu`), never over it.
+- **On the screen:** the close button and the corner picture hang past the panel's sides; the shell narrows the panel
+  so both stay on a phone's screen.
+- **Short windows (phones):** under about 380 units of content, a screen puts its big picture beside its numbers
+  instead of above them, so the numbers and the buttons keep their size.
+- **Buttons inside:** every kit button in a panel window is a chunky button (`UIKit.Chunky`, colours
+  `UITheme.Chunky.Kinds`: the button kinds' meanings with a lip colour each). A kind change (`UIKit.SetButton`) keeps
+  the chunky look.
+- **Tabs:** chunky, Title Case; the selected one blue (Neutral), the others dark navy (Done).
+- **Cards:** the colour cards keep their palettes, with corner 18 and the 5 px Outline.
+
 ## Buttons (from the reference's layout and energy)
 
 ### Menu tiles (the HUD's left grid)
