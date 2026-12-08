@@ -30,6 +30,7 @@ local Colors = UIKit.Colors
 local TextService = game:GetService("TextService")
 
 local TILE = 196
+local MIN_TILE = 160 -- a compact tile at least this wide (its price button and wrapped name still read)
 local LIP = 6 -- (each tile's cell holds the card and its hard lip under it: ShowcaseKit.CardCell)
 local SHORT = 420 -- a window shorter than this (a landscape phone): compact tiles, so a whole row shows with its buttons
 local MIN_NAME = 18 -- a compact tile's name never smaller (13.5 px at a phone's 0.75 window scale)
@@ -92,9 +93,18 @@ local window = ShowcaseKit.Window("UpgradesWindow", "Upgrades", {
 		emptyPicture.Position, emptyPicture.Size = UDim2.new(0.5, 0, 0, picture / 2 + 2), UDim2.fromOffset(picture, picture)
 		emptyText.Position, emptyText.Size = UDim2.fromOffset(0, picture + 6), UDim2.new(1, 0, 0, 40)
 		local short = height < SHORT
+		-- a compact tile shares the row's width: as many as fit at TILE, or four when each stays MIN_TILE or wider (a
+		-- whole row of four on an 844x390 phone)
+		local tileWidth = TILE
+		if short then
+			local pad = gridLayout.CellPadding.X.Offset
+			local usable = width - 34 -- (the list's padding, 10 + 16, and its scroll bar)
+			local columns = math.max(1, math.floor((usable + pad) / (TILE + pad)), math.min(4, math.floor((usable + pad) / (MIN_TILE + pad))))
+			tileWidth = math.min(TILE, math.floor((usable - pad * (columns - 1)) / columns))
+		end
+		gridLayout.CellSize = UDim2.fromOffset(tileWidth, (if short then 188 else TILE + 30) + LIP)
 		if short ~= compact then
 			compact = short
-			gridLayout.CellSize = UDim2.fromOffset(TILE, (if compact then 188 else TILE + 30) + LIP)
 			for _, tile in tiles do
 				placeTile(tile)
 			end

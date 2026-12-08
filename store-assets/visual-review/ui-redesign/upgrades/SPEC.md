@@ -31,6 +31,7 @@ ui/window_upgrades_tab3_owned --out store-assets/visual-review/ui-redesign/upgra
   your hand ice) and the same layout (the big picture poking over the top, the big number, the name, the button), with
   corner 18, the 5 px Outline and a 6 px hard lip, straight on the panel (no dark well: a lip doesn't read on it).
   Each tile is a cell holding the card and its lip (`ShowcaseKit.CardCell`), so the grid lays them out together.
+  On a phone the compact tiles narrow (never under 160) so four fit on a row, as main has them on 844x390.
 - **Buttons:** chunky: the price in green ("💎 50"), "Equip" green, "Equipped" and "Owned" gold, a locked tool's
   "Daily Day 6" and a far tool's price navy. The EXCLUSIVE sticker stays a shout.
 - **Answers:** a pill at the bottom centre for 3 seconds: green when bought or equipped, red when refused.
