@@ -111,6 +111,11 @@ UITheme.Icons = {
 	AutoEquip = "rbxassetid://136076630301077",
 	DayNight = "rbxassetid://136370779275662",
 	SantaHat = "rbxassetid://99743931826502",
+	-- (flat 2D drawings, compose_icons.py --ui: flat_Padlock ... flat_Bin)
+	Padlock = "rbxassetid://135817944091898", -- a locked pet's card (Pets window)
+	FrostLock = "rbxassetid://121425730146026", -- an Advent door not open yet ("frosted shut")
+	Megaphone = "rbxassetid://86684922446216", -- an admin's announcement (ServerNotices)
+	Bin = "rbxassetid://133391042649735", -- the Pets window's "Delete all below" choices
 	-- the Build window (each building's tier-1 station)
 	Building_ChiselMill = "rbxassetid://99961407371116",
 	Building_FlamethrowerTurret = "rbxassetid://97345125768912",

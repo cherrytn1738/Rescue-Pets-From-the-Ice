@@ -24,6 +24,10 @@ on a checkerboard.
 | `AutoEquip.png` | The Settings window's auto-equip switch | A pink paw print: a pad and four toes (2D, `flat_AutoEquip`) |
 | `DayNight.png` | The Settings window's day-night cycle switch | A sun with short rays behind a crescent moon (2D, `flat_DayNight`) |
 | `SantaHat.png` | The Settings window's Santa hats switch | A red Santa hat bending over, a white fur band and a white pompom (2D, `flat_SantaHat`) |
+| `Padlock.png` | A locked pet's card in the Pets window (top right) | A chunky gold padlock, a steel shackle and a dark keyhole (2D, `flat_Padlock`) |
+| `FrostLock.png` | An Advent calendar door that can't open yet ("frosted shut") | The padlock in ice blue, snow heaped along its body's top and a white snowflake where the keyhole would be (2D, `flat_FrostLock`) |
+| `Megaphone.png` | An admin's announcement (the server message panel) | A red megaphone pointing right with a white rim at its mouth, a steel back, a dark handle and two gold sound waves (2D, `flat_Megaphone`) |
+| `Bin.png` | The Pets window's "Delete all below" choices | A red bin with a lid and handle and three grooves down its front (2D, `flat_Bin`) |
 | `Home.png` | Home menu button (ice blue) | A cosy ice-brick igloo with a snow cap and a warm glowing doorway (reads better at 48 px than the wide plot gate) |
 | `Shop.png` | Shop menu button (glacier blue) | An open wooden treasure chest heaped with cyan crystals |
 | `Codes.png` | Codes menu button (slate) | A gold ticket with a blue snowflake and a tear line |

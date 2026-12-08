@@ -671,6 +671,11 @@ UI_SPECS.update({
     'AutoEquip': dict(card='Window', what='A pink paw print: auto-equip best pets', flat=True),
     'DayNight': dict(card='Window', what='A gold sun with short rays behind a blue crescent moon: the day-night cycle', flat=True),
     'SantaHat': dict(card='Window', what='A red Santa hat with a white fur band and pompom: Santa hats', flat=True),
+    # stand-ins replaced in the UI redesign's review fixes
+    'Padlock': dict(card='Pets', what="A gold padlock with a steel shackle and a dark keyhole: a locked pet's card", flat=True),
+    'FrostLock': dict(card='Advent', what='An ice-blue padlock with snow on its body and a white snowflake: an Advent door not open yet', flat=True),
+    'Megaphone': dict(card='Window', what="A red and white megaphone with a handle and two gold sound waves: an admin's announcement", flat=True),
+    'Bin': dict(card='Window', what='A red bin with a lid and handle, three grooves down its front: "Delete all below"', flat=True),
     # the daily calendar's tile pictures (DailyWindow.client): cut-outs that sit on the tile's sunburst
     'LuckPotionCut': dict(card='Window', what="The Luck Potion bottle alone (the shop icon's model, no box or words)", glow=(140, 255, 150),
                           glow_radius=50, sparkles=2, sparkle_colour=(220, 255, 200)),
@@ -1317,7 +1322,85 @@ def flat_SantaHat():
     ])
 
 
-UI_FLAT = {'DailyTwinblade': flat_DailyTwinblade, 'Sunburst': flat_Sunburst, 'Tick': flat_Tick, 'ArrowRight': flat_ArrowRight, 'Friends': flat_Friends,
+def _lock_masks(cx=512):
+    """a padlock's two masks: the shackle (a thick upside-down U) and the body (a rounded block)"""
+    shackle = _mask(lambda d: d.arc((cx - 215, 120, cx + 215, 560), 180, 360, fill=255, width=105))
+    legs = _mask(lambda d: (d.rectangle((cx - 215, 330, cx - 110, 520), fill=255), d.rectangle((cx + 110, 330, cx + 215, 520), fill=255)))
+    shackle = _smooth(ImageChops.lighter(shackle, legs), 6)
+    body = _smooth(_mask(lambda d: d.rounded_rectangle((cx - 315, 430, cx + 315, 900), radius=95, fill=255)))
+    return shackle, body
+
+
+def flat_Padlock():
+    """a locked pet's card: a chunky gold padlock, a steel shackle and a dark keyhole"""
+    shackle, body = _lock_masks()
+    hole = _mask(lambda d: (d.ellipse((452, 560, 572, 680), fill=255), d.polygon([(480, 640), (544, 640), (566, 790), (458, 790)], fill=255)))
+    body = ImageChops.subtract(body, _smooth(hole, 4))
+    return chunky_parts('Padlock', [
+        (shackle, (240, 246, 255), (150, 170, 200), (80, 96, 130)),
+        (body, (255, 228, 110), (240, 160, 30), (150, 90, 10)),
+    ])
+
+
+def flat_FrostLock():
+    """an Advent door not open yet ("frosted shut"): an ice-blue padlock with snow heaped on its body and a white
+    snowflake where the keyhole would be"""
+    shackle, body = _lock_masks()
+    snow = _smooth(_mask(lambda d: (d.ellipse((180, 380, 420, 520), fill=255), d.ellipse((360, 360, 640, 515), fill=255),
+                                     d.ellipse((580, 385, 845, 520), fill=255), d.rectangle((215, 445, 810, 505), fill=255))), 8)
+    def flake(d):
+        cx, cy = 512, 700
+        for i in range(6):
+            a = math.radians(i * 60 + 90)
+            tip = (cx + math.cos(a) * 150, cy + math.sin(a) * 150)
+            d.line([(cx, cy), tip], fill=255, width=44)
+            bx, by = cx + math.cos(a) * 95, cy + math.sin(a) * 95
+            for t in (-1, 1):
+                b = a + math.radians(45 * t)
+                d.line([(bx, by), (bx + math.cos(b) * 60, by + math.sin(b) * 60)], fill=255, width=32)
+        d.ellipse((cx - 40, cy - 40, cx + 40, cy + 40), fill=255)
+    return chunky_parts('FrostLock', [
+        (shackle, (235, 250, 255), (140, 200, 235), (60, 110, 160)),
+        (body, (175, 235, 255), (60, 160, 230), (25, 80, 150)),
+        (snow, (255, 255, 255), (215, 235, 250), (120, 150, 190)),
+        (_smooth(_mask(flake), 3), (255, 255, 255), (220, 240, 255), (120, 150, 190)),
+    ])
+
+
+def flat_Megaphone():
+    """an admin's announcement: a red and white megaphone pointing right, a handle under it and two gold sound waves"""
+    horn = _smooth(_mask(lambda d: d.polygon([(250, 420), (640, 230), (640, 790), (250, 600)], fill=255)))
+    back = _smooth(_mask(lambda d: d.rounded_rectangle((130, 405, 290, 615), radius=50, fill=255)), 6)
+    rim = _smooth(_mask(lambda d: d.ellipse((585, 215, 715, 805), fill=255)), 6)
+    handle = _smooth(_mask(lambda d: d.polygon([(330, 560), (430, 560), (405, 790), (325, 790)], fill=255)), 8)
+    def waves(d):
+        for r in (110, 215):
+            d.arc((700 - r, 510 - r, 700 + r, 510 + r), -45, 45, fill=255, width=58)
+    return chunky_parts('Megaphone', [
+        (_smooth(_mask(waves), 8), (255, 240, 130), (255, 170, 30), (150, 85, 10)),
+        (handle, (90, 100, 130), (50, 58, 85), (25, 30, 50)),
+        (back, (240, 246, 255), (160, 180, 210), (80, 96, 130)),
+        (horn, (255, 120, 112), (214, 28, 44), (132, 14, 30)),
+        (rim, (255, 255, 255), (200, 218, 240), (104, 134, 176)),
+    ])
+
+
+def flat_Bin():
+    """Pets' "Delete all below": a red bin with a lid and handle, three grooves down its front"""
+    body = _smooth(_mask(lambda d: d.polygon([(235, 330), (790, 330), (730, 905), (295, 905)], fill=255)), 14)
+    grooves = _mask(lambda d: [d.rounded_rectangle((x - 26, 420, x + 26, 810), radius=26, fill=255) for x in (390, 512, 634)])
+    body = ImageChops.subtract(body, _smooth(grooves, 3))
+    lid = _smooth(_mask(lambda d: (d.rounded_rectangle((165, 225, 860, 345), radius=45, fill=255),
+                                  d.rounded_rectangle((395, 120, 630, 255), radius=45, fill=255))), 6)
+    lid = ImageChops.subtract(lid, _smooth(_mask(lambda d: d.rounded_rectangle((455, 165, 570, 230), radius=20, fill=255)), 3))
+    return chunky_parts('Bin', [
+        (body, (255, 120, 112), (214, 28, 44), (132, 14, 30)),
+        (lid, (255, 140, 130), (225, 50, 60), (132, 14, 30)),
+    ])
+
+
+UI_FLAT = {'Padlock': flat_Padlock, 'FrostLock': flat_FrostLock, 'Megaphone': flat_Megaphone, 'Bin': flat_Bin,
+           'DailyTwinblade': flat_DailyTwinblade, 'Sunburst': flat_Sunburst, 'Tick': flat_Tick, 'ArrowRight': flat_ArrowRight, 'Friends': flat_Friends,
            'Invite': flat_Invite, 'Calendar': flat_Calendar, 'Daily': flat_Daily, 'Rebirth': flat_Rebirth, 'Settings': flat_Settings,
            'Music': flat_Music, 'Sound': flat_Sound, 'Effects': flat_Effects, 'AutoEquip': flat_AutoEquip, 'DayNight': flat_DayNight,
            'SantaHat': flat_SantaHat}

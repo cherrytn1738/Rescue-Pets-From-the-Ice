@@ -36,6 +36,15 @@
    "sha256": "b054ac51b91079a83ce3a79c8bc1e3e490aa779614f99f63d97ce5e6e687e7b1",
    "updated": "2026-11-25T21:55:55+00:00"
   },
+  "Bin.png": {
+   "assetId": "133391042649735",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Reviewing",
+   "sha256": "efd74cd6d2a97be6b5780dc45424cf44dd935747028bb307c8ec46bd51be0b9b",
+   "updated": "2026-12-08T05:53:49+00:00"
+  },
   "Book.png": {
    "assetId": "130307156552089",
    "creator": {
@@ -778,6 +787,15 @@
    "sha256": "bfb30d8ec19d98949c978e8efa9a56056cf96997cb2299fccd0969c71fc9c3d4",
    "updated": "2026-11-28T11:45:54+00:00"
   },
+  "FrostLock.png": {
+   "assetId": "121425730146026",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Reviewing",
+   "sha256": "335d016b05ebc8edc5d4be579da4eea4779aeb1dabd73625d1f9c96130c78368",
+   "updated": "2026-12-08T05:53:51+00:00"
+  },
   "FrostTouch.png": {
    "assetId": "83885185754286",
    "creator": {
@@ -895,6 +913,15 @@
    "sha256": "6bcdfc8d027e1d27706c655b6234eb658d96d761e12e458830399687547f0bf0",
    "updated": "2026-12-05T12:21:52+00:00"
   },
+  "Megaphone.png": {
+   "assetId": "86684922446216",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Reviewing",
+   "sha256": "4655514c05cc0ac611cd0de330d7e18751fb21181dbca2ffbab51c0b5d6a7e10",
+   "updated": "2026-12-08T05:53:53+00:00"
+  },
   "Music.png": {
    "assetId": "133479313742190",
    "creator": {
@@ -903,6 +930,15 @@
    "moderationState": "Approved",
    "sha256": "01e1b563acde063e3a25c5b0170b2f84dec95442462032b41cfde1d71213bc0e",
    "updated": "2026-12-08T00:00:29+00:00"
+  },
+  "Padlock.png": {
+   "assetId": "135817944091898",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Reviewing",
+   "sha256": "8c9815b9906dcde2227223ca23e4411fc53dee9d40921053680ea5bd4c014d1e",
+   "updated": "2026-12-08T05:53:55+00:00"
   },
   "Pets.png": {
    "assetId": "119156189567977",
