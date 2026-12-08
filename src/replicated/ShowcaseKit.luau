@@ -699,7 +699,8 @@ end
 -- A result pill (UI_STYLE "Pills"): fully rounded, the kind's fill and outline (UITheme.Panel.Pills: Green, Red,
 -- Amber, Blue), a round dot with "!" in the outline colour (Red and Amber), then the message. Sized to its text;
 -- hidden while the text is empty. Returns the pill and set(text, kind?). textSize: design size (x FontScale).
-function ShowcaseKit.Pill(parent: Instance, name: string, textSize: number?): (Frame, (string?, string?) -> ())
+-- picture: a UITheme.Icons key shown in place of the dot, whatever the kind (a status pill: the Advent present).
+function ShowcaseKit.Pill(parent: Instance, name: string, textSize: number?, picture: string?): (Frame, (string?, string?) -> ())
 	local P = UITheme.Panel
 	local size = math.floor((textSize or 26) * P.FontScale + 0.5)
 	local height = size + 28
@@ -726,6 +727,13 @@ function ShowcaseKit.Pill(parent: Instance, name: string, textSize: number?): (F
 	dot.LayoutOrder = 1
 	dot.Parent = pill
 	UIKit.Corner(dot, (height - 16) / 2)
+	local icon = nil
+	if picture then
+		icon = ShowcaseKit.Picture(pill, "Picture", picture)
+		icon.AnchorPoint = Vector2.zero
+		icon.Size = UDim2.fromOffset(height - 6, height - 6)
+		icon.LayoutOrder = 1
+	end
 	local bang = UIKit.Label(dot, "Bang", "!", size)
 	bang.Size = UDim2.fromScale(1, 1)
 	bang.TextXAlignment = Enum.TextXAlignment.Center
@@ -740,7 +748,7 @@ function ShowcaseKit.Pill(parent: Instance, name: string, textSize: number?): (F
 		local look = P.Pills[kind or "Red"] or P.Pills.Red
 		pill.BackgroundColor3, line.Color = look.Fill, look.Outline
 		dot.BackgroundColor3 = look.Outline
-		dot.Visible = kind ~= "Green" and kind ~= "Blue"
+		dot.Visible = icon == nil and kind ~= "Green" and kind ~= "Blue"
 		label.TextColor3 = look.Text
 		label.Text = text or ""
 		pill.Visible = text ~= nil and text ~= ""
