@@ -856,6 +856,24 @@ function ShowcaseKit.Pill(parent: Instance, name: string, textSize: number?, pic
 	end
 end
 
+-- A pill's height changed after it was made (a phone's column takes the summary pills smaller): its corner, picture and
+-- text follow.
+function ShowcaseKit.FitPill(pill: Frame, height: number)
+	pill.Size = UDim2.fromOffset(0, height)
+	local corner = pill:FindFirstChildOfClass("UICorner")
+	if corner then
+		corner.CornerRadius = UDim.new(0, height / 2)
+	end
+	local picture = pill:FindFirstChild("Picture") :: ImageLabel?
+	if picture then
+		picture.Size = UDim2.fromOffset(height - 6, height - 6)
+	end
+	local text = pill:FindFirstChild("Text") :: TextLabel?
+	if text then
+		text.Size = UDim2.fromOffset(0, height - 6)
+	end
+end
+
 -- A small green square button with a big white "+" (UITheme.Hud.Friends.Plus: the friend boost's invite), built at
 -- Plus px: the Green palette, a dark outline and a hard lip, like the menu tiles.
 function ShowcaseKit.PlusButton(parent: Instance, name: string): TextButton

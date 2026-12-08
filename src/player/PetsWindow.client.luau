@@ -86,23 +86,6 @@ local slotCards = {} -- [index] = the slot's card
 local slotKeys = {} -- [index] = what the slot shows now ("pet:<uid>:<look>", "lock:<key>", "empty")
 local refresh -- (below; a layout change between the phone and the PC layouts redraws the window)
 
--- A summary pill's height (the kit builds it for PILL; a phone's right column takes it smaller).
-local function fitPill(pill: Frame, height: number)
-	pill.Size = UDim2.fromOffset(0, height)
-	local corner = pill:FindFirstChildOfClass("UICorner")
-	if corner then
-		corner.CornerRadius = UDim.new(0, height / 2)
-	end
-	local picture = pill:FindFirstChild("Picture") :: ImageLabel?
-	if picture then
-		picture.Size = UDim2.fromOffset(height - 6, height - 6)
-	end
-	local text = pill:FindFirstChild("Text") :: TextLabel?
-	if text then
-		text.Size = UDim2.fromOffset(0, height - 6)
-	end
-end
-
 -- A card's picture, name, bonus and title sticker: on a PC the name (two lines) and the bonus under the picture; on a
 -- phone the name on one line over the picture's foot and the bonus under it.
 local function placeCard(tile)
@@ -182,7 +165,7 @@ local window = ShowcaseKit.Window("PetsWindow", "Pets", {
 			local pillsTop = 2 * (SHORT_ROW + 8)
 			summary.Position, summary.Size = UDim2.fromOffset(columnX, pillsTop), UDim2.fromOffset(SHORT_SIDE, actionsTop - 6 - pillsTop)
 			for _, pill in { equippedPill, bonusPill, countPill } do
-				fitPill(pill, SHORT_ROW)
+				ShowcaseKit.FitPill(pill, SHORT_ROW)
 			end
 			gridTop = rowHeight + 6
 			grid.Position, grid.Size = UDim2.fromOffset(0, gridTop), UDim2.fromOffset(rowWidth, actionsTop - 6 - gridTop)
@@ -207,7 +190,7 @@ local window = ShowcaseKit.Window("PetsWindow", "Pets", {
 			summaryLayout.Padding = UDim.new(0, 12)
 			summary.Position, summary.Size = UDim2.fromOffset(0, rowHeight + 10), UDim2.fromOffset(width, PILL)
 			for _, pill in { equippedPill, bonusPill, countPill } do
-				fitPill(pill, PILL)
+				ShowcaseKit.FitPill(pill, PILL)
 			end
 			gridTop = rowHeight + 10 + PILL + 8
 			grid.Position, grid.Size = UDim2.fromOffset(0, gridTop), UDim2.fromOffset(width, actionsTop - 8 - gridTop)
