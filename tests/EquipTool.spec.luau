@@ -83,7 +83,7 @@ return function(sources)
 	check(pick ~= nil and string.find(pick, "EconomyRules.CanEquipTool(data, tier)", 1, true) ~= nil
 		and string.find(pick, "EQUIP_COOLDOWN", 1, true) ~= nil, "PickService checks the tier is owned and rate-limits the swap")
 	check(string.find(pick, "EconomyRules.ToolTier(data)", 1, true) ~= nil, "the tool in the hand is the held tier")
-	check(window ~= nil and string.find(window, "EquipTool", 1, true) ~= nil and string.find(window, "EQUIPPED", 1, true) ~= nil,
+	check(window ~= nil and string.find(window, "EquipTool", 1, true) ~= nil and string.find(window, "\"Equipped\"", 1, true) ~= nil,
 		"the Tools tab has Equip buttons and shows the one held")
 
 	return passed
