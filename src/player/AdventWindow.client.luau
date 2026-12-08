@@ -162,9 +162,9 @@ local function buildDoor(day: number)
 	glow.Visible = false
 	glow.Parent = card
 	local wrap = wrapping(card)
-	local frost = UIKit.Label(card, "Frost", "❄", 54, Color3.fromRGB(200, 225, 255))
-	frost.Size, frost.TextXAlignment, frost.ZIndex = UDim2.fromScale(1, 1), Enum.TextXAlignment.Center, 5
-	frost.TextTransparency = 0.25
+	-- a door not open yet is frosted shut: the frosted lock
+	local frost = ShowcaseKit.Picture(card, "FrostLock", "FrostLock")
+	frost.Position, frost.Size, frost.ZIndex = UDim2.fromScale(0.5, 0.43), UDim2.fromScale(0.58, 0.58), 5 -- (clear of the day under it)
 	local picture = ShowcaseKit.Picture(card, "Reward", nil)
 	picture.Position, picture.Size, picture.ZIndex = UDim2.fromScale(0.5, 0.44), UDim2.fromScale(0.74, 0.74), 6
 	local amount = UIKit.Label(card, "Amount", "", 24, WHITE)

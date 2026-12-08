@@ -31,7 +31,7 @@ store-assets/visual-review/ui-redesign/advent/shots`.
   that doesn't open (a refusal, no answer) turns it red.
 - **Doors:** five a row in the scroll list as now, each a card with a 6 px hard lip under it (#060C17), corner 18, the
   5 px Outline; the same palettes: a waiting door red (Crimson) with its gold ribbons and bow, day 25 gold, today's
-  glowing with the TODAY sticker, a future door navy (Locked) frosted shut with the day under it ("8 Dec"), an opened
+  glowing with the TODAY sticker, a future door navy (Locked) frosted shut (the FrostLock picture, an ice-blue padlock with snow and a snowflake, 62% of the door) with the day under it ("8 Dec"), an opened
   door icy (Ice) with its reward's picture and line ("+12.5K", "x2 10 min", "Golden!").
 - **Day number:** the white round badge on the top-left corner with the red number, its outline 4 px.
 
@@ -43,5 +43,4 @@ closes), the event switch closing the window.
 
 ## Missing icons
 
-- **A frosted lock** for a future door (the door is "frosted shut"): it shows the ❄ character it has now until a
-  picture exists.
+None. The frosted lock (`FrostLock`) was drawn and uploaded in the review fixes; it replaces the ❄ character.
