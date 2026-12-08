@@ -32,7 +32,7 @@ local STEPS = {
 		Find = { "IcePickPost", "BuyButton" }, InWindow = "Buy the Ice Pick Post!" },
 	{ Text = "Keep tapping: free your first creature!", Target = "Ice", Away = "Back to your ice: press PLOT!" },
 	{ Text = "Equip your new pet: press PETS", Target = "Pets", Window = "PetsWindow",
-		Find = { "EquipBest" }, InWindow = "Press EQUIP BEST to equip your pet!" },
+		Find = { "EquipBest" }, InWindow = "Press Equip Best to equip your pet!" },
 }
 
 local buttons = {}

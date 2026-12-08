@@ -131,6 +131,11 @@ sets `UIKit.Window`'s `panel` option, whose sizes and colours are `UITheme.Panel
 - **Strips (a word and its pictures):** a short word and a row of pictures in a pill's colours, fully rounded, for a
   list that is better shown than written (the Rebirth window's red "Resets" and green "Kept"). Side by side when they
   fit, else one under the other.
+- **Summaries:** a window's status numbers are pills, each with its picture and a number (the Pets window's tick and
+  "4/7", the pick and "+1200%", the Pets picture and "55/50"): blue, amber for a warning, red when over a limit. On a
+  phone they stack in a column beside the list rather than taking a row from it.
+- **Locked slots:** a locked slot shows what opens it as pictures (a rank's badge over the Rebirth arrows and the rank,
+  a pass's picture over the Robux sign and its price), never a lock and a sentence.
 - **Feedback line:** a window's one-line answers ("Thanks! You got ...", a refusal) are a pill at the bottom centre:
   green for success, red for a refusal or no answer, blue for "..." and hints.
 

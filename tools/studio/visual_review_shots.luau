@@ -33,6 +33,7 @@ local SwingConfig = require(ReplicatedStorage.SwingConfig)
 local UpgradeConfig = require(ReplicatedStorage.UpgradeConfig)
 local MapConfig = require(ReplicatedStorage.MapConfig)
 local PetLooks = require(ReplicatedStorage.Pets.PetLooks)
+local PetRules = require(ReplicatedStorage.PetRules)
 
 local me = Players.LocalPlayer
 local camera = workspace.CurrentCamera
@@ -1691,6 +1692,28 @@ for _, window in WINDOWS do
 		return { Clicks = clicks, Close = { closeOf(window) }, Wait = 1.5, Tabs = window }
 	end, PHONES)
 end
+
+-- The Pets window's other states: "Delete all below" (the delete button with no pet picked) and a pet picked (its card
+-- ringed in gold, its actions lit; the card is clicked again after the shot, so no pet stays picked) at Rebirth 2, so
+-- three slots are locked and show the ranks that open them (the next shot's equipGiantsAndFriends puts Rebirth 10 back).
+local function petsWindowState()
+	equipGiantsAndFriends()
+	onlyBuildings({})
+	home()
+	uiCamera()
+end
+shot("ui/window_pets_cleanup", function()
+	petsWindowState()
+	return { Clicks = { menu("Pets"), guiPath("PetsWindow.Root.Panel.Box.Content.Actions.Delete") }, Close = { closeOf("Pets") }, Wait = 1.5 }
+end, PHONES)
+shot("ui/window_pets_picked", function()
+	petsWindowState()
+	dbg("SetRebirths", { Rebirths = 2 })
+	task.wait(1)
+	local first = PetRules.Sorted(pets())[1]
+	local pick = guiPath(`PetsWindow.Root.Panel.Box.Content.Grid.{first.Uid}.Card.Pick`) -- (each card in its cell)
+	return { Clicks = { menu("Pets"), pick }, Close = { pick, closeOf("Pets") }, Wait = 1.5 }
+end, PHONES)
 
 shot("ui/giant_behind_window", function()
 	equipGiantsAndFriends()
