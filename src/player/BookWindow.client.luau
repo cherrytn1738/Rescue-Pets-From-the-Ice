@@ -34,11 +34,12 @@ local TILE = 200 -- a card's width at most; narrower so a page of five fits on o
 local MIN_TILE = 150
 local PER_ROW = 5 -- (the Rare and Epic pages have five creatures)
 local CARD_TEXT = 84 -- under a card's picture: its name (two lines) and the detail line (up to three)
--- A short window (a landscape phone, its content under PHONE units tall): two columns. The tabs on top; the cards on the
--- left; on the right the summary pills over the reward. A card's text takes only the lines its page needs (measured at
--- the phone's smallest sizes: a name on one line or two, the detail on one to three), so the picture keeps its size.
+-- A short window (a landscape phone, its content under PHONE units tall): the tabs on top; one row under them with the
+-- summary pills and the reward; the cards across the whole width (four on an 844x390 phone). A card's text takes only
+-- the lines its page needs (measured at the phone's smallest sizes: a name on one line or two, the detail on one to
+-- three), so the picture keeps its size.
 local PHONE = 360
-local COLUMN = 170 -- the right column's width on a phone
+local ROW_GAP = 8 -- between the phone row's pills and the reward
 local MIN_NAME, MIN_DETAIL = 14, 13 -- (screen pixels: TextScaled's limits are in pixels, not menu units)
 local PILL = 46 -- the summary pills' height (a phone's: ROW)
 local ROW = 34
@@ -126,16 +127,37 @@ local function layoutReward()
 	rewardText.TextSize = size
 	local pictureRoom = if rewardEarned then (if phone then ROW - 6 else 34) + 10 else 0
 	if phone then
-		local inner = rewardArea.width - 20 - pictureRoom
-		local needed = TextService:GetTextSize(text, size, rewardText.Font, Vector2.new(inner, 1e4))
-		local height = math.min(rewardArea.height, needed.Y + 18)
-		reward.Position, reward.Size = UDim2.fromOffset(rewardArea.x, rewardArea.y), UDim2.fromOffset(rewardArea.width, height)
-		reward.UICorner.CornerRadius = UDim.new(0, 16)
-		rewardPicture.AnchorPoint, rewardPicture.Position = Vector2.zero, UDim2.fromOffset(8, 8)
+		-- the row: the pills (as wide as their text), then the reward pill, centred together; a reward too long for the
+		-- row wraps onto two lines and the row grows; the grid under it
+		local pillsWidth = 0
+		for _, pill in { foundPill, bookPill } do
+			local label = pill:FindFirstChild("Text") :: TextLabel
+			if pill.Visible and label then
+				local words = TextService:GetTextSize(label.Text, label.TextSize, label.Font, Vector2.new(1e4, 1e4)).X
+				pillsWidth += (if pillsWidth > 0 then ROW_GAP else 0) + 10 + (ROW - 6) + 10 + words + 24 -- (UIPadding, picture, gap, text)
+			end
+		end
+		local free = rewardArea.width - pillsWidth - (if pillsWidth > 0 then ROW_GAP else 0)
+		local wide = TextService:GetTextSize(text, size, rewardText.Font, Vector2.new(1e4, 1e4)).X
+		local rewardWidth = math.min(free, 14 + pictureRoom + wide + 22)
+		local inner = rewardWidth - 14 - pictureRoom - 12
+		local lines = TextService:GetTextSize(text, size, rewardText.Font, Vector2.new(inner, 1e4)).Y
+		local rowHeight = math.max(ROW, lines + 10)
+		local used = rewardArea.width - free -- (the pills and the gap after them)
+		local left = rewardArea.x + math.max(0, math.floor((rewardArea.width - used - rewardWidth) / 2))
+		summary.Position, summary.Size = UDim2.fromOffset(left, rewardArea.y + (rowHeight - ROW) / 2), UDim2.fromOffset(pillsWidth, ROW)
+		local rewardX = left + used
+		reward.Position, reward.Size = UDim2.fromOffset(rewardX, rewardArea.y), UDim2.fromOffset(rewardWidth, rowHeight)
+		reward.UICorner.CornerRadius = UDim.new(0, math.min(rowHeight, ROW) / 2)
+		rewardPicture.AnchorPoint, rewardPicture.Position = Vector2.new(0, 0.5), UDim2.new(0, 6, 0.5, 0)
 		rewardPicture.Size = UDim2.fromOffset(ROW - 6, ROW - 6)
-		rewardText.Position, rewardText.Size = UDim2.fromOffset(10 + pictureRoom, 9), UDim2.new(1, -(20 + pictureRoom), 1, -18)
-		rewardText.TextXAlignment = Enum.TextXAlignment.Left
-		rewardText.TextYAlignment = Enum.TextYAlignment.Top
+		rewardText.Position, rewardText.Size = UDim2.fromOffset(12 + pictureRoom, 0), UDim2.new(1, -(12 + pictureRoom + 10), 1, 0)
+		rewardText.TextXAlignment = Enum.TextXAlignment.Center
+		rewardText.TextYAlignment = Enum.TextYAlignment.Center
+		local gridTop = rewardArea.y + rowHeight + 8
+		gridWidth, gridHeight = rewardArea.width, rewardArea.y + rewardArea.height - gridTop
+		grid.Position, grid.Size = UDim2.fromOffset(0, gridTop), UDim2.fromOffset(gridWidth, gridHeight)
+		layoutGrid()
 	else
 		local wide = TextService:GetTextSize(text, size, rewardText.Font, Vector2.new(1e4, 1e4)).X
 		local width = math.min(rewardArea.width, 14 + pictureRoom + wide + 26)
@@ -172,19 +194,14 @@ local window = ShowcaseKit.Window("BookWindow", "Creature Book", {
 		fitTabs(tabs, width)
 		local top = tabHeight + 6
 		if phone then
-			-- the right column: the pills stacked, then the reward
-			local columnX = width - COLUMN
-			summaryLayout.FillDirection = Enum.FillDirection.Vertical
-			summaryLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-			summaryLayout.Padding = UDim.new(0, 8)
-			summary.Position, summary.Size = UDim2.fromOffset(columnX, top), UDim2.fromOffset(COLUMN, 2 * ROW + 8)
+			-- one row under the tabs: the pills, then the reward (layoutReward places them and the grid under them)
+			summaryLayout.FillDirection = Enum.FillDirection.Horizontal
+			summaryLayout.HorizontalAlignment = Enum.HorizontalAlignment.Left
+			summaryLayout.Padding = UDim.new(0, ROW_GAP)
 			for _, pill in { foundPill, bookPill } do
 				ShowcaseKit.FitPill(pill, ROW)
 			end
-			local rewardTop = top + 2 * ROW + 16
-			rewardArea = { x = columnX, y = rewardTop, width = COLUMN, height = height - rewardTop }
-			gridWidth, gridHeight = columnX - 10, height - top
-			grid.Position, grid.Size = UDim2.fromOffset(0, top), UDim2.fromOffset(gridWidth, gridHeight)
+			rewardArea = { x = 0, y = top, width = width, height = height - top }
 		else
 			-- the pills in a row, the reward under them, the cards below
 			summaryLayout.FillDirection = Enum.FillDirection.Horizontal

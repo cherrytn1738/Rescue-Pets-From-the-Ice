@@ -41,8 +41,9 @@ Retake with `python tools/visual_review.py --only ui/window_book --out store-ass
   to look, the NEW! and title stickers), with corner 18, the 5 px Outline and a 6 px hard lip, straight on the panel
   (`ShowcaseKit.CardCell`, `ShowcaseKit.OpenList`). Up to five to a row; a page with fewer creatures gets wider
   cards (the Holiday page's two are wide enough for their odds line).
-- **Phones (content under 360 units tall):** two columns. The cards on the left, no taller than the list, so every
-  card shows its name and detail; on the right the two pills stacked over the reward, which wraps in a box. A card's
+- **Phones (content under 360 units tall):** one row under the tabs holds the two pills and the reward (which wraps
+  onto two lines when it needs to), and the cards take the full width under it, no taller than the list, so every
+  card shows its name and detail: four across on 844x390, three on 667x375 (the window beside the menu). A card's
   text takes only the lines its page needs, measured at the phone's smallest sizes (the name 14 px on one line or
   two, the detail 13 px on one to three), so the picture stays as big as it can.
 
