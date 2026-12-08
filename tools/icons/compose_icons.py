@@ -664,6 +664,13 @@ UI_SPECS.update({
     'Calendar': dict(card='Window', what='An icy calendar: a frosty cyan top with two gold rings and a blank white page (the game writes the date)',
                      flat=True),
     'Daily': dict(card='Window', what='The icy calendar with a big gold star on its page: the Daily button', flat=True),
+    # the Settings window's rows (SettingsWindow.client)
+    'Music': dict(card='Window', what='Two purple eighth notes joined by a thick beam: music volume', flat=True),
+    'Sound': dict(card='Window', what='A sky-blue speaker with two sound waves: sound effects volume', flat=True),
+    'Effects': dict(card='Window', what='A big gold four-pointed sparkle and a small one: reduced effects', flat=True),
+    'AutoEquip': dict(card='Window', what='A pink paw print: auto-equip best pets', flat=True),
+    'DayNight': dict(card='Window', what='A gold sun with short rays behind a blue crescent moon: the day-night cycle', flat=True),
+    'SantaHat': dict(card='Window', what='A red Santa hat with a white fur band and pompom: Santa hats', flat=True),
     # the daily calendar's tile pictures (DailyWindow.client): cut-outs that sit on the tile's sunburst
     'LuckPotionCut': dict(card='Window', what="The Luck Potion bottle alone (the shop icon's model, no box or words)", glow=(140, 255, 150),
                           glow_radius=50, sparkles=2, sparkle_colour=(220, 255, 200)),
@@ -1231,8 +1238,89 @@ def flat_Settings():
     return chunky_flat('Settings', gear, (250, 253, 255), (170, 196, 226), (88, 112, 150))
 
 
+def _smooth(mask, blur=12):
+    """rounds a mask's corners (blur and threshold), then a hair of soft edge"""
+    return mask.filter(ImageFilter.GaussianBlur(blur)).point(lambda v: 255 if v > 128 else 0).filter(ImageFilter.GaussianBlur(1.2))
+
+
+def flat_Music():
+    """the Settings music row: two eighth notes joined by a thick beam, purple"""
+    def draw(d):
+        for hx, hy in ((330, 735), (690, 660)):
+            d.ellipse((hx - 135, hy - 100, hx + 135, hy + 100), fill=255)                  # the heads
+            d.rectangle((hx + 60, hy - 470, hx + 135, hy), fill=255)                         # the stems
+        d.polygon([(390, 195), (825, 120), (825, 270), (390, 345)], fill=255)                # the beam
+    return chunky_flat('Music', _smooth(_mask(draw)), (215, 170, 255), (130, 70, 230), (70, 34, 140))
+
+
+def flat_Sound():
+    """the Settings sound effects row: a speaker with two sound waves, sky blue"""
+    def body(d):
+        d.rounded_rectangle((150, 380, 350, 645), radius=40, fill=255)
+        d.polygon([(300, 400), (560, 190), (560, 835), (300, 625)], fill=255)
+    def waves(d):
+        for r, w in ((150, 70), (290, 70)):
+            d.arc((560 - r - 60, 512 - r - 60, 560 + r + 60, 512 + r + 60), -50, 50, fill=255, width=w)
+    return chunky_parts('Sound', [
+        (_smooth(_mask(waves), 8), (190, 240, 255), (60, 160, 235), (25, 85, 150)),
+        (_smooth(_mask(body)), (170, 230, 255), (40, 130, 225), (20, 70, 140)),
+    ])
+
+
+def flat_Effects():
+    """the Settings reduced effects row: a big four-pointed sparkle and a small one, gold"""
+    def star(d, cx, cy, r, w):
+        d.polygon([(cx, cy - r), (cx + w, cy - w), (cx + r, cy), (cx + w, cy + w), (cx, cy + r), (cx - w, cy + w), (cx - r, cy), (cx - w, cy - w)], fill=255)
+    def draw(d):
+        star(d, 440, 560, 360, 95)
+        star(d, 790, 250, 170, 48)
+    return chunky_flat('Effects', _smooth(_mask(draw), 6), (255, 240, 140), (255, 170, 30), (150, 85, 10))
+
+
+def flat_AutoEquip():
+    """the Settings auto-equip row: a paw print (a pad and four toes), pink"""
+    def draw(d):
+        d.ellipse((290, 470, 735, 840), fill=255)
+        for cx, cy, rx, ry in ((235, 420, 95, 125), (400, 255, 100, 135), (625, 255, 100, 135), (790, 420, 95, 125)):
+            d.ellipse((cx - rx, cy - ry, cx + rx, cy + ry), fill=255)
+    return chunky_flat('AutoEquip', _smooth(_mask(draw), 6), (255, 190, 225), (235, 85, 160), (140, 35, 90))
+
+
+def flat_DayNight():
+    """the Settings day-night row: a sun with short rays behind a crescent moon"""
+    def sun(d):
+        cx, cy = 600, 420
+        d.ellipse((cx - 220, cy - 220, cx + 220, cy + 220), fill=255)
+        for i in range(8):
+            a = math.radians(i * 45 + 22.5)
+            ux, uy = math.cos(a), math.sin(a)
+            px, py = -uy, ux
+            d.polygon([(cx + ux * 250 + px * 55, cy + uy * 250 + py * 55), (cx + ux * 360, cy + uy * 360), (cx + ux * 250 - px * 55, cy + uy * 250 - py * 55)], fill=255)
+    moon = _mask(lambda d: d.ellipse((150, 330, 610, 790), fill=255))
+    bite = _mask(lambda d: d.ellipse((330, 250, 760, 680), fill=255))
+    moon = ImageChops.subtract(moon, bite)
+    return chunky_parts('DayNight', [
+        (_smooth(_mask(sun), 8), (255, 236, 120), (255, 160, 40), (150, 80, 10)),
+        (_smooth(moon, 8), (190, 215, 255), (90, 120, 230), (40, 52, 130)),
+    ])
+
+
+def flat_SantaHat():
+    """the Settings Santa hats row: a red hat bending over, a white fur band and a white pompom"""
+    hat = _smooth(_mask(lambda d: d.polygon([(200, 700), (420, 260), (620, 170), (800, 300), (840, 700)], fill=255)))
+    band = _smooth(_mask(lambda d: d.rounded_rectangle((130, 650, 900, 850), radius=95, fill=255)))
+    pom = _smooth(_mask(lambda d: d.ellipse((760, 210, 950, 400), fill=255)))
+    return chunky_parts('SantaHat', [
+        (hat, (255, 110, 110), (205, 25, 45), (120, 12, 26)),
+        (band, (255, 255, 255), (205, 222, 240), (110, 135, 170)),
+        (pom, (255, 255, 255), (205, 222, 240), (110, 135, 170)),
+    ])
+
+
 UI_FLAT = {'DailyTwinblade': flat_DailyTwinblade, 'Sunburst': flat_Sunburst, 'Tick': flat_Tick, 'ArrowRight': flat_ArrowRight, 'Friends': flat_Friends,
-           'Invite': flat_Invite, 'Calendar': flat_Calendar, 'Daily': flat_Daily, 'Rebirth': flat_Rebirth, 'Settings': flat_Settings}
+           'Invite': flat_Invite, 'Calendar': flat_Calendar, 'Daily': flat_Daily, 'Rebirth': flat_Rebirth, 'Settings': flat_Settings,
+           'Music': flat_Music, 'Sound': flat_Sound, 'Effects': flat_Effects, 'AutoEquip': flat_AutoEquip, 'DayNight': flat_DayNight,
+           'SantaHat': flat_SantaHat}
 
 
 def card_tile(colour, size):

@@ -18,6 +18,12 @@ on a checkerboard.
 | `Book.png` | Creature Book menu button (teal) | A chunky icy-blue book with a gold paw on the cover, Penguin Chick peeking over the top |
 | `Rebirth.png` | The rebirth everywhere: the REBIRTH menu button (purple), the Rebirth window's corner badge | Our own drawing (2D, `flat_Rebirth`): a ring of two chunky glossy curved arrows chasing each other clockwise, the red one over the top and the white one underneath, each with a big pointed head, a darker side under its face, a curved gloss along its outer edge and the thick dark outline |
 | `Settings.png` | The HUD's round dark settings button (top right) | A chunky pale steel-blue gear, eight rounded teeth, a hole in the middle, the thick dark outline (2D, `flat_Settings`) |
+| `Music.png` | The Settings window's music volume row | Two purple eighth notes joined by a thick beam (2D, `flat_Music`) |
+| `Sound.png` | The Settings window's sound effects volume row | A sky-blue speaker with two sound waves (2D, `flat_Sound`) |
+| `Effects.png` | The Settings window's reduced effects switch | A big gold four-pointed sparkle and a small one (2D, `flat_Effects`) |
+| `AutoEquip.png` | The Settings window's auto-equip switch | A pink paw print: a pad and four toes (2D, `flat_AutoEquip`) |
+| `DayNight.png` | The Settings window's day-night cycle switch | A sun with short rays behind a crescent moon (2D, `flat_DayNight`) |
+| `SantaHat.png` | The Settings window's Santa hats switch | A red Santa hat bending over, a white fur band and a white pompom (2D, `flat_SantaHat`) |
 | `Home.png` | Home menu button (ice blue) | A cosy ice-brick igloo with a snow cap and a warm glowing doorway (reads better at 48 px than the wide plot gate) |
 | `Shop.png` | Shop menu button (glacier blue) | An open wooden treasure chest heaped with cyan crystals |
 | `Codes.png` | Codes menu button (slate) | A gold ticket with a blue snowflake and a tear line |

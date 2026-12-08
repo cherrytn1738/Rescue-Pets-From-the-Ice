@@ -2,7 +2,9 @@
 -- low-end phones (half the particles, no camera shake), auto-equip best pets and the day-night cycle (both on by
 -- default; the cycle off keeps your lighting on the pink dusk: DayNight.client), and while the Christmas event is on,
 -- Santa hats on the pets you see (on by default; SantaHat). Opened from the gear button; saved on the server
--- (SaveSettings), which sets the volume attributes Audio reads.
+-- (SaveSettings), which sets the volume attributes Audio reads. The look (store-assets/visual-review/ui-redesign/
+-- settings/SPEC.md; sizes in UITheme.SettingsWindow): the shared panel shell, two volume rows (an icon and a slider) and
+-- the switches as tiles (an icon, a short name, a green ON or red OFF toggle).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -13,12 +15,16 @@ local UIKit = require(ReplicatedStorage.UIKit)
 local ClientState = require(script.Parent.ClientState)
 
 local remote = ReplicatedStorage:WaitForChild("SaveSettings") :: RemoteEvent
-local Colors = UIKit.Colors
+local UITheme = UIKit.Theme
+local P = UITheme.Panel
+local S = UITheme.SettingsWindow
 local player = Players.LocalPlayer
 
 local current = { Music = 1, Sounds = 1, ReducedEffects = false, AutoEquip = true, DayNight = true, SantaHats = true }
-local musicLabel, musicSlider, setMusic, soundLabel, soundSlider, setSound, effectsLabel, effectsButton
-local autoLabel, autoButton, cycleLabel, cycleButton, hatsLabel, hatsButton
+local rows = {} -- the volume rows: { icon, slider }
+local switches = {} -- [key] = { holder, face, icon, name, button }
+local ORDER = { "ReducedEffects", "AutoEquip", "DayNight", "SantaHats" }
+local setMusic, setSound
 
 -- The server takes one save every half second, so quick changes wait for a quiet moment and send the latest.
 local saveVersion = 0
@@ -32,101 +38,126 @@ local function save()
 	end)
 end
 
+local function fs(size: number): number
+	return math.floor(size * P.FontScale + 0.5)
+end
+
 local window = ShowcaseKit.Window("SettingsWindow", "Settings", {
-	width = 640,
-	height = 420,
+	look = "Panel",
+	cornerIcon = UIKit.IconImage("Settings"),
+	width = 680,
+	height = 560,
 	onLayout = function(width, height)
-		-- (the rows need 300 units; on a short screen, where the window gets less, they close up to fit)
-		local k = math.clamp((height or 300) / 300, 0.6, 1)
-		local function y(value: number): number
-			return math.floor(value * k)
+		local compact = height < 380
+		-- the volume rows: the icon, then the slider filling the row
+		local row = if compact then S.RowCompact else S.Row
+		local rowGap = if compact then 8 else S.RowGap
+		for index, line in rows do
+			local top = (index - 1) * (row + rowGap)
+			line.icon.Position, line.icon.Size = UDim2.fromOffset(row / 2, top + row / 2), UDim2.fromOffset(row, row)
+			local left = row + 24
+			line.slider.Position = UDim2.fromOffset(left, top + row / 2 - S.Slider.Height / 2)
+			line.slider.Size = UDim2.fromOffset(width - left - S.Slider.Knob / 2 - 4, S.Slider.Height)
 		end
-		musicLabel.Position, musicLabel.Size = UDim2.fromOffset(0, 0), UDim2.fromOffset(width, y(32))
-		musicSlider.Position, musicSlider.Size = UDim2.fromOffset(20, y(40)), UDim2.fromOffset(width - 40, 34)
-		soundLabel.Position, soundLabel.Size = UDim2.fromOffset(0, y(96)), UDim2.fromOffset(width, y(32))
-		soundSlider.Position, soundSlider.Size = UDim2.fromOffset(20, y(136)), UDim2.fromOffset(width - 40, 34)
-		-- the switches side by side (a fourth row didn't fit the small phone screens): three, and a fourth (Santa hats)
-		-- while the Christmas event is on
-		local switches = { { effectsLabel, effectsButton }, { autoLabel, autoButton }, { cycleLabel, cycleButton } }
+		-- the switch tiles side by side: three, and a fourth (Santa hats) while the Christmas event is on
+		local shown = {}
 		local hats = EventRules.Live("Christmas")
-		hatsLabel.Visible, hatsButton.Visible = hats, hats
-		if hats then
-			table.insert(switches, { hatsLabel, hatsButton })
+		for _, key in ORDER do
+			local switch = switches[key]
+			switch.holder.Visible = key ~= "SantaHats" or hats
+			if switch.holder.Visible then
+				table.insert(shown, switch)
+			end
 		end
-		local third = width / #switches
-		local button = math.min(180, third - 16)
-		for column, pair in switches do
-			local left = third * (column - 1)
-			-- (two lines: "Auto-equip best pets" on one line in a quarter of a phone's window was 11 px)
-			pair[1].Position, pair[1].Size = UDim2.fromOffset(left + 4, y(176)), UDim2.fromOffset(third - 8, y(58))
-			pair[2].Position, pair[2].Size = UDim2.fromOffset(left + third / 2 - button / 2, y(236)), UDim2.fromOffset(button, y(64))
+		local tilesTop = 2 * row + rowGap + (if compact then 12 else 26)
+		local tilesHeight = height - tilesTop - P.Tile.Lip
+		local gap = S.Switch.Gap
+		local tileWidth = (width - gap * (#shown - 1)) / #shown
+		local toggleHeight = if compact then S.Switch.ToggleCompact else S.Switch.ToggleHeight
+		-- (the name keeps room for two lines at its smallest size; the icon takes what's left)
+		local iconSize = math.clamp(tilesHeight - toggleHeight - 18 - S.Switch.NameRoom - 8, S.Switch.IconCompact, S.Switch.Icon)
+		for column, switch in shown do
+			switch.holder.Position = UDim2.fromOffset((column - 1) * (tileWidth + gap), tilesTop)
+			switch.holder.Size = UDim2.fromOffset(tileWidth, tilesHeight)
+			switch.icon.Position, switch.icon.Size = UDim2.new(0.5, 0, 0, 6 + iconSize / 2), UDim2.fromOffset(iconSize, iconSize)
+			local nameTop = 6 + iconSize + 2
+			local nameBottom = tilesHeight - toggleHeight - 12 - 6
+			switch.name.Position, switch.name.Size = UDim2.fromOffset(6, nameTop), UDim2.fromOffset(tileWidth - 12, math.max(24, nameBottom - nameTop))
+			switch.button.Position = UDim2.new(0.5, 0, 1, -12 - toggleHeight / 2)
+			switch.button.Size = UDim2.fromOffset(math.min(tileWidth - 24, 150), toggleHeight)
 		end
 	end,
 })
 local content = window.content
-musicLabel = UIKit.Label(content, "MusicLabel", "Music", 28)
-musicLabel.TextXAlignment = Enum.TextXAlignment.Center
-musicSlider, setMusic = UIKit.Slider(content, "Music", function(value)
+
+-- A volume row: its picture, then a slider in the panel's input look (a green bar, a white knob with the Outline).
+local function volumeRow(name: string, icon: string, onChange: (number) -> (), onRelease: (number) -> ()): (number) -> ()
+	local picture = ShowcaseKit.Picture(content, name .. "Icon", icon)
+	local slider, set = UIKit.Slider(content, name, onChange, onRelease)
+	slider.BackgroundColor3 = P.Colours.Input
+	slider.UICorner.CornerRadius = UDim.new(0, S.Slider.Height / 2)
+	local track = slider:FindFirstChildOfClass("UIStroke")
+	track.Color, track.Thickness = P.Colours.InputOutline, S.Slider.Track
+	local fill = slider.Fill
+	fill.UICorner.CornerRadius = UDim.new(0, S.Slider.Height / 2)
+	local go = UITheme.Chunky.Kinds.Go
+	fill.UIGradient.Color = ColorSequence.new(go[1], go[2])
+	fill.Bevel.BackgroundColor3 = go[3]
+	local knob = slider.Knob
+	knob.Size = UDim2.fromOffset(S.Slider.Knob, S.Slider.Knob)
+	knob.UICorner.CornerRadius = UDim.new(0, S.Slider.Knob / 2)
+	local edge = knob:FindFirstChildOfClass("UIStroke")
+	edge.Color, edge.Thickness = P.Colours.Outline, S.Slider.KnobOutline
+	knob.UIGradient.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(205, 225, 245))
+	table.insert(rows, { icon = picture, slider = slider })
+	return set
+end
+
+-- A switch tile: the tile, its picture, its short name and the ON / OFF toggle.
+local function switchTile(key: string, icon: string, name: string)
+	local holder, face = ShowcaseKit.Tile(content, key .. "Tile", P.Colours.Outline)
+	local picture = ShowcaseKit.Picture(face, "Icon", icon)
+	picture.ZIndex = 3
+	local label = UIKit.Label(face, "Name", name, fs(S.Switch.Name), nil, true)
+	label.TextXAlignment = Enum.TextXAlignment.Center
+	label.TextYAlignment = Enum.TextYAlignment.Center
+	label.TextScaled = true
+	label.TextTruncate = Enum.TextTruncate.None
+	label.ZIndex = 3
+	label.Outline.Color, label.Outline.Thickness = P.Colours.Outline, 3
+	-- (wrapping onto a second line rather than shrinking: never under 18, 13.5 px on a phone)
+	local limit = Instance.new("UITextSizeConstraint")
+	limit.MaxTextSize, limit.MinTextSize = fs(S.Switch.Name), S.Switch.NameMin
+	limit.Parent = label
+	local button = UIKit.Button(face, key, "ON", "Go", fs(S.Switch.Toggle))
+	button.AnchorPoint = Vector2.new(0.5, 0.5)
+	button.ZIndex = 4
+	button.Activated:Connect(function()
+		current[key] = not current[key]
+		UIKit.SetButton(button, if current[key] then "ON" else "OFF", if current[key] then "Go" else "Locked")
+		save()
+	end)
+	switches[key] = { holder = holder, face = face, icon = picture, name = label, button = button }
+end
+
+setMusic = volumeRow("Music", "Music", function(value)
 	current.Music = value
 	Audio.Preview("MusicVolume", value)
 end, function(value)
 	current.Music = value
 	save()
 end)
-soundLabel = UIKit.Label(content, "SoundLabel", "Sound effects", 28)
-soundLabel.TextXAlignment = Enum.TextXAlignment.Center
-soundSlider, setSound = UIKit.Slider(content, "Sounds", function(value)
+setSound = volumeRow("Sounds", "Sound", function(value)
 	current.Sounds = value
 	Audio.Preview("SfxVolume", value)
 end, function(value)
 	current.Sounds = value
 	save()
 end)
-effectsLabel = UIKit.Label(content, "EffectsLabel", "Reduced effects", 24, Colors.Muted)
-effectsLabel.TextXAlignment = Enum.TextXAlignment.Center
-effectsLabel.TextScaled = true
-autoLabel = UIKit.Label(content, "AutoEquipLabel", "Auto-equip best pets", 24, Colors.Muted)
-autoLabel.TextXAlignment = Enum.TextXAlignment.Center
-autoLabel.TextScaled = true
-cycleLabel = UIKit.Label(content, "DayNightLabel", "Day/night cycle", 24, Colors.Muted)
-cycleLabel.TextXAlignment = Enum.TextXAlignment.Center
-cycleLabel.TextScaled = true
-hatsLabel = UIKit.Label(content, "SantaHatsLabel", "Santa hats", 24, Colors.Muted)
-hatsLabel.TextXAlignment = Enum.TextXAlignment.Center
-hatsLabel.TextScaled = true
-for _, label in { effectsLabel, autoLabel, cycleLabel, hatsLabel } do
-	-- (wrapping onto a second line rather than shrinking: never under 18, 13.5 px on a phone)
-	label.TextWrapped = true
-	label.TextTruncate = Enum.TextTruncate.None
-	local limit = Instance.new("UITextSizeConstraint")
-	limit.MaxTextSize = 24
-	limit.MinTextSize = 18
-	limit.Parent = label
-end
-autoButton = UIKit.Button(content, "AutoEquip", "ON", "Go", 30)
-autoButton.Activated:Connect(function()
-	current.AutoEquip = not current.AutoEquip
-	UIKit.SetButton(autoButton, if current.AutoEquip then "ON" else "OFF", if current.AutoEquip then "Go" else "Done")
-	save()
-end)
-cycleButton = UIKit.Button(content, "DayNight", "ON", "Go", 30)
-cycleButton.Activated:Connect(function()
-	current.DayNight = not current.DayNight
-	UIKit.SetButton(cycleButton, if current.DayNight then "ON" else "OFF", if current.DayNight then "Go" else "Done")
-	save()
-end)
-hatsButton = UIKit.Button(content, "SantaHats", "ON", "Go", 30)
-hatsButton.Activated:Connect(function()
-	current.SantaHats = not current.SantaHats
-	UIKit.SetButton(hatsButton, if current.SantaHats then "ON" else "OFF", if current.SantaHats then "Go" else "Done")
-	save()
-end)
-effectsButton = UIKit.Button(content, "ReducedEffects", "OFF", "Done", 30)
-effectsButton.Activated:Connect(function()
-	current.ReducedEffects = not current.ReducedEffects
-	UIKit.SetButton(effectsButton, if current.ReducedEffects then "ON" else "OFF", if current.ReducedEffects then "Go" else "Done")
-	save()
-end)
+switchTile("ReducedEffects", "Effects", "Fewer effects")
+switchTile("AutoEquip", "AutoEquip", "Auto-equip")
+switchTile("DayNight", "DayNight", "Day & night")
+switchTile("SantaHats", "SantaHat", "Santa hats")
 
 local function load()
 	local data = ClientState.Data()
@@ -140,22 +171,20 @@ local function load()
 	end
 	setMusic(current.Music)
 	setSound(current.Sounds)
-	UIKit.SetButton(effectsButton, if current.ReducedEffects then "ON" else "OFF", if current.ReducedEffects then "Go" else "Done")
-	UIKit.SetButton(autoButton, if current.AutoEquip then "ON" else "OFF", if current.AutoEquip then "Go" else "Done")
-	UIKit.SetButton(cycleButton, if current.DayNight then "ON" else "OFF", if current.DayNight then "Go" else "Done")
-	UIKit.SetButton(hatsButton, if current.SantaHats then "ON" else "OFF", if current.SantaHats then "Go" else "Done")
+	for key, switch in switches do
+		UIKit.SetButton(switch.button, if current[key] then "ON" else "OFF", if current[key] then "Go" else "Locked")
+	end
 end
 
 -- the Santa hats switch comes and goes with the Christmas event (an open window lays itself out again)
 game:GetService("Workspace"):GetAttributeChangedSignal(EventRules.LiveAttribute("Christmas")):Connect(function()
-	local live = EventRules.Live("Christmas")
-	hatsLabel.Visible, hatsButton.Visible = live, live
+	switches.SantaHats.holder.Visible = EventRules.Live("Christmas")
 	if window.IsOpen() then
 		window.Close()
 		window.Open()
 	end
 end)
-hatsLabel.Visible, hatsButton.Visible = EventRules.Live("Christmas"), EventRules.Live("Christmas")
+switches.SantaHats.holder.Visible = EventRules.Live("Christmas")
 
 local gear = player:WaitForChild("PlayerGui"):WaitForChild("HUD"):WaitForChild("Root"):WaitForChild("SettingsButton")
 gear.Activated:Connect(function()

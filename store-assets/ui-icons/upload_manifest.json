@@ -18,6 +18,15 @@
    "sha256": "498d03fa7a35660742cab6b5756d437b7c62116514fec96a5daae315d106750e",
    "updated": "2026-11-28T11:45:50+00:00"
   },
+  "AutoEquip.png": {
+   "assetId": "136076630301077",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "6aa10910f0af327949be9b9ffc3ad8f0c02ebe11a7b6fe66c039befcc5fd0aed",
+   "updated": "2026-12-08T00:00:23+00:00"
+  },
   "BiggerBurst.png": {
    "assetId": "101644423518291",
    "creator": {
@@ -715,6 +724,24 @@
    "sha256": "0181e890cccfb31a51998b0dc8f06e3e6f209610f630b340b0d1dbdb63bc87de",
    "updated": "2026-12-05T12:21:50+00:00"
   },
+  "DayNight.png": {
+   "assetId": "136370779275662",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "2169f4575bdd3ebed493613421c4c3d63f8f3ce381c6b9b53d552046fd9cf58f",
+   "updated": "2026-12-08T00:00:25+00:00"
+  },
+  "Effects.png": {
+   "assetId": "108072973877902",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "1469b7f26907225de786a367dbb3568584c62ee557621088f832bbf528f467d2",
+   "updated": "2026-12-08T00:00:27+00:00"
+  },
   "EmptyBox.png": {
    "assetId": "76978877608183",
    "creator": {
@@ -867,6 +894,15 @@
    "moderationState": "Approved",
    "sha256": "6bcdfc8d027e1d27706c655b6234eb658d96d761e12e458830399687547f0bf0",
    "updated": "2026-12-05T12:21:52+00:00"
+  },
+  "Music.png": {
+   "assetId": "133479313742190",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "01e1b563acde063e3a25c5b0170b2f84dec95442462032b41cfde1d71213bc0e",
+   "updated": "2026-12-08T00:00:29+00:00"
   },
   "Pets.png": {
    "assetId": "119156189567977",
@@ -1065,6 +1101,15 @@
    "sha256": "4f32a8b9a134f9ceb68f24fc696546a814a9296bddb4a66095afe1c8d4b0eddb",
    "updated": "2026-11-28T11:46:13+00:00"
   },
+  "SantaHat.png": {
+   "assetId": "99743931826502",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "e5cf720701606a328f771f259b761fb3522fc86911817c8bd1c3f9fd4ce75b4a",
+   "updated": "2026-12-08T00:00:31+00:00"
+  },
   "SelectionRing.png": {
    "assetId": "115434156904091",
    "creator": {
@@ -1100,6 +1145,15 @@
    "moderationState": "Approved",
    "sha256": "2f0450eed9edbe6308c86dc75999b0cc7562abc7dd40925bacee0b935a6dac9f",
    "updated": "2026-11-25T21:56:45+00:00"
+  },
+  "Sound.png": {
+   "assetId": "87482060586514",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "fd773c59bf39cb02ef4d9b6551cd781b98a758e704ceccd426b6a4fa12d6b29f",
+   "updated": "2026-12-08T00:00:34+00:00"
   },
   "Sunburst.png": {
    "assetId": "104345534581209",

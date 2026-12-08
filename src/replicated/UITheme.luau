@@ -104,6 +104,13 @@ UITheme.Icons = {
 	Codes = "rbxassetid://131827593577086",
 	Advent = "rbxassetid://79480266559994", -- the Christmas advent calendar's menu button (a red present)
 	Settings = "rbxassetid://112847881140606", -- the HUD's round settings button (a pale steel gear; compose_icons.py --ui Settings)
+	-- the Settings window's rows and switches (flat 2D drawings, compose_icons.py --ui: flat_Music ... flat_SantaHat)
+	Music = "rbxassetid://133479313742190",
+	Sound = "rbxassetid://87482060586514",
+	Effects = "rbxassetid://108072973877902",
+	AutoEquip = "rbxassetid://136076630301077",
+	DayNight = "rbxassetid://136370779275662",
+	SantaHat = "rbxassetid://99743931826502",
 	-- the Build window (each building's tier-1 station)
 	Building_ChiselMill = "rbxassetid://99961407371116",
 	Building_FlamethrowerTurret = "rbxassetid://97345125768912",
@@ -420,6 +427,17 @@ UITheme.DailyWindow = {
 	Tab = { Corner = 14, Outline = 4, Lip = 4, Text = 30 },
 	Outline = UITheme.Panel.Colours.Outline,
 	Today = rgb(255, 211, 77),
+}
+
+-- The Settings window (store-assets/visual-review/ui-redesign/settings/SPEC.md), in the window's units: the volume rows
+-- (an icon, then the slider: the input's fill, a green bar, a white knob) and the switch tiles (an icon, a short name,
+-- an ON / OFF toggle: the chunky Go and Locked colours). Compact: a phone's short window.
+UITheme.SettingsWindow = {
+	Row = 72,
+	RowCompact = 50,
+	RowGap = 14,
+	Slider = { Height = 34, Knob = 46, KnobOutline = 4, Track = 3 },
+	Switch = { Icon = 84, IconCompact = 34, Name = 22, NameMin = 18, NameRoom = 50, Toggle = 30, ToggleHeight = 54, ToggleCompact = 44, Gap = 14 },
 }
 
 UITheme.Sizes = {
