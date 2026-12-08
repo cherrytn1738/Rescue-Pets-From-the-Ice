@@ -14,7 +14,10 @@ and may return { Clicks = { instance paths under the player's PlayerGui, clicked
 Close = { paths clicked after the shot }, Wait = seconds before the capture }.
 The desktop shot lays the UI out in a 16:9 region at the top left of the viewport (StudioScreenSize)
 and turns the camera so its target sits in the middle of that region; the helper crops and scales it
-to 1920x1080. Phone sizes lay the UI out at exactly that size at the top left.
+to 1920x1080. A pretend screen gets the touch layout (UIKit.TouchLayout), so on a viewport that is
+already 16:9 (the Device Simulator on HD 1080 at Actual Resolution, set in Edit before Play) the
+desktop shot sets none and shows the real PC layout. Phone sizes lay the UI out at exactly that size
+at the top left.
 ]]
 local SHOT = "%SHOT%"
 local SIZE = "%SIZE%"
@@ -30,6 +33,7 @@ local SwingConfig = require(ReplicatedStorage.SwingConfig)
 local UpgradeConfig = require(ReplicatedStorage.UpgradeConfig)
 local MapConfig = require(ReplicatedStorage.MapConfig)
 local PetLooks = require(ReplicatedStorage.Pets.PetLooks)
+local PetRules = require(ReplicatedStorage.PetRules)
 
 local me = Players.LocalPlayer
 local camera = workspace.CurrentCamera
@@ -101,7 +105,11 @@ local staging = { hud = true, tutorial = false, banners = true, tools = false }
 local stageNumber = nil -- (this run's staging step; an older run's step lets go once the number moves on: a render
 -- step can only be unbound by the script that bound it, and every run of this file is its own script)
 local function stage()
-	workspace:SetAttribute("StudioScreenSize", regionSize())
+	-- a desktop shot on a viewport that is already 16:9 (the Device Simulator on HD 1080 at Actual Resolution) lays out
+	-- as the real screen: a pretend screen (StudioScreenSize) would switch the HUD to the touch layout
+	local vp = camera.ViewportSize
+	local real16x9 = SIZE == "desktop" and math.abs(vp.X - math.floor(vp.Y * 16 / 9)) <= 1
+	workspace:SetAttribute("StudioScreenSize", if real16x9 then nil else regionSize())
 	if stageNumber then
 		pcall(function()
 			RunService:UnbindFromRenderStep("VisualReviewStage" .. stageNumber)
@@ -1598,6 +1606,16 @@ shot("ui/comet_announcement", function()
 	ensureComet(true)
 	return { Wait = 0.8 }
 end, PHONES)
+-- The same seen from your plot: the block bar and chips above it, and the Go! button (to the comet's crater).
+shot("ui/comet_announcement_go", function()
+	onlyBuildings({})
+	dbg("SetBlockLevel", { Level = 400 })
+	home()
+	uiCamera()
+	task.wait(4) -- (any card already on its way finishes)
+	ensureComet(true)
+	return { Wait = 0.8 }
+end, PHONES)
 shot("ui/comet_chip", function()
 	home()
 	uiCamera()
@@ -1662,6 +1680,14 @@ for _, window in WINDOWS do
 	shot(`ui/window_{string.lower(window)}`, function()
 		if window == "Pets" then
 			equipGiantsAndFriends() -- (every slot filled: the four giants and three smaller pets)
+			-- the best pet locked, so its card wears the padlock (PetRequest "Lock" toggles it: only when it isn't yet)
+			local best = PetRules.Sorted(pets())[1]
+			if best and not best.Locked then
+				pcall(function()
+					ReplicatedStorage.PetRequest:InvokeServer("Lock", best.Uid)
+				end)
+				task.wait(0.5)
+			end
 		end
 		if window == "Build" then
 			-- the first cards at different tiers: each shows its tier's picture and the next tier's silhouette (the
@@ -1684,6 +1710,28 @@ for _, window in WINDOWS do
 		return { Clicks = clicks, Close = { closeOf(window) }, Wait = 1.5, Tabs = window }
 	end, PHONES)
 end
+
+-- The Pets window's other states: "Delete all below" (the delete button with no pet picked) and a pet picked (its card
+-- ringed in gold, its actions lit; the card is clicked again after the shot, so no pet stays picked) at Rebirth 2, so
+-- three slots are locked and show the ranks that open them (the next shot's equipGiantsAndFriends puts Rebirth 10 back).
+local function petsWindowState()
+	equipGiantsAndFriends()
+	onlyBuildings({})
+	home()
+	uiCamera()
+end
+shot("ui/window_pets_cleanup", function()
+	petsWindowState()
+	return { Clicks = { menu("Pets"), guiPath("PetsWindow.Root.Panel.Box.Content.Actions.Delete") }, Close = { closeOf("Pets") }, Wait = 1.5 }
+end, PHONES)
+shot("ui/window_pets_picked", function()
+	petsWindowState()
+	dbg("SetRebirths", { Rebirths = 2 })
+	task.wait(1)
+	local first = PetRules.Sorted(pets())[1]
+	local pick = guiPath(`PetsWindow.Root.Panel.Box.Content.Grid.{first.Uid}.Card.Pick`) -- (each card in its cell)
+	return { Clicks = { menu("Pets"), pick }, Close = { pick, closeOf("Pets") }, Wait = 1.5 }
+end, PHONES)
 
 shot("ui/giant_behind_window", function()
 	equipGiantsAndFriends()
@@ -1737,6 +1785,47 @@ shot("ui/window_rebirth_ready", function()
 	uiCamera()
 	return { Clicks = { menu("Rebirth") }, Close = { closeOf("Rebirth") }, Wait = 1.5 }
 end, PHONES)
+-- The Rebirth screen before the rebirth level: the same rebirth 2 -> 3, the bar part way (level 12 of 31) and the
+-- button greyed.
+shot("ui/window_rebirth_not_ready", function()
+	dbg("SetRebirths", { Rebirths = 2 })
+	local cores = me:GetAttribute("FrostCores") or 0
+	if cores < 12 then
+		dbg("AddFrostCores", { Amount = 12 - cores })
+	end
+	dbg("SetBlockLevel", { Level = 12 })
+	home()
+	uiCamera()
+	return { Clicks = { menu("Rebirth") }, Close = { closeOf("Rebirth") }, Wait = 1.5 }
+end, PHONES)
+-- A HUD button wherever it is now (DAILY and INVITE move to the right-hand column on touch screens).
+local function hudButton(name: string): string
+	local hud = me.PlayerGui:FindFirstChild("HUD")
+	local found = hud and hud:FindFirstChild(name .. "Button", true)
+	return if found then (string.gsub(found:GetFullName(), "^Players%.", "game.Players.")) else menu(name)
+end
+-- The daily calendar: today's day ready (day 4 of the second week), then claimed.
+shot("ui/window_daily", function()
+	dbg("DailySetDay", { Day = 4, Weeks = 1 })
+	home()
+	uiCamera()
+	return { Clicks = { hudButton("Daily") }, Close = { closeOf("Daily") }, Wait = 1.5 }
+end, PHONES)
+shot("ui/window_daily_claimed", function()
+	dbg("DailySetDay", { Day = 4, Weeks = 1 })
+	dbg("DailyClaimNow")
+	home()
+	uiCamera()
+	task.wait(4) -- (the claim's reward moment passes)
+	return { Clicks = { hudButton("Daily") }, Close = { closeOf("Daily") }, Wait = 1.5 }
+end, PHONES)
+-- The advent calendar on 7 December with the first doors open.
+shot("ui/window_advent", function()
+	dbg("AdventPretendDay", { Day = 7 })
+	home()
+	uiCamera()
+	return { Clicks = { hudButton("Advent") }, Close = { closeOf("Advent") }, Wait = 1.5 }
+end, PHONES)
 shot("ui/window_settings", function()
 	home()
 	uiCamera()
@@ -1749,7 +1838,9 @@ shot("ui/offline_earnings_popup", function()
 	dbg("SetBuilding", { Building = "HeatLamp", Count = 25, Upgrades = 2 }) -- (income to earn while away)
 	task.wait(3) -- (any banner already showing passes)
 	dbg("OfflineEarningsNow", { Seconds = 5400 })
-	return { Wait = 1.5, Close = { closeOf("OfflineEarnings") } }
+	-- (the screen opens about a second after the payout and counts up for 0.9 s: wait for the final amount, so x2 reads
+	-- as exactly double it)
+	return { Wait = 3, Close = { closeOf("OfflineEarnings") } }
 end, PHONES)
 shot("ui/shatter_offer_normal", function()
 	freshBlock(15, "SnowBunny")
@@ -1939,18 +2030,61 @@ shot("ui/made_room_toast", function()
 	while os.clock() - started < 30 do
 		local banners = me.PlayerGui:FindFirstChild("Banners")
 		local toasts = banners and banners:FindFirstChild("Toasts", true)
-		local row = toasts and toasts:FindFirstChild("Row", true)
-		if row then
+		local found = false
+		for _, words in (if toasts then toasts:GetDescendants() else {}) do
+			if words:IsA("TextLabel") and words.Text == "Made room:" then
+				found = true
+			end
+		end
+		if found then
 			break
 		end
 		task.wait(0.1)
 	end
 	return { Wait = 0.6 }
 end, PHONES)
+-- Too many pets: the red "Too many pets!" pill under the block bar (and the friend boost line, the offer and the menu
+-- round it). The bunnies it adds are deleted again by "?cleanup" (VisualReviewPetsBefore).
+shot("ui/hud_too_many_pets", function()
+	if not workspace:GetAttribute("VisualReviewPetsBefore") then
+		local uids = {}
+		for _, pet in pets() do
+			table.insert(uids, pet.Uid)
+		end
+		workspace:SetAttribute("VisualReviewPetsBefore", HttpService:JSONEncode(uids))
+	end
+	dbg("FillPets", { Count = CreatureConfig.Pets.InventorySize + 3, Locked = "Off" })
+	freshBlock(15, "AuroraFox")
+	uiCamera()
+	return { Wait = 1.5 }
+end, PHONES)
+-- (one server message at a time: the last size's is still up for its 8-10 s; wait for it to go)
+local function noServerMessage()
+	local started = os.clock()
+	while os.clock() - started < 15 do
+		local gui = me.PlayerGui:FindFirstChild("ServerMessage")
+		local panel = gui and gui:FindFirstChild("Panel", true)
+		if not (panel and panel.Visible) then
+			return
+		end
+		task.wait(0.2)
+	end
+end
 shot("ui/server_message", function()
 	home()
 	uiCamera()
+	noServerMessage()
 	dbg("PreviewRestartWarning")
+	return { Wait = 1.2 }
+end, PHONES)
+-- The admin window's Announce: the message panel every player in the server sees (Announcements, ServerNotices.client).
+shot("ui/server_announce", function()
+	home()
+	uiCamera()
+	noServerMessage()
+	ReplicatedStorage.AdminRequest:InvokeServer("Run", {
+		Action = "Announce", Args = { Text = "Double crystals weekend starts now. Have fun!" }, Confirmed = true,
+	})
 	return { Wait = 1.2 }
 end, PHONES)
 
@@ -2570,6 +2704,26 @@ elseif SHOT == "?cleanup" then
 	workspace:SetAttribute("StudioScreenSize", nil)
 	workspace:SetAttribute("StudioGamepad", nil)
 	workspace:SetAttribute("StudioTenFoot", nil)
+	-- the pets a shot added (ui/hud_too_many_pets) go again
+	local before = workspace:GetAttribute("VisualReviewPetsBefore")
+	if type(before) == "string" then
+		local ok, uids = pcall(HttpService.JSONDecode, HttpService, before)
+		if ok and type(uids) == "table" then
+			local kept, extra = {}, {}
+			for _, uid in uids do
+				kept[uid] = true
+			end
+			for _, pet in pets() do
+				if not kept[pet.Uid] then
+					table.insert(extra, pet.Uid)
+				end
+			end
+			if #extra > 0 then
+				ReplicatedStorage.PetRequest:InvokeServer("Delete", extra)
+			end
+		end
+		workspace:SetAttribute("VisualReviewPetsBefore", nil)
+	end
 	game:GetService("GuiService").SelectedObject = nil
 	for _, gui in me.PlayerGui:GetChildren() do
 		if gui:IsA("ScreenGui") and (gui:GetAttribute("VisualReviewHidden") or gui.Name == "HUD" or string.find(gui.Name, "Debug") or string.find(gui.Name, "Admin") or string.find(gui.Name, "Tutorial")) then

@@ -170,6 +170,17 @@ function UIKit.Label(parent: Instance, name: string, text: string, size: number,
 	return label
 end
 
+-- "5 MIN CRYSTALS" -> "5 Min Crystals": a config's capitals in the redesigned screens' Title Case (a word with a
+-- lower-case letter, like "x3", stays as it is).
+function UIKit.TitleCase(text: string): string
+	return (string.gsub(text, "%S+", function(word)
+		if word == string.upper(word) and string.find(word, "%a") then
+			return string.sub(word, 1, 1) .. string.lower(string.sub(word, 2))
+		end
+		return word
+	end))
+end
+
 -- Keeps a label on ONE line at the largest TextSize (up to maxSize) that fits its width and height
 -- (in offsets). TextScaled wraps or clips several words on a narrow phone; this measures instead.
 function UIKit.FitOneLine(label: TextLabel, maxSize: number, maxOutline: number?)
@@ -540,9 +551,14 @@ function UIKit.SetButton(button: TextButton, text: string?, kind: string?, enabl
 		return
 	end
 	if kind then
-		local colors = UITheme.Buttons[kind] or UITheme.Buttons.Done
+		local chunky = button:GetAttribute("Chunky") == true
+		local colors = if chunky then UITheme.Chunky.Kinds[kind] or UITheme.Chunky.Kinds.Done else UITheme.Buttons[kind] or UITheme.Buttons.Done
 		button:SetAttribute("Kind", kind)
 		visual.Face.Color = ColorSequence.new(colors[1], colors[2])
+		local lip = chunky and button:FindFirstChild("Lip")
+		if lip then
+			lip.BackgroundColor3 = colors[3]
+		end
 	end
 	if text then
 		visual.Caption.Text = text
@@ -552,6 +568,73 @@ function UIKit.SetButton(button: TextButton, text: string?, kind: string?, enabl
 		-- (it stays selectable: a gamepad selection on it isn't lost when it greys out, and pressing
 		-- it plays the "locked" thunk like a click)
 	end
+end
+
+-- The redesigned screens' chunky look for a kit button (store-assets/visual-review/ui-redesign/UI_STYLE.md, from the
+-- Codes window's REDEEM): rounder (UITheme.Chunky.Corner, a pill on a short button), the 5 px dark Outline, no inner
+-- rim or bottom edge, and a hard lip in a dark shade of its kind under it (behind the Visual, so a press never moves
+-- it). The kind's colours come from UITheme.Chunky.Kinds from now on, through UIKit.SetButton too. Safe to call twice.
+function UIKit.Chunky(button: GuiButton): GuiButton
+	local visual = button:FindFirstChild("Visual")
+	if not visual or button:GetAttribute("Chunky") then
+		return button
+	end
+	local look = UITheme.Chunky
+	button:SetAttribute("Chunky", true)
+	for _, name in { "Rim", "Edge" } do
+		local part = visual:FindFirstChild(name)
+		if part then
+			part:Destroy()
+		end
+	end
+	for _, corner in visual:GetDescendants() do
+		if corner:IsA("UICorner") then
+			corner.CornerRadius = UDim.new(0, look.Corner)
+		end
+	end
+	local own = visual:FindFirstChildOfClass("UICorner")
+	if own then
+		own.CornerRadius = UDim.new(0, look.Corner)
+	end
+	local line = visual:FindFirstChildOfClass("UIStroke")
+	if line then
+		line.Color, line.Thickness = UITheme.Panel.Colours.Outline, look.Outline
+	end
+	local caption = visual:FindFirstChild("Caption")
+	if caption and caption:FindFirstChild("Outline") then
+		caption.Outline.Color = UITheme.Panel.Colours.Outline
+		caption.Outline.Thickness = math.max(caption.Outline.Thickness, 4)
+	end
+	local lip = Instance.new("Frame")
+	lip.Name = "Lip"
+	lip.BorderSizePixel = 0
+	lip.Position, lip.Size = UDim2.fromOffset(0, look.Lip), UDim2.fromScale(1, 1)
+	lip.ZIndex = visual.ZIndex - 1
+	Instance.new("UICorner", lip).CornerRadius = UDim.new(0, look.Corner)
+	lip.Parent = button
+	UIKit.SetButton(button :: TextButton, nil, button:GetAttribute("Kind") or "Neutral")
+	return button
+end
+
+-- Every kit button inside `root` made chunky (UIKit.Chunky), now and as more are added (lists that rebuild). The close
+-- button and buttons marked NotChunky are left as they are.
+function UIKit.ChunkyAll(root: Instance)
+	local function consider(item: Instance)
+		if item:IsA("GuiButton") and item.Name ~= "Close" and not item:GetAttribute("NotChunky") then
+			local visual = item:FindFirstChild("Visual")
+			if visual and visual:FindFirstChild("Face") and visual:FindFirstChild("Caption") then
+				UIKit.Chunky(item)
+			end
+		end
+	end
+	for _, item in root:GetDescendants() do
+		consider(item)
+	end
+	root.DescendantAdded:Connect(function(item)
+		if item:IsA("GuiButton") then
+			task.defer(consider, item) -- (once the kit has built its Visual)
+		end
+	end)
 end
 
 -- The red close button with a white outlined X (AnchorPoint at its centre, so it can sit on a corner).
@@ -690,6 +773,15 @@ function UIKit.HudScale(): number
 	return UIKit.MenuScale() * UITheme.Scale.Hud
 end
 
+-- The redesigned HUD's scale (UITheme.Hud.Scale; store-assets/visual-review/ui-redesign/hud/SPEC.md): its sizes are px at
+-- 1920x1080, so this is the viewport's height / 1080 (a TV: x TenFoot), never under the floor that keeps a phone's
+-- tiles tappable and its text 13 px or more. (HudScale stays for the pieces still sized in the old HUD units.)
+function UIKit.HudPx(): number
+	local rule = UITheme.Hud.Scale
+	local tv = if UIKit.IsTenFoot() then UITheme.Scale.TenFoot else 1
+	return math.max(rule.Floor, UIKit.Viewport().Y / rule.Height * tv)
+end
+
 -- Is this a small screen (a phone): the short side under 500 px?
 function UIKit.IsSmallScreen(): boolean
 	local viewport = UIKit.Viewport()
@@ -814,11 +906,17 @@ end
 -- Returns window: { gui, root, panel, box, content, title, Open(), Close(), Toggle(), IsOpen() }.
 function UIKit.Window(name: string, titleText: string, options)
 	options = options or {}
-	local theme = UITheme.Windows[options.theme or "Ice"] or UITheme.Windows.Ice
-	local rise = options.titleRise or Sizes.TitleRise
-	local titleSize = options.titleSize or 64
-	local closeSize = options.closeSize or Sizes.CloseSize
-	local cornerSize = options.cornerIconSize or 140
+	-- options.panel: the redesigned screens' shell (UITheme.Panel, from the Codes window): the navy panel with its lip,
+	-- the title inside its top, the picture and the red close button over its corners
+	local P = if options.panel then UITheme.Panel else nil
+	local theme = if P then UITheme.Windows.Panel else UITheme.Windows[options.theme or "Ice"] or UITheme.Windows.Ice
+	local rise = if P then P.TopSpace else options.titleRise or Sizes.TitleRise
+	local titleSize = if P then math.floor(P.Title.Size * P.FontScale + 0.5) else options.titleSize or 64
+	local closeSize = if P then P.Close.Size else options.closeSize or Sizes.CloseSize
+	local cornerSize = if P then P.Picture.Size else options.cornerIconSize or 140
+	if P then
+		options.titleOutline = P.Title.Outline
+	end
 	local gui, root = UIKit.Screen(name, options.displayOrder or 20)
 	gui.Enabled = false
 
@@ -857,12 +955,28 @@ function UIKit.Window(name: string, titleText: string, options)
 	box.BackgroundTransparency = theme.transparency or UITheme.WindowTransparency
 	box.BorderSizePixel = 0
 	box.Parent = panel
-	UIKit.Corner(box, Sizes.WindowCorner)
-	UIKit.Stroke(box, nil, theme.outline or Sizes.Outline)
+	UIKit.Corner(box, if P then P.Corner else Sizes.WindowCorner)
+	local boxLine = UIKit.Stroke(box, if P then P.Colours.Outline else nil, theme.outline or Sizes.Outline)
 	UIKit.Gradient(box, theme.top, theme.bottom)
 	local checker = UIKit.Checker(box, theme.checker, 30)
-	UIKit.Corner(checker, Sizes.WindowCorner)
-	UIKit.Rim(box, 8, WHITE, 2, 0.65, 12)
+	UIKit.Corner(checker, if P then P.Corner else Sizes.WindowCorner)
+	local boxLip = nil
+	if P then
+		-- the outline inside the edge (where Roblox can) and the hard lip under the panel
+		pcall(function()
+			(boxLine :: any).BorderStrokePosition = (Enum :: any).BorderStrokePosition.Inner
+		end)
+		box.ZIndex = 2
+		boxLip = Instance.new("Frame")
+		boxLip.Name = "BoxLip"
+		boxLip.BorderSizePixel = 0
+		boxLip.BackgroundColor3 = P.Colours.Lip
+		boxLip.ZIndex = 1
+		UIKit.Corner(boxLip, P.Corner)
+		boxLip.Parent = panel
+	else
+		UIKit.Rim(box, 8, WHITE, 2, 0.65, 12)
+	end
 
 	-- The title rides centred over the box's top edge: white fading to the theme's title colour,
 	-- a heavy outline and a soft drop shadow, one line (fitted).
@@ -897,7 +1011,7 @@ function UIKit.Window(name: string, titleText: string, options)
 		corner.ScaleType = Enum.ScaleType.Fit
 		corner.AnchorPoint = Vector2.new(0.5, 0.5)
 		corner.Size = UDim2.fromOffset(cornerSize, cornerSize)
-		corner.Rotation = -8
+		corner.Rotation = if P then P.Picture.Rotation else -8
 		corner.ZIndex = 7
 		corner.Parent = panel
 	end
@@ -906,6 +1020,31 @@ function UIKit.Window(name: string, titleText: string, options)
 	closeButton.ZIndex = 20
 	closeButton.Size = UDim2.fromOffset(closeSize, closeSize)
 	closeButton.Visual.X.TextSize = math.floor(closeSize * 0.72)
+	if P then
+		-- the Codes window's close button: rounder, the red gradient, a 5 px outline, a hard lip, a bigger X
+		local C = P.Close
+		local visual = closeButton.Visual
+		visual:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0, C.Corner)
+		local line = visual:FindFirstChildOfClass("UIStroke") :: UIStroke
+		line.Color, line.Thickness = P.Colours.Outline, C.Outline
+		visual:FindFirstChildOfClass("UIGradient").Color = ColorSequence.new(P.Colours.Close[1], P.Colours.Close[2])
+		local rim = visual:FindFirstChild("Rim")
+		if rim then
+			rim:Destroy()
+		end
+		local x = visual.X
+		x.TextSize = math.floor(C.X * P.FontScale + 0.5)
+		x.Outline.Color, x.Outline.Thickness = P.Colours.Outline, C.XOutline
+		local lip = Instance.new("Frame")
+		lip.Name = "Lip"
+		lip.BorderSizePixel = 0
+		lip.BackgroundColor3 = P.Colours.Close[3]
+		lip.Position, lip.Size = UDim2.fromOffset(0, C.Lip), UDim2.fromScale(1, 1)
+		lip.ZIndex = visual.ZIndex - 1
+		UIKit.Corner(lip, C.Corner)
+		lip.Parent = closeButton
+		title.TextColor3 = WHITE
+	end
 
 	local content = Instance.new("Frame")
 	content.Name = "Content"
@@ -953,8 +1092,8 @@ function UIKit.Window(name: string, titleText: string, options)
 		if screen.X < 10 then
 			screen = UIKit.ScreenSize()
 		end
-		local left = 0 -- (besideMenu: where the space right of the menu column starts)
-		if options.besideMenu then
+		local left = 0 -- (besideMenu: where the space right of the menu column starts; "touch": only on touch screens)
+		if options.besideMenu == true or (options.besideMenu == "touch" and UIKit.TouchLayout()) then
 			local hud = Players.LocalPlayer.PlayerGui:FindFirstChild("HUD")
 			local column = hud and hud:FindFirstChild("Menu", true)
 			if column and column:IsA("GuiObject") and column.Visible and column.AbsoluteSize.X > 0
@@ -962,7 +1101,9 @@ function UIKit.Window(name: string, titleText: string, options)
 				left = column.AbsolutePosition.X + column.AbsoluteSize.X + 10 - root.AbsolutePosition.X
 			end
 		end
-		local width = math.min(options.width or 760, math.max(260, (screen.X - left - 16) / menuScale))
+		-- (the panel's close button and corner picture hang past its sides: keep both on the screen)
+		local overhang = if P then math.max(0, closeSize / 2 - P.Close.Inset.X + P.Close.Outline) else 0
+		local width = math.min(options.width or 760, math.max(260, (screen.X - left - 16) / menuScale - 2 * overhang))
 		local height = math.min(options.height or 560, math.max(240, (screen.Y - 10) / menuScale))
 		panel.Size = UDim2.fromOffset(width, height)
 		panel.Position = if left > 0 then UDim2.new(0, left + (screen.X - left) / 2, 0.5, 0) else UDim2.fromScale(0.5, 0.5)
@@ -983,6 +1124,37 @@ function UIKit.Window(name: string, titleText: string, options)
 			icon.Position = UDim2.fromOffset(width / 2 - textWidth / 2 - 6, rise - 2)
 		end
 		closeButton.Position = UDim2.new(1, -math.floor(closeSize * 0.4), 0, rise + 4)
+		if P then
+			-- the panel's shell: the box above its lip, the title inside its top, the picture and close on its corners
+			box.Size = UDim2.new(1, 0, 1, -rise - P.Lip)
+			if boxLip then
+				boxLip.Position, boxLip.Size = box.Position + UDim2.fromOffset(0, P.Lip), box.Size
+			end
+			-- (a short window, a phone: the title on the top edge instead of in its own row)
+			local short = height < P.Short.Below
+			local titleWidth = math.max(140, width - 2 * (closeSize + P.PadX))
+			if short then
+				title.Position = UDim2.fromOffset(width / 2, rise + P.Short.TitleY)
+				title.Size = UDim2.fromOffset(titleWidth, P.Short.TitleHeight)
+			else
+				title.Position = UDim2.fromOffset(width / 2, rise + P.PadTop + P.Title.Height / 2)
+				title.Size = UDim2.fromOffset(titleWidth, titleSize * 1.12)
+			end
+			shadow.Position, shadow.Size = title.Position + UDim2.fromOffset(0, 5), title.Size
+			if corner then
+				local centre = if short then P.Short.PictureCentre else P.Picture.Centre
+				local size = if short then P.Short.Picture else cornerSize
+				corner.Position, corner.Size = UDim2.fromOffset(centre.X, centre.Y), UDim2.fromOffset(size, size)
+			end
+			closeButton.Position = UDim2.new(1, -P.Close.Inset.X, 0, if short then P.Short.CloseY else P.Close.Inset.Y)
+			local top = if short then P.Short.ContentTop else P.PadTop + P.Title.Height + P.Title.Gap
+			content.Position = UDim2.fromOffset(P.PadX, top)
+			content.Size = UDim2.new(1, -P.PadX * 2, 1, -top - P.PadBottom)
+			if options.onLayout then
+				options.onLayout(width - P.PadX * 2, height - rise - P.Lip - top - P.PadBottom)
+			end
+			return
+		end
 		local pad = Sizes.Pad + 4
 		local top = math.max(36, math.floor(titleSize * 0.55)) -- below the title's lower half
 		content.Position = UDim2.fromOffset(pad, top)

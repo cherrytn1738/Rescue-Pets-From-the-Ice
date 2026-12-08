@@ -103,7 +103,7 @@ local function tap(screenPosition: Vector2?)
 			local distance = cometDistance()
 			if distance and distance <= GameConfig.IceComet.Radius * 3 and os.clock() - hintAt > 4 then
 				hintAt = os.clock()
-				Banners.Toast("Walk up to the comet, then tap it!", Color3.fromRGB(130, 230, 255))
+				Banners.Toast("Walk up to the comet, then tap it!", "Blue", { { Image = UIKit.IconImage("IceComet") }, "Walk up to the comet, then tap it!" })
 			end
 			return
 		end

@@ -1,15 +1,16 @@
--- The Build panel (docs/GAME_DESIGN.md, "Screens" and "How buildings, upgrades and pets look"):
--- eight building cards, picture first: a big picture of the building, its name, the number owned big ("x12"), the
+-- The Build panel (docs/GAME_DESIGN.md, "Screens" and "How buildings, upgrades and pets look"; its design
+-- store-assets/visual-review/ui-redesign/build/SPEC.md, in the panel shell): eight building cards, picture first: a big picture of the building, its name, the number owned big ("x12"), the
 -- breaking it does each (the pick icon and "8/s each"), a bar for its share of building income, the detail pips (0-10)
 -- and the price on its buy button; buy x1, x10, x100 or Max. A locked building shows only its dark silhouette and its
 -- price until the player is close to affording it; the best building the player can afford now glows gold.
 -- Prices come from EconomyRules on the server's display copies; the server checks every purchase
 -- (BuyBuilding). Each card shows the building's picture at the tier you own (UITheme.Icons "Building_<Id>" for
 -- tier 1, "Building_<Id>_T<n>" for the others, rendered from the station models), and once you own one, the next
--- tier as a glowing silhouette with the count it arrives at ("at x25"; a Legendary dark tower glows purple). The
--- bottom line shows your crystals (the HUD counter hides while a window is open), or for a few seconds the answer
--- to a purchase.
+-- tier as a glowing silhouette with the count it arrives at ("at x25"; a Legendary dark tower glows purple). A pill
+-- beside the amount tabs shows your crystals (the HUD counter hides while a window is open); a purchase's answer
+-- shows for a few seconds in a pill at the bottom.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TextService = game:GetService("TextService")
 local TweenService = game:GetService("TweenService")
 
 local BuildingConfig = require(ReplicatedStorage.BuildingConfig)
@@ -24,6 +25,9 @@ local remote = ReplicatedStorage:WaitForChild("BuyBuilding") :: RemoteFunction
 local Colors = UIKit.Colors
 
 local ROW_HEIGHT = 128
+local NARROW = 700 -- a card narrower than this (a small phone, the window beside the menu): the narrow layout below
+local NARROW_HEIGHT = 156
+local LIP = 6 -- (each card's cell holds the card and its hard lip under it: ShowcaseKit.CardCell)
 local ICON = 120 -- the building's picture at the card's left (poking a little over its top)
 local NEXT = 76 -- the next tier's silhouette, left of the buy button
 local NEXT_GLOW = Color3.fromRGB(200, 245, 255) -- the light behind it (a Legendary's: the dark towers' purple)
@@ -31,20 +35,35 @@ local NEXT_GLOW_DARK = Color3.fromRGB(205, 120, 255)
 local NEXT_SHADE = Color3.fromRGB(14, 18, 34)
 local MESSAGE_SECONDS = 3
 local REVEAL_SHARE = 0.25 -- a locked building shows once the player has this share of its price
-local AMOUNTS = { { Id = "1", Name = "x1" }, { Id = "10", Name = "x10" }, { Id = "100", Name = "x100" }, { Id = "Max", Name = "MAX" } }
+local AMOUNTS = { { Id = "1", Name = "x1" }, { Id = "10", Name = "x10" }, { Id = "100", Name = "x100" }, { Id = "Max", Name = "Max" } }
 
 local amount: any = 1
-local tabs, list, feedback
+local tabs, list, feedback, setFeedback, crystals, setCrystals
 local rows = {}
-local messageUntil = 0 -- the feedback line shows a purchase's answer until then, then your crystals
+local messageToken = 0 -- (a purchase's answer shows for MESSAGE_SECONDS, unless a newer one replaced it)
+
+-- The room the crystals pill takes beside the tabs (sized for the longest amount, "888.8Qa").
+local function crystalsRoom(): number
+	local size = crystals.Text.TextSize
+	return TextService:GetTextSize("888.8Qa", size, crystals.Text.Font, Vector2.new(1e6, 1e6)).X + crystals.Size.Y.Offset + 48
+end
 
 local window = ShowcaseKit.Window("BuildWindow", "Build", {
+	look = "Panel",
+	cornerIcon = UIKit.IconImage("Build"),
 	width = 940,
 	height = 640,
 	onLayout = function(width, height)
-		tabs.frame.Position, tabs.frame.Size = UDim2.fromOffset(0, 0), UDim2.fromOffset(width, 56)
-		feedback.Position, feedback.Size = UDim2.fromOffset(0, height - 30), UDim2.fromOffset(width, 28)
-		list.Position, list.Size = UDim2.fromOffset(0, 64), UDim2.fromOffset(width, height - 100)
+		-- the amount tabs share the row with the crystals pill on its right
+		local room = crystalsRoom()
+		tabs.frame.Position, tabs.frame.Size = UDim2.fromOffset(0, 0), UDim2.fromOffset(width - room, 56)
+		local tabWidth = math.min(130, math.floor((width - room - 8 - 8 * (#AMOUNTS - 1)) / #AMOUNTS))
+		for _, button in tabs.buttons do
+			button.Size = UDim2.new(0, tabWidth, 1, -8)
+		end
+		crystals.Position = UDim2.fromOffset(width - 2, 28)
+		list.Position, list.Size = UDim2.fromOffset(0, 64), UDim2.fromOffset(width, height - 68)
+		feedback.Position = UDim2.fromOffset(width / 2, height - feedback.Size.Y.Offset / 2 - 10)
 		for _, row in rows do
 			row.layout(width - 30)
 		end
@@ -62,9 +81,14 @@ tabs = UIKit.Tabs(content, AMOUNTS, function(id)
 	end
 end, 120)
 tabs.Select("1")
-feedback = UIKit.Label(content, "Feedback", "", 22, Colors.Gold)
-feedback.TextXAlignment = Enum.TextXAlignment.Center
+-- your crystals: a blue pill with the crystal beside the tabs; a purchase's answer: a pill at the bottom for a moment
+crystals, setCrystals = ShowcaseKit.Pill(content, "Crystals", 20, "Crystal")
+crystals.AnchorPoint = Vector2.new(1, 0.5)
+feedback, setFeedback = ShowcaseKit.Pill(content, "Feedback", 20)
+feedback.AnchorPoint = Vector2.new(0.5, 0.5)
+feedback.ZIndex = 15
 list = UIKit.Scroll(content, "List", "List")
+ShowcaseKit.OpenList(list)
 
 local function pips(level: number): string
 	return string.rep("★", level) .. string.rep("☆", BuildingConfig.MaxDetailLevel - level)
@@ -85,9 +109,9 @@ end
 
 local busy = false
 for order, building in BuildingConfig.Buildings do
-	local card = ShowcaseKit.Card(list, building.Id, "Blue")
-	card.LayoutOrder = order
-	card.Size = UDim2.new(1, -6, 0, ROW_HEIGHT)
+	local cell, card = ShowcaseKit.CardCell(list, building.Id, "Blue")
+	cell.LayoutOrder = order
+	cell.Size = UDim2.new(1, -6, 0, ROW_HEIGHT + LIP)
 	local title = UIKit.Label(card, "Name", building.Name, 30)
 	local ownedLabel = UIKit.Label(card, "Owned", "", 44, Colors.Gold)
 	ownedLabel.Outline.Thickness = 5
@@ -95,6 +119,7 @@ for order, building in BuildingConfig.Buildings do
 	local detailText = detail:FindFirstChild("Text") :: TextLabel
 	local pipLabel = UIKit.Label(card, "Pips", "", 18, Colors.Gold)
 	local bar, setBar = UIKit.ProgressBar(card, "Share")
+	ShowcaseKit.InputBar(bar)
 	local buy = UIKit.Button(card, "BuyButton", "", "Buy", 26)
 	local image = tierImage(building, 1)
 	local icon = nil
@@ -147,10 +172,36 @@ for order, building in BuildingConfig.Buildings do
 
 	local row = {}
 	local compact = false -- a narrow card (phones): shorter captions on the pips and the share bar
+	local narrow = false -- a very narrow card: a taller row, each line on its own (layoutNarrow)
+	-- The narrow card: the name on its own line, the count and the breaking (the next tier's silhouette at its right),
+	-- the pips, then the share bar; a narrower buy button.
+	local function layoutNarrow(width: number)
+		local right, iconSize = 150, 96
+		local left = if icon then iconSize + 16 else 18
+		local text = width - right - left - 12
+		cell.Size = UDim2.new(1, -6, 0, NARROW_HEIGHT + LIP)
+		if icon then
+			icon.Position, icon.Size = UDim2.fromOffset(4, (NARROW_HEIGHT - iconSize) / 2 - 6), UDim2.fromOffset(iconSize, iconSize)
+		end
+		local nextSize = 64
+		nextTier.Position, nextTier.Size = UDim2.fromOffset(left + text - nextSize, 36), UDim2.fromOffset(nextSize, nextSize)
+		title.Position, title.Size = UDim2.fromOffset(left, 6), UDim2.fromOffset(text, 34)
+		ownedLabel.Position, ownedLabel.Size = UDim2.fromOffset(left, 40), UDim2.fromOffset(110, 44)
+		detail.Position, detail.Size = UDim2.fromOffset(left + 114, 48), UDim2.fromOffset(math.max(60, text - 114 - nextSize - 8), 30)
+		pipLabel.Position, pipLabel.Size = UDim2.fromOffset(left, 94), UDim2.fromOffset(text - nextSize - 8, 24)
+		bar.Position, bar.Size = UDim2.fromOffset(left, 122), UDim2.fromOffset(text, 24)
+		buy.Position, buy.Size = UDim2.fromOffset(width - right + 6, 18), UDim2.fromOffset(right - 16, NARROW_HEIGHT - 36)
+	end
 	function row.layout(width: number)
 		local right = 210
 		local left = if icon then ICON + 22 else 18
 		compact = width - right - left - 22 < 520
+		narrow = width < NARROW
+		if narrow then
+			layoutNarrow(width)
+			return
+		end
+		cell.Size = UDim2.new(1, -6, 0, ROW_HEIGHT + LIP)
 		if icon then
 			icon.Position, icon.Size = UDim2.fromOffset(4, (ROW_HEIGHT - ICON) / 2 - 8), UDim2.fromOffset(ICON, ICON)
 		end
@@ -191,10 +242,10 @@ for order, building in BuildingConfig.Buildings do
 		end
 		ownedLabel.Text = if show then `x{owned}` else ""
 		detail.Visible = show
-		detailText.Text = `{NumberFormat.Rate(each)}/s each` -- (the pick icon: the breaking it does)
+		detailText.Text = `{NumberFormat.Rate(each)}/s` .. (if narrow then "" else " each") -- (the pick icon: the breaking it does)
 		local toGo = BuildingConfig.MaxDetailLevel - level
 		pipLabel.Text = if not show then ""
-			elseif toGo <= 0 then pips(level) .. "  MASTERWORK"
+			elseif toGo <= 0 then pips(level) .. "  Masterwork"
 			elseif level > 0 then pips(level) .. (if compact then `  {toGo} more` else `  {toGo} more to Masterwork`)
 			else pips(level)
 		bar.Visible = show and owned > 0
@@ -216,18 +267,22 @@ for order, building in BuildingConfig.Buildings do
 			return remote:InvokeServer(building.Id, amount)
 		end)
 		busy = false
-		messageUntil = os.clock() + MESSAGE_SECONDS
+		messageToken += 1
+		local token = messageToken
+		task.delay(MESSAGE_SECONDS, function()
+			if messageToken == token then
+				setFeedback(nil)
+			end
+		end)
 		if ok and type(reply) == "table" then
-			feedback.Text = tostring(reply.message or "")
-			feedback.TextColor3 = if reply.ok then Colors.Good else Colors.Error
+			setFeedback(tostring(reply.message or ""), if reply.ok then "Green" else "Red")
 			UIKit.PlaySound(if reply.ok then "BuyBuilding" else "Invalid")
 			if reply.ok then
 				-- the card flashes
 				ShowcaseKit.SetCardPalette(card, "Ice")
 			end
 		else
-			feedback.Text = "The server didn't answer. Try again."
-			feedback.TextColor3 = Colors.Error
+			setFeedback("The server didn't answer. Try again.", "Red")
 		end
 	end)
 end
@@ -247,16 +302,14 @@ local function refreshAll(data)
 	for _, row in rows do
 		row.refresh(data, best, total)
 	end
-	if os.clock() >= messageUntil then
-		feedback.Text = `You have 💎 {NumberFormat.Short(data.Crystals)} crystals`
-		feedback.TextColor3 = Colors.Gold
-	end
+	setCrystals(NumberFormat.Short(data.Crystals), "Blue")
 end
 
 ClientState.Changed(refreshAll)
 UIKit.MenuButton("Build").Activated:Connect(function()
 	window.Toggle()
-	messageUntil = 0
+	messageToken += 1
+	setFeedback(nil)
 	local data = ClientState.Data()
 	if data then
 		refreshAll(data)

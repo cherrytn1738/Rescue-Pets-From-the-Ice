@@ -5,7 +5,8 @@
 -- the reward bounces out (crystals, Comet Power, or on the 25th a Golden Gingerbread Penguin) with sparkles.
 -- Its ADVENT button joins the HUD's menu only while the event is on (EventRules.Live), with a bouncing "!" while a
 -- door is ready; before 1 December the window says "Opens 1 December" and every door is frosted shut. When the
--- event is switched off the button and the window go away.
+-- event is switched off the button and the window go away. The look (the shared panel shell, the status pill, doors
+-- with a hard lip): store-assets/visual-review/ui-redesign/advent/SPEC.md.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -28,6 +29,8 @@ local remote = ReplicatedStorage:WaitForChild("AdventRequest") :: RemoteFunction
 local player = Players.LocalPlayer
 local Colors = UIKit.Colors
 local Icons = UITheme.Icons
+local P = UITheme.Panel
+local DOOR_CORNER, DOOR_LIP = 18, 6
 
 local GOLD = Color3.fromRGB(255, 214, 80)
 local WHITE = Color3.new(1, 1, 1)
@@ -39,7 +42,7 @@ local busy = false
 local openDoor -- (below: a door's button calls it)
 local givenThisSession = {} -- [day] = what the server said came out (the crystal amount shows instead of the minutes)
 local messageUntil = 0 -- the status line keeps a door's message this long before it's redrawn
-local status, grid, gridLayout
+local status, setStatus, grid, gridLayout
 
 -- What's what -------------------------------------------------------------------------------------
 
@@ -79,18 +82,21 @@ end
 -- The window -----------------------------------------------------------------------------------------
 
 local window = ShowcaseKit.Window("AdventWindow", "Advent Calendar", {
+	look = "Panel",
+	cornerIcon = UIKit.IconImage("Advent"),
 	width = 900,
 	height = 680,
 	onLayout = function(width, height)
-		status.Position, status.Size = UDim2.fromOffset(0, 0), UDim2.fromOffset(width, 34)
-		grid.Position, grid.Size = UDim2.fromOffset(0, 42), UDim2.fromOffset(width, height - 42)
+		local statusHeight = status.Size.Y.Offset
+		status.Position = UDim2.fromOffset(width / 2, statusHeight / 2)
+		grid.Position, grid.Size = UDim2.fromOffset(0, statusHeight + 10), UDim2.fromOffset(width, height - statusHeight - 10)
 		local tile = math.clamp(math.floor((width - 24 - (PER_ROW - 1) * UITheme.Sizes.Gap) / PER_ROW), MIN_TILE, MAX_TILE)
 		gridLayout.CellSize = UDim2.fromOffset(tile, tile)
 	end,
 })
 local content = window.content
-status = UIKit.Label(content, "Status", "", 26, Colors.Gold)
-status.TextXAlignment = Enum.TextXAlignment.Center
+status, setStatus = ShowcaseKit.Pill(content, "Status", 22, "Advent")
+status.AnchorPoint = Vector2.new(0.5, 0.5)
 grid, gridLayout = UIKit.Scroll(content, "Doors", "Grid")
 gridLayout.CellSize = UDim2.fromOffset(MAX_TILE, MAX_TILE)
 
@@ -129,8 +135,20 @@ local function wrapping(card: Frame): Frame
 end
 
 local function buildDoor(day: number)
-	local card = ShowcaseKit.Card(grid, "Door" .. day, "Crimson")
-	card.LayoutOrder = day
+	-- the cell: the hard lip, the door's card above it
+	local cell = Instance.new("Frame")
+	cell.Name = "Door" .. day
+	cell.BackgroundTransparency = 1
+	cell.LayoutOrder = day
+	cell.Parent = grid
+	local lip = frame(cell, "Lip", P.Colours.Lip, { Position = UDim2.fromOffset(0, DOOR_LIP), Size = UDim2.new(1, 0, 1, -DOOR_LIP) })
+	UIKit.Corner(lip, DOOR_CORNER)
+	local card = ShowcaseKit.Card(cell, "Card", "Crimson")
+	card.Size = UDim2.new(1, 0, 1, -DOOR_LIP)
+	card.UICorner.CornerRadius = UDim.new(0, DOOR_CORNER)
+	card.Frost.UICorner.CornerRadius = UDim.new(0, DOOR_CORNER)
+	card.Border.UICorner.CornerRadius = UDim.new(0, DOOR_CORNER - 3)
+	card:FindFirstChildOfClass("UIStroke").Color = P.Colours.Outline
 	local pop = Instance.new("UIScale")
 	pop.Name = "DoorScale"
 	pop.Parent = card
@@ -144,9 +162,9 @@ local function buildDoor(day: number)
 	glow.Visible = false
 	glow.Parent = card
 	local wrap = wrapping(card)
-	local frost = UIKit.Label(card, "Frost", "❄", 54, Color3.fromRGB(200, 225, 255))
-	frost.Size, frost.TextXAlignment, frost.ZIndex = UDim2.fromScale(1, 1), Enum.TextXAlignment.Center, 5
-	frost.TextTransparency = 0.25
+	-- a door not open yet is frosted shut: the frosted lock
+	local frost = ShowcaseKit.Picture(card, "FrostLock", "FrostLock")
+	frost.Position, frost.Size, frost.ZIndex = UDim2.fromScale(0.5, 0.43), UDim2.fromScale(0.58, 0.58), 5 -- (clear of the day under it)
 	local picture = ShowcaseKit.Picture(card, "Reward", nil)
 	picture.Position, picture.Size, picture.ZIndex = UDim2.fromScale(0.5, 0.44), UDim2.fromScale(0.74, 0.74), 6
 	local amount = UIKit.Label(card, "Amount", "", 24, WHITE)
@@ -154,7 +172,7 @@ local function buildDoor(day: number)
 	amount.TextXAlignment, amount.TextScaled, amount.ZIndex = Enum.TextXAlignment.Center, true, 7
 	local badge = frame(card, "Number", WHITE, { Position = UDim2.fromOffset(6, 6), Size = UDim2.fromOffset(40, 40), ZIndex = 8 })
 	UIKit.Corner(badge, 20)
-	UIKit.Stroke(badge, UITheme.Colors.Outline, 3)
+	UIKit.Stroke(badge, P.Colours.Outline, 4)
 	local number = UIKit.Label(badge, "Text", tostring(day), 26, Color3.fromRGB(190, 24, 40))
 	number.Size, number.TextXAlignment, number.ZIndex = UDim2.fromScale(1, 1), Enum.TextXAlignment.Center, 9
 	number.Outline.Thickness = 0
@@ -218,13 +236,13 @@ local function render()
 	if os.clock() < messageUntil then
 		-- (the last door's message stays a moment)
 	elseif today() == 0 then
-		status.Text = "🎄 Opens 1 December!"
+		setStatus("Opens 1 December!", "Blue")
 	elseif ready > 0 then
-		status.Text = `🎁 {ready} door{if ready == 1 then "" else "s"} to open!`
+		setStatus(`{ready} door{if ready == 1 then "" else "s"} to open!`, "Blue")
 	elseif today() >= ADVENT.Days then
-		status.Text = "⭐ Every door opened. Merry Christmas!"
+		setStatus("Every door opened. Merry Christmas!", "Blue")
 	else
-		status.Text = "Come back tomorrow for the next door!"
+		setStatus("Come back tomorrow for the next door!", "Blue")
 	end
 	for day = 1, ADVENT.Days do
 		showDoor(day)
@@ -275,7 +293,7 @@ openDoor = function(day: number)
 		return
 	end
 	if state == "Locked" then
-		status.Text = `Door {day} opens on {day} December!`
+		setStatus(`Door {day} opens on {day} December!`, "Blue")
 		UIKit.PlaySound("Locked")
 		return
 	end
@@ -289,10 +307,10 @@ openDoor = function(day: number)
 	if ok and type(reply) == "table" and reply.ok then
 		givenThisSession[day] = reply.Reward
 		messageUntil = os.clock() + 4
-		status.Text = reply.message or ""
+		setStatus(reply.message, "Blue")
 		unwrap(day, reply.Reward)
 	else
-		status.Text = if ok and type(reply) == "table" then reply.message or "" else "The calendar didn't answer. Try again."
+		setStatus(if ok and type(reply) == "table" then reply.message or "" else "The calendar didn't answer. Try again.", "Red")
 		UIKit.PlaySound("Invalid")
 	end
 	busy = false
@@ -301,17 +319,10 @@ end
 -- The ADVENT button and its "!" ----------------------------------------------------------------------
 
 local grid0 = player:WaitForChild("PlayerGui"):WaitForChild("HUD"):WaitForChild("Root"):WaitForChild("Menu"):WaitForChild("Grid")
-local menuButton = ShowcaseKit.HudButton(grid0, "AdventButton", Icons.Advent, "ADVENT", "Crimson")
-menuButton.LayoutOrder = 100
+local menuButton = ShowcaseKit.HudButton(grid0, "AdventButton", Icons.Advent, "Advent", "Pine")
+menuButton.LayoutOrder = 8 -- (the HUD's grid: after Codes, before Daily)
 menuButton.Visible = false
-local bubble = frame(menuButton, "ReadyBubble", WHITE, {
-	AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(46, 46), Position = UDim2.new(1, -6, 0, 8), ZIndex = 20, Visible = false,
-})
-UIKit.Corner(bubble, 23)
-UIKit.Stroke(bubble, UITheme.Colors.Outline, 4)
-UIKit.Gradient(bubble, Color3.fromRGB(255, 240, 140), Color3.fromRGB(255, 150, 40))
-local mark = UIKit.Label(bubble, "Mark", "!", 36)
-mark.Size, mark.TextXAlignment, mark.ZIndex = UDim2.fromScale(1, 1), Enum.TextXAlignment.Center, 21
+local bubble = ShowcaseKit.Alert(menuButton, "ReadyBubble", "Red") -- (the HUD's alert: a door is ready)
 
 menuButton.Activated:Connect(function()
 	window.Toggle()
@@ -346,8 +357,7 @@ task.spawn(function()
 		local ready = menuButton.Visible and EventRules.ReadyDoors(EVENT, opened(), today()) > 0
 		bubble.Visible = ready
 		if ready then
-			bubble.Position = UDim2.new(1, -6, 0, 8 - math.abs(math.sin(t * 3)) * 8)
-			bubble.Rotation = math.sin(t * 3) * 6
+			ShowcaseKit.BobAlert(bubble, 2.6)
 		end
 		if window.IsOpen() then
 			for _, door in doors do

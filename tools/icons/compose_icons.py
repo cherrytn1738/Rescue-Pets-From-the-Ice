@@ -554,7 +554,7 @@ UI_RING = 28
 UI_BOX = (80, 80, 944, 944)         # the subject fills about 85% of the frame
 CARDS = {'Build': (255, 150, 50), 'Upgrades': (80, 200, 100), 'Pets': (255, 120, 180), 'Book': (40, 190, 190),
          'Rebirth': (150, 90, 230), 'Home': (120, 200, 255), 'Shop': (120, 200, 255), 'Codes': (90, 110, 140),
-         'Window': (40, 70, 130), 'Advent': (215, 45, 70)}
+         'Window': (40, 70, 130), 'Advent': (215, 45, 70), 'Settings': (30, 42, 66)}
 UI_BUILDINGS = ['IcePickPost', 'ChiselMill', 'IceDrill', 'HeatLamp', 'WreckingCrane', 'FlamethrowerTurret', 'LavaPump', 'SunMirrorTower']
 FROST = (215, 245, 255)
 # card: the colour it sits on (CARDS); glow: soft halo colour (or None); sparkles / glints: as for the store icons;
@@ -566,8 +566,8 @@ UI_SPECS = {
     'Pets': dict(card='Pets', what='Snow Bunny, cheering', glow=(255, 240, 250), sparkles=2),
     'Book': dict(card='Book', what='A chunky icy-blue book with a gold paw on the cover, Penguin Chick peeking over the top',
                  glow=(220, 255, 255), sparkles=2),
-    'Rebirth': dict(card='Rebirth', what='A glowing faceted Frost Core inside two gold circular arrows', glow=(170, 230, 255),
-                    glow_layer='core', glow_radius=60, sparkles=2, glints=1),
+    'Rebirth': dict(card='Rebirth', what='A ring of two chunky glossy curved arrows chasing each other clockwise, one red and one white (2D)'),
+    'Settings': dict(card='Settings', what='A chunky pale steel-blue gear with eight rounded teeth and a hole in its middle (2D)'),
     'Home': dict(card='Home', what='A cosy ice-brick igloo with a snow cap and a warm glowing doorway', glow=(255, 250, 235), sparkles=2),
     'Shop': dict(card='Shop', what='An open wooden treasure chest heaped with cyan crystals', glow=(200, 250, 255), sparkles=2, glints=2),
     'Codes': dict(card='Codes', what='A gold ticket with a blue snowflake and a tear line', glow=(255, 245, 200), sparkles=2),
@@ -664,6 +664,18 @@ UI_SPECS.update({
     'Calendar': dict(card='Window', what='An icy calendar: a frosty cyan top with two gold rings and a blank white page (the game writes the date)',
                      flat=True),
     'Daily': dict(card='Window', what='The icy calendar with a big gold star on its page: the Daily button', flat=True),
+    # the Settings window's rows (SettingsWindow.client)
+    'Music': dict(card='Window', what='Two purple eighth notes joined by a thick beam: music volume', flat=True),
+    'Sound': dict(card='Window', what='A sky-blue speaker with two sound waves: sound effects volume', flat=True),
+    'Effects': dict(card='Window', what='A big gold four-pointed sparkle and a small one: reduced effects', flat=True),
+    'AutoEquip': dict(card='Window', what='A pink paw print: auto-equip best pets', flat=True),
+    'DayNight': dict(card='Window', what='A gold sun with short rays behind a blue crescent moon: the day-night cycle', flat=True),
+    'SantaHat': dict(card='Window', what='A red Santa hat with a white fur band and pompom: Santa hats', flat=True),
+    # stand-ins replaced in the UI redesign's review fixes
+    'Padlock': dict(card='Pets', what="A gold padlock with a steel shackle and a dark keyhole: a locked pet's card", flat=True),
+    'FrostLock': dict(card='Advent', what='An ice-blue padlock with snow on its body and a white snowflake: an Advent door not open yet', flat=True),
+    'Megaphone': dict(card='Window', what="A red and white megaphone with a handle and two gold sound waves: an admin's announcement", flat=True),
+    'Bin': dict(card='Window', what='A red bin with a lid and handle, three grooves down its front: "Delete all below"', flat=True),
     # the daily calendar's tile pictures (DailyWindow.client): cut-outs that sit on the tile's sunburst
     'LuckPotionCut': dict(card='Window', what="The Luck Potion bottle alone (the shop icon's model, no box or words)", glow=(140, 255, 150),
                           glow_radius=50, sparkles=2, sparkle_colour=(220, 255, 200)),
@@ -1163,8 +1175,235 @@ def flat_DailyTwinblade():
     return path
 
 
-UI_FLAT = {'DailyTwinblade': flat_DailyTwinblade, 'Sunburst': flat_Sunburst, 'Tick': flat_Tick, 'ArrowRight': flat_ArrowRight, 'Friends': flat_Friends,
-           'Invite': flat_Invite, 'Calendar': flat_Calendar, 'Daily': flat_Daily}
+def _arc_arrow(start, sweep, r_mid, band, head_band, head_sweep, centre=(512, 512)):
+    """a curved arrow on a ring round `centre`, going clockwise on screen (angles in degrees, 0 = right, growing
+    downwards): a band `band` px thick from `start` for `sweep` degrees, its tail cut at a slant, then a head
+    `head_band` px wide reaching `head_sweep` degrees further to its point; corners rounded"""
+    cx, cy = centre
+    def at(angle, r):
+        a = math.radians(angle)
+        return (cx + r * math.cos(a), cy + r * math.sin(a))
+    steps = 48
+    outer = [at(start + sweep * i / steps, r_mid + band / 2) for i in range(steps + 1)]
+    inner = [at(start + sweep * i / steps, r_mid - band / 2) for i in range(steps, -1, -1)]
+    tail_in = at(start + 9, r_mid - band / 2)          # (the tail's slanted cut: the inner corner further on)
+    body = outer + inner[:-1] + [tail_in]
+    end = start + sweep
+    # the head: its back edge across the band, curving with the ring to its point
+    back_out, back_in = at(end - 2, r_mid + head_band / 2), at(end - 2, r_mid - head_band / 2)
+    tip = at(end + head_sweep, r_mid)
+    side_out = [at(end - 2 + (head_sweep + 2) * t, r_mid + head_band / 2 * (1 - t) ** 1.15) for t in (0.25, 0.5, 0.75)]
+    side_in = [at(end - 2 + (head_sweep + 2) * t, r_mid - head_band / 2 * (1 - t) ** 1.15) for t in (0.75, 0.5, 0.25)]
+    head = [back_out] + side_out + [tip] + side_in + [back_in]
+    m = Image.new('L', (S, S), 0)
+    d = ImageDraw.Draw(m)
+    d.polygon(body, fill=255)
+    d.polygon(head, fill=255)
+    return m.filter(ImageFilter.GaussianBlur(10)).point(lambda v: 255 if v > 128 else 0).filter(ImageFilter.GaussianBlur(1.2))
+
+
+def flat_Rebirth():
+    """the rebirth: two chunky glossy curved arrows chasing each other round a ring, red on top going right, white
+    below going left (each arrow's own face, dark side and ink ring; a curved gloss along the outer edge)"""
+    r_mid, band = 290, 156
+    red = _arc_arrow(196, 100, r_mid, band, 350, 54)
+    white = _arc_arrow(16, 100, r_mid, band, 350, 54)
+    path = chunky_parts('Rebirth', [
+        (white, (255, 255, 255), (196, 218, 240), (104, 134, 176)),
+        (red, (255, 120, 112), (214, 28, 44), (132, 14, 30)),
+    ], depth=30)
+    # a curved gloss along each arrow's outer edge (the light from above), on the saved icon
+    icon = Image.open(path).convert('RGBA').resize((S, S), Image.LANCZOS)
+    gloss = Image.new('L', (S, S), 0)
+    ImageDraw.Draw(gloss).ellipse((512 - r_mid - 52, 512 - r_mid - 52, 512 + r_mid + 52, 512 + r_mid + 52), outline=255, width=34)
+    gloss = gloss.filter(ImageFilter.GaussianBlur(7))
+    for mask, strength in ((red, 150), (white, 120)):
+        inside = mask.filter(ImageFilter.MinFilter(31))
+        shine = ImageChops.multiply(gloss, inside).point(lambda v: v * strength // 255)
+        icon.alpha_composite(colour_layer(shine, (255, 255, 255)))
+    icon.resize((UI_SIZE, UI_SIZE), Image.LANCZOS).save(path, optimize=True)
+    return path
+
+
+def flat_Settings():
+    """the settings gear: eight rounded teeth round a thick wheel with a hole in the middle, pale steel blue"""
+    cx, cy = 512, 512
+    def draw(d):
+        d.ellipse((cx - 300, cy - 300, cx + 300, cy + 300), fill=255)
+        for i in range(8):
+            a = math.radians(i * 45)
+            ux, uy = math.cos(a), math.sin(a)
+            px, py = -uy, ux
+            pts = [(cx + ux * 250 + px * w, cy + uy * 250 + py * w) for w in (-82, 82)]
+            pts += [(cx + ux * 405 + px * w, cy + uy * 405 + py * w) for w in (64, -64)]
+            d.polygon(pts, fill=255)
+    gear = _mask(draw).filter(ImageFilter.GaussianBlur(12)).point(lambda v: 255 if v > 128 else 0)
+    hole = _mask(lambda d: d.ellipse((cx - 118, cy - 118, cx + 118, cy + 118), fill=255))
+    gear = ImageChops.subtract(gear, hole).filter(ImageFilter.GaussianBlur(1.2))
+    return chunky_flat('Settings', gear, (250, 253, 255), (170, 196, 226), (88, 112, 150))
+
+
+def _smooth(mask, blur=12):
+    """rounds a mask's corners (blur and threshold), then a hair of soft edge"""
+    return mask.filter(ImageFilter.GaussianBlur(blur)).point(lambda v: 255 if v > 128 else 0).filter(ImageFilter.GaussianBlur(1.2))
+
+
+def flat_Music():
+    """the Settings music row: two eighth notes joined by a thick beam, purple"""
+    def draw(d):
+        for hx, hy in ((330, 735), (690, 660)):
+            d.ellipse((hx - 135, hy - 100, hx + 135, hy + 100), fill=255)                  # the heads
+            d.rectangle((hx + 60, hy - 470, hx + 135, hy), fill=255)                         # the stems
+        d.polygon([(390, 195), (825, 120), (825, 270), (390, 345)], fill=255)                # the beam
+    return chunky_flat('Music', _smooth(_mask(draw)), (215, 170, 255), (130, 70, 230), (70, 34, 140))
+
+
+def flat_Sound():
+    """the Settings sound effects row: a speaker with two sound waves, sky blue"""
+    def body(d):
+        d.rounded_rectangle((150, 380, 350, 645), radius=40, fill=255)
+        d.polygon([(300, 400), (560, 190), (560, 835), (300, 625)], fill=255)
+    def waves(d):
+        for r, w in ((150, 70), (290, 70)):
+            d.arc((560 - r - 60, 512 - r - 60, 560 + r + 60, 512 + r + 60), -50, 50, fill=255, width=w)
+    return chunky_parts('Sound', [
+        (_smooth(_mask(waves), 8), (190, 240, 255), (60, 160, 235), (25, 85, 150)),
+        (_smooth(_mask(body)), (170, 230, 255), (40, 130, 225), (20, 70, 140)),
+    ])
+
+
+def flat_Effects():
+    """the Settings reduced effects row: a big four-pointed sparkle and a small one, gold"""
+    def star(d, cx, cy, r, w):
+        d.polygon([(cx, cy - r), (cx + w, cy - w), (cx + r, cy), (cx + w, cy + w), (cx, cy + r), (cx - w, cy + w), (cx - r, cy), (cx - w, cy - w)], fill=255)
+    def draw(d):
+        star(d, 440, 560, 360, 95)
+        star(d, 790, 250, 170, 48)
+    return chunky_flat('Effects', _smooth(_mask(draw), 6), (255, 240, 140), (255, 170, 30), (150, 85, 10))
+
+
+def flat_AutoEquip():
+    """the Settings auto-equip row: a paw print (a pad and four toes), pink"""
+    def draw(d):
+        d.ellipse((290, 470, 735, 840), fill=255)
+        for cx, cy, rx, ry in ((235, 420, 95, 125), (400, 255, 100, 135), (625, 255, 100, 135), (790, 420, 95, 125)):
+            d.ellipse((cx - rx, cy - ry, cx + rx, cy + ry), fill=255)
+    return chunky_flat('AutoEquip', _smooth(_mask(draw), 6), (255, 190, 225), (235, 85, 160), (140, 35, 90))
+
+
+def flat_DayNight():
+    """the Settings day-night row: a sun with short rays behind a crescent moon"""
+    def sun(d):
+        cx, cy = 600, 420
+        d.ellipse((cx - 220, cy - 220, cx + 220, cy + 220), fill=255)
+        for i in range(8):
+            a = math.radians(i * 45 + 22.5)
+            ux, uy = math.cos(a), math.sin(a)
+            px, py = -uy, ux
+            d.polygon([(cx + ux * 250 + px * 55, cy + uy * 250 + py * 55), (cx + ux * 360, cy + uy * 360), (cx + ux * 250 - px * 55, cy + uy * 250 - py * 55)], fill=255)
+    moon = _mask(lambda d: d.ellipse((150, 330, 610, 790), fill=255))
+    bite = _mask(lambda d: d.ellipse((330, 250, 760, 680), fill=255))
+    moon = ImageChops.subtract(moon, bite)
+    return chunky_parts('DayNight', [
+        (_smooth(_mask(sun), 8), (255, 236, 120), (255, 160, 40), (150, 80, 10)),
+        (_smooth(moon, 8), (190, 215, 255), (90, 120, 230), (40, 52, 130)),
+    ])
+
+
+def flat_SantaHat():
+    """the Settings Santa hats row: a red hat bending over, a white fur band and a white pompom"""
+    hat = _smooth(_mask(lambda d: d.polygon([(200, 700), (420, 260), (620, 170), (800, 300), (840, 700)], fill=255)))
+    band = _smooth(_mask(lambda d: d.rounded_rectangle((130, 650, 900, 850), radius=95, fill=255)))
+    pom = _smooth(_mask(lambda d: d.ellipse((760, 210, 950, 400), fill=255)))
+    return chunky_parts('SantaHat', [
+        (hat, (255, 110, 110), (205, 25, 45), (120, 12, 26)),
+        (band, (255, 255, 255), (205, 222, 240), (110, 135, 170)),
+        (pom, (255, 255, 255), (205, 222, 240), (110, 135, 170)),
+    ])
+
+
+def _lock_masks(cx=512):
+    """a padlock's two masks: the shackle (a thick upside-down U) and the body (a rounded block)"""
+    shackle = _mask(lambda d: d.arc((cx - 215, 120, cx + 215, 560), 180, 360, fill=255, width=105))
+    legs = _mask(lambda d: (d.rectangle((cx - 215, 330, cx - 110, 520), fill=255), d.rectangle((cx + 110, 330, cx + 215, 520), fill=255)))
+    shackle = _smooth(ImageChops.lighter(shackle, legs), 6)
+    body = _smooth(_mask(lambda d: d.rounded_rectangle((cx - 315, 430, cx + 315, 900), radius=95, fill=255)))
+    return shackle, body
+
+
+def flat_Padlock():
+    """a locked pet's card: a chunky gold padlock, a steel shackle and a dark keyhole"""
+    shackle, body = _lock_masks()
+    hole = _mask(lambda d: (d.ellipse((452, 560, 572, 680), fill=255), d.polygon([(480, 640), (544, 640), (566, 790), (458, 790)], fill=255)))
+    body = ImageChops.subtract(body, _smooth(hole, 4))
+    return chunky_parts('Padlock', [
+        (shackle, (240, 246, 255), (150, 170, 200), (80, 96, 130)),
+        (body, (255, 228, 110), (240, 160, 30), (150, 90, 10)),
+    ])
+
+
+def flat_FrostLock():
+    """an Advent door not open yet ("frosted shut"): an ice-blue padlock with snow heaped on its body and a white
+    snowflake where the keyhole would be"""
+    shackle, body = _lock_masks()
+    snow = _smooth(_mask(lambda d: (d.ellipse((180, 380, 420, 520), fill=255), d.ellipse((360, 360, 640, 515), fill=255),
+                                     d.ellipse((580, 385, 845, 520), fill=255), d.rectangle((215, 445, 810, 505), fill=255))), 8)
+    def flake(d):
+        cx, cy = 512, 700
+        for i in range(6):
+            a = math.radians(i * 60 + 90)
+            tip = (cx + math.cos(a) * 150, cy + math.sin(a) * 150)
+            d.line([(cx, cy), tip], fill=255, width=44)
+            bx, by = cx + math.cos(a) * 95, cy + math.sin(a) * 95
+            for t in (-1, 1):
+                b = a + math.radians(45 * t)
+                d.line([(bx, by), (bx + math.cos(b) * 60, by + math.sin(b) * 60)], fill=255, width=32)
+        d.ellipse((cx - 40, cy - 40, cx + 40, cy + 40), fill=255)
+    return chunky_parts('FrostLock', [
+        (shackle, (235, 250, 255), (140, 200, 235), (60, 110, 160)),
+        (body, (175, 235, 255), (60, 160, 230), (25, 80, 150)),
+        (snow, (255, 255, 255), (215, 235, 250), (120, 150, 190)),
+        (_smooth(_mask(flake), 3), (255, 255, 255), (220, 240, 255), (120, 150, 190)),
+    ])
+
+
+def flat_Megaphone():
+    """an admin's announcement: a red and white megaphone pointing right, a handle under it and two gold sound waves"""
+    horn = _smooth(_mask(lambda d: d.polygon([(250, 420), (640, 230), (640, 790), (250, 600)], fill=255)))
+    back = _smooth(_mask(lambda d: d.rounded_rectangle((130, 405, 290, 615), radius=50, fill=255)), 6)
+    rim = _smooth(_mask(lambda d: d.ellipse((585, 215, 715, 805), fill=255)), 6)
+    handle = _smooth(_mask(lambda d: d.polygon([(330, 560), (430, 560), (405, 790), (325, 790)], fill=255)), 8)
+    def waves(d):
+        for r in (110, 215):
+            d.arc((700 - r, 510 - r, 700 + r, 510 + r), -45, 45, fill=255, width=58)
+    return chunky_parts('Megaphone', [
+        (_smooth(_mask(waves), 8), (255, 240, 130), (255, 170, 30), (150, 85, 10)),
+        (handle, (90, 100, 130), (50, 58, 85), (25, 30, 50)),
+        (back, (240, 246, 255), (160, 180, 210), (80, 96, 130)),
+        (horn, (255, 120, 112), (214, 28, 44), (132, 14, 30)),
+        (rim, (255, 255, 255), (200, 218, 240), (104, 134, 176)),
+    ])
+
+
+def flat_Bin():
+    """Pets' "Delete all below": a red bin with a lid and handle, three grooves down its front"""
+    body = _smooth(_mask(lambda d: d.polygon([(235, 330), (790, 330), (730, 905), (295, 905)], fill=255)), 14)
+    grooves = _mask(lambda d: [d.rounded_rectangle((x - 26, 420, x + 26, 810), radius=26, fill=255) for x in (390, 512, 634)])
+    body = ImageChops.subtract(body, _smooth(grooves, 3))
+    lid = _smooth(_mask(lambda d: (d.rounded_rectangle((165, 225, 860, 345), radius=45, fill=255),
+                                  d.rounded_rectangle((395, 120, 630, 255), radius=45, fill=255))), 6)
+    lid = ImageChops.subtract(lid, _smooth(_mask(lambda d: d.rounded_rectangle((455, 165, 570, 230), radius=20, fill=255)), 3))
+    return chunky_parts('Bin', [
+        (body, (255, 120, 112), (214, 28, 44), (132, 14, 30)),
+        (lid, (255, 140, 130), (225, 50, 60), (132, 14, 30)),
+    ])
+
+
+UI_FLAT = {'Padlock': flat_Padlock, 'FrostLock': flat_FrostLock, 'Megaphone': flat_Megaphone, 'Bin': flat_Bin,
+           'DailyTwinblade': flat_DailyTwinblade, 'Sunburst': flat_Sunburst, 'Tick': flat_Tick, 'ArrowRight': flat_ArrowRight, 'Friends': flat_Friends,
+           'Invite': flat_Invite, 'Calendar': flat_Calendar, 'Daily': flat_Daily, 'Rebirth': flat_Rebirth, 'Settings': flat_Settings,
+           'Music': flat_Music, 'Sound': flat_Sound, 'Effects': flat_Effects, 'AutoEquip': flat_AutoEquip, 'DayNight': flat_DayNight,
+           'SantaHat': flat_SantaHat}
 
 
 def card_tile(colour, size):

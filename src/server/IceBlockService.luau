@@ -453,7 +453,7 @@ function IceBlockService.Damage(player: Player, data, amount: number, source: st
 		state.awaitingTap = true -- (once a pet is deleted it waits for the player's hit; AwaitTap shows only with room)
 		if not state.heldNoticeAt or os.clock() - state.heldNoticeAt > HELD_NOTICE_SECONDS then
 			state.heldNoticeAt = os.clock()
-			gameEvent:FireClient(player, "Notice", { Text = FULL_TEXT, Error = true })
+			gameEvent:FireClient(player, "Notice", { Text = FULL_TEXT, Error = true, Kind = "PetsFull" })
 		end
 		return amount
 	end

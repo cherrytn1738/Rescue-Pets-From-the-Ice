@@ -3,13 +3,14 @@ DailyWindow: the 7-day daily rewards calendar (docs/GAME_DESIGN.md, "Daily rewar
 is DailyService). The HUD's DAILY button (a bouncing "!" while today's reward is ready) and the plaza's daily chest
 (GameEvent "OpenDaily") open it.
 
-The window: "Daily Rewards" across the top with our icy calendar over the top-left corner (today's UTC date written on
-its page) and the red close button on the top-right corner. Days 1-6 are two rows of three tiles on the left, day 7 one
-tall tile on the right spanning both rows. Every tile has a "DAY N" tab on its top edge, the reward's name in short bold
-words and a big picture on a soft sunburst. Claimed days dim with a big green tick; today's ready tile glows, pulses
-and sparkles; future days are bright and still. Day 6 is icy cyan-white with a frosty shine; day 7 shifts through the
-aurora's colours with a "Limited!" tag and its name at the bottom. Under them: CLAIM YOUR REWARD while today's is ready,
-else COME BACK IN 5H 12M counting down to the next UTC day.
+The window (the shared panel shell; its look: store-assets/visual-review/ui-redesign/daily/SPEC.md, sizes in
+UITheme.DailyWindow): "Daily Rewards" inside the top with our icy calendar over the top-left corner (today's UTC date
+written on its page) and the red close button on the top-right corner. Days 1-6 are two rows of three tiles on the left,
+day 7 one tall tile on the right spanning both rows. Every tile has a hard lip and a chunky "Day N" tab on its top edge
+(today's gold), the reward's name in Title Case and a big picture on a soft sunburst. Claimed days dim with a big green
+tick; today's ready tile has a gold outline and glows, pulses and sparkles; future days are bright and still. Day 6 is
+icy cyan-white with a frosty shine; day 7 shifts through the aurora's colours with a "Limited!" tag and its name at the
+bottom. Under them: Claim! while today's is ready, else "Come back in 5h 12m" counting down to the next UTC day.
 
 Claiming (DailyRequest "Claim"): the tile pops and the tick stamps on (DailyStamp), the rewards fly to the HUD (crystals
 to the counter, potions to the luck readout, Comet Power to the chips, Mythic Blocks to PLOT); days 6 and 7 close the
@@ -39,7 +40,8 @@ local ToolFX = require(script.Parent:WaitForChild("ToolFX"))
 local remote = ReplicatedStorage:WaitForChild("DailyRequest") :: RemoteFunction
 local player = Players.LocalPlayer
 local Icons = UITheme.Icons
-local OUTLINE = UITheme.Colors.Outline
+local D = UITheme.DailyWindow
+local OUTLINE = D.Outline
 local WHITE = Color3.new(1, 1, 1)
 local rgb = Color3.fromRGB
 
@@ -52,7 +54,8 @@ local LOOKS = {
 }
 local AURORA = { rgb(80, 240, 170), rgb(70, 200, 255), rgb(150, 110, 255), rgb(255, 120, 205), rgb(80, 240, 170) }
 local RAINBOW = { rgb(255, 70, 80), rgb(255, 150, 40), rgb(255, 220, 60), rgb(90, 230, 110), rgb(60, 220, 255), rgb(70, 120, 255), rgb(170, 90, 255) }
-local TAB = { top = rgb(90, 175, 255), bottom = rgb(30, 80, 200) }
+local TAB = UITheme.Chunky.Kinds.Neutral
+local TODAY_TAB = UITheme.Chunky.Kinds.Gold
 local READY = rgb(255, 230, 120)
 local DIM = rgb(10, 20, 40)
 
@@ -61,6 +64,7 @@ local claimButton, gridFrame
 local busy, animating = false, false
 local window
 local claim -- (below: today's tile and the button call it)
+local placePicture -- (below: where a tile's picture goes, claimed or not)
 
 -- Today -------------------------------------------------------------------------------------------
 
@@ -161,6 +165,8 @@ local function sequence(colours: { Color3 }): ColorSequence
 	return ColorSequence.new(points)
 end
 
+local titleCase = UIKit.TitleCase -- ("5 MIN CRYSTALS" -> "5 Min Crystals")
+
 -- The entry a tile shows: its Repeat from the second week on, or once its tool is owned (a day claimed this week keeps
 -- showing what it gave: the tool it just gave is owned now)
 local function entryFor(day: number, shown)
@@ -171,6 +177,11 @@ local function buildTile(day: number)
 	local entry = DailyConfig.Days[day]
 	local style = entry.Style or "Plain"
 	local tall = day == DAYS
+	local look = LOOKS[style]
+	-- the hard lip under the tile (a sibling drawn first: a child always draws over its parent)
+	local lip = frame(gridFrame, "Lip" .. day, { ZIndex = 1,
+		BackgroundColor3 = (if look then look.bottom else AURORA[3]):Lerp(Color3.new(0, 0, 0), D.Tile.LipShade) })
+	UIKit.Corner(lip, D.Tile.Corner)
 	local button = Instance.new("TextButton")
 	button.Name = "Day" .. day
 	button.Text = ""
@@ -178,10 +189,10 @@ local function buildTile(day: number)
 	button.BackgroundColor3 = WHITE
 	button.BorderSizePixel = 0
 	button.Selectable = true
+	button.ZIndex = 1
 	button.Parent = gridFrame
-	UIKit.Corner(button, 16)
-	local stroke = UIKit.Stroke(button, OUTLINE, 5)
-	local look = LOOKS[style]
+	UIKit.Corner(button, D.Tile.Corner)
+	local stroke = UIKit.Stroke(button, OUTLINE, D.Tile.Outline)
 	local gradient = UIKit.Gradient(button, if look then look.top else AURORA[1], if look then look.bottom else AURORA[3])
 	if style == "Aurora" then
 		gradient.Color = sequence(AURORA)
@@ -189,10 +200,10 @@ local function buildTile(day: number)
 	end
 	local frost = UIKit.Checker(button, WHITE, 36, NumberSequence.new(0.82, 0.94))
 	frost.Name = "Frost"
-	UIKit.Corner(frost, 16)
+	UIKit.Corner(frost, D.Tile.Corner)
 	local border = frame(button, "Border", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.new(1, -8, 1, -8) })
-	UIKit.Corner(border, 12)
+	UIKit.Corner(border, D.Tile.Corner - 4)
 	local rim = UIKit.Stroke(border, if look then look.rim else WHITE, 4, 0.15)
 	local pop = Instance.new("UIScale")
 	pop.Name = "Pop"
@@ -204,18 +215,22 @@ local function buildTile(day: number)
 	local picture = image(button, "Picture", entry.Picture, { ZIndex = 3 })
 	-- a second reward's small picture on the picture's corner (day 7's Mythic Block; the Luck Potion of day 5 and week 2's day 6)
 	local badge = image(button, "Badge", if tall then "MythicBlock" else nil, { ZIndex = 4, Rotation = 10, Visible = false })
-	local title = wrapLabel(button, "Title", entry.Title, 30, 18)
+	local title = wrapLabel(button, "Title", titleCase(entry.Title), 30, 18)
 	title.ZIndex = 5
+	-- the chunky day tab on the top edge, its lip under it
+	local tabLip = frame(button, "TabLip", { AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = 6, BackgroundColor3 = TAB[3] })
+	UIKit.Corner(tabLip, D.Tab.Corner)
 	local tab = frame(button, "Tab", { AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = 6 })
-	UIKit.Corner(tab, 12)
-	UIKit.Stroke(tab, OUTLINE, 4)
-	UIKit.Gradient(tab, TAB.top, TAB.bottom)
-	local tabLabel = UIKit.Label(tab, "Text", "DAY " .. day, 32)
+	UIKit.Corner(tab, D.Tab.Corner)
+	UIKit.Stroke(tab, OUTLINE, D.Tab.Outline)
+	local tabGradient = UIKit.Gradient(tab, TAB[1], TAB[2])
+	local tabLabel = UIKit.Label(tab, "Text", "Day " .. day, D.Tab.Text)
 	tabLabel.TextXAlignment = Enum.TextXAlignment.Center
 	tabLabel.Size = UDim2.fromScale(1, 1)
 	tabLabel.ZIndex = 7
+	tabLabel.Outline.Color = OUTLINE
 	local tabDim = frame(tab, "Dim", { BackgroundColor3 = DIM, BackgroundTransparency = 0.42, Size = UDim2.fromScale(1, 1), ZIndex = 8, Visible = false })
-	UIKit.Corner(tabDim, 12)
+	UIKit.Corner(tabDim, D.Tab.Corner)
 	local tag, name = nil, nil
 	if entry.Tag then
 		tag = UIKit.Label(button, "Tag", entry.Tag, 44)
@@ -232,7 +247,7 @@ local function buildTile(day: number)
 		title.Visible = false
 	end
 	if entry.Name then
-		name = wrapLabel(button, "Name", entry.Name, 44, 20)
+		name = wrapLabel(button, "Name", titleCase(entry.Name), 44, 20)
 		name.ZIndex = 6
 		name.Outline.Thickness = 4
 	end
@@ -240,7 +255,7 @@ local function buildTile(day: number)
 	local shine = nil
 	if style == "Frost" then
 		shine = frame(button, "Shine", { BackgroundTransparency = 0, Size = UDim2.fromScale(1, 1), ZIndex = 4 })
-		UIKit.Corner(shine, 16)
+		UIKit.Corner(shine, D.Tile.Corner)
 		local band = Instance.new("UIGradient")
 		band.Name = "Band"
 		band.Rotation = 30
@@ -250,7 +265,7 @@ local function buildTile(day: number)
 		shine = band
 	end
 	local dim = frame(button, "Dim", { BackgroundColor3 = DIM, BackgroundTransparency = 0.42, Size = UDim2.fromScale(1, 1), ZIndex = 8, Visible = false })
-	UIKit.Corner(dim, 16)
+	UIKit.Corner(dim, D.Tile.Corner)
 	local tick = image(button, "Tick", "Tick", { ZIndex = 9, Visible = false, Position = UDim2.fromScale(0.5, 0.55), Size = UDim2.fromScale(0.8, 0.8) })
 	local tickScale = Instance.new("UIScale")
 	tickScale.Parent = tick
@@ -260,8 +275,8 @@ local function buildTile(day: number)
 			ImageColor3 = rgb(255, 250, 220) }))
 	end
 	tiles[day] = {
-		button = button, stroke = stroke, gradient = gradient, rim = rim, pop = pop, glow = glow, sunburst = sunburst, picture = picture,
-		badge = badge, title = title, tab = tab, tabDim = tabDim, tag = tag, name = name, shine = shine, dim = dim, tick = tick, tickScale = tickScale,
+		button = button, lip = lip, stroke = stroke, gradient = gradient, rim = rim, pop = pop, glow = glow, sunburst = sunburst, picture = picture,
+		badge = badge, title = title, tab = tab, tabLip = tabLip, tabGradient = tabGradient, tabDim = tabDim, tag = tag, name = name, shine = shine, dim = dim, tick = tick, tickScale = tickScale,
 		sparkles = sparkles, tall = tall, style = style,
 	}
 	button.Activated:Connect(function()
@@ -274,6 +289,36 @@ local function buildTile(day: number)
 	end)
 end
 
+-- Where a tile's picture goes (tile.spot, from the layout): an unclaimed tile's picture with its words, or a claimed
+-- tile's: no words, the dimmed picture alone in the middle under the tab and the big tick over it.
+function placePicture(tile, claimed: boolean)
+	tile.claimed = claimed
+	local spot = tile.spot
+	if not spot then
+		return
+	end
+	local at = if claimed then spot.claimed else spot.normal
+	local size = at.size
+	tile.picture.Position, tile.picture.Size = at.position, UDim2.fromOffset(size, size)
+	tile.sunburst.Position, tile.sunburst.Size = at.position, UDim2.fromOffset(size * at.rays, size * at.rays)
+	if tile.tall and not claimed then
+		tile.badge.Position, tile.badge.Size = spot.tallBadge, UDim2.fromOffset(size * 0.36, size * 0.36)
+	else
+		local badge = if tile.tall then 0.36 else 0.5
+		tile.badge.Position = UDim2.fromOffset(at.position.X.Offset + size * 0.36, at.position.Y.Offset + size * 0.28)
+		tile.badge.Size = UDim2.fromOffset(size * badge, size * badge)
+	end
+	local tick = math.max(size, 40) * 0.92
+	tile.tick.Position, tile.tick.Size = at.position + UDim2.fromOffset(0, size * 0.04), UDim2.fromOffset(tick, tick)
+	tile.title.Visible = not claimed and tile.tag == nil
+	if tile.name then
+		tile.name.Visible = not claimed
+	end
+	if tile.tag then
+		tile.tag.Visible = not claimed
+	end
+end
+
 -- What every tile shows now: its reward (week 1 or its repeat), claimed, ready or still.
 local function render()
 	if animating or not gridFrame then
@@ -283,9 +328,9 @@ local function render()
 	for day, tile in tiles do
 		local entry = entryFor(day, shown)
 		tile.picture.Image = Icons[entry.Picture] or ""
-		tile.title.Text = if tile.narrow and entry.Short then entry.Short else entry.Title
+		tile.title.Text = titleCase(if tile.narrow and entry.Short then entry.Short else entry.Title)
 		if tile.name then
-			tile.name.Text = entry.Name or entry.Title
+			tile.name.Text = titleCase(entry.Name or entry.Title)
 		end
 		if tile.tall then
 			-- day 7's free Mythic Block beside the scythe (week 1 only: from then on the picture is the Mythic Blocks)
@@ -302,21 +347,26 @@ local function render()
 		tile.dim.Visible = claimed
 		tile.tabDim.Visible = claimed
 		tile.tick.Visible = claimed
+		placePicture(tile, claimed)
 		tile.tickScale.Scale = 1
 		tile.ready = shown.Ready == day
 		tile.glow.Visible = tile.ready
 		for _, sparkle in tile.sparkles do
 			sparkle.Visible = tile.ready
 		end
-		tile.stroke.Color = if tile.ready then rgb(255, 245, 190) else OUTLINE
+		tile.stroke.Color = if tile.ready then D.Today else OUTLINE
+		tile.stroke.Thickness = D.Tile.Outline
+		local tabLook = if tile.ready then TODAY_TAB else TAB
+		tile.tabGradient.Color = ColorSequence.new(tabLook[1], tabLook[2])
+		tile.tabLip.BackgroundColor3 = tabLook[3]
 		tile.pop.Scale = 1
 	end
 	local ready = shown.Ready ~= nil
 	if ready then
-		UIKit.SetButton(claimButton, "CLAIM YOUR REWARD", "Buy", true)
+		UIKit.SetButton(claimButton, "Claim!", "Buy", true)
 	else
 		local left = DailyRules.SecondsLeft(now())
-		UIKit.SetButton(claimButton, `COME BACK IN {left // 3600}H {(left % 3600) // 60}M`, "Done", false)
+		UIKit.SetButton(claimButton, `Come back in {left // 3600}h {(left % 3600) // 60}m`, "Done", false)
 	end
 end
 
@@ -433,7 +483,7 @@ claim = function()
 	busy = false
 	if not ok or type(result) ~= "table" or not result.ok then
 		UIKit.PlaySound("Invalid")
-		Banners.Toast(if ok and type(result) == "table" and result.message then result.message else "The calendar didn't answer. Try again.")
+		Banners.Toast(if ok and type(result) == "table" and result.message then result.message else "The calendar didn't answer. Try again.", "Red")
 		return
 	end
 	local tile = tiles[result.Day]
@@ -452,6 +502,7 @@ claim = function()
 		dim.BackgroundTransparency = 1
 		TweenService:Create(dim, TweenInfo.new(0.25), { BackgroundTransparency = 0.42 }):Play()
 	end
+	placePicture(tile, true) -- (the words go, the picture moves to the middle under the tick)
 	tile.tick.Visible = true
 	tile.tickScale.Scale = 2.4
 	tile.tick.ImageTransparency = 1
@@ -486,6 +537,7 @@ end
 
 local dateLabel
 window = ShowcaseKit.Window("DailyWindow", "Daily Rewards", {
+	look = "Panel",
 	cornerIcon = UIKit.IconImage("Calendar"),
 	width = 1000,
 	height = 660,
@@ -510,17 +562,21 @@ window = ShowcaseKit.Window("DailyWindow", "Daily Rewards", {
 		gridFrame.Size = UDim2.fromOffset(width, gridHeight)
 		for day, tile in tiles do
 			local w, h, x, y
+			local normal -- (where the picture sits on an unclaimed tile)
 			if tile.tall then
 				w, h, x, y = tallWidth, gridHeight - tabRise, 3 * (cell + gap), tabRise
 			else
 				local column, row = (day - 1) % 3, (day - 1) // 3
 				w, h, x, y = cell, rowHeight, column * (cell + gap), tabRise + row * (rowHeight + gap + tabRise)
 			end
-			tile.button.Position, tile.button.Size = UDim2.fromOffset(x, y), UDim2.fromOffset(w, h)
+			tile.button.Position, tile.button.Size = UDim2.fromOffset(x, y), UDim2.fromOffset(w, h - D.Tile.Lip)
+			tile.lip.Position, tile.lip.Size = UDim2.fromOffset(x, y + D.Tile.Lip), UDim2.fromOffset(w, h - D.Tile.Lip)
+			h -= D.Tile.Lip
 			tile.glow.Position, tile.glow.Size = UDim2.fromOffset(x + w / 2, y + h / 2), UDim2.fromOffset(w * 1.45, h * 1.35)
 			local tabHeight = math.clamp(math.floor(h * (if tile.tall then 0.1 else 0.22)), 30, 46)
 			tile.tab.Size = UDim2.fromOffset(math.min(w * 0.7, 170), tabHeight)
 			tile.tab.Position = UDim2.fromOffset(w / 2, 2)
+			tile.tabLip.Size, tile.tabLip.Position = tile.tab.Size, UDim2.fromOffset(w / 2, 2 + D.Tab.Lip)
 			local top = tabHeight * 0.55 + 2
 			if tile.tall then
 				local tagHeight = math.clamp(h * 0.1, 34, 60)
@@ -530,16 +586,13 @@ window = ShowcaseKit.Window("DailyWindow", "Daily Rewards", {
 				local zoneTop = top + tagHeight + 6
 				local zone = h - nameHeight - 12 - zoneTop
 				local size = math.min(zone, w * 0.95)
-				tile.picture.Position, tile.picture.Size = UDim2.fromOffset(w / 2, zoneTop + zone / 2), UDim2.fromOffset(size, size)
-				tile.sunburst.Position, tile.sunburst.Size = tile.picture.Position, UDim2.fromOffset(size * 1.6, size * 1.6)
-				tile.badge.Position, tile.badge.Size = UDim2.fromOffset(w * 0.76, zoneTop + zone * 0.86), UDim2.fromOffset(size * 0.36, size * 0.36)
+				normal = { position = UDim2.fromOffset(w / 2, zoneTop + zone / 2), size = size, rays = 1.6 }
 				tile.title.Position, tile.title.Size = UDim2.fromOffset(0, 0), UDim2.fromOffset(0, 0)
-			elseif w > h * 1.5 then
+			elseif w > h * 1.25 then
 				-- a wide, short tile (a phone's short window): the picture on the left, its name beside it (the short one)
 				tile.narrow = true
-				local size = math.min(h - top + 4, w * 0.36) -- (the name gets the rest: "TWINBLADE" whole at 13.5 px)
-				tile.picture.Position, tile.picture.Size = UDim2.fromOffset(6 + size / 2, top + (h - top) / 2), UDim2.fromOffset(size, size)
-				tile.sunburst.Position, tile.sunburst.Size = tile.picture.Position, UDim2.fromOffset(size * 1.5, size * 1.5)
+				local size = math.min(h - top + 4, w * 0.4) -- (the name gets the rest: "Twinblade" whole at 13.5 px)
+				normal = { position = UDim2.fromOffset(6 + size / 2, top + (h - top) / 2), size = size, rays = 1.5 }
 				tile.title.Position, tile.title.Size = UDim2.fromOffset(size + 8, top), UDim2.fromOffset(w - size - 14, h - top - 4)
 			else
 				tile.narrow = false
@@ -548,14 +601,16 @@ window = ShowcaseKit.Window("DailyWindow", "Daily Rewards", {
 				local zoneTop = top + titleHeight
 				local zone = h - zoneTop - 2
 				local size = math.min(zone * 1.08, w * 0.92)
-				tile.picture.Position, tile.picture.Size = UDim2.fromOffset(w / 2, zoneTop + zone / 2), UDim2.fromOffset(size, size)
-				tile.sunburst.Position, tile.sunburst.Size = tile.picture.Position, UDim2.fromOffset(size * 1.7, size * 1.7)
+				normal = { position = UDim2.fromOffset(w / 2, zoneTop + zone / 2), size = size, rays = 1.7 }
 			end
-			if not tile.tall then
-				local picture, size = tile.picture.Position, tile.picture.Size.X.Offset
-				tile.badge.Position = UDim2.fromOffset(picture.X.Offset + size * 0.36, picture.Y.Offset + size * 0.28)
-				tile.badge.Size = UDim2.fromOffset(size * 0.5, size * 0.5)
-			end
+			-- claimed: no words, the picture alone in the middle under the tab, the big tick over it
+			local claimedSize = math.min(h - top - 10, w * (if tile.tall then 0.8 else 0.78))
+			tile.spot = {
+				normal = normal,
+				claimed = { position = UDim2.fromOffset(w / 2, top + (h - top) / 2), size = claimedSize, rays = 1.5 },
+				tallBadge = UDim2.fromOffset(w * 0.76, normal.position.Y.Offset + normal.size * 0.36),
+			}
+			placePicture(tile, tile.claimed == true)
 			for index, sparkle in tile.sparkles do
 				local spot = ({ Vector2.new(0.14, 0.3), Vector2.new(0.86, 0.38), Vector2.new(0.2, 0.86), Vector2.new(0.82, 0.82) })[index]
 				sparkle.Position, sparkle.Size = UDim2.fromOffset(w * spot.X, h * spot.Y), UDim2.fromOffset(28, 28)
@@ -570,7 +625,7 @@ gridFrame = frame(window.content, "Grid", { BackgroundTransparency = 1 })
 for day = 1, DAYS do
 	buildTile(day)
 end
-claimButton = UIKit.Button(window.content, "ClaimButton", "CLAIM YOUR REWARD", "Buy", 34)
+claimButton = UIKit.Button(window.content, "ClaimButton", "Claim!", "Buy", 40)
 claimButton.AnchorPoint = Vector2.new(0.5, 0.5)
 claimButton.Activated:Connect(function()
 	if view().Ready then
@@ -590,6 +645,10 @@ if corner then
 	dateLabel.Position = UDim2.fromScale(0.5, 0.64)
 	dateLabel.Size = UDim2.fromScale(0.62, 0.42)
 	dateLabel.TextXAlignment = Enum.TextXAlignment.Center
+	dateLabel.TextScaled = true -- (the picture is smaller on a phone's short window)
+	local most = Instance.new("UITextSizeConstraint")
+	most.MaxTextSize = 56
+	most.Parent = dateLabel
 	dateLabel.Outline.Color = WHITE
 	dateLabel.Outline.Thickness = 3
 	dateLabel.ZIndex = 8
@@ -598,13 +657,7 @@ end
 -- The DAILY button and its "!" ---------------------------------------------------------------------------
 
 local menuButton = UIKit.MenuButton("Daily")
-local bubble = frame(menuButton, "ReadyBubble", { AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(46, 46), Position = UDim2.new(1, -6, 0, 8),
-	ZIndex = 20, Visible = false })
-UIKit.Corner(bubble, 23)
-UIKit.Stroke(bubble, OUTLINE, 4)
-UIKit.Gradient(bubble, rgb(255, 240, 140), rgb(255, 150, 40))
-local mark = UIKit.Label(bubble, "Mark", "!", 36)
-mark.Size, mark.TextXAlignment, mark.ZIndex = UDim2.fromScale(1, 1), Enum.TextXAlignment.Center, 21
+local bubble = ShowcaseKit.Alert(menuButton, "ReadyBubble", "Red") -- (the HUD's alert: today's reward waits)
 
 menuButton.Activated:Connect(function()
 	window.Toggle()
@@ -632,8 +685,7 @@ RunService.RenderStepped:Connect(function()
 	local shown = view()
 	bubble.Visible = shown.Ready ~= nil
 	if bubble.Visible then
-		bubble.Position = UDim2.new(1, -6, 0, 8 - math.abs(math.sin(t * 3)) * 8)
-		bubble.Rotation = math.sin(t * 3) * 6
+		ShowcaseKit.BobAlert(bubble, 0.9)
 	end
 	if not window.IsOpen() then
 		return
@@ -670,7 +722,7 @@ RunService.RenderStepped:Connect(function()
 		lastCountdown = t
 		if not shown.Ready then
 			local left = DailyRules.SecondsLeft(now())
-			UIKit.SetButton(claimButton, `COME BACK IN {left // 3600}H {(left % 3600) // 60}M`, "Done", false)
+			UIKit.SetButton(claimButton, `Come back in {left // 3600}h {(left % 3600) // 60}m`, "Done", false)
 		end
 	end
 end)

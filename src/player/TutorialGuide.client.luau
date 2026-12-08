@@ -6,7 +6,8 @@
 --   the ice block in your plot (steps 1 and 3; off your plot the PLOT button is lit instead, with the words
 --   to press it: a new player spawns in the plaza, facing the Christmas tree, with the plot behind them; the
 --   guide line, PlotGuide, shows the way home too), the BUILD button and then the Ice Pick Post's buy button in the Build
---   window (step 2), the PETS button and then EQUIP BEST in the Pets window (step 4).
+--   window (step 2), the PETS button and then Equip Best in the Pets window (step 4). Its words sit on a card with the
+--   step's picture, and an arrow points from them at what to press (Spotlight).
 -- Another window open (a popup, the shop) hides the spotlight until it closes, and so does a big banner (the rescue
 -- banner, the Book's card) until it has played. When a window's step is done (the Ice
 -- Pick Post bought, the pet equipped), that window closes by itself a moment later, so the next step shows at once.
@@ -25,15 +26,17 @@ local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 
 -- Each step: the words while its window is closed, the HUD button that opens it, and inside that window
--- the control to press (found by name) with its own words.
+-- the control to press (found by name) with its own words; the picture on the words' card (UITheme.Icons), and
+-- off your plot the Plot tile's (AWAY_PICTURE). The buttons are named as their tiles show them.
 local STEPS = {
-	{ Text = "Tap the ice to crack it!", Target = "Ice", Away = "Your ice is on your plot: press PLOT!" },
-	{ Text = "Build an Ice Pick Post: press BUILD", Target = "Build", Window = "BuildWindow",
+	{ Text = "Tap the ice to crack it!", Picture = "Breaking", Target = "Ice", Away = "Your ice is on your plot: press Plot!" },
+	{ Text = "Build an Ice Pick Post: press Build", Picture = "Building_IcePickPost", Target = "Build", Window = "BuildWindow",
 		Find = { "IcePickPost", "BuyButton" }, InWindow = "Buy the Ice Pick Post!" },
-	{ Text = "Keep tapping: free your first creature!", Target = "Ice", Away = "Back to your ice: press PLOT!" },
-	{ Text = "Equip your new pet: press PETS", Target = "Pets", Window = "PetsWindow",
-		Find = { "EquipBest" }, InWindow = "Press EQUIP BEST to equip your pet!" },
+	{ Text = "Keep tapping: free your first creature!", Picture = "IceBlock", Target = "Ice", Away = "Back to your ice: press Plot!" },
+	{ Text = "Equip your new pet: press Pets", Picture = "Pets", Target = "Pets", Window = "PetsWindow",
+		Find = { "EquipBest" }, InWindow = "Press Equip Best to equip your pet!" },
 }
+local AWAY_PICTURE = "Home"
 
 local buttons = {}
 
@@ -105,11 +108,11 @@ RunService.RenderStepped:Connect(function()
 		local view = type(index) == "number" and IceBlocks.View(index) or nil
 		local home = type(index) == "number" and inOwnPlot(index)
 		if view and view.present and home then
-			Spotlight.Show(view.block, info.Text)
+			Spotlight.Show(view.block, info.Text, info.Picture)
 		elseif view and not home then
-			Spotlight.Show(menuButton("Plot"), info.Away)
+			Spotlight.Show(menuButton("Plot"), info.Away, AWAY_PICTURE)
 		else
-			Spotlight.Show(nil, info.Text) -- (no plot yet, or between two blocks: the words only)
+			Spotlight.Show(nil, info.Text, info.Picture) -- (no plot yet, or between two blocks: the words only)
 		end
 		return
 	end
@@ -117,11 +120,11 @@ RunService.RenderStepped:Connect(function()
 	local windowOpen = window ~= nil and window:IsA("ScreenGui") and window.Enabled
 	if windowOpen then
 		local control = findIn(window, info.Find)
-		Spotlight.Show(control, if control then info.InWindow else info.Text)
+		Spotlight.Show(control, if control then info.InWindow else info.Text, info.Picture)
 	elseif UIKit.AnyWindowOpen() then
 		Spotlight.Hide() -- (another window: the spotlight waits until it closes)
 	else
 		local button = menuButton(info.Target)
-		Spotlight.Show(button, info.Text)
+		Spotlight.Show(button, info.Text, info.Picture)
 	end
 end)

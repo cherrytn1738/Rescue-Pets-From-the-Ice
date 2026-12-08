@@ -8,6 +8,8 @@
     python tools/visual_review.py --only ice/crack_stage2 --only ui/window_shop
     python tools/visual_review.py --list                # the shot names
     python tools/visual_review.py --index               # only rebuild the gallery's shot list
+    python tools/visual_review.py --only ui/hud --out store-assets/visual-review/ui-redesign/hud/shots
+                                                        # into another folder (a redesign's "after"), the gallery untouched
 
 Before running: Studio open on the place, "Enable Studio as MCP server" on, Studio maximized and in
 front (screen captures need it; a sleeping display makes them time out), and a solo Play running (Test >
@@ -105,7 +107,7 @@ def parse_json(text):
     return json.loads(match.group(0)) if match else None
 
 
-def save(png, path, region, viewport, size):
+def save(png, path, region, viewport, size, keep_before=True):
     from PIL import Image
     image = Image.open(io.BytesIO(png)).convert("RGB")
     # the capture may be the viewport at another scale: map the region onto it
@@ -116,7 +118,7 @@ def save(png, path, region, viewport, size):
     if crop.size != target:
         crop = crop.resize(target, Image.LANCZOS)
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    if os.path.exists(path):
+    if keep_before and os.path.exists(path):
         keep = os.path.join(BEFORE, os.path.relpath(path, OUT))
         if not os.path.exists(keep):
             os.makedirs(os.path.dirname(keep), exist_ok=True)
@@ -124,10 +126,10 @@ def save(png, path, region, viewport, size):
     crop.save(path, "JPEG", quality=90)
 
 
-def file_for(name, size):
+def file_for(name, size, out=None):
     category, base = name.split("/", 1)
     suffix = "" if size == "desktop" else "_" + size
-    return os.path.join(OUT, category, base + suffix + ".jpg")
+    return os.path.join(out or OUT, category, base + suffix + ".jpg")
 
 
 def write_index():
@@ -160,6 +162,7 @@ def main():
     parser.add_argument("--list", action="store_true")
     parser.add_argument("--index", action="store_true", help="only rebuild shots.js for index.html")
     parser.add_argument("--studio", help="the Studio id (default: the one in Play)")
+    parser.add_argument("--out", help="save into this folder (<out>/<category>/<name>.jpg) instead of the gallery: no 'before' kept, no index")
     args = parser.parse_args()
     if args.index:
         print(write_index(), "pictures listed in store-assets/visual-review/shots.js")
@@ -214,7 +217,7 @@ def main():
                         tapping.join()
                     if not png:
                         raise RuntimeError("no picture (is Studio in front and the display awake?)")
-                    save(png, file_for(s["Name"], size), result["Region"], result["Viewport"], size)
+                    save(png, file_for(s["Name"], size, args.out), result["Region"], result["Viewport"], size, not args.out)
                     taken += 1
                     # every tab of a window, after its first page
                     for index, tab in enumerate(result.get("TabPaths", [])[1:], start=2):
@@ -222,7 +225,7 @@ def main():
                         png = studio.capture(f"vr_{taken}")
                         if png:
                             tab_name = tab.rsplit(".", 1)[-1].removesuffix("Tab").lower()
-                            save(png, file_for(f"{s['Name']}_tab{index}_{tab_name}", size), result["Region"], result["Viewport"], size)
+                            save(png, file_for(f"{s['Name']}_tab{index}_{tab_name}", size, args.out), result["Region"], result["Viewport"], size, not args.out)
                             taken += 1
                     time.sleep(float(result.get("After", 0)))  # (a window that opens late, closed below)
                     if result.get("Escape"):
@@ -235,7 +238,7 @@ def main():
                     failed.append(label)
                     print(f"  FAIL {label}: {e}", flush=True)
         studio.luau(studio.shot_code("?cleanup"), "Client", 60)
-    count = write_index()
+    count = write_index() if not args.out else 0
     print(f"{taken} pictures in {(time.time() - started) / 60:.1f} min; {len(failed)} failed; index lists {count}")
     for label in failed:
         print("  failed:", label)
