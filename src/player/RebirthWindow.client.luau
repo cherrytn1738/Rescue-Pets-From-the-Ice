@@ -328,19 +328,10 @@ parts.KeptRow = strip("KeptRow", "Kept", P.Pills.Green, { "Pets", "Book", "Frost
 -- The level bar, REBIRTH -------------------------------------------------------------------------------
 -- the level bar in the input look (UI_STYLE "Input box"), fully rounded; its fill blue, green once the level is reached
 local bar, setBar = UIKit.ProgressBar(content, "LevelBar")
-bar.BackgroundColor3 = P.Colours.Input
-bar.UICorner.CornerRadius = UDim.new(0.5, 0)
-local barLine = bar:FindFirstChildOfClass("UIStroke")
-barLine.Color, barLine.Thickness = P.Colours.InputOutline, R.Bar.Outline
-bar.Fill.UICorner.CornerRadius = UDim.new(0.5, 0)
+local setBarKind = ShowcaseKit.InputBar(bar)
 bar.Label.TextSize = math.floor(R.Bar.Text * P.FontScale)
-bar.Label.Outline.Color, bar.Label.Outline.Thickness = P.Colours.Outline, 4
+bar.Label.Outline.Thickness = 4
 parts.Bar = bar
-local function barColours(ready: boolean)
-	local kind = UITheme.Chunky.Kinds[if ready then "Go" else "Neutral"]
-	bar.Fill.UIGradient.Color = ColorSequence.new(kind[1], kind[2])
-	bar.Fill.Bevel.BackgroundColor3 = kind[3]
-end
 local feedback, say = ShowcaseKit.Pill(content, "Feedback", 20)
 feedback.AnchorPoint = Vector2.new(0.5, 0.5)
 feedback.ZIndex = 15
@@ -390,7 +381,7 @@ local function refresh()
 	-- the level bar fills up to the rebirth level
 	local level = math.min(data.BlockLevel, RebirthConfig.RequiredLevel)
 	setBar(level / RebirthConfig.RequiredLevel, `Level {level} / {RebirthConfig.RequiredLevel}`)
-	barColours(ready)
+	setBarKind(if ready then "Go" else "Neutral")
 	if not ready then
 		UIKit.SetButton(confirm, "Rebirth!", "Done", false)
 	else

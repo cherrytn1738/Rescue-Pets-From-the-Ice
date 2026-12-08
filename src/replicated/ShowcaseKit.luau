@@ -216,6 +216,30 @@ function ShowcaseKit.OpenList(scroll: ScrollingFrame)
 	end
 end
 
+-- A progress bar (UIKit.ProgressBar) in the panel look: the input's dark fill and blue outline, fully rounded, its fill
+-- in a chunky kind's colours (UITheme.Chunky.Kinds: Neutral blue while it climbs, Go green when done...). Returns
+-- setKind(kind).
+function ShowcaseKit.InputBar(bar: Frame, kind: string?): (string) -> ()
+	local P = UITheme.Panel
+	bar.BackgroundColor3 = P.Colours.Input
+	bar.UICorner.CornerRadius = UDim.new(0.5, 0)
+	local line = bar:FindFirstChildOfClass("UIStroke")
+	if line then
+		line.Color, line.Thickness = P.Colours.InputOutline, 3
+	end
+	local fill = bar:FindFirstChild("Fill") :: Frame
+	fill.UICorner.CornerRadius = UDim.new(0.5, 0)
+	local label = bar:FindFirstChild("Label") :: TextLabel
+	label.Outline.Color = P.Colours.Outline
+	local function setKind(name: string)
+		local colours = UITheme.Chunky.Kinds[name] or UITheme.Chunky.Kinds.Neutral
+		fill.UIGradient.Color = ColorSequence.new(colours[1], colours[2])
+		fill.Bevel.BackgroundColor3 = colours[3]
+	end
+	setKind(kind or "Neutral")
+	return setKind
+end
+
 -- Recolours a card (an item unlocked, owned...).
 function ShowcaseKit.SetCardPalette(card: Frame, paletteName: string)
 	local palette = paletteFor(paletteName)

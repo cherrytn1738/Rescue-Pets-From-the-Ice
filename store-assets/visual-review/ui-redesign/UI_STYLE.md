@@ -120,6 +120,10 @@ sets `UIKit.Window`'s `panel` option, whose sizes and colours are `UITheme.Panel
   (`ShowcaseKit.ChunkyCard`: the lip is a sibling that follows the card's place, size and visibility).
 - **Cards in a grid or list:** each a cell holding the card and its lip (`ShowcaseKit.CardCell`), so the layout moves
   both; the list sits straight on the panel (`ShowcaseKit.OpenList`): on a darker well the lips don't read.
+- **Bars:** a progress bar in a panel window is in the input look (`ShowcaseKit.InputBar`: #0E1C33, a 3 px #3E6BA3
+  outline, fully rounded), its fill a chunky kind's colours (blue while it climbs, green when done).
+- **Narrow cards:** when a card gets too narrow for its lines side by side (a small phone, the window beside the
+  menu), it grows taller and puts each line on its own rather than cutting words off.
 - **A window's amount:** what the player has (crystals in the Upgrades window) is a blue pill with the amount's picture
   and the number, no words, at the right of the tab row.
 - **Stickers on a short card:** a sticker never covers a card's honest label (a luck boost's badge). When the card's

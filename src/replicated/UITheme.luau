@@ -446,7 +446,7 @@ UITheme.SettingsWindow = {
 -- two side by side) and the level bar (the input look). Compact: a phone's short window.
 UITheme.RebirthWindow = {
 	Strip = { Height = 58, HeightCompact = 44, Text = 26, Pad = 18, Gap = 10, IconGap = 6, Icon = 0.82, Apart = 16 },
-	Bar = { Outline = 3, Text = 24 },
+	Bar = { Text = 24 }, -- (its look: ShowcaseKit.InputBar)
 }
 
 UITheme.Sizes = {
