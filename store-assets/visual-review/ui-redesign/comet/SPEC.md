@@ -39,8 +39,8 @@ ui/comet_chip --out store-assets/visual-review/ui-redesign/comet/shots`.
   where there's room; on a PC it stands where it did, just above the middle.
 - **Its chip:** "Ice Comet  0:42   Go!" in Title Case. The announcement shrinks into it as before.
 
-On a phone it passes over the counter's friend boost line for its few seconds: there's no other room for it there, and
-both stay readable.
+On a phone it may stand over the counter's friend boost line (there's no other room for it there): that line fades out
+(0.25 s, its "+" not pressable) while the announcement shows, and back in as it shrinks into its chip.
 
 ## Unchanged
 

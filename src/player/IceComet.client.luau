@@ -112,6 +112,81 @@ local function edgeFlash()
 	end
 end
 
+-- The HUD's friend boost line fades out while the announcement covers it (on a phone the announcement's room reaches
+-- down past it), then back in. (The HUD owns its Visible, so this fades it: every text, picture, line and background
+-- in it to see-through and back; the invite "+" takes no clicks meanwhile.)
+local FADE_SECONDS = 0.25
+local friendFade = nil -- { [instance] = { [property] = its own value } } while it's faded
+local friendPlus, friendPlusInteractable = nil, true -- the invite "+" while faded, and whether it took clicks
+local function friendBoostLine(): GuiObject?
+	local hud = player.PlayerGui:FindFirstChild("HUD")
+	local line = hud and hud:FindFirstChild("Root") and hud.Root:FindFirstChild("FriendBoost")
+	return if line and line:IsA("GuiObject") then line else nil
+end
+local function setFriendFade(amount: number)
+	for item, values in friendFade or {} do
+		for property, own in values do
+			(item :: any)[property] = own + (1 - own) * amount
+		end
+	end
+end
+local function fadeFriendBoost(out: boolean)
+	local line = friendBoostLine()
+	if out then
+		if friendFade or not line then
+			return
+		end
+		friendFade = {}
+		for _, item in { line, table.unpack(line:GetDescendants()) } do
+			local values = {}
+			if item:IsA("TextLabel") or item:IsA("TextButton") then
+				values.TextTransparency = item.TextTransparency
+			end
+			if item:IsA("ImageLabel") or item:IsA("ImageButton") then
+				values.ImageTransparency = item.ImageTransparency
+			end
+			if item:IsA("GuiObject") and item.BackgroundTransparency < 1 then
+				values.BackgroundTransparency = item.BackgroundTransparency
+			end
+			if item:IsA("UIStroke") then
+				values.Transparency = item.Transparency
+			end
+			if next(values) then
+				friendFade[item] = values
+			end
+		end
+		local plus = line:FindFirstChild("InvitePlus")
+		if plus and plus:IsA("GuiObject") then
+			friendPlus, friendPlusInteractable = plus, plus.Interactable
+			plus.Interactable = false
+		end
+	elseif not friendFade then
+		return
+	end
+	local started = os.clock()
+	repeat
+		local t = math.min(1, (os.clock() - started) / FADE_SECONDS)
+		setFriendFade(if out then t else 1 - t)
+		RunService.RenderStepped:Wait()
+	until t >= 1
+	if not out then
+		friendFade = nil
+		if friendPlus and friendPlus.Parent then
+			friendPlus.Interactable = friendPlusInteractable
+		end
+		friendPlus = nil
+	end
+end
+-- Whether a box on the screen (absolute pixels) covers the friend boost line.
+local function coversFriendBoost(from: Vector2, to: Vector2): boolean
+	local line = friendBoostLine()
+	if not line or not line.Visible or line.AbsoluteSize.X <= 0 then
+		return false
+	end
+	local at, size = line.AbsolutePosition, line.AbsoluteSize
+	return from.X < at.X + size.X and to.X > at.X and from.Y < at.Y + size.Y and to.Y > at.Y
+end
+
 local function announce(id: number)
 	-- wait its turn: never over the rescue banner, the Book card or another big moment
 	local waited = os.clock()
@@ -191,6 +266,10 @@ local function announce(id: number)
 	local centreX = math.clamp(screen.X / 2, left + 380 * fit, math.max(left + 380 * fit, right - 380 * fit))
 	local topY = math.clamp(screen.Y * 0.4 - height * fit / 2, top, math.max(top, bottom - height * fit))
 	group.Position = UDim2.fromOffset(centreX, topY)
+	local origin = root.AbsolutePosition
+	if coversFriendBoost(origin + Vector2.new(centreX - 380 * fit, topY), origin + Vector2.new(centreX + 380 * fit, topY + height * fit)) then
+		task.spawn(fadeFriendBoost, true)
+	end
 	local picture = ShowcaseKit.Picture(group, "Comet", "IceComet")
 	picture.Position, picture.Size = UDim2.fromOffset(110, 92), UDim2.fromOffset(190, 190)
 	picture.Rotation = -10
@@ -262,6 +341,7 @@ local function announce(id: number)
 	local move = TweenService:Create(group, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = UDim2.fromOffset(chipAt.X, chipAt.Y - height * fit * 0.12 / 2) })
 	shrink:Play()
 	move:Play()
+	task.spawn(fadeFriendBoost, false) -- (the friend boost line comes back as the announcement leaves)
 	shrink.Completed:Wait()
 	group:Destroy()
 	Banners.Release()
