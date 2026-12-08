@@ -7,8 +7,9 @@ Pictures, each at 1920x1080 (the Device Simulator on HD 1080 at Actual Resolutio
 states: not ready yet (`window_rebirth_not_ready`: rebirth 2, level 12 of 31) and ready (`window_rebirth_ready`:
 level 31). The gallery's plain `window_rebirth` shows whatever the save holds, so it isn't used here.
 
-- **Before:** `before/ui/` (main's Rebirth window; the not-ready pictures were taken on this branch with main's
-  `RebirthWindow.client.luau` swapped in, so the HUD behind them is the new one).
+- **Before:** `before/ui/` (main's code, all of it, from the same save state as the after: the Frost Cores and the
+  bonuses match. The numbers follow the save's crystals this run (`RebirthConfig.FrostCoresFor`), so pictures from
+  two different saves show different numbers).
 - **After:** `shots/ui/`.
 - **Side by side:** `BEFORE_AFTER.png`.
 
@@ -48,7 +49,9 @@ store-assets/visual-review/ui-redesign/rebirth/shots`.
 - **Answers:** a pill over the level bar (UI_STYLE "Pills"): green on success, red on a refusal.
 - **Phones (a short window):** the title on the top edge, no Before / After headers, smaller cards, the Resets and
   Kept strips one under the other, the level bar and the button side by side; the next unlock takes a little more of
-  the rank row so "at Rebirth 3" stays 13 px or more (a long rank name wraps onto two lines instead).
+  the rank row so "at Rebirth 3" stays 13 px or more (a long rank name wraps onto two lines instead). Every row keeps
+  at least a 10-unit gap (the Kept strip clear of the level bar on 667x375): when they don't fit, the cards and then
+  the rank row get shorter (never under 64 and 42).
 
 ## Unchanged
 

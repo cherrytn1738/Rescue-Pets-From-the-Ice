@@ -24,6 +24,8 @@ local Colors = UIKit.Colors
 local P = UITheme.Panel
 local R = UITheme.RebirthWindow
 local CORE_BLUE = Color3.fromRGB(140, 230, 255)
+local MIN_GAP = 10 -- the least room between the window's rows
+local MIN_CARD, MIN_RANK = 64, 42 -- the Before/After cards' and the rank row's least height on a short window
 
 local sure = false
 local parts = {} -- every piece, by name (built below, placed by layout)
@@ -97,6 +99,16 @@ window = ShowcaseKit.Window("RebirthWindow", "Rebirth", {
 		local used = headerHeight + cardHeight + rankHeight + stripRows * stripHeight
 			+ (if compact then math.max(barHeight, buttonHeight) else barHeight + buttonHeight)
 		local rows = stripRows + (if compact then 2 else 3)
+		-- too little room for a clear gap between every row (a 667x375 phone: the Kept strip met the level bar): the
+		-- Before -> After cards give some height, then the rank row
+		local missing = used + rows * MIN_GAP - height
+		if missing > 0 then
+			local fromCards = math.min(missing, cardHeight - MIN_CARD)
+			cardHeight -= fromCards
+			local fromRank = math.min(missing - fromCards, rankHeight - MIN_RANK)
+			rankHeight -= fromRank
+			used -= fromCards + fromRank
+		end
 		local gap = math.clamp((height - used) / rows, 6, 18)
 		local y = 0
 
