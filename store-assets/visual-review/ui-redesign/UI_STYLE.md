@@ -146,6 +146,10 @@ sets `UIKit.Window`'s `panel` option, whose sizes and colours are `UITheme.Panel
   outline inside, the 10 px lip), the message's picture over its top-left corner as on a window, a gold Title Case
   title and the text under it, as tall as the text; under the HUD's block bar and chips, beside the menu on a touch
   screen, and placed again when the screen changes.
+- **A screen that holds play (the update screen):** the world dimmed under the panels' darkest navy (`Lip`, 25%
+  see-through), the same panel card in the middle with its picture over the corner, and something gently moving (the
+  alarm clock swings) so it never looks frozen. A white title, the reassurance as a green pill with the tick. No
+  buttons: nothing to press while the game moves you.
 
 ## Buttons (from the reference's layout and energy)
 

@@ -1,8 +1,10 @@
 --[[
 ServerNotices (client): what the server tells everyone.
   * The update screen: while Workspace's "SoftShutdown" attribute holds a message (SoftShutdown on the
-    server: the server is closing for an update, or this is the holding server on the way back), a
-    full-screen panel says so. It sits above everything else.
+    server: the server is closing for an update, or this is the holding server on the way back), the screen
+    darkens and a panel says so: the alarm clock swinging over its corner, the message, and a green "Your progress
+    is saved." pill. It sits above everything else (its look: store-assets/visual-review/ui-redesign/update-screen/
+    SPEC.md).
   * Server messages: a panel card just under the HUD's block bar and chips (beside the menu on a touch screen) with
     a picture over its corner, a title and a line of text for a few seconds (GameEvent "ServerMessage": admin
     announcements, "update coming" warnings, a player's rare find). One at a time, queued.
@@ -21,7 +23,6 @@ local UITheme = require(ReplicatedStorage.UITheme)
 local ClientState = require(script.Parent:WaitForChild("ClientState"))
 
 local ATTRIBUTE = "SoftShutdown"
-local TITLE_COLOUR = UITheme.Windows.Polar.title
 
 -- The update screen ------------------------------------------------------------------------------
 
@@ -29,48 +30,66 @@ local _, updateRoot = UIKit.Screen("UpdateScreen", 1000)
 updateRoot.Parent.IgnoreGuiInset = true
 local shade = Instance.new("Frame")
 shade.Name = "Shade"
-shade.BackgroundColor3 = UITheme.Windows.Polar.bottom
-shade.BackgroundTransparency = 0.15
+shade.BackgroundColor3 = UITheme.Panel.Colours.Lip -- (the panels' darkest navy)
+shade.BackgroundTransparency = 0.25
 shade.BorderSizePixel = 0
 shade.Size = UDim2.fromScale(1, 1)
 shade.Visible = false
 shade.Active = true -- (taps don't reach the game behind it)
 shade.Parent = updateRoot
-local updatePanel = ShowcaseKit.Panel(shade, "Panel")
+local UPDATE_WIDTH = 640
+local UPDATE_TITLE = 46
+local updatePanel, updateBox = ShowcaseKit.PanelBox(shade, "Panel")
 updatePanel.AnchorPoint = Vector2.new(0.5, 0.5)
 updatePanel.Position = UDim2.fromScale(0.5, 0.5)
-updatePanel.Size = UDim2.fromOffset(640, 230)
+updatePanel.Size = UDim2.fromOffset(UPDATE_WIDTH, 280)
 local updateScale = Instance.new("UIScale")
 updateScale.Parent = updatePanel
-local updateTitle = UIKit.Label(updatePanel, "Title", "", 56, TITLE_COLOUR)
+local updatePicture = ShowcaseKit.Picture(updatePanel, "Picture", "WelcomeClock")
+updatePicture.Size = UDim2.fromOffset(130, 130)
+updatePicture.Position = UDim2.fromOffset(40, 6) -- (its centre: over the top-left corner, as a window's)
+updatePicture.Rotation = UITheme.Panel.Picture.Rotation
+updatePicture.ZIndex = 5
+local updateTitle = UIKit.Label(updateBox, "Title", "", UPDATE_TITLE, Color3.new(1, 1, 1), true)
 updateTitle.TextXAlignment = Enum.TextXAlignment.Center
-updateTitle.Position = UDim2.fromOffset(20, 28)
-updateTitle.Size = UDim2.fromOffset(600, 70) -- (an offset width: FitOneLine measures it)
-UIKit.FitOneLine(updateTitle, 56)
-local updateText = UIKit.Label(updatePanel, "Text", "Your progress is saved.", 30, nil, true)
-updateText.TextXAlignment = Enum.TextXAlignment.Center
-updateText.Position = UDim2.fromOffset(30, 110)
-updateText.Size = UDim2.new(1, -60, 0, 90)
+updateTitle.TextYAlignment = Enum.TextYAlignment.Top
+updateTitle.TextTruncate = Enum.TextTruncate.None
+updateTitle.Outline.Color, updateTitle.Outline.Thickness = UITheme.Panel.Colours.Outline, 6
+local updateSaved, setUpdateSaved = ShowcaseKit.Pill(updateBox, "Saved", 26, "Tick")
+updateSaved.AnchorPoint = Vector2.new(0.5, 0)
+setUpdateSaved("Your progress is saved.", "Green")
 
+-- The panel's height follows the message (wrapped); it fits the screen whatever its size.
 local function fitPanels()
+	local titleWidth = UPDATE_WIDTH - 80
+	local needed = TextService:GetTextSize(updateTitle.Text, UPDATE_TITLE, updateTitle.Font, Vector2.new(titleWidth, 1e4)).Y
+	local titleTop = 70
+	updateTitle.Position, updateTitle.Size = UDim2.fromOffset(40, titleTop), UDim2.fromOffset(titleWidth, needed + 4)
+	local pillTop = titleTop + needed + 22
+	updateSaved.Position = UDim2.new(0.5, 0, 0, pillTop)
+	local height = pillTop + updateSaved.Size.Y.Offset + 32 + UITheme.Panel.Lip
+	updatePanel.Size = UDim2.fromOffset(UPDATE_WIDTH, height)
 	local viewport = UIKit.Viewport()
-	updateScale.Scale = math.min(UIKit.MenuScale(), (viewport.X - 24) / 640, (viewport.Y - 24) / 230)
+	-- (the picture hangs over the corner: room for it too)
+	updateScale.Scale = math.min(UIKit.MenuScale(), (viewport.X - 24) / (UPDATE_WIDTH + 60), (viewport.Y - 24) / (height + 80))
 end
 
-local pulse
+local swing
 local function showUpdate()
 	local message = Workspace:GetAttribute(ATTRIBUTE)
 	local on = type(message) == "string" and message ~= ""
 	shade.Visible = on
-	if pulse then
-		pulse:Cancel()
-		pulse = nil
+	if swing then
+		swing:Cancel()
+		swing = nil
 	end
 	if on then
-		fitPanels()
 		updateTitle.Text = message
-		pulse = TweenService:Create(updateText, TweenInfo.new(0.9, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { TextTransparency = 0.45 })
-		pulse:Play()
+		fitPanels()
+		-- the alarm clock swings gently while you wait
+		updatePicture.Rotation = UITheme.Panel.Picture.Rotation - 8
+		swing = TweenService:Create(updatePicture, TweenInfo.new(0.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Rotation = UITheme.Panel.Picture.Rotation + 8 })
+		swing:Play()
 	end
 end
 Workspace:GetAttributeChangedSignal(ATTRIBUTE):Connect(showUpdate)
