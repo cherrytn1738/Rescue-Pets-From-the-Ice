@@ -1606,6 +1606,16 @@ shot("ui/comet_announcement", function()
 	ensureComet(true)
 	return { Wait = 0.8 }
 end, PHONES)
+-- The same seen from your plot: the block bar and chips above it, and the Go! button (to the comet's crater).
+shot("ui/comet_announcement_go", function()
+	onlyBuildings({})
+	dbg("SetBlockLevel", { Level = 400 })
+	home()
+	uiCamera()
+	task.wait(4) -- (any card already on its way finishes)
+	ensureComet(true)
+	return { Wait = 0.8 }
+end, PHONES)
 shot("ui/comet_chip", function()
 	home()
 	uiCamera()
