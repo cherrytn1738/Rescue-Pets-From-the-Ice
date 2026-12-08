@@ -164,15 +164,7 @@ local function sequence(colours: { Color3 }): ColorSequence
 	return ColorSequence.new(points)
 end
 
--- "5 MIN CRYSTALS" -> "5 Min Crystals" (the config's words are capitals; "x3" stays)
-local function titleCase(text: string): string
-	return (string.gsub(text, "%S+", function(word)
-		if word == string.upper(word) and string.find(word, "%a") then
-			return string.sub(word, 1, 1) .. string.lower(string.sub(word, 2))
-		end
-		return word
-	end))
-end
+local titleCase = UIKit.TitleCase -- ("5 MIN CRYSTALS" -> "5 Min Crystals")
 
 -- The entry a tile shows: its Repeat from the second week on, or once its tool is owned (a day claimed this week keeps
 -- showing what it gave: the tool it just gave is owned now)

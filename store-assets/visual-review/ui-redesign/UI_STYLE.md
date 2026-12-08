@@ -105,14 +105,23 @@ sets `UIKit.Window`'s `panel` option, whose sizes and colours are `UITheme.Panel
 - **On the screen:** the close button and the corner picture hang past the panel's sides; the shell narrows the panel
   so both stay on a phone's screen.
 - **Phones (a window under 560 units tall, `UITheme.Panel.Short`):** the title sits on the panel's top edge (the old
-  windows' place) and the corner picture shrinks to 100, so the content gets about 60 units more height.
+  windows' place) and the corner picture shrinks to 100, so the content gets about 60 units more height. The close
+  button comes down to the title's height (`CloseY`), clear of the content's first row (a tab bar's last button, a
+  slider's knob).
 - **Short windows (phones):** under about 380 units of content, a screen puts its big picture beside its numbers
   instead of above them, so the numbers and the buttons keep their size.
 - **Buttons inside:** every kit button in a panel window is a chunky button (`UIKit.Chunky`, colours
   `UITheme.Chunky.Kinds`: the button kinds' meanings with a lip colour each). A kind change (`UIKit.SetButton`) keeps
   the chunky look.
-- **Tabs:** chunky, Title Case; the selected one blue (Neutral), the others dark navy (Done).
-- **Cards:** the colour cards keep their palettes, with corner 18 and the 5 px Outline.
+- **Tabs:** chunky, Title Case (`UIKit.TitleCase` turns an old upper-case name into "Passes"); the selected one blue
+  (Neutral), the others dark navy (Done). On a phone they share the row's width, so they never run under a button
+  beside them.
+- **Cards:** the colour cards keep their palettes, with corner 18, the 5 px Outline and a 6 px hard lip under them
+  (`ShowcaseKit.ChunkyCard`: the lip is a sibling that follows the card's place, size and visibility).
+- **Stickers on a short card:** a sticker never covers a card's honest label (a luck boost's badge). When the card's
+  own button already says it (OWNED), a short card leaves the sticker out.
+- **Feedback line:** a window's one-line answers ("Thanks! You got ...", a refusal) are a pill at the bottom centre:
+  green for success, red for a refusal or no answer, blue for "..." and hints.
 
 ## Buttons (from the reference's layout and energy)
 

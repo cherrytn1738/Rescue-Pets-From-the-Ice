@@ -373,8 +373,9 @@ UITheme.Panel = {
 	PadBottom = 22,
 	Title = { Size = 64, Outline = 8, Height = 78, Gap = 8 },
 	-- a short window (a phone: under Below units tall): the title sits on the panel's top edge, so the content keeps
-	-- the height its row would take, and the corner picture is smaller, clear of the content's top
-	Short = { Below = 560, TitleHeight = 70, TitleY = 2, ContentTop = 40, Picture = 100, PictureCentre = Vector2.new(38, 30) },
+	-- the height its row would take, the corner picture is smaller and the close button sits on the top edge too, both
+	-- clear of the content's top (CloseY: the close button's centre from the panel's top, TopSpace included)
+	Short = { Below = 560, TitleHeight = 70, TitleY = 2, ContentTop = 40, Picture = 100, PictureCentre = Vector2.new(38, 30), CloseY = 42 },
 	Picture = { Size = 150, Rotation = -12, Centre = Vector2.new(52, 49) },
 	Close = { Size = 84, Corner = 20, Outline = 5, Lip = 6, X = 50, XOutline = 5, Inset = Vector2.new(20, 62) },
 	Colours = {

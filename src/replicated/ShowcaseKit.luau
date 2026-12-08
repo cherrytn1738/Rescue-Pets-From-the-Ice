@@ -139,6 +139,43 @@ function ShowcaseKit.Card(parent: Instance, name: string, paletteName: string): 
 	return card
 end
 
+-- A colour card in the panel look (UI_STYLE "Cards"): corner 18, the panel's Outline, and a hard lip under it: a
+-- sibling frame one ZIndex below that follows the card's position, size and visibility (a child would draw over it).
+-- For cards placed by hand; a card in a grid layout needs a cell holding both instead.
+function ShowcaseKit.ChunkyCard(card: Frame): Frame
+	local P = UITheme.Panel
+	local corner = P.Tile.Corner
+	card.UICorner.CornerRadius = UDim.new(0, corner)
+	local frost = card:FindFirstChild("Frost")
+	if frost and frost:FindFirstChildOfClass("UICorner") then
+		frost:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0, corner)
+	end
+	local border = card:FindFirstChild("Border")
+	if border and border:FindFirstChildOfClass("UICorner") then
+		border:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0, corner - 3)
+	end
+	card:FindFirstChildOfClass("UIStroke").Color = P.Colours.Outline
+	local lip = Instance.new("Frame")
+	lip.Name = card.Name .. "Lip"
+	lip.BackgroundColor3 = P.Colours.Lip
+	lip.BorderSizePixel = 0
+	lip.ZIndex = card.ZIndex - 1
+	UIKit.Corner(lip, corner)
+	local function follow()
+		lip.AnchorPoint, lip.Size, lip.Visible = card.AnchorPoint, card.Size, card.Visible
+		lip.Position = card.Position + UDim2.fromOffset(0, P.Tile.Lip + 1)
+	end
+	for _, property in { "Position", "Size", "Visible", "AnchorPoint" } do
+		card:GetPropertyChangedSignal(property):Connect(follow)
+	end
+	card.Destroying:Connect(function()
+		lip:Destroy()
+	end)
+	follow()
+	lip.Parent = card.Parent
+	return lip
+end
+
 -- Recolours a card (an item unlocked, owned...).
 function ShowcaseKit.SetCardPalette(card: Frame, paletteName: string)
 	local palette = paletteFor(paletteName)

@@ -172,6 +172,17 @@ end
 
 -- Keeps a label on ONE line at the largest TextSize (up to maxSize) that fits its width and height
 -- (in offsets). TextScaled wraps or clips several words on a narrow phone; this measures instead.
+-- "5 MIN CRYSTALS" -> "5 Min Crystals": a config's capitals in the redesigned screens' Title Case (a word with a
+-- lower-case letter, like "x3", stays as it is).
+function UIKit.TitleCase(text: string): string
+	return (string.gsub(text, "%S+", function(word)
+		if word == string.upper(word) and string.find(word, "%a") then
+			return string.sub(word, 1, 1) .. string.lower(string.sub(word, 2))
+		end
+		return word
+	end))
+end
+
 function UIKit.FitOneLine(label: TextLabel, maxSize: number, maxOutline: number?)
 	label.TextWrapped = false
 	local function fit()
@@ -1135,7 +1146,7 @@ function UIKit.Window(name: string, titleText: string, options)
 				local size = if short then P.Short.Picture else cornerSize
 				corner.Position, corner.Size = UDim2.fromOffset(centre.X, centre.Y), UDim2.fromOffset(size, size)
 			end
-			closeButton.Position = UDim2.new(1, -P.Close.Inset.X, 0, P.Close.Inset.Y)
+			closeButton.Position = UDim2.new(1, -P.Close.Inset.X, 0, if short then P.Short.CloseY else P.Close.Inset.Y)
 			local top = if short then P.Short.ContentTop else P.PadTop + P.Title.Height + P.Title.Gap
 			content.Position = UDim2.fromOffset(P.PadX, top)
 			content.Size = UDim2.new(1, -P.PadX * 2, 1, -top - P.PadBottom)

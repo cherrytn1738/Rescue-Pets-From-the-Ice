@@ -17,7 +17,9 @@
 -- on the buttons are Roblox's live prices (PriceCache). Items without a real id are never shown in a
 -- live game; in Studio they show a NO ID YET sticker and buying one runs a simulated purchase.
 -- The server's PurchaseNotice RemoteEvent (bought, gift sent, gift received, pass owned) shows in the
--- window's feedback line, or as a short banner when the window is closed.
+-- window's feedback pill, or as a short banner when the window is closed.
+-- The look (store-assets/visual-review/ui-redesign/shop/SPEC.md): the shared panel shell, chunky Title Case tabs and
+-- buttons, cards with a hard lip (ShowcaseKit.ChunkyCard); INFO and ODDS keep their own look exactly (NotChunky).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -87,22 +89,28 @@ local function sectionItems(sectionId: string): { { entry: any, isPass: boolean 
 end
 
 local refresh, say, window, oddsPanel
-local tabs, giftToggle, giftRow, list, feedback, infoPanel, infoText
+local tabs, giftToggle, giftRow, list, feedback, setFeedback, infoPanel, infoText
 local listWidth = 0
 local compact = false -- a short window: smaller cards and headers
 local sectionTop = {} -- [section id] = its header's y in the page
 
 local function layout(width: number, height: number)
 	tabs.frame.Position, tabs.frame.Size = UDim2.fromOffset(0, 0), UDim2.fromOffset(width - 160, 54)
+	-- (the jump tabs share the strip on a narrow window: a phone beside the menu)
+	local tabCount = #MonetizationConfig.Shop.Tabs
+	local tabWidth = math.min(140, math.floor((width - 160 - 8 - 8 * (tabCount - 1)) / tabCount))
+	for _, button in tabs.buttons do
+		button.Size = UDim2.new(0, tabWidth, 1, -8)
+	end
 	giftToggle.Position, giftToggle.Size = UDim2.fromOffset(width - 150, 3), UDim2.fromOffset(150, 48)
 	giftRow.Position, giftRow.Size = UDim2.fromOffset(0, 60), UDim2.fromOffset(width, 48)
 	local top = if giftMode then 112 else 60
-	list.Position, list.Size = UDim2.fromOffset(0, top), UDim2.fromOffset(width, math.max(100, height - top - 32))
+	list.Position, list.Size = UDim2.fromOffset(0, top), UDim2.fromOffset(width, math.max(100, height - top - 8))
 	infoPanel.Position, infoPanel.Size = UDim2.fromOffset(20, top + 10), UDim2.fromOffset(math.max(200, width - 40), math.max(100, height - top - 52))
 	if oddsPanel then
 		oddsPanel.Layout()
 	end
-	feedback.Position, feedback.Size = UDim2.fromOffset(0, height - 28), UDim2.fromOffset(width, 28)
+	feedback.Position = UDim2.fromOffset(width / 2, height - feedback.Size.Y.Offset / 2)
 	-- The cards are laid out for the page's size: a new width (or a short window) rebuilds them.
 	local short = height < 420
 	if width ~= listWidth or short ~= compact then
@@ -114,6 +122,8 @@ local function layout(width: number, height: number)
 end
 
 window = ShowcaseKit.Window("ShopWindow", "Shop", {
+	look = "Panel",
+	cornerIcon = UIKit.IconImage("Shop"),
 	width = 900,
 	height = 620,
 	onLayout = layout,
@@ -145,8 +155,11 @@ tabs = UIKit.Tabs(content, MonetizationConfig.Shop.Tabs, function(id)
 		scrollTo(sectionTop[id])
 	end
 end, 140)
+for _, tab in MonetizationConfig.Shop.Tabs do
+	UIKit.SetButton(tabs.buttons[tab.Id], UIKit.TitleCase(tab.Name))
+end
 
-giftToggle = UIKit.Button(content, "GiftToggle", "GIFT: OFF", "Done", 24)
+giftToggle = UIKit.Button(content, "GiftToggle", "Gift: Off", "Done", 24)
 
 -- The gift row: who the products are for (players in this server).
 giftRow = Instance.new("ScrollingFrame")
@@ -221,12 +234,13 @@ end)
 -- The odds panel (OddsPanel): a luck boost's ODDS and a Mythic Block's INFO, over the whole window (its own title and X).
 oddsPanel = OddsPanel.new(window.panel)
 
-feedback = UIKit.Label(content, "Feedback", "", 22, Colors.Muted)
-feedback.TextXAlignment = Enum.TextXAlignment.Center
+-- the feedback: a pill at the bottom (green: done; red: refused; blue: anything else), over the page
+feedback, setFeedback = ShowcaseKit.Pill(content, "Feedback", 20)
+feedback.AnchorPoint = Vector2.new(0.5, 0.5)
+feedback.ZIndex = 15
 
 function say(text: string, color: Color3?)
-	feedback.Text = text
-	feedback.TextColor3 = color or Colors.Muted
+	setFeedback(text, if color == Colors.Good then "Green" elseif color == Colors.Error then "Red" else "Blue")
 end
 
 -- The jump button of the section the page is scrolled to lights up.
@@ -342,6 +356,7 @@ local function card(entry, isPass: boolean, x: number, y: number, width: number,
 	local paletteName = if isPass then PASS_PALETTE else PRODUCT_PALETTE
 	local box = ShowcaseKit.Card(list, entry.Key, paletteName)
 	box.Position, box.Size = UDim2.fromOffset(x, y), UDim2.fromOffset(width, height)
+	ShowcaseKit.ChunkyCard(box)
 
 	local textX = 16
 	local image = UIKit.Theme.ShopIcons[entry.Key] or entry.Icon
@@ -395,6 +410,7 @@ local function card(entry, isPass: boolean, x: number, y: number, width: number,
 		info.Position, info.Size = UDim2.fromOffset(textX, rowY + 4), UDim2.fromOffset(108, 48)
 	end
 	info.ZIndex = 6
+	info:SetAttribute("NotChunky", true) -- (INFO and ODDS keep their own look exactly)
 	info.Activated:Connect(function()
 		if MonetizationConfig.IsPaidRandom(entry) then
 			showOdds(entry, info)
@@ -414,7 +430,10 @@ local function card(entry, isPass: boolean, x: number, y: number, width: number,
 	local id = if gifting then entry.GiftId else entry.Id
 	local live = if gifting then MonetizationConfig.IsGiftLive(entry) else MonetizationConfig.IsLive(entry)
 	if owned then
-		ShowcaseKit.Sticker(box, if gifting then "THEY OWN IT" else "OWNED", "Gold")
+		-- (a short card: its buy button says OWNED, and the sticker would cover the badge's honest label)
+		if not compact then
+			ShowcaseKit.Sticker(box, if gifting then "THEY OWN IT" else "OWNED", "Gold")
+		end
 	elseif not live then
 		ShowcaseKit.Sticker(box, "NO ID YET", "Locked") -- (Studio only: live games never show these)
 	end
@@ -463,7 +482,7 @@ local function refreshGiftRow()
 	if giftTarget and giftTarget.Parent ~= Players then
 		giftTarget = nil
 	end
-	local label = UIKit.Label(giftRow, "GiftTo", "GIFT TO:", 22)
+	local label = UIKit.Label(giftRow, "GiftTo", "Gift to:", 22)
 	label.LayoutOrder = 0
 	label.Size = UDim2.fromOffset(100, 40)
 	local others = 0
@@ -489,7 +508,7 @@ end
 -- Drawing ------------------------------------------------------------------------------------------
 
 function refresh()
-	UIKit.SetButton(giftToggle, if giftMode then "GIFT: ON" else "GIFT: OFF", if giftMode then "Gift" else "Done")
+	UIKit.SetButton(giftToggle, if giftMode then "Gift: On" else "Gift: Off", if giftMode then "Gift" else "Done")
 	giftRow.Visible = giftMode
 	if giftMode then
 		refreshGiftRow()
@@ -514,7 +533,7 @@ function refresh()
 		if #items > 0 then
 			any = true
 			sectionTop[tab.Id] = y
-			local header = ShowcaseKit.SectionHeader(list, tab.Name)
+			local header = ShowcaseKit.SectionHeader(list, UIKit.TitleCase(tab.Name))
 			header.Position, header.Size = UDim2.fromOffset(0, y), UDim2.fromOffset(inner, headerHeight - 8)
 			y += headerHeight + 18 -- (room for the first row's pictures)
 			-- (a short window: luck boosts one a row, so their two-line honest badge reads at 13.5 px)
