@@ -40,7 +40,8 @@ store-assets/visual-review/ui-redesign/daily/shots`.
   (never under 18 units). The day-7 "Limited!" tag stays.
 - **Today:** its tile's outline turns gold (#FFD34D) and pulses (5 to 7 px), with the glow, the sparkles and the
   pulse it has now.
-- **Claimed:** dimmed with the big green tick, as now.
+- **Claimed:** only the reward's picture, dimmed and centred in the tile, with the big green tick over it; the
+  name and the "Limited!" tag hide (a name under the tick was cut off).
 - **Button:** the primary green chunky button "Claim!" while today's reward is ready; the navy chunky button "Come
   back in 5h 12m" counting down otherwise.
 

@@ -64,6 +64,7 @@ local claimButton, gridFrame
 local busy, animating = false, false
 local window
 local claim -- (below: today's tile and the button call it)
+local placePicture -- (below: where a tile's picture goes, claimed or not)
 
 -- Today -------------------------------------------------------------------------------------------
 
@@ -288,6 +289,36 @@ local function buildTile(day: number)
 	end)
 end
 
+-- Where a tile's picture goes (tile.spot, from the layout): an unclaimed tile's picture with its words, or a claimed
+-- tile's: no words, the dimmed picture alone in the middle under the tab and the big tick over it.
+function placePicture(tile, claimed: boolean)
+	tile.claimed = claimed
+	local spot = tile.spot
+	if not spot then
+		return
+	end
+	local at = if claimed then spot.claimed else spot.normal
+	local size = at.size
+	tile.picture.Position, tile.picture.Size = at.position, UDim2.fromOffset(size, size)
+	tile.sunburst.Position, tile.sunburst.Size = at.position, UDim2.fromOffset(size * at.rays, size * at.rays)
+	if tile.tall and not claimed then
+		tile.badge.Position, tile.badge.Size = spot.tallBadge, UDim2.fromOffset(size * 0.36, size * 0.36)
+	else
+		local badge = if tile.tall then 0.36 else 0.5
+		tile.badge.Position = UDim2.fromOffset(at.position.X.Offset + size * 0.36, at.position.Y.Offset + size * 0.28)
+		tile.badge.Size = UDim2.fromOffset(size * badge, size * badge)
+	end
+	local tick = math.max(size, 40) * 0.92
+	tile.tick.Position, tile.tick.Size = at.position + UDim2.fromOffset(0, size * 0.04), UDim2.fromOffset(tick, tick)
+	tile.title.Visible = not claimed and tile.tag == nil
+	if tile.name then
+		tile.name.Visible = not claimed
+	end
+	if tile.tag then
+		tile.tag.Visible = not claimed
+	end
+end
+
 -- What every tile shows now: its reward (week 1 or its repeat), claimed, ready or still.
 local function render()
 	if animating or not gridFrame then
@@ -316,6 +347,7 @@ local function render()
 		tile.dim.Visible = claimed
 		tile.tabDim.Visible = claimed
 		tile.tick.Visible = claimed
+		placePicture(tile, claimed)
 		tile.tickScale.Scale = 1
 		tile.ready = shown.Ready == day
 		tile.glow.Visible = tile.ready
@@ -470,6 +502,7 @@ claim = function()
 		dim.BackgroundTransparency = 1
 		TweenService:Create(dim, TweenInfo.new(0.25), { BackgroundTransparency = 0.42 }):Play()
 	end
+	placePicture(tile, true) -- (the words go, the picture moves to the middle under the tick)
 	tile.tick.Visible = true
 	tile.tickScale.Scale = 2.4
 	tile.tick.ImageTransparency = 1
@@ -529,6 +562,7 @@ window = ShowcaseKit.Window("DailyWindow", "Daily Rewards", {
 		gridFrame.Size = UDim2.fromOffset(width, gridHeight)
 		for day, tile in tiles do
 			local w, h, x, y
+			local normal -- (where the picture sits on an unclaimed tile)
 			if tile.tall then
 				w, h, x, y = tallWidth, gridHeight - tabRise, 3 * (cell + gap), tabRise
 			else
@@ -552,16 +586,13 @@ window = ShowcaseKit.Window("DailyWindow", "Daily Rewards", {
 				local zoneTop = top + tagHeight + 6
 				local zone = h - nameHeight - 12 - zoneTop
 				local size = math.min(zone, w * 0.95)
-				tile.picture.Position, tile.picture.Size = UDim2.fromOffset(w / 2, zoneTop + zone / 2), UDim2.fromOffset(size, size)
-				tile.sunburst.Position, tile.sunburst.Size = tile.picture.Position, UDim2.fromOffset(size * 1.6, size * 1.6)
-				tile.badge.Position, tile.badge.Size = UDim2.fromOffset(w * 0.76, zoneTop + zone * 0.86), UDim2.fromOffset(size * 0.36, size * 0.36)
+				normal = { position = UDim2.fromOffset(w / 2, zoneTop + zone / 2), size = size, rays = 1.6 }
 				tile.title.Position, tile.title.Size = UDim2.fromOffset(0, 0), UDim2.fromOffset(0, 0)
 			elseif w > h * 1.25 then
 				-- a wide, short tile (a phone's short window): the picture on the left, its name beside it (the short one)
 				tile.narrow = true
 				local size = math.min(h - top + 4, w * 0.4) -- (the name gets the rest: "Twinblade" whole at 13.5 px)
-				tile.picture.Position, tile.picture.Size = UDim2.fromOffset(6 + size / 2, top + (h - top) / 2), UDim2.fromOffset(size, size)
-				tile.sunburst.Position, tile.sunburst.Size = tile.picture.Position, UDim2.fromOffset(size * 1.5, size * 1.5)
+				normal = { position = UDim2.fromOffset(6 + size / 2, top + (h - top) / 2), size = size, rays = 1.5 }
 				tile.title.Position, tile.title.Size = UDim2.fromOffset(size + 8, top), UDim2.fromOffset(w - size - 14, h - top - 4)
 			else
 				tile.narrow = false
@@ -570,14 +601,16 @@ window = ShowcaseKit.Window("DailyWindow", "Daily Rewards", {
 				local zoneTop = top + titleHeight
 				local zone = h - zoneTop - 2
 				local size = math.min(zone * 1.08, w * 0.92)
-				tile.picture.Position, tile.picture.Size = UDim2.fromOffset(w / 2, zoneTop + zone / 2), UDim2.fromOffset(size, size)
-				tile.sunburst.Position, tile.sunburst.Size = tile.picture.Position, UDim2.fromOffset(size * 1.7, size * 1.7)
+				normal = { position = UDim2.fromOffset(w / 2, zoneTop + zone / 2), size = size, rays = 1.7 }
 			end
-			if not tile.tall then
-				local picture, size = tile.picture.Position, tile.picture.Size.X.Offset
-				tile.badge.Position = UDim2.fromOffset(picture.X.Offset + size * 0.36, picture.Y.Offset + size * 0.28)
-				tile.badge.Size = UDim2.fromOffset(size * 0.5, size * 0.5)
-			end
+			-- claimed: no words, the picture alone in the middle under the tab, the big tick over it
+			local claimedSize = math.min(h - top - 10, w * (if tile.tall then 0.8 else 0.78))
+			tile.spot = {
+				normal = normal,
+				claimed = { position = UDim2.fromOffset(w / 2, top + (h - top) / 2), size = claimedSize, rays = 1.5 },
+				tallBadge = UDim2.fromOffset(w * 0.76, normal.position.Y.Offset + normal.size * 0.36),
+			}
+			placePicture(tile, tile.claimed == true)
 			for index, sparkle in tile.sparkles do
 				local spot = ({ Vector2.new(0.14, 0.3), Vector2.new(0.86, 0.38), Vector2.new(0.2, 0.86), Vector2.new(0.82, 0.82) })[index]
 				sparkle.Position, sparkle.Size = UDim2.fromOffset(w * spot.X, h * spot.Y), UDim2.fromOffset(28, 28)
