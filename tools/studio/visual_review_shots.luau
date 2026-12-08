@@ -1732,6 +1732,77 @@ shot("ui/window_pets_picked", function()
 	local pick = guiPath(`PetsWindow.Root.Panel.Box.Content.Grid.{first.Uid}.Card.Pick`) -- (each card in its cell)
 	return { Clicks = { menu("Pets"), pick }, Close = { pick, closeOf("Pets") }, Wait = 1.5 }
 end, PHONES)
+-- The cards in every rarity's colour (debug PetsSample: one pale pet of each rarity, the Mythic equipped, the
+-- Legendary locked, a Golden pet, five Snow Bunnies for "Golden ready"), three shots down the list (a window shows a
+-- row or so): from the Mythic, from the Seal Pup (picked: the selected look), from the first Snow Bunny ("Golden ready";
+-- the last pet if the bunny shares the Seal Pup's row). This replaces the Studio save's pets; the other shots give what
+-- they need again.
+for row = 1, 3 do
+	shot(`ui/window_pets_rarities{if row > 1 then "_row" .. row else ""}`, function()
+		dbg("SetRebirths", { Rebirths = 10 })
+		local before = (pets()[1] or {}).Uid
+		dbg("PetsSample")
+		local asked = os.clock() -- (the sample's new uids reach the client a moment later: wait for them, or the
+		while (pets()[1] or {}).Uid == before and os.clock() - asked < 5 do -- clicks below would name cards that are gone)
+			task.wait(0.1)
+		end
+		onlyBuildings({})
+		home()
+		uiCamera()
+		task.wait(1)
+		local sorted = PetRules.Sorted(pets())
+		local uidOf = {}
+		for _, pet in sorted do
+			uidOf[pet.CreatureId] = uidOf[pet.CreatureId] or pet.Uid
+		end
+		local last = sorted[#sorted]
+		task.spawn(function() -- (once the window shows: keep its list scrolled to the row's pet until after the capture)
+			local window = me.PlayerGui:WaitForChild("PetsWindow", 10)
+			local root = window and window:FindFirstChild("Root")
+			local started = os.clock()
+			while root and not root.Visible and os.clock() - started < 10 do
+				task.wait(0.05)
+			end
+			local grid = window and window:FindFirstChild("Grid", true)
+			if not (grid and grid:IsA("ScrollingFrame")) then
+				return
+			end
+			local function cellOf(uid)
+				return uid and grid:FindFirstChild(uid)
+			end
+			local opened = os.clock() -- (the cards are built once the window opens: wait for the sample's)
+			while not cellOf(uidOf.AuroraFox) and os.clock() - opened < 5 do
+				task.wait(0.05)
+			end
+			task.wait(0.2)
+			local cell = cellOf(uidOf.AuroraFox)
+			if row == 2 then
+				cell = cellOf(uidOf.SealPup)
+			elseif row == 3 then
+				local seal, bunny = cellOf(uidOf.SealPup), cellOf(uidOf.SnowBunny)
+				cell = if seal and bunny and math.abs(bunny.AbsolutePosition.Y - seal.AbsolutePosition.Y) > 3 then bunny else cellOf(last and last.Uid)
+			end
+			if not cell then
+				return
+			end
+			-- (CanvasPosition is in screen pixels, after the window's UIScale: the cell's own place on the canvas, measured
+			-- once: measured every frame, its rounding crept the list down to its end)
+			local top = cell.AbsolutePosition.Y - grid.AbsolutePosition.Y + grid.CanvasPosition.Y
+			local target = Vector2.new(0, math.max(0, top - 6))
+			local held = os.clock()
+			while os.clock() - held < 5 do
+				grid.CanvasPosition = target
+				task.wait()
+			end		end)
+		local clicks, close = { menu("Pets") }, { closeOf("Pets") }
+		if row == 2 and uidOf.SealPup then
+			local pick = guiPath(`PetsWindow.Root.Panel.Box.Content.Grid.{uidOf.SealPup}.Card.Pick`)
+			table.insert(clicks, pick)
+			table.insert(close, 1, pick) -- (picked again before closing: no pet stays picked)
+		end
+		return { Clicks = clicks, Close = close, Wait = 2.5 }
+	end, PHONES)
+end
 
 shot("ui/giant_behind_window", function()
 	equipGiantsAndFriends()

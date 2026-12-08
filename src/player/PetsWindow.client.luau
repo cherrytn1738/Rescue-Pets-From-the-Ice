@@ -13,7 +13,6 @@ local TextService = game:GetService("TextService")
 
 local CreatureConfig = require(ReplicatedStorage.CreatureConfig)
 local EconomyRules = require(ReplicatedStorage.EconomyRules)
-local IceLooks = require(ReplicatedStorage.IceLooks)
 local MonetizationConfig = require(ReplicatedStorage.MonetizationConfig)
 local PetRules = require(ReplicatedStorage.PetRules)
 local VariantConfig = require(ReplicatedStorage.VariantConfig)
@@ -32,6 +31,7 @@ local Colors = UIKit.Colors
 local OUTLINE = UITheme.Panel.Colours.Outline
 
 local LIP = UITheme.Panel.Tile.Lip + 1 -- (each card's cell holds the card and its hard lip under it: ShowcaseKit.CardCell)
+local PetCard = UITheme.PetCard -- (each pet's card in its rarity's colour)
 -- A PC: the slots in a row with the sort and filter buttons stacked at its right, the summary pills in a row under
 -- them, the grid, the actions along the bottom.
 local TILE = 150
@@ -52,7 +52,9 @@ local SHORT_BUTTON = 44
 local SHORT_TILE = 168 -- (a phone's card at least this wide, so its name and bonus read at 13.5 px or more: the row's
 -- cards share the width; four on an 844x390 phone, three on a 667x375 one)
 local SHORT_CARD_TEXT = 34 -- a card's bonus under its picture (its one-line name lies over the picture's foot)
-local MIN_TEXT = 18 -- on a phone, the card's text never smaller (13.5 px at its 0.75 window scale)
+-- On a phone, the card's text is never smaller than this, in screen pixels: a UITextSizeConstraint's sizes are the
+-- pixels drawn, after the window's UIScale (an 18 here drew 18 px and pushed a name's second word out of its box).
+local MIN_TEXT = 13.5
 local MESSAGE_SECONDS = 3
 local textLimits = {} -- every card's name and bonus UITextSizeConstraint: their minimum follows the layout
 local slotSize = SLOT
@@ -88,6 +90,19 @@ local slotCards = {} -- [index] = the slot's card
 local slotKeys = {} -- [index] = what the slot shows now ("pet:<uid>:<look>", "lock:<key>", "empty")
 local refresh -- (below; a layout change between the phone and the PC layouts redraws the window)
 
+-- The window's scale on screen: every UIScale above a GUI object (screen pixels per window unit).
+local function scaleOf(item: Instance): number
+	local scale, node = 1, item
+	while node and not node:IsA("ScreenGui") do
+		local uiScale = node:FindFirstChildWhichIsA("UIScale")
+		if uiScale then
+			scale *= uiScale.Scale
+		end
+		node = node.Parent
+	end
+	return scale
+end
+
 -- A card's picture, name, bonus and title sticker: on a PC the name (two lines) and the bonus under the picture; on a
 -- phone the name on one line over the picture's foot and the bonus under it.
 local function placeCard(tile)
@@ -97,7 +112,8 @@ local function placeCard(tile)
 	if shortLayout then
 		-- one line, or two when the name doesn't fit the card at the phone's smallest size (three cards a row on a
 		-- 667x375 phone: "Woolly Mammoth Calf")
-		local room = gridLayout.CellSize.X.Offset - 24
+		-- (measured in screen pixels: the name's room in window units times the window's scale)
+		local room = (gridLayout.CellSize.X.Offset - 24) * scaleOf(tile.card)
 		local wide = TextService:GetTextSize(tile.name.Text, MIN_TEXT, tile.name.Font, Vector2.new(1e4, 1e4)).X
 		local nameHeight = if wide > room then 42 else 24
 		nameTop = -26 - nameHeight
@@ -538,7 +554,19 @@ function refresh()
 		local tile = tiles[pet.Uid]
 		if not tile then
 			local creature = CreatureConfig.Get(pet.CreatureId)
-			local cell, card = ShowcaseKit.CardCell(grid, pet.Uid, if pet.Golden then "Gold" else "Slate")
+			-- the card in its rarity's colour (UITheme.PetCard), the HUD tiles' checker; a Golden pet's in a gold rim
+			local cell, card = ShowcaseKit.CardCell(grid, pet.Uid, "Rarity" .. creature.Rarity)
+			local frost = card:FindFirstChild("Frost") :: ImageLabel?
+			if frost then
+				frost.TileSize = UDim2.fromOffset(PetCard.Checker, PetCard.Checker)
+				frost:FindFirstChildOfClass("UIGradient").Transparency = NumberSequence.new(PetCard.CheckerFade[1], PetCard.CheckerFade[2])
+			end
+			if pet.Golden then
+				local rim = card:FindFirstChild("Border") and card.Border:FindFirstChildOfClass("UIStroke")
+				if rim then
+					rim.Color = PetCard.GoldenRim
+				end
+			end
 			local holder = Instance.new("Frame")
 			holder.Name = "Picture"
 			holder.BackgroundTransparency = 1
@@ -547,7 +575,8 @@ function refresh()
 			holder.Parent = card
 			local view = PetViewport.new(holder, pet.CreatureId, if pet.Golden then "Golden" else "Normal", pet.Variant)
 			-- "Royal Frosted Seal Pup" (title, variant, creature)
-			local name = UIKit.Label(card, "Name", (if pet.Golden then "Golden " else "") .. TitleRules.Name(creature.Name, pet.Variant, pet.Title), 20, nil, true)
+			local name = UIKit.Label(card, "Name", (if pet.Golden then "Golden " else "") .. TitleRules.Name(creature.Name, pet.Variant, pet.Title), 20, PetCard.Name, true)
+			name.Outline.Thickness = PetCard.TextOutline
 			-- a Rare title and up: a small sticker in its tier's colour, at the picture's foot
 			local sticker = nil
 			local titleTier = TitleRules.TierOf(pet.Title)
@@ -600,7 +629,8 @@ function refresh()
 			name.TextXAlignment = Enum.TextXAlignment.Center
 			name.ZIndex = 6
 			-- (the card's bonus: the pick and "+X%", big; the summary's pill above spells out "breaking")
-			local bonus, setBonus = ShowcaseKit.BreakingBonus(card, "Bonus", 24, IceLooks.RarityColors[creature.Rarity], true, true)
+			local bonus, setBonus = ShowcaseKit.BreakingBonus(card, "Bonus", 24, PetCard.Bonus, true, true)
+			bonus.Text.Outline.Thickness = PetCard.TextOutline
 			local bonusLimit = bonus.Text:FindFirstChildWhichIsA("UITextSizeConstraint")
 			if bonusLimit then
 				bonusLimit.MinTextSize = if shortLayout then MIN_TEXT else 1
@@ -658,11 +688,17 @@ function refresh()
 		tile.tick.Visible = table.find(data.Equipped, pet.Uid) ~= nil
 		tile.lockMark.Visible = pet.Locked == true
 		tile.ready.Visible = goldenReady[PetRules.KindOf(pet)] == pet.Uid
+		-- picked: a thick white outline and a little bigger (reads on every rarity's colour); its lip follows
+		local picked = selected == pet.Uid
 		local stroke = tile.card:FindFirstChildOfClass("UIStroke")
 		if stroke then
-			stroke.Color = if selected == pet.Uid then Color3.fromRGB(255, 230, 90) else OUTLINE
-			stroke.Thickness = if selected == pet.Uid then 7 else 5
+			stroke.Color = if picked then PetCard.Selected.Outline else OUTLINE
+			stroke.Thickness = if picked then PetCard.Selected.Thickness else 5
 		end
+		local grow = if picked then PetCard.Selected.Grow else 0
+		tile.card.Position = UDim2.fromScale(-grow, -grow)
+		tile.card.Size = UDim2.new(1 + 2 * grow, 0, 1 + 2 * grow, -LIP)
+		tile.cell.ZIndex = if picked then 2 else 1
 	end
 	for uid, tile in tiles do
 		if not seen[uid] then

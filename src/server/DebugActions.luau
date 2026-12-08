@@ -515,6 +515,35 @@ local ACTIONS = {
 			return `{target.Name} got {given} x {args.Creature}`
 		end,
 	},
+	{
+		-- (the Pets window's review shots: a card of every rarity, mostly white and pale pets, the hardest on a colour)
+		Id = "PetsSample", Group = "Ice block", Label = "Pets: replace the target's pets with one of each rarity (equipped, locked, Golden, Golden ready)",
+		Run = function(target)
+			local data = dataOf(target)
+			local function pet(creatureId: string, extra: { [string]: any }?)
+				local entry = { Uid = HttpService:GenerateGUID(false), CreatureId = creatureId, Golden = false }
+				for key, value in extra or {} do
+					entry[key] = value
+				end
+				data.BookSeen[creatureId] = math.max(data.BookSeen[creatureId] or 0, 1) -- (no "Added to the Book" card)
+				return entry
+			end
+			local mythic = pet("AuroraFox")
+			data.Pets = {
+				mythic,
+				pet("SnowPhoenix", { Locked = true }),
+				pet("MammothCalf"),
+				pet("PolarBearCub"),
+				pet("ArcticFoxKit", { Golden = true }),
+				pet("SealPup"),
+				pet("SnowBunny"), pet("SnowBunny"), pet("SnowBunny"), pet("SnowBunny"), pet("SnowBunny"), -- (Golden ready)
+			}
+			data.Equipped = { mythic.Uid }
+			PetService.Publish(target, data)
+			PlayerData.MarkImportant(target)
+			return `{target.Name}: {#data.Pets} sample pets, one equipped`
+		end,
+	},
 	-- Variants (VariantRules; docs/GAME_DESIGN.md "Variants")
 	{
 		Id = "GiveVariantPet", Group = "Ice block", Label = "Pets: give a creature with a variant (Golden optional)",

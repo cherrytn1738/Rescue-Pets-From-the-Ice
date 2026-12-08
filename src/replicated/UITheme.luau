@@ -79,6 +79,32 @@ UITheme.CardPalettes = {
 	Locked = { top = rgb(66, 76, 96), bottom = rgb(36, 42, 58), rim = rgb(118, 130, 156), name = rgb(196, 206, 224) },
 }
 
+-- The Pets window's cards: each in its pet's rarity colour (the hue of IceLooks.RarityColors, the Book's tabs and the
+-- rarity labels), a bright gradient lighter at the top, with the HUD tiles' checker and outline. Most pets are white or
+-- icy, so every gradient is deep enough for white to stand out (at least 2.3:1 at its top, 3.5:1 in the middle, where
+-- the pet stands; the plain Common, Uncommon and Legendary colours gave white under 1.7:1). Registered as card palettes
+-- "Rarity<Id>" below.
+UITheme.PetCard = {
+	Rarities = {
+		Common = { top = rgb(126, 150, 190), bottom = rgb(56, 74, 112), rim = rgb(196, 212, 238), name = WHITE },
+		Uncommon = { top = rgb(70, 185, 100), bottom = rgb(18, 105, 58), rim = rgb(170, 245, 185), name = WHITE },
+		Rare = { top = rgb(62, 145, 240), bottom = rgb(22, 62, 175), rim = rgb(170, 215, 255), name = WHITE },
+		Epic = { top = rgb(155, 85, 235), bottom = rgb(78, 32, 160), rim = rgb(215, 185, 255), name = WHITE },
+		Legendary = { top = rgb(235, 150, 30), bottom = rgb(170, 78, 10), rim = rgb(255, 215, 140), name = WHITE },
+		Mythic = { top = rgb(232, 88, 180), bottom = rgb(138, 24, 110), rim = rgb(255, 190, 230), name = WHITE },
+	},
+	Checker = 26, -- (the HUD tiles' faint checker: UITheme.Hud.Tile Checker and CheckerFade)
+	CheckerFade = { 0.88, 0.94 },
+	Name = WHITE, -- the pet's name, and its bonus in gold, each with a heavy outline
+	Bonus = rgb(255, 226, 122),
+	TextOutline = 3,
+	GoldenRim = rgb(255, 214, 64), -- a Golden pet's card: its rarity's colour inside a gold rim
+	Selected = { Outline = WHITE, Thickness = 7, Grow = 0.03 }, -- the picked card: a thick white outline, 6% bigger
+}
+for id, palette in UITheme.PetCard.Rarities do
+	UITheme.CardPalettes["Rarity" .. id] = palette
+end
+
 -- Progress bars: an ice-blue fill in a dark recessed trough.
 UITheme.Progress = { trough = rgb(10, 26, 48), top = rgb(150, 240, 255), bottom = rgb(40, 150, 240), bevel = rgb(16, 80, 160) }
 

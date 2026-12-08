@@ -10,7 +10,8 @@ pets on the Studio save, turns the Christmas event on (this test server), then f
 (the mouse, so the touch layout stays), measures every visible text on every tab, and closes it again.
 
 A text's size is what it is drawn at on that phone, in its pixels: TextSize times the UIScales above it, or for
-TextScaled the largest size whose text fits its box (TextService, wrapped if it wraps), within its UITextSizeConstraint.
+TextScaled the largest size whose text fits its box (TextService, wrapped if it wraps), within its UITextSizeConstraint
+(whose sizes are already screen pixels: the UIScales don't change them).
 It prints, per screen, the texts under --min (path, size, text), any text that doesn't fit its box (cut off or spilling
 over its neighbours: TextFits, or for TextScaled its minimum size bigger than what fits) and the smallest size seen, and exits non-zero if any are found. StudioScreenSize is cleared at the end.
 """
@@ -151,7 +152,9 @@ local function drawnSize(label)
 	end
 	local fits = best
 	if constraint then
-		best = math.clamp(best, constraint.MinTextSize * k, constraint.MaxTextSize * k)
+		-- (a constraint's sizes are screen pixels, after the UIScales: a MinTextSize of 18 draws 18 px however small
+		-- the window is scaled, measured 2026-12-08)
+		best = math.clamp(best, constraint.MinTextSize, constraint.MaxTextSize)
 	end
 	-- (a scaled label's TextFits judges it at TextSize, not the size drawn: it spills only when its minimum is bigger
 	-- than the largest size that fits)

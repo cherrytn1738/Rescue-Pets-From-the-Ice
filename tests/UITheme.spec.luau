@@ -81,6 +81,18 @@ return function(sources)
 			check(contrast(C.Outline, palette.top) >= 3, "the outline stands out on the " .. name .. " card")
 		end
 	end
+	-- The Pets window's rarity cards: a white or pale pet stands out on every rarity's colour (UITheme.PetCard).
+	local white = Color3.new(1, 1, 1)
+	for _, rarity in { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic" } do
+		local palette = UITheme.PetCard.Rarities[rarity]
+		check(palette ~= nil and UITheme.CardPalettes["Rarity" .. rarity] == palette, "a card palette for " .. rarity .. " pets")
+		if palette then
+			check(contrast(white, palette.top) >= 2.3, "a white pet stands out at the top of the " .. rarity .. " card")
+			check(contrast(white, palette.top:Lerp(palette.bottom, 0.5)) >= 3.5, "a white pet stands out in the middle of the " .. rarity .. " card")
+			check(palette.top.R + palette.top.G + palette.top.B > palette.bottom.R + palette.bottom.G + palette.bottom.B, "the " .. rarity .. " card is lighter at the top")
+		end
+	end
+	check(contrast(UITheme.PetCard.Name, C.Outline) >= 7 and contrast(UITheme.PetCard.Bonus, C.Outline) >= 7, "a pet card's name and bonus against their outline")
 
 	-- No old asset ids --------------------------------------------------------------------------------
 	-- The only images allowed in the UI files are the public library ones in UITheme.Assets; the

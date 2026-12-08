@@ -3,16 +3,21 @@
 The Pets window (`src/player/PetsWindow.client.luau`), opened from the PETS menu tile. It follows `../UI_STYLE.md` and
 the shared panel shell.
 
-Pictures, each at 1920x1080 (the Device Simulator on HD 1080 at Actual Resolution), 844x390 and 667x375, in three
-states: the window as it opens (`window_pets`), a pet picked at Rebirth 2, so three slots are locked
-(`window_pets_picked`), and "Delete all below" (`window_pets_cleanup`):
+Pictures, each at 1920x1080 (the Device Simulator on HD 1080 at Actual Resolution), 844x390 and 667x375: the window as it
+opens (`window_pets`), a pet picked at Rebirth 2, so three slots are locked (`window_pets_picked`), "Delete all below"
+(`window_pets_cleanup`), and the rarity cards (`window_pets_rarities`, `_row2`, `_row3`: debug "Pets: replace the
+target's pets with one of each rarity", `PetsSample`: the Mythic Aurora Kitsune equipped, the Legendary Blizzard Phoenix
+locked, the Epic Woolly Mammoth Calf, a Golden Arctic Fox Kit, the Rare Polar Bear Cub, the Uncommon Seal Pup picked in
+row 2, five Common Snow Bunnies "Golden ready"; each shot scrolls the list to its pet's row):
 
-- **Before:** `before/ui/` (main's code, all of it, from the same save state as the after).
+- **Before:** `before/ui/` (main's code, all of it, from the same save state as the after; the rarity shots' before
+  is the redesigned window with the old slate cards).
 - **After:** `shots/ui/`.
 - **Side by side:** `BEFORE_AFTER.png`.
 
 Retake with `python tools/visual_review.py --only ui/window_pets --only ui/window_pets_cleanup --only
-ui/window_pets_picked --out store-assets/visual-review/ui-redesign/pets/shots`.
+ui/window_pets_picked --only ui/window_pets_rarities --only ui/window_pets_rarities_row2 --only
+ui/window_pets_rarities_row3 --out store-assets/visual-review/ui-redesign/pets/shots`.
 
 ## What's wrong now
 
@@ -39,10 +44,14 @@ ui/window_pets_picked --out store-assets/visual-review/ui-redesign/pets/shots`.
 - **Summary:** three pills with a picture each, in a row under the slots: the green tick and "4/7" (slots filled), the
   pick and "+1200% breaking" in gold, the Pets picture and "55/50": blue, amber from 45 pets, red over 50 with "Too many
   pets!".
-- **Cards:** the same content and palettes (slate, gold for Golden; the variant badge, the title sticker, "Golden
-  ready", the lock, the 3D picture, the name, the pick and "+400%"), with corner 18, the 5 px Outline and a 6 px hard
-  lip, straight on the panel (`ShowcaseKit.OpenList`). The equipped tick is the Tick picture. A picked card's outline
-  turns gold and thicker, as now.
+- **Cards:** the same content (the variant badge, the title sticker, "Golden ready", the lock, the 3D picture, the
+  name, the pick and "+400%"), with corner 18, the 5 px Outline and a 6 px hard lip, straight on the panel
+  (`ShowcaseKit.OpenList`). The equipped tick is the Tick picture.
+- **Card colours (2026-12-08; `UI_STYLE.md`, "A pet's card is in its rarity's colour"):** each card in its pet's
+  rarity colour (`UITheme.PetCard.Rarities`), a vertical gradient deepened so a white pet reads (white on the top at
+  least 2.3:1, halfway down at least 3.5:1; the slate cards' top was 2.4:1), with the menu tiles' frosty checker. Name
+  white, bonus gold, both with a 3 px dark outline. A Golden pet keeps its rarity's colour with a gold outline. A
+  picked card: a 7 px white outline and grown 3% over its neighbours (a gold ring vanished on the Legendary card).
 - **Actions:** chunky, Title Case: "Equip Best" green, "Equip"/"Unequip" and "Lock"/"Unlock" blue, "Golden (5)" gold,
   "Delete"/"Sure?"/"Delete Below…" red; navy (Done) while they can't be used.
 - **Answers:** a pill just above the actions for 3 seconds: green when done, red when refused or unanswered.
@@ -53,7 +62,8 @@ ui/window_pets_picked --out store-assets/visual-review/ui-redesign/pets/shots`.
   without "Too many pets!": its red says it), then the grid, then the actions along the bottom. Four cards across on
   844x390, three on 667x375 (there the window stands beside the menu, and a fourth card would draw its name under
   13 px). A card's name takes one line over its picture's foot, two when it doesn't fit (Woolly Mammoth Calf), so the
-  picture keeps its size. The rarity buttons of "Delete all below" go in two rows (3 and
+  picture keeps its size. Its floor is `MIN_TEXT = 13.5` screen px (a `UITextSizeConstraint` counts screen pixels after
+  the UIScale: the old floor of 18 cut "Blizzard Phoenix" and "Woolly Mammoth Calf" to their first word). The rarity buttons of "Delete all below" go in two rows (3 and
   2), so each name reads at 13 px or more.
 
 ## Unchanged

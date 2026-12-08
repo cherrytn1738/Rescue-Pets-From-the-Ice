@@ -34,7 +34,9 @@ kit piece exists.
   - body 26 px / 3-4 px
 - **Smallest text: 13 screen px** on every supported screen (`tools/text_size_audit.py --min 13`). On a phone a
   screen's scale floor keeps it there. A footnote may grow on its own so it stays at 13 px (the Codes window's
-  `MinPx`).
+  `MinPx`). A `UITextSizeConstraint`'s `MinTextSize`/`MaxTextSize` (and `TextScaled`) count **screen pixels after
+  the UIScales**, not the window's units: a floor of 18 under a 0.75 scale is 18 px, not 13.5, and cuts words off a
+  phone's card. Write such floors in px (the Pets window's `MIN_TEXT = 13.5`).
 - **Pictures over words.** A screen shows an icon (`UITheme.Icons`) wherever one says it.
   - If an icon is missing, its spec lists it; nothing draws text in its place.
   - Short words only: a button says one or two words, a line of body text one short sentence.
@@ -120,6 +122,18 @@ sets `UIKit.Window`'s `panel` option, whose sizes and colours are `UITheme.Panel
   (`ShowcaseKit.ChunkyCard`: the lip is a sibling that follows the card's place, size and visibility).
 - **Cards in a grid or list:** each a cell holding the card and its lip (`ShowcaseKit.CardCell`), so the layout moves
   both; the list sits straight on the panel (`ShowcaseKit.OpenList`): on a darker well the lips don't read.
+- **A pet's card is in its rarity's colour** (the Pets window; `UITheme.PetCard.Rarities`, registered as the card
+  palettes `Rarity<Name>`), never grey:
+  - The rarity's hue (the one the Book's tabs and the rarity labels use) as a bright vertical gradient, lighter top,
+    deeper bottom, with the menu tiles' faint frosty checker and the 5 px dark outline and lip.
+  - The pet stays the hero: most pets are white or icy, so each gradient is deepened until white reads on it, at
+    least 2.3:1 at the top and 3.5:1 halfway down (`tests/UITheme.spec.luau`). The plain rarity colours (Common's
+    pale blue-grey, Uncommon's light green, Legendary's gold) give white only about 1.5:1. A new rarity whose colour
+    washes white out gets a deeper gradient, not grey.
+  - Name white, bonus gold (#FFE27A), both with a 3 px dark outline (on top of the colour, not beside it).
+  - Badges stay as they are (padlock, tick, "Golden ready", the variant glow); a Golden pet's outline is gold.
+  - **Selected:** a 7 px white outline and the card grown 3% over its neighbours (`UITheme.PetCard.Selected`), so it
+    reads on every colour; a gold ring vanished on the Legendary card.
 - **Bars:** a progress bar in a panel window is in the input look (`ShowcaseKit.InputBar`: #0E1C33, a 3 px #3E6BA3
   outline, fully rounded), its fill a chunky kind's colours (blue while it climbs, green when done).
 - **Narrow cards:** when a card gets too narrow for its lines side by side (a small phone, the window beside the
