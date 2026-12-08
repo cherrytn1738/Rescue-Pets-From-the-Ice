@@ -118,6 +118,10 @@ sets `UIKit.Window`'s `panel` option, whose sizes and colours are `UITheme.Panel
   beside them.
 - **Cards:** the colour cards keep their palettes, with corner 18, the 5 px Outline and a 6 px hard lip under them
   (`ShowcaseKit.ChunkyCard`: the lip is a sibling that follows the card's place, size and visibility).
+- **Cards in a grid or list:** each a cell holding the card and its lip (`ShowcaseKit.CardCell`), so the layout moves
+  both; the list sits straight on the panel (`ShowcaseKit.OpenList`): on a darker well the lips don't read.
+- **A window's amount:** what the player has (crystals in the Upgrades window) is a blue pill with the amount's picture
+  and the number, no words, at the right of the tab row.
 - **Stickers on a short card:** a sticker never covers a card's honest label (a luck boost's badge). When the card's
   own button already says it (OWNED), a short card leaves the sticker out.
 - **Strips (a word and its pictures):** a short word and a row of pictures in a pill's colours, fully rounded, for a

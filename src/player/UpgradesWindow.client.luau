@@ -1,31 +1,36 @@
--- The Upgrades panel (docs/GAME_DESIGN.md, "Screens" and "Upgrades in detail"): a grid of square
+-- The Upgrades panel (docs/GAME_DESIGN.md, "Screens" and "Upgrades in detail"; its design
+-- store-assets/visual-review/ui-redesign/upgrades/SPEC.md, in the panel shell): a grid of square
 -- upgrade tiles sorted by price, dimmed until affordable, with an Owned tab. The list is the next tier
 -- of each upgrade line (EconomyRules.UpgradeList); the server checks every unlock rule and price
 -- (BuyUpgrade). Picture-first: each tile leads with a big icon (UITheme.Icons, rendered from the game's models: the
 -- tool, the building with an up-arrow badge, Frost Touch, the ice upgrades; without the picture, its kind's emoji) and a
 -- big number (EconomyRules.Badge: "30/tap", "x2", "+10%", "-1 s"), its name small under it, and the price on its button.
--- The bottom line shows your crystals, or for a few seconds the answer to a purchase.
+-- A pill beside the tabs shows your crystals (the crystal and the amount); the answer to a purchase shows for a few
+-- seconds in a pill at the bottom.
 -- The Tools tab shows all 18 tools in order, each owned one with its tap damage big ("30/tap"): the one in your hand
--- says EQUIPPED, every other one you own this run has an EQUIP button (the EquipTool remote: the server checks you own
+-- says Equipped, every other one you own this run has an Equip button (the EquipTool remote: the server checks you own
 -- it and swaps the tool in your hand); then the next one (its price, or the block level it waits for, and a buy button),
 -- and dark silhouettes of the later ones with their price. The Owned tab shows an empty crate ("Nothing yet") until something is bought this run.
 -- The Tools tab starts with the Exclusive section: the daily calendar's exclusive tools (UpgradeConfig.ExclusiveTools),
--- each with an EXCLUSIVE sticker, the damage it hits with (the best tool owned: "= your best"), and EQUIP once won
--- (EquipTool with its id), EQUIPPED while held, or "DAILY DAY 6/7" until won.
+-- each with an EXCLUSIVE sticker, the damage it hits with (the best tool owned: "= your best"), and Equip once won
+-- (EquipTool with its id), Equipped while held, or "Daily Day 6/7" until won.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local EconomyRules = require(ReplicatedStorage.EconomyRules)
 local NumberFormat = require(ReplicatedStorage.NumberFormat)
 local ShowcaseKit = require(ReplicatedStorage.ShowcaseKit)
 local UIKit = require(ReplicatedStorage.UIKit)
+local UITheme = require(ReplicatedStorage.UITheme)
 local UpgradeConfig = require(ReplicatedStorage.UpgradeConfig)
 local ClientState = require(script.Parent.ClientState)
 
 local remote = ReplicatedStorage:WaitForChild("BuyUpgrade") :: RemoteFunction
 local equipRemote = ReplicatedStorage:WaitForChild("EquipTool") :: RemoteFunction
 local Colors = UIKit.Colors
+local TextService = game:GetService("TextService")
 
 local TILE = 196
+local LIP = 6 -- (each tile's cell holds the card and its hard lip under it: ShowcaseKit.CardCell)
 local SHORT = 420 -- a window shorter than this (a landscape phone): compact tiles, so a whole row shows with its buttons
 local MIN_NAME = 18 -- a compact tile's name never smaller (13.5 px at a phone's 0.75 window scale)
 local KIND_LOOK = {
@@ -37,7 +42,7 @@ local KIND_LOOK = {
 }
 
 local MESSAGE_SECONDS = 3
-local messageUntil = 0
+local messageToken = 0
 
 -- The icon key (UITheme.Icons) for an upgrade, and whether the up-arrow badge goes on it.
 local function iconFor(upgrade): (string, boolean)
@@ -52,29 +57,44 @@ local function iconFor(upgrade): (string, boolean)
 end
 
 local view = "Shop"
-local tabs, grid, gridLayout, feedback, empty, emptyPicture, emptyText
+local tabs, grid, gridLayout, feedback, setFeedback, crystals, setCrystals, empty, emptyPicture, emptyText
 local compact = false
 local placeTile
 local tiles = {}
 local busy = false
 
+-- The room the crystals pill takes beside the tabs (sized for the longest amount, "888.8Qa").
+local function crystalsRoom(): number
+	local size = crystals.Text.TextSize
+	return TextService:GetTextSize("888.8Qa", size, crystals.Text.Font, Vector2.new(1e6, 1e6)).X + crystals.Size.Y.Offset + 48 -- (its picture, padding and gap)
+end
+
 local window = ShowcaseKit.Window("UpgradesWindow", "Upgrades", {
+	look = "Panel",
+	cornerIcon = UIKit.IconImage("Upgrades"),
 	width = 940,
 	height = 640,
 	onLayout = function(width, height)
-		tabs.frame.Position, tabs.frame.Size = UDim2.fromOffset(0, 0), UDim2.fromOffset(width, 56)
-		feedback.Position, feedback.Size = UDim2.fromOffset(0, height - 30), UDim2.fromOffset(width, 28)
-		grid.Position, grid.Size = UDim2.fromOffset(0, 64), UDim2.fromOffset(width, height - 100)
-		-- the empty crate fits what's left above the bottom line
-		local room = height - 110
-		local picture = math.clamp(room - 56, 60, 170)
-		empty.Position, empty.Size = UDim2.fromOffset(0, 70), UDim2.fromOffset(width, room)
+		-- the tabs share the row with the crystals pill on its right
+		local room = crystalsRoom()
+		tabs.frame.Position, tabs.frame.Size = UDim2.fromOffset(0, 0), UDim2.fromOffset(width - room, 56)
+		local tabWidth = math.min(170, math.floor((width - room - 8 - 8 * 2) / 3))
+		for _, button in tabs.buttons do
+			button.Size = UDim2.new(0, tabWidth, 1, -8)
+		end
+		crystals.Position = UDim2.fromOffset(width - 2, 28)
+		grid.Position, grid.Size = UDim2.fromOffset(0, 64), UDim2.fromOffset(width, height - 68)
+		feedback.Position = UDim2.fromOffset(width / 2, height - feedback.Size.Y.Offset / 2 - 10)
+		-- the empty crate fits the grid's room
+		local emptyRoom = height - 80
+		local picture = math.clamp(emptyRoom - 56, 60, 170)
+		empty.Position, empty.Size = UDim2.fromOffset(0, 70), UDim2.fromOffset(width, emptyRoom)
 		emptyPicture.Position, emptyPicture.Size = UDim2.new(0.5, 0, 0, picture / 2 + 2), UDim2.fromOffset(picture, picture)
 		emptyText.Position, emptyText.Size = UDim2.fromOffset(0, picture + 6), UDim2.new(1, 0, 0, 40)
 		local short = height < SHORT
 		if short ~= compact then
 			compact = short
-			gridLayout.CellSize = UDim2.fromOffset(TILE, if compact then 188 else TILE + 30)
+			gridLayout.CellSize = UDim2.fromOffset(TILE, (if compact then 188 else TILE + 30) + LIP)
 			for _, tile in tiles do
 				placeTile(tile)
 			end
@@ -84,15 +104,20 @@ local window = ShowcaseKit.Window("UpgradesWindow", "Upgrades", {
 local content = window.content
 
 local refresh
-tabs = UIKit.Tabs(content, { { Id = "Shop", Name = "UPGRADES", Width = 190 }, { Id = "Tools", Name = "TOOLS" }, { Id = "Owned", Name = "OWNED" } }, function(id)
+tabs = UIKit.Tabs(content, { { Id = "Shop", Name = "Upgrades" }, { Id = "Tools", Name = "Tools" }, { Id = "Owned", Name = "Owned" } }, function(id)
 	view = id
 	refresh()
 end)
 tabs.Select("Shop")
-feedback = UIKit.Label(content, "Feedback", "", 22, Colors.Gold)
-feedback.TextXAlignment = Enum.TextXAlignment.Center
+-- your crystals: a blue pill with the crystal beside the tabs; a purchase's answer: a pill at the bottom for a moment
+crystals, setCrystals = ShowcaseKit.Pill(content, "Crystals", 20, "Crystal")
+crystals.AnchorPoint = Vector2.new(1, 0.5)
+feedback, setFeedback = ShowcaseKit.Pill(content, "Feedback", 20)
+feedback.AnchorPoint = Vector2.new(0.5, 0.5)
+feedback.ZIndex = 15
 grid, gridLayout = UIKit.Scroll(content, "Grid", "Grid")
-gridLayout.CellSize = UDim2.fromOffset(TILE, TILE + 30)
+ShowcaseKit.OpenList(grid)
+gridLayout.CellSize = UDim2.fromOffset(TILE, TILE + 30 + LIP)
 -- the Owned tab with nothing bought yet: an empty crate
 empty = Instance.new("Frame")
 empty.Name = "Empty"
@@ -100,7 +125,7 @@ empty.BackgroundTransparency = 1
 empty.Visible = false
 empty.Parent = content
 emptyPicture = ShowcaseKit.Picture(empty, "Picture", "EmptyBox")
-emptyText = UIKit.Label(empty, "Text", "Nothing yet", 34, Colors.Muted)
+emptyText = UIKit.Label(empty, "Text", "Nothing yet", 34, UITheme.Panel.Colours.Subtitle)
 emptyText.TextXAlignment = Enum.TextXAlignment.Center
 
 local function ask(call: () -> any, upgradeId: string)
@@ -110,10 +135,15 @@ local function ask(call: () -> any, upgradeId: string)
 	busy = true
 	local ok, reply = pcall(call)
 	busy = false
-	messageUntil = os.clock() + MESSAGE_SECONDS
+	messageToken += 1
+	local token = messageToken
+	task.delay(MESSAGE_SECONDS, function()
+		if messageToken == token then
+			setFeedback(nil)
+		end
+	end)
 	if ok and type(reply) == "table" then
-		feedback.Text = tostring(reply.message or "")
-		feedback.TextColor3 = if reply.ok then Colors.Good else Colors.Error
+		setFeedback(tostring(reply.message or ""), if reply.ok then "Green" else "Red")
 		UIKit.PlaySound(if reply.ok then "BuyUpgrade" else "Invalid")
 		-- the tile flashes (docs/GAME_DESIGN.md: "Buying flashes the card"; the station puffs: BuildMoments)
 		local tile = reply.ok and tiles[upgradeId]
@@ -126,8 +156,7 @@ local function ask(call: () -> any, upgradeId: string)
 			end)
 		end
 	else
-		feedback.Text = "The server didn't answer. Try again."
-		feedback.TextColor3 = Colors.Error
+		setFeedback("The server didn't answer. Try again.", "Red")
 	end
 end
 
@@ -168,7 +197,7 @@ local function tileFor(upgrade, key: string?)
 		return tile
 	end
 	local look = KIND_LOOK[upgrade.Kind]
-	local card = ShowcaseKit.Card(grid, key, look.Palette)
+	local cell, card = ShowcaseKit.CardCell(grid, key, look.Palette)
 	local iconKey, badged = iconFor(upgrade)
 	local image = UIKit.IconImage(iconKey)
 	local icon
@@ -230,7 +259,7 @@ local function tileFor(upgrade, key: string?)
 			buy(upgrade.Id)
 		end
 	end)
-	tile = { card = card, button = button, palette = look.Palette, icon = icon, name = name, nameLimit = nameLimit, effect = effect, upgrade = upgrade }
+	tile = { cell = cell, card = card, button = button, palette = look.Palette, icon = icon, name = name, nameLimit = nameLimit, effect = effect, upgrade = upgrade }
 	tiles[key] = tile
 	placeTile(tile)
 	return tile
@@ -258,8 +287,8 @@ local function showTools(data)
 		if not tile.sticker then
 			tile.sticker = ShowcaseKit.Sticker(tile.card, "EXCLUSIVE", "Gift")
 		end
-		tile.card.Visible = true
-		tile.card.LayoutOrder = -10 + order
+		tile.cell.Visible = true
+		tile.cell.LayoutOrder = -10 + order
 		local owned = EconomyRules.OwnsExclusive(data, info.Id)
 		tile.action = nil
 		tile.effect.Text = `{NumberFormat.Short(UpgradeConfig.Tools[best].TapDamage)}/tap`
@@ -268,22 +297,22 @@ local function showTools(data)
 			ShowcaseKit.SetSilhouette(tile.icon, not owned)
 		end
 		if exclusive and exclusive.Id == info.Id then
-			UIKit.SetButton(tile.button, "EQUIPPED", "Gold", false)
+			UIKit.SetButton(tile.button, "Equipped", "Gold", false)
 			ShowcaseKit.SetCardPalette(tile.card, "Ice")
 		elseif owned then
 			tile.action = "Equip"
-			UIKit.SetButton(tile.button, "EQUIP", "Go", true)
+			UIKit.SetButton(tile.button, "Equip", "Go", true)
 			ShowcaseKit.SetCardPalette(tile.card, tile.palette)
 		else
-			UIKit.SetButton(tile.button, `DAILY DAY {WON_ON[info.Id] or "?"}`, "Done", false)
+			UIKit.SetButton(tile.button, `Daily Day {WON_ON[info.Id] or "?"}`, "Done", false)
 			ShowcaseKit.SetCardPalette(tile.card, "Locked")
 		end
 	end
 	for tier, info in UpgradeConfig.Tools do
 		local upgrade = UpgradeConfig.Get("Tool" .. tier) or { Id = "Tool1", Kind = "Tool", Name = info.Name, Tier = 1, Cost = 0 }
 		local tile = tileFor(upgrade, "Tools/Tool" .. tier)
-		tile.card.Visible = true
-		tile.card.LayoutOrder = tier
+		tile.cell.Visible = true
+		tile.cell.LayoutOrder = tier
 		local later = tier > best + 1
 		tile.action = nil
 		-- a later tool: its silhouette and its price only
@@ -295,11 +324,11 @@ local function showTools(data)
 			tile.icon.TextTransparency = if later then 0.6 else 0
 		end
 		if tier == holding then
-			UIKit.SetButton(tile.button, "EQUIPPED", "Gold", false)
+			UIKit.SetButton(tile.button, "Equipped", "Gold", false)
 			ShowcaseKit.SetCardPalette(tile.card, "Ice") -- (the one in your hand stands out)
 		elseif tier <= best then
 			tile.action = "Equip"
-			UIKit.SetButton(tile.button, "EQUIP", "Go", true)
+			UIKit.SetButton(tile.button, "Equip", "Go", true)
 			ShowcaseKit.SetCardPalette(tile.card, tile.palette)
 		elseif tier == best + 1 then
 			local unlocked, reason = EconomyRules.UpgradeUnlocked(data, upgrade.Id)
@@ -319,12 +348,9 @@ function refresh()
 	if not data or not window.IsOpen() then
 		return
 	end
-	if os.clock() >= messageUntil then
-		feedback.Text = `You have 💎 {NumberFormat.Short(data.Crystals)} crystals`
-		feedback.TextColor3 = Colors.Gold
-	end
+	setCrystals(NumberFormat.Short(data.Crystals), "Blue")
 	for _, tile in tiles do
-		tile.card.Visible = false
+		tile.cell.Visible = false
 	end
 	empty.Visible = view == "Owned" and #data.Upgrades == 0
 	if view == "Tools" then
@@ -336,9 +362,9 @@ function refresh()
 			local upgrade = UpgradeConfig.Get(id)
 			if upgrade then
 				local tile = tileFor(upgrade)
-				tile.card.Visible = true
-				tile.card.LayoutOrder = order
-				UIKit.SetButton(tile.button, "OWNED", "Gold", false)
+				tile.cell.Visible = true
+				tile.cell.LayoutOrder = order
+				UIKit.SetButton(tile.button, "Owned", "Gold", false)
 				ShowcaseKit.SetCardPalette(tile.card, tile.palette)
 			end
 		end
@@ -347,8 +373,8 @@ function refresh()
 	for order, entry in EconomyRules.UpgradeList(data) do
 		local upgrade = entry.Upgrade
 		local tile = tileFor(upgrade)
-		tile.card.Visible = true
-		tile.card.LayoutOrder = order
+		tile.cell.Visible = true
+		tile.cell.LayoutOrder = order
 		local affordable = entry.Unlocked and data.Crystals >= upgrade.Cost
 		local caption = if entry.Unlocked then "💎 " .. NumberFormat.Short(upgrade.Cost) else tostring(entry.Reason)
 		UIKit.SetButton(tile.button, caption, if affordable then "Buy" else "Done", affordable)
@@ -362,6 +388,7 @@ ClientState.Changed(function()
 end)
 UIKit.MenuButton("Upgrades").Activated:Connect(function()
 	window.Toggle()
-	messageUntil = 0
+	messageToken += 1
+	setFeedback(nil)
 	refresh()
 end)

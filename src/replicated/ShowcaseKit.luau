@@ -191,6 +191,31 @@ function ShowcaseKit.ChunkyCard(card: Frame): Frame
 	return lip
 end
 
+-- A colour card in the panel look for a grid or list layout: a see-through cell (the layout's item: give it the
+-- LayoutOrder and Visible) holding the card (ShowcaseKit.ChunkyCard: corner 18, the Outline) and its hard lip under it,
+-- the card the cell's height less the lip. Returns cell, card.
+function ShowcaseKit.CardCell(parent: Instance, name: string, paletteName: string): (Frame, Frame)
+	local cell = Instance.new("Frame")
+	cell.Name = name
+	cell.BackgroundTransparency = 1
+	cell.Parent = parent
+	local card = ShowcaseKit.Card(cell, "Card", paletteName)
+	card.Size = UDim2.new(1, 0, 1, -(UITheme.Panel.Tile.Lip + 1))
+	ShowcaseKit.ChunkyCard(card)
+	return cell, card
+end
+
+-- A scroll list (UIKit.Scroll) in the panel look: straight on the panel, no dark well or outline (the cards' hard lips
+-- read on the panel, not on a darker well), its scroll bar the input's blue (the Shop's page does the same).
+function ShowcaseKit.OpenList(scroll: ScrollingFrame)
+	scroll.BackgroundTransparency = 1
+	scroll.ScrollBarImageColor3 = UITheme.Panel.Colours.InputOutline
+	local line = scroll:FindFirstChildOfClass("UIStroke")
+	if line then
+		line.Enabled = false
+	end
+end
+
 -- Recolours a card (an item unlocked, owned...).
 function ShowcaseKit.SetCardPalette(card: Frame, paletteName: string)
 	local palette = paletteFor(paletteName)
