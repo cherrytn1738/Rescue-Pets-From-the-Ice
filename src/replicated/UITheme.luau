@@ -365,6 +365,9 @@ UITheme.Panel = {
 	PadX = 28,
 	PadBottom = 22,
 	Title = { Size = 64, Outline = 8, Height = 78, Gap = 8 },
+	-- a short window (a phone: under Below units tall): the title sits on the panel's top edge, so the content keeps
+	-- the height its row would take, and the corner picture is smaller, clear of the content's top
+	Short = { Below = 560, TitleHeight = 70, TitleY = 2, ContentTop = 40, Picture = 100, PictureCentre = Vector2.new(38, 30) },
 	Picture = { Size = 150, Rotation = -12, Centre = Vector2.new(52, 49) },
 	Close = { Size = 84, Corner = 20, Outline = 5, Lip = 6, X = 50, XOutline = 5, Inset = Vector2.new(20, 62) },
 	Colours = {
@@ -407,6 +410,16 @@ UITheme.Chunky = {
 		Frost = { rgb(230, 244, 255), rgb(150, 190, 225), rgb(70, 96, 130) },
 		Shatter = { rgb(255, 128, 64), rgb(222, 38, 32), rgb(110, 16, 12) },
 	},
+}
+
+-- The Daily window's calendar (store-assets/visual-review/ui-redesign/daily/SPEC.md), in the window's units: the day
+-- tiles (a hard lip in a dark shade of the tile's bottom colour), the day tabs (blue, today's gold: UITheme.Chunky's
+-- Neutral and Gold), today's tile's gold outline.
+UITheme.DailyWindow = {
+	Tile = { Corner = 18, Outline = 5, Lip = 6, LipShade = 0.55 },
+	Tab = { Corner = 14, Outline = 4, Lip = 4, Text = 30 },
+	Outline = UITheme.Panel.Colours.Outline,
+	Today = rgb(255, 211, 77),
 }
 
 UITheme.Sizes = {

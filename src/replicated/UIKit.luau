@@ -1119,14 +1119,24 @@ function UIKit.Window(name: string, titleText: string, options)
 			if boxLip then
 				boxLip.Position, boxLip.Size = box.Position + UDim2.fromOffset(0, P.Lip), box.Size
 			end
-			title.Position = UDim2.fromOffset(width / 2, rise + P.PadTop + P.Title.Height / 2)
-			title.Size = UDim2.fromOffset(math.max(140, width - 2 * (closeSize + P.PadX)), titleSize * 1.12)
+			-- (a short window, a phone: the title on the top edge instead of in its own row)
+			local short = height < P.Short.Below
+			local titleWidth = math.max(140, width - 2 * (closeSize + P.PadX))
+			if short then
+				title.Position = UDim2.fromOffset(width / 2, rise + P.Short.TitleY)
+				title.Size = UDim2.fromOffset(titleWidth, P.Short.TitleHeight)
+			else
+				title.Position = UDim2.fromOffset(width / 2, rise + P.PadTop + P.Title.Height / 2)
+				title.Size = UDim2.fromOffset(titleWidth, titleSize * 1.12)
+			end
 			shadow.Position, shadow.Size = title.Position + UDim2.fromOffset(0, 5), title.Size
 			if corner then
-				corner.Position = UDim2.fromOffset(P.Picture.Centre.X, P.Picture.Centre.Y)
+				local centre = if short then P.Short.PictureCentre else P.Picture.Centre
+				local size = if short then P.Short.Picture else cornerSize
+				corner.Position, corner.Size = UDim2.fromOffset(centre.X, centre.Y), UDim2.fromOffset(size, size)
 			end
 			closeButton.Position = UDim2.new(1, -P.Close.Inset.X, 0, P.Close.Inset.Y)
-			local top = P.PadTop + P.Title.Height + P.Title.Gap
+			local top = if short then P.Short.ContentTop else P.PadTop + P.Title.Height + P.Title.Gap
 			content.Position = UDim2.fromOffset(P.PadX, top)
 			content.Size = UDim2.new(1, -P.PadX * 2, 1, -top - P.PadBottom)
 			if options.onLayout then

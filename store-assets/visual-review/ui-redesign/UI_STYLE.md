@@ -104,6 +104,8 @@ sets `UIKit.Window`'s `panel` option, whose sizes and colours are `UITheme.Panel
 - **Beside the menu:** on touch screens the window sits right of the HUD's menu (`besideMenu`), never over it.
 - **On the screen:** the close button and the corner picture hang past the panel's sides; the shell narrows the panel
   so both stay on a phone's screen.
+- **Phones (a window under 560 units tall, `UITheme.Panel.Short`):** the title sits on the panel's top edge (the old
+  windows' place) and the corner picture shrinks to 100, so the content gets about 60 units more height.
 - **Short windows (phones):** under about 380 units of content, a screen puts its big picture beside its numbers
   instead of above them, so the numbers and the buttons keep their size.
 - **Buttons inside:** every kit button in a panel window is a chunky button (`UIKit.Chunky`, colours

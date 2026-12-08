@@ -20,9 +20,9 @@ outlined text at the bottom of the tall tile), Badge (a second reward's small pi
 local DailyConfig = {}
 
 DailyConfig.Days = {
-	{ Rewards = { { Kind = "Crystals", Minutes = 5 } }, Title = "5 MIN CRYSTALS", Picture = "CrystalPile" },
+	{ Rewards = { { Kind = "Crystals", Minutes = 5 } }, Title = "5 MIN CRYSTALS", Short = "5 MIN", Picture = "CrystalPile" },
 	{ Rewards = { { Kind = "LuckPotion", Minutes = 15 } }, Title = "15 MIN LUCK", Picture = "LuckPotionCut" },
-	{ Rewards = { { Kind = "Crystals", Minutes = 15 } }, Title = "15 MIN CRYSTALS", Picture = "CrystalPile" },
+	{ Rewards = { { Kind = "Crystals", Minutes = 15 } }, Title = "15 MIN CRYSTALS", Short = "15 MIN", Picture = "CrystalPile" },
 	{ Rewards = { { Kind = "CometPower", Minutes = 10 } }, Title = "COMET POWER", Picture = "IceComet" },
 	{ Rewards = { { Kind = "Crystals", Minutes = 30 }, { Kind = "LuckPotion", Minutes = 15 } }, Title = "30 MIN CRYSTALS + LUCK", Short = "30 MIN + LUCK", Picture = "CrystalPile",
 		Badge = "LuckPotionCut" },
