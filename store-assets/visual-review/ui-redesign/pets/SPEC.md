@@ -7,8 +7,7 @@ Pictures, each at 1920x1080 (the Device Simulator on HD 1080 at Actual Resolutio
 states: the window as it opens (`window_pets`), a pet picked at Rebirth 2, so three slots are locked
 (`window_pets_picked`), and "Delete all below" (`window_pets_cleanup`):
 
-- **Before:** `before/ui/` (main's code; the picked and cleanup pictures were taken on this branch with main's
-  `PetsWindow.client.luau` swapped in, so the HUD behind them is the new one).
+- **Before:** `before/ui/` (main's code, all of it, from the same save state as the after).
 - **After:** `shots/ui/`.
 - **Side by side:** `BEFORE_AFTER.png`.
 
@@ -47,12 +46,14 @@ ui/window_pets_picked --out store-assets/visual-review/ui-redesign/pets/shots`.
 - **Actions:** chunky, Title Case: "Equip Best" green, "Equip"/"Unequip" and "Lock"/"Unlock" blue, "Golden (5)" gold,
   "Delete"/"Sure?"/"Delete Below…" red; navy (Done) while they can't be used.
 - **Answers:** a pill just above the actions for 3 seconds: green when done, red when refused or unanswered.
-- **Delete all below:** a slate card with a lip over the slots, summary and grid (they hide while it shows), the
-  rarity buttons ("Uncommon / 3 pets", "Delete 3?") and Cancel.
-- **Phones (content under 360 units tall):** two columns. The slots (as big as fit, at most 56) over the grid on the
-  left; on the right the sort and filter buttons over the three pills, stacked ("+1200%" without "breaking", the
-  count without "Too many pets!": its red says it); the actions along the bottom. A card's name takes one line over
-  its picture's foot, so the picture keeps its size. The rarity buttons of "Delete all below" go in two rows (3 and
+- **Delete all below:** a slate card with a lip over the slots, summary and grid (they hide while it shows), the bin
+  (`UITheme.Icons.Bin`) beside its title, the rarity buttons ("Uncommon / 3 pets", "Delete 3?") and Cancel.
+- **Phones (content under 360 units tall):** rows under the title, so the grid takes the full width: the slots with
+  the sort and filter buttons beside them, then the three pills in a row ("+1200%" without "breaking", the count
+  without "Too many pets!": its red says it), then the grid, then the actions along the bottom. Four cards across on
+  844x390, three on 667x375 (there the window stands beside the menu, and a fourth card would draw its name under
+  13 px). A card's name takes one line over its picture's foot, two when it doesn't fit (Woolly Mammoth Calf), so the
+  picture keeps its size. The rarity buttons of "Delete all below" go in two rows (3 and
   2), so each name reads at 13 px or more.
 
 ## Unchanged
@@ -64,5 +65,5 @@ tutorial's lookup of `EquipBest` (its line now says "Equip Best").
 
 ## Missing icons
 
-- **Lock:** a padlock for a locked pet's card (top right). It keeps the 🔒 glyph until one exists.
-- (The rarity buttons of "Delete all below" have no picture: a bin icon would suit their panel.)
+None: a locked pet's card wears the `Padlock` picture (top right), and "Delete all below" the `Bin`, both drawn for
+this redesign (`tools/icons/compose_icons.py`, `flat_Padlock`, `flat_Bin`).

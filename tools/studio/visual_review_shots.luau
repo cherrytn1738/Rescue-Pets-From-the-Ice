@@ -1680,6 +1680,14 @@ for _, window in WINDOWS do
 	shot(`ui/window_{string.lower(window)}`, function()
 		if window == "Pets" then
 			equipGiantsAndFriends() -- (every slot filled: the four giants and three smaller pets)
+			-- the best pet locked, so its card wears the padlock (PetRequest "Lock" toggles it: only when it isn't yet)
+			local best = PetRules.Sorted(pets())[1]
+			if best and not best.Locked then
+				pcall(function()
+					ReplicatedStorage.PetRequest:InvokeServer("Lock", best.Uid)
+				end)
+				task.wait(0.5)
+			end
 		end
 		if window == "Build" then
 			-- the first cards at different tiers: each shows its tier's picture and the next tier's silhouette (the
@@ -1830,7 +1838,9 @@ shot("ui/offline_earnings_popup", function()
 	dbg("SetBuilding", { Building = "HeatLamp", Count = 25, Upgrades = 2 }) -- (income to earn while away)
 	task.wait(3) -- (any banner already showing passes)
 	dbg("OfflineEarningsNow", { Seconds = 5400 })
-	return { Wait = 1.5, Close = { closeOf("OfflineEarnings") } }
+	-- (the screen opens about a second after the payout and counts up for 0.9 s: wait for the final amount, so x2 reads
+	-- as exactly double it)
+	return { Wait = 3, Close = { closeOf("OfflineEarnings") } }
 end, PHONES)
 shot("ui/shatter_offer_normal", function()
 	freshBlock(15, "SnowBunny")

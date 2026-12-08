@@ -9,6 +9,7 @@
 -- five copies that could combine (PetRules.GoldenReady).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TextService = game:GetService("TextService")
 
 local CreatureConfig = require(ReplicatedStorage.CreatureConfig)
 local EconomyRules = require(ReplicatedStorage.EconomyRules)
@@ -39,16 +40,17 @@ local SLOT, SLOT_GAP = 92, 10
 local SIDE = 150 -- the sort and filter buttons' width
 local BUTTON = 60 -- the actions' height
 local PILL = 46 -- the summary pills' height
--- A short window (a landscape phone): two columns. The slots over the grid on the left; on the right the sort and
--- filter buttons over the summary pills; the actions along the bottom. A card's name takes one line over its picture's
--- foot, so the picture stays big enough to tell the pets apart.
+-- A short window (a landscape phone): the slots with the sort and filter buttons beside them on the top row, the
+-- summary pills in a row under them, the grid across the whole width (four cards on an 844x390 phone), the actions
+-- along the bottom. A card's name takes one line over its picture's foot, so the picture stays big enough to tell the
+-- pets apart.
 local SHORT = 360
-local SHORT_SLOT, SHORT_SLOT_GAP = 56, 6 -- (the most: smaller when the left column is narrower)
-local SHORT_SIDE = 150 -- the right column's width
-local SHORT_ROW = 34 -- the right column's rows (each button and pill)
+local SHORT_SLOT, SHORT_SLOT_GAP = 56, 6 -- (the most: smaller when the row is narrower)
+local SHORT_SORT, SHORT_ROW_GAP = 118, 6 -- the sort and filter buttons' width, side by side
+local SHORT_ROW = 34 -- the sort and filter buttons' and the pills' height
 local SHORT_BUTTON = 44
-local SHORT_TILE = 176 -- (a phone's card at least this wide, so its name and bonus read at 13.5 px or more: the row's
--- cards share the width)
+local SHORT_TILE = 168 -- (a phone's card at least this wide, so its name and bonus read at 13.5 px or more: the row's
+-- cards share the width; four on an 844x390 phone, three on a 667x375 one)
 local SHORT_CARD_TEXT = 34 -- a card's bonus under its picture (its one-line name lies over the picture's foot)
 local MIN_TEXT = 18 -- on a phone, the card's text never smaller (13.5 px at its 0.75 window scale)
 local MESSAGE_SECONDS = 3
@@ -63,7 +65,7 @@ local slotsRow, slotLayout, summary, summaryLayout, grid, gridLayout, actions
 local equippedPill, setEquipped, bonusPill, setBonusPill, countPill, setCount
 local feedback, setFeedback
 local equipButton, combineButton, lockButton, deleteButton, bestButton
-local cleanup, cleanupTitle, cleanupButtons, cleanupCancel = nil, nil, {}, nil
+local cleanup, cleanupTitle, cleanupBin, cleanupButtons, cleanupCancel = nil, nil, nil, {}, nil
 -- the variant filter (VariantRules): every pet, only variants, only the protected ones (Crystal and up)
 local FILTERS = {
 	{ Name = "All", Test = function(_) return true end },
@@ -91,15 +93,22 @@ local refresh -- (below; a layout change between the phone and the PC layouts re
 local function placeCard(tile)
 	local text = if shortLayout then SHORT_CARD_TEXT else CARD_TEXT + 22 -- (the room under the picture)
 	tile.holder.Size = UDim2.new(1, -16, 1, -text)
+	local nameTop = -74
 	if shortLayout then
-		tile.name.Position, tile.name.Size = UDim2.new(0, 6, 1, -50), UDim2.new(1, -12, 0, 24)
+		-- one line, or two when the name doesn't fit the card at the phone's smallest size (three cards a row on a
+		-- 667x375 phone: "Woolly Mammoth Calf")
+		local room = gridLayout.CellSize.X.Offset - 24
+		local wide = TextService:GetTextSize(tile.name.Text, MIN_TEXT, tile.name.Font, Vector2.new(1e4, 1e4)).X
+		local nameHeight = if wide > room then 42 else 24
+		nameTop = -26 - nameHeight
+		tile.name.Position, tile.name.Size = UDim2.new(0, 6, 1, nameTop), UDim2.new(1, -12, 0, nameHeight)
 		tile.bonus.Position, tile.bonus.Size = UDim2.new(0, 4, 1, -26), UDim2.new(1, -8, 0, 22)
 	else
 		tile.name.Position, tile.name.Size = UDim2.new(0, 6, 1, -74), UDim2.new(1, -12, 0, 46)
 		tile.bonus.Position, tile.bonus.Size = UDim2.new(0, 4, 1, -28), UDim2.new(1, -8, 0, 24)
 	end
 	if tile.sticker then
-		tile.sticker.Position = UDim2.new(0.5, 0, 1, if shortLayout then -52 else -76)
+		tile.sticker.Position = UDim2.new(0.5, 0, 1, nameTop - 2)
 	end
 end
 
@@ -122,9 +131,6 @@ local window = ShowcaseKit.Window("PetsWindow", "Pets", {
 				table.remove(textLimits, index) -- (its card is gone)
 			end
 		end
-		for _, tile in tiles do
-			placeCard(tile)
-		end
 		local buttonHeight = if short then SHORT_BUTTON else BUTTON
 		local actionsTop = height - buttonHeight - 4
 		actions.Position, actions.Size = UDim2.fromOffset(0, actionsTop), UDim2.fromOffset(width, buttonHeight + 4)
@@ -136,8 +142,8 @@ local window = ShowcaseKit.Window("PetsWindow", "Pets", {
 
 		local gap, left, rowWidth
 		if short then
-			-- the left column: the slots (as big as fit, at most SHORT_SLOT) over the grid
-			rowWidth = width - SHORT_SIDE - 10
+			-- the top row: the slots (as big as fit, at most SHORT_SLOT), then sort and filter side by side
+			rowWidth = width - 2 * SHORT_SORT - SHORT_ROW_GAP - 12
 			gap = SHORT_SLOT_GAP
 			slotSize = math.min(SHORT_SLOT, math.floor((rowWidth + gap) / CreatureConfig.Pets.MaxEquipSlots) - gap)
 		else
@@ -152,26 +158,30 @@ local window = ShowcaseKit.Window("PetsWindow", "Pets", {
 		end
 		local gridTop
 		if short then
-			left = math.max(0, math.floor((rowWidth - slotsWidth) / 2))
+			-- the slots, sort and filter centred together on the top row
+			local groupWidth = slotsWidth + 12 + 2 * SHORT_SORT + SHORT_ROW_GAP
+			left = math.max(0, math.floor((width - groupWidth) / 2))
 			slotsRow.Position, slotsRow.Size = UDim2.fromOffset(left, 0), UDim2.fromOffset(slotsWidth, rowHeight)
-			-- the right column: sort, filter, then the pills
-			local columnX = width - SHORT_SIDE
-			sortButton.Position, sortButton.Size = UDim2.fromOffset(columnX, 0), UDim2.fromOffset(SHORT_SIDE, SHORT_ROW)
-			filterButton.Position, filterButton.Size = UDim2.fromOffset(columnX, SHORT_ROW + 8), sortButton.Size
-			summaryLayout.FillDirection = Enum.FillDirection.Vertical
+			local buttonsX = left + slotsWidth + 12
+			local buttonsY = math.floor((rowHeight - LIP - SHORT_ROW) / 2)
+			sortButton.Position, sortButton.Size = UDim2.fromOffset(buttonsX, buttonsY), UDim2.fromOffset(SHORT_SORT, SHORT_ROW)
+			filterButton.Position, filterButton.Size = UDim2.fromOffset(buttonsX + SHORT_SORT + SHORT_ROW_GAP, buttonsY), sortButton.Size
+			-- the summary pills in a row under it
+			summaryLayout.FillDirection = Enum.FillDirection.Horizontal
 			summaryLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-			summaryLayout.VerticalAlignment = Enum.VerticalAlignment.Top
-			summaryLayout.Padding = UDim.new(0, 8)
-			local pillsTop = 2 * (SHORT_ROW + 8)
-			summary.Position, summary.Size = UDim2.fromOffset(columnX, pillsTop), UDim2.fromOffset(SHORT_SIDE, actionsTop - 6 - pillsTop)
+			summaryLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+			summaryLayout.Padding = UDim.new(0, 10)
+			local pillsTop = rowHeight + 4
+			summary.Position, summary.Size = UDim2.fromOffset(0, pillsTop), UDim2.fromOffset(width, SHORT_ROW)
 			for _, pill in { equippedPill, bonusPill, countPill } do
 				ShowcaseKit.FitPill(pill, SHORT_ROW)
 			end
-			gridTop = rowHeight + 6
-			grid.Position, grid.Size = UDim2.fromOffset(0, gridTop), UDim2.fromOffset(rowWidth, actionsTop - 6 - gridTop)
+			-- the grid across the whole width
+			gridTop = pillsTop + SHORT_ROW + 6
+			grid.Position, grid.Size = UDim2.fromOffset(0, gridTop), UDim2.fromOffset(width, actionsTop - 6 - gridTop)
 			-- as many cards of at least SHORT_TILE as fit the row, sharing its width, and no taller than the grid shows
 			local pad = gridLayout.CellPadding.X.Offset
-			local usable = rowWidth - 34 -- (the list's padding, 10 + 16, and its scroll bar)
+			local usable = width - 34 -- (the list's padding, 10 + 16, and its scroll bar)
 			local columns = math.max(1, math.floor((usable + pad) / (SHORT_TILE + pad)))
 			local tile = math.floor((usable - pad * (columns - 1)) / columns)
 			local gridHeight = actionsTop - 6 - gridTop
@@ -196,6 +206,9 @@ local window = ShowcaseKit.Window("PetsWindow", "Pets", {
 			grid.Position, grid.Size = UDim2.fromOffset(0, gridTop), UDim2.fromOffset(width, actionsTop - 8 - gridTop)
 			gridLayout.CellSize = UDim2.fromOffset(TILE, TILE + CARD_TEXT + LIP)
 		end
+		for _, tile in tiles do
+			placeCard(tile) -- (after the cards' width: a phone card's name takes two lines when it needs them)
+		end
 		-- an answer: a pill over the grid's foot, above the actions
 		feedback.Position = UDim2.fromOffset(math.floor(width / 2), actionsTop - 10)
 
@@ -212,7 +225,13 @@ local window = ShowcaseKit.Window("PetsWindow", "Pets", {
 		local raritiesHeight = rows * rarityHeight + (rows - 1) * 8
 		local blockHeight = titleHeight + 10 + raritiesHeight + 12 + cancelHeight
 		local top = math.max(4, math.floor((panelHeight - LIP - blockHeight) / 2))
-		cleanupTitle.Position, cleanupTitle.Size = UDim2.fromOffset(10, top), UDim2.new(1, -20, 0, titleHeight)
+		-- the bin and the title centred together
+		local binSize = math.floor(titleHeight * 1.5)
+		local words = TextService:GetTextSize(cleanupTitle.Text, cleanupTitle.TextSize, cleanupTitle.Font, Vector2.new(1e4, 1e4)).X
+		local titleLeft = math.floor((width - (binSize + 8 + words)) / 2)
+		cleanupBin.Position, cleanupBin.Size = UDim2.fromOffset(titleLeft + binSize / 2, top + titleHeight / 2 - 2), UDim2.fromOffset(binSize, binSize)
+		cleanupTitle.TextXAlignment = Enum.TextXAlignment.Left
+		cleanupTitle.Position, cleanupTitle.Size = UDim2.fromOffset(titleLeft + binSize + 8, top), UDim2.fromOffset(words + 4, titleHeight)
 		local each = math.min(170, (width - 40 - 10 * (perRow - 1)) / perRow)
 		for i, button in cleanupButtons do
 			local row, column = (i - 1) // perRow, (i - 1) % perRow
@@ -312,7 +331,11 @@ ShowcaseKit.ChunkyCard(cleanup)
 cleanup.Visible = false
 cleanupTitle = UIKit.Label(cleanup, "Title", "Delete every pet below:", 28)
 cleanupTitle.TextXAlignment = Enum.TextXAlignment.Center
+cleanupTitle.TextTruncate = Enum.TextTruncate.None
 cleanupTitle.ZIndex = 21
+-- the panel's picture: the bin, just before its title
+cleanupBin = ShowcaseKit.Picture(cleanup, "Bin", "Bin")
+cleanupBin.ZIndex = 21
 for i, rarityId in CLEANUP_RARITIES do
 	local button = UIKit.Button(cleanup, rarityId .. "Below", rarityId, "Done", 22)
 	button.ZIndex = 21
@@ -594,9 +617,9 @@ function refresh()
 			tick.AnchorPoint = Vector2.zero
 			tick.Position, tick.Size = UDim2.fromOffset(6, 4), UDim2.fromOffset(34, 34)
 			tick.ZIndex = 7
-			local lockMark = UIKit.Label(card, "LockMark", "🔒", 24)
+			local lockMark = ShowcaseKit.Picture(card, "LockMark", "Padlock")
 			lockMark.AnchorPoint = Vector2.new(1, 0)
-			lockMark.Position, lockMark.Size = UDim2.new(1, -6, 0, 4), UDim2.fromOffset(30, 30)
+			lockMark.Position, lockMark.Size = UDim2.new(1, -6, 0, 4), UDim2.fromOffset(34, 34)
 			lockMark.ZIndex = 7
 			local button = Instance.new("TextButton")
 			button.Name = "Pick"
