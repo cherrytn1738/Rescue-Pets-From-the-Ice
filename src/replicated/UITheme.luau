@@ -441,6 +441,14 @@ UITheme.SettingsWindow = {
 	Switch = { Icon = 84, IconCompact = 34, Name = 22, NameMin = 18, NameRoom = 50, Toggle = 30, ToggleHeight = 54, ToggleCompact = 44, Gap = 14 },
 }
 
+-- The Rebirth window (store-assets/visual-review/ui-redesign/rebirth/SPEC.md), in the window's units: the Resets and
+-- Kept strips (a pill's colours, fully rounded: a word, then its pictures, Icon x the strip's height; Apart between the
+-- two side by side) and the level bar (the input look). Compact: a phone's short window.
+UITheme.RebirthWindow = {
+	Strip = { Height = 58, HeightCompact = 44, Text = 26, Pad = 18, Gap = 10, IconGap = 6, Icon = 0.82, Apart = 16 },
+	Bar = { Outline = 3, Text = 24 },
+}
+
 UITheme.Sizes = {
 	Outline = 4, -- windows, cards, buttons
 	ThinOutline = 3, -- tiles, troughs, fields

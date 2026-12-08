@@ -170,8 +170,6 @@ function UIKit.Label(parent: Instance, name: string, text: string, size: number,
 	return label
 end
 
--- Keeps a label on ONE line at the largest TextSize (up to maxSize) that fits its width and height
--- (in offsets). TextScaled wraps or clips several words on a narrow phone; this measures instead.
 -- "5 MIN CRYSTALS" -> "5 Min Crystals": a config's capitals in the redesigned screens' Title Case (a word with a
 -- lower-case letter, like "x3", stays as it is).
 function UIKit.TitleCase(text: string): string
@@ -183,6 +181,8 @@ function UIKit.TitleCase(text: string): string
 	end))
 end
 
+-- Keeps a label on ONE line at the largest TextSize (up to maxSize) that fits its width and height
+-- (in offsets). TextScaled wraps or clips several words on a narrow phone; this measures instead.
 function UIKit.FitOneLine(label: TextLabel, maxSize: number, maxOutline: number?)
 	label.TextWrapped = false
 	local function fit()

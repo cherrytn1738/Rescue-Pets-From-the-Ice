@@ -1744,6 +1744,19 @@ shot("ui/window_rebirth_ready", function()
 	uiCamera()
 	return { Clicks = { menu("Rebirth") }, Close = { closeOf("Rebirth") }, Wait = 1.5 }
 end, PHONES)
+-- The Rebirth screen before the rebirth level: the same rebirth 2 -> 3, the bar part way (level 12 of 31) and the
+-- button greyed.
+shot("ui/window_rebirth_not_ready", function()
+	dbg("SetRebirths", { Rebirths = 2 })
+	local cores = me:GetAttribute("FrostCores") or 0
+	if cores < 12 then
+		dbg("AddFrostCores", { Amount = 12 - cores })
+	end
+	dbg("SetBlockLevel", { Level = 12 })
+	home()
+	uiCamera()
+	return { Clicks = { menu("Rebirth") }, Close = { closeOf("Rebirth") }, Wait = 1.5 }
+end, PHONES)
 -- A HUD button wherever it is now (DAILY and INVITE move to the right-hand column on touch screens).
 local function hudButton(name: string): string
 	local hud = me.PlayerGui:FindFirstChild("HUD")

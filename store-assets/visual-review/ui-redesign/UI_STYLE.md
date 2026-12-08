@@ -120,6 +120,9 @@ sets `UIKit.Window`'s `panel` option, whose sizes and colours are `UITheme.Panel
   (`ShowcaseKit.ChunkyCard`: the lip is a sibling that follows the card's place, size and visibility).
 - **Stickers on a short card:** a sticker never covers a card's honest label (a luck boost's badge). When the card's
   own button already says it (OWNED), a short card leaves the sticker out.
+- **Strips (a word and its pictures):** a short word and a row of pictures in a pill's colours, fully rounded, for a
+  list that is better shown than written (the Rebirth window's red "Resets" and green "Kept"). Side by side when they
+  fit, else one under the other.
 - **Feedback line:** a window's one-line answers ("Thanks! You got ...", a refusal) are a pill at the bottom centre:
   green for success, red for a refusal or no answer, blue for "..." and hints.
 

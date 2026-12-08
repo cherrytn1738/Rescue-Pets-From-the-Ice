@@ -1,8 +1,10 @@
--- The Rebirth screen (docs/GAME_DESIGN.md, "Rebirth" and "Screens"): pictures more than words. A rebirth badge over the
--- corner; Before -> After cards for the crystal bonus from Frost Cores, with the Frost Cores this rebirth gives shown big
--- on the arrow; a smaller Before -> After for the rank (badge and name), with the next unlock as an icon and "at
--- Rebirth N" (a rank's free Mythic Block: its picture and "+ Mythic Block" when the next rebirth gives it); one red "Resets ..." line with an icon for each; a "Kept" row of icons with green ticks; the block level
--- against the rebirth level as a bar; a big green REBIRTH button, greyed until the bar is full (pressed twice: SURE?).
+-- The Rebirth screen (docs/GAME_DESIGN.md, "Rebirth" and "Screens"; its design
+-- store-assets/visual-review/ui-redesign/rebirth/SPEC.md, in the panel shell): pictures more than words. The rebirth
+-- picture over the corner; Before -> After gold cards for the crystal bonus from Frost Cores, with the Frost Cores this
+-- rebirth gives shown big on the arrow; a navy tile with Before -> After for the rank (badge and name), with the next
+-- unlock as an icon and "at Rebirth N" (a rank's free Mythic Block: its picture and "+ Mythic Block" when the next
+-- rebirth gives it); a red "Resets" strip and a green "Kept" strip of pictures (ticks on the kept ones); the block level
+-- against the rebirth level as a bar; a big green "Rebirth!" button, greyed until the bar is full (pressed twice: Sure?).
 -- Every number comes from the player's server-published data (ClientState) and RebirthConfig; the server does the
 -- rebirth (RebirthRequest).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -13,11 +15,14 @@ local NumberFormat = require(ReplicatedStorage.NumberFormat)
 local RebirthConfig = require(ReplicatedStorage.RebirthConfig)
 local ShowcaseKit = require(ReplicatedStorage.ShowcaseKit)
 local UIKit = require(ReplicatedStorage.UIKit)
+local UITheme = require(ReplicatedStorage.UITheme)
 local Banners = require(script.Parent.Banners)
 local ClientState = require(script.Parent.ClientState)
 
 local remote = ReplicatedStorage:WaitForChild("RebirthRequest") :: RemoteFunction
 local Colors = UIKit.Colors
+local P = UITheme.Panel
+local R = UITheme.RebirthWindow
 local CORE_BLUE = Color3.fromRGB(140, 230, 255)
 
 local sure = false
@@ -52,8 +57,20 @@ local function nextUnlock(fromRebirth: number)
 	return nil
 end
 
+-- A Resets / Kept strip's width at this height: its word, then its pictures.
+local function stripTextSize(height: number): number
+	return math.floor(math.min(R.Strip.Text * P.FontScale, height * 0.68))
+end
+local function stripWidth(strip: Frame, count: number, height: number): number
+	local label = strip:FindFirstChild("Label") :: TextLabel
+	local words = TextService:GetTextSize(label.Text, stripTextSize(height), label.Font, Vector2.new(1e6, 1e6)).X
+	local icon = height * R.Strip.Icon
+	return R.Strip.Pad + words + R.Strip.Gap + count * icon + (count - 1) * R.Strip.IconGap + R.Strip.Pad * 0.7
+end
+
 local window
 window = ShowcaseKit.Window("RebirthWindow", "Rebirth", {
+	look = "Panel",
 	cornerIcon = UIKit.IconImage("Rebirth"),
 	width = 800,
 	height = 640,
@@ -68,15 +85,19 @@ window = ShowcaseKit.Window("RebirthWindow", "Rebirth", {
 		local headerHeight = if compact then 0 else 30
 		local cardHeight = if compact then 84 else 124
 		local rankHeight = if compact then 50 else 74
-		local rowHeight = if compact then 38 else 46
-		local keptHeight = if compact then 44 else 58
+		local stripHeight = if compact then R.Strip.HeightCompact else R.Strip.Height
 		local barHeight = if compact then 40 else 42
 		local buttonHeight = if compact then 54 else 72
+		-- Resets and Kept side by side when both fit, else one under the other
+		local resetWidth = stripWidth(p.ResetRow, 4, stripHeight)
+		local keptWidth = stripWidth(p.KeptRow, 5, stripHeight)
+		local sideBySide = resetWidth + keptWidth + R.Strip.Apart <= width
+		local stripRows = if sideBySide then 1 else 2
 		-- spread any spare height between the rows
-		local used = headerHeight + cardHeight + rankHeight + rowHeight + keptHeight
+		local used = headerHeight + cardHeight + rankHeight + stripRows * stripHeight
 			+ (if compact then math.max(barHeight, buttonHeight) else barHeight + buttonHeight)
-		local rows = if compact then 4 else 6
-		local gap = math.clamp((height - used) / rows, 4, 16)
+		local rows = stripRows + (if compact then 2 else 3)
+		local gap = math.clamp((height - used) / rows, 6, 18)
 		local y = 0
 
 		-- Before -> After
@@ -107,7 +128,7 @@ window = ShowcaseKit.Window("RebirthWindow", "Rebirth", {
 		local rank = p.RankRow
 		rank.Position, rank.Size = UDim2.fromOffset(width / 2, y + rankHeight / 2), UDim2.fromOffset(width, rankHeight)
 		local badge = rankHeight * 0.84
-		local unlockWidth = math.min(250, width * 0.32)
+		local unlockWidth = math.min(250, width * (if compact then 0.36 else 0.32)) -- ("at Rebirth 3" 13 px+ on a phone)
 		local pairWidth = (width - unlockWidth - 12) / 2
 		local arrow = rankHeight * 0.5
 		rank.FromBadge.Position, rank.FromBadge.Size = UDim2.fromOffset(10 + badge / 2, rankHeight / 2), UDim2.fromOffset(badge, badge)
@@ -125,23 +146,35 @@ window = ShowcaseKit.Window("RebirthWindow", "Rebirth", {
 		rank.UnlockAt.Size = UDim2.fromOffset(unlockWidth - unlockSize * icons - 14, rankHeight)
 		y += rankHeight + gap
 
-		-- what resets (one red line, then its icons) and what's kept (KEPT, then icons with ticks): each a centred group
-		local function iconRow(row, count, rowHeightNow, labelWidth)
-			local size = rowHeightNow * 0.92
-			local groupWidth = labelWidth + 10 + count * (size + 6)
-			row.Position = UDim2.fromOffset((width - groupWidth) / 2, y)
-			row.Size = UDim2.fromOffset(groupWidth, rowHeightNow)
-			row.Label.Position, row.Label.Size = UDim2.fromOffset(0, 0), UDim2.fromOffset(labelWidth, rowHeightNow)
+		-- what resets (a red strip: "Resets", then its pictures) and what's kept (a green one: "Kept", pictures with ticks)
+		local function placeStrip(strip, count, x, stripWidthNow)
+			strip.Position, strip.Size = UDim2.fromOffset(x, y), UDim2.fromOffset(stripWidthNow, stripHeight)
+			strip.UICorner.CornerRadius = UDim.new(0, stripHeight / 2)
+			local textSize = stripTextSize(stripHeight)
+			local label = strip.Label
+			label.TextSize = textSize
+			label.Outline.Thickness = math.clamp(textSize / 8, 2, 4)
+			local words = TextService:GetTextSize(label.Text, textSize, label.Font, Vector2.new(1e6, 1e6)).X
+			label.Position, label.Size = UDim2.fromOffset(R.Strip.Pad, 0), UDim2.fromOffset(words + 2, stripHeight)
+			local size = stripHeight * R.Strip.Icon
+			local left = R.Strip.Pad + words + R.Strip.Gap
 			for index = 1, count do
-				local icon = row:FindFirstChild("Icon" .. index)
-				icon.Position = UDim2.fromOffset(labelWidth + 10 + (size + 6) * (index - 1) + size / 2, rowHeightNow / 2)
+				local icon = strip:FindFirstChild("Icon" .. index)
+				icon.Position = UDim2.fromOffset(left + (size + R.Strip.IconGap) * (index - 1) + size / 2, stripHeight / 2)
 				icon.Size = UDim2.fromOffset(size, size)
 			end
 		end
-		iconRow(p.ResetRow, 4, rowHeight, math.min(560, width - 4 * (rowHeight * 0.92 + 6) - 10))
-		y += rowHeight + gap
-		iconRow(p.KeptRow, 5, keptHeight, if compact then 90 else 120)
-		y += keptHeight + gap
+		if sideBySide then
+			local left = (width - resetWidth - keptWidth - R.Strip.Apart) / 2
+			placeStrip(p.ResetRow, 4, left, resetWidth)
+			placeStrip(p.KeptRow, 5, left + resetWidth + R.Strip.Apart, keptWidth)
+			y += stripHeight + gap
+		else
+			placeStrip(p.ResetRow, 4, (width - resetWidth) / 2, resetWidth)
+			y += stripHeight + gap
+			placeStrip(p.KeptRow, 5, (width - keptWidth) / 2, keptWidth)
+			y += stripHeight + gap
+		end
 
 		-- the level bar and REBIRTH: stacked, or side by side when short
 		if compact then
@@ -154,25 +187,27 @@ window = ShowcaseKit.Window("RebirthWindow", "Rebirth", {
 			p.Bar.Position, p.Bar.Size = UDim2.fromOffset((width - barWidth) / 2, height - buttonHeight - gap - barHeight), UDim2.fromOffset(barWidth, barHeight)
 			p.Confirm.Position, p.Confirm.Size = UDim2.fromOffset(width / 2, height - buttonHeight / 2), UDim2.fromOffset(math.min(360, width), buttonHeight)
 		end
-		p.Feedback.Position, p.Feedback.Size = UDim2.fromOffset(0, p.Bar.Position.Y.Offset - 26), UDim2.fromOffset(width, 24)
+		-- an answer from the server: a pill over the level bar
+		p.Feedback.Position = UDim2.fromOffset(p.Bar.Position.X.Offset + p.Bar.Size.X.Offset / 2, p.Bar.Position.Y.Offset + barHeight / 2)
 	end,
 })
 local content = window.content
 
 -- Before -> After -------------------------------------------------------------------------------------
 for _, side in { "Before", "After" } do
-	local header = UIKit.Label(content, side .. "Header", string.upper(side), 30)
+	local header = UIKit.Label(content, side .. "Header", side, 30)
 	header.TextXAlignment = Enum.TextXAlignment.Center
 	parts[side .. "Header"] = header
 	local card = ShowcaseKit.Card(content, side .. "Card", "Gold")
 	card.AnchorPoint = Vector2.new(0.5, 0.5)
+	ShowcaseKit.ChunkyCard(card)
 	local core = ShowcaseKit.Picture(card, "Core", "FrostCore")
 	core.ZIndex = 5
 	local value = UIKit.Label(card, "Value", "", 54)
 	value.TextXAlignment = Enum.TextXAlignment.Center
 	value.ZIndex = 6
 	UIKit.FitOneLine(value, 54)
-	local unit = UIKit.Label(card, "Unit", "CRYSTALS", 26)
+	local unit = UIKit.Label(card, "Unit", "Crystals", 26)
 	unit.TextXAlignment = Enum.TextXAlignment.Center
 	unit.ZIndex = 6
 	UIKit.FitOneLine(unit, 26)
@@ -202,9 +237,17 @@ gainText.TextTruncate = Enum.TextTruncate.None
 gainText.LayoutOrder = 2
 parts.Gain = gain
 
--- The rank row: a dark card ------------------------------------------------------------------------
-local rankRow = UIKit.Card(content, "RankRow")
+-- The rank row: a navy tile (the tile gradient, the Outline, a hard lip) -------------------------------------
+local rankRow = Instance.new("Frame")
+rankRow.Name = "RankRow"
+rankRow.BackgroundColor3 = Color3.new(1, 1, 1)
+rankRow.BorderSizePixel = 0
 rankRow.AnchorPoint = Vector2.new(0.5, 0.5)
+rankRow.Parent = content
+UIKit.Corner(rankRow, P.Tile.Corner)
+UIKit.Stroke(rankRow, P.Colours.Outline, P.Tile.Outline)
+UIKit.Gradient(rankRow, P.Colours.Tile.Top, P.Colours.Tile.Bottom)
+ShowcaseKit.ChunkyCard(rankRow)
 parts.RankRow = rankRow
 for _, name in { "FromBadge", "ToBadge", "UnlockA", "UnlockB" } do
 	ShowcaseKit.Picture(rankRow, name, nil).ZIndex = 3
@@ -250,42 +293,59 @@ for _, name in { "FromName", "ToName" } do
 end
 local divider = Instance.new("Frame")
 divider.Name = "Divider"
-divider.BackgroundColor3 = Colors.CardRim
-divider.BackgroundTransparency = 0.4
+divider.BackgroundColor3 = P.Colours.InputOutline
+divider.BackgroundTransparency = 0
 divider.BorderSizePixel = 0
 divider.Parent = rankRow
 local unlockAt = UIKit.Label(rankRow, "UnlockAt", "", 26, Colors.Gold)
 unlockAt.ZIndex = 3
 UIKit.FitOneLine(unlockAt, 26)
 
--- What resets, what's kept ---------------------------------------------------------------------------
-local function iconRow(name: string, text: string, color: Color3, keys: { string }, ticks: boolean): Frame
+-- What resets, what's kept: a strip in a pill's colours (UITheme.Panel.Pills), its word, then its pictures ------------
+local function strip(name: string, text: string, look, keys: { string }, ticks: boolean): Frame
 	local row = Instance.new("Frame")
 	row.Name = name
-	row.BackgroundTransparency = 1
+	row.BackgroundColor3 = look.Fill
+	row.BorderSizePixel = 0
 	row.Parent = content
-	local label = UIKit.Label(row, "Label", text, 30, color)
-	label.TextXAlignment = Enum.TextXAlignment.Right
-	UIKit.FitOneLine(label, 30)
+	UIKit.Corner(row, R.Strip.HeightCompact / 2)
+	UIKit.Stroke(row, look.Outline, 3)
+	local label = UIKit.Label(row, "Label", text, R.Strip.Text, look.Text)
+	label.TextTruncate = Enum.TextTruncate.None
+	label.Outline.Color = P.Colours.Outline
 	for index, key in keys do
 		local icon = ShowcaseKit.Picture(row, "Icon" .. index, key)
+		icon.ZIndex = 3
 		if ticks then
 			ShowcaseKit.Tick(icon)
 		end
 	end
 	return row
 end
-parts.ResetRow = iconRow("ResetRow", "Resets crystals, buildings, upgrades and level!", Colors.Error, { "CrystalPile", "Build", "Upgrades", "IceBlock" }, false)
-parts.KeptRow = iconRow("KeptRow", "KEPT", Colors.Good, { "Pets", "Book", "FrostCore", "Rank0", "RobuxItems" }, true)
+parts.ResetRow = strip("ResetRow", "Resets", P.Pills.Red, { "CrystalPile", "Build", "Upgrades", "IceBlock" }, false)
+parts.KeptRow = strip("KeptRow", "Kept", P.Pills.Green, { "Pets", "Book", "FrostCore", "Rank0", "RobuxItems" }, true)
 
 -- The level bar, REBIRTH -------------------------------------------------------------------------------
+-- the level bar in the input look (UI_STYLE "Input box"), fully rounded; its fill blue, green once the level is reached
 local bar, setBar = UIKit.ProgressBar(content, "LevelBar")
-bar.Label.TextSize = 28
+bar.BackgroundColor3 = P.Colours.Input
+bar.UICorner.CornerRadius = UDim.new(0.5, 0)
+local barLine = bar:FindFirstChildOfClass("UIStroke")
+barLine.Color, barLine.Thickness = P.Colours.InputOutline, R.Bar.Outline
+bar.Fill.UICorner.CornerRadius = UDim.new(0.5, 0)
+bar.Label.TextSize = math.floor(R.Bar.Text * P.FontScale)
+bar.Label.Outline.Color, bar.Label.Outline.Thickness = P.Colours.Outline, 4
 parts.Bar = bar
-local feedback = UIKit.Label(content, "Feedback", "", 22, Colors.Gold)
-feedback.TextXAlignment = Enum.TextXAlignment.Center
+local function barColours(ready: boolean)
+	local kind = UITheme.Chunky.Kinds[if ready then "Go" else "Neutral"]
+	bar.Fill.UIGradient.Color = ColorSequence.new(kind[1], kind[2])
+	bar.Fill.Bevel.BackgroundColor3 = kind[3]
+end
+local feedback, say = ShowcaseKit.Pill(content, "Feedback", 20)
+feedback.AnchorPoint = Vector2.new(0.5, 0.5)
+feedback.ZIndex = 15
 parts.Feedback = feedback
-local confirm = UIKit.Button(content, "Confirm", "REBIRTH", "Buy", 40)
+local confirm = UIKit.Button(content, "Confirm", "Rebirth!", "Buy", 40)
 confirm.AnchorPoint = Vector2.new(0.5, 0.5)
 parts.Confirm = confirm
 
@@ -330,10 +390,11 @@ local function refresh()
 	-- the level bar fills up to the rebirth level
 	local level = math.min(data.BlockLevel, RebirthConfig.RequiredLevel)
 	setBar(level / RebirthConfig.RequiredLevel, `Level {level} / {RebirthConfig.RequiredLevel}`)
+	barColours(ready)
 	if not ready then
-		UIKit.SetButton(confirm, "REBIRTH", "Done", false)
+		UIKit.SetButton(confirm, "Rebirth!", "Done", false)
 	else
-		UIKit.SetButton(confirm, if sure then (if cores == 0 then "0 CORES. SURE?" else "SURE?") else "REBIRTH", "Buy", true)
+		UIKit.SetButton(confirm, if sure then (if cores == 0 then "0 Cores. Sure?" else "Sure?") else "Rebirth!", "Buy", true)
 	end
 	window.Layout()
 end
@@ -352,8 +413,7 @@ confirm.Activated:Connect(function()
 		return remote:InvokeServer("Rebirth")
 	end)
 	if ok and type(reply) == "table" then
-		feedback.Text = tostring(reply.message)
-		feedback.TextColor3 = if reply.ok then Colors.Good else Colors.Error
+		say(tostring(reply.message), if reply.ok then "Green" else "Red")
 		if reply.ok then
 			window.Close()
 		end
@@ -411,7 +471,7 @@ ClientState.Changed(function(data)
 end)
 button.Activated:Connect(function()
 	sure = false
-	feedback.Text = ""
+	say(nil)
 	window.Toggle()
 	if window.IsOpen() then
 		popIn()

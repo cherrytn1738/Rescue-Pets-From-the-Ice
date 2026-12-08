@@ -168,6 +168,21 @@ function ShowcaseKit.ChunkyCard(card: Frame): Frame
 	for _, property in { "Position", "Size", "Visible", "AnchorPoint" } do
 		card:GetPropertyChangedSignal(property):Connect(follow)
 	end
+	-- a pop-in (ShowcaseKit.PopIn's UIScale on the card) grows the lip with it
+	local function mirrorScale(child: Instance)
+		if child:IsA("UIScale") then
+			local own = lip:FindFirstChildOfClass("UIScale") or Instance.new("UIScale")
+			own.Scale = child.Scale
+			own.Parent = lip
+			child:GetPropertyChangedSignal("Scale"):Connect(function()
+				own.Scale = child.Scale
+			end)
+		end
+	end
+	card.ChildAdded:Connect(mirrorScale)
+	for _, child in card:GetChildren() do
+		mirrorScale(child)
+	end
 	card.Destroying:Connect(function()
 		lip:Destroy()
 	end)
