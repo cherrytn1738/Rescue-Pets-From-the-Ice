@@ -138,6 +138,10 @@ sets `UIKit.Window`'s `panel` option, whose sizes and colours are `UITheme.Panel
   a pass's picture over the Robux sign and its price), never a lock and a sentence.
 - **Feedback line:** a window's one-line answers ("Thanks! You got ...", a refusal) are a pill at the bottom centre:
   green for success, red for a refusal or no answer, blue for "..." and hints.
+- **Toasts and notices (over the world):** pills too, never bare text: words and pictures in a row inside, 30 px on a
+  1080p PC (`UIKit.HudPx`), about 17 px on a phone; blue for a notice or hint, red for a refusal, green for a purchase
+  (with the tick), navy outlined and written in a rarity's colour for another player's find. Toasts sit just under
+  the HUD's block bar and chips (measured each time), the purchase notice just above PLOT; a long one shrinks to fit.
 
 ## Buttons (from the reference's layout and energy)
 

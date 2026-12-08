@@ -596,22 +596,36 @@ end)
 -- Purchase notices -----------------------------------------------------------------------------
 
 local _, noticeRoot = UIKit.Screen("PurchaseNotices", 40)
-local banner = UIKit.Label(noticeRoot, "Notice", "", 30, Colors.Good)
--- the lower middle: clear of the HUD's counter, any window's title and tabs, and a phone's thumbstick and
--- jump button; a long line shrinks to fit a small screen
+-- a green pill with the tick (a gift: the present) in the lower middle, just above the HUD's PLOT button: clear of the
+-- counter, any window's title and tabs, and a phone's thumbstick and jump button; shrunk to fit a small screen
+local noticeHolder = Instance.new("Frame")
+noticeHolder.Name = "NoticeHolder"
+noticeHolder.BackgroundTransparency = 1
+noticeHolder.AnchorPoint = Vector2.new(0.5, 1)
+noticeHolder.Size = UDim2.fromOffset(0, 0)
+noticeHolder.Parent = noticeRoot
+local noticeScale = Instance.new("UIScale")
+noticeScale.Parent = noticeHolder
+local banner, setBanner = ShowcaseKit.Pill(noticeHolder, "Notice", 26, "Tick")
 banner.AnchorPoint = Vector2.new(0.5, 1)
-banner.Position, banner.Size = UDim2.new(0.5, 0, 0.8, 0), UDim2.new(0.9, 0, 0, 44)
-banner.TextXAlignment = Enum.TextXAlignment.Center
-banner.TextScaled = true
-local bannerLimit = Instance.new("UITextSizeConstraint")
-bannerLimit.MaxTextSize = 30
-bannerLimit.Parent = banner
-local bannerWidth = Instance.new("UISizeConstraint")
-bannerWidth.MaxSize = Vector2.new(700, 44)
-bannerWidth.Parent = banner
-banner.Visible = false
+banner.Position = UDim2.fromScale(0.5, 1)
+local function placeNotice()
+	local bottom = noticeRoot.AbsoluteSize.Y * 0.8
+	local hud = localPlayer.PlayerGui:FindFirstChild("HUD")
+	local plot = hud and hud:FindFirstChild("PlotHolder", true)
+	if plot and plot:IsA("GuiObject") and plot.Visible and plot.AbsoluteSize.Y > 0 then
+		bottom = math.min(bottom, plot.AbsolutePosition.Y - noticeRoot.AbsolutePosition.Y - 8)
+	end
+	noticeHolder.Position = UDim2.fromOffset(noticeRoot.AbsoluteSize.X / 2, bottom)
+	local scale = UIKit.HudPx()
+	noticeScale.Scale = scale
+	local natural = banner.AbsoluteSize.X / math.max(scale, 0.01)
+	if natural * scale > noticeRoot.AbsoluteSize.X - 24 then
+		noticeScale.Scale = (noticeRoot.AbsoluteSize.X - 24) / natural
+	end
+end
 local noticeCount = 0
-
+local NOTICE_PICTURE = { Purchased = "Tick", GiftSent = "Advent", GiftReceived = "Advent", PassOwned = "Tick" } -- (Advent: a present)
 local NOTICE_TEXT = {
 	Purchased = function(item, other)
 		return `Thanks! You got {other or item}.`
@@ -639,11 +653,13 @@ noticeRemote.OnClientEvent:Connect(function(payload)
 	end
 	noticeCount += 1
 	local mine = noticeCount
-	banner.Text = text
-	banner.Visible = true
+	ShowcaseKit.SetPicture(banner:FindFirstChild("Picture") :: ImageLabel, NOTICE_PICTURE[payload.Kind] or "Tick")
+	setBanner(text, "Green")
+	placeNotice()
+	task.defer(placeNotice) -- (the pill's width once its text is laid out)
 	task.delay(NOTICE_SECONDS, function()
 		if noticeCount == mine then
-			banner.Visible = false
+			setBanner(nil)
 		end
 	end)
 end)

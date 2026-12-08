@@ -2010,8 +2010,13 @@ shot("ui/made_room_toast", function()
 	while os.clock() - started < 30 do
 		local banners = me.PlayerGui:FindFirstChild("Banners")
 		local toasts = banners and banners:FindFirstChild("Toasts", true)
-		local row = toasts and toasts:FindFirstChild("Row", true)
-		if row then
+		local found = false
+		for _, words in (if toasts then toasts:GetDescendants() else {}) do
+			if words:IsA("TextLabel") and words.Text == "Made room:" then
+				found = true
+			end
+		end
+		if found then
 			break
 		end
 		task.wait(0.1)

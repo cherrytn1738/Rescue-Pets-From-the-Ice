@@ -451,7 +451,7 @@ claim = function()
 	busy = false
 	if not ok or type(result) ~= "table" or not result.ok then
 		UIKit.PlaySound("Invalid")
-		Banners.Toast(if ok and type(result) == "table" and result.message then result.message else "The calendar didn't answer. Try again.")
+		Banners.Toast(if ok and type(result) == "table" and result.message then result.message else "The calendar didn't answer. Try again.", "Red")
 		return
 	end
 	local tile = tiles[result.Day]

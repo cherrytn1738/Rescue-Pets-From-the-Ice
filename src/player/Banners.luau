@@ -6,8 +6,11 @@ Banners (client): the big moments on screen, in the house style (UIKit labels).
                                                   Small (about 3/4 the size), Image (a picture at its left: the rescued
                                                   creature), WaitForWindows (never over an open window: it waits, and
                                                   after WINDOW_WAIT seconds becomes a toast instead, ToastText)
-  Banners.Toast(text, color?, parts?)             a short line at the top (announcements, notices); parts (optional):
-                                                  the line drawn as words and pictures in a row instead, e.g.
+  Banners.Toast(text, look?, parts?)              a short line at the top (announcements, notices) in a pill, just under
+                                                  the HUD's block bar and chips. look: a pill kind ("Green", "Red",
+                                                  "Amber", "Blue": UITheme.Panel.Pills; the default Blue) or a Color3 (a
+                                                  navy pill outlined and written in it: a rarity's colour). parts
+                                                  (optional): the line drawn as words and pictures in a row instead, e.g.
                                                   { "Made room:", { Image = id }, "Snow Bunny →", { Image = id }, "Frost Wyrm" }
                                                   (text stays its key: the same text never shows twice at once)
   Banners.Hold() / Banners.Release()              another big moment is on screen (the Book card): banners and
@@ -29,6 +32,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local UIKit = require(ReplicatedStorage.UIKit)
+local UITheme = require(ReplicatedStorage.UITheme)
 
 local Banners = {}
 
@@ -199,100 +203,133 @@ toastList.Size = UDim2.fromOffset(800, 200)
 toastList.Parent = root
 local toastLayout = Instance.new("UIListLayout")
 toastLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-toastLayout.Padding = UDim.new(0, 4)
+toastLayout.SortOrder = Enum.SortOrder.LayoutOrder
+toastLayout.Padding = UDim.new(0, 6)
 toastLayout.Parent = toastList
 local toastScale = Instance.new("UIScale")
 toastScale.Parent = toastList
+local toastOrder = 0
 
--- A toast drawn as words and pictures in a row (Banners.Toast's parts), shrunk to fit a narrow screen.
-local function pictureRow(parts, color: Color3?, width: number, scale: number): Frame
-	-- (a plain toast's TextScaled line reads about 19 px tall on a phone whatever the HUD's scale, so the words here grow
-	-- as the HUD shrinks to match it; the pictures are a little taller than the words)
+-- A toast's colours: a pill kind's, or a Color3's (a navy pill outlined and written in it).
+local PILLS = UITheme.Panel.Pills
+local function lookOf(look): { Fill: Color3, Outline: Color3, Text: Color3 }
+	if typeof(look) == "Color3" then
+		return { Fill = PILLS.Blue.Fill, Outline = look, Text = look }
+	end
+	return PILLS[look or "Blue"] or PILLS.Blue
+end
+
+-- Where the toasts start: just under the HUD's top centre (the block bar, the "Too many pets!" pill and the chips),
+-- else near the top.
+local function toastTop(): number
+	local hud = Players.LocalPlayer.PlayerGui:FindFirstChild("HUD")
+	local hudRoot = hud and hud:FindFirstChild("Root")
+	local bottom = nil
+	if hudRoot then
+		for _, name in { "BlockBar", "PetsWarning", "Chips" } do
+			local item = hudRoot:FindFirstChild(name)
+			if item and item:IsA("GuiObject") and item.Visible and item.AbsoluteSize.Y > 0 then
+				bottom = math.max(bottom or 0, item.AbsolutePosition.Y + item.AbsoluteSize.Y - root.AbsolutePosition.Y)
+			end
+		end
+	end
+	if bottom and bottom < UIKit.ScreenSize().Y * 0.45 then
+		return math.floor(bottom + 8)
+	end
+	return 120
+end
+
+-- A toast: a pill (UI_STYLE.md, "Pills") with its words and pictures in a row, shrunk to fit a narrow screen.
+local function toastPill(text: string, look, parts, width: number, scale: number): Frame
+	local colours = lookOf(look)
+	-- (30 px on a 1080p PC; the words grow as the HUD shrinks, so a phone's still read about 17 px; the pictures a little
+	-- taller than the words)
 	local textSize = math.clamp(30 / math.max(scale, 0.01) * 0.62, 30, 36)
-	local pictureSize = math.floor(textSize * 1.9)
+	local height = math.floor(textSize * 1.6) + 10
 	local line = Instance.new("Frame")
 	line.Name = "Toast"
 	line.BackgroundTransparency = 1
-	line.Size = UDim2.new(1, 0, 0, pictureSize + 4)
-	local row = Instance.new("Frame")
-	row.Name = "Row"
-	row.BackgroundTransparency = 1
-	row.AnchorPoint = Vector2.new(0.5, 0.5)
-	row.Position = UDim2.fromScale(0.5, 0.5)
-	row.AutomaticSize = Enum.AutomaticSize.X
-	row.Size = UDim2.fromOffset(0, pictureSize + 4)
-	row.Parent = line
+	line.Size = UDim2.new(1, 0, 0, height + 6)
+	local pill = Instance.new("Frame")
+	pill.Name = "Pill"
+	pill.AnchorPoint = Vector2.new(0.5, 0.5)
+	pill.Position = UDim2.fromScale(0.5, 0.5)
+	pill.AutomaticSize = Enum.AutomaticSize.X
+	pill.Size = UDim2.fromOffset(0, height)
+	pill.BackgroundColor3 = colours.Fill
+	pill.Parent = line
+	UIKit.Corner(pill, height / 2)
+	UIKit.Stroke(pill, colours.Outline, 3)
+	local list = parts or { text }
+	local padding = Instance.new("UIPadding")
+	padding.PaddingLeft = UDim.new(0, if type(list[1]) == "table" then 8 else 24)
+	padding.PaddingRight = UDim.new(0, if type(list[#list]) == "table" then 8 else 24)
+	padding.Parent = pill
 	local layout = Instance.new("UIListLayout")
 	layout.FillDirection = Enum.FillDirection.Horizontal
 	layout.VerticalAlignment = Enum.VerticalAlignment.Center
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Padding = UDim.new(0, 8)
-	layout.Parent = row
+	layout.Parent = pill
 	local fit = Instance.new("UIScale")
-	fit.Parent = row
-	for order, part in parts do
+	fit.Parent = pill
+	for order, part in list do
 		if type(part) == "table" then
 			local picture = Instance.new("ImageLabel")
 			picture.Name = "Picture"
 			picture.BackgroundTransparency = 1
 			picture.ScaleType = Enum.ScaleType.Fit
 			picture.Image = part.Image or ""
-			picture.Size = UDim2.fromOffset(pictureSize, pictureSize)
+			picture.Size = UDim2.fromOffset(height - 8, height - 8)
 			picture.LayoutOrder = order
-			picture.Parent = row
+			picture.Parent = pill
 		else
-			local label = UIKit.Label(row, "Words", tostring(part), textSize, color)
+			local label = UIKit.Label(pill, "Words", tostring(part), textSize, colours.Text)
 			label.AutomaticSize = Enum.AutomaticSize.X
 			label.Size = UDim2.fromOffset(0, textSize + 8)
 			label.TextTruncate = Enum.TextTruncate.None
+			label.Outline.Color, label.Outline.Thickness = UITheme.Panel.Colours.Outline, 3
 			label.LayoutOrder = order
 		end
 	end
 	local function shrink()
-		-- (AbsoluteContentSize is in screen pixels: back to the toast list's own units, before this row's fit)
-		local natural = layout.AbsoluteContentSize.X / math.max(fit.Scale * toastScale.Scale, 0.01)
+		-- (AbsoluteSize is in screen pixels: back to the toast list's own units, before this pill's fit)
+		local natural = pill.AbsoluteSize.X / math.max(fit.Scale * toastScale.Scale, 0.01)
 		local scale = if natural > width then width / natural else 1
-		-- (only a real change: the new scale changes AbsoluteContentSize by a rounding pixel, which called this again
-		-- until Roblox's re-entrancy limit, an error in Output)
+		-- (only a real change: the new scale changes AbsoluteSize by a rounding pixel, which called this again until
+		-- Roblox's re-entrancy limit, an error in Output)
 		if math.abs(scale - fit.Scale) > 0.01 then
 			fit.Scale = scale
 		end
 	end
-	layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(shrink)
+	pill:GetPropertyChangedSignal("AbsoluteSize"):Connect(shrink)
 	task.defer(shrink)
 	return line
 end
 
-function showToast(text: string, color: Color3?, parts)
-	local scale = UIKit.HudScale()
+function showToast(text: string, look, parts)
+	local scale = UIKit.HudPx() -- (the redesigned HUD's px: 1 on a 1080p PC)
 	toastScale.Scale = scale
 	local width = math.min(800, (UIKit.Viewport().X - 24) / scale) -- (fits a small phone)
-	toastList.Size = UDim2.fromOffset(width, 200)
+	toastList.Size = UDim2.fromOffset(width, 300)
+	toastList.Position = UDim2.new(0.5, 0, 0, toastTop())
 	onScreen[text] = true
-	local item
-	if parts then
-		item = pictureRow(parts, color, width, scale)
-		item.Parent = toastList
-	else
-		local label = UIKit.Label(toastList, "Toast", text, 30, color)
-		label.Size = UDim2.new(1, 0, 0, 36)
-		label.TextXAlignment = Enum.TextXAlignment.Center
-		label.TextScaled = true -- (a long line shrinks to fit rather than running off the screen)
-		local limit = Instance.new("UITextSizeConstraint")
-		limit.MaxTextSize = 30
-		limit.Parent = label
-		item = label
-	end
+	toastOrder += 1
+	local item = toastPill(text, look, parts, width, scale)
+	item.LayoutOrder = toastOrder
+	item.Parent = toastList
 	task.delay(if parts then 5 else 4, function()
 		-- (the outline fades with the text: alone it left a dark, unreadable ghost of the line)
 		local fadeInfo = TweenInfo.new(0.5)
-		for _, piece in { item, table.unpack(item:GetDescendants()) } do
+		for _, piece in item:GetDescendants() do
 			if piece:IsA("TextLabel") then
 				TweenService:Create(piece, fadeInfo, { TextTransparency = 1 }):Play()
 			elseif piece:IsA("ImageLabel") then
 				TweenService:Create(piece, fadeInfo, { ImageTransparency = 1 }):Play()
 			elseif piece:IsA("UIStroke") then
 				TweenService:Create(piece, fadeInfo, { Transparency = 1 }):Play()
+			elseif piece:IsA("Frame") and piece.BackgroundTransparency < 1 then
+				TweenService:Create(piece, fadeInfo, { BackgroundTransparency = 1 }):Play()
 			end
 		end
 		task.wait(0.5)
@@ -310,7 +347,7 @@ function Banners.ReleaseToasts()
 	flushToasts()
 end
 
-function Banners.Toast(text: string, color: Color3?, parts: { any }?)
+function Banners.Toast(text: string, color: (Color3 | string)?, parts: { any }?)
 	if onScreen[text] then
 		return -- (already on screen)
 	end

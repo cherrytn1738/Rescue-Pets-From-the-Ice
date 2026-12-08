@@ -247,7 +247,7 @@ function RescueMoment.Start()
 		if payload.Kind == "PetsFull" then
 			return -- (the HUD's "Too many pets!" pill shows it, in its own spot)
 		end
-		Banners.Toast(payload.Text, if payload.Error then Color3.fromRGB(255, 120, 120) else Color3.fromRGB(200, 240, 255))
+		Banners.Toast(payload.Text, if payload.Error then "Red" else "Blue")
 	end)
 	-- a full inventory made room for a new pet (PetService): both pictures, the old one and the new one
 	ClientState.Event("MadeRoom", function(payload)
@@ -257,7 +257,7 @@ function RescueMoment.Start()
 		end
 		local addedName = (if payload.Golden then "Golden " else "") .. added.Name
 		task.wait(0.3) -- (the server sends it just before "Rescue": the rescue banner first, the toast waits for it)
-		Banners.Toast(`Made room: {removed.Name} → {addedName}`, Color3.fromRGB(200, 240, 255), {
+		Banners.Toast(`Made room: {removed.Name} → {addedName}`, "Blue", {
 			"Made room:",
 			{ Image = UIKit.IconImage("Creature_" .. removed.Id) },
 			`{removed.Name} →`,

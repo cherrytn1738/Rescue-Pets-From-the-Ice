@@ -193,9 +193,9 @@ button.Activated:Connect(function()
 	end)
 	busy = false
 	if not ok or type(reply) ~= "table" then
-		Banners.Toast("The server didn't answer. Try again.", Color3.fromRGB(255, 120, 120))
+		Banners.Toast("The server didn't answer. Try again.", "Red")
 	elseif not reply.ok and reply.message and reply.message ~= "" then
-		Banners.Toast(reply.message, Color3.fromRGB(255, 120, 120))
+		Banners.Toast(reply.message, "Red")
 	end
 end)
 
