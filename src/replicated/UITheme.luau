@@ -636,11 +636,14 @@ UITheme.Spotlight = {
 	Corner = 14,
 	Padding = 8,
 	Glow = rgb(190, 240, 255),
+	GlowWidths = { 4, 9 }, -- the bright ring round the cut-out and the soft one outside it
 	PulseSpeed = 4,
-	TextSize = 32,
-	TextColor = rgb(255, 240, 150),
-	TextWidth = 440,
-	TextBacking = 0.55, -- the words' dark rounded backing (opacity)
+	-- The instruction: a small panel card (ShowcaseKit.PanelBox) with the step's picture and the words, in the new
+	-- HUD's px (UIKit.HudPx: 30 px words on a 1080p PC, 14.4 on a phone).
+	Bubble = { TextSize = 30, TextOutline = 4, TextWidth = 440, Picture = 64, PadX = 22, PadY = 14, Gap = 14 },
+	-- The pointer: the ice arrow (Icons.ArrowRight) between the bubble and the cut-out, turned to point at the cut-out
+	-- and bobbing toward it (Bob units every BobSeconds).
+	Arrow = { Size = 72, Bob = 10, BobSeconds = 0.9, Gap = 6 },
 	FadeSeconds = 0.2,
 }
 UITheme.WindowTransparency = 0.08

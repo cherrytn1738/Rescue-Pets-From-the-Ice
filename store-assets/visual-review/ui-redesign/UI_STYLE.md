@@ -150,6 +150,10 @@ sets `UIKit.Window`'s `panel` option, whose sizes and colours are `UITheme.Panel
   see-through), the same panel card in the middle with its picture over the corner, and something gently moving (the
   alarm clock swings) so it never looks frozen. A white title, the reassurance as a green pill with the tick. No
   buttons: nothing to press while the game moves you.
+- **Pointing at something (the tutorial):** the instruction is a small panel card (`ShowcaseKit.PanelBox`) with the
+  step's picture and white words, on the HUD's px; the ice arrow (`Icons.ArrowRight`) sits between it and what to
+  press, turned to point at it and bobbing toward it. The card takes a free spot by the target, never over PLOT or
+  the HUD's top centre. Name buttons as their tiles show them ("press Build").
 
 ## Buttons (from the reference's layout and energy)
 

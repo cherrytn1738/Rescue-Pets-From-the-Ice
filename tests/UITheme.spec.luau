@@ -178,6 +178,8 @@ return function(sources)
 	check(spot ~= nil and spot.FadeSeconds > 0.1 and spot.FadeSeconds <= 0.3, "it fades in and out in about 0.2 s")
 	check(spot ~= nil and spot.DisplayOrder > 20 and spot.DisplayOrder < 30, "above the windows (20), below banners and the debug windows (30)")
 	check(spot ~= nil and spot.Corner > 0 and spot.Padding >= 0 and typeof(spot.Glow) == "Color3", "rounded corners and a glow colour")
+	check(spot ~= nil and spot.Bubble.TextSize * UITheme.Hud.Scale.Floor >= 13, "the instruction's words stay 13 px or more on a phone")
+	check(spot ~= nil and spot.Bubble.Picture > 0 and spot.Arrow.Size > 0 and spot.Arrow.Bob > 0 and spot.Arrow.BobSeconds > 0, "the bubble has a picture, and the arrow bobs")
 
 	return passed
 end
