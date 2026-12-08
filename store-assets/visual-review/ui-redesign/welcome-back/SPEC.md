@@ -6,7 +6,8 @@ window, its buttons from the reference's layout and energy.
 
 Pictures, each at 1920x1080 (the Device Simulator on HD 1080 at Actual Resolution), 844x390 and 667x375:
 
-- **Before:** `before/ui/` (main's code, the same world and save).
+- **Before:** `before/ui/` (main's code, the same world and save: before and after were taken from one save state, so
+  the amounts match; the shot waits 3 s, past the amount's count-up).
 - **After:** `shots/ui/`.
 - **Side by side:** `BEFORE_AFTER.png`.
 
@@ -38,10 +39,10 @@ The window shell is the panel look every redesigned window shares (`UIKit.Window
 Inside, top to bottom, centred:
 
 1. **Line:** "Your buildings kept breaking ice!" (26 px, #DCEBFF, 3 px outline).
-2. **Reward tile:** one big tile (`ShowcaseKit.Tile`: up to 230x230, radius 18, a 5 px gold outline #FFD34D, the
-   tile gradient #2E5A8F to #1B355C, a 5 px lip). The crystal pile (`CrystalPile`) fills it, the gold rays
-   (`Sunburst`) turn slowly behind the tile.
-3. **Amount:** "+1.2M CRYSTALS" under the tile (the earner's label, as now), 64 px #FFE27A with a 7 px outline,
+2. **Reward:** the big crystal pile (`CrystalPile`, 210 px at 1080p) on its own, no box round it, with the gold rays
+   (`Sunburst`, 2.1 times its size) turning slowly behind it, as main has it. (A first version put the pile in a boxed
+   tile; on review the box made the reward read smaller, so the pile came back.)
+3. **Amount:** "+1.2M CRYSTALS" under the pile (the earner's label, as now), 64 px #FFE27A with a 7 px outline,
    counting up as now.
 4. **Time away:** a dark pill (#0E1C33, 3 px #3E6BA3 outline) with the clock icon and the line it has now ("Away for
    1h 30m", 24 px white; the cap's note when the time was capped).
@@ -54,7 +55,7 @@ Inside, top to bottom, centred:
      40 px white, 5 px outline.
 6. **Feedback:** a refused purchase shows a red pill over the time away (UI_STYLE "Pills"), never silent.
 
-Phones (844x390, 667x375; any window under 380 units of content): the reward tile (at most 130) moves beside the
+Phones (844x390, 667x375; any window under 380 units of content): the pile (150 px) and its rays move beside the
 amount and the time away, so the amount and the buttons stay big; the window keeps its close button and clock on the
 screen; every text stays 13 px or more (measured: 19.5 px at the smallest).
 
