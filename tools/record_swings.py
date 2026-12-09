@@ -1,6 +1,6 @@
 """record_swings.py - records the tool swings side-on at 60 fps, with a privacy guard, and marks them up.
 
-    python tools/record_swings.py record OUTDIR [--label after] [--families pick hammer ...] [--tiers pick=4 ...]
+    python tools/record_swings.py record OUTDIR [--label after] [--families pick hammer ...] [--tiers pick=4 ...] [--at ring]
     python tools/record_swings.py annotate OUTDIR [--label after] [take ...]
 
 A solo Play running (one Studio open), Studio in front, "Enable Studio as MCP server" on. `record` records every
@@ -31,7 +31,10 @@ and adds it to swings_<label>_summary.json. The capture itself is deleted once i
 
 What it changes in the Play (the Studio save store only, never a live one): block level 400, tools owned up to tier 10,
 the buildings cleared, the day look, the tutorial done. The camera, the HUD and StudioIgnoreOwnedPasses are put back.
-The character walks up to the ring round the ice (the closest a player gets) and faces the block.
+The character walks up to the ring round the ice (the closest a player gets) and faces the block; then, for each tool,
+it stands at that tool's strike distance straight out from the face (SwingRules.StrikeDistance: where the PLOT button
+sets a player down and the reach brings them, so every click swings in place). `--at ring` keeps it at the ring for
+every tool (the spot of the "before" set, recorded before the reach existed).
 """
 import argparse, ctypes, json, math, os, subprocess, sys, threading, time
 from ctypes import wintypes
@@ -92,6 +95,13 @@ def studio_handle():
 def window_rect(handle):
     rect = wintypes.RECT()
     user32.GetWindowRect(handle, ctypes.byref(rect))
+    return rect.left, rect.top, rect.right, rect.bottom
+
+
+def work_area():
+    """The screen without the taskbar (a window sized to the whole screen has its bottom under the taskbar)."""
+    rect = wintypes.RECT()
+    user32.SystemParametersInfoW(0x30, 0, ctypes.byref(rect), 0)  # SPI_GETWORKAREA
     return rect.left, rect.top, rect.right, rect.bottom
 
 
@@ -188,6 +198,37 @@ task.wait(0.5)
 dbg("VideoHud", { Hud = "Hide" })
 return string.format("at the ring: %.1f studs from the block's centre (half width %.1f)", (flat - root.Position).Magnitude, block.Size.X / 2)'''
 
+STAND = r'''
+-- stand at the held tool's strike distance, straight out from the face we're in front of, facing it
+local root = me.Character.HumanoidRootPart
+local tool = me.Character:FindFirstChildWhichIsA("Tool")
+local ok, rules = pcall(require, RS:FindFirstChild("SwingRules"))
+if not tool or not ok or type(rules) ~= "table" or not rules.StrikeDistance then
+	return "no strike distance in this code: staying at the ring"
+end
+local family, tier = tool:GetAttribute("Family"), tool:GetAttribute("SwingTier") or tool:GetAttribute("Tier")
+local strike = rules.StrikeDistance(family, tier)
+local block = nearestBlock(root)
+local half = block.Size.X / 2
+local offset = block.CFrame:PointToObjectSpace(root.Position)
+local normal
+if math.abs(offset.X) > math.abs(offset.Z) then
+	normal = Vector3.new(math.sign(offset.X), 0, 0)
+else
+	normal = Vector3.new(0, 0, math.sign(offset.Z))
+end
+local along = if normal.X ~= 0 then Vector3.new(0, 0, math.clamp(offset.Z, -half * 0.6, half * 0.6))
+	else Vector3.new(math.clamp(offset.X, -half * 0.6, half * 0.6), 0, 0)
+local spot = block.CFrame:PointToWorldSpace(normal * (half + strike) + along)
+spot = Vector3.new(spot.X, root.Position.Y, spot.Z)
+local face = block.CFrame:VectorToWorldSpace(normal)
+root.AssemblyLinearVelocity = Vector3.zero
+root.CFrame = CFrame.lookAt(spot, spot - Vector3.new(face.X, 0, face.Z))
+task.wait(0.8)
+local now = block.CFrame:PointToObjectSpace(root.Position)
+local off = math.max(math.abs(now.X) - half, 0) ^ 2 + math.max(math.abs(now.Z) - half, 0) ^ 2
+return string.format("%s tier %d: standing %.2f studs off the face (strike distance %.2f)", tostring(family), tier, math.sqrt(off), strike)'''
+
 CAMERA = r'''
 local root = me.Character.HumanoidRootPart
 local look, side = root.CFrame.LookVector, root.CFrame.RightVector
@@ -245,8 +286,10 @@ return string.format("%d,%d", v.X, v.Y)'''.replace("BITS", str(BITS)).replace("P
 
 LOG = r'''
 local SwingConfig = require(RS.SwingConfig)
-local names = {}
-for name, id in SwingConfig.AnimationIds.R15 do names["rbxassetid://" .. id] = name end
+local names, swingNames = {}, {}
+for name, id in SwingConfig.AnimationIds.R15 do names["rbxassetid://" .. id] = name swingNames[name] = true end
+-- (the swings Studio builds from the poses are named by PickSwing; anything else playing, like idle, is the hold)
+for name in SwingConfig.R15 or {} do swingNames[name] = true end
 local cam = workspace.CurrentCamera
 local char = me.Character
 local tool = char:FindFirstChild("IceTool")
@@ -302,8 +345,8 @@ RunService:BindToRenderStep("SwingRec", Enum.RenderPriority.Last.Value + 5, func
 	show(n)
 	local track
 	for _, tr in animator:GetPlayingAnimationTracks() do
-		local nm = tr.Animation and (names[tr.Animation.AnimationId] or (tr.Animation.Name ~= "Animation" and tr.Animation.Name or nil))
-		if nm and not nm:find("Dip") and not nm:find("Lunge") and not nm:find("Stance") and not nm:find("Hold") and tr.WeightCurrent > 0.5 then track = tr end
+		local nm = tr.Animation and (names[tr.Animation.AnimationId] or tr.Animation.Name)
+		if nm and swingNames[nm] and not nm:find("Dip") and not nm:find("Lunge") and not nm:find("Stance") and not nm:find("Hold") and tr.WeightCurrent > 0.5 then track = tr end
 	end
 	local waist = waistAt and waistAt.WorldPosition or lower.Position
 	local neck = neckAt and neckAt.WorldPosition or upper.Position
@@ -380,8 +423,8 @@ return "ok"''')
             to_front(guard.pid)
             time.sleep(1.0)
             l, t, r, b = window_rect(window)
-            sw, sh = user32.GetSystemMetrics(0), user32.GetSystemMetrics(1)
-            l, t, r, b = max(l, 0), max(t, 0), min(r, sw), min(b, sh)
+            wl, wt, wr, wb = work_area()
+            l, t, r, b = max(l, wl), max(t, wt), min(r, wr), min(b, wb)
             # (the guard's points stay 16 px inside: a maximised window's frame reaches under the taskbar)
             area = [(x, y) for x in range(l + 16, r - 16, 80) for y in range(t + 16, b - 16, 80)]
             problem = guard.problem(area)
@@ -528,6 +571,8 @@ def record(options):
             tier = tiers[family]
             print(game.luau(f'return dbg("SetEquippedTool", {{ Tier = {tier} }})'), flush=True)
             time.sleep(2.0)
+            if options.at == "strike":
+                print(game.luau(STAND), flush=True)
             print(game.luau(CAMERA), flush=True)
             time.sleep(1.0)
             for take, (times, tail) in TAKES.items():
@@ -752,15 +797,19 @@ def make_sheet(out, name, label, log, info, picks, cells, cell_w, cell_h):
     draw.text((gap + 4, 88), "yellow: the tool head's path   cyan: hip-waist-neck-head   red ring: closest to the ice   "
               "border: green = tap frame, red = closest frame" + ("" if single else "   (every frame)"), font=font(15), fill=(170, 180, 200))
     tap_frames, closest = set(info["tap_idx"]), set(info["closest"])
-    for n, q in enumerate(picks):
+    for n, wanted in enumerate(picks):
         cx = gap + (n % cols) * (cell_w + gap)
         cy = head_h + (n // cols) * (cell_h + label_h + gap)
+        q = next((wanted + d for d in (0, 1, -1, 2, -2) if wanted + d in cells), wanted)
         if q in cells:
             sheet.paste(cells[q], (cx, cy))
+            if q != wanted:
+                draw.rectangle([cx, cy, cx + cell_w, cy + 20], fill=(18, 22, 30))
+                draw.text((cx + 4, cy + 2), f"frame {q - wanted:+d}: the one wanted wasn't captured", font=font(14), fill=(255, 200, 120))
         else:
             draw.rectangle([cx, cy, cx + cell_w, cy + cell_h], fill=(60, 20, 20))
             draw.text((cx + 10, cy + 10), "frame not captured", font=font(15), fill=WHITE)
-        border = GREEN if q in tap_frames else RED if q in closest else None
+        border = GREEN if wanted in tap_frames else RED if wanted in closest else None
         if border:
             draw.rectangle([cx - 3, cy - 3, cx + cell_w + 2, cy + cell_h + 2], outline=border, width=4)
         f = frames[q]
@@ -782,7 +831,8 @@ def process(out, name, label):
     frames = log["frames"]
     by_n = {f["n"]: k for k, f in enumerate(frames)}
     picks = sheet_frames(log, info)
-    pick_set = set(picks)
+    # (each pick's neighbours too: a pick the capture missed shows the nearest captured frame instead)
+    pick_set = {q + d for q in picks for d in (-2, -1, 0, 1, 2) if 0 <= q + d < len(frames)}
     box = crop_box(log, picks, scale, w, h)
     cell_w = 330
     cell_h = int(cell_w * (box[3] - box[1]) / (box[2] - box[0]))
@@ -878,6 +928,8 @@ def main():
     rec.add_argument("--label")
     rec.add_argument("--families", nargs="*")
     rec.add_argument("--tiers", nargs="*", help="family=tier, e.g. pick=4")
+    rec.add_argument("--at", choices=["strike", "ring"], default="strike",
+                     help="where each tool's takes stand: its strike distance (default) or the ring round the ice")
     rec.add_argument("--studio", help="studio_id from list_roblox_studios (default: the one in Play)")
     ann = sub.add_parser("annotate")
     ann.add_argument("outdir")
