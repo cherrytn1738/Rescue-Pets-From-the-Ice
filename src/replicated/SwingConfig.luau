@@ -84,6 +84,44 @@ SwingConfig.Families = {
 }
 SwingConfig.FamilyOrder = { "Pick", "Hammer", "Axe", "Sword", "Spear" }
 
+-- The new swings' timing (store-assets/visual-review/swings/SWING_SPEC.md, section 3), in seconds from the click at
+-- tier 1 and playback speed 1: the wind-up ends at WindUp (its last Hang seconds held at the top: the hammer's), the
+-- strike lands at Contact, the hit-stop holds HitStop, the rebound ends at Rebound and the swing is back on the hold at
+-- Length. Higher tiers play slower (SwingConfig.Weight, SwingRules.Timing). The Light and Heavy poses are authored on it.
+local TIMING = {
+	Pick = { WindUp = 0.045, Hang = 0, Contact = 0.075, HitStop = 0.035, Rebound = 0.17, Length = 0.35 },
+	Hammer = { WindUp = 0.055, Hang = 0.02, Contact = 0.09, HitStop = 0.045, Rebound = 0.205, Length = 0.425 },
+	Axe = { WindUp = 0.04, Hang = 0, Contact = 0.07, HitStop = 0.035, Rebound = 0.165, Length = 0.345 },
+	Sword = { WindUp = 0.03, Hang = 0, Contact = 0.06, HitStop = 0.03, Rebound = 0.14, Length = 0.3 },
+	Spear = { WindUp = 0.04, Hang = 0, Contact = 0.065, HitStop = 0.03, Rebound = 0.155, Length = 0.325 },
+}
+for name, timing in TIMING do
+	SwingConfig.Families[name].Timing = timing
+end
+
+-- Weight by tier (SWING_SPEC section 8): w = (tier - 1) / (WeightTier - 1), 0 at tier 1 and 1 at tier 18 (the exclusive
+-- tools' look tiers 19 and 20 sit just past it). Every factor grows with w; damage and the tap rate never change.
+SwingConfig.WeightTier = 18
+SwingConfig.Weight = {
+	Playback = 0.55, -- the swing's time x (1 + 0.55 w): slower is heavier
+	HitStop = 0.7, -- the hit-stop x (1 + 0.7 w)
+	Nudge = 1.5, -- the camera nudge x (1 + 1.5 w)
+	ChipCount = 0.8, ChipSize = 0.4, -- the chips' count x (1 + 0.8 w), their size x (1 + 0.4 w)
+	ImpactPitch = 0.22, -- the impact sound's pitch x (1 - 0.22 w)
+	WhooshPitch = 0.18, WhooshLength = 0.3, -- the whoosh's pitch x (1 - 0.18 w), its length x (1 + 0.3 w)
+	Body = { From = 0.3, FromDb = -18, ToDb = -6 }, -- the body thump layer: from w 0.3, rising to -6 dB at w 1
+	Smear = { Transparency = 0.8, TransparencyDrop = 0.55, Lifetime = 0.05, LifetimeGrowth = 0.08 }, -- 0.80 - 0.55 w, 0.05 + 0.08 w s
+}
+
+-- Rhythm (SWING_SPEC section 7): one click is one swing, one contact and one counted tap. A click while a swing hasn't
+-- reached its contact waits in the buffer (at most BufferSize; one older than BufferMaxAge seconds is dropped, so no
+-- stale swings); a click with the buffer full is dropped (no swing, no tap).
+SwingConfig.Rhythm = {
+	BufferSize = 2,
+	BufferMaxAge = 0.35,
+	CancelAfter = 0.025, -- the next swing may start this long after the hit-stop ends
+}
+
 -- The hold every swing starts and ends in (close to the default tool hold).
 local HOLD = {
 	RightUpperArm = { 80, 0, 0 },
