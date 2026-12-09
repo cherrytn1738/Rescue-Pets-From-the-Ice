@@ -30,10 +30,13 @@ local Colors = UIKit.Colors
 local TextService = game:GetService("TextService")
 
 local TILE = 196
+local TILE_HEIGHT = TILE + 40 -- (the name has two lines' room: "Swinging counterweight and pulleys")
+local COMPACT_HEIGHT = 202 -- a compact tile: its name has three lines' room at 13.5 px on the narrowest phone
 local MIN_TILE = 160 -- a compact tile at least this wide (its price button and wrapped name still read)
 local LIP = 6 -- (each tile's cell holds the card and its hard lip under it: ShowcaseKit.CardCell)
 local SHORT = 420 -- a window shorter than this (a landscape phone): compact tiles, so a whole row shows with its buttons
-local MIN_NAME = 18 -- a compact tile's name never smaller (13.5 px at a phone's 0.75 window scale)
+-- A tile's name never smaller than this, in screen pixels (a UITextSizeConstraint's sizes are pixels, not menu units)
+local MIN_NAME_PX = 13 -- (a whole number: Roblox rounds MinTextSize down)
 local KIND_LOOK = {
 	Tool = { Emoji = "⛏️", Palette = "Teal" },
 	FrostTouch = { Emoji = "❄️", Palette = "Aurora" },
@@ -102,7 +105,7 @@ local window = ShowcaseKit.Window("UpgradesWindow", "Upgrades", {
 			local columns = math.max(1, math.floor((usable + pad) / (TILE + pad)), math.min(4, math.floor((usable + pad) / (MIN_TILE + pad))))
 			tileWidth = math.min(TILE, math.floor((usable - pad * (columns - 1)) / columns))
 		end
-		gridLayout.CellSize = UDim2.fromOffset(tileWidth, (if short then 188 else TILE + 30) + LIP)
+		gridLayout.CellSize = UDim2.fromOffset(tileWidth, (if short then COMPACT_HEIGHT else TILE_HEIGHT) + LIP)
 		if short ~= compact then
 			compact = short
 			for _, tile in tiles do
@@ -127,7 +130,7 @@ feedback.AnchorPoint = Vector2.new(0.5, 0.5)
 feedback.ZIndex = 15
 grid, gridLayout = UIKit.Scroll(content, "Grid", "Grid")
 ShowcaseKit.OpenList(grid)
-gridLayout.CellSize = UDim2.fromOffset(TILE, TILE + 30 + LIP)
+gridLayout.CellSize = UDim2.fromOffset(TILE, TILE_HEIGHT + LIP)
 -- the Owned tab with nothing bought yet: an empty crate
 empty = Instance.new("Frame")
 empty.Name = "Empty"
@@ -192,10 +195,11 @@ function placeTile(tile)
 		icon.Position, icon.Size = UDim2.fromOffset(0, 6), UDim2.new(1, 0, 0, if compact then 58 else 80)
 	end
 	tile.effect.Position, tile.effect.Size = UDim2.fromOffset(8, if compact then 66 else 96), UDim2.new(1, -16, 0, if compact then 34 else 44)
-	-- (on a phone the name wraps onto two lines at 13.5 px or more: "Flamethrower Turret upgrade 3" on one was 9 px)
-	tile.name.Position, tile.name.Size = UDim2.fromOffset(8, if compact then 96 else 138), UDim2.new(1, -16, 0, if compact then 42 else 24)
-	tile.name.TextWrapped = compact
-	tile.nameLimit.MinTextSize = if compact then MIN_NAME else 1
+	-- (the name wraps, at 13 px or more: a long one, "Swinging counterweight and pulleys", takes three lines on a
+	-- phone and two on a PC)
+	tile.name.Position, tile.name.Size = UDim2.fromOffset(8, if compact then 96 else 138), UDim2.new(1, -16, 0, if compact then 56 else 34)
+	tile.name.TextWrapped = true
+	tile.nameLimit.MinTextSize = MIN_NAME_PX
 	tile.button.Position, tile.button.Size = UDim2.new(0, 10, 1, if compact then -50 else -62), UDim2.new(1, -20, 0, if compact then 42 else 52)
 end
 

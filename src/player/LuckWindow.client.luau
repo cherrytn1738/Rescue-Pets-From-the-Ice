@@ -30,6 +30,9 @@ local remote = ReplicatedStorage:WaitForChild("PurchaseRequest") :: RemoteFuncti
 local Colors = UIKit.Colors
 local IS_STUDIO = RunService:IsStudio()
 local TEXT_MIN = 18 -- units (13.5 px on a phone's window scale)
+-- A scaled text's smallest, in screen pixels: a UITextSizeConstraint's sizes are pixels, not menu units (TEXT_MIN
+-- units on a phone), so a MinTextSize of 18 drew 18 px on a phone and spilled out of its box.
+local MIN_PX = 13 -- (a whole number: Roblox rounds MinTextSize down)
 
 local big, bigLabel, sourcesBox, oddsBox, buyRow, feedback
 local sourceRows, oddsRows = {}, {}
@@ -60,22 +63,34 @@ end
 local function limitText(label: TextLabel, max: number)
 	label.TextScaled = true
 	local limit = Instance.new("UITextSizeConstraint")
-	limit.MinTextSize, limit.MaxTextSize = TEXT_MIN, max
+	limit.MinTextSize, limit.MaxTextSize = MIN_PX, max
 	limit.Parent = label
 end
 
 local layoutWidth, layoutHeight = 760, 420
 -- A short window (a landscape phone: about 750 x 270 units): the odds box takes the whole height on the right, and the
--- buy items stack under the sources on the left, so the odds rows (eight variants) still read at 13.5 px.
+-- buy items stack under the sources on the left, so the odds rows (eight variants) still read at 13 px. The wide
+-- layout's odds box sits above the buy row: it is used only while every tab's rows get ROW_MIN units each.
 local SHORT = 330
+local WIDE_BUY = 100 -- the wide layout's buy row
+local WIDE_TOP = 74 -- the odds box's tabs and header, above its rows
+local WIDE_NOTE = 50 -- the odds box's rounding note, below its rows
+local ROW_MIN = 22 -- an odds row's least height in the wide layout (its text 13 px or more, and the gap)
+local MOST_ROWS = 1 -- the most rows a tab shows (the variants, 8)
+for _, mode in LuckOdds.Modes do
+	for _, layer in LayerConfig.Layers do
+		MOST_ROWS = math.max(MOST_ROWS, #LuckOdds.Rows(mode, layer, 1))
+	end
+end
 local shortLayout = false
 local window = ShowcaseKit.Window("LuckWindow", "Luck", {
 	cornerIcon = UIKit.Theme.Icons.Luck,
 	width = 780,
-	height = 470,
+	height = 580, -- (as tall as the screen allows: the wide layout's eight variant rows need it)
 	onLayout = function(width, height)
 		layoutWidth, layoutHeight = width, height
-		shortLayout = height < SHORT
+		local wideRows = (height - WIDE_BUY - 12 - WIDE_TOP - WIDE_NOTE - 4) / MOST_ROWS
+		shortLayout = height < SHORT or wideRows < ROW_MIN
 		if shortLayout then
 			local left = math.floor(width * 0.44)
 			local buyHeight = 158 -- (two items: each its name and two-line honest label, then ODDS and the price)
@@ -94,7 +109,7 @@ local window = ShowcaseKit.Window("LuckWindow", "Luck", {
 			return
 		end
 		local left = math.floor(width * 0.42)
-		local buyHeight = 100
+		local buyHeight = WIDE_BUY
 		big.Position, big.Size = UDim2.fromOffset(0, 0), UDim2.fromOffset(left, 64)
 		bigLabel.Position, bigLabel.Size = UDim2.fromOffset(110, 2), UDim2.new(1, -110, 0, 60)
 		sourcesBox.Position, sourcesBox.Size = UDim2.fromOffset(0, 70), UDim2.fromOffset(left, height - 70 - buyHeight - 24)
@@ -388,8 +403,8 @@ function refresh()
 		local header = UIKit.Label(oddsBox, "Header", headerText, 20, Colors.Muted)
 		header.Position, header.Size = UDim2.fromOffset(12, tabHeight + 6), UDim2.fromOffset(width - 24, if shortLayout then 22 else 28)
 		limitText(header, 20)
-		local top = if shortLayout then tabHeight + 30 else 74
-		local noteHeight = if shortLayout then 42 else 50
+		local top = if shortLayout then tabHeight + 30 else WIDE_TOP
+		local noteHeight = if shortLayout then 42 else WIDE_NOTE
 		local rowsA = LuckOdds.Rows(oddsMode, layer, luckA)
 		local rowsB = LuckOdds.Rows(oddsMode, layer, luckB)
 		local rowH = math.min(math.floor((oddsBox.Size.Y.Offset - top - noteHeight - 4) / math.max(#rowsA, 1)), 44)
@@ -399,15 +414,16 @@ function refresh()
 			local colour = IceLooks.RarityColors[row.Id] or LuckOdds.VariantColours[row.Id] or (row.Colour) or Colors.Text
 			-- (a title tier: "RARE x6", each title's odds)
 			local label = string.upper((string.gsub(row.Name, " titles$", ""))) -- (a title tier: its name, each title's odds)
+			-- (the name column the widest: "ABSOLUTE ZERO" at 13 px on a phone; the odds are short, "1 in 10T")
 			local name = UIKit.Label(oddsBox, row.Id, label, 22, colour)
-			name.Position, name.Size = UDim2.fromOffset(12, y), UDim2.fromOffset(math.floor(width * 0.31), rowH - gapH)
+			name.Position, name.Size = UDim2.fromOffset(12, y), UDim2.fromOffset(math.floor(width * 0.36), rowH - gapH)
 			limitText(name, 22)
 			local a = row.Each or row.Chance
 			local after = rowsB[index]
 			local b = after and (after.Each or after.Chance) or a
 			local before = UIKit.Label(oddsBox, row.Id .. "Without", LuckOdds.Compact(a), 22, Colors.Muted)
 			before.TextXAlignment = Enum.TextXAlignment.Right
-			before.Position, before.Size = UDim2.fromOffset(math.floor(width * 0.32), y), UDim2.fromOffset(math.floor(width * 0.31), rowH - gapH)
+			before.Position, before.Size = UDim2.fromOffset(math.floor(width * 0.37), y), UDim2.fromOffset(math.floor(width * 0.26), rowH - gapH)
 			limitText(before, 22)
 			local better = b > a * (1 + 1e-9)
 			local worse = b < a * (1 - 1e-9)
