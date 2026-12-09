@@ -166,6 +166,7 @@ return function(sources)
 	check(math.abs(phase(SwingConfig.R15.Slam, "Hang").Time - phase(SwingConfig.R15.Slam, "Top").Time - 0.02) < 1e-9, "...a keyframe at the top, one 20 ms on")
 	check(phase(SwingConfig.R15.Overhead, "Hang") == nil, "the pick doesn't hang")
 	check(SwingConfig.Families.Sword.Grip == CFrame.Angles(math.rad(50), 0, 0), "the sword's blade tilted 40 degrees up from the forearm")
+	check(SwingConfig.Families.Spear.Grip == CFrame.new(0, -0.25, 0) * CFrame.Angles(math.rad(90), 0, 0), "the spear held 0.25 studs further back along its shaft")
 	check(SwingConfig.EasingStyle == "CubicV2", "CubicV2 easing (the legacy Cubic runs In and Out the wrong way round)")
 
 	-- The family feel: the hammer is slower and hits harder, the sword quicker, swords trail

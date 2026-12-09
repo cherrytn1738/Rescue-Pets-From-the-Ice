@@ -178,10 +178,9 @@ def apply(m, p):
 # Validation against tool_reach's recorded poses -------------------------------------------------------------------------
 
 def validate():
+    # (the tool's RightGrip weld sits on the hand's RightGripAttachment, rig.json's "Grip": PickService puts it there.
+    # Animations made before 2026-12-09 used legacy Cubic.)
     rig = load_rig()
-    # (reach_poses.json was recorded on 2026-12-03, when the tool's RightGrip weld sat on the hand's RightGripAttachment;
-    # today's weld has C0 (0, -0.2, 0): rig.json's "Grip". The old animations used legacy Cubic.)
-    rig["grip_c0"] = cframe(json.load(open(os.path.join(DIR, "rig.json"), encoding="utf-8"))["RightGripAttachment"])
     data = load_poses()
     recs = json.load(open(os.path.join(TOOLS, "views", "reach_poses.json"), encoding="utf-8"))
     worst = {}

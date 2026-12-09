@@ -15,7 +15,8 @@ GRIPS = {
     "Hammer": S.cframe([0, 0, 0] + list(Rotation.from_euler("XYZ", [0, 90, 0], degrees=True).as_matrix().flatten())),
     "Axe": S.cframe([0, 0, 0] + list(Rotation.from_euler("XYZ", [0, 90, 0], degrees=True).as_matrix().flatten())),
     "Sword": S.cframe([0, 0, 0] + list(Rotation.from_euler("XYZ", [50, 0, 0], degrees=True).as_matrix().flatten())),
-    "Spear": S.cframe([0, 0, 0] + list(Rotation.from_euler("XYZ", [90, 0, 0], degrees=True).as_matrix().flatten())),
+    # (the spear held 0.25 studs further back along its shaft: SwingConfig's Spear grip)
+    "Spear": S.cframe([0, -0.25, 0] + list(Rotation.from_euler("XYZ", [90, 0, 0], degrees=True).as_matrix().flatten())),
 }
 TIER = {"Pick": 1, "Hammer": 2, "Axe": 3, "Sword": 5, "Spear": 6}
 ARM = ["RightUpperArm", "RightLowerArm", "RightHand"]

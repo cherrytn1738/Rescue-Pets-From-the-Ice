@@ -44,7 +44,7 @@ PICK = dict(
                          x=1.15, hit_torso=[-5, -3, 0], hit_left=([38, 0, 16], [35, 0, 0]),
                          strike=[0, -0.45, -0.89], hit_q0=[68, 12, -6, 2, -3, 6, 10],
                          reb={"RightUpperArm": [3.5, 0, 0], "RightHand": [3, 0, 0], "RightLowerArm": [2.5, 0, 0], "UpperTorso": [1, 0, 0]}),
-        "FromRight": dict(top_arm=[158, 0, 30, 45, 18, 0, 0], top_torso=[9, -16, 0], top_left=([110, 0, 28], [65, 0, 0]),
+        "FromRight": dict(top_arm=[158, 0, 30, 45, 12, 0, 0], top_torso=[9, -16, 0], top_left=([110, 0, 28], [65, 0, 0]),
                           x=-0.05, hit_torso=[-5, 9, 0], hit_left=([44, 0, 20], [32, 0, 0]),
                           strike=[0, -0.45, -0.89], hit_q0=[68, 12, -6, 2, -3, 6, 10],
                           reb={"RightUpperArm": [3.5, 0, 0], "RightHand": [3, 0, 0], "RightLowerArm": [2.5, 0, 0], "UpperTorso": [1, 0, 0]}),

@@ -64,6 +64,19 @@ local function template(tier: number): Tool?
 	return best
 end
 
+-- The grip: Roblox welds a held tool to the right hand (the RightGrip weld) and usually at the hand's own
+-- RightGripAttachment, but not always (a tool equipped while the avatar is still loading has been seen at (0, -0.2, 0),
+-- 0.17 studs off). The swings are designed so the tool meets the ice from the strike distance with it on the
+-- attachment, so it is put there whenever it isn't.
+local function alignGrip(character: Model?)
+	local hand = character and character:FindFirstChild("RightHand")
+	local attachment = hand and hand:FindFirstChild("RightGripAttachment")
+	local weld = hand and hand:FindFirstChild("RightGrip")
+	if attachment and weld and weld:IsA("Weld") and weld.C0 ~= attachment.CFrame then
+		weld.C0 = attachment.CFrame
+	end
+end
+
 local function held(player: Player): Tool?
 	local character = player.Character
 	local tool = character and character:FindFirstChild(PickService.ToolName)
@@ -193,7 +206,9 @@ function PickService.Refresh(player: Player)
 	if current and current:GetAttribute("Tier") == tier and (current:GetAttribute("Skin") or "") == skin then
 		if current.Parent ~= character then
 			humanoid:EquipTool(current) -- always in hand
+			task.delay(0.1, alignGrip, character) -- (Roblox makes the weld just after the equip)
 		end
+		alignGrip(character)
 		return
 	end
 	local source = template(tier)
@@ -217,6 +232,7 @@ function PickService.Refresh(player: Player)
 	applySkin(tool, skin)
 	tool.Parent = player:FindFirstChildOfClass("Backpack") or character
 	humanoid:EquipTool(tool)
+	task.delay(0.1, alignGrip, character)
 end
 
 -- Hold another tool owned this run (the Upgrades window's Tools tab: EquipTool, the tier), or an exclusive tool (its id). The server checks it's a whole

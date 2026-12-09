@@ -32,6 +32,13 @@ order", one commit per step; never merged into main by Claude.
   Pick) to 6.5 (Aurora Scythe), measured per tier (`SwingConfig.Reach.Measured`, `specs.py reach`).
 - **The sword's grip** tilts the blade 40° up from the forearm (`CFrame.Angles(math.rad(50), 0, 0)`). Held in line with
   the forearm, a slash needed the wrist bent 85°.
+- **The tool sits on the hand's `RightGripAttachment`, always.** Roblox's `RightGrip` weld is usually there, but has also
+  been seen at (0, −0.2, 0), 0.17 studs off. That shifted every contact by about 0.1 stud between Plays, so
+  `PickService` now puts the weld on the attachment, and the design rig uses it. The checkpoint-2 recordings found this:
+  in Play, the tools stopped 0.05–0.12 short of the ice.
+- **The spear is held 0.25 studs further back along its shaft**, so the long spears' butt ends clear the chest.
+- **The recordings stand at each tool's strike distance** (where PLOT and the reach put a player), not against the ring
+  like the "before" set. From the ring, every first click would step back first.
 - **Light and Heavy are not blended yet** (that's step 8). Tiers 14–18 still play the separate Heavy swing, derived in
   code from the Light poses: 1.45× the time, a 30 ms hang, the wind-up 1.08× further from the same contact pose, and the
   hips 1.5×. That puts the contact at 87–131 ms.
