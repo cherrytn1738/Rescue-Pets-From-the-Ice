@@ -21,7 +21,8 @@ The privacy guard (nothing but Studio's viewport is ever kept or looked at):
 
 The game's own per-frame log is kept beside each take (<take>_log.json): the frame code, time, the swing playing and
 its position, the tool Tip's screen point and signed distance to the ice, the spine's screen points (hip, waist, neck,
-head), the torso's and the hips' forward bend, and the chips flying. `annotate` makes from each capture:
+head), the torso's and the hips' forward bend, and the chips flying; and the game's contact moments (TapInput's
+Studio-only SwingContact). `annotate` makes from each capture:
   <take>_60fps.mp4   real speed, 60 fps (the frame code covered)
   <take>_025x.mp4    0.25x, marked: the tool head's path (yellow), the spine and its bend (cyan), the tap moments,
                      the tool's closest approach to the ice (red), a timeline
@@ -288,8 +289,13 @@ local function show(n)
 	end
 end
 local tapEvent = me.PlayerScripts.TapInput.VideoTap
-local frames, taps = {}, {}
+local frames, taps, contacts = {}, {}, {}
 local start = os.clock()
+-- (the game's own contact moments: TapInput's Studio-only SwingContact, when there is one)
+local contactEvent = me.PlayerScripts.TapInput:FindFirstChild("SwingContact")
+local contactConn = contactEvent and contactEvent.Event:Connect(function()
+	table.insert(contacts, math.floor((os.clock() - start) * 10000) / 10)
+end)
 local n = 0
 RunService:BindToRenderStep("SwingRec", Enum.RenderPriority.Last.Value + 5, function()
 	n += 1
@@ -324,8 +330,9 @@ for _, at in TIMES do
 end
 task.wait(TAIL)
 RunService:UnbindFromRenderStep("SwingRec")
+if contactConn then contactConn:Disconnect() end
 show(0)
-return HttpService:JSONEncode({ taps = taps, frames = frames, viewport = { cam.ViewportSize.X, cam.ViewportSize.Y } })'''
+return HttpService:JSONEncode({ taps = taps, contacts = contacts, frames = frames, viewport = { cam.ViewportSize.X, cam.ViewportSize.Y } })'''
 
 RESTORE = r'''
 task.delay(0.1, function() workspace.CurrentCamera.CameraType = Enum.CameraType.Custom workspace.CurrentCamera.FieldOfView = 70 end)
@@ -831,6 +838,7 @@ def process(out, name, label):
                "closest_ms_after_tap": [round(frames[j]["t"] - tap, 1) for j, tap in zip(info["closest"], log["taps"])],
                "closest_studs": [frames[j]["d"] for j in info["closest"]],
                "chips_ms_after_tap": [round(frames[j]["t"] - tap, 1) if j is not None else None for j, tap in zip(info["chips_at"], log["taps"])],
+               "contacts_ms": log.get("contacts", []),
                "rest_torso_bend_deg": info["rest_bend"], "max_forward_bend_deg": info["max_forward_bend"],
                "max_back_bend_deg": info["max_back_bend"], "max_hip_bend_deg": info["max_hip_bend"], "arcs": info["arcs"]}
     remove(capture, capture + ".log")

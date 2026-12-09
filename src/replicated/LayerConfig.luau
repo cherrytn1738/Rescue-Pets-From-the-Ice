@@ -48,6 +48,9 @@ LayerConfig.Block = {
 	-- The next block's sled ride after a rescue, in seconds (Fast Sled takes 1 s off per tier). The doc
 	-- sets no base time; 4 s is our starting value.
 	ArriveSeconds = 4,
+	-- A block the player's own hit must break (the final blow) waits on this much HP (IceBlockService); the client never
+	-- shows its predicted HP below it (SwingRules.ShownHp).
+	HeldHp = 1,
 }
 
 function LayerConfig.BlockHp(level: number): number

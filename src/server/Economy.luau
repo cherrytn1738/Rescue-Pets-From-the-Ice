@@ -215,6 +215,8 @@ local function tick(dt: number)
 			player:SetAttribute("Crystals", data.Crystals)
 			player:SetAttribute("CrystalsPerSecond", Economy.CrystalsPerSecond(player, data))
 			player:SetAttribute("TapValue", Economy.TapValue(player, data))
+			-- (one tap's damage after every multiplier: the client's predicted HP, SwingRules.ShownHp)
+			player:SetAttribute("TapDamage", EconomyRules.TapDamage(data) * Economy.DamageMultiplier(player, data))
 			-- (what the time away pays per second: the reminder over Roblox's menu shows only while it's above 0)
 			player:SetAttribute("OfflinePerSecond", Economy.OfflineIncome(player, data) * OfflineEarningsRules.Settings.Rate)
 		end

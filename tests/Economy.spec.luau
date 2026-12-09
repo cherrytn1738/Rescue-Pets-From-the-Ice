@@ -214,6 +214,46 @@ return function(sources)
 	check(total <= 10 * 10 + 1, "an autoclicker never beats 10 taps a second")
 	check(#warnings == 0, "...and still nothing logged")
 
+	-- A batch's sequence number (TapBatch's second argument): the block's HP is published first, then TapSeq answers it
+	-- (the client's predicted HP of those taps ends there), whatever became of the taps
+	local onBatch
+	local order = {}
+	modules.WaitForChild = function(_, name)
+		assert(name == "TapBatch", name)
+		return { OnServerEvent = { Connect = function(_, callback)
+			onBatch = callback
+		end } }
+	end
+	fakeServer.IceBlockService.Publish = function()
+		table.insert(order, "Publish")
+	end
+	local inPlot = true
+	fakeServer.PlotService.InOwnPlot = function()
+		return inPlot
+	end
+	TapService.Start()
+	modules.WaitForChild = nil
+	local attributes = {}
+	local seqPlayer = { Name = "Seq", UserId = 6, SetAttribute = function(_, key, value)
+		attributes[key] = value
+		table.insert(order, key)
+	end }
+	clock = 100
+	onBatch(seqPlayer, 3, 1)
+	check(attributes.TapSeq == 1 and order[1] == "Publish" and order[2] == "TapSeq", "a batch is answered with its TapSeq, after the HP is published")
+	onBatch(seqPlayer, 2)
+	check(attributes.TapSeq == 1, "a batch without a sequence number is counted, unanswered (an old client)")
+	for _, bad in { 0, -1, 2.5, 0 / 0, math.huge, "7", 2 ^ 40 } do
+		onBatch(seqPlayer, 1, bad)
+		check(attributes.TapSeq == 1, "a sequence number that isn't a whole number from 1 is ignored (" .. tostring(bad) .. ")")
+	end
+	inPlot = false
+	onBatch(seqPlayer, 2, 2)
+	check(attributes.TapSeq == 2, "taps outside the plot aren't counted, but the batch is still answered")
+	inPlot = true
+	onBatch(seqPlayer, 0, 3)
+	check(attributes.TapSeq == 2, "a batch that isn't a tap count isn't answered")
+
 	-- Steady income (Economy.SteadyIncome: crystal bundles and the daily chest): the HUD's rate with the
 	-- permanent bonuses but no rushes, taps at least MonetizationConfig.BundleTapsPerSecond --------------------
 	modules.MonetizationConfig = { BundleTapsPerSecond = 4 }

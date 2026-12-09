@@ -529,6 +529,12 @@ RunService.RenderStepped:Connect(function(dt)
 	local plot = index and plots and plots:FindFirstChild("Plot" .. index)
 	local block = plot and plot:FindFirstChild("Block")
 	local hp, hpMax = block and block:GetAttribute("Hp"), block and block:GetAttribute("HpMax")
+	local stage = block and block:GetAttribute("Stage") or 0
+	-- (your contacts' damage shows at once, before the server counts it: IceBlocks' predicted HP and crack stage)
+	local ownView = IceBlocks.View(index or 0)
+	if ownView and type(ownView.shownHp) == "number" and type(hp) == "number" then
+		hp, stage = ownView.shownHp, math.max(stage, ownView.shownStage or 0)
+	end
 	local present = block ~= nil and block:GetAttribute("Present") == true and type(hp) == "number" and type(hpMax) == "number" and hpMax > 0
 	local now = Workspace:GetServerTimeNow()
 	local powerEnds = localPlayer:GetAttribute("CometPowerEndsAt")
@@ -554,7 +560,7 @@ RunService.RenderStepped:Connect(function(dt)
 		layer = if LayerConfig.Get(layer) then layer else 1,
 		hp = hp or 0,
 		hpMax = hpMax or 1,
-		stage = block and block:GetAttribute("Stage") or 0,
+		stage = stage,
 		rarity = block and block:GetAttribute("Rarity"),
 		creatureId = block and block:GetAttribute("CreatureId"),
 		powerLeft = powerLeft,

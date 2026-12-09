@@ -11,10 +11,12 @@ Families (UpgradeConfig.Tools[tier].Family), each with its own variants that tak
    left), SlashOverhead, with a trail during the slash.
  * Spear (the spears and the Ice Drill): a forward thrust, Thrust and ThrustLow in turn, with a lunge; a drill's
    bit spins on the hit.
-Each swing is a wind-up, the strike (ImpactAt: the camera nudge), a small recoil, a follow-through and the recovery
-back to the hold. The tap's effects and sound fire on the click itself; tapping faster plays the swing faster (up to
-MaxSpeed) and cuts into the next one, never queueing. The knees' dip (the family's Dip animation) plays only while
-standing still, so a swing while walking doesn't stiffen the legs.
+Each swing is a wind-up, the strike (ImpactAt: the contact), a small recoil, a follow-through and the recovery back to
+the hold. Contact first (store-assets/visual-review/swings/SWING_SPEC.md): the click only starts the swing; the hit's
+effects, its sound, the "+N", the camera nudge and the counted tap all come at the contact (PickSwing). A click while a
+swing hasn't reached its contact waits (Rhythm: a small buffer) and starts at that contact, faster (up to MaxSpeed) and
+part way into its wind-up. The knees' dip (the family's Dip animation) plays only while standing still, so a swing
+while walking doesn't stiffen the legs.
 
 Grip: the Tool.Grip for the family. Every tool model has its handle along +Y from its butt and its striking side
 toward -X (tools/blender/tools_tiers.py); the grip turns that into the swing: picks, hammers and axes lead with the
@@ -34,6 +36,7 @@ game's avatar settings allow one) or a missing id plays the default tool slash i
 local SwingConfig = {}
 
 SwingConfig.FadeIn = 0.06 -- the blend into a swing from the hold (or from the last swing)
+SwingConfig.DefaultSlashContact = 0.15 -- an R6 avatar's default tool slash (no uploaded swing): its contact, seconds
 SwingConfig.DipWhenSlowerThan = 0.5 -- studs/s: the knees dip only while (nearly) standing still
 -- the swing trail (a sword's slash): mostly plain colour, the tier's spark colour (added light vanishes against snow)
 SwingConfig.Trail = { Lifetime = 0.16, Transparency = { 0.1, 1 }, WidthScale = { 1, 0.3 }, LightEmission = 0.1, AfterImpact = 0.08 }
@@ -121,6 +124,10 @@ SwingConfig.Rhythm = {
 	BufferMaxAge = 0.35,
 	CancelAfter = 0.025, -- the next swing may start this long after the hit-stop ends
 }
+
+-- Predicted HP (SWING_SPEC section 10): your block's bar and crack stages show each counted contact's damage at once,
+-- before the server has it. A sent batch the server hasn't answered (TapSeq) within MaxAge seconds stops counting.
+SwingConfig.Predict = { MaxAge = 2 }
 
 -- The hold every swing starts and ends in (close to the default tool hold).
 local HOLD = {

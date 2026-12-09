@@ -1,24 +1,31 @@
 --[[
-PickSwing (client): the swing of the tool you hold, on every tap (SwingConfig: its family's variants take turns,
-Pick, Hammer, Axe, Sword or Spear). Played with the local character's Animator, so every player sees it (a
-character's animations replicate from its owner).
- * The tap's own effects and sound fire on the click (TapFeedback); the swing is the show.
- * Taps faster than a full swing never queue: the next swing cuts in (blending over SwingConfig.FadeIn, starting
-   part way into its wind-up so its strike comes sooner) and plays faster (SwingConfig.SpeedFor, up to the family's
-   MaxSpeed).
- * The knees (the family's Dip: a dip, the hammer's deeper one, the spear's lunge) only while the character is
-   (nearly) standing still, so walking legs stay free.
- * At the strike: the family's camera nudge (Effects.Nudge: none with reduced effects) and a drill's bit spinning
+PickSwing (client): the swing of the tool you hold (SwingConfig: its family's variants take turns, Pick, Hammer, Axe,
+Sword or Spear). Played with the local character's Animator, so every player sees it (a character's animations
+replicate from its owner). The plan is store-assets/visual-review/swings/SWING_SPEC.md.
+ * Contact first (section 3): a click starts a swing and nothing else. Everything the hit shows (the chips, the sound,
+   the "+N", the block's squash, the camera nudge) and the counted tap come at the swing's contact:
+   PickSwing.Click(onContact) calls onContact there with { Tool, Tip } (the tool's Tip attachment's position then).
+   Today's animations: the contact is the family's ImpactAt.
+ * One click, one swing, one contact: a click while a swing hasn't reached its contact waits in the buffer
+   (SwingRules.Buffer: at most SwingConfig.Rhythm.BufferSize, none older than BufferMaxAge; a click with the buffer full
+   is dropped, no swing and no tap) and starts at that contact. Nothing cuts a swing before its contact. A swing that
+   follows another quickly plays faster (SwingConfig.SpeedFor, up to the family's MaxSpeed) and starts part way into
+   its wind-up, so its strike comes sooner.
+ * The knees (the family's Dip: a dip, the hammer's deeper one, the spear's lunge) only while the character is (nearly)
+   standing still, so walking legs stay free.
+ * At the contact: the family's camera nudge (Effects.Nudge: none with reduced effects) and a drill's bit spinning
    (ToolFX.SpinBit).
  * The bigger tools swing heavier (SwingConfig.Swing: tiers 11-13 a stronger nudge, 14-18 the family's Heavy swing).
  * Swords and the magical tools draw a trail during the slash (ToolFX.Trail: the tool's SwingTrail, in the tier's
    spark colour; not with reduced effects). Other players see both through ToolFX too.
- * An R6 avatar, or a variant with no uploaded animation, gets the default tool slash instead.
+ * An R6 avatar, or a variant with no uploaded animation, gets the default tool slash instead (its contact
+   SwingConfig.DefaultSlashContact after the click).
 ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local SwingConfig = require(ReplicatedStorage.SwingConfig)
+local SwingRules = require(ReplicatedStorage.SwingRules)
 local Effects = require(script.Parent.Effects)
 local ToolFX = require(script.Parent.ToolFX)
 
@@ -31,6 +38,8 @@ local loaded = nil -- { character, tracks = { [name] = AnimationTrack } }
 local lastVariant: string? = nil
 local lastFamily: string? = nil
 local lastStart: number? = nil
+local current = nil -- the swing in progress: { onContact, tool, family?, contacted }
+local buffer = SwingRules.Buffer(SwingConfig.Rhythm)
 
 local function tracksFor(character: Model)
 	if loaded and loaded.character == character then
@@ -68,12 +77,43 @@ local function defaultSlash(tool: Tool)
 	end
 end
 
-function PickSwing.Swing()
+local start
+
+-- The swing reaches its contact: the hit (onContact), then the next click waiting, if any, starts from here.
+local function contact(swing)
+	if swing.contacted then
+		return
+	end
+	swing.contacted = true
+	local tool = swing.tool
+	if swing.family and tool and tool.Parent then
+		Effects.Nudge(swing.family.Nudge.Strength, swing.family.Nudge.Seconds)
+		ToolFX.SpinBit(tool)
+	end
+	local tip = tool and tool.Parent and tool:FindFirstChild("Tip", true)
+	local ok, err = pcall(swing.onContact, {
+		Tool = tool,
+		Tip = if tip and tip:IsA("Attachment") then tip.WorldPosition else nil,
+	})
+	if not ok then
+		warn("[Swing] " .. tostring(err))
+	end
+	local clickedAt, onContact = buffer:Take(os.clock())
+	if clickedAt then
+		start(onContact)
+	end
+end
+
+function start(onContact)
+	local swing = { onContact = onContact, contacted = false }
+	current = swing
 	local character = player.Character
 	local tool = character and character:FindFirstChild(PickSwing.ToolName)
 	if not tool or not tool:IsA("Tool") then
+		task.defer(contact, swing) -- (nothing to swing: the hit lands at once)
 		return
 	end
+	swing.tool = tool
 	local tracks = tracksFor(character)
 	-- (tiers 14-18: the heavy swing; an exclusive tool borrows a tier's swing: SwingTier)
 	local family = SwingConfig.Swing(tool:GetAttribute("Family"), tool:GetAttribute("SwingTier") or tool:GetAttribute("Tier"))
@@ -87,11 +127,13 @@ function PickSwing.Swing()
 	local track = tracks and tracks[variant]
 	if not track then
 		defaultSlash(tool)
+		task.delay(SwingConfig.DefaultSlashContact, contact, swing)
 		return
 	end
+	swing.family = family
 	local since = if lastStart and sameFamily then now - lastStart else nil
 	local speed = SwingConfig.SpeedFor(family, since)
-	-- cutting into a swing still going: start at the middle of the wind-up, so the strike comes sooner
+	-- following a swing still going: start at the middle of the wind-up, so the strike comes sooner
 	local startAt = if since and since < family.Length then family.WindUpEnd * 0.5 else 0
 	for name, other in tracks do
 		if name ~= variant and other.IsPlaying then
@@ -107,18 +149,22 @@ function PickSwing.Swing()
 		dip.TimePosition = startAt
 	end
 	lastVariant, lastFamily, lastStart = variant, familyName, now
-	local function current()
-		return lastStart == now -- (not when the next swing already cut in)
-	end
 	if ToolFX.HasTrail(tool, family) then
-		ToolFX.Trail(tool, family, startAt, speed, current)
+		ToolFX.Trail(tool, family, startAt, speed, function()
+			return current == swing -- (not when the next swing already followed it)
+		end)
 	end
-	task.delay(math.max(0, family.ImpactAt - startAt) / speed, function()
-		if current() then
-			Effects.Nudge(family.Nudge.Strength, family.Nudge.Seconds)
-			ToolFX.SpinBit(tool)
-		end
-	end)
+	task.delay(math.max(0, family.ImpactAt - startAt) / speed, contact, swing)
+end
+
+-- A click: swing now, or wait for the swing in progress to reach its contact. onContact(hit) runs at this click's
+-- contact. Returns false when the click is dropped (the buffer is full: no swing, no tap).
+function PickSwing.Click(onContact: ({ Tool: Tool?, Tip: Vector3? }) -> ()): boolean
+	if current and not current.contacted then
+		return buffer:Push(os.clock(), onContact)
+	end
+	start(onContact)
+	return true
 end
 
 -- The variant last played (the visual review's swing shots).

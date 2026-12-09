@@ -1,12 +1,14 @@
 -- Tapping the ice (docs/GAME_DESIGN.md, "UI and controls"): inside your plot, a tap anywhere that
 -- isn't a button swings your ice pick at the block. Phone: tap; PC: click (Space jumps, as everywhere);
 -- gamepad: R2 or A (where you can tap, A taps instead of jumping).
--- The client only counts taps and sends the total every GameConfig.Taps.BatchSeconds (TapBatch);
--- the server caps the rate, decides the damage and pays the crystals. TapFeedback shows the hit at once,
--- and the ice pick in the player's hand (PickService) swings (PickSwing: three animated variants in turn).
+-- A tap swings the tool in the player's hand (PickService; PickSwing: its family's variants in turn), and the hit comes
+-- at the swing's contact, not on the click (store-assets/visual-review/swings/SWING_SPEC.md): there the tap is counted
+-- (the cap checked) and TapFeedback shows it. The client only counts taps and sends the total every
+-- GameConfig.Taps.BatchSeconds (TapBatch, with the batch's sequence number: the server answers with TapSeq, which ends
+-- the predicted HP of those taps); the server caps the rate, decides the damage and pays the crystals.
 -- Outside your plot, a tap counts on a standing Ice Comet you've walked up to (GameConfig.IceComet.Radius): it asks
--- once (CometTap) and CometView plays the hit; the server decides whether you get Comet Power. A tap near a comet
--- but not close enough (GO! lands you a short walk away) says so: "Walk up to the comet, then tap it!".
+-- once (CometTap) and CometView plays the hit at the swing's contact; the server decides whether you get Comet Power. A
+-- tap near a comet but not close enough (GO! lands you a short walk away) says so: "Walk up to the comet, then tap it!".
 -- The backpack bar is hidden, so the pick can't be put away.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -30,10 +32,11 @@ local cometRemote = ReplicatedStorage:WaitForChild("CometTap") :: RemoteEvent
 local TAPS = GameConfig.Taps
 
 local pending = 0
+local seq = 0 -- the last batch's sequence number
 local askedComet, askedAt = nil, 0 -- the comet this client last asked about, and when (one ask per comet; again after
 -- a second if the server didn't answer: a request can be dropped while the character is still walking in)
--- The server's tap cap, mirrored here (TapService: MaxPerSecond, with BurstSeconds' worth in hand): a click past
--- it still swings and chips the ice, but it isn't sent and shows no "+N" (the server would ignore it anyway).
+-- The server's tap cap, mirrored here (TapService: MaxPerSecond, with BurstSeconds' worth in hand), checked at each
+-- contact: a contact past it still chips the ice, but it isn't sent and shows no "+N" (the server would ignore it).
 local tokens = TAPS.MaxPerSecond * TAPS.BurstSeconds
 local tokensAt = os.clock()
 local function takeToken(): boolean
@@ -48,10 +51,6 @@ local function takeToken(): boolean
 end
 
 pcall(StarterGui.SetCoreGuiEnabled, StarterGui, Enum.CoreGuiType.Backpack, false)
-
-local function swingPick()
-	PickSwing.Swing()
-end
 
 local function inOwnPlot(): boolean
 	local index = player:GetAttribute("PlotIndex")
@@ -93,6 +92,15 @@ local TAP_KEYS = {
 -- a click taps, so Space always jumps. (Phones keep their jump button.)
 local SINK_KEYS = { Enum.KeyCode.ButtonA }
 
+-- Studio only: SwingContact fires at each of your contacts on your block (counted: true or false), for the swing
+-- checks and tools/record_swings.py.
+local contactEvent: BindableEvent? = nil
+if game:GetService("RunService"):IsStudio() then
+	contactEvent = Instance.new("BindableEvent")
+	contactEvent.Name = "SwingContact"
+	contactEvent.Parent = script
+end
+
 local function tap(screenPosition: Vector2?)
 	if UIKit.AnyWindowOpen() or not Spotlight.AllowsTap(screenPosition) then
 		return -- (the tutorial's spotlight: only the lit block can be tapped)
@@ -107,21 +115,30 @@ local function tap(screenPosition: Vector2?)
 			end
 			return
 		end
-		swingPick()
 		local id = CometView.Standing()
-		if askedComet ~= id or os.clock() - askedAt > 1 then
+		local ask = askedComet ~= id or os.clock() - askedAt > 1
+		if ask then
 			askedComet, askedAt = id, os.clock()
 			cometRemote:FireServer()
-			CometView.Hit()
 		end
+		PickSwing.Click(function()
+			if ask then
+				CometView.Hit()
+			end
+		end)
 		return
 	end
-	swingPick()
-	local counted = takeToken()
-	if counted then
-		pending += 1
-	end
-	TapFeedback.Tap(screenPosition, counted)
+	-- the tap is counted at the swing's contact (a click with the swing buffer full is dropped: no swing, no tap)
+	PickSwing.Click(function(hit)
+		local counted = takeToken()
+		if counted then
+			pending += 1
+		end
+		TapFeedback.Contact(hit, counted)
+		if contactEvent then
+			contactEvent:Fire(counted)
+		end
+	end)
 end
 
 UserInputService.InputBegan:Connect(function(input, processed)
@@ -167,7 +184,9 @@ task.spawn(function()
 		if pending > 0 then
 			local count = pending
 			pending = 0
-			remote:FireServer(count)
+			seq += 1
+			remote:FireServer(count, seq)
+			TapFeedback.Sent(seq)
 		end
 	end
 end)

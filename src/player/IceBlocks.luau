@@ -40,6 +40,7 @@ local EventRules = require(ReplicatedStorage.EventRules)
 local HttpService = game:GetService("HttpService")
 local PetLooks = require(ReplicatedStorage.Pets.PetLooks)
 local SoundRules = require(ReplicatedStorage.SoundRules)
+local SwingRules = require(ReplicatedStorage.SwingRules)
 local Effects = require(script.Parent.Effects)
 local IceBlockLook = require(script.Parent.IceBlockLook)
 local PetFade = require(script.Parent.PetFade)
@@ -411,6 +412,14 @@ function IceBlocks.SetRevealer(callback)
 	revealer = callback
 end
 
+-- Predicted HP (TapFeedback): predictor(view) -> the damage of your contacts the server hasn't counted yet. Your own
+-- block shows the server's HP minus it (view.shownHp), and its crack stage from that (view.shownStage): a stage
+-- reached by prediction plays at the contact, and the server's matching stage doesn't play it again.
+local predictor = nil
+function IceBlocks.SetPredictor(callback)
+	predictor = callback
+end
+
 local function shatter(view, creatureId: string, slow: number?)
 	local block = view.block
 	local size = block.Size
@@ -519,6 +528,16 @@ local function update(view, dt: number)
 		present, level, layer, hp = true, view.built.level, view.built.layer, 0
 		creatureId, rarity, stage = view.built.creatureId, view.built.rarity, 4
 	end
+	-- your own block: the predicted HP and its crack stage (SwingRules.ShownHp; the server's HP for everything else here)
+	local shownHp = hp
+	if isMine and present and not reveal and predictor then
+		local ok, outstanding = pcall(predictor, view)
+		local hpMax = attrs:GetAttribute("HpMax")
+		if ok and type(outstanding) == "number" and outstanding > 0 and type(hpMax) == "number" and hpMax > 0 then
+			shownHp = SwingRules.ShownHp(hp, outstanding, LayerConfig.Block.HeldHp)
+			stage = math.max(stage, BlockRules.CrackStage(shownHp, hpMax))
+		end
+	end
 	-- the final blow: the block waits on its sliver for its owner's own hit (it glows and pulses: IceLooks.Ready)
 	local awaiting = present and not reveal and attrs:GetAttribute("AwaitTap") == true
 	view.awaitTap = awaiting
@@ -582,7 +601,12 @@ local function update(view, dt: number)
 	end
 	view.lastHp = hp
 
-	-- the crack stage moment (owner: a louder crack and a camera nudge; chunks fall at 40%)
+	-- the crack stage moment (owner: a louder crack and a camera nudge; chunks fall at 40%). A stage never goes back on
+	-- the same block (a predicted one waits for the server's)
+	if present and not reveal and stage < view.stage then
+		stage = view.stage
+	end
+	view.shownHp, view.shownStage = shownHp, stage
 	if stage ~= view.stage then
 		if stage > view.stage and present and not reveal then
 			if isMine then

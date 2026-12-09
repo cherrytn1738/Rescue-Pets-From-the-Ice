@@ -12,6 +12,14 @@ is store-assets/visual-review/swings/SWING_SPEC.md.
  * SwingRules.Buffer(settings) -> buffer     the click buffer: buffer:Push(now, item) -> boolean (false: full, the
                                             click is dropped); buffer:Take(now) -> (clickedAt, item) or nil (the oldest
                                             click still fresh; stale ones are dropped); buffer:Count(); buffer:Clear()
+ * SwingRules.Ledger(settings) -> ledger     your contacts' damage the server hasn't counted yet: ledger:Add(damage)
+                                            (a counted contact), ledger:Sent(seq, now) (the taps so far went in batch
+                                            seq), ledger:Ack(seq) (TapSeq: every batch up to seq is counted),
+                                            ledger:Outstanding(now) (the damage still to come; a batch unanswered for
+                                            settings.MaxAge seconds stops counting), ledger:Clear()
+ * SwingRules.ShownHp(serverHp, outstanding, heldHp) -> hp   the HP to show: the server's minus the damage still to
+                                            come, never below the held sliver (heldHp) the final blow needs (the final
+                                            blow's prediction is its own rule)
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -93,6 +101,46 @@ function SwingRules.Buffer(settings)
 		table.clear(self.clicks)
 	end
 	return buffer
+end
+
+-- The damage of your counted contacts that the server hasn't counted yet (SWING_SPEC section 10).
+function SwingRules.Ledger(settings)
+	local ledger = { unsent = 0, batches = {} }
+	function ledger:Add(damage: number)
+		if type(damage) == "number" and damage == damage and damage > 0 and damage < math.huge then
+			self.unsent += damage
+		end
+	end
+	function ledger:Sent(seq: number, now: number)
+		if self.unsent > 0 then
+			table.insert(self.batches, { seq = seq, at = now, damage = self.unsent })
+		end
+		self.unsent = 0
+	end
+	function ledger:Ack(seq: number)
+		while self.batches[1] and self.batches[1].seq <= seq do
+			table.remove(self.batches, 1)
+		end
+	end
+	function ledger:Outstanding(now: number): number
+		while self.batches[1] and now - self.batches[1].at > settings.MaxAge do
+			table.remove(self.batches, 1)
+		end
+		local total = self.unsent
+		for _, batch in self.batches do
+			total += batch.damage
+		end
+		return total
+	end
+	function ledger:Clear()
+		self.unsent = 0
+		table.clear(self.batches)
+	end
+	return ledger
+end
+
+function SwingRules.ShownHp(serverHp: number, outstanding: number, heldHp: number): number
+	return math.max(serverHp - outstanding, math.min(serverHp, heldHp))
 end
 
 return SwingRules

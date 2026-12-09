@@ -77,7 +77,7 @@ local luckOf = function(_: Player): number -- the player's luck multiplier (Luck
 	return 1
 end
 local rescueListeners = {}
-local HELD_HP = 1 -- a block whose creature has no room waits with this much HP left
+local HELD_HP = LayerConfig.Block.HeldHp -- a block that waits for the player's hit (or for room) keeps this much HP
 local HELD_NOTICE_SECONDS = 20 -- at most one "delete a pet" notice this often
 local FULL_TEXT = "Too many pets! Delete a pet to free this creature."
 -- The player's own hits: only these deal the final blow (TapService: "Taps" through its range and rate checks, and the
@@ -518,6 +518,14 @@ function IceBlockService.Reroll(player: Player, quiet: boolean?)
 end
 
 -- Shows the block the save holds now (after a change to it outside a rescue, e.g. a rebirth that kept a Mythic Block).
+-- Publishes the block's state now, not at the next tick (TapService: a tap batch's HP lands before its TapSeq).
+function IceBlockService.Publish(player: Player)
+	local data = PlayerData.Edit(player)
+	if data and states[player] then
+		publish(player, data)
+	end
+end
+
 function IceBlockService.Refresh(player: Player)
 	local data = PlayerData.Edit(player)
 	if not data or not states[player] then

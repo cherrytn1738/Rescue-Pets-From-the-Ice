@@ -8,7 +8,11 @@ server:
  - allows at most MaxPerSecond taps a second: a bucket that refills at that rate and holds at most
    BurstSeconds' worth, so a late batch isn't punished but an autoclicker can't beat the cap. Taps
    over the cap are quietly dropped (no log, no message: a fast clicker isn't a cheater);
- - hits the block with taps x EconomyRules.TapDamage (IceBlockService pays the crystals).
+ - hits the block with taps x EconomyRules.TapDamage (IceBlockService pays the crystals);
+ - answers each batch's sequence number (TapBatch's second argument, a whole number from 1): the block's HP is
+   published at once, then the player attribute TapSeq says the batch is counted. The client shows its own taps' damage
+   at their contact, before the server has them (SwingRules.ShownHp), and drops that prediction once TapSeq passes the
+   batch, whatever the server made of it (taps over the cap, outside the plot).
 AddTaps(player, count) is the same path for taps the server makes itself; AutoTaps(player, count) lands the
 Auto Pick pass's taps through the same bucket (so with your own taps they never pass the cap), quietly.
 ]]
@@ -26,6 +30,7 @@ local TapService = {}
 
 local TAPS = GameConfig.Taps
 local MAX_BATCH = 1000 -- anything bigger isn't a tap count
+local MAX_SEQ = 2 ^ 31
 local buckets = {} -- [player] = { tokens, at }
 local tapListeners = {}
 
@@ -82,16 +87,23 @@ function TapService.AddTaps(player: Player, count: number, source: string?): num
 	return damage
 end
 
-local function onBatch(player: Player, count)
+local function validSeq(seq): boolean
+	return type(seq) == "number" and seq == seq and seq % 1 == 0 and seq >= 1 and seq <= MAX_SEQ
+end
+
+local function onBatch(player: Player, count, seq)
 	if type(count) ~= "number" or count ~= count or count % 1 ~= 0 or count < 1 or count > MAX_BATCH then
 		return
 	end
-	if not PlotService.InOwnPlot(player) then
-		return
+	if PlotService.InOwnPlot(player) then
+		local allowed = TapService.Allow(player, count)
+		if allowed > 0 then
+			TapService.AddTaps(player, allowed)
+		end
 	end
-	local allowed = TapService.Allow(player, count)
-	if allowed > 0 then
-		TapService.AddTaps(player, allowed)
+	if validSeq(seq) then
+		IceBlockService.Publish(player) -- (the HP first: the client's prediction ends with TapSeq)
+		player:SetAttribute("TapSeq", seq)
 	end
 end
 
