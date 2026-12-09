@@ -137,7 +137,8 @@ for _, building in BuildingConfig.Buildings do
 		add({
 			Id = building.Id .. "Upgrade" .. index,
 			Kind = "Building",
-			Name = building.Name .. " upgrade " .. index,
+			-- (its name is its part's, from the design: "Brighter bulbs"; the card's picture shows the building)
+			Name = building.UpgradeParts and building.UpgradeParts[index] or building.Name .. " upgrade " .. index,
 			Building = building.Id,
 			Index = index,
 			UnlockAtOwned = unlockAt,
