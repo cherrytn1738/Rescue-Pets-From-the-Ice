@@ -19,6 +19,7 @@ return function(sources)
 		modules[name] = chunk()
 		return modules[name]
 	end
+	loadPure("SwingTuning")
 	local SwingConfig = loadPure("SwingConfig")
 	local R = loadPure("SwingRules")
 

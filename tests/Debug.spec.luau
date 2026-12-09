@@ -355,6 +355,10 @@ return function(sources)
 		check(ids[id] ~= nil, `the debug menu has {id}`)
 	end
 	check(ids.ResetSave.Confirm and ids.UseLiveSaves.Confirm, "resetting a save and switching to live saves both ask first")
+	for _, id in { "SwingLab", "SwingLabTool", "SwingLabFinalBlow" } do
+		check(ids[id] ~= nil, `the debug menu has the Swing Lab's {id}`)
+	end
+	check(ids.SwingLabSave == nil and DebugActions.ById.SwingLabSave ~= nil, "the Lab's Save is runnable but not in the menu (Hidden)")
 
 	local me = { Name = "Tester", UserId = 1 }
 	local function run(id, args)

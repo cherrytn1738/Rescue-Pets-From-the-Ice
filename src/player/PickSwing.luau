@@ -23,9 +23,14 @@ replicate from its owner). The plan is store-assets/visual-review/swings/SWING_S
    spark colour; not with reduced effects). Other players see both through ToolFX too.
  * An R6 avatar, or a variant with no uploaded animation, gets the default tool slash instead (its contact
    SwingConfig.DefaultSlashContact after the click).
+ * Studio only, for the Swing Lab (SwingLab.client): PickSwing.SetAnimations({ [name] = temporary id }) plays those
+   animations in place of the uploaded ones (poses being tuned: SwingAnimations.Register); PickSwing.SetTimeScale(k)
+   plays everything k times as fast (0.25: slow motion: the swing, its contact, the nudge and the trail);
+   PickSwing.ForceVariant(name?) plays only that variant (its Heavy version on a heavy swing; nil: they take turns).
 ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local SwingConfig = require(ReplicatedStorage.SwingConfig)
 local SwingRules = require(ReplicatedStorage.SwingRules)
@@ -44,6 +49,10 @@ local lastStart: number? = nil
 local current = nil -- the swing in progress: { onContact, tool, family?, contacted }
 -- (a click: { contact = onContact, start = onStart? })
 local buffer = SwingRules.Buffer(SwingConfig.Rhythm)
+-- the Swing Lab's (Studio only)
+local overrides = {} -- [animation name] = temporary id
+local timeScale = 1
+local forcedVariant: string? = nil
 
 local function tracksFor(character: Model)
 	if loaded and loaded.character == character then
@@ -54,17 +63,24 @@ local function tracksFor(character: Model)
 	if not animator or humanoid.RigType ~= Enum.HumanoidRigType.R15 then
 		return nil
 	end
-	local tracks = {}
+	local ids = {}
 	for name, id in SwingConfig.AnimationIds.R15 do
 		if id > 0 then
-			local animation = Instance.new("Animation")
-			animation.AnimationId = "rbxassetid://" .. id
-			local ok, track = pcall(animator.LoadAnimation, animator, animation)
-			if ok and track then
-				track.Priority = Enum.AnimationPriority.Action
-				track.Looped = false
-				tracks[name] = track
-			end
+			ids[name] = "rbxassetid://" .. id
+		end
+	end
+	for name, id in overrides do
+		ids[name] = id
+	end
+	local tracks = {}
+	for name, id in ids do
+		local animation = Instance.new("Animation")
+		animation.AnimationId = id
+		local ok, track = pcall(animator.LoadAnimation, animator, animation)
+		if ok and track then
+			track.Priority = Enum.AnimationPriority.Action
+			track.Looped = false
+			tracks[name] = track
 		end
 	end
 	loaded = { character = character, tracks = tracks }
@@ -91,7 +107,7 @@ local function contact(swing)
 	swing.contacted = true
 	local tool = swing.tool
 	if swing.family and tool and tool.Parent then
-		Effects.Nudge(swing.family.Nudge.Strength, swing.family.Nudge.Seconds)
+		Effects.Nudge(swing.family.Nudge.Strength, swing.family.Nudge.Seconds / timeScale)
 		ToolFX.SpinBit(tool)
 	end
 	local tip = tool and tool.Parent and tool:FindFirstChild("Tip", true)
@@ -140,6 +156,12 @@ function start(click)
 	local sameFamily = lastFamily == familyName
 	local variant = SwingConfig.NextVariant(family, if sameFamily then lastVariant else nil)
 	local track = tracks and tracks[variant]
+	if forcedVariant then
+		local wanted = if family.Weight == "Heavy" then forcedVariant .. "Heavy" else forcedVariant
+		if table.find(family.Variants, wanted) and tracks and tracks[wanted] then
+			variant, track = wanted, tracks[wanted]
+		end
+	end
 	if not track then
 		defaultSlash(tool)
 		began(click, SwingConfig.DefaultSlashContact)
@@ -147,21 +169,22 @@ function start(click)
 		return
 	end
 	swing.family = family
-	local since = if lastStart and sameFamily then now - lastStart else nil
-	local speed = SwingConfig.SpeedFor(family, since)
+	local since = if lastStart and sameFamily then (now - lastStart) * timeScale else nil
+	local speed = SwingConfig.SpeedFor(family, since) * timeScale
 	-- following a swing still going: start at the middle of the wind-up, so the strike comes sooner
 	local startAt = if since and since < family.Length then family.WindUpEnd * 0.5 else 0
+	local fade = SwingConfig.FadeIn / timeScale
 	for name, other in tracks do
 		if name ~= variant and other.IsPlaying then
-			other:Stop(SwingConfig.FadeIn)
+			other:Stop(fade)
 		end
 	end
-	track:Play(SwingConfig.FadeIn, 1, speed)
+	track:Play(fade, 1, speed)
 	track.TimePosition = startAt
 	local root = character:FindFirstChild("HumanoidRootPart")
 	local dip = tracks[family.Dip]
 	if dip and root and (root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude < SwingConfig.DipWhenSlowerThan then
-		dip:Play(SwingConfig.FadeIn, 1, speed)
+		dip:Play(fade, 1, speed)
 		dip.TimePosition = startAt
 	end
 	lastVariant, lastFamily, lastStart = variant, familyName, now
@@ -201,12 +224,36 @@ function PickSwing.ContactDelay(): number
 	if not tracks or not next(tracks) then
 		return SwingConfig.DefaultSlashContact
 	end
-	return family.ImpactAt
+	return family.ImpactAt / timeScale
 end
 
 -- Drops the clicks waiting for the swing in progress (a cancelled dash).
 function PickSwing.ClearBuffer()
 	buffer:Clear()
+end
+
+-- The Swing Lab's (Studio only; see the header).
+function PickSwing.SetAnimations(map)
+	if not RunService:IsStudio() then
+		return
+	end
+	overrides = map or {}
+	if loaded then
+		for _, track in loaded.tracks do
+			track:Stop(0)
+		end
+	end
+	loaded = nil -- (loaded again with these at the next swing)
+end
+function PickSwing.SetTimeScale(k: number)
+	if RunService:IsStudio() and type(k) == "number" and k > 0 then
+		timeScale = k
+	end
+end
+function PickSwing.ForceVariant(name: string?)
+	if RunService:IsStudio() then
+		forcedVariant = name
+	end
 end
 
 -- The variant last played (the visual review's swing shots).

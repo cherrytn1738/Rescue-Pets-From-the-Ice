@@ -12,7 +12,9 @@ Families (UpgradeConfig.Tools[tier].Family), each with its own variants that tak
  * Spear (the spears and the Ice Drill): a forward thrust, Thrust and ThrustLow in turn, with a lunge; a drill's
    bit spins on the hit.
 Each swing is a wind-up, the strike (ImpactAt: the contact), a small recoil, a follow-through and the recovery back to
-the hold. Contact first (store-assets/visual-review/swings/SWING_SPEC.md): the click only starts the swing; the hit's
+the hold. Phases: how long each part takes (WindUp, Strike, FollowThrough, in seconds at speed 1); SwingConfig.Rebuild
+works out WindUpEnd, ImpactAt (the contact) and Length from them and retimes the variants' poses to match (the poses are
+authored on the phases' defaults), so the Swing Lab can tune them. Contact first (store-assets/visual-review/swings/SWING_SPEC.md): the click only starts the swing; the hit's
 effects, its sound, the "+N", the camera nudge and the counted tap all come at the contact (PickSwing). A click while a
 swing hasn't reached its contact waits (Rhythm: a small buffer) and starts at that contact, faster (up to MaxSpeed) and
 part way into its wind-up. The knees' dip (the family's Dip animation) plays only while standing still, so a swing
@@ -45,7 +47,7 @@ SwingConfig.BitSpin = { Speed = 40, Seconds = 0.45 } -- a drill bit's spin on th
 SwingConfig.Families = {
 	Pick = {
 		Variants = { "Overhead", "FromLeft", "FromRight" },
-		Length = 0.56, WindUpEnd = 0.1, ImpactAt = 0.17, MaxSpeed = 2.4,
+		Phases = { WindUp = 0.1, Strike = 0.07, FollowThrough = 0.39 }, MaxSpeed = 2.4,
 		Nudge = { Strength = 0.12, Seconds = 0.09 },
 		Dip = "Dip",
 		Impact = { Chips = 1, ChipSize = 1, Sparks = 1 },
@@ -53,7 +55,7 @@ SwingConfig.Families = {
 	},
 	Hammer = {
 		Variants = { "Slam", "SlamRight" },
-		Length = 0.78, WindUpEnd = 0.25, ImpactAt = 0.32, MaxSpeed = 3,
+		Phases = { WindUp = 0.25, Strike = 0.07, FollowThrough = 0.46 }, MaxSpeed = 3,
 		Nudge = { Strength = 0.32, Seconds = 0.15 },
 		Dip = "HammerDip",
 		Impact = { Chips = 2, ChipSize = 1.5, Sparks = 1.3 },
@@ -61,7 +63,7 @@ SwingConfig.Families = {
 	},
 	Axe = {
 		Variants = { "ChopLeft", "ChopRight" },
-		Length = 0.56, WindUpEnd = 0.11, ImpactAt = 0.18, MaxSpeed = 2.4,
+		Phases = { WindUp = 0.11, Strike = 0.07, FollowThrough = 0.38 }, MaxSpeed = 2.4,
 		Nudge = { Strength = 0.15, Seconds = 0.1 },
 		Dip = "Dip",
 		Impact = { Chips = 1.4, ChipSize = 1.15, Sparks = 1 },
@@ -69,7 +71,7 @@ SwingConfig.Families = {
 	},
 	Sword = {
 		Variants = { "SlashRight", "SlashLeft", "SlashOverhead" },
-		Length = 0.42, WindUpEnd = 0.07, ImpactAt = 0.13, MaxSpeed = 2.2,
+		Phases = { WindUp = 0.07, Strike = 0.06, FollowThrough = 0.29 }, MaxSpeed = 2.2,
 		Nudge = { Strength = 0.08, Seconds = 0.07 },
 		Dip = "Dip",
 		Impact = { Chips = 0.75, ChipSize = 0.9, Sparks = 1.6 },
@@ -78,7 +80,7 @@ SwingConfig.Families = {
 	},
 	Spear = {
 		Variants = { "Thrust", "ThrustLow" },
-		Length = 0.5, WindUpEnd = 0.12, ImpactAt = 0.18, MaxSpeed = 2.4,
+		Phases = { WindUp = 0.12, Strike = 0.06, FollowThrough = 0.32 }, MaxSpeed = 2.4,
 		Nudge = { Strength = 0.12, Seconds = 0.09 },
 		Dip = "Lunge",
 		Impact = { Chips = 1, ChipSize = 0.85, Sparks = 1.2 },
@@ -189,7 +191,8 @@ local function legs(move, angles)
 end
 
 -- Easing of the stretch from a keyframe to the next: "Out" slows into the next pose, "In" speeds up into it.
-SwingConfig.R15 = {
+-- (authored on each family's default Phases; SwingConfig.R15 is built from these by SwingConfig.Rebuild)
+local AUTHORED = {
 	-- Pick ----------------------------------------------------------------------------------------------------
 	Overhead = {
 		{ Time = 0, Ease = "Out", Poses = pose({}) },
@@ -569,34 +572,90 @@ local function heavyDip(frames, family)
 	return out
 end
 
-for familyName, family in SwingConfig.Families do
-	local w = SwingConfig.Weights.Heavy
-	local heavy = table.clone(family)
-	heavy.Length = family.Length * w.Stretch + w.Hang
-	heavy.WindUpEnd = family.WindUpEnd * w.Stretch + w.Hang
-	heavy.ImpactAt = family.ImpactAt * w.Stretch + w.Hang
-	heavy.MaxSpeed = family.MaxSpeed * heavy.Length / family.Length
-	heavy.Nudge = { Strength = math.min(family.Nudge.Strength * w.Nudge, w.MaxNudge), Seconds = family.Nudge.Seconds * w.NudgeSeconds }
-	heavy.Impact = { Chips = family.Impact.Chips * w.Impact.Chips, ChipSize = family.Impact.ChipSize * w.Impact.ChipSize,
-		Sparks = family.Impact.Sparks * w.Impact.Sparks }
-	heavy.Variants = {}
-	for _, variant in family.Variants do
-		table.insert(heavy.Variants, variant .. "Heavy")
-		SwingConfig.R15[variant .. "Heavy"] = heavyFrames(SwingConfig.R15[variant], family)
+-- Each family's phase boundaries as its poses were authored ({ 0, wind-up end, contact, end }), before any tuning.
+local function boundaries(phases)
+	local contact = phases.WindUp + phases.Strike
+	return { 0, phases.WindUp, contact, contact + phases.FollowThrough }
+end
+local AUTHORED_AT = {}
+for name, family in SwingConfig.Families do
+	AUTHORED_AT[name] = boundaries(family.Phases)
+end
+
+-- A keyframe time moved from one set of phase boundaries to another: linearly within each phase.
+local function retimeTime(t: number, from, to): number
+	for i = 2, #from do
+		if t <= from[i] + 1e-9 or i == #from then
+			local span = from[i] - from[i - 1]
+			local share = if span > 1e-9 then (t - from[i - 1]) / span else 1
+			return to[i - 1] + (to[i] - to[i - 1]) * share
+		end
 	end
-	heavy.Dip = familyName .. "DipHeavy"
-	-- (the dip's length: the family's, stretched; a dip that's longer or shorter than its family keeps its own end)
-	SwingConfig.R15[heavy.Dip] = heavyDip(SwingConfig.R15[family.Dip], family)
-	heavy.Weight = "Heavy"
-	family.Heavy = heavy
-	local strong = table.clone(family)
-	strong.Heavy = nil
-	strong.Nudge = { Strength = family.Nudge.Strength * SwingConfig.Weights.Strong.Nudge, Seconds = family.Nudge.Seconds }
-	strong.Impact = { Chips = family.Impact.Chips * SwingConfig.Weights.Strong.Impact,
-		ChipSize = family.Impact.ChipSize * SwingConfig.Weights.Strong.Impact, Sparks = family.Impact.Sparks * SwingConfig.Weights.Strong.Impact }
-	strong.Weight = "Strong"
-	family.Strong = strong
-	family.Weight = "Normal"
+	return t
+end
+local function retime(frames, from, to)
+	local same = true
+	for i = 1, #from do
+		if math.abs(from[i] - to[i]) > 1e-9 then
+			same = false
+		end
+	end
+	if same then
+		return frames
+	end
+	local out = {}
+	for _, frame in frames do
+		table.insert(out, { Time = retimeTime(frame.Time, from, to), Ease = frame.Ease, Poses = frame.Poses, Markers = frame.Markers })
+	end
+	return out
+end
+
+-- Works out every swing from the tunable numbers: each family's times from its Phases, its variants' poses retimed to
+-- them, the Heavy (tiers 14-18) and Strong (11-13) swings. Run at load (after SwingTuning) and by the Swing Lab after
+-- each change.
+function SwingConfig.Rebuild()
+	local R15 = {}
+	for name, frames in AUTHORED do
+		R15[name] = frames -- (the dips keep their own timing)
+	end
+	for familyName, family in SwingConfig.Families do
+		local at = boundaries(family.Phases)
+		family.WindUpEnd, family.ImpactAt, family.Length = at[2], at[3], at[4]
+		for _, variant in family.Variants do
+			R15[variant] = retime(AUTHORED[variant], AUTHORED_AT[familyName], at)
+		end
+	end
+	SwingConfig.R15 = R15
+	for familyName, family in SwingConfig.Families do
+		family.Heavy, family.Strong = nil, nil
+		local w = SwingConfig.Weights.Heavy
+		local heavy = table.clone(family)
+		heavy.Length = family.Length * w.Stretch + w.Hang
+		heavy.WindUpEnd = family.WindUpEnd * w.Stretch + w.Hang
+		heavy.ImpactAt = family.ImpactAt * w.Stretch + w.Hang
+		heavy.MaxSpeed = family.MaxSpeed * heavy.Length / family.Length
+		heavy.Nudge = { Strength = math.min(family.Nudge.Strength * w.Nudge, w.MaxNudge), Seconds = family.Nudge.Seconds * w.NudgeSeconds }
+		heavy.Impact = { Chips = family.Impact.Chips * w.Impact.Chips, ChipSize = family.Impact.ChipSize * w.Impact.ChipSize,
+			Sparks = family.Impact.Sparks * w.Impact.Sparks }
+		heavy.Variants = {}
+		for _, variant in family.Variants do
+			table.insert(heavy.Variants, variant .. "Heavy")
+			R15[variant .. "Heavy"] = heavyFrames(R15[variant], family)
+		end
+		heavy.Dip = familyName .. "DipHeavy"
+		-- (the dip's length: the family's, stretched; a dip that's longer or shorter than its family keeps its own end)
+		R15[heavy.Dip] = heavyDip(R15[family.Dip], family)
+		heavy.Weight = "Heavy"
+		family.Heavy = heavy
+		local strong = table.clone(family)
+		strong.Heavy = nil
+		strong.Nudge = { Strength = family.Nudge.Strength * SwingConfig.Weights.Strong.Nudge, Seconds = family.Nudge.Seconds }
+		strong.Impact = { Chips = family.Impact.Chips * SwingConfig.Weights.Strong.Impact,
+			ChipSize = family.Impact.ChipSize * SwingConfig.Weights.Strong.Impact, Sparks = family.Impact.Sparks * SwingConfig.Weights.Strong.Impact }
+		strong.Weight = "Strong"
+		family.Strong = strong
+		family.Weight = "Normal"
+	end
 end
 
 -- The Pose tree an Animation needs (each part under its joint's Part0), R15.
@@ -680,6 +739,125 @@ function SwingConfig.SpeedFor(family, sinceLast: number?): number
 		return 1
 	end
 	return math.clamp(family.Length / math.max(sinceLast, 0.01), 1, family.MaxSpeed)
+end
+
+-- The Swing Lab (SwingLab.client, Studio only: SWING_SPEC section 12) tunes these numbers live; its Save goes through
+-- tools/swing_lab_save.py into SwingTuning.Values ({ [Path] = value }), applied here at load. Each entry: Path (into
+-- SwingConfig, dots between keys; "%s" is the family's name for a per-family number), Group and Label (the Lab's
+-- slider), Min, Max, Step, Unit ("s" shows as ms; "x" a factor; "studs"; "" a plain number), Poses (the change moves
+-- the poses: the Lab rebuilds the animations it plays).
+local TUNABLES = {
+	{ Path = "Families.%s.Phases.WindUp", Group = "Timing", Label = "wind-up", Min = 0.015, Max = 0.4, Step = 0.005, Unit = "s", Poses = true },
+	{ Path = "Families.%s.Phases.Strike", Group = "Timing", Label = "strike", Min = 0.015, Max = 0.2, Step = 0.005, Unit = "s", Poses = true },
+	{ Path = "Families.%s.Phases.FollowThrough", Group = "Timing", Label = "follow-through", Min = 0.1, Max = 0.8, Step = 0.01, Unit = "s", Poses = true },
+	{ Path = "FadeIn", Group = "Timing", Label = "blend in", Min = 0.02, Max = 0.1, Step = 0.005, Unit = "s" },
+	{ Path = "Families.%s.Nudge.Strength", Group = "Hit", Label = "camera nudge", Min = 0, Max = 1, Step = 0.01, Unit = "studs" },
+	{ Path = "Families.%s.Nudge.Seconds", Group = "Hit", Label = "nudge time", Min = 0.03, Max = 0.3, Step = 0.01, Unit = "s" },
+	{ Path = "Families.%s.Impact.Chips", Group = "Hit", Label = "chip count", Min = 0.5, Max = 3, Step = 0.05, Unit = "x" },
+	{ Path = "Families.%s.Impact.ChipSize", Group = "Hit", Label = "chip size", Min = 0.5, Max = 2, Step = 0.05, Unit = "x" },
+	{ Path = "Families.%s.Impact.Sparks", Group = "Hit", Label = "sparks", Min = 0.5, Max = 3, Step = 0.05, Unit = "x" },
+	{ Path = "Trail.Lifetime", Group = "Trail", Label = "lifetime", Min = 0.02, Max = 0.3, Step = 0.01, Unit = "s" },
+	{ Path = "Trail.Transparency.1", Group = "Trail", Label = "start transparency", Min = 0, Max = 1, Step = 0.05, Unit = "" },
+	{ Path = "Trail.WidthScale.1", Group = "Trail", Label = "width", Min = 0.5, Max = 2, Step = 0.05, Unit = "x" },
+	{ Path = "Families.%s.MaxSpeed", Group = "Rhythm", Label = "fastest playback", Min = 1, Max = 4, Step = 0.1, Unit = "x" },
+	{ Path = "Rhythm.BufferSize", Group = "Rhythm", Label = "click buffer", Min = 0, Max = 3, Step = 1, Unit = "" },
+	{ Path = "Rhythm.BufferMaxAge", Group = "Rhythm", Label = "buffer age", Min = 0.1, Max = 0.6, Step = 0.01, Unit = "s" },
+	{ Path = "Weights.Strong.Nudge", Group = "Weight", Label = "strong (11-13): nudge", Min = 1, Max = 2, Step = 0.05, Unit = "x" },
+	{ Path = "Weights.Strong.Impact", Group = "Weight", Label = "strong (11-13): impact", Min = 1, Max = 2, Step = 0.05, Unit = "x" },
+	{ Path = "Weights.Heavy.Stretch", Group = "Weight", Label = "heavy (14-18): stretch", Min = 1, Max = 1.6, Step = 0.01, Unit = "x", Poses = true },
+	{ Path = "Weights.Heavy.Hang", Group = "Weight", Label = "heavy: hang at the top", Min = 0, Max = 0.15, Step = 0.005, Unit = "s", Poses = true },
+	{ Path = "Weights.Heavy.WindUp", Group = "Weight", Label = "heavy: wind-up reach", Min = 1, Max = 1.6, Step = 0.01, Unit = "x", Poses = true },
+	{ Path = "Weights.Heavy.Strike", Group = "Weight", Label = "heavy: strike depth", Min = 1, Max = 1.3, Step = 0.01, Unit = "x", Poses = true },
+	{ Path = "Weights.Heavy.Nudge", Group = "Weight", Label = "heavy: nudge", Min = 1, Max = 2.5, Step = 0.05, Unit = "x" },
+}
+
+local function pathKeys(path: string)
+	local keys = {}
+	for key in string.gmatch(path, "[^%.]+") do
+		table.insert(keys, tonumber(key) or key)
+	end
+	return keys
+end
+
+-- The number at a tunable's path (nil: no such number).
+function SwingConfig.Get(path: string): number?
+	local node = SwingConfig
+	for _, key in pathKeys(path) do
+		if type(node) ~= "table" then
+			return nil
+		end
+		node = node[key]
+	end
+	return if type(node) == "number" then node else nil
+end
+
+-- The tunables, one per family for a family's number: { Path, Family?, Group, Label, Min, Max, Step, Unit, Poses }.
+SwingConfig.Tunables = {}
+SwingConfig.TunableByPath = {}
+for _, template in TUNABLES do
+	local families = if string.find(template.Path, "%s", 1, true) then SwingConfig.FamilyOrder else { false }
+	for _, family in families do
+		local entry = table.clone(template)
+		entry.Path = if family then string.format(template.Path, family) else template.Path
+		entry.Family = family or nil
+		assert(SwingConfig.Get(entry.Path) ~= nil, "SwingConfig has no number at " .. entry.Path)
+		table.insert(SwingConfig.Tunables, entry)
+		SwingConfig.TunableByPath[entry.Path] = entry
+	end
+end
+
+-- A value for a tunable, within its range and on its step (nil: not a number).
+function SwingConfig.Clean(path: string, value): number?
+	local entry = SwingConfig.TunableByPath[path]
+	if not entry or type(value) ~= "number" or value ~= value or value == math.huge or value == -math.huge then
+		return nil
+	end
+	value = math.clamp(value, entry.Min, entry.Max)
+	if entry.Step >= 1 then
+		value = math.floor(value / entry.Step + 0.5) * entry.Step
+	end
+	return value
+end
+
+-- Sets tunables ({ [Path] = value }) and rebuilds the swings. Unknown paths are skipped (returned, for a warning).
+function SwingConfig.Apply(values): { string }
+	local skipped = {}
+	for path, value in values do
+		local clean = SwingConfig.Clean(path, value)
+		if clean == nil then
+			table.insert(skipped, path)
+			continue
+		end
+		local keys = pathKeys(path)
+		local node = SwingConfig
+		for i = 1, #keys - 1 do
+			node = node[keys[i]]
+		end
+		node[keys[#keys]] = clean
+	end
+	SwingConfig.Rebuild()
+	return skipped
+end
+
+-- Every tunable's hand-written value (what the Lab saves against: only the numbers that differ are saved).
+SwingConfig.Defaults = {}
+for _, entry in SwingConfig.Tunables do
+	SwingConfig.Defaults[entry.Path] = SwingConfig.Get(entry.Path)
+end
+
+-- The Lab's saved tuning (generated: tools/swing_lab_save.py). A fresh copy of SwingConfig made outside the place (a
+-- tool's clone) finds it beside it, as the game's does in ReplicatedStorage.
+local parent = script and script.Parent
+local tuningModule = if typeof(parent) == "Instance" then parent:FindFirstChild("SwingTuning")
+	elseif type(parent) == "table" then parent.SwingTuning -- (a spec's stand-in for ReplicatedStorage)
+	else nil
+local SwingTuning = if tuningModule then require(tuningModule) else { Values = {}, AnimationIds = {} }
+for name, id in SwingTuning.AnimationIds or {} do
+	SwingConfig.AnimationIds.R15[name] = id -- (an animation rebuilt from tuned poses: its new upload)
+end
+local skipped = SwingConfig.Apply(SwingTuning.Values or {})
+if #skipped > 0 then
+	warn("[Swing] SwingTuning has numbers SwingConfig doesn't tune (left out): " .. table.concat(skipped, ", "))
 end
 
 return SwingConfig

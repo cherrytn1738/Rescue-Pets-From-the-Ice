@@ -470,6 +470,21 @@ function IceBlockService.Damage(player: Player, data, amount: number, source: st
 	return amount
 end
 
+-- Debug (the Swing Lab's Final blow): the block on the mound waits on its last sliver for the player's next hit, as a
+-- building's hit would leave it. False: no block on the mound.
+function IceBlockService.HoldForFinalBlow(player: Player): boolean
+	local state = states[player]
+	local data = PlayerData.Edit(player)
+	local block = data and data.CurrentBlock
+	if not state or not block or state.arriveAt then
+		return false
+	end
+	block.HpLeft = math.min(block.HpLeft, HELD_HP)
+	state.awaitingTap = true
+	publish(player, data)
+	return true
+end
+
 -- Debug: the next block to roll holds this creature.
 function IceBlockService.ForceNextCreature(player: Player, creatureId: string)
 	rollOverride[player] = creatureId

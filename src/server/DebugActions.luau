@@ -6,6 +6,7 @@ To add an action (every new system adds its own), add ONE entry to ACTIONS:
 		Id = "UniqueId", Group = "Menu section", Label = "Button text",
 		Params = { ...input specs, see DebugRules... },   -- optional
 		NoTarget = true,   -- optional: the action doesn't apply to a player (switches)
+		Hidden = true,     -- optional: not in the menu (another Studio tool sends it: the Swing Lab's Save)
 		Confirm = true,    -- optional: the menu asks "Sure?" before sending
 		Run = function(target, args, caller) ... return "Short result message" end,
 	}
@@ -50,6 +51,8 @@ local DailyService = require(script.Parent.DailyService)
 local DailyRules = require(ReplicatedStorage.DailyRules)
 local GameConfig = require(ReplicatedStorage.GameConfig)
 local SwingRules = require(ReplicatedStorage.SwingRules)
+local SwingConfig = require(ReplicatedStorage.SwingConfig)
+local UpgradeConfig = require(ReplicatedStorage.UpgradeConfig)
 local BlockRules = require(ReplicatedStorage.BlockRules)
 local RevealRules = require(ReplicatedStorage.RevealRules)
 local RouletteConfig = require(ReplicatedStorage.RouletteConfig)
@@ -884,6 +887,80 @@ local ACTIONS = {
 			return line
 		end,
 	},
+	-- The Swing Lab (SwingLab.client, Studio only: store-assets/visual-review/swings/SWING_SPEC.md section 12)
+	{
+		Id = "SwingLab", Group = "Swing", Label = "Swing Lab: open it on the target's screen (F4)",
+		Run = function(target)
+			studioOnly()
+			ReplicatedStorage.GameEvent:FireClient(target, "OpenSwingLab", {})
+			return `Opened the Swing Lab for {target.Name}`
+		end,
+	},
+	{
+		Id = "SwingLabTool", Group = "Swing", Label = "Swing Lab: hold tool tier N (19, 20: the exclusive tools, given for the test)",
+		Params = { amountParam("Tier", "Tool tier", 1, 20, 1) },
+		Run = function(target, args)
+			studioOnly()
+			local data = dataOf(target)
+			if args.Tier <= #UpgradeConfig.Tools then
+				if not PickService.SetTier(target, args.Tier) then
+					fail(`Couldn't set {target.Name}'s tool tier`)
+				end
+				return `{target.Name} holds tool tier {args.Tier}`
+			end
+			local exclusive
+			for _, tool in UpgradeConfig.ExclusiveTools do
+				if tool.Tier == args.Tier then
+					exclusive = tool
+				end
+			end
+			if not exclusive then
+				fail(`No tool has tier {args.Tier}`)
+			end
+			data.ExclusiveTools[exclusive.Id] = true
+			local reply = PickService.Equip(target, exclusive.Id, true)
+			if not reply.ok then
+				fail(reply.message)
+			end
+			return `{target.Name} holds the {exclusive.Name}`
+		end,
+	},
+	{
+		Id = "SwingLabFinalBlow", Group = "Swing", Label = "Swing Lab: hold the target's block for their final blow",
+		Run = function(target)
+			studioOnly()
+			dataOf(target)
+			if not IceBlockService.HoldForFinalBlow(target) then
+				fail(`{target.Name} has no block on the mound right now; try again in a moment`)
+			end
+			return `{target.Name}'s block waits for their final blow`
+		end,
+	},
+	{
+		-- the Lab's Save: its tuning ({ [path] = number }, JSON), kept in the Workspace attribute SwingLabTuning (a Studio
+		-- switch: never saved) for tools/swing_lab_save.py to write into SwingTuning.luau
+		Id = "SwingLabSave", Group = "Swing", Label = "Swing Lab: keep its tuning for tools/swing_lab_save.py", Hidden = true, NoTarget = true,
+		Params = { { Name = "Tuning", Label = "Tuning (JSON)", Kind = "text", MaxLength = 20000, Pattern = "^[%w%p ]*$" } },
+		Run = function(_, args)
+			studioOnly()
+			local ok, values = pcall(HttpService.JSONDecode, HttpService, args.Tuning)
+			if not ok or type(values) ~= "table" then
+				fail("The tuning isn't readable")
+			end
+			local clean, count = {}, 0
+			for path, value in values do
+				local number = type(path) == "string" and SwingConfig.Clean(path, value)
+				if not number then
+					fail(`SwingConfig doesn't tune {tostring(path)}, or its value isn't a number`)
+				end
+				clean[path] = number
+				count += 1
+			end
+			Workspace:SetAttribute("SwingLabTuning", HttpService:JSONEncode(clean))
+			print(`[Swing] Lab tuning kept: {count} number(s) differ from SwingConfig's; run python tools/swing_lab_save.py`)
+			return `Kept {count} tuned number(s): run python tools/swing_lab_save.py`
+		end,
+	},
 	{
 		Id = "SendHome", Group = "Player", Label = "Send to their plot",
 		Run = function(target)
@@ -1406,6 +1483,9 @@ local byId, catalog = {}, {}
 for _, action in ACTIONS do
 	assert(byId[action.Id] == nil, "duplicate debug action " .. action.Id)
 	byId[action.Id] = action
+	if action.Hidden then
+		continue
+	end
 	table.insert(catalog, {
 		Id = action.Id,
 		Group = action.Group,

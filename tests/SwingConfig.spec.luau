@@ -7,7 +7,19 @@ return function(sources)
 		passed += 1
 	end
 
-	local SwingConfig = assert(loadstring(sources.SwingConfig))()
+	-- (SwingConfig finds its tuning beside it, as in ReplicatedStorage)
+	local beside = { SwingTuning = assert(loadstring(sources.SwingTuning, "SwingTuning"))() }
+	local function loadSwingConfig()
+		local chunk = assert(loadstring(sources.SwingConfig, "SwingConfig"))
+		setfenv(chunk, setmetatable({
+			script = { Parent = beside },
+			require = function(module)
+				return module
+			end,
+		}, { __index = getfenv(1) }))
+		return chunk()
+	end
+	local SwingConfig = loadSwingConfig()
 	local BuildingConfig = assert(loadstring(sources.BuildingConfig))()
 	local chunk = assert(loadstring(sources.UpgradeConfig, "UpgradeConfig"))
 	setfenv(chunk, setmetatable({
@@ -160,6 +172,58 @@ return function(sources)
 		check(dip ~= nil and dip[1].Poses.LeftUpperLeg ~= nil, familyName .. ": its heavy dip moves the legs")
 		checkAnimation(heavy.Dip, SwingConfig.LengthOf(heavy.Dip))
 	end
+
+	-- The Swing Lab's numbers (SWING_SPEC section 12): every tunable is a real number of SwingConfig, in its range
+	local tunables = SwingConfig.Tunables
+	check(#tunables >= 20, "the Lab tunes timing, hit, trail, rhythm and weight numbers")
+	for _, entry in tunables do
+		local value = SwingConfig.Defaults[entry.Path]
+		check(type(value) == "number", `{entry.Path}: a number in SwingConfig`)
+		check(entry.Min < entry.Max and entry.Step > 0, `{entry.Path}: a range and a step`)
+		check(value >= entry.Min - 1e-9 and value <= entry.Max + 1e-9, `{entry.Path}: its own value ({value}) is inside its slider's range`)
+		check(type(entry.Label) == "string" and table.find({ "Timing", "Hit", "Trail", "Rhythm", "Weight" }, entry.Group) ~= nil, `{entry.Path}: a label and a group`)
+		check(SwingConfig.TunableByPath[entry.Path] == entry, `{entry.Path}: found by its path`)
+	end
+	for _, familyName in SwingConfig.FamilyOrder do
+		check(SwingConfig.TunableByPath[`Families.{familyName}.Phases.Strike`] ~= nil, `the Lab tunes {familyName}'s timing`)
+	end
+	-- the saved tuning (SwingTuning.luau, written by tools/swing_lab_save.py) only holds tunable numbers, in range
+	for path, value in beside.SwingTuning.Values do
+		check(SwingConfig.TunableByPath[path] ~= nil, `SwingTuning: {path} is a number the Lab tunes`)
+		check(SwingConfig.Clean(path, value) == value, `SwingTuning: {path} = {value} is inside its range`)
+	end
+	for name, id in beside.SwingTuning.AnimationIds do
+		check(type(id) == "number" and id > 0 and id % 1 == 0, `SwingTuning: {name}'s animation id is an asset id`)
+	end
+
+	-- Apply: a change moves the swing's times and retimes its poses; the rest of the swing stays as it was
+	local lab = loadSwingConfig()
+	local pick = lab.Families.Pick
+	local windUp, contactBefore = pick.WindUpEnd, pick.ImpactAt
+	local before = lab.R15.Overhead
+	check(lab.Get("Families.Pick.Phases.Strike") == SwingConfig.Defaults["Families.Pick.Phases.Strike"] or next(beside.SwingTuning.Values) ~= nil,
+		"a fresh SwingConfig starts on its own numbers (or the saved tuning)")
+	local skipped = lab.Apply({ ["Families.Pick.Phases.Strike"] = lab.Get("Families.Pick.Phases.Strike") + 0.05, ["Nonsense.Path"] = 3 })
+	check(#skipped == 1 and skipped[1] == "Nonsense.Path", "an unknown path is left out (and named)")
+	check(math.abs(pick.ImpactAt - (contactBefore + 0.05)) < 1e-9 and math.abs(pick.WindUpEnd - windUp) < 1e-9, "a longer strike: the contact comes 50 ms later, the wind-up is the same")
+	local after = lab.R15.Overhead
+	check(#after == #before, "retimed, not re-posed: the same keyframes")
+	local hitAt = false
+	for index, frame in after do
+		check(frame.Poses == before[index].Poses, "...with the same poses")
+		if before[index].Time <= windUp + 1e-9 then
+			check(math.abs(frame.Time - before[index].Time) < 1e-9, "...the wind-up's keyframes where they were")
+		end
+		if math.abs(before[index].Time - contactBefore) < 1e-6 then
+			hitAt = math.abs(frame.Time - pick.ImpactAt) < 1e-6
+		end
+	end
+	check(hitAt, "...the strike's keyframe on the new contact")
+	check(math.abs(after[#after].Time - pick.Length) < 1e-9, "...and the last keyframe on the swing's end")
+	check(math.abs(pick.Heavy.ImpactAt - (pick.ImpactAt * lab.Weights.Heavy.Stretch + lab.Weights.Heavy.Hang)) < 1e-9, "the heavy swing follows it")
+	lab.Apply({ ["Families.Pick.Nudge.Strength"] = 99, ["Rhythm.BufferSize"] = 2.4 })
+	check(pick.Nudge.Strength == 1 and lab.Rhythm.BufferSize == 2, "a value is kept inside its range and on a whole step")
+	check(lab.Families.Pick.Strong.Nudge.Strength > pick.Nudge.Strength, "the strong step is worked out again from it")
 
 	return passed
 end

@@ -53,7 +53,7 @@ local ServerStorage = game:GetService("ServerStorage")
 -- Rojo has updated since (new ids, new attachment points) would be missed. Clones are new modules.
 local fresh = Instance.new("Folder")
 fresh.Name = "BuildTemplatesConfigs"
-for _, name in { "BuildingConfig", "BuildingModels", "UpgradeConfig", "MapConfig", "IceLooks", "SwingConfig" } do
+for _, name in { "BuildingConfig", "BuildingModels", "UpgradeConfig", "MapConfig", "IceLooks", "SwingTuning", "SwingConfig" } do
 	ReplicatedStorage[name]:Clone().Parent = fresh
 end
 fresh.Parent = ServerStorage
