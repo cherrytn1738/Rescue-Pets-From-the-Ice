@@ -156,10 +156,21 @@ return function(sources)
 	-- Reach (section 6): strike distances, the window, the dash, and the client never counting a tap the server drops
 	local REACH = SwingConfig.Reach
 	local GameConfig = loadPure("GameConfig")
-	for family, expected in { Sword = 5.2, Axe = 5.4, Pick = 5.6, Hammer = 5.8, Spear = 6.2 } do
-		check(near(R.StrikeDistance(family, 1), expected, 1e-9), `{family}'s strike distance at tier 1 is {expected} studs (the spec's guess)`)
-		check(near(R.StrikeDistance(family, 18), expected + 17 * 0.03, 1e-9), `...growing 0.03 a tier as the heads grow ({family})`)
+	-- (measured from the poses and each tier's tool: tools/swing_design/specs.py reach)
+	for tier, row in { [1] = { "Pick", 3.71 }, [2] = { "Hammer", 4.1 }, [3] = { "Axe", 3.96 }, [5] = { "Sword", 4.83 }, [6] = { "Spear", 6.06 },
+		[17] = { "Pick", 5.16 }, [18] = { "Sword", 6.37 }, [20] = { "Axe", 6.49 } } do
+		check(near(R.StrikeDistance(row[1], tier), row[2], 1e-9), `tier {tier} ({row[1]}): the strike distance measured, {row[2]} studs`)
 	end
+	for _, family in SwingConfig.FamilyOrder do
+		local measured = REACH.Measured[family]
+		for tier = 1, 20 do
+			if not measured[tier] then
+				check(near(R.StrikeDistance(family, tier), REACH.StrikeDistance[family] + (tier - 1) * REACH.PerTier, 1e-9),
+					`{family} at tier {tier} (not its tool): its first tier's distance, growing {REACH.PerTier} a tier`)
+			end
+		end
+	end
+	check(R.StrikeDistance("NoSuchFamily", 1) == R.StrikeDistance("Pick", 1), "an unknown family: the pick's")
 	check(R.StrikeDistance(nil, nil) == R.StrikeDistance("Pick", 1), "no tool: the pick's")
 	local longest = 0
 	for _, family in SwingConfig.FamilyOrder do
@@ -167,7 +178,7 @@ return function(sources)
 			longest = math.max(longest, R.StrikeDistance(family, tier))
 		end
 	end
-	check(longest <= 6.8, "the longest strike distance is about 6.7 studs (the spear at tier 20)")
+	check(longest <= 6.8, "the longest strike distance stays under 6.8 studs")
 	-- the client counts a contact only where the server surely takes it (room for lag and a dash's end)
 	-- (the server also takes a tap from where you stood up to RangeGrace ago, and waits RangeWait for a dash's end)
 	check(longest + REACH.Outside + REACH.CountSlack <= GameConfig.Taps.MaxDistance - 1,

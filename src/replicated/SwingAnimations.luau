@@ -6,8 +6,10 @@ SwingAnimations: turns SwingConfig's pose tables into KeyframeSequences (R15). T
 
  * SwingAnimations.Build(name, frames) -> KeyframeSequence   "PickSwing<name>": one Keyframe per frame, each animated
                                          part a Pose under its joint's Part0 (SwingConfig.R15Parents; the parts on the
-                                         way are Poses of weight 0), eased per frame (Ease "In"/"Out", cubic), and a
-                                         KeyframeMarker per name in a frame's Markers
+                                         way are Poses of weight 0), eased per frame (Ease "In", "Out" or "InOut" to the
+                                         next keyframe, SwingConfig.EasingStyle: CubicV2), and a KeyframeMarker per name
+                                         in a frame's Markers. A hold (SwingConfig.IsHold) loops at Movement priority;
+                                         the swings and stances play once at Action
  * SwingAnimations.Register(name, frames) -> string?   (Studio only) the temporary id of a fresh build, or nil
 ]]
 local KeyframeSequenceProvider = game:GetService("KeyframeSequenceProvider")
@@ -17,12 +19,28 @@ local SwingConfig = require(script.Parent.SwingConfig)
 
 local SwingAnimations = {}
 
+-- The easing: SwingConfig's style, or (an engine without it) the legacy Cubic, whose In and Out run the other way round.
+local function easing(ease: string?): (Enum.PoseEasingStyle, Enum.PoseEasingDirection)
+	local ok, style = pcall(function()
+		return (Enum.PoseEasingStyle :: any)[SwingConfig.EasingStyle]
+	end)
+	local legacy = not ok or style == nil
+	if legacy then
+		style = Enum.PoseEasingStyle.Cubic
+	end
+	local direction = if ease == "InOut" then Enum.PoseEasingDirection.InOut
+		elseif (ease == "In") ~= legacy then Enum.PoseEasingDirection.In
+		else Enum.PoseEasingDirection.Out
+	return style, direction
+end
+
 function SwingAnimations.Build(name: string, frames): KeyframeSequence
 	local parents = SwingConfig.R15Parents
+	local hold = SwingConfig.IsHold(name)
 	local sequence = Instance.new("KeyframeSequence")
 	sequence.Name = "PickSwing" .. name
-	sequence.Loop = false
-	sequence.Priority = Enum.AnimationPriority.Action
+	sequence.Loop = hold
+	sequence.Priority = if hold then Enum.AnimationPriority.Movement else Enum.AnimationPriority.Action
 	for _, frame in frames do
 		local keyframe = Instance.new("Keyframe")
 		keyframe.Time = frame.Time
@@ -37,8 +55,7 @@ function SwingAnimations.Build(name: string, frames): KeyframeSequence
 			if entry then
 				pose.CFrame = SwingConfig.PoseCFrame(entry)
 				pose.Weight = 1
-				pose.EasingStyle = Enum.PoseEasingStyle.Cubic
-				pose.EasingDirection = if frame.Ease == "In" then Enum.PoseEasingDirection.In else Enum.PoseEasingDirection.Out
+				pose.EasingStyle, pose.EasingDirection = easing(frame.Ease)
 			else
 				pose.Weight = 0 -- (a joint on the way to an animated one: not animated itself)
 			end

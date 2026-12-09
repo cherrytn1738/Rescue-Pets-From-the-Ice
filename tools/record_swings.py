@@ -302,7 +302,7 @@ RunService:BindToRenderStep("SwingRec", Enum.RenderPriority.Last.Value + 5, func
 	show(n)
 	local track
 	for _, tr in animator:GetPlayingAnimationTracks() do
-		local nm = tr.Animation and names[tr.Animation.AnimationId]
+		local nm = tr.Animation and (names[tr.Animation.AnimationId] or (tr.Animation.Name ~= "Animation" and tr.Animation.Name or nil))
 		if nm and not nm:find("Dip") and not nm:find("Lunge") and not nm:find("Stance") and not nm:find("Hold") and tr.WeightCurrent > 0.5 then track = tr end
 	end
 	local waist = waistAt and waistAt.WorldPosition or lower.Position
@@ -311,7 +311,7 @@ RunService:BindToRenderStep("SwingRec", Enum.RenderPriority.Last.Value + 5, func
 	table.insert(frames, {
 		n = n,
 		t = math.floor((os.clock() - start) * 10000) / 10,
-		s = track and names[track.Animation.AnimationId] or "",
+		s = track and (names[track.Animation.AnimationId] or track.Animation.Name) or "",
 		p = track and math.floor(track.TimePosition * 1000) or -1,
 		v = track and r2(track.Speed) or 0,
 		d = r2(signed(tipAt)),

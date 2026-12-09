@@ -14,8 +14,12 @@ replicate from its owner). The plan is store-assets/visual-review/swings/SWING_S
    is dropped, no swing and no tap) and starts at that contact. Nothing cuts a swing before its contact. A swing that
    follows another quickly plays faster (SwingConfig.SpeedFor, up to the family's MaxSpeed) and starts part way into
    its wind-up, so its strike comes sooner.
- * The knees (the family's Dip: a dip, the hammer's deeper one, the spear's lunge) only while the character is (nearly)
-   standing still, so walking legs stay free.
+ * The legs and pelvis (the variant's <Variant>Stance: the pelvis turning into the swing, the knees dropping into the
+   hit, the feet planted) only while the character is (nearly) standing still, so walking legs stay free.
+ * The hold: while the tool is held, its family's <Family>Hold loops (the right arm only, Movement priority: over the
+   default tool hold, under the swings), so every swing starts and ends exactly where the arm already is.
+ * Studio: with SwingConfig.StudioBuildsPoses every animation is built from SwingConfig's poses and registered
+   (SwingAnimations.Register, your screen only) in place of the uploads, which are the old poses until uploaded again.
  * At the contact: the family's camera nudge (Effects.Nudge: none with reduced effects) and a drill's bit spinning
    (ToolFX.SpinBit).
  * The bigger tools swing heavier (SwingConfig.Swing: tiers 11-13 a stronger nudge, 14-18 the family's Heavy swing).
@@ -32,6 +36,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local SwingAnimations = require(ReplicatedStorage.SwingAnimations)
 local SwingConfig = require(ReplicatedStorage.SwingConfig)
 local SwingRules = require(ReplicatedStorage.SwingRules)
 local Effects = require(script.Parent.Effects)
@@ -53,6 +58,20 @@ local buffer = SwingRules.Buffer(SwingConfig.Rhythm)
 local overrides = {} -- [animation name] = temporary id
 local timeScale = 1
 local forcedVariant: string? = nil
+local studioBuilt = nil -- (Studio, StudioBuildsPoses) [animation name] = the temporary id of its build
+local holdTrack: AnimationTrack? = nil
+
+-- Studio: every animation built from SwingConfig's poses, registered once (SwingConfig.StudioBuildsPoses).
+local function studioBuilds()
+	if studioBuilt or not (RunService:IsStudio() and SwingConfig.StudioBuildsPoses) then
+		return studioBuilt or {}
+	end
+	studioBuilt = {}
+	for name, frames in SwingConfig.R15 do
+		studioBuilt[name] = SwingAnimations.Register(name, frames)
+	end
+	return studioBuilt
+end
 
 local function tracksFor(character: Model)
 	if loaded and loaded.character == character then
@@ -69,17 +88,22 @@ local function tracksFor(character: Model)
 			ids[name] = "rbxassetid://" .. id
 		end
 	end
+	for name, id in studioBuilds() do
+		ids[name] = id
+	end
 	for name, id in overrides do
 		ids[name] = id
 	end
 	local tracks = {}
 	for name, id in ids do
 		local animation = Instance.new("Animation")
+		animation.Name = name -- (the recorder and the review tools read it)
 		animation.AnimationId = id
 		local ok, track = pcall(animator.LoadAnimation, animator, animation)
 		if ok and track then
-			track.Priority = Enum.AnimationPriority.Action
-			track.Looped = false
+			local hold = SwingConfig.IsHold(name)
+			track.Priority = if hold then Enum.AnimationPriority.Movement else Enum.AnimationPriority.Action
+			track.Looped = hold
 			tracks[name] = track
 		end
 	end
@@ -174,18 +198,22 @@ function start(click)
 	-- following a swing still going: start at the middle of the wind-up, so the strike comes sooner
 	local startAt = if since and since < family.Length then family.WindUpEnd * 0.5 else 0
 	local fade = SwingConfig.FadeIn / timeScale
+	local root = character:FindFirstChild("HumanoidRootPart")
+	local standing = root and (root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude < SwingConfig.StanceWhenSlowerThan
+	local stanceName = SwingConfig.StanceOf(variant)
+	local stance = if standing then tracks[stanceName] else nil
 	for name, other in tracks do
-		if name ~= variant and other.IsPlaying then
+		if name ~= variant and name ~= stanceName and other.IsPlaying and not SwingConfig.IsHold(name) then
 			other:Stop(fade)
 		end
 	end
 	track:Play(fade, 1, speed)
 	track.TimePosition = startAt
-	local root = character:FindFirstChild("HumanoidRootPart")
-	local dip = tracks[family.Dip]
-	if dip and root and (root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude < SwingConfig.DipWhenSlowerThan then
-		dip:Play(fade, 1, speed)
-		dip.TimePosition = startAt
+	if stance then
+		stance:Play(fade, 1, speed)
+		stance.TimePosition = startAt
+	elseif tracks[stanceName] and tracks[stanceName].IsPlaying then
+		tracks[stanceName]:Stop(fade)
 	end
 	lastVariant, lastFamily, lastStart = variant, familyName, now
 	if ToolFX.HasTrail(tool, family) then
@@ -196,6 +224,48 @@ function start(click)
 	local toContact = math.max(0, family.ImpactAt - startAt) / speed
 	began(click, toContact)
 	task.delay(toContact, contact, swing)
+end
+
+-- The hold: the held tool's family's hold loops (its right arm), or none without a tool.
+local function refreshHold()
+	local character = player.Character
+	local tool = character and character:FindFirstChild(PickSwing.ToolName)
+	local wanted: AnimationTrack? = nil
+	if tool and tool:IsA("Tool") then
+		local tracks = tracksFor(character)
+		local family = SwingConfig.Family(tool:GetAttribute("Family"))
+		wanted = tracks and tracks[family.Hold] or nil
+	end
+	if holdTrack == wanted then
+		return
+	end
+	if holdTrack then
+		holdTrack:Stop(SwingConfig.HoldFade)
+	end
+	holdTrack = wanted
+	if wanted then
+		wanted:Play(SwingConfig.HoldFade)
+	end
+end
+
+local function watchCharacter(character: Model)
+	local function changed(child: Instance)
+		if child.Name == PickSwing.ToolName then
+			task.defer(refreshHold)
+			if child:IsA("Tool") and child.Parent == character then
+				child:GetAttributeChangedSignal("Family"):Connect(function()
+					task.defer(refreshHold)
+				end)
+			end
+		end
+	end
+	character.ChildAdded:Connect(changed)
+	character.ChildRemoved:Connect(changed)
+	task.defer(refreshHold)
+end
+player.CharacterAdded:Connect(watchCharacter)
+if player.Character then
+	watchCharacter(player.Character)
 end
 
 -- A click: swing now, or wait for the swing in progress to reach its contact. onContact(hit) runs at this click's
@@ -244,6 +314,8 @@ function PickSwing.SetAnimations(map)
 		end
 	end
 	loaded = nil -- (loaded again with these at the next swing)
+	holdTrack = nil
+	task.defer(refreshHold)
 end
 function PickSwing.SetTimeScale(k: number)
 	if RunService:IsStudio() and type(k) == "number" and k > 0 then

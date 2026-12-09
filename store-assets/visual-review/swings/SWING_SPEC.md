@@ -20,6 +20,29 @@ order", one commit per step; never merged into main by Claude.
    wind-up, so the hammer's contact stays at 90 ms.
 4. **Reach: a tap the server would drop for distance never shows a full hit on the client** (section 6).
 
+**How step 5 (the new poses) differs from the plan below** (2026-12-09):
+- **Designed offline, then written into SwingConfig.** The poses are made by `tools/swing_design/specs.py`: inverse
+  kinematics on the avatar's real rig puts each tool's frontmost point on the ice at contact, and checks the arc, the
+  torso, the elbow and the tool against the ice and the body. Its `luau` command writes SwingConfig's generated block.
+  In Studio they play as registered builds (`SwingConfig.StudioBuildsPoses`), because the uploads are still the old
+  poses (step 13 uploads them).
+- **One stance per variant** (`<Variant>Stance`, not `<Family>Stance`): the axe and the sword alternate directions, so
+  their hips turn the other way on every other swing.
+- **Strike distances are shorter than the guesses** and differ a lot by tier, because the tools grow: 3.7 studs (Wooden
+  Pick) to 6.5 (Aurora Scythe), measured per tier (`SwingConfig.Reach.Measured`, `specs.py reach`).
+- **The sword's grip** tilts the blade 40° up from the forearm (`CFrame.Angles(math.rad(50), 0, 0)`). Held in line with
+  the forearm, a slash needed the wrist bent 85°.
+- **Light and Heavy are not blended yet** (that's step 8). Tiers 14–18 still play the separate Heavy swing, derived in
+  code from the Light poses: 1.45× the time, a 30 ms hang, the wind-up 1.08× further from the same contact pose, and the
+  hips 1.5×. That puts the contact at 87–131 ms.
+- **The spear doesn't step forward.** The pelvis never moves forward, so walking and standing land the same spot. Its
+  thrust is about 2 studs of tip travel, not 2.4.
+- **Walking loses the hips' share of the arc.** The waist doesn't take it on: that would need code driving the joints
+  (section 4's walking rule is left for later).
+- **Easing:** Roblox's legacy `PoseEasingStyle.Cubic` runs In and Out the wrong way round (measured). The new swings use
+  `CubicV2`.
+- **The Cancel marker** comes with the rhythm work (step 7). Step 5 adds `StrikeStart` and `Contact`.
+
 The aim is a tool swing that feels fluid and satisfying. The tool really hits the ice, and the hit lands at contact, not
 on the click. The body swings rather than crunches. There's a rhythm when tapping fast, and every tier feels a little
 heavier.

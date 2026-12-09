@@ -634,7 +634,11 @@ local function holdSwing(at: number?, variant: string?)
 	end
 	local family = heldFamily()
 	animate.Enabled = false
-	for _, name in { variant or family.Variants[1], family.Dip } do
+	local swingName = variant or family.Variants[1]
+	for _, name in { swingName, SwingConfig.StanceOf(swingName) } do
+		if (SwingConfig.AnimationIds.R15[name] or 0) == 0 then
+			continue -- (not uploaded yet)
+		end
 		local animation = Instance.new("Animation")
 		animation.AnimationId = "rbxassetid://" .. SwingConfig.AnimationIds.R15[name]
 		local track = anim:LoadAnimation(animation)
@@ -979,7 +983,7 @@ for tier = SwingConfig.Weights.Heavy.FromTier, 18 do
 				standAt(plotPoint(0, 26, 4), plotPoint(0, 0, 4))
 				follow(Vector3.new(9, 4, 4), Vector3.new(0, 2.5, -2.5), 70)
 				task.wait(0.5)
-				holdAt(swing.Variants[1], swing.Dip, share * swing.Length)
+				holdAt(swing.Variants[1], SwingConfig.StanceOf(swing.Variants[1]), share * swing.Length)
 				return { Wait = 0.5 }
 			end)
 		end

@@ -146,11 +146,17 @@ end
 
 -- Reach (section 6; settings SwingConfig.Reach) ---------------------------------------------------------------
 
--- Where a family's tip lands on the ice at contact: the root's horizontal distance from the block's face, at a tier.
+-- Where a family's tool lands on the ice at contact: the root's horizontal distance from the block's face, at a tier
+-- (measured for each tier's own tool; otherwise the family's first tier plus PerTier a tier).
 function SwingRules.StrikeDistance(familyName: string?, tier: number?): number
 	local reach = SwingConfig.Reach
-	local base = reach.StrikeDistance[familyName or "Pick"] or reach.StrikeDistance.Pick
-	return base + reach.PerTier * (math.clamp(tier or 1, 1, 20) - 1)
+	local family = if familyName and reach.StrikeDistance[familyName] then familyName else "Pick"
+	tier = math.clamp(math.floor(tier or 1), 1, 20)
+	local measured = reach.Measured[family] and reach.Measured[family][tier]
+	if measured then
+		return measured
+	end
+	return reach.StrikeDistance[family] + reach.PerTier * (tier - 1)
 end
 
 -- How far a point is outside a block's footprint, horizontally: offset is the point in the block's frame (from its

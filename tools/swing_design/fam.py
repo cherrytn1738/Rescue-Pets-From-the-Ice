@@ -1,0 +1,139 @@
+"""A family's swings from a spec: hold, each variant's top and contact (IK onto the ice), rebound, stance."""
+from design import *
+
+
+def hold_pose(spec):
+    h = spec["hold"]
+    p = {"UpperTorso": h.get("torso", [0, 0, 0]), "Head": h.get("head", [0, 0, 0]),
+         "LeftUpperArm": h["left"][0], "LeftLowerArm": h["left"][1]}
+    p.update(arm_from_q(h["arm"]))
+    return p
+
+
+def front_offset(pose, F):
+    """How far the tool's frontmost point is ahead of its Tip."""
+    tip, h, w = tip_of(pose, F)
+    _, pts, _ = S.tool_points(TIER[F])
+    return max(-S.apply(h, p)[2] for p in pts) - (-tip[2])
+
+
+def contact_pose(spec, v):
+    F = spec["F"]
+    D = spec["D"]
+    p, f = contact_pose_at(spec, v, D)
+    for _ in range(2):  # (the frontmost point, not the Tip, on the face)
+        D = spec["D"] - front_offset(p, F)
+        p, f = contact_pose_at(spec, v, D)
+    return p, f
+
+
+def contact_pose_at(spec, v, D):
+    F = spec["F"]
+    target = np.array([v["x"], v.get("y", spec["Y"]), -D])
+    base = {"UpperTorso": v["hit_torso"], "LeftUpperArm": v["hit_left"][0], "LeftLowerArm": v["hit_left"][1], "Head": [0, 0, 0]}
+    q, f = solve_arm(base, F, tip=target, strike=np.array(v["strike"]) if v.get("strike") else None,
+                     handle=np.array(v["handle"]) if v.get("handle") else None,
+                     q0=v["hit_q0"], reg=v.get("reg", [0.003, 0.01, 0.01, 0.05, 0.01, 0.02, 0.02]))
+    p = dict(base)
+    p.update(arm_from_q(q))
+    p["Head"] = look_head(p, target, 0.75)
+    return p, f
+
+
+def shifted(pose, deltas):
+    p = {k: list(v) for k, v in pose.items()}
+    for part, d in deltas.items():
+        p[part] = [p[part][i] + d[i] for i in range(3)]
+    return p
+
+
+def top_pose(spec, v):
+    p = {"UpperTorso": v["top_torso"], "LeftUpperArm": v["top_left"][0], "LeftLowerArm": v["top_left"][1], "Head": [0, 0, 0]}
+    if v.get("top_ik") and not v.get("top_arm"):
+        ik = v["top_ik"]
+        base = merged(stance_pose(**v.get("stance", spec.get("stance"))["top"]), p)
+        hand_t = np.array(ik["hand"])
+        extra = lambda pose, w, h: 40 * np.sum((w["RightHand"][:3, 3] - hand_t) ** 2)
+        q, f = solve_arm(base, spec["F"], handle=np.array(ik["handle"]) if ik.get("handle") else None,
+                         strike=np.array(ik["strike"]) if ik.get("strike") else None, q0=ik["q0"],
+                         reg=[0.01, 0.01, 0.01, 0.02, 0.02, 0.02, 0.02], extra=extra)
+        v["top_arm"] = q
+        print("   top IK", q, round(f, 3))
+    p.update(arm_from_q(v["top_arm"]))
+    p["Head"] = look_head(p, np.array([v["x"], v.get("y", spec["Y"]), -spec["D"]]), 0.6)
+    return p
+
+
+def build(spec):
+    T = spec["T"]
+    H = hold_pose(spec)
+    out = {"Hold": H}
+    for name, v in spec["variants"].items():
+        top = top_pose(spec, v)
+        hit, err = contact_pose(spec, v)
+        reb = shifted(hit, v["reb"])
+        frames = [{"Time": 0, "Ease": "Out", "Poses": H, "Phase": "Hold"}]
+        if T.get("hang"):
+            frames.append({"Time": T["top"] - T["hang"], "Ease": "Out", "Poses": top, "Phase": "Top"})
+            frames.append({"Time": T["top"], "Ease": "In", "Poses": shifted(top, v.get("hang", {})), "Phase": "Hang"})
+        else:
+            frames.append({"Time": T["top"], "Ease": "In", "Poses": top, "Phase": "Top"})
+        frames += [
+            {"Time": T["hit"], "Ease": "Out", "Poses": hit, "Phase": "Contact"},
+            {"Time": T["reb"], "Ease": "InOut", "Poses": reb, "Phase": "Rebound"},
+            {"Time": T["end"], "Ease": "Out", "Poses": H, "Phase": "End"},
+        ]
+        out[name] = frames
+        out[name + "_err"] = err
+        out[name + "Stance"] = stance_frames(spec, v.get("stance", spec.get("stance")))
+    return out
+
+
+def stance_frames(spec, st):
+    T = spec["T"]
+    rest = stance_pose()
+    sframes = [{"Time": 0, "Ease": "Out", "Poses": rest, "Phase": "Hold"}]
+    if T.get("hang"):
+        sframes.append({"Time": T["top"] - T["hang"], "Ease": "Out", "Poses": stance_pose(**st["top"]), "Phase": "Top"})
+        sframes.append({"Time": T["top"], "Ease": "In", "Poses": stance_pose(**st["top"]), "Phase": "Hang"})
+    else:
+        sframes.append({"Time": T["top"], "Ease": "In", "Poses": stance_pose(**st["top"]), "Phase": "Top"})
+    sframes += [
+        {"Time": T["hit"], "Ease": "Out", "Poses": stance_pose(**st["hit"]), "Phase": "Contact"},
+        {"Time": T["reb"], "Ease": "InOut", "Poses": stance_pose(**st["reb"]), "Phase": "Rebound"},
+        {"Time": T["end"], "Ease": "Out", "Poses": rest, "Phase": "End"},
+    ]
+    return sframes
+
+
+def with_stance(frames, stance):
+    out = []
+    for f in frames:
+        s = next(x for x in stance if abs(x["Time"] - f["Time"]) < 1e-9)
+        out.append({"Time": f["Time"], "Ease": f["Ease"], "Poses": merged(s["Poses"], f["Poses"])})
+    return out
+
+
+def run(spec, draw_keys=True):
+    b = build(spec)
+    T, F = spec["T"], spec["F"]
+    rows = []
+    results = {}
+    for name in spec["variants"]:
+        fr = with_stance(b[name], b[name + "Stance"])
+        res, samples = evaluate(fr, F, T["top"], T["hit"], name=name)
+        # the rebound's turn round the shoulder
+        def at(time):
+            return min(samples, key=lambda s: abs(s[0] - time))
+        sh = lambda w: w["RightUpperArm"][:3, 3] + w["RightUpperArm"][:3, :3] @ np.array([0, 0.339, 0])
+        a, r = at(T["hit"]), at(T["reb"])
+        v1, v2 = a[3] - sh(a[1]), r[3] - sh(r[1])
+        reb = math.degrees(math.acos(np.clip(v1 @ v2 / np.linalg.norm(v1) / np.linalg.norm(v2), -1, 1)))
+        print("   IK err %.3f  rebound %.1f deg, the tip %.2f studs back" % (b[name + "_err"], reb, (-a[3][2]) - (-r[3][2])))
+        results[name] = res
+        rows.append((name, fr, F, T["top"], T["hit"]))
+    if draw_keys:
+        times = [0, T["top"] * 0.5, T["top"] - T.get("hang", 0), T["top"], (T["top"] + T["hit"]) / 2, T["hit"], (T["hit"] + T["reb"]) / 2,
+                 T["reb"], T["reb"] + (T["end"] - T["reb"]) * 0.4, T["end"]]
+        draw(draw_keys if isinstance(draw_keys, str) else F.lower() + "_keys.png", rows, face=spec["D"], times=times, cell=260, scale=32)
+    return b, results

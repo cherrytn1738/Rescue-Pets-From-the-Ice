@@ -507,7 +507,7 @@ local function makeSlider(entry, order: number)
 	table.insert(sliders, { entry = entry, set = set })
 end
 
-local GROUPS = { "Timing", "Hit", "Trail", "Rhythm", "Weight" }
+local GROUPS = { "Timing", "Body", "Hit", "Trail", "Rhythm", "Weight" }
 buildSliders = function()
 	for _, child in list:GetChildren() do
 		if child:IsA("GuiObject") then
@@ -520,7 +520,7 @@ buildSliders = function()
 	local order = 0
 	for _, group in GROUPS do
 		order += 1
-		label({ Name = group, Text = string.upper(group) .. (if group == "Timing" or group == "Hit" then ` ({family})` else ""), TextColor3 = ACCENT,
+		label({ Name = group, Text = string.upper(group) .. (if group == "Timing" or group == "Body" or group == "Hit" then ` ({family})` else ""), TextColor3 = ACCENT,
 			LayoutOrder = order, Size = UDim2.new(1, -8, 0, 22), Parent = list })
 		if group == "Timing" then
 			order += 1

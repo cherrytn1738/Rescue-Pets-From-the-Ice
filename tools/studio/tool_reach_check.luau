@@ -3,7 +3,9 @@ tool_reach_check.luau - where every tool's strike lands on your ice block (a sol
 execute_luau; the client's Studio must be in Play with you on your plot's tapping spot).
 
 For each tier in TIERS: asks the debug menu for that tool tier, sends you home (the tapping spot, facing the ice),
-then plays each of its swing's variants (SwingConfig.Swing: the heavy ones for tiers 14-18) from SwingConfig.AnimationIds, freezes it at ImpactAt and measures:
+then plays each of its swing's variants and their stances (SwingConfig.Swing: the heavy ones for tiers 14-18) from
+SwingConfig.AnimationIds (in Studio with SwingConfig.StudioBuildsPoses: built from SwingConfig's poses and registered),
+freezes it at ImpactAt and measures:
  * Tip: the Tip attachment's distance to the block's surface (negative = inside the ice);
  * Deepest: how far the deepest corner of any of the tool's parts goes into the block (0 = never inside);
  * Avatar: the smallest gap between the tool's parts (Handle excepted) and your torso and head boxes (negative =
@@ -14,13 +16,16 @@ of the swing, for tools/tool_reach.py, which measures with the tools' real point
 open head like the Cosmic Pick's orbit).
 ]]
 local TIERS = TIERS or { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18 }
--- AT_RING: stand against the ring round the ice (MapConfig.BlockRing.Gap from the face: as close as a player gets)
--- instead of on the tapping spot (17 studs out, where no tool reaches the ice)
-local AT_RING = if AT_RING == nil then true else AT_RING
+-- AT_STRIKE (default): stand at the tier's strike distance from the face (SwingRules.StrikeDistance: where a swing
+-- lands); AT_RING: against the ring round the ice (MapConfig.BlockRing.Gap from the face: as close as a player gets)
+local AT_STRIKE = if AT_STRIKE == nil then true else AT_STRIKE
+local AT_RING = if AT_RING == nil then not AT_STRIKE else AT_RING
 
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local SwingConfig = require(RS.SwingConfig)
+local SwingAnimations = require(RS.SwingAnimations)
+local SwingRules = require(RS.SwingRules)
 local MapConfig = require(RS.MapConfig)
 local UpgradeConfig = require(RS.UpgradeConfig)
 local me = Players.LocalPlayer
@@ -78,13 +83,15 @@ for _, tier in TIERS do
 		table.insert(lines, `T{tier}: no tool or block`)
 		continue
 	end
-	if AT_RING then
-		-- (on the face toward the tapping spot, the root half a stud clear of the ring's inner side)
+	if AT_RING or AT_STRIKE then
+		-- (on the face toward the tapping spot: the root at the strike distance, or half a stud clear of the ring)
 		local root = character.HumanoidRootPart
 		local here = block.CFrame:PointToObjectSpace(root.Position)
-		local away = Vector3.new(here.X, 0, here.Z).Unit
+		local away = if math.abs(here.X) > math.abs(here.Z) then Vector3.new(math.sign(here.X), 0, 0) else Vector3.new(0, 0, math.sign(here.Z))
 		local reach = math.abs(away.X) > math.abs(away.Z) and block.Size.X / 2 or block.Size.Z / 2
-		local spot = block.CFrame * (away * (reach + MapConfig.BlockRing.Gap + MapConfig.BlockRing.Thickness / 2 + 1))
+		local out = if AT_STRIKE then SwingRules.StrikeDistance(UpgradeConfig.Tools[tier] and UpgradeConfig.Tools[tier].Family, tier)
+			else MapConfig.BlockRing.Gap + MapConfig.BlockRing.Thickness / 2 + 1
+		local spot = block.CFrame * (away * (reach + out))
 		root.CFrame = CFrame.lookAt(Vector3.new(spot.X, root.Position.Y, spot.Z), Vector3.new(block.Position.X, root.Position.Y, block.Position.Z))
 		root.AssemblyLinearVelocity = Vector3.zero
 		task.wait(0.5)
@@ -94,12 +101,27 @@ for _, tier in TIERS do
 	local family = SwingConfig.Swing(info.Family, tier) -- (the tier's own swing: 14-18 the heavy one)
 	local body = { character:FindFirstChild("UpperTorso"), character:FindFirstChild("LowerTorso"), character:FindFirstChild("Head") }
 	for _, variant in family.Variants do
-		local anim = Instance.new("Animation")
-		anim.AnimationId = "rbxassetid://" .. SwingConfig.AnimationIds.R15[variant]
-		local track = animator:LoadAnimation(anim)
-		track.Priority = Enum.AnimationPriority.Action4
-		track:Play(0)
-		track:AdjustSpeed(0)
+		local function load(name)
+			local id = if SwingConfig.StudioBuildsPoses then SwingAnimations.Register(name, SwingConfig.R15[name])
+				elseif (SwingConfig.AnimationIds.R15[name] or 0) > 0 then "rbxassetid://" .. SwingConfig.AnimationIds.R15[name]
+				else nil
+			if not id then
+				return nil
+			end
+			local anim = Instance.new("Animation")
+			anim.AnimationId = id
+			local loaded = animator:LoadAnimation(anim)
+			loaded.Priority = Enum.AnimationPriority.Action4
+			loaded:Play(0)
+			loaded:AdjustSpeed(0)
+			return loaded
+		end
+		local track = load(variant)
+		local stance = load(SwingConfig.StanceOf(variant))
+		if not track then
+			table.insert(lines, `T{tier} {variant}: no animation`)
+			continue
+		end
 		local avatarGap, deepest = math.huge, 0
 		local record = { Tier = tier, Variant = variant, Block = { CFrame = cf(block.CFrame), Size = { block.Size.X, block.Size.Y, block.Size.Z } },
 			BodySizes = {}, Frames = {} }
@@ -110,6 +132,9 @@ for _, tier in TIERS do
 		local t = 0
 		while t <= length do
 			track.TimePosition = t
+			if stance then
+				stance.TimePosition = t
+			end
 			task.wait()
 			task.wait()
 			local frameBodies = {}
@@ -131,6 +156,9 @@ for _, tier in TIERS do
 			t += 0.03
 		end
 		track.TimePosition = family.ImpactAt
+		if stance then
+			stance.TimePosition = family.ImpactAt
+		end
 		task.wait()
 		task.wait()
 		record.Impact = cf(tool.Handle.CFrame)
@@ -145,6 +173,9 @@ for _, tier in TIERS do
 			end
 		end
 		track:Stop(0)
+		if stance then
+			stance:Stop(0)
+		end
 		table.insert(lines, string.format("T%-2d %-15s %-13s tip %+5.2f  deepest %+5.2f  avatar %+5.2f", tier, info.Name, variant, tipDist, deepest, avatarGap))
 	end
 end

@@ -1,108 +1,121 @@
 --[[
-SwingConfig: how each family of tools is held and swung (docs/GAME_DESIGN.md, "Tools"). PickSwing.client plays it on
-every tap; PickService holds the tool with its family's Grip.
+SwingConfig: how each family of tools is held and swung (docs/GAME_DESIGN.md, "Tools"; the plan is
+store-assets/visual-review/swings/SWING_SPEC.md). PickSwing.client plays it on every tap; PickService holds the tool
+with its family's Grip.
 
 Families (UpgradeConfig.Tools[tier].Family), each with its own variants that take turns:
- * Pick: the overhead strike and its two diagonals (Overhead, FromLeft, FromRight).
- * Hammer: a slower wind-up that hangs at the top, a heavy slam, a bigger impact (a stronger camera nudge, a
-   chunkier chip burst): Slam, then SlamRight (down from over the right shoulder).
- * Axe: diagonal chops, alternating ChopLeft (down from over the left shoulder) and ChopRight.
- * Sword: quick slashes in a 3-hit combo, SlashRight (sweeping in from the right), SlashLeft (back across from the
-   left), SlashOverhead, with a trail during the slash.
- * Spear (the spears and the Ice Drill): a forward thrust, Thrust and ThrustLow in turn, with a lunge; a drill's
-   bit spins on the hit.
-Each swing is a wind-up, the strike (ImpactAt: the contact), a small recoil, a follow-through and the recovery back to
-the hold. Phases: how long each part takes (WindUp, Strike, FollowThrough, in seconds at speed 1); SwingConfig.Rebuild
-works out WindUpEnd, ImpactAt (the contact) and Length from them and retimes the variants' poses to match (the poses are
-authored on the phases' defaults), so the Swing Lab can tune them. Contact first (store-assets/visual-review/swings/SWING_SPEC.md): the click only starts the swing; the hit's
-effects, its sound, the "+N", the camera nudge and the counted tap all come at the contact (PickSwing). A click while a
-swing hasn't reached its contact waits (Rhythm: a small buffer) and starts at that contact, faster (up to MaxSpeed) and
-part way into its wind-up. The knees' dip (the family's Dip animation) plays only while standing still, so a swing
-while walking doesn't stiffen the legs.
+ * Pick: the overhead strike and its two diagonals (Overhead, FromLeft, FromRight), arcing from the shoulders.
+ * Hammer: a slam from high behind with a 20 ms hang at the top of the wind-up (Phases.Hang), a bigger impact (a
+   stronger camera nudge, a chunkier chip burst): Slam, then SlamRight (down from over the right shoulder).
+ * Axe: diagonal chops turning from the hips, alternating ChopLeft (from over the left shoulder) and ChopRight.
+ * Sword: quick slashes in a 3-hit combo turning from the hips, SlashRight (sweeping in from the right), SlashLeft
+   (back across from the left), SlashOverhead, with a trail during the slash.
+ * Spear (the spears and the Ice Drill): drawn back, the point kept on the ice, then a straight thrust (Thrust,
+   ThrustLow in turn); a drill's bit spins on the hit.
+Each swing: the hold (the family's ready stance), the top of the wind-up (the hammer's hang), the contact (the tool's
+frontmost point on the ice at the family's strike distance, the elbow nearly straight), a small rebound and the eased
+return to exactly the hold. Phases: how long each part takes at tier 1 and speed 1 (WindUp, the hammer's Hang inside
+it, Strike, Rebound, Return); SwingConfig.Rebuild works out WindUpEnd, ImpactAt (the contact) and Length (the track's
+times) and the runtime Timing (with the HitStop: SwingRules.Timing), and retimes the poses (authored on the defaults),
+so the Swing Lab can tune them. Contact first: the click only starts the swing; the hit's effects, its sound, the "+N",
+the camera nudge and the counted tap all come at the contact (PickSwing). Markers: "StrikeStart" (the wind-up ends)
+and "Contact" on their keyframes, for other players' copies of the effects (a later step).
+
+Body: the upper body (UpperTorso, Head, the arms) is the variant's animation; the legs and the pelvis are its
+<Variant>Stance (the pelvis turning away at the top and back at contact, the knees dropping into the hit, the feet
+planted), played only while standing still, so walking legs stay free. Bend: the torso's limits, degrees back at the
+wind-up and forward at contact (the spec checks every pose). Body.Arc scales the wind-up's turn from the contact pose,
+Body.Hip the stance (the Lab's Body sliders). The hold's right arm loops while the tool is held (<Family>Hold,
+PickSwing), so a swing starts and ends exactly where the arm already is.
 
 Grip: the Tool.Grip for the family. Every tool model has its handle along +Y from its butt and its striking side
 toward -X (tools/blender/tools_tiers.py); the grip turns that into the swing: picks, hammers and axes lead with the
--X side, swords hold the edges to the sides, spears point forward along the arm.
+-X side (the handle across the hand), swords hold the blade tilted 40 degrees up from the forearm, spears point along
+the forearm.
 Impact: the chip burst at the strike point (TapFeedback): Chips and Sparks scale the counts, ChipSize the chips.
 
-Poses: per keyframe, per body part (the joint's Part1: RightUpperArm is the RightShoulder joint), { X, Y, Z }
-rotation in degrees and an optional Move = { X, Y, Z } in studs (LowerTorso only: the body dipping). These are the
-joint's Transform, so they work for the classic Motor6D joints and the new AnimationConstraint ones alike.
-R15 joints: X rotation raises an arm or a leg forward, Y twists, Z swings a right arm out to the side (a left one
-across the body); Waist +Y turns the chest left, Waist -X leans it forward; knees bend with -X.
+Poses: per keyframe, per body part (the joint's Part1: RightUpperArm is the RightShoulder joint), { X, Y, Z } rotation
+in degrees and an optional Move = { X, Y, Z } in studs (LowerTorso only: the pelvis dropping). These are the joint's
+Transform (CFrame.Angles(X, Y, Z)), so they work for the classic Motor6D joints and the new AnimationConstraint ones
+alike. R15 joints: X rotation raises an arm or a leg forward, Y twists, Z swings a right arm out to the side (a left one
+across the body); the elbow flexes with +X, the wrist cocks the tool back with +X; Waist +Y turns the chest left, Waist
+-X leans it forward; knees bend with -X. The poses are designed offline (tools/swing_design/specs.py: inverse
+kinematics onto the ice, checked for the arc, the torso, the elbow, the tool against the ice and the body) and written
+into the generated block below by `python tools/swing_design/specs.py luau`. EasingStyle: Roblox's CubicV2 (the legacy
+Cubic runs In and Out the wrong way round).
 
 AnimationIds: the uploaded Animation assets (group 921449746), made from these poses by
-tools/make_swing_animations.py and uploaded with tools/upload_models.py; 0 = not uploaded yet. An R6 avatar (if the
-game's avatar settings allow one) or a missing id plays the default tool slash instead.
+tools/make_swing_animations.py and uploaded with tools/upload_models.py; 0 = not uploaded yet. The uploads are still the
+old poses until they're uploaded again: in Studio, StudioBuildsPoses plays every animation built from the poses here
+(SwingAnimations.Register, your screen only). An R6 avatar or a missing id plays the default tool slash instead.
 ]]
 local SwingConfig = {}
 
-SwingConfig.FadeIn = 0.06 -- the blend into a swing from the hold (or from the last swing)
+SwingConfig.FadeIn = 0.04 -- the blend into a swing (from the hold, or from the last swing)
 SwingConfig.DefaultSlashContact = 0.15 -- an R6 avatar's default tool slash (no uploaded swing): its contact, seconds
-SwingConfig.DipWhenSlowerThan = 0.5 -- studs/s: the knees dip only while (nearly) standing still
+SwingConfig.StanceWhenSlowerThan = 0.5 -- studs/s: the stance (pelvis and knees) plays only while (nearly) standing still
+SwingConfig.HoldFade = 0.15 -- the hold's blend in and out as a tool is taken out or put away
+SwingConfig.EasingStyle = "CubicV2" -- Enum.PoseEasingStyle for every keyframe (SwingAnimations.Build)
+-- Studio: play the animations built from these poses (registered, your screen only) in place of the uploads, which are
+-- the old poses until the swings are uploaded again.
+SwingConfig.StudioBuildsPoses = true
 -- the swing trail (a sword's slash): mostly plain colour, the tier's spark colour (added light vanishes against snow)
 SwingConfig.Trail = { Lifetime = 0.16, Transparency = { 0.1, 1 }, WidthScale = { 1, 0.3 }, LightEmission = 0.1, AfterImpact = 0.08 }
 SwingConfig.BitSpin = { Speed = 40, Seconds = 0.45 } -- a drill bit's spin on the hit (radians/s, slowing to a stop)
 
+-- Phases at tier 1 (SWING_SPEC section 3): WindUp (from the click to the strike's start; the hammer's Hang is its last
+-- part, held at the top), Strike (to the contact), Rebound, Return (to the hold). HitStop: the pause at the contact
+-- (runtime, not in the track: SwingRules.Timing). Bend: the torso's limits in degrees (back at the wind-up, forward at
+-- contact). Body: Arc x the wind-up's turn, Hip x the stance.
 SwingConfig.Families = {
 	Pick = {
 		Variants = { "Overhead", "FromLeft", "FromRight" },
-		Phases = { WindUp = 0.1, Strike = 0.07, FollowThrough = 0.39 }, MaxSpeed = 2.4,
+		Phases = { WindUp = 0.045, Strike = 0.03, Rebound = 0.06, Return = 0.18 }, HitStop = 0.035, MaxSpeed = 2.4,
+		Bend = { Back = 12, Forward = 6 },
+		Body = { Arc = 1, Hip = 1 },
 		Nudge = { Strength = 0.12, Seconds = 0.09 },
-		Dip = "Dip",
 		Impact = { Chips = 1, ChipSize = 1, Sparks = 1 },
 		Grip = CFrame.Angles(0, math.rad(90), 0),
 	},
 	Hammer = {
 		Variants = { "Slam", "SlamRight" },
-		Phases = { WindUp = 0.25, Strike = 0.07, FollowThrough = 0.46 }, MaxSpeed = 3,
+		Phases = { WindUp = 0.055, Hang = 0.02, Strike = 0.035, Rebound = 0.07, Return = 0.22 }, HitStop = 0.045, MaxSpeed = 3,
+		Bend = { Back = 15, Forward = 8 },
+		Body = { Arc = 1, Hip = 1 },
 		Nudge = { Strength = 0.32, Seconds = 0.15 },
-		Dip = "HammerDip",
 		Impact = { Chips = 2, ChipSize = 1.5, Sparks = 1.3 },
 		Grip = CFrame.Angles(0, math.rad(90), 0),
 	},
 	Axe = {
 		Variants = { "ChopLeft", "ChopRight" },
-		Phases = { WindUp = 0.11, Strike = 0.07, FollowThrough = 0.38 }, MaxSpeed = 2.4,
+		Phases = { WindUp = 0.04, Strike = 0.03, Rebound = 0.06, Return = 0.18 }, HitStop = 0.035, MaxSpeed = 2.4,
+		Bend = { Back = 4, Forward = 5 },
+		Body = { Arc = 1, Hip = 1 },
 		Nudge = { Strength = 0.15, Seconds = 0.1 },
-		Dip = "Dip",
 		Impact = { Chips = 1.4, ChipSize = 1.15, Sparks = 1 },
 		Grip = CFrame.Angles(0, math.rad(90), 0),
 	},
 	Sword = {
 		Variants = { "SlashRight", "SlashLeft", "SlashOverhead" },
-		Phases = { WindUp = 0.07, Strike = 0.06, FollowThrough = 0.29 }, MaxSpeed = 2.2,
+		Phases = { WindUp = 0.03, Strike = 0.03, Rebound = 0.05, Return = 0.16 }, HitStop = 0.03, MaxSpeed = 2.2,
+		Bend = { Back = 3, Forward = 4 },
+		Body = { Arc = 1, Hip = 1 },
 		Nudge = { Strength = 0.08, Seconds = 0.07 },
-		Dip = "Dip",
 		Impact = { Chips = 0.75, ChipSize = 0.9, Sparks = 1.6 },
 		Trail = true,
-		Grip = CFrame.new(),
+		Grip = CFrame.Angles(math.rad(50), 0, 0),
 	},
 	Spear = {
 		Variants = { "Thrust", "ThrustLow" },
-		Phases = { WindUp = 0.12, Strike = 0.06, FollowThrough = 0.32 }, MaxSpeed = 2.4,
+		Phases = { WindUp = 0.04, Strike = 0.025, Rebound = 0.06, Return = 0.17 }, HitStop = 0.03, MaxSpeed = 2.4,
+		Bend = { Back = 6, Forward = 7 },
+		Body = { Arc = 1, Hip = 1 },
 		Nudge = { Strength = 0.12, Seconds = 0.09 },
-		Dip = "Lunge",
 		Impact = { Chips = 1, ChipSize = 0.85, Sparks = 1.2 },
 		Grip = CFrame.Angles(math.rad(90), 0, 0),
 	},
 }
 SwingConfig.FamilyOrder = { "Pick", "Hammer", "Axe", "Sword", "Spear" }
-
--- The new swings' timing (store-assets/visual-review/swings/SWING_SPEC.md, section 3), in seconds from the click at
--- tier 1 and playback speed 1: the wind-up ends at WindUp (its last Hang seconds held at the top: the hammer's), the
--- strike lands at Contact, the hit-stop holds HitStop, the rebound ends at Rebound and the swing is back on the hold at
--- Length. Higher tiers play slower (SwingConfig.Weight, SwingRules.Timing). The Light and Heavy poses are authored on it.
-local TIMING = {
-	Pick = { WindUp = 0.045, Hang = 0, Contact = 0.075, HitStop = 0.035, Rebound = 0.17, Length = 0.35 },
-	Hammer = { WindUp = 0.055, Hang = 0.02, Contact = 0.09, HitStop = 0.045, Rebound = 0.205, Length = 0.425 },
-	Axe = { WindUp = 0.04, Hang = 0, Contact = 0.07, HitStop = 0.035, Rebound = 0.165, Length = 0.345 },
-	Sword = { WindUp = 0.03, Hang = 0, Contact = 0.06, HitStop = 0.03, Rebound = 0.14, Length = 0.3 },
-	Spear = { WindUp = 0.04, Hang = 0, Contact = 0.065, HitStop = 0.03, Rebound = 0.155, Length = 0.325 },
-}
-for name, timing in TIMING do
-	SwingConfig.Families[name].Timing = timing
-end
 
 -- Weight by tier (SWING_SPEC section 8): w = (tier - 1) / (WeightTier - 1), 0 at tier 1 and 1 at tier 18 (the exclusive
 -- tools' look tiers 19 and 20 sit just past it). Every factor grows with w; damage and the tap rate never change.
@@ -129,8 +142,10 @@ SwingConfig.Rhythm = {
 
 -- Reach (SWING_SPEC section 6): the tool really reaches the ice. Distances are horizontal, from the character's root to
 -- the nearest point of the block's footprint (SwingRules.FaceDistance).
---  * StrikeDistance: where the tip lands on the ice's surface at contact, per family at tier 1, plus PerTier a tier
---    (guesses until tools/tool_reach.py measures them from the new poses).
+--  * Measured: where each tier's tool lands on the ice's surface at contact (its frontmost point, the furthest variant
+--    0.05 into the ice and the others just short of it), measured from the poses and the tools' real points by
+--    `python tools/swing_design/specs.py reach`; StrikeDistance (each family's first tier) plus PerTier a tier for a
+--    family and tier not measured.
 --  * A swing starts in place within the window [strike - Inside, strike + Outside]; further out (up to DashFrom) a
 --    click dashes straight in to the strike distance on the face nearest the camera at DashSpeed (eased in and out
 --    over DashEase), the swing timed so its contact comes as the dash ends; any move input cancels the dash and the
@@ -141,7 +156,14 @@ SwingConfig.Rhythm = {
 --  * At contact the tap counts only within strike + Outside + CountSlack (the tool reached the ice): never as far as
 --    the server's limit (GameConfig.Taps.MaxDistance), so a tap the server would drop never shows a full hit.
 SwingConfig.Reach = {
-	StrikeDistance = { Pick = 5.6, Hammer = 5.8, Axe = 5.4, Sword = 5.2, Spear = 6.2 },
+	StrikeDistance = { Pick = 3.71, Hammer = 4.1, Axe = 3.96, Sword = 4.83, Spear = 6.06 },
+	Measured = {
+		Pick = { [1] = 3.71, [4] = 4.41, [11] = 4.86, [17] = 5.16 },
+		Hammer = { [2] = 4.1, [7] = 4.7, [12] = 4.96, [16] = 5.18 },
+		Axe = { [3] = 3.96, [8] = 5.25, [14] = 6, [20] = 6.49 },
+		Sword = { [5] = 4.83, [10] = 5.88, [13] = 6.14, [18] = 6.37, [19] = 6.07 },
+		Spear = { [6] = 6.06, [9] = 5.96, [15] = 6.06 },
+	},
 	PerTier = 0.03,
 	Inside = 0.6,
 	Outside = 0.15,
@@ -159,425 +181,954 @@ SwingConfig.Reach = {
 -- before the server has it. A sent batch the server hasn't answered (TapSeq) within MaxAge seconds stops counting.
 SwingConfig.Predict = { MaxAge = 2 }
 
--- The hold every swing starts and ends in (close to the default tool hold).
+-- BEGIN GENERATED POSES: python tools/swing_design/specs.py luau (don't edit by hand) --------------------
+-- Each family's hold (every swing starts and ends exactly on it; PickSwing loops its right arm while the tool
+-- is held) and the rest stance (the legs and pelvis at rest).
 local HOLD = {
-	RightUpperArm = { 80, 0, 0 },
-	RightLowerArm = { 10, 0, 0 },
-	RightHand = { 0, 0, 0 },
-	LeftUpperArm = { 0, 0, 0 },
-	LeftLowerArm = { 0, 0, 0 },
-	UpperTorso = { 0, 0, 0 },
-	Head = { 0, 0, 0 },
+	Pick = {
+		UpperTorso = { 0, 0, 0 },
+		Head = { 0, 0, 0 },
+		RightUpperArm = { 20, 0, 0 },
+		RightLowerArm = { 70, 0, 0 },
+		RightHand = { 20, 0, 0 },
+		LeftUpperArm = { 10, 0, 8 },
+		LeftLowerArm = { 30, 0, 0 },
+	},
+	Hammer = {
+		UpperTorso = { 0, 0, 0 },
+		Head = { 0, 0, 0 },
+		RightUpperArm = { 15, 0, 5 },
+		RightLowerArm = { 90, 0, 0 },
+		RightHand = { 35, 0, 0 },
+		LeftUpperArm = { 10, 0, 8 },
+		LeftLowerArm = { 30, 0, 0 },
+	},
+	Axe = {
+		UpperTorso = { 0, 0, 0 },
+		Head = { 0, 0, 0 },
+		RightUpperArm = { 5, 0, 12 },
+		RightLowerArm = { 55, 0, 0 },
+		RightHand = { -10, 0, 0 },
+		LeftUpperArm = { 10, 0, 8 },
+		LeftLowerArm = { 30, 0, 0 },
+	},
+	Sword = {
+		UpperTorso = { 0, 0, 0 },
+		Head = { 0, 0, 0 },
+		RightUpperArm = { 15, 0, 15 },
+		RightLowerArm = { 50, 0, 0 },
+		RightHand = { 10, 0, 0 },
+		LeftUpperArm = { 10, 0, 8 },
+		LeftLowerArm = { 30, 0, 0 },
+	},
+	Spear = {
+		UpperTorso = { 0, 0, 0 },
+		Head = { 0, 0, 0 },
+		RightUpperArm = { 25, 0, 8 },
+		RightLowerArm = { 75, 0, 0 },
+		RightHand = { 0, 0, 0 },
+		LeftUpperArm = { 10, 0, 8 },
+		LeftLowerArm = { 30, 0, 0 },
+	},
+}
+local STANCE_REST = {
+	LowerTorso = { 0, 0, 0, Move = { 0, 0, 0 } },
+	LeftUpperLeg = { 0, 0, 0 },
+	LeftLowerLeg = { 0, 0, 0 },
+	LeftFoot = { 0, 0, 0 },
+	RightUpperLeg = { 0, 0, 0 },
+	RightLowerLeg = { 0, 0, 0 },
+	RightFoot = { 0, 0, 0 },
 }
 
-local function pose(overrides)
-	local out = {}
-	for part, angles in HOLD do
-		out[part] = angles
-	end
-	for part, angles in overrides do
-		out[part] = angles
-	end
-	return out
-end
-
-local LEGS = { "LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "RightUpperLeg", "RightLowerLeg", "RightFoot" }
-local function legs(move, angles)
-	local out = { LowerTorso = { 0, 0, 0, Move = move } }
-	for i, part in LEGS do
-		out[part] = angles[i] or { 0, 0, 0 }
-	end
-	return out
-end
-
--- Easing of the stretch from a keyframe to the next: "Out" slows into the next pose, "In" speeds up into it.
--- (authored on each family's default Phases; SwingConfig.R15 is built from these by SwingConfig.Rebuild)
+-- Every variant: { Time, Ease (the stretch to the next keyframe: Out decelerates, In accelerates, InOut both),
+-- Phase, Markers?, Poses }, authored on the family's default Phases; <Variant>Stance: the legs and pelvis, the
+-- same times (played only while standing).
 local AUTHORED = {
-	-- Pick ----------------------------------------------------------------------------------------------------
+	-- Pick (strike distance 3.8) --------------------------------------------------------------------------------------
 	Overhead = {
-		{ Time = 0, Ease = "Out", Poses = pose({}) },
-		{ Time = 0.1, Ease = "In", Poses = pose({ -- the wind-up: the pick back over the shoulder
-			RightUpperArm = { 175, 0, 10 }, RightLowerArm = { 25, 0, 0 }, RightHand = { 10, 0, 0 },
-			LeftUpperArm = { 55, 0, -8 }, LeftLowerArm = { 30, 0, 0 },
-			UpperTorso = { 10, -22, 0 }, Head = { -6, 18, 0 },
-		}) },
-		{ Time = 0.17, Ease = "Out", Poses = pose({ -- the strike
-			RightUpperArm = { 62, 0, 0 }, RightLowerArm = { 6, 0, 0 }, RightHand = { -22, 0, 0 },
-			LeftUpperArm = { 25, 0, -4 }, LeftLowerArm = { 20, 0, 0 },
-			UpperTorso = { -14, 14, 0 }, Head = { 10, -10, 0 },
-		}) },
-		{ Time = 0.23, Ease = "Out", Poses = pose({ -- the recoil bounce
-			RightUpperArm = { 72, 0, 0 }, RightLowerArm = { 12, 0, 0 }, RightHand = { -10, 0, 0 },
-			LeftUpperArm = { 28, 0, -4 }, LeftLowerArm = { 22, 0, 0 },
-			UpperTorso = { -8, 10, 0 }, Head = { 6, -7, 0 },
-		}) },
-		{ Time = 0.33, Ease = "Out", Poses = pose({ -- the follow-through
-			RightUpperArm = { 52, 0, 0 }, RightLowerArm = { 6, 0, 0 }, RightHand = { -26, 0, 0 },
-			LeftUpperArm = { 18, 0, -4 }, LeftLowerArm = { 16, 0, 0 },
-			UpperTorso = { -11, 12, 0 }, Head = { 8, -8, 0 },
-		}) },
-		{ Time = 0.56, Ease = "Out", Poses = pose({}) },
+		{ Time = 0, Ease = "Out", Phase = "Hold", Poses = HOLD.Pick },
+		{ Time = 0.045, Ease = "In", Phase = "Top", Markers = { "StrikeStart" }, Poses = {
+			UpperTorso = { 10, -8, 0 },
+			Head = { -10.9, 0.1, 0 },
+			RightUpperArm = { 168, 0, 8 },
+			RightLowerArm = { 45, 0, 0 },
+			RightHand = { 18, 0, 0 },
+			LeftUpperArm = { 105, 0, 22 },
+			LeftLowerArm = { 70, 0, 0 },
+		} },
+		{ Time = 0.075, Ease = "Out", Phase = "Contact", Markers = { "Contact" }, Poses = {
+			UpperTorso = { -5, 4, 0 },
+			Head = { -3.9, -9.6, 0 },
+			RightUpperArm = { 58.6, 12.7, -3.3 },
+			RightLowerArm = { 3, 0, 0 },
+			RightHand = { 6.5, 9.2, 8.6 },
+			LeftUpperArm = { 42, 0, 18 },
+			LeftLowerArm = { 35, 0, 0 },
+		} },
+		{ Time = 0.135, Ease = "InOut", Phase = "Rebound", Poses = {
+			UpperTorso = { -4, 4, 0 },
+			Head = { -3.9, -9.6, 0 },
+			RightUpperArm = { 62.1, 12.7, -3.3 },
+			RightLowerArm = { 5.5, 0, 0 },
+			RightHand = { 9.5, 9.2, 8.6 },
+			LeftUpperArm = { 42, 0, 18 },
+			LeftLowerArm = { 35, 0, 0 },
+		} },
+		{ Time = 0.315, Ease = "Out", Phase = "End", Poses = HOLD.Pick },
+	},
+	OverheadStance = {
+		{ Time = 0, Ease = "Out", Phase = "Hold", Poses = STANCE_REST },
+		{ Time = 0.045, Ease = "In", Phase = "Top", Poses = {
+			LowerTorso = { 0, -7, 0, Move = { 0, 0, 0 } },
+			LeftUpperLeg = { -2.3, 3.5, 0.1 },
+			LeftLowerLeg = { 0, 0, 0 },
+			LeftFoot = { 2.1, 3.4, 0 },
+			RightUpperLeg = { 2.4, 3.4, -0.2 },
+			RightLowerLeg = { -0.4, 0, 0 },
+			RightFoot = { -2.1, 3.4, 0.1 },
+		} },
+		{ Time = 0.075, Ease = "Out", Phase = "Contact", Poses = {
+			LowerTorso = { 0, 0, 2, Move = { 0, -0.03, 0 } },
+			LeftUpperLeg = { 9.5, -0.5, -2 },
+			LeftLowerLeg = { -25.9, 0, 0 },
+			LeftFoot = { 17.3, 0.2, 0.7 },
+			RightUpperLeg = { -0.1, 0, -2 },
+			RightLowerLeg = { 0, 0, 0 },
+			RightFoot = { 1.5, 0, -0.7 },
+		} },
+		{ Time = 0.135, Ease = "InOut", Phase = "Rebound", Poses = {
+			LowerTorso = { 0, 0, 1.5, Move = { 0, -0.025, 0 } },
+			LeftUpperLeg = { 8.2, -0.3, -1.5 },
+			LeftLowerLeg = { -22.2, 0, 0 },
+			LeftFoot = { 15, 0.1, 0.7 },
+			RightUpperLeg = { -0.1, 0, -1.5 },
+			RightLowerLeg = { 0, 0, 0 },
+			RightFoot = { 1.4, 0, -0.6 },
+		} },
+		{ Time = 0.315, Ease = "Out", Phase = "End", Poses = STANCE_REST },
 	},
 	FromLeft = {
-		{ Time = 0, Ease = "Out", Poses = pose({}) },
-		{ Time = 0.1, Ease = "In", Poses = pose({ -- the pick up over the left shoulder (the chest turned right)
-			RightUpperArm = { 168, 0, -18 }, RightLowerArm = { 25, 0, 0 }, RightHand = { 10, 0, 0 },
-			LeftUpperArm = { 40, 0, -18 }, LeftLowerArm = { 35, 0, 0 },
-			UpperTorso = { 6, -30, 0 }, Head = { -4, 24, 0 },
-		}) },
-		{ Time = 0.17, Ease = "Out", Poses = pose({ -- down to the right
-			RightUpperArm = { 60, 0, 18 }, RightLowerArm = { 6, 0, 0 }, RightHand = { -22, 0, 0 },
-			LeftUpperArm = { 22, 0, -6 }, LeftLowerArm = { 20, 0, 0 },
-			UpperTorso = { -12, -18, 0 }, Head = { 8, 14, 0 },
-		}) },
-		{ Time = 0.23, Ease = "Out", Poses = pose({
-			RightUpperArm = { 70, 0, 14 }, RightLowerArm = { 12, 0, 0 }, RightHand = { -10, 0, 0 },
-			LeftUpperArm = { 26, 0, -6 }, LeftLowerArm = { 22, 0, 0 },
-			UpperTorso = { -7, -12, 0 }, Head = { 5, 9, 0 },
-		}) },
-		{ Time = 0.33, Ease = "Out", Poses = pose({
-			RightUpperArm = { 52, 0, 22 }, RightLowerArm = { 6, 0, 0 }, RightHand = { -26, 0, 0 },
-			LeftUpperArm = { 16, 0, -6 }, LeftLowerArm = { 16, 0, 0 },
-			UpperTorso = { -10, -20, 0 }, Head = { 7, 15, 0 },
-		}) },
-		{ Time = 0.56, Ease = "Out", Poses = pose({}) },
+		{ Time = 0, Ease = "Out", Phase = "Hold", Poses = HOLD.Pick },
+		{ Time = 0.045, Ease = "In", Phase = "Top", Markers = { "StrikeStart" }, Poses = {
+			UpperTorso = { 8, 10, 0 },
+			Head = { -10.6, -15.1, 0 },
+			RightUpperArm = { 160, -10, -14 },
+			RightLowerArm = { 50, 0, 0 },
+			RightHand = { 18, 0, 0 },
+			LeftUpperArm = { 95, 0, 10 },
+			LeftLowerArm = { 75, 0, 0 },
+		} },
+		{ Time = 0.075, Ease = "Out", Phase = "Contact", Markers = { "Contact" }, Poses = {
+			UpperTorso = { -5, -3, 0 },
+			Head = { -3.9, -11.4, 0 },
+			RightUpperArm = { 61.6, 5.7, -7.8 },
+			RightLowerArm = { 2.6, 0, 0 },
+			RightHand = { 3.2, 4.4, 6.8 },
+			LeftUpperArm = { 38, 0, 16 },
+			LeftLowerArm = { 35, 0, 0 },
+		} },
+		{ Time = 0.135, Ease = "InOut", Phase = "Rebound", Poses = {
+			UpperTorso = { -4, -3, 0 },
+			Head = { -3.9, -11.4, 0 },
+			RightUpperArm = { 65.1, 5.7, -7.8 },
+			RightLowerArm = { 5.1, 0, 0 },
+			RightHand = { 6.2, 4.4, 6.8 },
+			LeftUpperArm = { 38, 0, 16 },
+			LeftLowerArm = { 35, 0, 0 },
+		} },
+		{ Time = 0.315, Ease = "Out", Phase = "End", Poses = HOLD.Pick },
+	},
+	FromLeftStance = {
+		{ Time = 0, Ease = "Out", Phase = "Hold", Poses = STANCE_REST },
+		{ Time = 0.045, Ease = "In", Phase = "Top", Poses = {
+			LowerTorso = { 0, -7, 0, Move = { 0, 0, 0 } },
+			LeftUpperLeg = { -2.3, 3.5, 0.1 },
+			LeftLowerLeg = { 0, 0, 0 },
+			LeftFoot = { 2.1, 3.4, 0 },
+			RightUpperLeg = { 2.4, 3.4, -0.2 },
+			RightLowerLeg = { -0.4, 0, 0 },
+			RightFoot = { -2.1, 3.4, 0.1 },
+		} },
+		{ Time = 0.075, Ease = "Out", Phase = "Contact", Poses = {
+			LowerTorso = { 0, 0, 2, Move = { 0, -0.03, 0 } },
+			LeftUpperLeg = { 9.5, -0.5, -2 },
+			LeftLowerLeg = { -25.9, 0, 0 },
+			LeftFoot = { 17.3, 0.2, 0.7 },
+			RightUpperLeg = { -0.1, 0, -2 },
+			RightLowerLeg = { 0, 0, 0 },
+			RightFoot = { 1.5, 0, -0.7 },
+		} },
+		{ Time = 0.135, Ease = "InOut", Phase = "Rebound", Poses = {
+			LowerTorso = { 0, 0, 1.5, Move = { 0, -0.025, 0 } },
+			LeftUpperLeg = { 8.2, -0.3, -1.5 },
+			LeftLowerLeg = { -22.2, 0, 0 },
+			LeftFoot = { 15, 0.1, 0.7 },
+			RightUpperLeg = { -0.1, 0, -1.5 },
+			RightLowerLeg = { 0, 0, 0 },
+			RightFoot = { 1.4, 0, -0.6 },
+		} },
+		{ Time = 0.315, Ease = "Out", Phase = "End", Poses = STANCE_REST },
 	},
 	FromRight = {
-		{ Time = 0, Ease = "Out", Poses = pose({}) },
-		{ Time = 0.1, Ease = "In", Poses = pose({ -- the pick up and out over the right shoulder (the chest turned left)
-			RightUpperArm = { 162, 0, 30 }, RightLowerArm = { 25, 0, 0 }, RightHand = { 10, 0, 0 },
-			LeftUpperArm = { 50, 0, -14 }, LeftLowerArm = { 30, 0, 0 },
-			UpperTorso = { 8, 32, 0 }, Head = { -4, -26, 0 },
-		}) },
-		{ Time = 0.17, Ease = "Out", Poses = pose({ -- down across to the left
-			RightUpperArm = { 62, 0, -12 }, RightLowerArm = { 6, 0, 0 }, RightHand = { -22, 0, 0 },
-			LeftUpperArm = { 22, 0, -4 }, LeftLowerArm = { 20, 0, 0 },
-			UpperTorso = { -12, 22, 0 }, Head = { 8, -18, 0 },
-		}) },
-		{ Time = 0.23, Ease = "Out", Poses = pose({
-			RightUpperArm = { 72, 0, -8 }, RightLowerArm = { 12, 0, 0 }, RightHand = { -10, 0, 0 },
-			LeftUpperArm = { 26, 0, -4 }, LeftLowerArm = { 22, 0, 0 },
-			UpperTorso = { -7, 15, 0 }, Head = { 5, -11, 0 },
-		}) },
-		{ Time = 0.33, Ease = "Out", Poses = pose({
-			RightUpperArm = { 54, 0, -16 }, RightLowerArm = { 6, 0, 0 }, RightHand = { -26, 0, 0 },
-			LeftUpperArm = { 16, 0, -4 }, LeftLowerArm = { 16, 0, 0 },
-			UpperTorso = { -10, 24, 0 }, Head = { 7, -18, 0 },
-		}) },
-		{ Time = 0.56, Ease = "Out", Poses = pose({}) },
+		{ Time = 0, Ease = "Out", Phase = "Hold", Poses = HOLD.Pick },
+		{ Time = 0.045, Ease = "In", Phase = "Top", Markers = { "StrikeStart" }, Poses = {
+			UpperTorso = { 9, -16, 0 },
+			Head = { -10.9, 9.6, 0 },
+			RightUpperArm = { 158, 0, 30 },
+			RightLowerArm = { 45, 0, 0 },
+			RightHand = { 18, 0, 0 },
+			LeftUpperArm = { 110, 0, 28 },
+			LeftLowerArm = { 65, 0, 0 },
+		} },
+		{ Time = 0.075, Ease = "Out", Phase = "Contact", Markers = { "Contact" }, Poses = {
+			UpperTorso = { -5, 9, 0 },
+			Head = { -3.9, -6.1, 0 },
+			RightUpperArm = { 63.3, 20.7, -3.2 },
+			RightLowerArm = { 2.5, 0, 0 },
+			RightHand = { 0.2, 11.7, 10.9 },
+			LeftUpperArm = { 44, 0, 20 },
+			LeftLowerArm = { 32, 0, 0 },
+		} },
+		{ Time = 0.135, Ease = "InOut", Phase = "Rebound", Poses = {
+			UpperTorso = { -4, 9, 0 },
+			Head = { -3.9, -6.1, 0 },
+			RightUpperArm = { 66.8, 20.7, -3.2 },
+			RightLowerArm = { 5, 0, 0 },
+			RightHand = { 3.2, 11.7, 10.9 },
+			LeftUpperArm = { 44, 0, 20 },
+			LeftLowerArm = { 32, 0, 0 },
+		} },
+		{ Time = 0.315, Ease = "Out", Phase = "End", Poses = HOLD.Pick },
 	},
-	-- the knees: a quick dip with the wind-up, lowest at the strike, back up with the recovery (picks, axes, swords)
-	Dip = {
-		{ Time = 0, Ease = "Out", Poses = legs({ 0, 0, 0 }, {}) },
-		{ Time = 0.17, Ease = "Out", Poses = legs({ 0, -0.32, 0 }, { { 22, 0, 0 }, { -40, 0, 0 }, { 18, 0, 0 }, { 18, 0, 0 }, { -34, 0, 0 }, { 16, 0, 0 } }) },
-		{ Time = 0.56, Ease = "Out", Poses = legs({ 0, 0, 0 }, {}) },
+	FromRightStance = {
+		{ Time = 0, Ease = "Out", Phase = "Hold", Poses = STANCE_REST },
+		{ Time = 0.045, Ease = "In", Phase = "Top", Poses = {
+			LowerTorso = { 0, -7, 0, Move = { 0, 0, 0 } },
+			LeftUpperLeg = { -2.3, 3.5, 0.1 },
+			LeftLowerLeg = { 0, 0, 0 },
+			LeftFoot = { 2.1, 3.4, 0 },
+			RightUpperLeg = { 2.4, 3.4, -0.2 },
+			RightLowerLeg = { -0.4, 0, 0 },
+			RightFoot = { -2.1, 3.4, 0.1 },
+		} },
+		{ Time = 0.075, Ease = "Out", Phase = "Contact", Poses = {
+			LowerTorso = { 0, 0, 2, Move = { 0, -0.03, 0 } },
+			LeftUpperLeg = { 9.5, -0.5, -2 },
+			LeftLowerLeg = { -25.9, 0, 0 },
+			LeftFoot = { 17.3, 0.2, 0.7 },
+			RightUpperLeg = { -0.1, 0, -2 },
+			RightLowerLeg = { 0, 0, 0 },
+			RightFoot = { 1.5, 0, -0.7 },
+		} },
+		{ Time = 0.135, Ease = "InOut", Phase = "Rebound", Poses = {
+			LowerTorso = { 0, 0, 1.5, Move = { 0, -0.025, 0 } },
+			LeftUpperLeg = { 8.2, -0.3, -1.5 },
+			LeftLowerLeg = { -22.2, 0, 0 },
+			LeftFoot = { 15, 0.1, 0.7 },
+			RightUpperLeg = { -0.1, 0, -1.5 },
+			RightLowerLeg = { 0, 0, 0 },
+			RightFoot = { 1.4, 0, -0.6 },
+		} },
+		{ Time = 0.315, Ease = "Out", Phase = "End", Poses = STANCE_REST },
 	},
-
-	-- Hammer: up high and back, a moment's hang at the top, then the slam ---------------------------------------
+	-- Hammer (strike distance 4.2) ------------------------------------------------------------------------------------
 	Slam = {
-		{ Time = 0, Ease = "Out", Poses = pose({}) },
-		{ Time = 0.2, Ease = "Out", Poses = pose({ -- the heavy wind-up: the hammer high behind the head, leaning back
-			RightUpperArm = { 150, 0, 10 }, RightLowerArm = { 16, 0, 0 }, RightHand = { -30, 0, 0 },
-			LeftUpperArm = { 140, 0, -24 }, LeftLowerArm = { 40, 0, 0 },
-			UpperTorso = { 12, -14, 0 }, Head = { -10, 12, 0 },
-		}) },
-		{ Time = 0.25, Ease = "In", Poses = pose({ -- the hang at the top
-			RightUpperArm = { 156, 0, 10 }, RightLowerArm = { 20, 0, 0 }, RightHand = { -30, 0, 0 },
-			LeftUpperArm = { 145, 0, -24 }, LeftLowerArm = { 42, 0, 0 },
-			UpperTorso = { 15, -15, 0 }, Head = { -11, 13, 0 },
-		}) },
-		{ Time = 0.32, Ease = "Out", Poses = pose({ -- the slam, leaning right into it
-			RightUpperArm = { 72, 0, 0 }, RightLowerArm = { 2, 0, 0 }, RightHand = { -44, 0, 0 },
-			LeftUpperArm = { 44, 0, -10 }, LeftLowerArm = { 18, 0, 0 },
-			UpperTorso = { -24, 8, 0 }, Head = { 14, -6, 0 },
-		}) },
-		{ Time = 0.4, Ease = "Out", Poses = pose({ -- the bounce off the ice
-			RightUpperArm = { 80, 0, 0 }, RightLowerArm = { 10, 0, 0 }, RightHand = { -32, 0, 0 },
-			LeftUpperArm = { 44, 0, -10 }, LeftLowerArm = { 20, 0, 0 },
-			UpperTorso = { -16, 6, 0 }, Head = { 9, -4, 0 },
-		}) },
-		{ Time = 0.52, Ease = "Out", Poses = pose({
-			RightUpperArm = { 66, 0, 0 }, RightLowerArm = { 4, 0, 0 }, RightHand = { -44, 0, 0 },
-			LeftUpperArm = { 34, 0, -8 }, LeftLowerArm = { 16, 0, 0 },
-			UpperTorso = { -19, 7, 0 }, Head = { 11, -5, 0 },
-		}) },
-		{ Time = 0.78, Ease = "Out", Poses = pose({}) },
+		{ Time = 0, Ease = "Out", Phase = "Hold", Poses = HOLD.Hammer },
+		{ Time = 0.035, Ease = "Out", Phase = "Top", Poses = {
+			UpperTorso = { 12, -8, 0 },
+			Head = { -11.1, 0.9, 0 },
+			RightUpperArm = { 158, 0, 10 },
+			RightLowerArm = { 42, 0, 0 },
+			RightHand = { 12, 0, 0 },
+			LeftUpperArm = { 115, 0, 25 },
+			LeftLowerArm = { 60, 0, 0 },
+		} },
+		{ Time = 0.055, Ease = "In", Phase = "Hang", Markers = { "StrikeStart" }, Poses = {
+			UpperTorso = { 13, -8, 0 },
+			Head = { -11.1, 0.9, 0 },
+			RightUpperArm = { 161, 0, 10 },
+			RightLowerArm = { 44, 0, 0 },
+			RightHand = { 15, 0, 0 },
+			LeftUpperArm = { 115, 0, 25 },
+			LeftLowerArm = { 60, 0, 0 },
+		} },
+		{ Time = 0.09, Ease = "Out", Phase = "Contact", Markers = { "Contact" }, Poses = {
+			UpperTorso = { -7, 4, 0 },
+			Head = { -1.3, -8.7, 0 },
+			RightUpperArm = { 49.2, 9, -8 },
+			RightLowerArm = { 1, 0, 0 },
+			RightHand = { 7.6, 6.7, 15.3 },
+			LeftUpperArm = { 45, 0, 20 },
+			LeftLowerArm = { 30, 0, 0 },
+		} },
+		{ Time = 0.16, Ease = "InOut", Phase = "Rebound", Poses = {
+			UpperTorso = { -5.5, 4, 0 },
+			Head = { -1.3, -8.7, 0 },
+			RightUpperArm = { 53.2, 9, -8 },
+			RightLowerArm = { 4, 0, 0 },
+			RightHand = { 11.1, 6.7, 15.3 },
+			LeftUpperArm = { 45, 0, 20 },
+			LeftLowerArm = { 30, 0, 0 },
+		} },
+		{ Time = 0.38, Ease = "Out", Phase = "End", Poses = HOLD.Hammer },
+	},
+	SlamStance = {
+		{ Time = 0, Ease = "Out", Phase = "Hold", Poses = STANCE_REST },
+		{ Time = 0.035, Ease = "Out", Phase = "Top", Poses = {
+			LowerTorso = { 0, -8, 0, Move = { 0, 0, 0 } },
+			LeftUpperLeg = { -2.6, 3.9, 0.2 },
+			LeftLowerLeg = { 0, 0, 0 },
+			LeftFoot = { 2.4, 3.9, 0 },
+			RightUpperLeg = { 2.8, 3.9, -0.2 },
+			RightLowerLeg = { -0.4, 0, 0 },
+			RightFoot = { -2.5, 3.9, 0.1 },
+		} },
+		{ Time = 0.055, Ease = "In", Phase = "Hang", Poses = {
+			LowerTorso = { 0, -8, 0, Move = { 0, 0, 0 } },
+			LeftUpperLeg = { -2.6, 3.9, 0.2 },
+			LeftLowerLeg = { 0, 0, 0 },
+			LeftFoot = { 2.4, 3.9, 0 },
+			RightUpperLeg = { 2.8, 3.9, -0.2 },
+			RightLowerLeg = { -0.4, 0, 0 },
+			RightFoot = { -2.5, 3.9, 0.1 },
+		} },
+		{ Time = 0.09, Ease = "Out", Phase = "Contact", Poses = {
+			LowerTorso = { 0, 0, 2, Move = { 0, -0.04, 0 } },
+			LeftUpperLeg = { 10.8, -0.6, -2 },
+			LeftLowerLeg = { -29.3, 0, 0 },
+			LeftFoot = { 19.4, 0.2, 0.7 },
+			RightUpperLeg = { 5.1, -0.2, -1.9 },
+			RightLowerLeg = { -13.8, 0, 0 },
+			RightFoot = { 9.9, 0.1, -0.7 },
+		} },
+		{ Time = 0.16, Ease = "InOut", Phase = "Rebound", Poses = {
+			LowerTorso = { 0, 0, 1.5, Move = { 0, -0.035, 0 } },
+			LeftUpperLeg = { 9.6, -0.4, -1.5 },
+			LeftLowerLeg = { -26.1, 0, 0 },
+			LeftFoot = { 17.4, 0.1, 0.7 },
+			RightUpperLeg = { 4.9, -0.2, -1.5 },
+			RightLowerLeg = { -13.3, 0, 0 },
+			RightFoot = { 9.7, 0, -0.7 },
+		} },
+		{ Time = 0.38, Ease = "Out", Phase = "End", Poses = STANCE_REST },
 	},
 	SlamRight = {
-		{ Time = 0, Ease = "Out", Poses = pose({}) },
-		{ Time = 0.2, Ease = "Out", Poses = pose({ -- high over the right shoulder (the chest turned left)
-			RightUpperArm = { 145, 0, 34 }, RightLowerArm = { 16, 0, 0 }, RightHand = { -26, 0, 0 },
-			LeftUpperArm = { 125, 0, -10 }, LeftLowerArm = { 40, 0, 0 },
-			UpperTorso = { 12, 30, 0 }, Head = { -8, -22, 0 },
-		}) },
-		{ Time = 0.25, Ease = "In", Poses = pose({
-			RightUpperArm = { 151, 0, 36 }, RightLowerArm = { 20, 0, 0 }, RightHand = { -26, 0, 0 },
-			LeftUpperArm = { 130, 0, -10 }, LeftLowerArm = { 42, 0, 0 },
-			UpperTorso = { 15, 32, 0 }, Head = { -9, -23, 0 },
-		}) },
-		{ Time = 0.32, Ease = "Out", Poses = pose({ -- down across to the left
-			RightUpperArm = { 72, 0, -14 }, RightLowerArm = { 2, 0, 0 }, RightHand = { -44, 0, 0 },
-			LeftUpperArm = { 40, 0, -8 }, LeftLowerArm = { 18, 0, 0 },
-			UpperTorso = { -22, 20, 0 }, Head = { 13, -15, 0 },
-		}) },
-		{ Time = 0.4, Ease = "Out", Poses = pose({
-			RightUpperArm = { 80, 0, -10 }, RightLowerArm = { 10, 0, 0 }, RightHand = { -32, 0, 0 },
-			LeftUpperArm = { 38, 0, -8 }, LeftLowerArm = { 20, 0, 0 },
-			UpperTorso = { -15, 15, 0 }, Head = { 8, -11, 0 },
-		}) },
-		{ Time = 0.52, Ease = "Out", Poses = pose({
-			RightUpperArm = { 66, 0, -18 }, RightLowerArm = { 4, 0, 0 }, RightHand = { -44, 0, 0 },
-			LeftUpperArm = { 28, 0, -6 }, LeftLowerArm = { 16, 0, 0 },
-			UpperTorso = { -18, 22, 0 }, Head = { 10, -16, 0 },
-		}) },
-		{ Time = 0.78, Ease = "Out", Poses = pose({}) },
+		{ Time = 0, Ease = "Out", Phase = "Hold", Poses = HOLD.Hammer },
+		{ Time = 0.035, Ease = "Out", Phase = "Top", Poses = {
+			UpperTorso = { 11, -18, 0 },
+			Head = { -11.3, 11, 0 },
+			RightUpperArm = { 152, 0, 34 },
+			RightLowerArm = { 40, 0, 0 },
+			RightHand = { 12, 0, 0 },
+			LeftUpperArm = { 115, 0, 30 },
+			LeftLowerArm = { 55, 0, 0 },
+		} },
+		{ Time = 0.055, Ease = "In", Phase = "Hang", Markers = { "StrikeStart" }, Poses = {
+			UpperTorso = { 12, -18, 0 },
+			Head = { -11.3, 11, 0 },
+			RightUpperArm = { 155, 0, 34 },
+			RightLowerArm = { 42, 0, 0 },
+			RightHand = { 15, 0, 0 },
+			LeftUpperArm = { 115, 0, 30 },
+			LeftLowerArm = { 55, 0, 0 },
+		} },
+		{ Time = 0.09, Ease = "Out", Phase = "Contact", Markers = { "Contact" }, Poses = {
+			UpperTorso = { -7, 10, 0 },
+			Head = { -1.2, -6.4, 0 },
+			RightUpperArm = { 51.3, 14.8, -3.8 },
+			RightLowerArm = { 0.7, 0, 0 },
+			RightHand = { 4.1, 9.1, 17.6 },
+			LeftUpperArm = { 48, 0, 22 },
+			LeftLowerArm = { 28, 0, 0 },
+		} },
+		{ Time = 0.16, Ease = "InOut", Phase = "Rebound", Poses = {
+			UpperTorso = { -5.5, 10, 0 },
+			Head = { -1.2, -6.4, 0 },
+			RightUpperArm = { 55.3, 14.8, -3.8 },
+			RightLowerArm = { 3.7, 0, 0 },
+			RightHand = { 7.6, 9.1, 17.6 },
+			LeftUpperArm = { 48, 0, 22 },
+			LeftLowerArm = { 28, 0, 0 },
+		} },
+		{ Time = 0.38, Ease = "Out", Phase = "End", Poses = HOLD.Hammer },
 	},
-	-- the hammer's knees: up on the wind-up, a deep dip with the slam
-	HammerDip = {
-		{ Time = 0, Ease = "Out", Poses = legs({ 0, 0, 0 }, {}) },
-		{ Time = 0.22, Ease = "In", Poses = legs({ 0, 0.06, 0 }, { { -4, 0, 0 }, { 0, 0, 0 }, { -6, 0, 0 }, { -4, 0, 0 }, { 0, 0, 0 }, { -6, 0, 0 } }) },
-		{ Time = 0.32, Ease = "Out", Poses = legs({ 0, -0.5, 0 }, { { 32, 0, 0 }, { -58, 0, 0 }, { 26, 0, 0 }, { 28, 0, 0 }, { -50, 0, 0 }, { 22, 0, 0 } }) },
-		{ Time = 0.78, Ease = "Out", Poses = legs({ 0, 0, 0 }, {}) },
+	SlamRightStance = {
+		{ Time = 0, Ease = "Out", Phase = "Hold", Poses = STANCE_REST },
+		{ Time = 0.035, Ease = "Out", Phase = "Top", Poses = {
+			LowerTorso = { 0, -8, 0, Move = { 0, 0, 0 } },
+			LeftUpperLeg = { -2.6, 3.9, 0.2 },
+			LeftLowerLeg = { 0, 0, 0 },
+			LeftFoot = { 2.4, 3.9, 0 },
+			RightUpperLeg = { 2.8, 3.9, -0.2 },
+			RightLowerLeg = { -0.4, 0, 0 },
+			RightFoot = { -2.5, 3.9, 0.1 },
+		} },
+		{ Time = 0.055, Ease = "In", Phase = "Hang", Poses = {
+			LowerTorso = { 0, -8, 0, Move = { 0, 0, 0 } },
+			LeftUpperLeg = { -2.6, 3.9, 0.2 },
+			LeftLowerLeg = { 0, 0, 0 },
+			LeftFoot = { 2.4, 3.9, 0 },
+			RightUpperLeg = { 2.8, 3.9, -0.2 },
+			RightLowerLeg = { -0.4, 0, 0 },
+			RightFoot = { -2.5, 3.9, 0.1 },
+		} },
+		{ Time = 0.09, Ease = "Out", Phase = "Contact", Poses = {
+			LowerTorso = { 0, 0, 2, Move = { 0, -0.04, 0 } },
+			LeftUpperLeg = { 10.8, -0.6, -2 },
+			LeftLowerLeg = { -29.3, 0, 0 },
+			LeftFoot = { 19.4, 0.2, 0.7 },
+			RightUpperLeg = { 5.1, -0.2, -1.9 },
+			RightLowerLeg = { -13.8, 0, 0 },
+			RightFoot = { 9.9, 0.1, -0.7 },
+		} },
+		{ Time = 0.16, Ease = "InOut", Phase = "Rebound", Poses = {
+			LowerTorso = { 0, 0, 1.5, Move = { 0, -0.035, 0 } },
+			LeftUpperLeg = { 9.6, -0.4, -1.5 },
+			LeftLowerLeg = { -26.1, 0, 0 },
+			LeftFoot = { 17.4, 0.1, 0.7 },
+			RightUpperLeg = { 4.9, -0.2, -1.5 },
+			RightLowerLeg = { -13.3, 0, 0 },
+			RightFoot = { 9.7, 0, -0.7 },
+		} },
+		{ Time = 0.38, Ease = "Out", Phase = "End", Poses = STANCE_REST },
 	},
-
-	-- Axe: diagonal chops, the wrist snapping through ---------------------------------------------------------
+	-- Axe (strike distance 4) ---------------------------------------------------------------------------------------
 	ChopLeft = {
-		{ Time = 0, Ease = "Out", Poses = pose({}) },
-		{ Time = 0.11, Ease = "In", Poses = pose({ -- up over the left shoulder (the chest turned right)
-			RightUpperArm = { 158, 0, -34 }, RightLowerArm = { 22, 0, 0 }, RightHand = { -6, 0, 0 },
-			LeftUpperArm = { 36, 0, -20 }, LeftLowerArm = { 38, 0, 0 },
-			UpperTorso = { 6, -36, 0 }, Head = { -4, 28, 0 },
-		}) },
-		{ Time = 0.18, Ease = "Out", Poses = pose({ -- the chop, down to the right
-			RightUpperArm = { 58, 0, 28 }, RightLowerArm = { 4, 0, 0 }, RightHand = { -26, 0, 0 },
-			LeftUpperArm = { 22, 0, -6 }, LeftLowerArm = { 20, 0, 0 },
-			UpperTorso = { -14, -16, 0 }, Head = { 9, 12, 0 },
-		}) },
-		{ Time = 0.24, Ease = "Out", Poses = pose({
-			RightUpperArm = { 68, 0, 24 }, RightLowerArm = { 12, 0, 0 }, RightHand = { -12, 0, 0 },
-			LeftUpperArm = { 26, 0, -6 }, LeftLowerArm = { 22, 0, 0 },
-			UpperTorso = { -9, -11, 0 }, Head = { 6, 8, 0 },
-		}) },
-		{ Time = 0.34, Ease = "Out", Poses = pose({
-			RightUpperArm = { 50, 0, 34 }, RightLowerArm = { 6, 0, 0 }, RightHand = { -28, 0, 0 },
-			LeftUpperArm = { 16, 0, -6 }, LeftLowerArm = { 16, 0, 0 },
-			UpperTorso = { -12, -20, 0 }, Head = { 8, 15, 0 },
-		}) },
-		{ Time = 0.56, Ease = "Out", Poses = pose({}) },
+		{ Time = 0, Ease = "Out", Phase = "Hold", Poses = HOLD.Axe },
+		{ Time = 0.04, Ease = "In", Phase = "Top", Markers = { "StrikeStart" }, Poses = {
+			UpperTorso = { 3, 22, 0 },
+			Head = { -10, -22.4, 0 },
+			RightUpperArm = { 140, -10, -20 },
+			RightLowerArm = { 50, 0, 0 },
+			RightHand = { 15, 0, 0 },
+			LeftUpperArm = { 30, 0, -20 },
+			LeftLowerArm = { 40, 0, 0 },
+		} },
+		{ Time = 0.07, Ease = "Out", Phase = "Contact", Markers = { "Contact" }, Poses = {
+			UpperTorso = { -4, -6, 0 },
+			Head = { -6, -9.1, 0 },
+			RightUpperArm = { 54.7, -0.2, -19.3 },
+			RightLowerArm = { 1.1, 0, 0 },
+			RightHand = { 1, -4.4, 2.7 },
+			LeftUpperArm = { 30, 0, -5 },
+			LeftLowerArm = { 30, 0, 0 },
+		} },
+		{ Time = 0.13, Ease = "InOut", Phase = "Rebound", Poses = {
+			UpperTorso = { -3, -4, 0 },
+			Head = { -6, -9.1, 0 },
+			RightUpperArm = { 57.7, -0.2, -21.3 },
+			RightLowerArm = { 4.1, 0, 0 },
+			RightHand = { 4, -4.4, 2.7 },
+			LeftUpperArm = { 30, 0, -5 },
+			LeftLowerArm = { 30, 0, 0 },
+		} },
+		{ Time = 0.31, Ease = "Out", Phase = "End", Poses = HOLD.Axe },
+	},
+	ChopLeftStance = {
+		{ Time = 0, Ease = "Out", Phase = "Hold", Poses = STANCE_REST },
+		{ Time = 0.04, Ease = "In", Phase = "Top", Poses = {
+			LowerTorso = { 0, 18, 0, Move = { 0, 0, 0 } },
+			LeftUpperLeg = { 6.2, -8.7, 1 },
+			LeftLowerLeg = { -0.7, 0, 0 },
+			LeftFoot = { -6.2, -8.8, -0.6 },
+			RightUpperLeg = { -5.9, -8.8, -0.9 },
+			RightLowerLeg = { 0, 0, 0 },
+			RightFoot = { 4.7, -8.8, 0.2 },
+		} },
+		{ Time = 0.07, Ease = "Out", Phase = "Contact", Poses = {
+			LowerTorso = { 0, 0, 2, Move = { 0, -0.03, 0 } },
+			LeftUpperLeg = { 9.5, -0.5, -2 },
+			LeftLowerLeg = { -25.9, 0, 0 },
+			LeftFoot = { 17.3, 0.2, 0.7 },
+			RightUpperLeg = { -0.1, 0, -2 },
+			RightLowerLeg = { 0, 0, 0 },
+			RightFoot = { 1.5, 0, -0.7 },
+		} },
+		{ Time = 0.13, Ease = "InOut", Phase = "Rebound", Poses = {
+			LowerTorso = { 0, -2, 1.5, Move = { 0, -0.025, 0 } },
+			LeftUpperLeg = { 7.5, 0.7, -1.6 },
+			LeftLowerLeg = { -22.1, 0, 0 },
+			LeftFoot = { 15.6, 1.1, 0.7 },
+			RightUpperLeg = { 0.6, 1, -1.5 },
+			RightLowerLeg = { 0, 0, 0 },
+			RightFoot = { 0.8, 1, -0.6 },
+		} },
+		{ Time = 0.31, Ease = "Out", Phase = "End", Poses = STANCE_REST },
 	},
 	ChopRight = {
-		{ Time = 0, Ease = "Out", Poses = pose({}) },
-		{ Time = 0.11, Ease = "In", Poses = pose({ -- up and out over the right shoulder (the chest turned left)
-			RightUpperArm = { 154, 0, 40 }, RightLowerArm = { 22, 0, 0 }, RightHand = { -6, 0, 0 },
-			LeftUpperArm = { 48, 0, -16 }, LeftLowerArm = { 30, 0, 0 },
-			UpperTorso = { 8, 36, 0 }, Head = { -4, -28, 0 },
-		}) },
-		{ Time = 0.18, Ease = "Out", Poses = pose({ -- the chop, down across to the left
-			RightUpperArm = { 60, 0, -22 }, RightLowerArm = { 4, 0, 0 }, RightHand = { -26, 0, 0 },
-			LeftUpperArm = { 22, 0, -4 }, LeftLowerArm = { 20, 0, 0 },
-			UpperTorso = { -14, 24, 0 }, Head = { 9, -18, 0 },
-		}) },
-		{ Time = 0.24, Ease = "Out", Poses = pose({
-			RightUpperArm = { 70, 0, -18 }, RightLowerArm = { 12, 0, 0 }, RightHand = { -12, 0, 0 },
-			LeftUpperArm = { 26, 0, -4 }, LeftLowerArm = { 22, 0, 0 },
-			UpperTorso = { -9, 17, 0 }, Head = { 6, -12, 0 },
-		}) },
-		{ Time = 0.34, Ease = "Out", Poses = pose({
-			RightUpperArm = { 52, 0, -28 }, RightLowerArm = { 6, 0, 0 }, RightHand = { -28, 0, 0 },
-			LeftUpperArm = { 16, 0, -4 }, LeftLowerArm = { 16, 0, 0 },
-			UpperTorso = { -12, 26, 0 }, Head = { 8, -19, 0 },
-		}) },
-		{ Time = 0.56, Ease = "Out", Poses = pose({}) },
+		{ Time = 0, Ease = "Out", Phase = "Hold", Poses = HOLD.Axe },
+		{ Time = 0.04, Ease = "In", Phase = "Top", Markers = { "StrikeStart" }, Poses = {
+			UpperTorso = { 3, -22, 0 },
+			Head = { -8.7, 11.6, 0 },
+			RightUpperArm = { 128, 0, 42 },
+			RightLowerArm = { 38, 0, 0 },
+			RightHand = { 12, 0, 0 },
+			LeftUpperArm = { 60, 0, 35 },
+			LeftLowerArm = { 60, 0, 0 },
+		} },
+		{ Time = 0.07, Ease = "Out", Phase = "Contact", Markers = { "Contact" }, Poses = {
+			UpperTorso = { -4, 8, 0 },
+			Head = { -6, -7.7, 0 },
+			RightUpperArm = { 50.1, 23.7, 6.3 },
+			RightLowerArm = { 0.7, 0, 0 },
+			RightHand = { -0.8, 16.1, 25.2 },
+			LeftUpperArm = { 40, 0, 15 },
+			LeftLowerArm = { 30, 0, 0 },
+		} },
+		{ Time = 0.13, Ease = "InOut", Phase = "Rebound", Poses = {
+			UpperTorso = { -3, 6, 0 },
+			Head = { -6, -7.7, 0 },
+			RightUpperArm = { 53.1, 23.7, 8.3 },
+			RightLowerArm = { 3.7, 0, 0 },
+			RightHand = { 2.2, 16.1, 25.2 },
+			LeftUpperArm = { 40, 0, 15 },
+			LeftLowerArm = { 30, 0, 0 },
+		} },
+		{ Time = 0.31, Ease = "Out", Phase = "End", Poses = HOLD.Axe },
 	},
-
-	-- Sword: a quick 3-hit combo, the blade laid forward for the two sweeps ---------------------------------
+	ChopRightStance = {
+		{ Time = 0, Ease = "Out", Phase = "Hold", Poses = STANCE_REST },
+		{ Time = 0.04, Ease = "In", Phase = "Top", Poses = {
+			LowerTorso = { 0, -18, 0, Move = { 0, 0, 0 } },
+			LeftUpperLeg = { -5.9, 8.8, 0.9 },
+			LeftLowerLeg = { 0, 0, 0 },
+			LeftFoot = { 4.7, 8.8, -0.2 },
+			RightUpperLeg = { 6.2, 8.7, -1 },
+			RightLowerLeg = { -0.7, 0, 0 },
+			RightFoot = { -6.2, 8.8, 0.6 },
+		} },
+		{ Time = 0.07, Ease = "Out", Phase = "Contact", Poses = {
+			LowerTorso = { 0, 0, 2, Move = { 0, -0.03, 0 } },
+			LeftUpperLeg = { 9.5, -0.5, -2 },
+			LeftLowerLeg = { -25.9, 0, 0 },
+			LeftFoot = { 17.3, 0.2, 0.7 },
+			RightUpperLeg = { -0.1, 0, -2 },
+			RightLowerLeg = { 0, 0, 0 },
+			RightFoot = { 1.5, 0, -0.7 },
+		} },
+		{ Time = 0.13, Ease = "InOut", Phase = "Rebound", Poses = {
+			LowerTorso = { 0, 2, 1.5, Move = { 0, -0.025, 0 } },
+			LeftUpperLeg = { 8.8, -1.3, -1.3 },
+			LeftLowerLeg = { -22.1, 0, 0 },
+			LeftFoot = { 14.3, -0.9, 0.7 },
+			RightUpperLeg = { -0.6, -0.8, -1.4 },
+			RightLowerLeg = { -0.4, 0, 0 },
+			RightFoot = { 2.4, -1.1, -0.7 },
+		} },
+		{ Time = 0.31, Ease = "Out", Phase = "End", Poses = STANCE_REST },
+	},
+	-- Sword (strike distance 4.8) -------------------------------------------------------------------------------------
 	SlashRight = {
-		{ Time = 0, Ease = "Out", Poses = pose({}) },
-		{ Time = 0.07, Ease = "In", Poses = pose({ -- drawn back out to the right (the chest turned right)
-			RightUpperArm = { 96, 0, 72 }, RightLowerArm = { 12, 0, 0 }, RightHand = { -76, 0, 0 },
-			LeftUpperArm = { 34, 0, -20 }, LeftLowerArm = { 30, 0, 0 },
-			UpperTorso = { 4, -30, 0 }, Head = { 0, 22, 0 },
-		}) },
-		{ Time = 0.13, Ease = "Out", Poses = pose({ -- swept across to the left
-			RightUpperArm = { 92, 0, -24 }, RightLowerArm = { 6, 0, 0 }, RightHand = { -80, 0, 0 },
-			LeftUpperArm = { 22, 0, -6 }, LeftLowerArm = { 22, 0, 0 },
-			UpperTorso = { -6, 24, 0 }, Head = { 4, -16, 0 },
-		}) },
-		{ Time = 0.2, Ease = "Out", Poses = pose({ -- the follow-through
-			RightUpperArm = { 86, 0, -44 }, RightLowerArm = { 10, 0, 0 }, RightHand = { -74, 0, 0 },
-			LeftUpperArm = { 18, 0, -6 }, LeftLowerArm = { 18, 0, 0 },
-			UpperTorso = { -4, 30, 0 }, Head = { 3, -20, 0 },
-		}) },
-		{ Time = 0.42, Ease = "Out", Poses = pose({}) },
+		{ Time = 0, Ease = "Out", Phase = "Hold", Poses = HOLD.Sword },
+		{ Time = 0.03, Ease = "In", Phase = "Top", Markers = { "StrikeStart" }, Poses = {
+			UpperTorso = { 2, -25, 0 },
+			Head = { -8.6, 13.6, 0 },
+			RightUpperArm = { 80, 0, 75 },
+			RightLowerArm = { 30, 0, 0 },
+			RightHand = { -30, 0, 0 },
+			LeftUpperArm = { 40, 0, 30 },
+			LeftLowerArm = { 50, 0, 0 },
+		} },
+		{ Time = 0.06, Ease = "Out", Phase = "Contact", Markers = { "Contact" }, Poses = {
+			UpperTorso = { -3, 10, 0 },
+			Head = { -8.7, -9, 0 },
+			RightUpperArm = { 111.7, 3.4, -25.9 },
+			RightLowerArm = { 4.3, 0, 0 },
+			RightHand = { -72.6, -27.9, 10.7 },
+			LeftUpperArm = { 25, 0, -25 },
+			LeftLowerArm = { 30, 0, 0 },
+		} },
+		{ Time = 0.11, Ease = "InOut", Phase = "Rebound", Poses = {
+			UpperTorso = { -3, 12, 0 },
+			Head = { -8.7, -9, 0 },
+			RightUpperArm = { 111.7, 3.4, -30.9 },
+			RightLowerArm = { 22.3, 0, 0 },
+			RightHand = { -72.6, -27.9, 8.7 },
+			LeftUpperArm = { 25, 0, -25 },
+			LeftLowerArm = { 30, 0, 0 },
+		} },
+		{ Time = 0.27, Ease = "Out", Phase = "End", Poses = HOLD.Sword },
+	},
+	SlashRightStance = {
+		{ Time = 0, Ease = "Out", Phase = "Hold", Poses = STANCE_REST },
+		{ Time = 0.03, Ease = "In", Phase = "Top", Poses = {
+			LowerTorso = { 0, -20, 0, Move = { 0, 0, 0 } },
+			LeftUpperLeg = { -6.5, 9.8, 1.1 },
+			LeftLowerLeg = { 0, 0, 0 },
+			LeftFoot = { 5.1, 9.8, -0.2 },
+			RightUpperLeg = { 6.9, 9.7, -1.3 },
+			RightLowerLeg = { -0.8, 0, 0 },
+			RightFoot = { -7, 9.7, 0.8 },
+		} },
+		{ Time = 0.06, Ease = "Out", Phase = "Contact", Poses = {
+			LowerTorso = { 0, 0, 2, Move = { 0, -0.03, 0 } },
+			LeftUpperLeg = { 9.5, -0.5, -2 },
+			LeftLowerLeg = { -25.9, 0, 0 },
+			LeftFoot = { 17.3, 0.2, 0.7 },
+			RightUpperLeg = { -0.1, 0, -2 },
+			RightLowerLeg = { 0, 0, 0 },
+			RightFoot = { 1.5, 0, -0.7 },
+		} },
+		{ Time = 0.11, Ease = "InOut", Phase = "Rebound", Poses = {
+			LowerTorso = { 0, 3, 1.5, Move = { 0, -0.025, 0 } },
+			LeftUpperLeg = { 9.1, -1.8, -1.3 },
+			LeftLowerLeg = { -22.1, 0, 0 },
+			LeftFoot = { 14, -1.4, 0.7 },
+			RightUpperLeg = { -1.1, -1.4, -1.5 },
+			RightLowerLeg = { 0, 0, 0 },
+			RightFoot = { 2.4, -1.5, -0.6 },
+		} },
+		{ Time = 0.27, Ease = "Out", Phase = "End", Poses = STANCE_REST },
 	},
 	SlashLeft = {
-		{ Time = 0, Ease = "Out", Poses = pose({}) },
-		{ Time = 0.07, Ease = "In", Poses = pose({ -- drawn across the body to the left (the chest turned left)
-			RightUpperArm = { 78, 0, -62 }, RightLowerArm = { 30, 0, 0 }, RightHand = { -95, 0, 0 },
-			LeftUpperArm = { 22, 0, -10 }, LeftLowerArm = { 26, 0, 0 },
-			UpperTorso = { 2, 32, 0 }, Head = { 0, -22, 0 },
-		}) },
-		{ Time = 0.13, Ease = "Out", Poses = pose({ -- the backhand, swept out to the right
-			RightUpperArm = { 92, 0, 32 }, RightLowerArm = { 8, 0, 0 }, RightHand = { -80, 0, 0 },
-			LeftUpperArm = { 26, 0, -14 }, LeftLowerArm = { 24, 0, 0 },
-			UpperTorso = { -6, -22, 0 }, Head = { 4, 16, 0 },
-		}) },
-		{ Time = 0.2, Ease = "Out", Poses = pose({
-			RightUpperArm = { 88, 0, 54 }, RightLowerArm = { 12, 0, 0 }, RightHand = { -74, 0, 0 },
-			LeftUpperArm = { 28, 0, -16 }, LeftLowerArm = { 24, 0, 0 },
-			UpperTorso = { -4, -30, 0 }, Head = { 3, 20, 0 },
-		}) },
-		{ Time = 0.42, Ease = "Out", Poses = pose({}) },
+		{ Time = 0, Ease = "Out", Phase = "Hold", Poses = HOLD.Sword },
+		{ Time = 0.03, Ease = "In", Phase = "Top", Markers = { "StrikeStart" }, Poses = {
+			UpperTorso = { 2, 45, 0 },
+			Head = { -13.7, -32.6, 0 },
+			RightUpperArm = { 90, -25, -65 },
+			RightLowerArm = { 55, 0, 0 },
+			RightHand = { -25, 0, 0 },
+			LeftUpperArm = { 20, 0, -35 },
+			LeftLowerArm = { 30, 0, 0 },
+		} },
+		{ Time = 0.06, Ease = "Out", Phase = "Contact", Markers = { "Contact" }, Poses = {
+			UpperTorso = { -3, -8, 0 },
+			Head = { -8.3, -4.7, 0 },
+			RightUpperArm = { 89.1, 1.3, -14.5 },
+			RightLowerArm = { 4.1, 0, 0 },
+			RightHand = { -40.7, -4, 3.6 },
+			LeftUpperArm = { 20, 0, -30 },
+			LeftLowerArm = { 25, 0, 0 },
+		} },
+		{ Time = 0.11, Ease = "InOut", Phase = "Rebound", Poses = {
+			UpperTorso = { -3, -11, 0 },
+			Head = { -8.3, -4.7, 0 },
+			RightUpperArm = { 89.1, 1.3, -5.5 },
+			RightLowerArm = { 4.1, 0, 0 },
+			RightHand = { -40.7, -4, 6.6 },
+			LeftUpperArm = { 20, 0, -30 },
+			LeftLowerArm = { 25, 0, 0 },
+		} },
+		{ Time = 0.27, Ease = "Out", Phase = "End", Poses = HOLD.Sword },
+	},
+	SlashLeftStance = {
+		{ Time = 0, Ease = "Out", Phase = "Hold", Poses = STANCE_REST },
+		{ Time = 0.03, Ease = "In", Phase = "Top", Poses = {
+			LowerTorso = { 0, 30, 0, Move = { 0, 0, 0 } },
+			LeftUpperLeg = { 10.3, -14.5, 2.8 },
+			LeftLowerLeg = { -0.8, 0, 0 },
+			LeftFoot = { -11.4, -14.4, -1.9 },
+			RightUpperLeg = { -9.9, -14.5, -2.5 },
+			RightLowerLeg = { 0, 0, 0 },
+			RightFoot = { 6.7, -14.8, 0.3 },
+		} },
+		{ Time = 0.06, Ease = "Out", Phase = "Contact", Poses = {
+			LowerTorso = { 0, 0, 2, Move = { 0, -0.03, 0 } },
+			LeftUpperLeg = { 9.5, -0.5, -2 },
+			LeftLowerLeg = { -25.9, 0, 0 },
+			LeftFoot = { 17.3, 0.2, 0.7 },
+			RightUpperLeg = { -0.1, 0, -2 },
+			RightLowerLeg = { 0, 0, 0 },
+			RightFoot = { 1.5, 0, -0.7 },
+		} },
+		{ Time = 0.11, Ease = "InOut", Phase = "Rebound", Poses = {
+			LowerTorso = { 0, -3, 1.5, Move = { 0, -0.025, 0 } },
+			LeftUpperLeg = { 7.2, 1.2, -1.7 },
+			LeftLowerLeg = { -22, 0, 0 },
+			LeftFoot = { 15.9, 1.6, 0.7 },
+			RightUpperLeg = { 1, 1.5, -1.5 },
+			RightLowerLeg = { 0, 0, 0 },
+			RightFoot = { 0.4, 1.5, -0.6 },
+		} },
+		{ Time = 0.27, Ease = "Out", Phase = "End", Poses = STANCE_REST },
 	},
 	SlashOverhead = {
-		{ Time = 0, Ease = "Out", Poses = pose({}) },
-		{ Time = 0.07, Ease = "In", Poses = pose({ -- the blade up over the head
-			RightUpperArm = { 160, 0, 8 }, RightLowerArm = { 16, 0, 0 }, RightHand = { -20, 0, 0 },
-			LeftUpperArm = { 50, 0, -10 }, LeftLowerArm = { 30, 0, 0 },
-			UpperTorso = { 6, -16, 0 }, Head = { -6, 12, 0 },
-		}) },
-		{ Time = 0.13, Ease = "Out", Poses = pose({ -- straight down
-			RightUpperArm = { 70, 0, 0 }, RightLowerArm = { 4, 0, 0 }, RightHand = { -48, 0, 0 },
-			LeftUpperArm = { 24, 0, -4 }, LeftLowerArm = { 20, 0, 0 },
-			UpperTorso = { -14, 10, 0 }, Head = { 10, -8, 0 },
-		}) },
-		{ Time = 0.2, Ease = "Out", Poses = pose({
-			RightUpperArm = { 62, 0, 0 }, RightLowerArm = { 6, 0, 0 }, RightHand = { -52, 0, 0 },
-			LeftUpperArm = { 18, 0, -4 }, LeftLowerArm = { 16, 0, 0 },
-			UpperTorso = { -12, 10, 0 }, Head = { 8, -8, 0 },
-		}) },
-		{ Time = 0.42, Ease = "Out", Poses = pose({}) },
+		{ Time = 0, Ease = "Out", Phase = "Hold", Poses = HOLD.Sword },
+		{ Time = 0.03, Ease = "In", Phase = "Top", Markers = { "StrikeStart" }, Poses = {
+			UpperTorso = { 3, -8, 0 },
+			Head = { -6.4, 0.6, 0 },
+			RightUpperArm = { 148.5, 11, -5 },
+			RightLowerArm = { 20.8, 0, 0 },
+			RightHand = { 58.6, -8.9, 17.2 },
+			LeftUpperArm = { 60, 0, 25 },
+			LeftLowerArm = { 50, 0, 0 },
+		} },
+		{ Time = 0.06, Ease = "Out", Phase = "Contact", Markers = { "Contact" }, Poses = {
+			UpperTorso = { -4, 4, 0 },
+			Head = { -4.7, -9.6, 0 },
+			RightUpperArm = { 101.4, 90, 1.3 },
+			RightLowerArm = { 2.6, 0, 0 },
+			RightHand = { -42.2, 7.9, -11.4 },
+			LeftUpperArm = { 30, 0, 10 },
+			LeftLowerArm = { 30, 0, 0 },
+		} },
+		{ Time = 0.11, Ease = "InOut", Phase = "Rebound", Poses = {
+			UpperTorso = { -3, 4, 0 },
+			Head = { -4.7, -9.6, 0 },
+			RightUpperArm = { 105.4, 90, 1.3 },
+			RightLowerArm = { 2.6, 0, 0 },
+			RightHand = { -38.2, 7.9, -11.4 },
+			LeftUpperArm = { 30, 0, 10 },
+			LeftLowerArm = { 30, 0, 0 },
+		} },
+		{ Time = 0.27, Ease = "Out", Phase = "End", Poses = HOLD.Sword },
 	},
-
-	-- Spear: drawn back to the chest, then a straight thrust with the right shoulder driving forward ------------
+	SlashOverheadStance = {
+		{ Time = 0, Ease = "Out", Phase = "Hold", Poses = STANCE_REST },
+		{ Time = 0.03, Ease = "In", Phase = "Top", Poses = {
+			LowerTorso = { 0, -6, 0, Move = { 0, 0, 0 } },
+			LeftUpperLeg = { -2, 3, 0.1 },
+			LeftLowerLeg = { 0, 0, 0 },
+			LeftFoot = { 1.8, 2.9, 0 },
+			RightUpperLeg = { 2.1, 2.9, -0.1 },
+			RightLowerLeg = { -0.3, 0, 0 },
+			RightFoot = { -1.8, 2.9, 0.1 },
+		} },
+		{ Time = 0.06, Ease = "Out", Phase = "Contact", Poses = {
+			LowerTorso = { 0, 0, 2, Move = { 0, -0.03, 0 } },
+			LeftUpperLeg = { 9.5, -0.5, -2 },
+			LeftLowerLeg = { -25.9, 0, 0 },
+			LeftFoot = { 17.3, 0.2, 0.7 },
+			RightUpperLeg = { -0.1, 0, -2 },
+			RightLowerLeg = { 0, 0, 0 },
+			RightFoot = { 1.5, 0, -0.7 },
+		} },
+		{ Time = 0.11, Ease = "InOut", Phase = "Rebound", Poses = {
+			LowerTorso = { 0, 0, 1.5, Move = { 0, -0.025, 0 } },
+			LeftUpperLeg = { 8.2, -0.3, -1.5 },
+			LeftLowerLeg = { -22.2, 0, 0 },
+			LeftFoot = { 15, 0.1, 0.7 },
+			RightUpperLeg = { -0.1, 0, -1.5 },
+			RightLowerLeg = { 0, 0, 0 },
+			RightFoot = { 1.4, 0, -0.6 },
+		} },
+		{ Time = 0.27, Ease = "Out", Phase = "End", Poses = STANCE_REST },
+	},
+	-- Spear (strike distance 6.1) -------------------------------------------------------------------------------------
 	Thrust = {
-		{ Time = 0, Ease = "Out", Poses = pose({}) },
-		{ Time = 0.12, Ease = "In", Poses = pose({ -- drawn back, the point still on the ice (the chest turned right)
-			RightUpperArm = { 58, 0, -12 }, RightLowerArm = { 62, 0, 0 }, RightHand = { -30, 0, 0 },
-			LeftUpperArm = { 62, 0, -30 }, LeftLowerArm = { 30, 0, 0 },
-			UpperTorso = { 4, -14, 0 }, Head = { 0, 12, 0 },
-		}) },
-		{ Time = 0.18, Ease = "Out", Poses = pose({ -- the thrust
-			RightUpperArm = { 92, 0, -6 }, RightLowerArm = { 0, 0, 0 }, RightHand = { 6, 0, 0 },
-			LeftUpperArm = { 22, 0, -12 }, LeftLowerArm = { 20, 0, 0 },
-			UpperTorso = { -12, 22, 0 }, Head = { 6, -16, 0 },
-		}) },
-		{ Time = 0.25, Ease = "Out", Poses = pose({ -- the recoil
-			RightUpperArm = { 86, 0, -4 }, RightLowerArm = { 14, 0, 0 }, RightHand = { -10, 0, 0 },
-			LeftUpperArm = { 26, 0, -14 }, LeftLowerArm = { 22, 0, 0 },
-			UpperTorso = { -8, 16, 0 }, Head = { 4, -12, 0 },
-		}) },
-		{ Time = 0.5, Ease = "Out", Poses = pose({}) },
+		{ Time = 0, Ease = "Out", Phase = "Hold", Poses = HOLD.Spear },
+		{ Time = 0.04, Ease = "In", Phase = "Top", Markers = { "StrikeStart" }, Poses = {
+			UpperTorso = { 6, -30, 0 },
+			Head = { -9.5, 13.4, 0 },
+			RightUpperArm = { -50, 30, 5 },
+			RightLowerArm = { 130, 0, 0 },
+			RightHand = { 0, 0, -10 },
+			LeftUpperArm = { 40, 0, 20 },
+			LeftLowerArm = { 45, 0, 0 },
+		} },
+		{ Time = 0.065, Ease = "Out", Phase = "Contact", Markers = { "Contact" }, Poses = {
+			UpperTorso = { -7, 10, 0 },
+			Head = { -1.9, -12.9, 0 },
+			RightUpperArm = { 94.3, 3.9, 5 },
+			RightLowerArm = { 4.9, 0, 0 },
+			RightHand = { -7.3, 1.1, -2.9 },
+			LeftUpperArm = { 30, 0, 15 },
+			LeftLowerArm = { 30, 0, 0 },
+		} },
+		{ Time = 0.125, Ease = "InOut", Phase = "Rebound", Poses = {
+			UpperTorso = { -5, 10, 0 },
+			Head = { -1.9, -12.9, 0 },
+			RightUpperArm = { 92.3, 3.9, 5 },
+			RightLowerArm = { 16.9, 0, 0 },
+			RightHand = { -7.3, 1.1, -2.9 },
+			LeftUpperArm = { 30, 0, 15 },
+			LeftLowerArm = { 30, 0, 0 },
+		} },
+		{ Time = 0.295, Ease = "Out", Phase = "End", Poses = HOLD.Spear },
+	},
+	ThrustStance = {
+		{ Time = 0, Ease = "Out", Phase = "Hold", Poses = STANCE_REST },
+		{ Time = 0.04, Ease = "In", Phase = "Top", Poses = {
+			LowerTorso = { 0, -14, 0, Move = { 0, 0, 0 } },
+			LeftUpperLeg = { -4.6, 6.9, 0.5 },
+			LeftLowerLeg = { 0, 0, 0 },
+			LeftFoot = { 3.9, 6.9, -0.1 },
+			RightUpperLeg = { 4.8, 6.8, -0.6 },
+			RightLowerLeg = { -0.7, 0, 0 },
+			RightFoot = { -4.6, 6.9, 0.4 },
+		} },
+		{ Time = 0.065, Ease = "Out", Phase = "Contact", Poses = {
+			LowerTorso = { 0, 0, 2, Move = { 0, -0.03, 0 } },
+			LeftUpperLeg = { 9.5, -0.5, -2 },
+			LeftLowerLeg = { -25.9, 0, 0 },
+			LeftFoot = { 17.3, 0.2, 0.7 },
+			RightUpperLeg = { -0.1, 0, -2 },
+			RightLowerLeg = { 0, 0, 0 },
+			RightFoot = { 1.5, 0, -0.7 },
+		} },
+		{ Time = 0.125, Ease = "InOut", Phase = "Rebound", Poses = {
+			LowerTorso = { 0, 0, 1.5, Move = { 0, -0.025, 0 } },
+			LeftUpperLeg = { 8.2, -0.3, -1.5 },
+			LeftLowerLeg = { -22.2, 0, 0 },
+			LeftFoot = { 15, 0.1, 0.7 },
+			RightUpperLeg = { -0.1, 0, -1.5 },
+			RightLowerLeg = { 0, 0, 0 },
+			RightFoot = { 1.4, 0, -0.6 },
+		} },
+		{ Time = 0.295, Ease = "Out", Phase = "End", Poses = STANCE_REST },
 	},
 	ThrustLow = {
-		{ Time = 0, Ease = "Out", Poses = pose({}) },
-		{ Time = 0.12, Ease = "In", Poses = pose({
-			RightUpperArm = { 52, 0, -12 }, RightLowerArm = { 62, 0, 0 }, RightHand = { -34, 0, 0 },
-			LeftUpperArm = { 58, 0, -28 }, LeftLowerArm = { 32, 0, 0 },
-			UpperTorso = { 6, -12, 0 }, Head = { 2, 10, 0 },
-		}) },
-		{ Time = 0.18, Ease = "Out", Poses = pose({ -- the thrust, aimed a little lower
-			RightUpperArm = { 86, 0, -4 }, RightLowerArm = { 0, 0, 0 }, RightHand = { 0, 0, 0 },
-			LeftUpperArm = { 20, 0, -12 }, LeftLowerArm = { 20, 0, 0 },
-			UpperTorso = { -16, 20, 0 }, Head = { 9, -14, 0 },
-		}) },
-		{ Time = 0.25, Ease = "Out", Poses = pose({
-			RightUpperArm = { 82, 0, -2 }, RightLowerArm = { 12, 0, 0 }, RightHand = { -6, 0, 0 },
-			LeftUpperArm = { 24, 0, -14 }, LeftLowerArm = { 22, 0, 0 },
-			UpperTorso = { -11, 14, 0 }, Head = { 6, -10, 0 },
-		}) },
-		{ Time = 0.5, Ease = "Out", Poses = pose({}) },
+		{ Time = 0, Ease = "Out", Phase = "Hold", Poses = HOLD.Spear },
+		{ Time = 0.04, Ease = "In", Phase = "Top", Markers = { "StrikeStart" }, Poses = {
+			UpperTorso = { 5, -28, 0 },
+			Head = { -12.6, 11.8, 0 },
+			RightUpperArm = { -45, 25, 0 },
+			RightLowerArm = { 125, 0, 0 },
+			RightHand = { -10, 0, -15 },
+			LeftUpperArm = { 35, 0, 20 },
+			LeftLowerArm = { 45, 0, 0 },
+		} },
+		{ Time = 0.065, Ease = "Out", Phase = "Contact", Markers = { "Contact" }, Poses = {
+			UpperTorso = { -6, 10, 0 },
+			Head = { -7.7, -12.6, 0 },
+			RightUpperArm = { 85.2, 6.5, -0.4 },
+			RightLowerArm = { 4, 0, 0 },
+			RightHand = { -5.4, 0.4, 4.6 },
+			LeftUpperArm = { 30, 0, 15 },
+			LeftLowerArm = { 30, 0, 0 },
+		} },
+		{ Time = 0.125, Ease = "InOut", Phase = "Rebound", Poses = {
+			UpperTorso = { -4, 10, 0 },
+			Head = { -7.7, -12.6, 0 },
+			RightUpperArm = { 83.2, 6.5, -0.4 },
+			RightLowerArm = { 16, 0, 0 },
+			RightHand = { -5.4, 0.4, 4.6 },
+			LeftUpperArm = { 30, 0, 15 },
+			LeftLowerArm = { 30, 0, 0 },
+		} },
+		{ Time = 0.295, Ease = "Out", Phase = "End", Poses = HOLD.Spear },
 	},
-	-- the spear's legs: a short lunge, the front knee bending and the body going forward and down
-	Lunge = {
-		{ Time = 0, Ease = "Out", Poses = legs({ 0, 0, 0 }, {}) },
-		{ Time = 0.18, Ease = "Out", Poses = legs({ 0, -0.28, -0.3 }, { { -10, 0, 0 }, { -18, 0, 0 }, { 14, 0, 0 }, { 30, 0, 0 }, { -40, 0, 0 }, { 12, 0, 0 } }) },
-		{ Time = 0.5, Ease = "Out", Poses = legs({ 0, 0, 0 }, {}) },
+	ThrustLowStance = {
+		{ Time = 0, Ease = "Out", Phase = "Hold", Poses = STANCE_REST },
+		{ Time = 0.04, Ease = "In", Phase = "Top", Poses = {
+			LowerTorso = { 0, -14, 0, Move = { 0, 0, 0 } },
+			LeftUpperLeg = { -4.6, 6.9, 0.5 },
+			LeftLowerLeg = { 0, 0, 0 },
+			LeftFoot = { 3.9, 6.9, -0.1 },
+			RightUpperLeg = { 4.8, 6.8, -0.6 },
+			RightLowerLeg = { -0.7, 0, 0 },
+			RightFoot = { -4.6, 6.9, 0.4 },
+		} },
+		{ Time = 0.065, Ease = "Out", Phase = "Contact", Poses = {
+			LowerTorso = { 0, 0, 2, Move = { 0, -0.035, 0 } },
+			LeftUpperLeg = { 10.2, -0.5, -2 },
+			LeftLowerLeg = { -27.7, 0, 0 },
+			LeftFoot = { 18.4, 0.2, 0.7 },
+			RightUpperLeg = { 3.4, -0.1, -2 },
+			RightLowerLeg = { -9.4, 0, 0 },
+			RightFoot = { 7.3, 0, -0.7 },
+		} },
+		{ Time = 0.125, Ease = "InOut", Phase = "Rebound", Poses = {
+			LowerTorso = { 0, 0, 1.5, Move = { 0, -0.03, 0 } },
+			LeftUpperLeg = { 8.9, -0.4, -1.5 },
+			LeftLowerLeg = { -24.2, 0, 0 },
+			LeftFoot = { 16.3, 0.1, 0.7 },
+			RightUpperLeg = { 3.1, -0.1, -1.5 },
+			RightLowerLeg = { -8.6, 0, 0 },
+			RightFoot = { 6.8, 0, -0.7 },
+		} },
+		{ Time = 0.295, Ease = "Out", Phase = "End", Poses = STANCE_REST },
 	},
 }
+-- END GENERATED POSES
 
 -- Weightier swings for the bigger tools (docs/GAME_DESIGN.md, "How each family swings"). The same moves, never a
 -- different one: tiers 1-10 swing as their family; 11-13 a stronger step (the same animations, a stronger camera nudge
--- and impact burst); 14-18 the family's Heavy swing: its own animations (each variant and the dip, "<Name>Heavy",
--- made from the family's poses below), the time stretched (Stretch) with a hang at the top of the wind-up (Hang), the
--- wind-up reaching further back and round (WindUp: each joint's turn from the hold, times this), the strike and the dip
--- a little deeper (Strike), a stronger nudge (none with reduced effects: Effects.Nudge) and a bigger impact burst. Its
--- MaxSpeed grows with its length, so the quickest swing is as quick as the family's: tapping speed never changes, and
--- tapping faster than a swing cuts into it (PickSwing), never queueing.
+-- and impact burst); 14-18 the family's Heavy swing: its own animations ("<Variant>Heavy" and "<Variant>HeavyStance",
+-- made from the family's poses below), the time stretched (Stretch), a hang at the top of the wind-up (Hang seconds,
+-- carved from the stretched wind-up: the hammer's own hang grows to it), the wind-up's turn from the contact pose
+-- bigger (Arc: the same contact, so the tool still lands on the ice; the torso kept inside its Bend), the pelvis turning
+-- further at the top (Hip), a stronger nudge (none with reduced effects: Effects.Nudge) and a bigger impact burst. Its
+-- MaxSpeed grows with its length, so the quickest swing is as quick as the family's: tapping speed never changes.
 SwingConfig.Weights = {
 	Strong = { FromTier = 11, Nudge = 1.3, Impact = 1.25 },
-	Heavy = { FromTier = 14, Stretch = 1.18, Hang = 0.07, WindUp = 1.25, Strike = 1.1, Nudge = 1.6, NudgeSeconds = 1.25,
+	Heavy = { FromTier = 14, Stretch = 1.45, Hang = 0.03, Arc = 1.08, Hip = 1.5, Nudge = 1.6, NudgeSeconds = 1.25,
 		Impact = { Chips = 1.6, ChipSize = 1.2, Sparks = 1.4 }, MaxNudge = 0.45 },
 }
 
-local function scaledPoses(poses, hold, k: number)
+-- Poses k times as far from `base` (each part's angles and Move; parts missing from base count from 0).
+local function scaledPoses(poses, base, k: number)
 	if k == 1 then
 		return poses
 	end
 	local out = {}
 	for part, entry in poses do
-		local base = hold[part] or { 0, 0, 0 }
-		local scaled = { base[1] + (entry[1] - base[1]) * k, base[2] + (entry[2] - base[2]) * k, base[3] + (entry[3] - base[3]) * k }
+		local from = base[part] or { 0, 0, 0 }
+		local scaled = { from[1] + (entry[1] - from[1]) * k, from[2] + (entry[2] - from[2]) * k, from[3] + (entry[3] - from[3]) * k }
 		if entry.Move then
-			scaled.Move = { entry.Move[1] * k, entry.Move[2] * k, entry.Move[3] * k }
+			local fromMove = from.Move or { 0, 0, 0 }
+			scaled.Move = { fromMove[1] + (entry.Move[1] - fromMove[1]) * k, fromMove[2] + (entry.Move[2] - fromMove[2]) * k,
+				fromMove[3] + (entry.Move[3] - fromMove[3]) * k }
 		end
 		out[part] = scaled
 	end
 	return out
 end
 
--- The heavy version of a family's animation: the same keyframes, stretched, with the hang and the deeper turns.
-local function heavyFrames(frames, family)
-	local w = SwingConfig.Weights.Heavy
-	local hold = frames[1].Poses
-	local out = {}
-	local topIndex = 1 -- (the last wind-up keyframe: the top, where the hang goes)
-	for index, frame in frames do
-		if frame.Time > 0 and frame.Time <= family.WindUpEnd + 1e-6 then
-			topIndex = index
-		end
+-- The torso kept inside the family's bend: back (+X) at most Bend.Back, forward (-X) at most Bend.Forward.
+local function withinBend(poses, bend)
+	local torso = poses.UpperTorso
+	if not torso or (torso[1] <= bend.Back and torso[1] >= -bend.Forward) then
+		return poses
 	end
-	for index, frame in frames do
-		local t = frame.Time
-		local time = if t <= family.WindUpEnd + 1e-6 then t * w.Stretch else t * w.Stretch + w.Hang
-		local k = 1
-		if t > 0 and t <= family.WindUpEnd + 1e-6 then
-			k = w.WindUp
-		elseif math.abs(t - family.ImpactAt) < 1e-6 then
-			k = w.Strike
-		end
-		table.insert(out, { Time = time, Ease = frame.Ease, Poses = scaledPoses(frame.Poses, hold, k) })
-		if index == topIndex and topIndex > 1 then -- the hang: a breath held at the top, easing into the strike
-			table.insert(out, { Time = time + w.Hang, Ease = "In", Poses = scaledPoses(frame.Poses, hold, w.WindUp * 1.03) })
-			out[#out - 1].Ease = "Out"
-		end
-	end
+	local out = table.clone(poses)
+	out.UpperTorso = { math.clamp(torso[1], -bend.Forward, bend.Back), torso[2], torso[3] }
 	return out
 end
 
--- A dip's heavy version on a family's heavy timing (lowest at its strike, a little deeper).
-local function heavyDip(frames, family)
-	local w = SwingConfig.Weights.Heavy
-	local hold = frames[1].Poses
+local function frameOf(frames, phase: string)
+	for _, frame in frames do
+		if frame.Phase == phase then
+			return frame
+		end
+	end
+	return nil
+end
+
+-- A frame list with new poses for the wind-up's keyframes (Top, Hang): reshape(frame) -> poses.
+local function reshaped(frames, reshape)
 	local out = {}
 	for _, frame in frames do
-		local t = frame.Time
-		local time = if t <= family.WindUpEnd + 1e-6 then t * w.Stretch else t * w.Stretch + w.Hang
-		if math.abs(t - family.ImpactAt) < 0.02 then -- (a shared dip's low point sits near each family's strike)
-			time = family.ImpactAt * w.Stretch + w.Hang
+		local copy = table.clone(frame)
+		if frame.Phase == "Top" or frame.Phase == "Hang" then
+			copy.Poses = reshape(frame)
 		end
-		local k = if t > 0 and t < frames[#frames].Time then w.Strike else 1
-		table.insert(out, { Time = time, Ease = frame.Ease, Poses = scaledPoses(frame.Poses, hold, k) })
+		table.insert(out, copy)
 	end
 	return out
 end
 
--- Each family's phase boundaries as its poses were authored ({ 0, wind-up end, contact, end }), before any tuning.
-local function boundaries(phases)
-	local contact = phases.WindUp + phases.Strike
-	return { 0, phases.WindUp, contact, contact + phases.FollowThrough }
+-- The heavy version of a family's swing or stance: the times stretched, a hang at the top (a keyframe added where
+-- the family has none), the wind-up's poses from reshape(frame, extra) (extra: 1.03 for an added hang, a breath more).
+local function heavyOf(frames, family, reshape)
+	local w = SwingConfig.Weights.Heavy
+	local hasHang = frameOf(frames, "Hang") ~= nil
+	local strikeAt = family.WindUpEnd * w.Stretch -- (the strike starts here: the end of the hang)
+	local out = {}
+	for _, frame in frames do
+		local time = frame.Time * w.Stretch
+		if frame.Phase == "Top" then
+			table.insert(out, { Time = math.min(time, strikeAt - w.Hang), Ease = "Out", Phase = "Top",
+				Markers = if hasHang then frame.Markers else nil, Poses = reshape(frame, 1) })
+			if not hasHang then
+				table.insert(out, { Time = strikeAt, Ease = "In", Phase = "Hang", Markers = frame.Markers, Poses = reshape(frame, 1.03) })
+			end
+		else
+			local poses = if frame.Phase == "Hang" then reshape(frame, 1) else frame.Poses
+			table.insert(out, { Time = time, Ease = frame.Ease, Phase = frame.Phase, Markers = frame.Markers, Poses = poses })
+		end
+	end
+	return out
 end
-local AUTHORED_AT = {}
+
+-- Each family's phase boundaries: { 0, the top, the hang's end (the strike starts), contact, rebound's end, end }.
+local function boundaries(phases)
+	local hang = phases.Hang or 0
+	local contact = phases.WindUp + phases.Strike
+	return { 0, phases.WindUp - hang, phases.WindUp, contact, contact + phases.Rebound, contact + phases.Rebound + phases.Return }
+end
+local AUTHORED_AT = {} -- (as the poses were authored, before any tuning)
 for name, family in SwingConfig.Families do
 	AUTHORED_AT[name] = boundaries(family.Phases)
 end
@@ -605,46 +1156,71 @@ local function retime(frames, from, to)
 	end
 	local out = {}
 	for _, frame in frames do
-		table.insert(out, { Time = retimeTime(frame.Time, from, to), Ease = frame.Ease, Poses = frame.Poses, Markers = frame.Markers })
+		local copy = table.clone(frame)
+		copy.Time = retimeTime(frame.Time, from, to)
+		table.insert(out, copy)
 	end
 	return out
 end
 
--- Works out every swing from the tunable numbers: each family's times from its Phases, its variants' poses retimed to
--- them, the Heavy (tiers 14-18) and Strong (11-13) swings. Run at load (after SwingTuning) and by the Swing Lab after
--- each change.
+-- Works out every swing from the tunable numbers: each family's times from its Phases (and its runtime Timing), its
+-- variants' and stances' poses (Body) retimed to them, its hold loop, the Heavy (tiers 14-18) and Strong (11-13)
+-- swings. Run at load (after SwingTuning) and by the Swing Lab after each change.
 function SwingConfig.Rebuild()
 	local R15 = {}
-	for name, frames in AUTHORED do
-		R15[name] = frames -- (the dips keep their own timing)
-	end
+	local w = SwingConfig.Weights.Heavy
 	for familyName, family in SwingConfig.Families do
-		local at = boundaries(family.Phases)
-		family.WindUpEnd, family.ImpactAt, family.Length = at[2], at[3], at[4]
-		for _, variant in family.Variants do
-			R15[variant] = retime(AUTHORED[variant], AUTHORED_AT[familyName], at)
-		end
-	end
-	SwingConfig.R15 = R15
-	for familyName, family in SwingConfig.Families do
+		local phases = family.Phases
+		local at = boundaries(phases)
+		family.WindUpEnd, family.ImpactAt, family.Length = at[3], at[4], at[6]
+		-- the runtime timeline at tier 1 (SwingRules.Timing): the hit-stop holds the contact before the rebound
+		local contact = at[4]
+		local rebound = contact + family.HitStop + phases.Rebound
+		family.Timing = { WindUp = phases.WindUp, Hang = phases.Hang or 0, Contact = contact, HitStop = family.HitStop,
+			Rebound = rebound, Length = rebound + phases.Return }
+		-- the hold: the right arm, looped while the tool is held
+		local hold = HOLD[familyName]
+		family.Hold = familyName .. "Hold"
+		local arm = { RightUpperArm = hold.RightUpperArm, RightLowerArm = hold.RightLowerArm, RightHand = hold.RightHand }
+		R15[family.Hold] = { { Time = 0, Ease = "Out", Phase = "Hold", Poses = arm }, { Time = 1, Ease = "Out", Phase = "Hold", Poses = arm } }
 		family.Heavy, family.Strong = nil, nil
-		local w = SwingConfig.Weights.Heavy
 		local heavy = table.clone(family)
-		heavy.Length = family.Length * w.Stretch + w.Hang
-		heavy.WindUpEnd = family.WindUpEnd * w.Stretch + w.Hang
-		heavy.ImpactAt = family.ImpactAt * w.Stretch + w.Hang
+		heavy.Variants = {}
+		for _, variant in family.Variants do
+			local authored = AUTHORED[variant]
+			local contactPoses = frameOf(authored, "Contact").Poses
+			local swing = reshaped(authored, function(frame)
+				return withinBend(scaledPoses(frame.Poses, contactPoses, family.Body.Arc), family.Bend)
+			end)
+			local stance = AUTHORED[variant .. "Stance"]
+			if family.Body.Hip ~= 1 then
+				local scaled = {}
+				for _, frame in stance do
+					local copy = table.clone(frame)
+					copy.Poses = scaledPoses(frame.Poses, STANCE_REST, family.Body.Hip)
+					table.insert(scaled, copy)
+				end
+				stance = scaled
+			end
+			R15[variant] = retime(swing, AUTHORED_AT[familyName], at)
+			R15[variant .. "Stance"] = retime(stance, AUTHORED_AT[familyName], at)
+			-- heavy (tiers 14-18)
+			local light = R15[variant]
+			R15[variant .. "Heavy"] = heavyOf(light, family, function(frame, extra)
+				return withinBend(scaledPoses(frame.Poses, frameOf(light, "Contact").Poses, w.Arc * extra), family.Bend)
+			end)
+			R15[variant .. "HeavyStance"] = heavyOf(R15[variant .. "Stance"], family, function(frame)
+				return scaledPoses(frame.Poses, STANCE_REST, w.Hip)
+			end)
+			table.insert(heavy.Variants, variant .. "Heavy")
+		end
+		heavy.Length = family.Length * w.Stretch
+		heavy.WindUpEnd = family.WindUpEnd * w.Stretch
+		heavy.ImpactAt = family.ImpactAt * w.Stretch
 		heavy.MaxSpeed = family.MaxSpeed * heavy.Length / family.Length
 		heavy.Nudge = { Strength = math.min(family.Nudge.Strength * w.Nudge, w.MaxNudge), Seconds = family.Nudge.Seconds * w.NudgeSeconds }
 		heavy.Impact = { Chips = family.Impact.Chips * w.Impact.Chips, ChipSize = family.Impact.ChipSize * w.Impact.ChipSize,
 			Sparks = family.Impact.Sparks * w.Impact.Sparks }
-		heavy.Variants = {}
-		for _, variant in family.Variants do
-			table.insert(heavy.Variants, variant .. "Heavy")
-			R15[variant .. "Heavy"] = heavyFrames(R15[variant], family)
-		end
-		heavy.Dip = familyName .. "DipHeavy"
-		-- (the dip's length: the family's, stretched; a dip that's longer or shorter than its family keeps its own end)
-		R15[heavy.Dip] = heavyDip(R15[family.Dip], family)
 		heavy.Weight = "Heavy"
 		family.Heavy = heavy
 		local strong = table.clone(family)
@@ -656,6 +1232,17 @@ function SwingConfig.Rebuild()
 		family.Strong = strong
 		family.Weight = "Normal"
 	end
+	SwingConfig.R15 = R15
+	SwingConfig.Holds = HOLD
+	SwingConfig.StanceRest = STANCE_REST
+end
+
+-- The stance that goes with a variant (its legs and pelvis), and whether an animation loops (a hold).
+function SwingConfig.StanceOf(variant: string): string
+	return variant .. "Stance"
+end
+function SwingConfig.IsHold(name: string): boolean
+	return string.sub(name, -4) == "Hold"
 end
 
 -- The Pose tree an Animation needs (each part under its joint's Part0), R15.
@@ -678,22 +1265,24 @@ SwingConfig.R15Parents = {
 }
 
 SwingConfig.AnimationIds = {
-	-- store-assets/animations/upload_manifest.json (group 921449746)
+	-- store-assets/animations/upload_manifest.json (group 921449746): the OLD poses, until the swings are uploaded again
 	R15 = {
-		Overhead = 106668462275845, FromLeft = 110464574897720, FromRight = 111143080137346, Dip = 127243049876513,
-		Slam = 112147726668578, SlamRight = 82847729121210, HammerDip = 123411023403962,
+		Overhead = 106668462275845, FromLeft = 110464574897720, FromRight = 111143080137346,
+		Slam = 112147726668578, SlamRight = 82847729121210,
 		ChopLeft = 80435661491688, ChopRight = 98358725240018,
 		SlashRight = 88181411707133, SlashLeft = 119961855935717, SlashOverhead = 125195537816817,
-		Thrust = 76853346354718, ThrustLow = 73611655188843, Lunge = 86353792297686,
+		Thrust = 76853346354718, ThrustLow = 73611655188843,
 		-- the heavy swings (tiers 14-18, SwingConfig.Weights.Heavy)
 		OverheadHeavy = 137757208601765, FromLeftHeavy = 135264788331861, FromRightHeavy = 136339775105288,
-		PickDipHeavy = 122823116003642, SlamHeavy = 71062875584512, SlamRightHeavy = 73342963324894,
-		HammerDipHeavy = 138839439532047, ChopLeftHeavy = 122855098719747, ChopRightHeavy = 123696771368202,
-		AxeDipHeavy = 97317755810212, SlashRightHeavy = 130658263772823, SlashLeftHeavy = 107713744184930,
-		SlashOverheadHeavy = 73633798246627, SwordDipHeavy = 125047350906887, ThrustHeavy = 94581749513310,
-		ThrustLowHeavy = 133898367206247, SpearDipHeavy = 98349034767414,
+		SlamHeavy = 71062875584512, SlamRightHeavy = 73342963324894,
+		ChopLeftHeavy = 122855098719747, ChopRightHeavy = 123696771368202,
+		SlashRightHeavy = 130658263772823, SlashLeftHeavy = 107713744184930,
+		SlashOverheadHeavy = 73633798246627, ThrustHeavy = 94581749513310,
+		ThrustLowHeavy = 133898367206247,
+		-- (the holds <Family>Hold and the stances <Variant>Stance, <Variant>HeavyStance: not uploaded yet)
 	},
 }
+
 
 -- A family's swing (UpgradeConfig.Tools[tier].Family), the Pick for an unknown one.
 function SwingConfig.Family(name: string?)
@@ -747,10 +1336,14 @@ end
 -- slider), Min, Max, Step, Unit ("s" shows as ms; "x" a factor; "studs"; "" a plain number), Poses (the change moves
 -- the poses: the Lab rebuilds the animations it plays).
 local TUNABLES = {
-	{ Path = "Families.%s.Phases.WindUp", Group = "Timing", Label = "wind-up", Min = 0.015, Max = 0.4, Step = 0.005, Unit = "s", Poses = true },
-	{ Path = "Families.%s.Phases.Strike", Group = "Timing", Label = "strike", Min = 0.015, Max = 0.2, Step = 0.005, Unit = "s", Poses = true },
-	{ Path = "Families.%s.Phases.FollowThrough", Group = "Timing", Label = "follow-through", Min = 0.1, Max = 0.8, Step = 0.01, Unit = "s", Poses = true },
+	{ Path = "Families.%s.Phases.WindUp", Group = "Timing", Label = "wind-up", Min = 0.015, Max = 0.15, Step = 0.005, Unit = "s", Poses = true },
+	{ Path = "Families.Hammer.Phases.Hang", Group = "Timing", Label = "hang at the top", Min = 0.005, Max = 0.05, Step = 0.005, Unit = "s", Poses = true, Family = "Hammer" },
+	{ Path = "Families.%s.Phases.Strike", Group = "Timing", Label = "strike", Min = 0.015, Max = 0.08, Step = 0.005, Unit = "s", Poses = true },
+	{ Path = "Families.%s.Phases.Rebound", Group = "Timing", Label = "rebound", Min = 0.02, Max = 0.12, Step = 0.005, Unit = "s", Poses = true },
+	{ Path = "Families.%s.Phases.Return", Group = "Timing", Label = "return to the hold", Min = 0.1, Max = 0.4, Step = 0.01, Unit = "s", Poses = true },
 	{ Path = "FadeIn", Group = "Timing", Label = "blend in", Min = 0.02, Max = 0.1, Step = 0.005, Unit = "s" },
+	{ Path = "Families.%s.Body.Arc", Group = "Body", Label = "arc size", Min = 0.6, Max = 1.4, Step = 0.02, Unit = "x", Poses = true },
+	{ Path = "Families.%s.Body.Hip", Group = "Body", Label = "hips (standing)", Min = 0, Max = 1.6, Step = 0.05, Unit = "x", Poses = true },
 	{ Path = "Families.%s.Nudge.Strength", Group = "Hit", Label = "camera nudge", Min = 0, Max = 1, Step = 0.01, Unit = "studs" },
 	{ Path = "Families.%s.Nudge.Seconds", Group = "Hit", Label = "nudge time", Min = 0.03, Max = 0.3, Step = 0.01, Unit = "s" },
 	{ Path = "Families.%s.Impact.Chips", Group = "Hit", Label = "chip count", Min = 0.5, Max = 3, Step = 0.05, Unit = "x" },
@@ -764,10 +1357,10 @@ local TUNABLES = {
 	{ Path = "Rhythm.BufferMaxAge", Group = "Rhythm", Label = "buffer age", Min = 0.1, Max = 0.6, Step = 0.01, Unit = "s" },
 	{ Path = "Weights.Strong.Nudge", Group = "Weight", Label = "strong (11-13): nudge", Min = 1, Max = 2, Step = 0.05, Unit = "x" },
 	{ Path = "Weights.Strong.Impact", Group = "Weight", Label = "strong (11-13): impact", Min = 1, Max = 2, Step = 0.05, Unit = "x" },
-	{ Path = "Weights.Heavy.Stretch", Group = "Weight", Label = "heavy (14-18): stretch", Min = 1, Max = 1.6, Step = 0.01, Unit = "x", Poses = true },
-	{ Path = "Weights.Heavy.Hang", Group = "Weight", Label = "heavy: hang at the top", Min = 0, Max = 0.15, Step = 0.005, Unit = "s", Poses = true },
-	{ Path = "Weights.Heavy.WindUp", Group = "Weight", Label = "heavy: wind-up reach", Min = 1, Max = 1.6, Step = 0.01, Unit = "x", Poses = true },
-	{ Path = "Weights.Heavy.Strike", Group = "Weight", Label = "heavy: strike depth", Min = 1, Max = 1.3, Step = 0.01, Unit = "x", Poses = true },
+	{ Path = "Weights.Heavy.Stretch", Group = "Weight", Label = "heavy (14-18): stretch", Min = 1, Max = 1.8, Step = 0.01, Unit = "x", Poses = true },
+	{ Path = "Weights.Heavy.Hang", Group = "Weight", Label = "heavy: hang at the top", Min = 0.005, Max = 0.08, Step = 0.005, Unit = "s", Poses = true },
+	{ Path = "Weights.Heavy.Arc", Group = "Weight", Label = "heavy: arc size", Min = 1, Max = 1.4, Step = 0.01, Unit = "x", Poses = true },
+	{ Path = "Weights.Heavy.Hip", Group = "Weight", Label = "heavy: hips", Min = 1, Max = 2, Step = 0.05, Unit = "x", Poses = true },
 	{ Path = "Weights.Heavy.Nudge", Group = "Weight", Label = "heavy: nudge", Min = 1, Max = 2.5, Step = 0.05, Unit = "x" },
 }
 
@@ -799,7 +1392,7 @@ for _, template in TUNABLES do
 	for _, family in families do
 		local entry = table.clone(template)
 		entry.Path = if family then string.format(template.Path, family) else template.Path
-		entry.Family = family or nil
+		entry.Family = family or template.Family -- (a number of one family only names it)
 		assert(SwingConfig.Get(entry.Path) ~= nil, "SwingConfig has no number at " .. entry.Path)
 		table.insert(SwingConfig.Tunables, entry)
 		SwingConfig.TunableByPath[entry.Path] = entry

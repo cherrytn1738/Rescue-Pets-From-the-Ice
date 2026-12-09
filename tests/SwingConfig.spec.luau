@@ -38,11 +38,12 @@ return function(sources)
 
 	local function checkAnimation(name, length)
 		local frames = SwingConfig.R15[name]
-		check(type(frames) == "table" and #frames >= 3, name .. " has keyframes")
+		check(type(frames) == "table" and #frames >= 2, name .. " has keyframes")
 		local time = -1
 		for _, frame in frames do
 			check(frame.Time > time and frame.Time <= length + 1e-6, name .. ": keyframes in order, inside the swing")
 			time = frame.Time
+			check(frame.Ease == "In" or frame.Ease == "Out" or frame.Ease == "InOut", name .. ": an easing for every keyframe")
 			for part, entry in frame.Poses do
 				check(SwingConfig.R15Parents[part] ~= nil, `{name}: {part} is a joint in the R15 tree`)
 				check(type(entry[1]) == "number" and type(entry[2]) == "number" and type(entry[3]) == "number", `{name}: {part} has three angles`)
@@ -50,9 +51,70 @@ return function(sources)
 			end
 		end
 		check(frames[1].Time == 0 and math.abs(frames[#frames].Time - length) < 1e-6, name .. " starts at 0 and lasts the whole swing")
-		local id = SwingConfig.AnimationIds.R15[name]
-		check(type(id) == "number" and id >= 0 and id % 1 == 0, name .. " has an animation id (0 = not uploaded)")
+		local id = SwingConfig.AnimationIds.R15[name] or 0
+		check(type(id) == "number" and id >= 0 and id % 1 == 0, name .. " has an animation id or none yet (0)")
 		return frames
+	end
+	local function same(a, b)
+		return a and b and a[1] == b[1] and a[2] == b[2] and a[3] == b[3]
+	end
+	local function phase(frames, name)
+		for _, frame in frames do
+			if frame.Phase == name then
+				return frame
+			end
+		end
+		return nil
+	end
+	local function hasMarker(frame, name)
+		return frame ~= nil and frame.Markers ~= nil and table.find(frame.Markers, name) ~= nil
+	end
+	local LEGS = { "LowerTorso", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "RightUpperLeg", "RightLowerLeg", "RightFoot" }
+	-- A swing and its stance: the hold at both ends, the strike's markers, the elbow nearly straight at contact, the
+	-- torso inside the family's bend, the legs left to the stance, the stance's keyframes on the swing's times.
+	local function checkSwing(name, family, familyName, length, impactAt, windUpEnd)
+		local frames = checkAnimation(name, length)
+		local hold = SwingConfig.Holds[familyName]
+		for part, entry in hold do
+			check(same(frames[1].Poses[part], entry) and same(frames[#frames].Poses[part], entry), `{name}: {part} starts and ends exactly on the hold`)
+		end
+		local contact = phase(frames, "Contact")
+		check(contact ~= nil and math.abs(contact.Time - impactAt) < 1e-6, name .. " has its contact keyframe at ImpactAt")
+		check(hasMarker(contact, "Contact"), name .. ": a Contact marker on it")
+		local strikeStart = nil
+		for _, frame in frames do
+			if hasMarker(frame, "StrikeStart") then
+				strikeStart = frame
+			end
+		end
+		check(strikeStart ~= nil and math.abs(strikeStart.Time - windUpEnd) < 1e-6, name .. ": a StrikeStart marker where the wind-up ends")
+		check(contact.Poses.RightLowerArm[1] <= 10, `{name}: the elbow nearly straight at contact ({contact.Poses.RightLowerArm[1]} deg, at most 10)`)
+		for _, frame in frames do
+			local torso = frame.Poses.UpperTorso
+			check(torso[1] <= family.Bend.Back + 1e-6 and torso[1] >= -family.Bend.Forward - 1e-6,
+				`{name} at {frame.Time}: the torso inside its bend ({torso[1]}: {family.Bend.Back} back, {family.Bend.Forward} forward)`)
+			for _, leg in LEGS do
+				check(frame.Poses[leg] == nil, `{name}: {leg} left to the stance (walking legs stay free)`)
+			end
+		end
+		local top = phase(frames, "Top")
+		check(top and top.Poses.UpperTorso[1] > 0, name .. ": the chest opens (leans back) at the top of the wind-up, no forward curl")
+		check(contact.Poses.UpperTorso[1] < 0, name .. ": a slight forward lean at contact")
+		local stanceName = SwingConfig.StanceOf(name)
+		local stance = checkAnimation(stanceName, length)
+		check(#stance == #frames, stanceName .. ": a keyframe for each of the swing's")
+		for index, frame in stance do
+			check(math.abs(frame.Time - frames[index].Time) < 1e-9, stanceName .. ": on the swing's times")
+			check(frame.Poses.LowerTorso ~= nil and frame.Poses.RightUpperArm == nil and frame.Poses.UpperTorso == nil, stanceName .. ": the pelvis and legs only")
+		end
+		for _, leg in LEGS do
+			check(same(stance[1].Poses[leg], SwingConfig.StanceRest[leg]) and same(stance[#stance].Poses[leg], SwingConfig.StanceRest[leg]),
+				`{stanceName}: {leg} starts and ends at rest`)
+		end
+		local turn = phase(stance, "Top").Poses.LowerTorso[2]
+		check(math.abs(turn) >= 5, `{stanceName}: the pelvis turns into the wind-up ({turn} deg)`)
+		check(phase(stance, "Contact").Poses.LowerTorso.Move[2] < 0, stanceName .. ": the knees drop into the hit")
+		return frames, stance
 	end
 
 	for _, familyName in SwingConfig.FamilyOrder do
@@ -62,6 +124,8 @@ return function(sources)
 		check(family.Nudge.Strength > 0 and family.Nudge.Strength < 0.5, familyName .. ": the camera nudge stays small")
 		check(family.Impact.Chips > 0 and family.Impact.ChipSize > 0 and family.Impact.Sparks > 0, familyName .. ": an impact burst")
 		check(typeof(family.Grip) == "CFrame", familyName .. ": a grip")
+		check(family.Timing.Contact == family.ImpactAt and family.Timing.WindUp == family.WindUpEnd
+			and math.abs(family.Timing.Length - (family.Length + family.HitStop)) < 1e-9, familyName .. ": the runtime timing is the track's plus the hit-stop")
 
 		-- Variants take turns: never the same twice running, every one comes up
 		local seen, previous = {}, nil
@@ -86,27 +150,23 @@ return function(sources)
 			last = speed
 		end
 
-		-- The keyframes: in order, inside the swing, starting and ending at the hold, the strike at ImpactAt
 		for _, name in family.Variants do
-			local frames = checkAnimation(name, family.Length)
-			local first, final = frames[1].Poses, frames[#frames].Poses
-			for part, entry in first do
-				local other = final[part]
-				check(other and other[1] == entry[1] and other[2] == entry[2] and other[3] == entry[3], `{name}: {part} ends where it starts (the hold)`)
-			end
-			local strike = false
-			for _, frame in frames do
-				if math.abs(frame.Time - family.ImpactAt) < 1e-6 then
-					strike = true
-				end
-			end
-			check(strike, name .. " has its strike keyframe at ImpactAt (the camera nudge)")
-			check(frames[1].Poses.LeftUpperLeg == nil, name .. " leaves the legs free (the family's Dip bends the knees)")
+			checkSwing(name, family, familyName, family.Length, family.ImpactAt, family.WindUpEnd)
 		end
-		local dip = SwingConfig.R15[family.Dip]
-		check(dip ~= nil and dip[1].Poses.LeftUpperLeg ~= nil, familyName .. ": its dip moves the legs")
-		checkAnimation(family.Dip, SwingConfig.LengthOf(family.Dip))
+		-- the hold: the right arm of the family's hold, looped (every swing starts and ends on it)
+		local hold = SwingConfig.R15[family.Hold]
+		check(SwingConfig.IsHold(family.Hold) and hold ~= nil and #hold == 2, familyName .. ": a hold loop")
+		for _, part in { "RightUpperArm", "RightLowerArm", "RightHand" } do
+			check(same(hold[1].Poses[part], SwingConfig.Holds[familyName][part]) and same(hold[2].Poses[part], SwingConfig.Holds[familyName][part]),
+				`{familyName}'s hold loop: {part} as the swings' hold`)
+		end
+		check(hold[1].Poses.LeftUpperArm == nil and hold[1].Poses.UpperTorso == nil, familyName .. "'s hold loop: the right arm only (walking moves the rest)")
 	end
+	check(SwingConfig.Families.Hammer.Phases.Hang == 0.02 and phase(SwingConfig.R15.Slam, "Hang") ~= nil, "the hammer hangs 20 ms at the top of its wind-up")
+	check(math.abs(phase(SwingConfig.R15.Slam, "Hang").Time - phase(SwingConfig.R15.Slam, "Top").Time - 0.02) < 1e-9, "...a keyframe at the top, one 20 ms on")
+	check(phase(SwingConfig.R15.Overhead, "Hang") == nil, "the pick doesn't hang")
+	check(SwingConfig.Families.Sword.Grip == CFrame.Angles(math.rad(50), 0, 0), "the sword's blade tilted 40 degrees up from the forearm")
+	check(SwingConfig.EasingStyle == "CubicV2", "CubicV2 easing (the legacy Cubic runs In and Out the wrong way round)")
 
 	-- The family feel: the hammer is slower and hits harder, the sword quicker, swords trail
 	local families = SwingConfig.Families
@@ -134,43 +194,41 @@ return function(sources)
 		check(strong.Variants == family.Variants and strong.Length == family.Length, familyName .. ": the strong step plays the same animations")
 		check(strong.Nudge.Strength > family.Nudge.Strength and strong.Impact.Chips > family.Impact.Chips, familyName .. ": ...with a stronger nudge and impact")
 		check(#heavy.Variants == #family.Variants, familyName .. ": a heavy version of every variant")
+		check(heavy.Hold == family.Hold, familyName .. ": the heavy swing starts from the same hold")
 		for index, name in heavy.Variants do
 			check(name == family.Variants[index] .. "Heavy", familyName .. ": " .. name .. " is the heavy " .. family.Variants[index])
 		end
 		check(heavy.Length > family.Length and heavy.WindUpEnd > family.WindUpEnd and heavy.ImpactAt > family.ImpactAt,
 			familyName .. ": the heavy swing winds up longer")
-		check(heavy.WindUpEnd < heavy.ImpactAt and heavy.ImpactAt < heavy.Length, familyName .. ": heavy: wind-up, strike, rest")
+		check(math.abs(heavy.ImpactAt - family.ImpactAt * weights.Heavy.Stretch) < 1e-9, familyName .. ": the heavy contact on the stretched timeline")
+		check(heavy.ImpactAt <= 0.145, `{familyName}: the heavy contact at most 145 ms after the click ({math.floor(heavy.ImpactAt * 1000 + 0.5)})`)
 		check(heavy.Length / heavy.MaxSpeed <= family.Length / family.MaxSpeed + 1e-6,
 			familyName .. ": the quickest heavy swing is as quick as the family's (tapping speed never changes)")
-		check(SwingConfig.SpeedFor(heavy, heavy.Length / 2) > 1, familyName .. ": a tap halfway through a heavy swing cuts in, faster")
 		check(heavy.Nudge.Strength > strong.Nudge.Strength and heavy.Nudge.Strength < 0.5, familyName .. ": the heavy nudge is the strongest, still small")
 		check(heavy.Impact.Chips > strong.Impact.Chips and heavy.Impact.ChipSize > family.Impact.ChipSize and heavy.Impact.Sparks > family.Impact.Sparks,
 			familyName .. ": the heavy impact burst is the biggest")
 		for index, name in heavy.Variants do
-			local frames = checkAnimation(name, heavy.Length)
+			local frames = checkSwing(name, family, familyName, heavy.Length, heavy.ImpactAt, heavy.WindUpEnd)
 			local normal = SwingConfig.R15[family.Variants[index]]
-			check(#frames == #normal + 1, name .. ": the same keyframes, plus the hang at the top")
-			local strike = false
-			for _, frame in frames do
-				if math.abs(frame.Time - heavy.ImpactAt) < 1e-6 then
-					strike = true
-				end
+			local hasHang = phase(normal, "Hang") ~= nil
+			check(#frames == #normal + (if hasHang then 0 else 1), name .. ": the same keyframes, plus a hang at the top")
+			local top, hang = phase(frames, "Top"), phase(frames, "Hang")
+			check(hang and hang.Time - top.Time >= weights.Heavy.Hang - 1e-9, `{name}: it hangs at least {weights.Heavy.Hang * 1000} ms at the top`)
+			local contact, normalContact = phase(frames, "Contact").Poses, phase(normal, "Contact").Poses
+			for part, entry in normalContact do
+				check(same(contact[part], entry), `{name}: {part} at contact as the light swing (the tool still lands on the ice)`)
 			end
-			check(strike, name .. " has its strike keyframe at its ImpactAt")
-			-- the wind-up reaches further back: the arm turns more from the hold at the top than in the normal swing
-			local function reachAt(set, time)
-				for _, frame in set do
-					if math.abs(frame.Time - time) < 1e-6 then
-						return math.abs(frame.Poses.RightUpperArm[1] - set[1].Poses.RightUpperArm[1])
-					end
-				end
-				return 0
+			-- the wind-up reaches further: the arm turns more from the contact at the top than in the light swing
+			local function reach(set)
+				local at = phase(set, "Top").Poses.RightUpperArm
+				local hit = phase(set, "Contact").Poses.RightUpperArm
+				return math.abs(at[1] - hit[1]) + math.abs(at[2] - hit[2]) + math.abs(at[3] - hit[3])
 			end
-			check(reachAt(frames, family.WindUpEnd * weights.Heavy.Stretch) > reachAt(normal, family.WindUpEnd), name .. ": a bigger wind-up")
+			check(reach(frames) > reach(normal), name .. ": a bigger wind-up")
+			local heavyTurn = phase(SwingConfig.R15[SwingConfig.StanceOf(name)], "Top").Poses.LowerTorso[2]
+			local lightTurn = phase(SwingConfig.R15[SwingConfig.StanceOf(family.Variants[index])], "Top").Poses.LowerTorso[2]
+			check(math.abs(heavyTurn) > math.abs(lightTurn), name .. ": the hips turn further")
 		end
-		local dip = SwingConfig.R15[heavy.Dip]
-		check(dip ~= nil and dip[1].Poses.LeftUpperLeg ~= nil, familyName .. ": its heavy dip moves the legs")
-		checkAnimation(heavy.Dip, SwingConfig.LengthOf(heavy.Dip))
 	end
 
 	-- The Swing Lab's numbers (SWING_SPEC section 12): every tunable is a real number of SwingConfig, in its range
@@ -181,12 +239,14 @@ return function(sources)
 		check(type(value) == "number", `{entry.Path}: a number in SwingConfig`)
 		check(entry.Min < entry.Max and entry.Step > 0, `{entry.Path}: a range and a step`)
 		check(value >= entry.Min - 1e-9 and value <= entry.Max + 1e-9, `{entry.Path}: its own value ({value}) is inside its slider's range`)
-		check(type(entry.Label) == "string" and table.find({ "Timing", "Hit", "Trail", "Rhythm", "Weight" }, entry.Group) ~= nil, `{entry.Path}: a label and a group`)
+		check(type(entry.Label) == "string" and table.find({ "Timing", "Body", "Hit", "Trail", "Rhythm", "Weight" }, entry.Group) ~= nil, `{entry.Path}: a label and a group`)
 		check(SwingConfig.TunableByPath[entry.Path] == entry, `{entry.Path}: found by its path`)
 	end
 	for _, familyName in SwingConfig.FamilyOrder do
 		check(SwingConfig.TunableByPath[`Families.{familyName}.Phases.Strike`] ~= nil, `the Lab tunes {familyName}'s timing`)
+		check(SwingConfig.TunableByPath[`Families.{familyName}.Body.Arc`] ~= nil, `the Lab tunes {familyName}'s arc`)
 	end
+	check(SwingConfig.TunableByPath["Families.Hammer.Phases.Hang"].Family == "Hammer", "the Lab tunes the hammer's hang (the hammer's own slider)")
 	-- the saved tuning (SwingTuning.luau, written by tools/swing_lab_save.py) only holds tunable numbers, in range
 	for path, value in beside.SwingTuning.Values do
 		check(SwingConfig.TunableByPath[path] ~= nil, `SwingTuning: {path} is a number the Lab tunes`)
@@ -220,7 +280,18 @@ return function(sources)
 	end
 	check(hitAt, "...the strike's keyframe on the new contact")
 	check(math.abs(after[#after].Time - pick.Length) < 1e-9, "...and the last keyframe on the swing's end")
-	check(math.abs(pick.Heavy.ImpactAt - (pick.ImpactAt * lab.Weights.Heavy.Stretch + lab.Weights.Heavy.Hang)) < 1e-9, "the heavy swing follows it")
+	check(math.abs(pick.Heavy.ImpactAt - pick.ImpactAt * lab.Weights.Heavy.Stretch) < 1e-9, "the heavy swing follows it")
+	local stance = lab.R15.OverheadStance
+	check(math.abs(stance[#stance].Time - pick.Length) < 1e-9 and math.abs(phase(stance, "Contact").Time - pick.ImpactAt) < 1e-9, "...and so does the stance")
+	-- a bigger arc: the top turns further from the contact pose, the contact stays where it was
+	local topBefore = phase(lab.R15.Overhead, "Top").Poses.RightUpperArm[1]
+	local contactArm = phase(lab.R15.Overhead, "Contact").Poses.RightUpperArm[1]
+	lab.Apply({ ["Families.Pick.Body.Arc"] = 1.2 })
+	local topAfter = phase(lab.R15.Overhead, "Top").Poses.RightUpperArm[1]
+	check(math.abs((topAfter - contactArm) - (topBefore - contactArm) * 1.2) < 1e-6, "Body.Arc 1.2: the wind-up turns 20% further from the contact")
+	check(phase(lab.R15.Overhead, "Contact").Poses.RightUpperArm[1] == contactArm, "...the contact unchanged")
+	lab.Apply({ ["Families.Pick.Body.Hip"] = 0 })
+	check(phase(lab.R15.OverheadStance, "Top").Poses.LowerTorso[2] == 0, "Body.Hip 0: no pelvis turn")
 	lab.Apply({ ["Families.Pick.Nudge.Strength"] = 99, ["Rhythm.BufferSize"] = 2.4 })
 	check(pick.Nudge.Strength == 1 and lab.Rhythm.BufferSize == 2, "a value is kept inside its range and on a whole step")
 	check(lab.Families.Pick.Strong.Nudge.Strength > pick.Nudge.Strength, "the strong step is worked out again from it")
