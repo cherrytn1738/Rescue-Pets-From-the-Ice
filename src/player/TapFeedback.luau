@@ -521,7 +521,10 @@ TapFeedback.Tapped = tapped.Event
 -- Your swing's contact on your own block (PickSwing, through TapInput). hit: { Tip = the tool's Tip then? }.
 -- counted: false for a contact past the tap cap (TapInput): the chips and the sound, but no burst or "+N" and no
 -- predicted damage, since it earns nothing.
-function TapFeedback.Contact(hit: { Tip: Vector3? }?, counted: boolean?)
+function TapFeedback.Contact(hit: { Tip: Vector3? }?, counted: boolean?, reached: boolean?)
+	if reached == false then
+		return -- (the tool didn't reach the ice: a swing in the air, no hit, nothing counted)
+	end
 	local index = player:GetAttribute("PlotIndex")
 	local view = type(index) == "number" and IceBlocks.View(index) or nil
 	local point

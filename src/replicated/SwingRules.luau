@@ -20,6 +20,11 @@ is store-assets/visual-review/swings/SWING_SPEC.md.
  * SwingRules.ShownHp(serverHp, outstanding, heldHp) -> hp   the HP to show: the server's minus the damage still to
                                             come, never below the held sliver (heldHp) the final blow needs (the final
                                             blow's prediction is its own rule)
+ * Reach (section 6, SwingConfig.Reach): SwingRules.StrikeDistance(family, tier); SwingRules.FaceDistance(offset, halfX,
+   halfZ) (a point's horizontal distance outside the block's footprint); SwingRules.ReachAction(distance, strike) ->
+   "Swing" | "Dash" | "StepBack" | "TooFar"; SwingRules.Counts(distance, strike) (a contact counts: the tool reached the
+   ice); SwingRules.DashSeconds / DashSpeed (the eased dash); SwingRules.DashTarget(offset, toward, halfX, halfZ,
+   strike) (where a dash ends, on the face nearest the camera)
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -137,6 +142,96 @@ function SwingRules.Ledger(settings)
 		table.clear(self.batches)
 	end
 	return ledger
+end
+
+-- Reach (section 6; settings SwingConfig.Reach) ---------------------------------------------------------------
+
+-- Where a family's tip lands on the ice at contact: the root's horizontal distance from the block's face, at a tier.
+function SwingRules.StrikeDistance(familyName: string?, tier: number?): number
+	local reach = SwingConfig.Reach
+	local base = reach.StrikeDistance[familyName or "Pick"] or reach.StrikeDistance.Pick
+	return base + reach.PerTier * (math.clamp(tier or 1, 1, 20) - 1)
+end
+
+-- How far a point is outside a block's footprint, horizontally: offset is the point in the block's frame (from its
+-- centre), half the footprint's half sizes. 0 inside.
+function SwingRules.FaceDistance(offset: Vector3, halfX: number, halfZ: number): number
+	local dx = math.max(math.abs(offset.X) - halfX, 0)
+	local dz = math.max(math.abs(offset.Z) - halfZ, 0)
+	return math.sqrt(dx * dx + dz * dz)
+end
+
+-- What a click does from this far off the face: "Swing" in place (within the window), "Dash" in, "StepBack" out, or
+-- "TooFar" (nothing).
+function SwingRules.ReachAction(distance: number, strike: number): string
+	local reach = SwingConfig.Reach
+	if distance > reach.DashFrom then
+		return "TooFar"
+	elseif distance > strike + reach.Outside then
+		return "Dash"
+	elseif distance < strike - reach.Inside then
+		return "StepBack"
+	end
+	return "Swing"
+end
+
+-- Whether a contact from this far off the face counts (the tool reached the ice).
+function SwingRules.Counts(distance: number, strike: number): boolean
+	local reach = SwingConfig.Reach
+	return distance <= strike + reach.Outside + reach.CountSlack
+end
+
+-- A dash of `distance` studs at `speed`, eased in and out over `ease` seconds: its length in seconds, and its speed
+-- `t` seconds in (a short dash never reaches full speed: a triangle).
+function SwingRules.DashSeconds(distance: number, speed: number, ease: number): number
+	if distance <= 0 then
+		return 0
+	elseif distance >= speed * ease then
+		return distance / speed + ease
+	end
+	return 2 * math.sqrt(distance * ease / speed)
+end
+function SwingRules.DashSpeed(t: number, distance: number, speed: number, ease: number): number
+	local total = SwingRules.DashSeconds(distance, speed, ease)
+	if t <= 0 or t >= total then
+		return 0
+	end
+	local peak = if distance >= speed * ease then speed else 2 * distance / total
+	local ramp = math.min(ease, total / 2)
+	return peak * math.min(1, t / ramp, (total - t) / ramp)
+end
+-- How far the dash has gone `t` seconds in (the integral of DashSpeed): 0 at the start, `distance` at the end.
+function SwingRules.DashTravel(t: number, distance: number, speed: number, ease: number): number
+	local total = SwingRules.DashSeconds(distance, speed, ease)
+	if t <= 0 or total <= 0 then
+		return 0
+	elseif t >= total then
+		return distance
+	end
+	local peak = if distance >= speed * ease then speed else 2 * distance / total
+	local ramp = math.min(ease, total / 2)
+	if t <= ramp then
+		return peak * t * t / (2 * ramp)
+	elseif t >= total - ramp then
+		return distance - peak * (total - t) ^ 2 / (2 * ramp)
+	end
+	return peak * ramp / 2 + peak * (t - ramp)
+end
+
+-- Where a dash ends, in the block's frame: `strike` studs out from the face whose outward side looks most toward
+-- `toward` (the camera; block frame, horizontal), level with where the character stands along it (kept off the
+-- corners). Returns the spot's offset (Y 0) and the face's outward normal.
+function SwingRules.DashTarget(offset: Vector3, toward: Vector3, halfX: number, halfZ: number, strike: number): (Vector3, Vector3)
+	local normal
+	if math.abs(toward.X) * halfZ > math.abs(toward.Z) * halfX then -- (the side the direction leaves the box through)
+		normal = Vector3.new(math.sign(toward.X), 0, 0)
+	else
+		normal = Vector3.new(0, 0, if toward.Z < 0 then -1 else 1)
+	end
+	if normal.X ~= 0 then
+		return Vector3.new(normal.X * (halfX + strike), 0, math.clamp(offset.Z, -halfZ * 0.6, halfZ * 0.6)), normal
+	end
+	return Vector3.new(math.clamp(offset.X, -halfX * 0.6, halfX * 0.6), 0, normal.Z * (halfZ + strike)), normal
 end
 
 function SwingRules.ShownHp(serverHp: number, outstanding: number, heldHp: number): number

@@ -125,6 +125,34 @@ SwingConfig.Rhythm = {
 	CancelAfter = 0.025, -- the next swing may start this long after the hit-stop ends
 }
 
+-- Reach (SWING_SPEC section 6): the tool really reaches the ice. Distances are horizontal, from the character's root to
+-- the nearest point of the block's footprint (SwingRules.FaceDistance).
+--  * StrikeDistance: where the tip lands on the ice's surface at contact, per family at tier 1, plus PerTier a tier
+--    (guesses until tools/tool_reach.py measures them from the new poses).
+--  * A swing starts in place within the window [strike - Inside, strike + Outside]; further out (up to DashFrom) a
+--    click dashes straight in to the strike distance on the face nearest the camera at DashSpeed (eased in and out
+--    over DashEase), the swing timed so its contact comes as the dash ends; any move input cancels the dash and the
+--    clicks waiting. Closer than the window: a step back (StepBackSeconds). Beyond DashFrom: no swing, and a "Get
+--    closer" toast at most every TooFarToastEvery seconds.
+--  * Every swing turns the character to face the block over TurnSeconds (eased out); AutoRotate stays off until
+--    contact + AutoRotateAfter, so walking while swinging strafes.
+--  * At contact the tap counts only within strike + Outside + CountSlack (the tool reached the ice): never as far as
+--    the server's limit (GameConfig.Taps.MaxDistance), so a tap the server would drop never shows a full hit.
+SwingConfig.Reach = {
+	StrikeDistance = { Pick = 5.6, Hammer = 5.8, Axe = 5.4, Sword = 5.2, Spear = 6.2 },
+	PerTier = 0.03,
+	Inside = 0.6,
+	Outside = 0.15,
+	DashFrom = 24,
+	DashSpeed = 40,
+	DashEase = 0.06,
+	StepBackSeconds = 0.15,
+	TurnSeconds = 0.08,
+	AutoRotateAfter = 0.12,
+	CountSlack = 0.85,
+	TooFarToastEvery = 3,
+}
+
 -- Predicted HP (SWING_SPEC section 10): your block's bar and crack stages show each counted contact's damage at once,
 -- before the server has it. A sent batch the server hasn't answered (TapSeq) within MaxAge seconds stops counting.
 SwingConfig.Predict = { MaxAge = 2 }

@@ -167,8 +167,13 @@ return function(sources)
 	-- The tap cap (TapService) against a fake clock ---------------------------------------------------
 	local clock = 0
 	local warnings = {}
+	local landed = 0 -- taps that reached the block
+	local heartbeat -- the server's per-frame sampler (TapService.Start connects it)
+	local playersHere = {}
 	local fakeServer = {
-		Economy = { RecordTaps = function() end },
+		Economy = { RecordTaps = function(_, count)
+			landed += count
+		end },
 		IceBlockService = { Damage = function(_, _, amount)
 			return amount
 		end },
@@ -185,7 +190,18 @@ return function(sources)
 			if name == "ReplicatedStorage" then
 				return modules
 			end
-			return { PlayerRemoving = { Connect = function() end } }
+			return {
+				PlayerRemoving = { Connect = function() end },
+				Heartbeat = { Connect = function(_, callback)
+					heartbeat = callback
+				end },
+				GetPlayers = function()
+					return playersHere
+				end,
+				IsStudio = function()
+					return false
+				end,
+			}
 		end },
 		script = { Parent = fakeServer },
 		require = function(module)
@@ -227,32 +243,79 @@ return function(sources)
 	fakeServer.IceBlockService.Publish = function()
 		table.insert(order, "Publish")
 	end
-	local inPlot = true
+	local inPlot, distance = true, 3
 	fakeServer.PlotService.InOwnPlot = function()
 		return inPlot
 	end
+	fakeServer.PlotService.BlockDistance = function()
+		return distance
+	end
 	TapService.Start()
 	modules.WaitForChild = nil
+	check(type(heartbeat) == "function", "the server samples where players stand every frame")
 	local attributes = {}
 	local seqPlayer = { Name = "Seq", UserId = 6, SetAttribute = function(_, key, value)
 		attributes[key] = value
 		table.insert(order, key)
 	end }
+	playersHere = { seqPlayer }
+	local function step(seconds) -- (the clock moves on, the sampler runs)
+		clock += seconds
+		heartbeat()
+	end
 	clock = 100
 	onBatch(seqPlayer, 3, 1)
 	check(attributes.TapSeq == 1 and order[1] == "Publish" and order[2] == "TapSeq", "a batch is answered with its TapSeq, after the HP is published")
+	check(landed == 3, "...and its taps land")
 	onBatch(seqPlayer, 2)
-	check(attributes.TapSeq == 1, "a batch without a sequence number is counted, unanswered (an old client)")
+	check(attributes.TapSeq == 1 and landed == 5, "a batch without a sequence number is counted, unanswered (an old client)")
 	for _, bad in { 0, -1, 2.5, 0 / 0, math.huge, "7", 2 ^ 40 } do
 		onBatch(seqPlayer, 1, bad)
 		check(attributes.TapSeq == 1, "a sequence number that isn't a whole number from 1 is ignored (" .. tostring(bad) .. ")")
 	end
-	inPlot = false
-	onBatch(seqPlayer, 2, 2)
-	check(attributes.TapSeq == 2, "taps outside the plot aren't counted, but the batch is still answered")
-	inPlot = true
 	onBatch(seqPlayer, 0, 3)
-	check(attributes.TapSeq == 2, "a batch that isn't a tap count isn't answered")
+	check(attributes.TapSeq == 1, "a batch that isn't a tap count isn't answered")
+
+	-- Range (GameConfig.Taps.MaxDistance, from PlotService.BlockDistance): lag-proof, never a tap from far away
+	local TAPS = modules.GameConfig.Taps
+	check(TAPS.MaxDistance == 9 and TAPS.RangeGrace == 1 and TAPS.RangeWait == 0.3, "taps count within 9 studs, with a 1 s grace and a 0.3 s wait")
+	step(0.2)
+	distance = 12 -- walked off after the contact: the batch arrives with the player out of range
+	landed = 0
+	onBatch(seqPlayer, 2, 2)
+	check(attributes.TapSeq == 2 and landed == 2, "a batch from a player in range within the last second counts (lag: they walked off since)")
+	step(1.5) -- (out of range for more than the grace)
+	landed = 0
+	onBatch(seqPlayer, 2, 3)
+	check(attributes.TapSeq == 2 and landed == 0, "a batch from a player not seen in range waits (their position may be on its way)")
+	step(0.15)
+	check(attributes.TapSeq == 2 and landed == 0, "...still waiting")
+	distance = 5.6 -- the dash's end reaches the server
+	step(0.12)
+	check(attributes.TapSeq == 3 and landed == 2, "...and lands once they're seen in range")
+	distance = 30
+	step(1.5)
+	landed = 0
+	onBatch(seqPlayer, 1, 4)
+	onBatch(seqPlayer, 1, 5)
+	step(0.15)
+	check(attributes.TapSeq == 3 and landed == 0, "far from the block: the batches wait...")
+	step(0.2)
+	check(attributes.TapSeq == 5 and landed == 0, "...and are dropped after RangeWait, still answered in order")
+	step(1.5)
+	onBatch(seqPlayer, 1, 6)
+	onBatch(seqPlayer, 2, 7)
+	distance = 4
+	step(0.15)
+	check(attributes.TapSeq == 7 and landed == 3, "waiting batches land in order once in range")
+	inPlot = false
+	distance = 4
+	step(1.5)
+	landed = 0
+	onBatch(seqPlayer, 2, 8)
+	step(0.4)
+	check(attributes.TapSeq == 8 and landed == 0, "taps from outside the plot aren't counted, but the batch is still answered")
+	inPlot = true
 
 	-- Steady income (Economy.SteadyIncome: crystal bundles and the daily chest): the HUD's rate with the
 	-- permanent bonuses but no rushes, taps at least MonetizationConfig.BundleTapsPerSecond --------------------

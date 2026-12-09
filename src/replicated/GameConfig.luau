@@ -11,6 +11,15 @@ return {
 		MaxPerSecond = 10,
 		BurstSeconds = 1,
 		RateWindowSeconds = 5, -- the HUD's crystals/s counts taps over this window
+		-- A batch's taps count only from within MaxDistance studs (horizontal) of the block's footprint: the longest
+		-- strike distance (SwingConfig.Reach, about 6.7) and room for lag and a dash's end. The server samples where
+		-- each player stands every SampleSeconds; a batch counts if the player was in range within RangeGrace seconds
+		-- (they may have walked off since the contact), and one from a player not seen in range yet waits up to
+		-- RangeWait seconds for their position to arrive (the end of a dash), then is dropped quietly.
+		MaxDistance = 9,
+		SampleSeconds = 0.1,
+		RangeGrace = 1,
+		RangeWait = 0.3,
 	},
 
 	-- The PLOT button (the HUD; GoHome): the server moves you to your plot's tapping spot, facing your ice block, at most

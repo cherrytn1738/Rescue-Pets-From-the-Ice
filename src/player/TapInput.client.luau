@@ -6,6 +6,13 @@
 -- (the cap checked) and TapFeedback shows it. The client only counts taps and sends the total every
 -- GameConfig.Taps.BatchSeconds (TapBatch, with the batch's sequence number: the server answers with TapSeq, which ends
 -- the predicted HP of those taps); the server caps the rate, decides the damage and pays the crystals.
+-- Reach (SWING_SPEC section 6, SwingReach): every swing at your block turns you to face it; a tap from out of reach
+-- dashes you in to your tool's strike distance (its swing timed so the contact comes as the dash ends; clicks during
+-- the dash wait for it; any move input cancels the dash and those clicks), one from too close steps you back, and one
+-- from too far (SwingConfig.Reach.DashFrom) only says "Get closer". While you walk, a click swings where you are. A
+-- contact counts only if the tool reached the ice
+-- (SwingRules.Counts): one that didn't shows no hit and isn't sent, so a tap shown as a hit is one the server takes
+-- (TapService's MaxDistance is well beyond the reach).
 -- Outside your plot, a tap counts on a standing Ice Comet you've walked up to (GameConfig.IceComet.Radius): it asks
 -- once (CometTap) and CometView plays the hit at the swing's contact; the server decides whether you get Comet Power. A
 -- tap near a comet but not close enough (GO! lands you a short walk away) says so: "Walk up to the comet, then tap it!".
@@ -19,10 +26,13 @@ local UserInputService = game:GetService("UserInputService")
 
 local GameConfig = require(ReplicatedStorage.GameConfig)
 local MapConfig = require(ReplicatedStorage.MapConfig)
+local SwingConfig = require(ReplicatedStorage.SwingConfig)
+local SwingRules = require(ReplicatedStorage.SwingRules)
 local UIKit = require(ReplicatedStorage.UIKit)
 local CometView = require(script.Parent.CometView)
 local PickSwing = require(script.Parent.PickSwing)
 local Spotlight = require(script.Parent.Spotlight)
+local SwingReach = require(script.Parent.SwingReach)
 local TapFeedback = require(script.Parent.TapFeedback)
 local Banners = require(script.Parent.Banners)
 
@@ -92,13 +102,93 @@ local TAP_KEYS = {
 -- a click taps, so Space always jumps. (Phones keep their jump button.)
 local SINK_KEYS = { Enum.KeyCode.ButtonA }
 
--- Studio only: SwingContact fires at each of your contacts on your block (counted: true or false), for the swing
--- checks and tools/record_swings.py.
+-- Studio only: SwingContact fires at each of your contacts on your block (counted, reached, distance off the face), for
+-- the swing checks and tools/record_swings.py.
 local contactEvent: BindableEvent? = nil
 if game:GetService("RunService"):IsStudio() then
 	contactEvent = Instance.new("BindableEvent")
 	contactEvent.Name = "SwingContact"
 	contactEvent.Parent = script
+end
+
+-- The held tool's family and the tier it swings as (an exclusive tool borrows a tier's swing: SwingTier).
+local function heldSwing(): (string?, number?)
+	local tool = player.Character and player.Character:FindFirstChild(PickSwing.ToolName)
+	if not tool then
+		return nil, nil
+	end
+	local family = tool:GetAttribute("Family")
+	local tier = tool:GetAttribute("SwingTier") or tool:GetAttribute("Tier")
+	return if type(family) == "string" then family else nil, if type(tier) == "number" then tier else nil
+end
+
+-- A contact on your block: counted (the cap checked) only if the tool reached the ice.
+local function onBlockContact(hit)
+	local family, tier = heldSwing()
+	local distance = SwingReach.Distance()
+	local reached = distance == nil or SwingRules.Counts(distance, SwingRules.StrikeDistance(family, tier))
+	local counted = reached and takeToken()
+	if counted then
+		pending += 1
+	end
+	TapFeedback.Contact(hit, counted, reached)
+	if contactEvent then
+		contactEvent:Fire(counted, reached, distance)
+	end
+end
+local function onBlockStart(secondsToContact: number)
+	SwingReach.Face(secondsToContact + SwingConfig.Reach.AutoRotateAfter)
+end
+local function swingAtBlock()
+	PickSwing.Click(onBlockContact, onBlockStart)
+end
+
+local tooFarAt = -math.huge
+local dashSwing = nil -- a dash's swing, not started yet: { cancelled }
+local queued = 0 -- clicks made during that dash, waiting for its swing (at most the swing buffer's size)
+SwingReach.OnCancel(function()
+	if dashSwing then
+		dashSwing.cancelled = true
+		dashSwing = nil
+	end
+	queued = 0
+	PickSwing.ClearBuffer()
+end)
+
+local function tapBlock()
+	local family, tier = heldSwing()
+	local plan = SwingReach.Plan(family, tier)
+	if plan.Action == "TooFar" then
+		if os.clock() - tooFarAt > SwingConfig.Reach.TooFarToastEvery then
+			tooFarAt = os.clock()
+			Banners.Toast("Get closer to your ice!", "Blue")
+		end
+		return
+	end
+	if dashSwing then
+		queued = math.min(queued + 1, SwingConfig.Rhythm.BufferSize)
+		return
+	end
+	-- (walking: the swing happens where you are, and counts only if the tool reaches the ice)
+	if (plan.Action == "Dash" or plan.Action == "StepBack") and not SwingReach.Moving() and not SwingReach.Steering() then
+		local swing = { cancelled = false }
+		dashSwing = swing
+		SwingReach.Move(plan)
+		-- the swing starts so its contact comes as the move ends
+		task.delay(math.max(0, plan.Seconds - PickSwing.ContactDelay()), function()
+			if swing.cancelled then
+				return
+			end
+			dashSwing = nil
+			swingAtBlock()
+			for _ = 1, queued do
+				swingAtBlock()
+			end
+			queued = 0
+		end)
+		return
+	end
+	swingAtBlock()
 end
 
 local function tap(screenPosition: Vector2?)
@@ -129,16 +219,7 @@ local function tap(screenPosition: Vector2?)
 		return
 	end
 	-- the tap is counted at the swing's contact (a click with the swing buffer full is dropped: no swing, no tap)
-	PickSwing.Click(function(hit)
-		local counted = takeToken()
-		if counted then
-			pending += 1
-		end
-		TapFeedback.Contact(hit, counted)
-		if contactEvent then
-			contactEvent:Fire(counted)
-		end
-	end)
+	tapBlock()
 end
 
 UserInputService.InputBegan:Connect(function(input, processed)

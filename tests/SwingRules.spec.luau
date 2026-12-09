@@ -152,5 +152,68 @@ return function(sources)
 	check(R.ShownHp(20, 50, 1) == 1, "never below the held sliver: the final blow is the server's (or its own prediction)")
 	check(R.ShownHp(0.5, 5, 1) == 0.5, "a block already under the sliver shows the server's HP")
 
+	-- Reach (section 6): strike distances, the window, the dash, and the client never counting a tap the server drops
+	local REACH = SwingConfig.Reach
+	local GameConfig = loadPure("GameConfig")
+	for family, expected in { Sword = 5.2, Axe = 5.4, Pick = 5.6, Hammer = 5.8, Spear = 6.2 } do
+		check(near(R.StrikeDistance(family, 1), expected, 1e-9), `{family}'s strike distance at tier 1 is {expected} studs (the spec's guess)`)
+		check(near(R.StrikeDistance(family, 18), expected + 17 * 0.03, 1e-9), `...growing 0.03 a tier as the heads grow ({family})`)
+	end
+	check(R.StrikeDistance(nil, nil) == R.StrikeDistance("Pick", 1), "no tool: the pick's")
+	local longest = 0
+	for _, family in SwingConfig.FamilyOrder do
+		for tier = 1, 20 do
+			longest = math.max(longest, R.StrikeDistance(family, tier))
+		end
+	end
+	check(longest <= 6.8, "the longest strike distance is about 6.7 studs (the spear at tier 20)")
+	-- the client counts a contact only where the server surely takes it (room for lag and a dash's end)
+	-- (the server also takes a tap from where you stood up to RangeGrace ago, and waits RangeWait for a dash's end)
+	check(longest + REACH.Outside + REACH.CountSlack <= GameConfig.Taps.MaxDistance - 1,
+		"a contact counts on the client only at least a stud inside the server's range (the server never drops a hit you saw)")
+	check(GameConfig.Taps.MaxDistance == 9, "the server takes taps from within 9 studs of the block")
+
+	check(R.FaceDistance(Vector3.new(0, 5, 0), 5, 5) == 0, "inside the footprint: 0")
+	check(near(R.FaceDistance(Vector3.new(0, 3, 11), 5, 5), 6, 1e-9), "straight out from a face: the gap")
+	check(near(R.FaceDistance(Vector3.new(8, 0, -9), 5, 5), 5, 1e-9), "off a corner: the diagonal (3, 4 -> 5)")
+
+	local strike = 5.6
+	check(R.ReachAction(5.6, strike) == "Swing" and R.ReachAction(5.0, strike) == "Swing" and R.ReachAction(5.75, strike) == "Swing",
+		"within strike -0.6 / +0.15: the swing starts in place")
+	check(R.ReachAction(5.9, strike) == "Dash" and R.ReachAction(24, strike) == "Dash", "further out, up to 24 studs: a dash in")
+	check(R.ReachAction(24.5, strike) == "TooFar", "beyond 24 studs: no swing")
+	check(R.ReachAction(4.9, strike) == "StepBack", "too close: a step back")
+	check(R.Counts(strike + 0.15, strike) and R.Counts(strike + 0.15 + REACH.CountSlack, strike), "a contact from the window's edge counts")
+	check(not R.Counts(strike + 0.15 + REACH.CountSlack + 0.01, strike), "...one further out doesn't (the tool didn't reach the ice)")
+
+	-- the dash: 40 studs a second, eased in and out over 0.06 s
+	local speed, ease = REACH.DashSpeed, REACH.DashEase
+	check(speed == 40 and ease == 0.06, "the dash runs at 40 studs a second, eased over 0.06 s")
+	check(near(R.DashSeconds(18.4, speed, ease), 18.4 / 40 + 0.06, 1e-9), "an 18.4-stud dash takes 0.52 s")
+	check(R.DashSeconds(0, speed, ease) == 0, "no distance, no dash")
+	for _, distance in { 0.5, 2, 2.4, 6, 18.4 } do
+		local total = R.DashSeconds(distance, speed, ease)
+		check(near(R.DashTravel(total, distance, speed, ease), distance, 1e-9), `a dash of {distance} studs ends exactly there`)
+		local sum, steps, fastest, behind = 0, 2000, 0, 0
+		for i = 1, steps do
+			local t = (i - 0.5) / steps * total
+			local v = R.DashSpeed(t, distance, speed, ease)
+			sum += v * total / steps
+			fastest = math.max(fastest, v)
+			behind = math.max(behind, R.DashTravel(t - total / steps, distance, speed, ease) - R.DashTravel(t, distance, speed, ease))
+		end
+		check(near(sum, distance, distance * 0.002), `...its speed adds up to its length ({distance})`)
+		check(fastest <= speed + 1e-9, `...never faster than 40 studs a second ({distance})`)
+		check(behind <= 1e-9, `...never moving back ({distance})`)
+		check(R.DashSpeed(0, distance, speed, ease) == 0 and R.DashSpeed(total, distance, speed, ease) == 0, `...from and to a standstill ({distance})`)
+	end
+	-- where it ends: on the face toward the camera, at the strike distance, level with you along it (Vector3s are 32-bit)
+	local spot, normal = R.DashTarget(Vector3.new(2, 0, 15), Vector3.new(0.2, 0, 1), 5, 5, strike)
+	check(normal == Vector3.new(0, 0, 1) and near(spot.Z, 5 + strike, 1e-4) and spot.X == 2, "the camera in front: the front face, straight in")
+	spot, normal = R.DashTarget(Vector3.new(0, 0, 15), Vector3.new(-1, 0, 0.3), 5, 5, strike)
+	check(normal == Vector3.new(-1, 0, 0) and near(spot.X, -(5 + strike), 1e-4), "the camera to the left: the left face")
+	spot = R.DashTarget(Vector3.new(20, 0, 15), Vector3.new(0, 0, 1), 5, 5, strike)
+	check(spot.X == 3, "...kept off the corners (60% of the half width)")
+
 	return passed
 end

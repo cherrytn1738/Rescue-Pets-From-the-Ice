@@ -48,6 +48,8 @@ local LuckService = require(script.Parent.LuckService)
 local SocialService = require(script.Parent.SocialService)
 local DailyService = require(script.Parent.DailyService)
 local DailyRules = require(ReplicatedStorage.DailyRules)
+local GameConfig = require(ReplicatedStorage.GameConfig)
+local SwingRules = require(ReplicatedStorage.SwingRules)
 local BlockRules = require(ReplicatedStorage.BlockRules)
 local RevealRules = require(ReplicatedStorage.RevealRules)
 local RouletteConfig = require(ReplicatedStorage.RouletteConfig)
@@ -860,6 +862,26 @@ local ACTIONS = {
 		Run = function()
 			studioOnly()
 			return `Freed {PlotService.ClearDummies()} dummy plots`
+		end,
+	},
+	{
+		Id = "SwingReach", Group = "Player", Label = "Swing: print the target's strike distance and how far they stand from the ice",
+		Run = function(target)
+			local tool = target.Character and target.Character:FindFirstChild("IceTool")
+			local family = tool and tool:GetAttribute("Family")
+			local tier = tool and (tool:GetAttribute("SwingTier") or tool:GetAttribute("Tier"))
+			family = if type(family) == "string" then family else nil
+			tier = if type(tier) == "number" then tier else nil
+			local strike = SwingRules.StrikeDistance(family, tier)
+			local distance = PlotService.BlockDistance(target)
+			if not distance then
+				fail(`{target.Name} has no plot or no character`)
+			end
+			local action = SwingRules.ReachAction(distance, strike)
+			local line = string.format("%s holds %s (tier %s): strike distance %.2f studs; stands %.2f studs from the ice's face: a click would %s; the server takes taps from within %.1f studs",
+				target.Name, family or "nothing", tostring(tier or "-"), strike, distance, action, GameConfig.Taps.MaxDistance)
+			print("[Swing] " .. line)
+			return line
 		end,
 	},
 	{

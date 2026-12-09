@@ -4,8 +4,11 @@ Sword or Spear). Played with the local character's Animator, so every player see
 replicate from its owner). The plan is store-assets/visual-review/swings/SWING_SPEC.md.
  * Contact first (section 3): a click starts a swing and nothing else. Everything the hit shows (the chips, the sound,
    the "+N", the block's squash, the camera nudge) and the counted tap come at the swing's contact:
-   PickSwing.Click(onContact) calls onContact there with { Tool, Tip } (the tool's Tip attachment's position then).
-   Today's animations: the contact is the family's ImpactAt.
+   PickSwing.Click(onContact, onStart) calls onContact there with { Tool, Tip } (the tool's Tip attachment's position
+   then); onStart(secondsToContact), if given, as the swing starts (SwingReach turns you to face the ice).
+   Today's animations: the contact is the family's ImpactAt. PickSwing.ContactDelay() is a fresh swing's time to its
+   contact (a dash is timed so the contact comes as it ends); PickSwing.ClearBuffer() drops the clicks waiting (a
+   cancelled dash).
  * One click, one swing, one contact: a click while a swing hasn't reached its contact waits in the buffer
    (SwingRules.Buffer: at most SwingConfig.Rhythm.BufferSize, none older than BufferMaxAge; a click with the buffer full
    is dropped, no swing and no tap) and starts at that contact. Nothing cuts a swing before its contact. A swing that
@@ -39,6 +42,7 @@ local lastVariant: string? = nil
 local lastFamily: string? = nil
 local lastStart: number? = nil
 local current = nil -- the swing in progress: { onContact, tool, family?, contacted }
+-- (a click: { contact = onContact, start = onStart? })
 local buffer = SwingRules.Buffer(SwingConfig.Rhythm)
 
 local function tracksFor(character: Model)
@@ -98,18 +102,29 @@ local function contact(swing)
 	if not ok then
 		warn("[Swing] " .. tostring(err))
 	end
-	local clickedAt, onContact = buffer:Take(os.clock())
+	local clickedAt, click = buffer:Take(os.clock())
 	if clickedAt then
-		start(onContact)
+		start(click)
 	end
 end
 
-function start(onContact)
+local function began(click, seconds: number)
+	if click.start then
+		local ok, err = pcall(click.start, seconds)
+		if not ok then
+			warn("[Swing] " .. tostring(err))
+		end
+	end
+end
+
+function start(click)
+	local onContact = click.contact
 	local swing = { onContact = onContact, contacted = false }
 	current = swing
 	local character = player.Character
 	local tool = character and character:FindFirstChild(PickSwing.ToolName)
 	if not tool or not tool:IsA("Tool") then
+		began(click, 0)
 		task.defer(contact, swing) -- (nothing to swing: the hit lands at once)
 		return
 	end
@@ -127,6 +142,7 @@ function start(onContact)
 	local track = tracks and tracks[variant]
 	if not track then
 		defaultSlash(tool)
+		began(click, SwingConfig.DefaultSlashContact)
 		task.delay(SwingConfig.DefaultSlashContact, contact, swing)
 		return
 	end
@@ -154,17 +170,43 @@ function start(onContact)
 			return current == swing -- (not when the next swing already followed it)
 		end)
 	end
-	task.delay(math.max(0, family.ImpactAt - startAt) / speed, contact, swing)
+	local toContact = math.max(0, family.ImpactAt - startAt) / speed
+	began(click, toContact)
+	task.delay(toContact, contact, swing)
 end
 
 -- A click: swing now, or wait for the swing in progress to reach its contact. onContact(hit) runs at this click's
 -- contact. Returns false when the click is dropped (the buffer is full: no swing, no tap).
-function PickSwing.Click(onContact: ({ Tool: Tool?, Tip: Vector3? }) -> ()): boolean
+function PickSwing.Click(onContact: ({ Tool: Tool?, Tip: Vector3? }) -> (), onStart: ((number) -> ())?): boolean
+	local click = { contact = onContact, start = onStart }
 	if current and not current.contacted then
-		return buffer:Push(os.clock(), onContact)
+		return buffer:Push(os.clock(), click)
 	end
-	start(onContact)
+	start(click)
 	return true
+end
+
+-- A fresh swing's time from its start to its contact, for the tool in your hand.
+function PickSwing.ContactDelay(): number
+	local character = player.Character
+	local tool = character and character:FindFirstChild(PickSwing.ToolName)
+	if not tool or not tool:IsA("Tool") then
+		return 0
+	end
+	local tracks = tracksFor(character)
+	local family = SwingConfig.Swing(tool:GetAttribute("Family"), tool:GetAttribute("SwingTier") or tool:GetAttribute("Tier"))
+	if tracks and not tracks[family.Variants[1]] then
+		family = SwingConfig.Family(tool:GetAttribute("Family"))
+	end
+	if not tracks or not next(tracks) then
+		return SwingConfig.DefaultSlashContact
+	end
+	return family.ImpactAt
+end
+
+-- Drops the clicks waiting for the swing in progress (a cancelled dash).
+function PickSwing.ClearBuffer()
+	buffer:Clear()
 end
 
 -- The variant last played (the visual review's swing shots).

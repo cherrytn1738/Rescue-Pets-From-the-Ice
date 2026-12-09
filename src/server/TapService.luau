@@ -4,7 +4,11 @@ only.
 
 The client counts taps and sends the total every GameConfig.Taps.BatchSeconds on TapBatch. The
 server:
- - accepts a whole number only, and only while the player stands in their own plot;
+ - accepts a whole number only, and only from near the player's own block: within MaxDistance studs of its footprint
+   (PlotService.BlockDistance), in their own plot. Lag-proof: where each player stands is sampled every
+   SampleSeconds, and a batch counts if they were in range within RangeGrace seconds (they may have walked off since
+   the contact); a batch from a player not seen in range yet (their position still on its way: the end of a dash)
+   waits up to RangeWait seconds, then is dropped quietly. Batches are handled in order;
  - allows at most MaxPerSecond taps a second: a bucket that refills at that rate and holds at most
    BurstSeconds' worth, so a late batch isn't punished but an autoclicker can't beat the cap. Taps
    over the cap are quietly dropped (no log, no message: a fast clicker isn't a cheater);
@@ -12,12 +16,15 @@ server:
  - answers each batch's sequence number (TapBatch's second argument, a whole number from 1): the block's HP is
    published at once, then the player attribute TapSeq says the batch is counted. The client shows its own taps' damage
    at their contact, before the server has them (SwingRules.ShownHp), and drops that prediction once TapSeq passes the
-   batch, whatever the server made of it (taps over the cap, outside the plot).
+   batch, whatever the server made of it (taps over the cap, out of range). The client never counts a contact from
+   further than its tool reaches (SwingRules.Counts: well inside MaxDistance), so a tap shown as a full hit is one the
+   server takes.
 AddTaps(player, count) is the same path for taps the server makes itself; AutoTaps(player, count) lands the
 Auto Pick pass's taps through the same bucket (so with your own taps they never pass the cap), quietly.
 ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local EconomyRules = require(ReplicatedStorage.EconomyRules)
 local GameConfig = require(ReplicatedStorage.GameConfig)
@@ -33,6 +40,8 @@ local MAX_BATCH = 1000 -- anything bigger isn't a tap count
 local MAX_SEQ = 2 ^ 31
 local buckets = {} -- [player] = { tokens, at }
 local tapListeners = {}
+local nearAt = {} -- [player] = when they were last seen within MaxDistance of their block (os.clock)
+local waiting = {} -- [player] = { { count, seq, until } }: batches waiting for the player to be seen in range
 
 -- callback(player, taps) after taps land (the tutorial and analytics watch the first one).
 function TapService.OnTaps(callback)
@@ -91,27 +100,95 @@ local function validSeq(seq): boolean
 	return type(seq) == "number" and seq == seq and seq % 1 == 0 and seq >= 1 and seq <= MAX_SEQ
 end
 
-local function onBatch(player: Player, count, seq)
-	if type(count) ~= "number" or count ~= count or count % 1 ~= 0 or count < 1 or count > MAX_BATCH then
-		return
+-- Is the player standing near their own block now (in their plot, within MaxDistance of its footprint)?
+function TapService.InRange(player: Player): boolean
+	if not PlotService.InOwnPlot(player) then
+		return false
 	end
-	if PlotService.InOwnPlot(player) then
-		local allowed = TapService.Allow(player, count)
-		if allowed > 0 then
-			TapService.AddTaps(player, allowed)
-		end
+	local distance = PlotService.BlockDistance(player)
+	return distance ~= nil and distance <= TAPS.MaxDistance
+end
+
+-- In range now, or within the last RangeGrace seconds.
+local function nearEnough(player: Player, now: number): boolean
+	if TapService.InRange(player) then
+		nearAt[player] = now
+		return true
 	end
+	local at = nearAt[player]
+	return at ~= nil and now - at <= TAPS.RangeGrace
+end
+
+local function answer(player: Player, seq)
 	if validSeq(seq) then
 		IceBlockService.Publish(player) -- (the HP first: the client's prediction ends with TapSeq)
 		player:SetAttribute("TapSeq", seq)
 	end
 end
 
+-- The player's waiting batches, oldest first: each lands once they're seen near enough, or is dropped when its wait is
+-- over; a batch never overtakes an older one.
+local function flush(player: Player, now: number)
+	local queue = waiting[player]
+	while queue and queue[1] do
+		local batch = queue[1]
+		if nearEnough(player, now) then
+			local allowed = TapService.Allow(player, batch.count)
+			if allowed > 0 then
+				TapService.AddTaps(player, allowed)
+			end
+		elseif now < batch.waitUntil then
+			return
+		elseif RunService:IsStudio() then
+			print(string.format("[Tap] dropped %d tap(s) from %s: %.1f studs from the ice (taps count within %.1f)", batch.count,
+				player.Name, PlotService.BlockDistance(player) or -1, TAPS.MaxDistance))
+		end
+		table.remove(queue, 1)
+		answer(player, batch.seq)
+	end
+	waiting[player] = nil
+end
+
+local function onBatch(player: Player, count, seq)
+	if type(count) ~= "number" or count ~= count or count % 1 ~= 0 or count < 1 or count > MAX_BATCH then
+		return
+	end
+	local now = os.clock()
+	local queue = waiting[player] or {}
+	waiting[player] = queue
+	if #queue >= 20 then
+		return -- (a flood while out of range: not even answered)
+	end
+	table.insert(queue, { count = count, seq = seq, waitUntil = now + TAPS.RangeWait })
+	flush(player, now)
+end
+
+-- Every SampleSeconds: where each player stands (in range or not), and their waiting batches.
+local sampledAt = -math.huge
+local function sample()
+	local now = os.clock()
+	if now - sampledAt < TAPS.SampleSeconds then
+		return
+	end
+	sampledAt = now
+	for _, player in Players:GetPlayers() do
+		if TapService.InRange(player) then
+			nearAt[player] = now
+		end
+	end
+	for player in waiting do
+		flush(player, now)
+	end
+end
+
 function TapService.Start()
 	local remote = ReplicatedStorage:WaitForChild("TapBatch") :: RemoteEvent
 	remote.OnServerEvent:Connect(onBatch)
+	RunService.Heartbeat:Connect(sample)
 	Players.PlayerRemoving:Connect(function(player)
 		buckets[player] = nil
+		nearAt[player] = nil
+		waiting[player] = nil
 	end)
 end
 
