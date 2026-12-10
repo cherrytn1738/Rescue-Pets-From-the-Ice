@@ -128,13 +128,22 @@ order", one commit per step; never merged into main by Claude.
    every client). The `Contact` marker replicates; a swing whose marker never comes falls back to its ImpactAt + 0.15 s.
    The tool's tip is read a frame after the marker: the marker fires during the animation step, before the tool's
    parts have moved, and mid-swing that is more than 1.5 studs above the ice. A finisher's chips are twice the others'
-   share. The gate (`SoundRules.OtherSwings`) covers the chips and the sound together; their streak's note counts as 0
-   once their last contact shown is older than the break gap.
+   share. The gate (`SoundRules.OtherSwings`) covers the chips and the sound together. Since 2026-12-10 their impact is
+   never pitched: the streak lives on the note layer, which only its owner hears.
    - Measured in a 2-player test: the marker replicates (28 of 31 contacts; the rest by the fallback). The hit-stop
      replicates only roughly: the owner's speed change reaches the other screen late (about 120 ms after the swing
      starts) and for one frame, on 3 of 6 swings, because the stop is shorter than Roblox's replication of a track's
      speed. Making it exact would mean the other screens playing the stop themselves at the marker (and ignoring the
-     late replicated one); not done.
+     late replicated one); not done then.
+6. **Fixes, 2026-12-10.**
+   - The other screens now play a finisher's hit-stop themselves at its `Contact` marker (`ToolFX` `hitStop`: the
+     finisher and its stance track at speed 0 for `SwingRules.FinisherTiming`'s `HitStop`, then back). Measured in a
+     2-player test (a tier-5 sword): on the watching screen all 4 finishers stood at speed 0 from the marker for
+     100-150 ms, then went on at their own speed.
+   - The sword's SlashLeft top: the arm less across the chest, the elbow straighter, the wrist less cocked. The
+     Starbreaker's pommel went 0.06 into the chest there in the game; now 0.01 clear, its contact 0.05 into the ice.
+   - Re-measured (`tools/swing_numbers.py`, 49 swings, a fresh save without owned passes and the block at level 400):
+     no problems; every contact within 0.19 into and 0.04 short of the ice.
 
 The aim is a tool swing that feels fluid and satisfying. The tool really hits the ice, and the hit lands at contact, not
 on the click. The body swings rather than crunches. There's a rhythm when tapping fast, and every tier feels a little
@@ -515,7 +524,7 @@ the hold.
 - **Other players** see your impact as well as your swing.
   - Their client listens for the `Contact` marker on your replicated swing track (ToolFX already watches
     `AnimationPlayed`).
-  - At it: half the chips at your tool's tip, and the impact layer only (no whoosh or crackle), −10 dB, as a 3D sound
+  - At it: half the chips at your tool's tip, and the impact layer only (no whoosh, note or sparkle), −10 dB, as a 3D sound
     fading out by 60 studs. No nudge.
   - Throttled per other player: at most 4 impacts a second with effects, and 12 a second from everyone together. In
     fast chop, every second or third contact. None beyond 70 studs (`EffectsConfig.Rules.OtherPlotDistance`).
@@ -549,7 +558,7 @@ A tuning panel for feel, in Play.
 | Trail | start transparency (0–1), lifetime (0.02–0.3 s), width (×0.5–2) |
 | Weight | the tier curve's factors (section 8) |
 | Rhythm | buffer size (0–3), buffer age (0.1–0.6 s), cancel after (0–80 ms), fast chop from / until (2–8 a second), rate smoothing (0.1–0.8) |
-| Sound | per layer (whoosh, impact, body, crackle, tink, finisher): volume (−30 to +6 dB), pitch (×0.5–1.5), pitch jitter (0–15%), offset ms (0–60) |
+| Sound | per layer (whoosh, impact, note, body, sparkle, finisher): volume (−30 to +6 dB), pitch (×0.5–1.5), pitch jitter (0–15%), offset ms (0–60) |
 
 **How live poses work:**
 - The Lab rebuilds the picked swing's KeyframeSequence from the edited pose tables, 0.2 s after a slider stops.
@@ -571,65 +580,98 @@ A tuning panel for feel, in Play.
 
 ## 13. Problem 10: sound (the most important)
 
-There are five layers per contact, plus the whoosh before it. All are original sounds made by `tools/make_sfx.py` (new
-generators beside `tap_ice`, `crack`, `crunch`, `crackle`) and uploaded as the group. Their ids go into
-`AudioConfig.Files`, each with its source and licence noted. If Roblox refuses an audio upload, the uploader stops and
-the message gets reported.
+The sounds are in palette style A (chosen by the developer on 2026-12-10 from
+`store-assets/visual-review/swings-preview/sound-palette/`): satisfying rather than realistic. All are original sounds
+made by `tools/make_sfx.py` (`swing_thock`, `swing_crunch`, `swing_impact`, `swing_note`, `swing_body`,
+`swing_sparkle`, `finisher_impact`, `crescendo_bloom`, `crescendo_shimmer`; the whooshes `whoosh`, `finisher_whoosh`)
+and uploaded as the group. Their ids go into `AudioConfig.Files`, each with its source and licence noted. If Roblox
+refuses an audio upload, the uploader stops and the message gets reported.
 
-| Layer | When | Variants | Base volume | Pitch jitter | Character by family |
+| Layer | When | Files | Base volume | Pitch jitter | What it is |
 |---|---|---|---|---|---|
-| Whoosh | `StrikeStart` marker | 4 per family | −14 dB | ±6% | Pick: short airy swish. Hammer: low, slow "whoom". Axe: chopping swish. Sword: thin bright swish with a ring. Spear: a short dart. |
-| Impact | Contact | 5 per family | −4 dB | ±5% | Pick: a sharp "chink" + crunch. Hammer: a deep thud + crunch. Axe: a solid chop into ice. Sword: a glassy slice. Spear: a stab with a crack. |
-| Body | Contact, from w = 0.3 | 3 | see section 8 | ±4% | a low thump, the same for all families, rising with the tier |
-| Ice crackle | Contact + 20–60 ms (random) | 6 | −12 dB | ±8% | granular ice tinkle, after the impact |
-| Crystal tink | Contact (the "+N") | today's tap sounds | −18 dB | none | the Rhythm Streak's note (section 14), which replaces today's rising streak pitch |
-| Finisher | The final blow: whoosh, then impact | 3 | −2 dB | ±4% | a longer, deeper whoosh; a crunch + boom + glass burst, before the shatter and the jingle |
+| Whoosh | the strike's start | 1 per family | −14 dB | ±6% | soft and airy (unchanged) |
+| Impact | contact | 3 per family | −4 dB | ±3% | the family's crisp rounded thock + a short hard-candy crunch. Never pitched by the streak |
+| Note | contact | 1 per family | −9 dB | none | the family's marimba note on C: the only layer the streak's scale pitches (do on a lone tap) |
+| Body | contact, from w = 0.3 | 1 | see section 8 | ±4% | a soft low-mid thump at 120 Hz, with harmonics at 240 and 360 Hz so phone speakers still give it |
+| Sparkle | contact + 8–25 ms | 2 | −27 dB | none | a quiet tiny-bell sparkle tuned to C (in place of the old crackle) |
+| Finisher | the final blow: whoosh, then impact | 2 | −2 dB | ±4% | a longer whoosh; a big thock, crunch, thump and a cascade of tiny bells, before the shatter and the jingle |
+| Chord | the Crescendo (section 14), or a final blow mid-streak | the family's note | −8 dB | none | the note strummed at the voicing's semitones (`Streak.Strum` apart), with `CrescendoBloom` under it (−11 dB) and, on the big one, `CrescendoShimmer` (−9 dB) |
+| Fizzle | a streak breaks | the family's note | −12 dB | none | three notes falling from where it was (0, −5, −8 semitones), 70 ms apart, each 3 dB quieter |
 
-- **Tier:** the impact pitch drops to ×0.78 and the whoosh to ×0.82 by tier 18, and the body layer rises (section 8).
+- **Each family its own timbre inside style A:**
+  - Pick: bright (as in the palette), note C5.
+  - Hammer: a deeper, woodier thock, a lower marimba (C4), a longer, lower crunch.
+  - Axe: a solid woody chop thock, a warmer C5.
+  - Sword: a glassier thock with a hint of ring (C7), a C6 note that rings a little longer.
+  - Spear: a short, tight tick-thock, a short C5.
+- **Tier:** the impact pitch drops to ×0.78 and the whoosh to ×0.82 by tier 18 (a lower, fuller hit), and the body
+  layer rises (section 8). The note keeps the scale's pitch.
+- **Short and even:** impacts are 0.09–0.15 s, with almost nothing at 3–6 kHz (no rasp: under 1.1% of a tap's energy
+  there in the preview pack), all at the same loudness.
 - **No machine-gun at 10 a second:**
-  - Each layer draws from a shuffle bag: never the last two variants again.
-  - Each play gets a random volume of ±1.5 dB.
-  - At most 3 impacts at once; a fourth takes the oldest's voice with a 25 ms fade.
+  - The impacts draw from a shuffle bag: never the last variant again (with 4 or more, never the last two).
+  - Each play gets a random volume of ±1 dB.
+  - At most 3 impacts (and 3 notes) at once; a fourth takes the oldest's voice with a 25 ms fade.
   - At 6 a second and over:
-    - impacts end at 140 ms;
+    - impacts end at 120 ms;
     - the whoosh plays on every other swing at −6 dB, never within 70 ms of the last;
-    - the crackle drops 3 dB;
+    - the sparkle drops 3 dB;
     - an accent pattern (strong, weak, weak: +2 dB on the strong one, volume only) makes a rhythm instead of a buzz.
-- **The Rhythm Streak's note** (section 14) goes on the impact and the crystal tink, on top of the tier's pitch. While a
-  streak plays, the impact's pitch jitter drops to ±1%, so the notes read as notes.
-- **Others' impacts:** as in section 11.
+- **32 files to upload:** 5 whooshes, 15 impacts, 5 notes, the body, 2 sparkles, the finisher's whoosh and impact, the
+  Crescendo's bloom and shimmer. The chords and the fizzle reuse the notes. Until they are uploaded, a contact plays the
+  old `Tap`.
+- **Recordings later:** a WAV in `store-assets/audio/recordings/<layer>/` (`crunch`, `thock_<family>`, `note_<family>`,
+  `sparkle`, `thump`; that folder's README) replaces that synthesised layer the next time `make_sfx.py` runs: trimmed to
+  the layer's length, band-limited to its range, set to its level.
+- **Others' impacts:** as in section 11 (the impact only: never your notes or chords).
 - **Reduced effects** doesn't change sounds. The Sound effects volume (Settings) applies to every layer, through
   `Audio`.
+- **The preview pack:** `python tools/swing_sound_preview.py` mixes the files with the game's numbers into
+  `store-assets/visual-review/swings-preview/sound-final/` (WAVs, each with a `_phone` version; not in Git).
 
-## 14. The Rhythm Streak (added at checkpoint 2)
+## 14. The Rhythm Streak (added at checkpoint 2; a cycle since 2026-12-10)
 
-Keep landing strikes in rhythm and each strike climbs a musical scale and hits the ice harder. Stop for a moment and it
-fizzles out.
+Keep landing strikes in rhythm and the strikes climb a musical scale, do to high do, and the 32nd lands the Crescendo:
+a chord and a triple-damage hit. Then the climb starts again. Stop for a moment and it fizzles out.
 
 **What counts.** The streak counts your strikes that land: contacts the server counts (within reach, under the 10 a
 second cap), not clicks. Auto Pick's taps neither add to it nor keep it alive, and they never get its bonus.
 
-**Steps.** `step = min(Steps, floor(strikes / HitsPerStep))`.
-- The 6th strike steps up to step 1, the 12th to step 2, and so on. The 48th reaches step 8, the top, and it stays
-  there.
-- A gap longer than `BreakGap` (0.75 s) between two strikes breaks the streak. The count goes back to 0, and the next
-  strike is the first of a new streak.
-- At 5 taps a second the top comes after 9.6 s, at 10 a second after 4.8 s.
+**The cycle.** `HitsPerStep` × `Steps` strikes (4 × 8 = 32).
+- A strike's place in the cycle: `position = (strikes − 1) % 32 + 1`; its note: `step = ceil(position / 4)`. Strikes
+  1–4 are do, 5–8 re, …, 29–32 high do.
+- The cycle's last strike (32, 64, 96, …) is the **Crescendo**. The next strike is do again.
+- Every `BigEvery`-th (4th) Crescendo in a row is the **big** one.
+- A gap longer than `BreakGap` (0.75 s) between two strikes breaks the streak: the count goes back to 0, and the next
+  strike is the first of a new one. A rescue ends it too.
+- At 10 taps a second a cycle takes 3.2 s; at 5 a second, 6.4 s.
 
-**Notes.** Steps 1–8 are one octave of the major scale above `BaseNote`: do, re, mi, fa, sol, la, ti, high do
-(+0, 2, 4, 5, 7, 9, 11, 12 semitones).
-- Step 0 plays the tier's own pitch, which is do. Step 1 sounds the same note; the meter shows it.
-- The note goes on the impact layer and the crystal tink, on top of the tier's pitch (section 8). The whoosh, body and
-  crackle are left alone.
-- At the top step the high do holds, and every strike adds a Sparkle layer.
-- The fast chop's accent is volume only, so it never fights the scale.
+**Notes.** Steps 1–8 are one octave of the major scale above `BaseNote`: +0, 2, 4, 5, 7, 9, 11, 12 semitones. The
+note layer (section 13) plays it; nothing else is pitched by the streak. The fast chop's accent is volume only.
 
-**Damage.** A strike's damage to the ice is `TapDamage × min(MaxMultiplier, 1 + BonusPerStep × step)`: +6.25% a step,
-×1.5 at the top. Crystals per tap don't change.
-- The server pays crystals from the damage without the streak (`IceBlockService.Damage`'s ice-only extra).
-- The "+N" (`TapValue`) stays the same.
+**The Crescendo.** On the 32nd strike:
+- the chord: do-mi-sol-do in the cycle's voicing (`Voicings`, one per Crescendo in turn: {0, 4, 7, 12},
+  {4, 7, 12, 16}, {−5, 0, 4, 7, 12}, {0, 7, 12, 16}), strummed; the big one is `BigVoicing` {−12, 0, 4, 7, 12, 16} with
+  the shimmer;
+- `Crescendo` (×3) damage on that hit;
+- the animation (`Crescendo`, `StreakMeter`): the 8 pips light up together and burst into sparkles, a gold ring
+  ripples out from the block's base (a little wider on the big one, with a second ring), the tool flashes (its aura's
+  flare and a gold highlight; not with reduced effects), and a gold "x3" pops out over the hit.
 
-**The server is in charge** (`TapService`, the rules pure in `SwingRules`).
+**Damage.** A strike's damage to the ice is `TapDamage × multiplier`:
+- its note's: `1 + BonusPerStep × (step − 1)` (×1 at do, +8% a note, ×1.56 at high do), or `Crescendo` (×3) on the
+  Crescendo. It resets with the cycle.
+- Crystals per tap don't change: the server pays crystals from the damage without the streak (`IceBlockService.Damage`'s
+  ice-only extra), and the "+N" (`TapValue`) stays the same.
+- The server caps a batch's multiplier at `SwingRules.StreakCap` (the larger of the Crescendo and the top note).
+
+**A final blow.**
+- With no streak showing (5 strikes or fewer): the finisher alone.
+- During a streak: the finisher plays the cycle's chord (its voicing, not the big one), and the streak ends with no
+  fizzle.
+- On a Crescendo: the Crescendo's chord with the finisher. Never two chords.
+
+**The server is in charge** (`TapService`, the rules pure in `SwingRules`: `ServerStreak`, `StreakStrikeMultiplier`).
 - `TapBatch(count, seq, streak)`: `streak` is the client's strike count after the batch's last tap.
 - The server keeps its own count per player and when it last counted taps. For each batch it counts:
   - Its own break: if no batch came for `BreakGap + BatchSeconds + ServerLag` (0.75 + 0.25 + 0.4 s), its count starts
@@ -638,63 +680,75 @@ second cap), not clicks. Auto Pick's taps neither add to it nor keep it alive, a
   - The batch's strike count is the lower of the client's claim and that bound. A lower claim can only lose the
     player damage, so it's safe to trust; this is how the client reports a break it saw inside the 0.25 s batches.
   - Each tap gets its strike number (a break inside the batch splits it: the old streak's tail, then a new one) and
-    that strike's multiplier.
-- It publishes the player attributes `Streak` (its count) and `StreakStep` (other players' clients play your impacts at
-  that note, quieter: section 11). It writes them before `TapSeq`, so the client reads them with the batch's answer.
+    that strike's multiplier, the Crescendo's included.
+- It publishes the player attributes `Streak` (its count) and `StreakStep` (that count's note). It writes them before
+  `TapSeq`, so the client reads them with the batch's answer.
 - A rescue ends the streak on the server: its count goes to 0.
 - A player who claims no break when there was one gains at most the `ServerLag` slack. They can't climb faster than
-  the cap allows.
+  the cap allows, so a Crescendo can't come early.
 
-**The client predicts it** (`SwingRules.Streak`, the same rules).
-- At each counted contact: the strike count, its step, its note, its multiplier. The predicted damage
-  (`TapDamage × multiplier`) goes into the ledger for the HP bar and the crack stages (section 10).
-- The final-blow prediction (`SwingRules.FinalBlow`) uses the strike's multiplied damage.
-- `BreakGap` after the last strike, the client breaks the streak itself: the fizzle and the meter's shatter.
+**The client predicts it** (`SwingRules.Streak`, the same rules; `SwingStreak`).
+- At each counted contact: the strike count, its position, step, note, multiplier and whether it's a Crescendo (and the
+  big one). The predicted damage (`TapDamage × multiplier`) goes into the ledger for the HP bar and the crack stages
+  (section 10).
+- The final-blow prediction (`SwingRules.FinalBlow`) uses the next strike's multiplier, the Crescendo's included.
+- `BreakGap` after the last strike, the client breaks the streak itself: the fizzle and the meter's shatter (only once
+  the streak shows).
 - When `TapSeq` answers a batch, the client compares the server's `Streak` with its own count when it sent that batch.
   If they differ, it moves its count by the difference, so the meter and the multiplier shown are always the server's.
-- A final blow during a streak resolves it: the chord, then the count goes to 0 (no fizzle).
-
-**Sounds** (made by `make_sfx.py`, at the streak's `Volume`):
-- **Sparkle:** at the top step, on each strike: a short high shimmer in the key.
-- **Fizzle:** on a break from step 1 or more: three quick notes falling from the current one, under a frost hiss
-  (0.35 s).
-- **Chord:** a final blow during a streak (step 1 or more): a bright resolving chord (do, mi, sol, high do) in the same
-  key and tier pitch, with the finisher.
 
 **The meter** (`StreakMeter`, `UITheme.Hud.Streak`; UI_STYLE.md):
-- A dark pill hanging just under the block bar's centre (on a phone the bar fills the width between the menu and the
-  settings button, so there's no room beside it). What sits under the bar (the "Too many pets!" pill, the chips) makes
-  room for it smoothly, so nothing jumps when a streak starts or breaks.
-- 8 note pips rising like the scale, lit in turn as the streak climbs (icy white-blue; all gold, with a gold outline, at
-  the top step), and the multiplier beside them in gold ("x1.25": rounded down to two decimals, so it never shows more
-  than the strike really does: x1.06, x1.12, x1.18, x1.25, x1.31, x1.37, x1.43, x1.5).
-- A new step pops its pip and pulses the pill (a bigger pulse reaching the top). A break shatters it: the pips tumble and
-  fade with a burst of frost shards (no shards with reduced effects). The final blow's chord flashes it white, then
+- A dark pill hanging just under the block bar's centre. What sits under the bar (the "Too many pets!" pill, the
+  chips) makes room for it smoothly, so nothing jumps when a streak starts or breaks.
+- Shown from the cycle's second note (more than `HitsPerStep` strikes) until a break, a rescue or a window; it stays up
+  through the Crescendo into the next cycle.
+- 8 note pips rising like the scale, lit in turn (icy white-blue; all gold at high do), and the multiplier beside them
+  in gold (rounded down to two decimals, so it never shows more than the strike really does: x1, x1.08, x1.16, x1.24,
+  x1.32, x1.4, x1.48, x1.56).
+- A new note pops its pip and pulses the pill. The Crescendo lights every pip gold, bursts sparkles out of them
+  (more on the big one), pulses the pill and shows "x3"; then the pips start again. A break shatters it: the pips tumble
+  and fade with a burst of frost shards (no shards with reduced effects). A final blow's chord flashes it white, then
   gold, as it swells and fades.
-- Hidden at step 0 and while a window is open. At 844x390 and 667x375 it is 144x29 px with an 18 px multiplier.
+- At 844x390 and 667x375 it is 144x29 px with an 18 px multiplier.
 
-**Settings** (`SwingConfig.Streak`, every one in the Swing Lab's Streak group and saved to `SwingTuning`):
+**Settings** (`SwingConfig.Streak`; in the Swing Lab's Streak group and saved to `SwingTuning`; those marked server
+are sent to the server too, through a Studio-only debug action, so the damage it applies matches the prediction while
+you tune):
 
 | Setting | Value | Lab range |
 |---|---|---|
-| `HitsPerStep` | 6 strikes | 3–12 |
-| `BreakGap` | 0.75 s | 0.3–1.5 s |
-| `BonusPerStep` | 0.0625 | 0–0.15 |
-| `MaxMultiplier` | 1.5 | 1–2 |
-| `BaseNote` | 0 semitones (do = the tier's impact pitch) | −12 to +12 |
-| `Volume` | 0 dB (the sparkle, fizzle and chord) | −20 to +6 |
+| `HitsPerStep` (server) | 4 strikes a note | 2–8 |
+| `BreakGap` (server) | 0.75 s | 0.3–1.5 s |
+| `BonusPerStep` (server) | 0.08 | 0–0.1 |
+| `Crescendo` (server) | ×3 | 1–6 |
+| `BigEvery` | every 4th Crescendo in a row | 2–8 |
+| `BaseNote` | 0 semitones (do = the family's note) | −12 to +12 |
+| `Strum` | 0.018 s between the chord's notes | 0–0.06 s |
+| `Volume` | 0 dB (the chord and the fizzle) | −20 to +6 |
 | `Steps` | 8 (an octave), fixed | — |
 | `ServerLag` | 0.4 s, fixed | — |
+| `Scale`, `Voicings`, `BigVoicing` | as above, fixed | — |
 
-In Studio, the Lab sends the streak's numbers to the server as well (a Studio-only debug action), so the damage the
-server applies stays the same as the client's prediction while you tune.
+**Balance** (`python tools/economy_sim.py --streak`, `docs/economy_sim_2026-12-10_streak_cycle.txt`; the old streak,
++6.25% a step held at ×1.5, in `docs/economy_sim_2026-12-09_streak.txt`). Without → with, the first run's rebirth
+level (31):
+
+| Taps a second | Old streak | The cycle (0.08 a note, ×3) |
+|---|---|---|
+| 4 | 30:35 → 29:38 (−3.1%) | 30:35 → 29:46 (−2.7%) |
+| 5 | 28:19 → 26:50 (−5.3%) | 28:19 → 27:15 (−3.8%) |
+| 10 | 20:44 → 18:52 (−9.0%) | 20:44 → 19:20 (−6.8%) |
+
+At 10 a second the time between rescues in layers 4–6 drops 10%, 11% and 8% (the old: 11%, 11%, 7%). Six runs at 10 a
+second: 196 → 184 min (the old 187).
 
 **Specs:**
-- the steps, the break, the cap and the multiplier;
+- the cycle: steps, positions, the Crescendo every 32nd, the big every 4th in a row, the voicings (all C major), the
+  multipliers, the cap, when it shows;
 - a client streak at 5 and 10 taps a second, sent in batches and run through the server's rule, gives the same
   multipliers;
 - a dropped batch and a lag break are corrected by `Streak`;
-- the final-blow prediction uses the multiplied damage;
+- the final-blow prediction uses the multiplied damage, the server caps a batch at `StreakCap`;
 - crystals per tap are the same with and without the streak.
 
 ## 15. Files
