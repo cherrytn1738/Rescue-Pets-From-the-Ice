@@ -309,6 +309,70 @@ for _, style in { "A", "B" } do
 	end
 end
 
+-- The swing's sounds (store-assets/visual-review/swings/SWING_SPEC.md, sections 13 and 14; SwingSounds plays them, the
+-- rules are SoundRules' swing rules; spec tests/SoundRules.spec.luau). Original, made for this game by tools/make_sfx.py
+-- (whoosh, impact, body_thump, ice_crackle, finisher_whoosh, finisher_impact, crystal_tink, streak_sparkle,
+-- streak_fizzle, streak_chord) into store-assets/audio/<Name>.ogg; licence: the game's own. NOT UPLOADED YET (the swings'
+-- step 13, after the developer approves the preview pack in store-assets/visual-review/swings-sound-preview/): until a
+-- cue's files are in Files, it plays nothing and your contact plays today's Tap instead.
+-- Every tonal part is on C (do), so the Rhythm Streak's notes (semitones on the impact and the tink) are one scale.
+-- Levels are dB from Reference (the Sound.Volume of 0 dB: the impact's -4 dB is today's tap, 0.4).
+AudioConfig.Swing = {
+	Reference = 0.63,
+	VolumeJitterDb = 1.5, -- every play: a random +-1.5 dB
+	-- at the strike's start; pitch jitter +-6%
+	Whoosh = { Db = -14, Jitter = 0.06 },
+	-- at contact: the family's 3 variants from a bag (never the last; with 4 or more, never the last two); +-5% pitch,
+	-- +-1% while a streak plays (its notes must read as notes); at most Voices at once, a new one fades the oldest out
+	-- over StealFade seconds
+	Impact = { Db = -4, Jitter = 0.05, StreakJitter = 0.01, Voices = 3, StealFade = 0.025 },
+	-- a low thump under the impact from the tier's weight SwingConfig.Weight.Body.From, its level from there (FromDb) to
+	-- tier 18 (ToDb); +-4% pitch
+	Body = { Jitter = 0.04 },
+	-- ice crackling DelayMin-DelayMax seconds after contact; +-8% pitch
+	Crackle = { Db = -12, Jitter = 0.08, DelayMin = 0.02, DelayMax = 0.06 },
+	-- the crystal tink at contact (the "+N"); no jitter: it carries the streak's note
+	Tink = { Db = -18 },
+	-- the final blow (section 10): a longer whoosh, then a crunch, a boom and a glass burst
+	Finisher = { Db = -2, Jitter = 0.04 },
+	-- the Rhythm Streak's sounds (section 14), plus SwingConfig.Streak.Volume
+	Streak = { SparkleDb = -12, FizzleDb = -8, ChordDb = -4 },
+	-- from FromRate taps a second: impacts cut off at ImpactLength seconds, the whoosh on every WhooshEvery-th swing at
+	-- WhooshDb and never within WhooshMinGap seconds of the last, the crackle CrackleDb quieter (the fast chops' accent,
+	-- every third, is SwingConfig.Rhythm.Fast.AccentDb louder: volume only)
+	Fast = { FromRate = 6, ImpactLength = 0.14, WhooshEvery = 2, WhooshDb = -6, WhooshMinGap = 0.07, CrackleDb = -3 },
+}
+-- the swing's files (make_sfx.py names), by cue: the cue's Ids are those that are in Files (none until uploaded)
+local SWING_CUES = {
+	WhooshPick = { "WhooshPick" }, WhooshHammer = { "WhooshHammer" }, WhooshAxe = { "WhooshAxe" },
+	WhooshSword = { "WhooshSword" }, WhooshSpear = { "WhooshSpear" },
+	ImpactPick = { "ImpactPick1", "ImpactPick2", "ImpactPick3" },
+	ImpactHammer = { "ImpactHammer1", "ImpactHammer2", "ImpactHammer3" },
+	ImpactAxe = { "ImpactAxe1", "ImpactAxe2", "ImpactAxe3" },
+	ImpactSword = { "ImpactSword1", "ImpactSword2", "ImpactSword3" },
+	ImpactSpear = { "ImpactSpear1", "ImpactSpear2", "ImpactSpear3" },
+	SwingBody = { "SwingBody" },
+	IceCrackle = { "IceCrackle1", "IceCrackle2", "IceCrackle3" },
+	FinisherWhoosh = { "FinisherWhoosh" },
+	FinisherImpact = { "FinisherImpact" },
+	CrystalTink = { "CrystalTink" },
+	StreakSparkle = { "StreakSparkle" },
+	StreakFizzle = { "StreakFizzle" },
+	StreakChord = { "StreakChord" },
+}
+AudioConfig.SwingFiles = SWING_CUES
+for cueName, names in SWING_CUES do
+	local ids = {}
+	for _, fileName in names do
+		if Files[fileName] then
+			table.insert(ids, Files[fileName])
+		end
+	end
+	-- Volume 1: SwingSounds sets each play's level (AudioConfig.Swing) and pitch (SoundRules) itself
+	AudioConfig.Sfx[cueName] = { Ids = ids, Volume = 1, Voices = if string.sub(cueName, 1, 6) == "Impact" then 3 else 2,
+		Cooldown = 0, Bag = true }
+end
+
 -- When sounds play (SoundRules; tests/SoundRules.spec.luau).
 AudioConfig.Rules = {
 	-- Your taps always sound, but at most MaxOverlap at once (one lasts about Length seconds) and at least

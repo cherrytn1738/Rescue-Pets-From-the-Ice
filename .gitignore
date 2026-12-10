@@ -61,5 +61,6 @@ references/
 store-assets/tools/views/reach_poses.json
 store-assets/launch/video/raw/
 
-# Review recordings stay on disk, not in Git (their contact sheets and notes are committed)
+# Review recordings and sound previews stay on disk, not in Git (their contact sheets and notes are committed)
 store-assets/visual-review/**/*.mp4
+store-assets/visual-review/**/*.wav

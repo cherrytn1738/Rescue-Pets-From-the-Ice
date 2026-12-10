@@ -5,7 +5,9 @@ name AudioConfig doesn't list, or an entry without an id, plays nothing.
 
  * Audio.Play(name, options?)  a sound effect or UI sound, heard everywhere (2D). options: Volume (a
                                share of the entry's volume) and Speed (times the entry's speed). Returns
-                               whether it played (false in its Cooldown).
+                               whether it played (false in its Cooldown), and the Sound (not for Layers).
+ * Audio.Fade(sound, seconds)  fades a Sound Audio.Play returned out and stops it (left alone if it has
+                               been played again meanwhile: the swing's voice cap and fast-rate cut-off).
  * Audio.Preload()             loads every sound up front (done when a client starts).
  * Audio.Stop(name, seconds?)  stops a playing 2D cue (fading over seconds).
  * Audio.Hush(seconds)         no sound effect starts for that long (the grand reveal's silence).
@@ -102,6 +104,11 @@ local function pickId(name: string, entry): string?
 	if #ids == 0 then
 		return nil
 	end
+	if entry.Bag then
+		-- (never among the last ones played: SoundRules.BagNext)
+		shuffleBags[name] = shuffleBags[name] or {}
+		return ids[SoundRules.BagNext(shuffleBags[name], #ids, math.random)]
+	end
 	if entry.Shuffle then
 		-- (a shuffled order: SoundRules.ShuffleNext)
 		shuffleBags[name] = shuffleBags[name] or {}
@@ -172,17 +179,46 @@ function Audio.Mark(name: string, data)
 	logEvent({ Kind = "Mark", Name = name, Data = data })
 end
 
-local function playPooled(key: string, entry, options)
+local plays = setmetatable({}, { __mode = "k" }) -- [Sound] = how many times it has been played (Audio.Fade's guard)
+local fades = setmetatable({}, { __mode = "k" }) -- [Sound] = its fade-out tween in progress
+local function playPooled(key: string, entry, options): Sound?
 	local soundId = pickId(key, entry)
 	if not soundId then
-		return
+		return nil
 	end
 	local sound = voiceFor(key, entry, soundId)
+	if fades[sound] then
+		fades[sound]:Cancel()
+		fades[sound] = nil
+	end
+	plays[sound] = (plays[sound] or 0) + 1
 	sound.Volume = (entry.Volume or 0.5) * (options and options.Volume or 1)
 	sound.PlaybackSpeed = speedOf(entry, options)
 	sound.TimePosition = entry.StartAt or 0
 	sound:Play()
 	logEvent({ Kind = "Play", Name = key, Id = soundId, Volume = sound.Volume, Speed = sound.PlaybackSpeed, StartAt = entry.StartAt })
+	return sound
+end
+
+function Audio.Fade(sound: Sound, seconds: number)
+	local played = plays[sound]
+	if not sound.IsPlaying then
+		return
+	end
+	if fades[sound] then
+		fades[sound]:Cancel()
+	end
+	local tween = game:GetService("TweenService"):Create(sound, TweenInfo.new(math.max(seconds, 0.001)), { Volume = 0 })
+	fades[sound] = tween
+	tween.Completed:Connect(function(state)
+		if state == Enum.PlaybackState.Completed and plays[sound] == played then
+			sound:Stop()
+		end
+		if fades[sound] == tween then
+			fades[sound] = nil
+		end
+	end)
+	tween:Play()
 end
 
 -- A cue with Layers plays each layer together (a layer may start Delay seconds later), as one sound
@@ -226,13 +262,13 @@ function Audio.Stop(name: string, seconds: number?)
 	end
 end
 
-function Audio.Play(name: string, options: { Volume: number?, Speed: number? }?): boolean
+function Audio.Play(name: string, options: { Volume: number?, Speed: number? }?): (boolean, Sound?)
 	if os.clock() < hushUntil then
-		return false
+		return false, nil
 	end
 	local entry = cue(name)
 	if not entry or not allowed(name, entry) then
-		return false
+		return false, nil
 	end
 	if entry.Layers then
 		for index, layer in entry.Layers do
@@ -243,9 +279,9 @@ function Audio.Play(name: string, options: { Volume: number?, Speed: number? }?)
 			end
 		end
 	else
-		playPooled(name, entry, options)
+		return true, playPooled(name, entry, options)
 	end
-	return true
+	return true, nil
 end
 
 -- Loads every sound effect and UI sound up front, so the first tap or click isn't silent while it loads.

@@ -1103,8 +1103,176 @@ def voice_titan():
     return trim(reverb(lowpass(out, 6000), 0.3, 1.2, 1.2))
 
 
+# ------------------------------------------------------------------------------------- swings (SWING_SPEC section 13)
+# The layers of a swing's contact, per tool family: the whoosh (at the strike's start), the impact (at contact), the body
+# thump (heavier tools), the ice crackle (just after), the crystal tink (the "+N") and the final blow's finisher; and the
+# Rhythm Streak's sparkle, fizzle and chord (section 14). Every tonal part is tuned to C (do): the streak plays its notes
+# as playback speeds (semitones) on the impact and the tink, so they land on one major scale with the sparkle and chord.
+# Few files (about 30 uploads): the game varies them with pitch, volume and a bag that never repeats the last ones.
+
+SWING_FAMILIES = ("Pick", "Hammer", "Axe", "Sword", "Spear")
+
+
+def swell(t, peak_at, length):
+    """Rises to 1 at peak_at, then falls to 0 at length (a whoosh: loudest at the contact)."""
+    rise = np.clip(t / peak_at, 0, 1) ** 2
+    fall = np.clip((length - t) / max(length - peak_at, 1e-3), 0, 1) ** 1.5
+    return np.where(t < peak_at, rise, fall)
+
+
+# family: seconds, loudest at, the band's centre from, to, its q, a low "whoom" (level), a ring (note, level)
+WHOOSHES = {
+    "Pick": (0.10, 0.032, 900, 2800, 2.2, 0.0, None),  # a short airy swish
+    "Hammer": (0.19, 0.045, 260, 950, 1.6, 0.55, None),  # low and slow: "whoom"
+    "Axe": (0.13, 0.036, 520, 2000, 2.0, 0.2, None),  # a chopping swish
+    "Sword": (0.12, 0.032, 1800, 5400, 3.5, 0.0, ("C7", 0.1)),  # thin and bright, with a ring
+    "Spear": (0.07, 0.024, 1300, 3800, 3.0, 0.0, None),  # a short dart
+}
+
+
+def whoosh(family):
+    seconds, peak, f_from, f_to, q, whoom, ring = WHOOSHES[family]
+    rng = np.random.default_rng(4000 + SWING_FAMILIES.index(family))
+    t = t_axis(seconds)
+    env = swell(t, peak, seconds)
+    out = sweep_band(rng, seconds, f_from, f_to, q) * env
+    if whoom:
+        freq = 65 + 55 * np.clip(t / seconds, 0, 1)
+        out = out + whoom * 0.3 * np.sin(TAU * np.cumsum(freq) / RATE) * env
+    if ring:
+        out = place(out, glass(note(ring[0]), 0.16, rng, partials=(1.0, 2.0, 3.01), bright=0.4) * ring[1], peak * 0.7)
+    return trim(out)
+
+
+def impact(family, variant):
+    """The hit at contact: each family its own, the variants differing in texture (the tonal part stays on C)."""
+    rng = np.random.default_rng(4100 + 10 * SWING_FAMILIES.index(family) + variant)
+    v = variant - 1
+    if family == "Pick":  # a sharp "chink" and a crunch
+        parts = [(thump(0.06, 620 - 30 * v, 330, 0.45), 0),
+                 (crunch(rng, 0.05, 1500 + 250 * v, 5000) * 0.9, 0),
+                 (glass(note("C7"), 0.16, rng, partials=(1.0, 2.32), bright=0.7) * 0.55, 0.002),
+                 (crackle(rng, 0.08, 10 + 3 * v, 2000, 5000, 0.25), 0.01)]
+        room = (0.08, 0.6, 0.25)
+    elif family == "Hammer":  # a deep thud and a crunch
+        parts = [(thump(0.28, 150 + 10 * v, 48, 1.0), 0),
+                 (lowpass(crunch(rng, 0.07, 600, 3800), 3500) * 0.8, 0),
+                 (glass(note("C6"), 0.22, rng, partials=(1.0, 2.32), bright=0.5) * 0.25, 0.003),
+                 (crackle(rng, 0.12, 14 + 4 * v, 800, 4500, 0.35), 0.015)]
+        room = (0.12, 0.8, 0.35)
+    elif family == "Axe":  # a solid chop into ice
+        parts = [(marimba(note("C5"), 0.12) * 0.45, 0),
+                 (thump(0.1, 320 - 20 * v, 150, 0.6), 0),
+                 (crunch(rng, 0.06, 1000 + 150 * v, 5200) * 0.85, 0.001),
+                 (glass(note("C6"), 0.12, rng, partials=(1.0, 2.32), bright=0.5) * 0.25, 0.003),
+                 (crackle(rng, 0.09, 12 + 3 * v, 1500, 6000, 0.3), 0.012)]
+        room = (0.1, 0.7, 0.3)
+    elif family == "Sword":  # a glassy slice
+        t = t_axis(0.035)
+        shk = band(noise(rng, 0.035), 3000 + 300 * v, 9500) * decay(t, 0.035) * attack(t, 0.002) * 0.7
+        parts = [(shk, 0),
+                 (thump(0.05, 700, 420, 0.35), 0),
+                 (glass(note("C7"), 0.3, rng, partials=(1.0, 2.0, 2.32, 4.25), bright=0.55) * 0.5, 0.004),
+                 (crackle(rng, 0.07, 8 + 3 * v, 3000, 9000, 0.2), 0.01)]
+        room = (0.1, 0.7, 0.35)
+    else:  # Spear: a stab with a crack
+        click = band(noise(rng, 0.004), 1500, 4500) * 1.2
+        parts = [(click, 0),
+                 (thump(0.07, 720 - 30 * v, 400, 0.6), 0),
+                 (crackle(rng, 0.13, 28 + 5 * v, 1400, 4800, 0.5), 0.002),
+                 (glass(note("C7"), 0.16, rng, partials=(1.0, 2.32), bright=0.5) * 0.6, 0.004)]
+        room = (0.08, 0.6, 0.25)
+    # (heard thousands of times: little above 6 kHz, like today's tap)
+    return trim(lowpass(reverb(mix(*parts), *room), 6500))
+
+
+def body_thump():
+    """The heavier tools' low thump under the impact (the same for every family; its level rises with the tier)."""
+    rng = np.random.default_rng(4200)
+    t = t_axis(0.05)
+    felt = lowpass(noise(rng, 0.05), 220) * decay(t, 0.05) * 0.5
+    return trim(mix((thump(0.22, 95, 38, 1.0), 0), (felt, 0)))
+
+
+def ice_crackle(variant):
+    """A granular ice tinkle just after the impact."""
+    rng = np.random.default_rng(4300 + variant)
+    out = crackle(rng, 0.24, 24 + 4 * variant, 1500, 5000, 1.0)
+    out = mix((out, 0), (sparkle(rng, 0.18, 4 + variant, 2500, 5000, 0.25), 0.01))
+    return trim(lowpass(reverb(out, 0.08, 0.6, 0.25), 6000))
+
+
+def finisher_whoosh():
+    """The final blow's swing: longer and deeper than any family's."""
+    rng = np.random.default_rng(4400)
+    seconds, peak = 0.3, 0.12
+    t = t_axis(seconds)
+    env = swell(t, peak, seconds)
+    freq = 55 + 70 * np.clip(t / seconds, 0, 1)
+    out = sweep_band(rng, seconds, 300, 2300, 1.8) * env + 0.25 * np.sin(TAU * np.cumsum(freq) / RATE) * env
+    return trim(out)
+
+
+def finisher_impact():
+    """The final blow: a crunch, a boom and a burst of glass, before the shatter and the jingle."""
+    rng = np.random.default_rng(4401)
+    pings = silence(0.9)
+    for i in range(34):
+        at = 0.25 * rng.uniform(0, 1) ** 1.6
+        pings = place(pings, glass(rng.uniform(1800, 5500), rng.uniform(0.08, 0.3), rng, bright=0.6) * rng.uniform(0.2, 0.55), at)
+    tone = mix((glass(note("C6"), 0.6, rng, partials=(1.0, 2.32, 4.25), bright=0.6) * 0.4, 0),
+               (glass(note("C7"), 0.5, rng, partials=(1.0, 2.32), bright=0.5) * 0.3, 0.005))
+    out = mix((crunch(rng, 0.09, 800, 5500) * 1.0, 0), (thump(0.7, 130, 32, 1.2), 0), (tone, 0.003),
+              (crackle(rng, 0.4, 90, 1200, 5500, 0.7), 0.01), (pings, 0.015))
+    return trim(lowpass(reverb(out, 0.22, 1.0, 0.8), 7500))
+
+
+def crystal_tink():
+    """The crystal tink under each hit (the "+N"): a small glass ping on C, the streak's note on top."""
+    rng = np.random.default_rng(4500)
+    return trim(lowpass(glass(note("C7"), 0.22, rng, partials=(1.0, 2.32, 4.25), bright=0.45), 6500))
+
+
+def streak_sparkle():
+    """The streak at its top: a short high shimmer in the key (C, E, G, C) on every strike."""
+    rng = np.random.default_rng(4600)
+    notes = mix(*[(bell(note(n), 0.28, index=1.2, ratio=2.0) * 0.4, i * 0.022) for i, n in enumerate(("C7", "E7", "G7", "C8"))])
+    out = mix((notes, 0), (sparkle(rng, 0.25, 10, 4000, 9000, 0.2), 0.01))
+    return trim(reverb(out, 0.15, 0.8, 0.4))
+
+
+def streak_fizzle():
+    """The streak breaks: three quick notes falling from the current one (do, sol, mi below), under a frost hiss."""
+    rng = np.random.default_rng(4700)
+    falling = mix(*[(glass(note(n), 0.16, rng, partials=(1.0, 2.0, 3.0), bright=0.35) * (0.55 - 0.1 * i), i * 0.07)
+                    for i, n in enumerate(("C6", "G5", "E5"))])
+    t = t_axis(0.35)
+    hiss = highpass(noise(rng, 0.35), 4500) * decay(t, 0.35) * attack(t, 0.03) * 0.25
+    out = lowpass(mix((falling, 0), (hiss, 0)), 7000)
+    return trim(reverb(out, 0.12, 0.7, 0.3))
+
+
+def streak_chord():
+    """A final blow during a streak: a bright resolving chord (do, mi, sol, high do) in the same key."""
+    rng = np.random.default_rng(4800)
+    chord = mix(*[(bell(note(n), 1.1, index=1.6, ratio=3.5) * 0.35, 0.012 * i) for i, n in enumerate(("C6", "E6", "G6", "C7"))])
+    glow = pad([note("C5"), note("G5"), note("E6")], 1.0, rng, brightness=3.0) * 0.25
+    out = mix((chord, 0), (glow, 0), (sparkle(rng, 0.6, 14, 3500, 8500, 0.15), 0.05))
+    return trim(reverb(out, 0.25, 1.0, 0.8))
+
+
 SOUNDS = {
     **{f"TapIce{v}": (lambda v=v: tap_ice(v)) for v in (1, 2, 3, 4)},
+    **{f"Whoosh{f}": (lambda f=f: whoosh(f)) for f in SWING_FAMILIES},
+    **{f"Impact{f}{v}": (lambda f=f, v=v: impact(f, v)) for f in SWING_FAMILIES for v in (1, 2, 3)},
+    "SwingBody": body_thump,
+    **{f"IceCrackle{v}": (lambda v=v: ice_crackle(v)) for v in (1, 2, 3)},
+    "FinisherWhoosh": finisher_whoosh,
+    "FinisherImpact": finisher_impact,
+    "CrystalTink": crystal_tink,
+    "StreakSparkle": streak_sparkle,
+    "StreakFizzle": streak_fizzle,
+    "StreakChord": streak_chord,
     **{f"RevealBloom{s}{lv}": (lambda s=s, lv=lv: reveal_bloom(s, lv)) for s in ("A", "B") for lv in range(1, 8)},
     **{f"RevealQuick{s}{lv}": (lambda s=s, lv=lv: reveal_bloom(s, lv, short=True)) for s in ("A", "B") for lv in range(1, 8)},
     "ReadyChime": ready_chime,

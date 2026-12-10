@@ -7,8 +7,9 @@ TapInput's contact, which calls TapFeedback.Contact(hit, counted):
    strikes (its Tip snapped to the block's surface: TapFeedback.ContactPoint), along the face's normal and towards the
    camera, a little faster for the wait (SwingConfig.HitStop.ChipBoost; EffectsConfig.TapChips, from a small pool of
    parts this script moves itself);
- * the tap sound, capped (AudioConfig.Rules.Tap, SoundRules.TapLimiter) so an autoclicker can't stack dozens; a
-   fast streak lifts its pitch a little;
+ * the swing's sounds at contact (SwingSounds.Contact: the family's impact, the body thump, the crystal tink, the ice
+   crackle; SWING_SPEC section 13); until they're uploaded, today's tap sound, capped (AudioConfig.Rules.Tap,
+   SoundRules.TapLimiter) so an autoclicker can't stack dozens, a fast streak lifting its pitch a little;
  * at the hit on screen (EffectsConfig.ClickBurst): a small white flash with short streaks shooting out (the streaks
    are left out with reduced effects), and "+N" popping up 30-70 px away at a random angle, with a little jiggle,
    floating up and fading;
@@ -38,6 +39,7 @@ local UIKit = require(ReplicatedStorage.UIKit)
 local UITheme = require(ReplicatedStorage.UITheme)
 local UpgradeConfig = require(ReplicatedStorage.UpgradeConfig)
 local ClientState = require(script.Parent.ClientState)
+local SwingSounds = require(script.Parent.SwingSounds)
 local Effects = require(script.Parent.Effects)
 local IceBlocks = require(script.Parent.IceBlocks)
 local ToolFX = require(script.Parent.ToolFX)
@@ -561,11 +563,13 @@ function TapFeedback.Contact(hit: { Tip: Vector3?, HitStop: number? }?, counted:
 	if counted ~= false then
 		tapped:Fire()
 	end
-	-- the tap sound (capped), a little higher during a fast streak
+	-- the swing's sounds at contact (SwingSounds); until they're uploaded, today's tap sound (capped), a little higher
+	-- during a fast streak
 	local now = os.clock()
 	streak = if now - lastTapAt < 0.35 then math.min(streak + 1, 20) else 0
 	lastTapAt = now
-	if tapSounds:Allow(now) then
+	local played = hit ~= nil and hit.Family ~= nil and SwingSounds.Contact(hit)
+	if not played and tapSounds:Allow(now) then
 		Audio.Play("Tap", { Speed = SoundRules.TapSpeed(streak, AudioConfig.Rules.Tap) })
 	end
 	-- the burst and "+N" at the hit (only while there is a block to earn from: none while the next one slides in)

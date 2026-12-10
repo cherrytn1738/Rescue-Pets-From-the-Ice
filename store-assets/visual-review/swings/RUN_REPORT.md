@@ -11,7 +11,8 @@ Branch `swings`. Updated after each step. The plan is `SWING_SPEC.md`; checkpoin
 | Hips | 009185a, 0585bfd | The stances start from Roblox's R15 idle (`design.py` `IDLE`): the hips sink, lowest at contact, never above the idle. The sword's overhead slash: arm 14° further out, hilt clear of the head on every sword (0.02–0.06), arc unchanged (148°). Reach re-measured | `specs.py check`, `reach`, swing specs |
 | 6 | 131644d | Hit-stop (swing and stance freeze on the contact pose; the block holds its squash; chips launch after, 15% faster), the nudge along each variant's strike with a roll kick, the smear on every tool, the whoosh's place | swing specs; Play: the track frozen 35–45 ms at contact, the smear from the strike's start to contact + 40 ms, no errors |
 | 7 | 5bb5e94 | The cancel window, rate-fitted single swings, the fast chops (designed offline, `specs.py fast`), the accent, deadline timing | swing specs (10,138 checks); Play: 10/s 60/60 contacts counted (the last 80 ms after the last click), 8/s 40/40, 12/s 35 of 36 (one over-cap click dropped by the full buffer), 4/s singles |
-| 8 | (this commit) | Weight by tier: w = (tier − 1) / 17 drives playback, hit-stop, nudge, chips, smear and pitch (`SwingConfig.Weight`); the Strong and Heavy steps are gone, each variant's Heavy pose set blends in at weight w (Roblox track weights). The exclusive tools weigh by their look tier (19, 20: w 1.06, 1.12); `SwingTier` removed. The reach check plays the same blend | swing specs, Daily, Pick (9,768 checks); `specs.py built`: every contact −0.15 to +0.05 of the ice; Play: tier 1 the variant alone, tier 10 0.47/0.53 at speed 0.77, tier 18 the Heavy set at 0.65; 10/s at tier 18 40/40 counted; the Twinblade 18/18 at 6/s; no errors |
+| 8 | 544e128 | Weight by tier: w = (tier − 1) / 17 drives playback, hit-stop, nudge, chips, smear and pitch (`SwingConfig.Weight`); the Strong and Heavy steps are gone, each variant's Heavy pose set blends in at weight w (Roblox track weights). The exclusive tools weigh by their look tier (19, 20: w 1.06, 1.12); `SwingTier` removed. The reach check plays the same blend | swing specs, Daily, Pick (9,768 checks); `specs.py built`: every contact −0.15 to +0.05 of the ice; Play: tier 1 the variant alone, tier 10 0.47/0.53 at speed 0.77, tier 18 the Heavy set at 0.65; 10/s at tier 18 40/40 counted; the Twinblade 18/18 at 6/s; no errors |
+| 9 | (this commit) | Sound: 30 new sounds from `make_sfx.py` (per family a whoosh and 3 impacts; a body thump, 3 crackles, a crystal tink, the finisher's whoosh and impact, the streak's sparkle, fizzle and chord), every tonal part on C; `AudioConfig.Swing` (levels, jitter, the fast-rate rules), SoundRules' swing rules (bag, levels, pitch, whoosh gate, 3-voice cap), `SwingSounds.Contact`; `tools/swing_sound_preview.py` renders the WAV pack with the game's numbers. Nothing uploaded: until then a contact plays the old tap | SoundRules spec (1,844 checks); pack analysis: every swing layer at most 2.2% of its energy above 6 kHz, every mix under 1% (the final blow 11%, from the game's existing Shatter); each impact's strongest pitch on C (the spear's raised to C7); Play: 12 contacts, 12 old taps, no errors |
 
 ## Notes for the developer
 
@@ -27,6 +28,13 @@ Branch `swings`. Updated after each step. The plan is `SWING_SPEC.md`; checkpoin
 
 - Not done from SWING_SPEC section 8: the Twinblade's fast chop alternating its two blades, and the Scythe's arc 20° bigger. Both need their own pose sets (and uploads); left for after checkpoint 3.
 - The uploaded `<Variant>Heavy` animations are still the old stretched heavy swings: a live server would blend those with the new light poses until the swings are uploaded again. Studio builds every animation from the poses, so Studio and the recordings show the new ones.
+
+- Upload plan (step 13): the 30 sounds. Roblox allows 100 audio uploads a month for an ID-verified creator, 10 otherwise; how a group's quota counts is unclear (one report says a group got 10 with a verified owner). If Roblox refuses, the uploader stops and I report it.
+- Not built in step 9: tuning the sounds in the Lab (they can't play in Studio until uploaded; the preview pack is the place to judge them), and others hearing your impacts (step 12).
+
+## To listen to
+
+- `store-assets/visual-review/swings-sound-preview/` (README.md lists every file): each layer alone, each family's single taps at its first and heaviest tier, 10 taps a second per family, a final blow.
 
 ## To look at by eye
 

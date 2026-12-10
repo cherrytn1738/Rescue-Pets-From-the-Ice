@@ -8,6 +8,19 @@ tests/SoundRules.spec.luau). The client scripts ask these, then play through Aud
  * SoundRules.RescueCue(isMine, rarity, distance, settings) -> (cue name?, volume scale)
  * SoundRules.TickGate(settings, random)      gate:Allow(now, lastTapAt) -> boolean: the income tick
  * SoundRules.PickVariant(count, last, r)     a variant index, never `last` again when there is a choice
+The swing's sounds (store-assets/visual-review/swings/SWING_SPEC.md section 13; settings AudioConfig.Swing; SwingSounds
+plays them):
+ * SoundRules.BagNext(bag, count, r)          a variant never among the last two played (the last one, with 3 or fewer:
+                                              with 3, "never the last two" would be a fixed round that always puts
+                                              the same variant on the fast chops' every-third accent)
+ * SoundRules.Level(db, settings, random)     a Sound.Volume: settings.Reference at db, with a random
+                                              +-VolumeJitterDb; SoundRules.Gain(db) the plain factor
+ * SoundRules.Pitch(speed, jitter, random)    speed x (1 +- jitter); SoundRules.Semitones(n) a note's speed (2^(n/12))
+ * SoundRules.SwingMix(rate, settings)        { Fast, ImpactLength?, CrackleDb } at a tap rate (taps a second)
+ * SoundRules.WhooshGate(settings)            gate:Allow(now, rate) -> (plays, dB change): from the fast rate every
+                                              WhooshEvery-th swing, quieter, never within WhooshMinGap of the last
+ * SoundRules.Voices(max)                     voices:Start(now, length, key) -> the key of the oldest voice still
+                                              sounding to fade out, when max already sound (else nil)
 ]]
 local SoundRules = {}
 
@@ -137,6 +150,93 @@ function SoundRules.PickVariant(count: number, last: number?, random: (number) -
 	end
 	local pick = random(count - 1)
 	return if pick >= last then pick + 1 else pick
+end
+
+-- The swing's sounds (section 13) ----------------------------------------------------------------------------
+
+function SoundRules.BagNext(bag, count: number, random: (number) -> number): number
+	if count <= 1 then
+		return 1
+	end
+	local memory = if count >= 4 then 2 else 1
+	bag.recent = bag.recent or {}
+	local choices = {}
+	for index = 1, count do
+		if not table.find(bag.recent, index) then
+			table.insert(choices, index)
+		end
+	end
+	local pick = choices[random(#choices)]
+	table.insert(bag.recent, 1, pick)
+	while #bag.recent > memory do
+		table.remove(bag.recent)
+	end
+	return pick
+end
+
+function SoundRules.Gain(db: number): number
+	return 10 ^ (db / 20)
+end
+
+-- random() -> [0, 1)
+function SoundRules.Level(db: number, settings, random: () -> number): number
+	local jitter = (random() * 2 - 1) * settings.VolumeJitterDb
+	return settings.Reference * SoundRules.Gain(db + jitter)
+end
+
+function SoundRules.Pitch(speed: number, jitter: number, random: () -> number): number
+	return speed * (1 + (random() * 2 - 1) * jitter)
+end
+
+function SoundRules.Semitones(n: number): number
+	return 2 ^ (n / 12)
+end
+
+-- rate: taps a second (nil: a single tap)
+function SoundRules.SwingMix(rate: number?, settings)
+	local fast = settings.Fast
+	if rate and rate >= fast.FromRate then
+		return { Fast = true, ImpactLength = fast.ImpactLength, CrackleDb = fast.CrackleDb }
+	end
+	return { Fast = false, ImpactLength = nil, CrackleDb = 0 }
+end
+
+function SoundRules.WhooshGate(settings)
+	local fast = settings.Fast
+	local gate = { count = 0, last = -math.huge }
+	function gate:Allow(now: number, rate: number?): (boolean, number)
+		self.count += 1
+		if rate and rate >= fast.FromRate then
+			if self.count % fast.WhooshEvery ~= 0 or now - self.last < fast.WhooshMinGap then
+				return false, 0
+			end
+			self.last = now
+			return true, fast.WhooshDb
+		end
+		self.last = now
+		return true, 0
+	end
+	return gate
+end
+
+function SoundRules.Voices(max: number)
+	local voices = { playing = {} } -- { { ends, key } } in start order
+	function voices:Start(now: number, length: number, key: any): any?
+		local still = {}
+		for _, voice in self.playing do
+			if voice.ends > now then
+				table.insert(still, voice)
+			end
+		end
+		self.playing = still
+		local steal = nil
+		if #still >= max then
+			steal = table.remove(still, 1).key
+		end
+		table.insert(still, { ends = now + length, key = key })
+		return steal
+	end
+	return voices
 end
 
 return SoundRules

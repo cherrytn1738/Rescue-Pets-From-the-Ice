@@ -200,6 +200,9 @@ local function contact(swing)
 		HitStop = hitStop,
 		Chop = swing.chop,
 		Accent = swing.accent,
+		Family = swing.familyName,
+		Tier = swing.tier,
+		Rate = swing.rate,
 	})
 	if not ok then
 		warn("[Swing] " .. tostring(err))
@@ -254,6 +257,7 @@ function start(click)
 	local now = os.clock()
 	local waited = math.max(0, now - (click.at or now)) * timeScale
 	local gap = rhythm:Gap()
+	swing.familyName, swing.tier, swing.rate = familyKey, tier, if gap then 1 / math.max(gap, 1e-3) else nil
 	local following = previous ~= nil and previous.track ~= nil and previous.track.IsPlaying
 	local variant, track, stanceName, fade
 	local plays = {} -- { track, weight } (a single swing: the variant and its Heavy set, blended by the tier's weight)
@@ -345,7 +349,7 @@ function start(click)
 	ToolFX.Smear(tool, trailOf, 0, speed, isCurrent)
 	task.delay(timeline.WindUpEnd / speed, function()
 		if isCurrent() then
-			SwingSounds.Whoosh(familyKey, tier, swing.chop)
+			SwingSounds.Whoosh(familyKey, tier, swing.chop, swing.rate)
 		end
 	end)
 	if swing.chop then

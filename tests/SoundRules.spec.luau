@@ -189,7 +189,8 @@ return function(sources)
 	for listName, list in { Sfx = AudioConfig.Sfx, Ui = AudioConfig.Ui } do
 		for name, entry in list do
 			local entryIds = entry.Ids or { entry.Id }
-			check(#entryIds >= 1, `{listName}.{name} has a sound`)
+			-- (the swing's cues wait for their upload: SWING_SPEC step 13)
+			check(#entryIds >= 1 or (listName == "Sfx" and AudioConfig.SwingFiles[name] ~= nil), `{listName}.{name} has a sound`)
 			for _, soundId in entryIds do
 				check(ids[soundId], `{listName}.{name} uses an uploaded file`)
 			end
@@ -216,6 +217,109 @@ return function(sources)
 		check(carol and string.match(carol.Id, "^rbxassetid://%d+$") ~= nil and carol.Id ~= track.Id, `the Christmas {name} music is its own track`)
 	end
 	check(AudioConfig.Music.FadeSeconds > 0, "music crossfades")
+
+	-- The swing's sounds (SWING_SPEC section 13; AudioConfig.Swing) ----------------------------------------------
+	local MIX = AudioConfig.Swing
+	local files, impacts = 0, 0
+	for cueName, names in AudioConfig.SwingFiles do
+		files += #names
+		check(AudioConfig.Sfx[cueName] ~= nil and AudioConfig.Sfx[cueName].Bag, `{cueName}: a cue drawing from a bag`)
+		if string.sub(cueName, 1, 6) == "Impact" then
+			impacts += 1
+			check(#names == 3, `{cueName}: 3 variants (pitch, volume and the bag do the rest)`)
+		end
+	end
+	check(impacts == 5 and files == 30, "about 30 uploads: 5 families' impacts and whooshes, and the shared layers")
+	for _, family in { "Pick", "Hammer", "Axe", "Sword", "Spear" } do
+		check(AudioConfig.SwingFiles["Whoosh" .. family] and AudioConfig.SwingFiles["Impact" .. family], `{family}: its own whoosh and impact`)
+	end
+	check(MIX.Whoosh.Db == -14 and MIX.Impact.Db == -4 and MIX.Crackle.Db == -12 and MIX.Tink.Db == -18 and MIX.Finisher.Db == -2,
+		"the layers' levels (section 13's table)")
+	check(math.abs(MIX.Reference * SoundRules.Gain(MIX.Impact.Db) - AudioConfig.Sfx.Tap.Volume) < 0.01, "the impact is as loud as today's tap")
+	check(MIX.Impact.Jitter == 0.05 and MIX.Impact.StreakJitter == 0.01 and MIX.Whoosh.Jitter == 0.06 and MIX.Crackle.Jitter == 0.08,
+		"pitch jitter: impact +-5% (+-1% in a streak), whoosh +-6%, crackle +-8%")
+	-- levels: within +-1.5 dB of the layer's
+	local lowest, highest = math.huge, 0
+	for i = 1, 400 do
+		local level = SoundRules.Level(MIX.Impact.Db, MIX, math.random)
+		lowest, highest = math.min(lowest, level), math.max(highest, level)
+	end
+	check(lowest >= MIX.Reference * SoundRules.Gain(MIX.Impact.Db - 1.5) - 1e-9 and highest <= MIX.Reference * SoundRules.Gain(MIX.Impact.Db + 1.5) + 1e-9,
+		"each play within +-1.5 dB")
+	check(highest / lowest > SoundRules.Gain(2), "...and it really varies")
+	check(math.abs(SoundRules.Semitones(12) - 2) < 1e-9 and math.abs(SoundRules.Semitones(7) - 1.4983) < 1e-3, "a note's speed: 2^(semitones/12)")
+	local pitchLow, pitchHigh = math.huge, 0
+	for i = 1, 400 do
+		local speed = SoundRules.Pitch(0.8, 0.05, math.random)
+		pitchLow, pitchHigh = math.min(pitchLow, speed), math.max(pitchHigh, speed)
+	end
+	check(pitchLow >= 0.8 * 0.95 - 1e-9 and pitchHigh <= 0.8 * 1.05 + 1e-9 and pitchHigh > pitchLow, "the pitch within +-jitter")
+	-- the bag: 3 variants never the last one again; 5 never the last two
+	for _, count in { 3, 5 } do
+		local bag, recent, used = {}, {}, {}
+		local memory = if count >= 4 then 2 else 1
+		local ok = true
+		for i = 1, 600 do
+			local pick = SoundRules.BagNext(bag, count, math.random)
+			for back = 1, math.min(memory, #recent) do
+				if recent[#recent - back + 1] == pick then
+					ok = false
+				end
+			end
+			table.insert(recent, pick)
+			used[pick] = (used[pick] or 0) + 1
+		end
+		check(ok, `the bag of {count}: never among the last {memory}`)
+		local all = true
+		for index = 1, count do
+			all = all and (used[index] or 0) > 600 / count * 0.6
+		end
+		check(all, `the bag of {count}: every variant used often`)
+	end
+	-- the fast rules: from 6 taps a second
+	check(not SoundRules.SwingMix(5.9, MIX).Fast and SoundRules.SwingMix(5.9, MIX).ImpactLength == nil, "under 6 a second: whole impacts")
+	local fastMix = SoundRules.SwingMix(10, MIX)
+	check(fastMix.Fast and fastMix.ImpactLength == 0.14 and fastMix.CrackleDb == -3, "from 6 a second: impacts end at 140 ms, the crackle 3 dB down")
+	check(not SoundRules.SwingMix(nil, MIX).Fast, "a single tap: no fast rules")
+	local gate = SoundRules.WhooshGate(MIX)
+	local whooshes, quiet, lastWhoosh, closest = 0, true, -math.huge, math.huge
+	for i = 0, 99 do
+		local now = i / 10
+		local plays, db = gate:Allow(now, 10)
+		if plays then
+			whooshes += 1
+			quiet = quiet and db == -6
+			closest = math.min(closest, now - lastWhoosh)
+			lastWhoosh = now
+		end
+	end
+	check(whooshes == 50 and quiet and closest >= 0.07, "at 10 a second: a whoosh on every other swing, 6 dB down, never within 70 ms")
+	local slow = SoundRules.WhooshGate(MIX)
+	local every = true
+	for i = 0, 9 do
+		local plays, db = slow:Allow(i / 3, 3)
+		every = every and plays and db == 0
+	end
+	check(every, "at 3 a second: a whoosh on every swing at its own level")
+	-- at most 3 impacts at once: the 4th takes the oldest
+	local voices = SoundRules.Voices(MIX.Impact.Voices)
+	local sounding, maxSounding, stolenOldest = {}, 0, true
+	for i = 1, 50 do
+		local now = i / 10
+		local steal = voices:Start(now, 0.4, i)
+		if steal then
+			stolenOldest = stolenOldest and steal == i - 3
+		end
+		local count = 0
+		for _, voice in voices.playing do
+			if voice.ends > now then
+				count += 1
+			end
+		end
+		maxSounding = math.max(maxSounding, count)
+	end
+	check(maxSounding == 3 and stolenOldest, "at most 3 impacts at once, the oldest fading out for a new one")
+	check(MIX.Impact.StealFade == 0.025, "...over 25 ms")
 
 	-- The hover tick (HoverClick.client): an uploaded sound, very quiet, at most one every 0.08 s
 	local hover = AudioConfig.Ui.Hover
