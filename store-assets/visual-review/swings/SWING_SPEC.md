@@ -74,6 +74,16 @@ order", one commit per step; never merged into main by Claude.
      first note to the cap at 10 taps a second, a streak break, and a final blow during a streak. Nothing is uploaded.
    - copies of the new sheets and the pack in `store-assets/visual-review/swings-preview/` (untracked).
 
+**Changes before checkpoint 3** (the developer, 2026-12-09; they override the sections above and below):
+1. **No more recordings or contact sheets**, at checkpoint 3 or later: no "after" set, no 0.25x videos, no sheets.
+   The swings are checked by numbers measured in Studio and by the specs. `python tools/swing_numbers.py` writes
+   `SWING_NUMBERS.md`. For every family and tier, it gives:
+   - the tip's distance from the ice at contact (with the tool's real points, as `tool_reach.py` measures);
+   - the torso's bend and the waist joint's bend at rest, at the top of the wind-up and at contact;
+   - the hips' height at rest and at contact (it must be lower at contact);
+   - the contact timing of real taps: single taps against the design, and 10 taps a second counted.
+2. **The sound preview pack still comes first**: nothing is uploaded until the developer has listened to it.
+
 The aim is a tool swing that feels fluid and satisfying. The tool really hits the ice, and the hit lands at contact, not
 on the click. The body swings rather than crunches. There's a rhythm when tapping fast, and every tier feels a little
 heavier.
@@ -725,8 +735,7 @@ Each step is a commit on a branch (`swings`) and is playable on its own.
     replicate.
 13. **Upload** every animation and sound as group 921449746 and write the ids.
 14. **Check it all:**
-    - the "after" recordings beside `swings-before/`;
-    - `tool_reach.py` for all 20 tiers;
+    - `swing_numbers.py` for all 20 tiers (no recordings: changes before checkpoint 3);
     - a phone layout and the Device Simulator;
     - the frame cost with a busy server (`busy_server_perf.luau`);
     - the docs.
@@ -736,7 +745,7 @@ Each step is a commit on a branch (`swings`) and is playable on its own.
 - A single tap's contact comes 60–90 ms after the click at tier 1, and at most 145 ms at tier 18. Nothing of the
   hit shows before contact.
 - At every family and tier, the tip is within −0.25/+0.05 studs of the ice's surface at contact. Checked by
-  `tool_reach.py` and the "after" logs.
+  `swing_numbers.py` (with `tool_reach.py`'s measure) in Studio.
 - The torso bend stays within each family's limit; the hips turn (standing) for axes and swords; contact has the arms
   nearly straight.
 - At 10 taps a second, every tap shows a strike and a contact, there are no cut-ins, and the clicks counted equal the
