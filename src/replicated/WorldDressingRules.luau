@@ -173,6 +173,18 @@ function WorldDressingRules.PadExtras(pad)
 	return list
 end
 
+-- The building whose empty pad shows the ghost on your plot: the next to buy, the first in BuildingConfig's order (the
+-- cheapest) not built yet; nil once all eight stand. (One ghost: every empty pad's ghost cost 57k triangles and 79 draw
+-- calls at the tapping spot, each ghost's meshes their own draw calls.)
+function WorldDressingRules.GhostBuilding(isBuilt: (string) -> boolean): string?
+	for _, building in BuildingConfig.Buildings do
+		if not isBuilt(building.Id) then
+			return building.Id
+		end
+	end
+	return nil
+end
+
 function WorldDressingRules.WanderCount(plots: number): number
 	local settings = WorldDressingConfig.PlotPets
 	if plots <= 0 then

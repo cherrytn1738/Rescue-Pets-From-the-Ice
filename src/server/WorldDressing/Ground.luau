@@ -87,7 +87,7 @@ local function trails(model: Model)
 			local across = Vector3.new(-step.way.Z, 0, step.way.X)
 			local at = step.at + across * side * 0.35
 			at = Vector3.new(at.X, WorldShapes.GroundAt(at.X, at.Z) + 0.03, at.Z)
-			local footprint = WorldShapes.Ellipsoid(model, "Footprint", prints.Size, CFrame.lookAt(at, at + step.way), prints.Color, Enum.Material.Snow)
+			local footprint = WorldShapes.Disc(model, "Footprint", prints.Diameter, prints.Thickness, CFrame.lookAt(at, at + step.way), prints.Color, Enum.Material.Snow)
 			flat(footprint)
 		end
 	end

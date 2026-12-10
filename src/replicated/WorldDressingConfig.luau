@@ -132,7 +132,7 @@ WorldDressingConfig.Horizon = {
 -- look (ReplicatedStorage.PadGhosts, copied from BuildingTemplates.<Id>.T1 by WorldDressing/Pads), slowly breathing.
 -- A built pad gets snow drifts and two little lanterns at its back corners (away from the ice).
 WorldDressingConfig.Pads = {
-	ShowDistance = 150,
+	ShowDistance = 120, -- (the plots whose centre is this near the camera; your own always)
 	Outline = { Width = 0.45, Height = 0.18, Out = 0.35, Color = Color3.fromRGB(170, 226, 255), Transparency = 0.15, Crystal = 1.1 },
 	Ghost = { Transparency = 0.72, Color = Color3.fromRGB(176, 222, 255), Breathe = 0.08, Seconds = 3 },
 	Drift = { Size = Vector3.new(4.5, 1.5, 3), Out = 1.2 },
@@ -184,7 +184,8 @@ WorldDressingConfig.Ground = {
 	Boardwalk = { Length = 16, Plank = 1.1, Gap = 0.35, Color = Color3.fromRGB(150, 108, 72) },
 	Footprints = {
 		Step = 1.7,
-		Size = Vector3.new(0.55, 0.06, 0.9),
+		Diameter = 0.75, -- (round dents: a cylinder is a quarter of an oval's triangles, and there are 80-odd prints)
+		Thickness = 0.06,
 		Color = Color3.fromRGB(196, 214, 236),
 		Trails = { -- plaza points, followed in order
 			{ { 38, 71 }, { 50, 82 }, { 62, 94 } },

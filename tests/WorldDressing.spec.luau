@@ -142,6 +142,12 @@ return function(sources)
 		end
 	end
 
+	-- the ghost: the next building only
+	check(Rules.GhostBuilding(function() return false end) == BuildingConfig.Buildings[1].Id, "a new plot's ghost is the first building")
+	check(Rules.GhostBuilding(function(id) return id == BuildingConfig.Buildings[1].Id or id == BuildingConfig.Buildings[3].Id end) == BuildingConfig.Buildings[2].Id,
+		"the ghost is the first building not built")
+	check(Rules.GhostBuilding(function() return true end) == nil, "no ghost once every building stands")
+
 	-- 3, 10: the far things are far (beyond the plots and their hills' foot)
 	local beyond = MapConfig.RingRadius + MapConfig.PlotSize / 2 + 80
 	check(Config.Horizon.Radius - Config.Horizon.Depth > beyond, "the horizon's glacier is beyond the plots")

@@ -2,8 +2,9 @@
 PadDressing.client: the build pads' dressing (WorldDressingConfig.Pads), drawn by each client for the plots near its
 camera (ShowDistance; your own always). Client-only parts: nothing collides or can be clicked.
  - An empty pad (no station published on the plot: its attribute Look_<Id> is absent): a frosty outline, a rim of ice
-   strips with a frost crystal at each corner. On your own plot it also shows a faint ghost of its building's first
-   look (ReplicatedStorage.PadGhosts.<Id>, from WorldDressing/Pads), standing where the station will, slowly breathing.
+   strips with a frost crystal at each corner. On your own plot, the next building's empty pad also shows a faint
+   ghost of its first look (ReplicatedStorage.PadGhosts.<Id>, from WorldDressing/Pads; WorldDressingRules.GhostBuilding:
+   one ghost, as each ghost's meshes are their own draw calls), standing where the station will, slowly breathing.
  - A built pad: two snow drifts behind it (kept inside the plot's walls) and a little lantern at each side.
 Rebuilt when a plot's stations change (a building bought, a rebirth) or its owner changes.
 ]]
@@ -121,6 +122,9 @@ local function build(index: number, plot: Model)
 	local model = Instance.new("Model")
 	model.Name = "Pads" .. index
 	local ghosts = {}
+	local ghostId = mine and WorldDressingRules.GhostBuilding(function(id)
+		return plot:GetAttribute("Look_" .. id) ~= nil
+	end)
 	for _, building in BuildingConfig.Buildings do
 		local pad = building.Pad
 		local frame = padFrame(index, pad)
@@ -129,7 +133,7 @@ local function build(index: number, plot: Model)
 		else
 			-- (the outline follows the pad itself, square to the plot's walls; the ghost stands as the station will)
 			outline(model, MapConfig.PlotCFrame(index) * CFrame.new(pad.X, 0.6, pad.Z), pad.Size)
-			if mine then
+			if building.Id == ghostId then
 				ghost(model, building.Id, frame, ghosts)
 			end
 		end

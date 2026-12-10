@@ -4,8 +4,9 @@ HallOfFame (server, WorldDressingService): ice statues of this server's top play
 (GameConfig.Leaderboards.Boards, in order), in the gap between the paths to plots 1 and 2, facing the plaza's centre.
 Every RefreshSeconds each board's top player here is the one with the most of its Field in their save
 (WorldDressingRules.TopEntry: ties go to whoever joined first); when that changes the statue is rebuilt: their avatar
-(Players:CreateHumanoidModelFromUserIdAsync, or their character as it is) frozen into frosted ice, Scale times their
-size. The pedestal's plate shows the board's title, their name and the value. With nobody above 0: a frosted crystal
+as an R6 rig (their HumanoidDescription, from Roblox or their character; their character as it is if neither comes)
+frozen into frosted ice, Scale times their size. R6 on purpose: its body is plain parts, drawn together, where an R15
+body is 15 meshes of its own (the three statues were 95 draw calls and 32k triangles from the plaza's rim). The pedestal's plate shows the board's title, their name and the value. With nobody above 0: a frosted crystal
 and "Be the first!". Workspace.WorldDressing.HallOfFame, an Atomic model (it streams in whole).
 ]]
 local Players = game:GetService("Players")
@@ -47,6 +48,17 @@ local function frost(avatar: Model)
 			d:Destroy()
 		end
 	end
+	-- an accessory's handle onto the body by its weld (a model built from a description, out of the Workspace, has the
+	-- welds but its handles where they were made: anchored as they are, they'd float hundreds of studs away)
+	for _, weld in avatar:GetDescendants() do
+		if weld:IsA("Weld") and weld.Part0 and weld.Part1 then
+			if weld.Part0.Parent and weld.Part0.Parent:IsA("Accessory") then
+				weld.Part0.CFrame = weld.Part1.CFrame * weld.C1 * weld.C0:Inverse()
+			elseif weld.Part1.Parent and weld.Part1.Parent:IsA("Accessory") then
+				weld.Part1.CFrame = weld.Part0.CFrame * weld.C0 * weld.C1:Inverse()
+			end
+		end
+	end
 	for _, d in avatar:GetDescendants() do
 		if d:IsA("BasePart") then
 			d.Anchored = true
@@ -80,9 +92,26 @@ local function avatarOf(player: Player): Model?
 	if avatars[userId] then
 		return avatars[userId]:Clone()
 	end
-	local ok, avatar = pcall(Players.CreateHumanoidModelFromUserIdAsync, Players, userId)
-	if not ok or not avatar then
-		-- (Studio's test players and a failed request: their character as it is)
+	-- their avatar's description: from Roblox, else the one their character wears (Studio's test players)
+	local description = nil
+	local found, fromRoblox = pcall(Players.GetHumanoidDescriptionFromUserIdAsync, Players, userId)
+	if found then
+		description = fromRoblox
+	else
+		local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+		local applied, worn = false, nil
+		if humanoid then
+			applied, worn = pcall(humanoid.GetAppliedDescription, humanoid)
+		end
+		description = if applied then worn else nil
+	end
+	local avatar = nil
+	if description then
+		local made, model = pcall(Players.CreateHumanoidModelFromDescriptionAsync, Players, description, Enum.HumanoidRigType.R6)
+		avatar = if made then model else nil
+	end
+	if not avatar then
+		-- (a failed request: their character as it is)
 		local character = player.Character
 		if not character then
 			return nil

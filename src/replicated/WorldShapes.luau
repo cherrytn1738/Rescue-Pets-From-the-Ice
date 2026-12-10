@@ -64,6 +64,14 @@ function WorldShapes.Ellipsoid(parent, name, size: Vector3, cframe, color, mater
 	return p
 end
 
+-- A flat round disc lying in cframe's XZ plane: a cylinder, about 100 triangles where an Ellipsoid is about 430, for the
+-- many small flat things (footprints). (Roblox's cylinders stay round: no mesh or Scale stretches them to an oval.)
+function WorldShapes.Disc(parent, name, diameter: number, thickness: number, cframe, color, material)
+	local p = WorldShapes.Part(parent, name, Vector3.new(thickness, diameter, diameter), cframe * CFrame.Angles(0, 0, math.rad(90)), color, material)
+	p.Shape = Enum.PartType.Cylinder
+	return p
+end
+
 function WorldShapes.Cylinder(parent, name, length: number, diameter: number, cframe, color, material, collide)
 	local p = WorldShapes.Part(parent, name, Vector3.new(length, diameter, diameter), cframe, color, material, collide)
 	p.Shape = Enum.PartType.Cylinder
@@ -151,7 +159,8 @@ function WorldShapes.Lantern(parent, cframe: CFrame, height: number, bulb: Color
 	light.CastShadow = false
 	light:SetAttribute("DressingBulb", true)
 	light:SetAttribute("BulbColor", bulb)
-	WorldShapes.Ellipsoid(lantern, "SnowCap", Vector3.new(0.85, 0.2, 0.85), cframe * CFrame.new(0, height + 1.02, 0), WorldShapes.Snow, Enum.Material.Snow)
+	-- (a flat slab, not a sphere: a sphere is about 430 triangles, a block about 12, and lanterns stand on every built pad)
+	WorldShapes.Part(lantern, "SnowCap", Vector3.new(0.95, 0.16, 0.95), cframe * CFrame.new(0, height + 1.03, 0), WorldShapes.Snow, Enum.Material.Snow)
 	return lantern
 end
 
