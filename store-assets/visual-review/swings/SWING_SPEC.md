@@ -50,6 +50,30 @@ order", one commit per step; never merged into main by Claude.
   `CubicV2`.
 - **The Cancel marker** comes with the rhythm work (step 7). Step 5 adds `StrikeStart` and `Contact`.
 
+**Changes at checkpoint 2** (approved 2026-12-09; they override the sections below):
+1. **The dash goes straight in on the side of the block you're facing** (section 6). It takes the face you stand out
+   from. Only off a corner, beyond two faces at once, does the camera choose, and then only between that corner's two
+   faces.
+2. **The hips sink into the swing, never rise.** The checkpoint-2 recordings showed the stances lifting the hips:
+   - Roblox's default standing animation (the R15 idle) holds the pelvis about 0.1 studs low with the knees bent.
+   - The stances were designed from straight legs, and they replace the idle while they play. So each swing lifted the
+     pelvis 0.08–0.14 studs and ended its "drop" still above the idle (`swings-after/HIPS_IN_PLAY.md`).
+   - The stances are now designed from the idle's own pose: its pelvis and legs, as Roblox's default idle holds them.
+     A swing starts and ends where the idle stands.
+   - The pelvis is never above that pose at any keyframe, and it sits lowest at contact.
+3. **The sword's overhead slash** holds the arms a little further out at the top, so its handle clears the head's box.
+   The arc doesn't change.
+4. **The Rhythm Streak** (section 14) is a new mechanic. It's built after the sound step, as step 9b.
+5. **The fast chop's accent is volume only** (+2 dB, no semitone drop), so it never clashes with the streak's scale
+   (sections 7 and 13).
+6. **Videos stay on disk, out of Git.** `.mp4` files under `store-assets/visual-review/` are in `.gitignore`. The
+   contact sheets and notes stay committed.
+7. **Checkpoint 3 moves to after the streak (step 9b).** It brings:
+   - the re-recorded "after" set: sheets, 0.25x videos, and 12 taps a second takes with the rhythm work in;
+   - the sound preview pack: each layer per family, a 10 taps a second mix, a final blow, a full streak climb from the
+     first note to the cap at 10 taps a second, a streak break, and a final blow during a streak. Nothing is uploaded.
+   - copies of the new sheets and the pack in `store-assets/visual-review/swings-preview/` (untracked).
+
 The aim is a tool swing that feels fluid and satisfying. The tool really hits the ice, and the hit lands at contact, not
 on the click. The body swings rather than crunches. There's a rhythm when tapping fast, and every tier feels a little
 heavier.
@@ -284,8 +308,9 @@ the hold.
 - **Reach window.** A swing starts in place if the root is within the strike distance −0.6 / +0.15 studs. A tip a little
   inside the ice reads as embedded; short never does.
 - **Auto-step**, when outside the window and within 24 studs of the face:
-  - The character dashes straight to the strike distance on the face nearest the camera at 40 studs/s (an 0.06 s ease
-    in and out), facing the block.
+  - The character dashes straight in to the strike distance at 40 studs/s (an 0.06 s ease in and out), facing the
+    block. It lands on the face it stands out from, the side of the block it's facing (changed at checkpoint 2). Only
+    off a corner, beyond two faces at once, does the camera choose, between that corner's two faces.
   - The swing's wind-up starts so that contact comes just as the dash ends: the dash is the run-up.
   - Any move input (keys, thumbstick, jump) cancels the dash and drops the buffered taps.
   - Too close (inside the window) gives a 0.15 s step back, the same way.
@@ -333,7 +358,8 @@ the hold.
   - Chop arc 70–90°, from the shoulders and chest. The torso bend limits are the family's.
   - At the 10 a second cap, each chop starts at the last one's end pose, so no cut-ins, and every chop shows a strike and
     a contact.
-  - Every third hit is the accent: a 30 ms stop, +2 dB, and a semitone lower (section 13).
+  - Every third hit is the accent: a 30 ms stop and +2 dB (section 13). It's volume only: no semitone drop, so it
+    never clashes with the Rhythm Streak's scale (section 14).
   - Tier slows chops only a little (speed ÷ (1 + 0.2 w)), so a chop always fits in 100 ms.
   - Leaving fast chop: the last chop finishes and a 220 ms return to the hold plays.
 
@@ -494,7 +520,7 @@ the message gets reported.
 | Impact | Contact | 5 per family | −4 dB | ±5% | Pick: a sharp "chink" + crunch. Hammer: a deep thud + crunch. Axe: a solid chop into ice. Sword: a glassy slice. Spear: a stab with a crack. |
 | Body | Contact, from w = 0.3 | 3 | see section 8 | ±4% | a low thump, the same for all families, rising with the tier |
 | Ice crackle | Contact + 20–60 ms (random) | 6 | −12 dB | ±8% | granular ice tinkle, after the impact |
-| Crystal tink | Contact (the "+N") | today's tap sounds | −18 dB | streak pitch, as today | today's rising streak pitch kept |
+| Crystal tink | Contact (the "+N") | today's tap sounds | −18 dB | none | the Rhythm Streak's note (section 14), which replaces today's rising streak pitch |
 | Finisher | The final blow: whoosh, then impact | 3 | −2 dB | ±4% | a longer, deeper whoosh; a crunch + boom + glass burst, before the shatter and the jingle |
 
 - **Tier:** the impact pitch drops to ×0.78 and the whoosh to ×0.82 by tier 18, and the body layer rises (section 8).
@@ -506,13 +532,103 @@ the message gets reported.
     - impacts end at 140 ms;
     - the whoosh plays on every other swing at −6 dB, never within 70 ms of the last;
     - the crackle drops 3 dB;
-    - an accent pattern (strong, weak, weak: +2 dB and a semitone lower on the strong one) makes a rhythm instead of
-      a buzz.
+    - an accent pattern (strong, weak, weak: +2 dB on the strong one, volume only) makes a rhythm instead of a buzz.
+- **The Rhythm Streak's note** (section 14) goes on the impact and the crystal tink, on top of the tier's pitch. While a
+  streak plays, the impact's pitch jitter drops to ±1%, so the notes read as notes.
 - **Others' impacts:** as in section 11.
 - **Reduced effects** doesn't change sounds. The Sound effects volume (Settings) applies to every layer, through
   `Audio`.
 
-## 14. Files
+## 14. The Rhythm Streak (added at checkpoint 2)
+
+Keep landing strikes in rhythm and each strike climbs a musical scale and hits the ice harder. Stop for a moment and it
+fizzles out.
+
+**What counts.** The streak counts your strikes that land: contacts the server counts (within reach, under the 10 a
+second cap), not clicks. Auto Pick's taps neither add to it nor keep it alive, and they never get its bonus.
+
+**Steps.** `step = min(Steps, floor(strikes / HitsPerStep))`.
+- The 6th strike steps up to step 1, the 12th to step 2, and so on. The 48th reaches step 8, the top, and it stays
+  there.
+- A gap longer than `BreakGap` (0.75 s) between two strikes breaks the streak. The count goes back to 0, and the next
+  strike is the first of a new streak.
+- At 5 taps a second the top comes after 9.6 s, at 10 a second after 4.8 s.
+
+**Notes.** Steps 1–8 are one octave of the major scale above `BaseNote`: do, re, mi, fa, sol, la, ti, high do
+(+0, 2, 4, 5, 7, 9, 11, 12 semitones).
+- Step 0 plays the tier's own pitch, which is do. Step 1 sounds the same note; the meter shows it.
+- The note goes on the impact layer and the crystal tink, on top of the tier's pitch (section 8). The whoosh, body and
+  crackle are left alone.
+- At the top step the high do holds, and every strike adds a Sparkle layer.
+- The fast chop's accent is volume only, so it never fights the scale.
+
+**Damage.** A strike's damage to the ice is `TapDamage × min(MaxMultiplier, 1 + BonusPerStep × step)`: +6.25% a step,
+×1.5 at the top. Crystals per tap don't change.
+- The server pays crystals from the damage without the streak (`IceBlockService.Damage`'s ice-only extra).
+- The "+N" (`TapValue`) stays the same.
+
+**The server is in charge** (`TapService`, the rules pure in `SwingRules`).
+- `TapBatch(count, seq, streak)`: `streak` is the client's strike count after the batch's last tap.
+- The server keeps its own count per player and when it last counted taps. For each batch it counts:
+  - Its own break: if no batch came for `BreakGap + BatchSeconds + ServerLag` (0.75 + 0.25 + 0.4 s), its count starts
+    from 0.
+  - Its bound: its count plus the taps it allowed. Taps dropped for the cap or the range add nothing.
+  - The batch's strike count is the lower of the client's claim and that bound. A lower claim can only lose the
+    player damage, so it's safe to trust; this is how the client reports a break it saw inside the 0.25 s batches.
+  - Each tap gets its strike number (a break inside the batch splits it: the old streak's tail, then a new one) and
+    that strike's multiplier.
+- It publishes the player attributes `Streak` (its count) and `StreakStep` (other players' clients play your impacts at
+  that note, quieter: section 11). It writes them before `TapSeq`, so the client reads them with the batch's answer.
+- A rescue ends the streak on the server: its count goes to 0.
+- A player who claims no break when there was one gains at most the `ServerLag` slack. They can't climb faster than
+  the cap allows.
+
+**The client predicts it** (`SwingRules.Streak`, the same rules).
+- At each counted contact: the strike count, its step, its note, its multiplier. The predicted damage
+  (`TapDamage × multiplier`) goes into the ledger for the HP bar and the crack stages (section 10).
+- The final-blow prediction (`SwingRules.FinalBlow`) uses the strike's multiplied damage.
+- `BreakGap` after the last strike, the client breaks the streak itself: the fizzle and the meter's shatter.
+- When `TapSeq` answers a batch, the client compares the server's `Streak` with its own count when it sent that batch.
+  If they differ, it moves its count by the difference, so the meter and the multiplier shown are always the server's.
+- A final blow during a streak resolves it: the chord, then the count goes to 0 (no fizzle).
+
+**Sounds** (made by `make_sfx.py`, at the streak's `Volume`):
+- **Sparkle:** at the top step, on each strike: a short high shimmer in the key.
+- **Fizzle:** on a break from step 1 or more: three quick notes falling from the current one, under a frost hiss
+  (0.35 s).
+- **Chord:** a final blow during a streak (step 1 or more): a bright resolving chord (do, mi, sol, high do) in the same
+  key and tier pitch, with the finisher.
+
+**The meter** (`StreakMeter`, beside the block bar; UI_STYLE.md):
+- 8 note pips that light in turn as the streak climbs, with the multiplier beside them ("x1.25").
+- A pulse on each new step, a glow at the top, and a frosty shatter when the streak breaks.
+- Hidden at step 0. Readable at 844x390 and 667x375, never under 13 px.
+
+**Settings** (`SwingConfig.Streak`, every one in the Swing Lab's Streak group and saved to `SwingTuning`):
+
+| Setting | Value | Lab range |
+|---|---|---|
+| `HitsPerStep` | 6 strikes | 3–12 |
+| `BreakGap` | 0.75 s | 0.3–1.5 s |
+| `BonusPerStep` | 0.0625 | 0–0.15 |
+| `MaxMultiplier` | 1.5 | 1–2 |
+| `BaseNote` | 0 semitones (do = the tier's impact pitch) | −12 to +12 |
+| `Volume` | 0 dB (the sparkle, fizzle and chord) | −20 to +6 |
+| `Steps` | 8 (an octave), fixed | — |
+| `ServerLag` | 0.4 s, fixed | — |
+
+In Studio, the Lab sends the streak's numbers to the server as well (a Studio-only debug action), so the damage the
+server applies stays the same as the client's prediction while you tune.
+
+**Specs:**
+- the steps, the break, the cap and the multiplier;
+- a client streak at 5 and 10 taps a second, sent in batches and run through the server's rule, gives the same
+  multipliers;
+- a dropped batch and a lag break are corrected by `Streak`;
+- the final-blow prediction uses the multiplied damage;
+- crystals per tap are the same with and without the streak.
+
+## 15. Files
 
 **Change:**
 
@@ -577,7 +693,7 @@ the message gets reported.
 The 32 current ones retire. Sounds: about 30 (changes at approval, 2): the variant counts in section 13 are the most;
 the build uses fewer and leans on pitch, volume and the shuffle bag.
 
-## 15. Build order
+## 16. Build order
 
 Each step is a commit on a branch (`swings`) and is playable on its own.
 
@@ -594,6 +710,8 @@ Each step is a commit on a branch (`swings`) and is playable on its own.
 7. **Rhythm:** the buffer, cancel windows, rate smoothing, fast chop.
 8. **Weight by tier,** across everything above.
 9. **Sound:** generate the layers, the rules, the anti-repeat; tune in the Lab.
+9b. **The Rhythm Streak** (section 14): the rules, the server's count, the client's prediction, the notes and its
+    sounds, the meter, the Lab's numbers. Checkpoint 3 comes after it.
 10. **The final blow:** the finisher, sending at once, the crack burst, confirming and closing back.
 11. **Auto Pick:** `AutoSwing`, the lead, and the frost pick out of reach.
 12. **Other players:** impacts on the marker, throttled. A 2-player test checks that the markers and the hit-stop
@@ -606,7 +724,7 @@ Each step is a commit on a branch (`swings`) and is playable on its own.
     - the frame cost with a busy server (`busy_server_perf.luau`);
     - the docs.
 
-## 16. Done when
+## 17. Done when
 
 - A single tap's contact comes 60–90 ms after the click at tier 1, and at most 145 ms at tier 18. Nothing of the
   hit shows before contact.
@@ -621,3 +739,5 @@ Each step is a commit on a branch (`swings`) and is playable on its own.
 - Auto Pick's taps are seen and heard.
 - Other players see your impacts.
 - Ten taps a second sounds like a rhythm, not a buzz.
+- A streak climbs the scale to the top at 10 taps a second, breaks with a fizzle, and resolves with a chord on a
+  final blow. The multiplier shown is always the one the server applies, and crystals per tap don't change.
