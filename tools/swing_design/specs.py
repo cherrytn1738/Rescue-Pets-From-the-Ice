@@ -102,7 +102,8 @@ SWORD = dict(
                           strike=[-1, 0, 0], handle=[0, 0, -1], hit_q0=[91, 1, -11, 4, -45, -1, 0],
                           reb={"RightUpperArm": [0, 0, 9], "UpperTorso": [0, -3, 0], "RightHand": [0, 0, 3]},
                           stance=dict(top=dict(yaw=30), hit=dict(drop=0.03, roll=2), reb=dict(drop=0.025, roll=1.5, yaw=-3))),
-        "SlashOverhead": dict(top_arm=[148.5, 11.0, -5.0, 20.8, 58.6, -8.9, 17.2],  # (top_ik: hand [1.3, 5.1, 0.5], handle [0, -0.2, 0.98])
+        "SlashOverhead": dict(top_arm=[148.5, 11.0, 9.0, 20.8, 54.6, -8.9, 17.2],  # (top_ik: hand [1.3, 5.1, 0.5], handle [0, -0.2, 0.98];
+                              # then the arm 14 degrees further out and the wrist 4 less cocked: the hilt clears the head, the arc the same)
                               top_torso=[3, -8, 0], top_left=([60, 0, 25], [50, 0, 0]),
                               x=0.6, y=3.9, reg=[0.003, 0.01, 0.01, 0.4, 0.01, 0.02, 0.02], hit_torso=[-4, 4, 0], hit_left=([30, 0, 10], [30, 0, 0]),
                               strike=[0, -1, 0], handle=[0, 0.2, -1], hit_q0=[87, 88, -3, 1, -40, -8, 12],

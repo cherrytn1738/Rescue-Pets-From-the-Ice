@@ -113,9 +113,20 @@ return function(sources)
 		end
 		local turn = phase(stance, "Top").Poses.LowerTorso[2]
 		check(math.abs(turn) >= 5, `{stanceName}: the pelvis turns into the wind-up ({turn} deg)`)
-		check(phase(stance, "Contact").Poses.LowerTorso.Move[2] < 0, stanceName .. ": the knees drop into the hit")
+		-- The hips sink into the swing from Roblox's standing idle, never rise above it, and are lowest at contact
+		local rest = SwingConfig.StanceRest.LowerTorso.Move[2]
+		local contactY = phase(stance, "Contact").Poses.LowerTorso.Move[2]
+		check(contactY < rest - 0.01, `{stanceName}: the knees drop into the hit ({contactY} under the rest {rest})`)
+		for _, frame in stance do
+			local y = frame.Poses.LowerTorso.Move[2]
+			check(y <= rest + 1e-6, `{stanceName} at {frame.Time}: the hips never above the idle's ({y} against {rest})`)
+			check(y >= contactY - 1e-6, `{stanceName} at {frame.Time}: the hips lowest at contact ({y} against {contactY})`)
+		end
 		return frames, stance
 	end
+
+	-- The stances start from Roblox's default R15 idle (its average pose: the knees bent, the pelvis 0.094 down)
+	check(math.abs(SwingConfig.StanceRest.LowerTorso.Move[2] + 0.094) < 0.005, "the stance rests in the idle's crouch")
 
 	for _, familyName in SwingConfig.FamilyOrder do
 		local family = SwingConfig.Families[familyName]

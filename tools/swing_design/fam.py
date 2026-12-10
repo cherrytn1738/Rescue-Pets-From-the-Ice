@@ -21,23 +21,30 @@ def contact_pose(spec, v):
     F = spec["F"]
     D = spec["D"]
     p, f = contact_pose_at(spec, v, D)
+    stance = stance_pose(**v.get("stance", spec.get("stance"))["hit"])
     for _ in range(2):  # (the frontmost point, not the Tip, on the face)
-        D = spec["D"] - front_offset(p, F)
+        D = spec["D"] - front_offset(merged(stance, p), F)
         p, f = contact_pose_at(spec, v, D)
     return p, f
 
 
+STANCE_PARTS = ("LowerTorso",) + tuple(LEG_PARTS["Left"]) + tuple(LEG_PARTS["Right"])
+
+
 def contact_pose_at(spec, v, D):
+    """The contact pose, solved with the contact's stance (the pelvis as it stands then: the idle's crouch, dropped and
+    rolled), so the tool lands where it should while standing; the stance's parts are left out of the swing's pose."""
     F = spec["F"]
     target = np.array([v["x"], v.get("y", spec["Y"]), -D])
-    base = {"UpperTorso": v["hit_torso"], "LeftUpperArm": v["hit_left"][0], "LeftLowerArm": v["hit_left"][1], "Head": [0, 0, 0]}
+    stance = stance_pose(**v.get("stance", spec.get("stance"))["hit"])
+    base = merged(stance, {"UpperTorso": v["hit_torso"], "LeftUpperArm": v["hit_left"][0], "LeftLowerArm": v["hit_left"][1], "Head": [0, 0, 0]})
     q, f = solve_arm(base, F, tip=target, strike=np.array(v["strike"]) if v.get("strike") else None,
                      handle=np.array(v["handle"]) if v.get("handle") else None,
                      q0=v["hit_q0"], reg=v.get("reg", [0.003, 0.01, 0.01, 0.05, 0.01, 0.02, 0.02]))
     p = dict(base)
     p.update(arm_from_q(q))
     p["Head"] = look_head(p, target, 0.75)
-    return p, f
+    return {k: val for k, val in p.items() if k not in STANCE_PARTS}, f
 
 
 def shifted(pose, deltas):

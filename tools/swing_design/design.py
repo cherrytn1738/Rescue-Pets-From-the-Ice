@@ -186,21 +186,49 @@ def evaluate(frames, family, top, hit, tier=None, step=0.005, verbose=True, name
 
 
 LEG_PARTS = {"Left": ["LeftUpperLeg", "LeftLowerLeg", "LeftFoot"], "Right": ["RightUpperLeg", "RightLowerLeg", "RightFoot"]}
+# Roblox's default standing pose: the R15 idle (507766388, the Animate script's idle "Animation1"), its pelvis and legs
+# averaged over its loop (time-weighted; fetched with KeyframeSequenceProvider on 2026-12-09). It holds the pelvis 0.085 to
+# 0.101 studs low with the knees bent 27-33 degrees. The stances start and end on it, so a swing starts where the idle
+# stands, and their pelvis is never above it: lowest at contact. (Its rarer look-around idle, 507766666, crouches deeper,
+# to 0.17.)
+IDLE = {
+    "LowerTorso": [0, 0, 0, [0, -0.094, 0]],
+    "LeftUpperLeg": [18.2, -1.7, -9.0],
+    "LeftLowerLeg": [-32.7, 0, 0],
+    "LeftFoot": [14.5, -1.2, 9.1],
+    "RightUpperLeg": [24.9, 2.0, 8.0],
+    "RightLowerLeg": [-27.0, 0, 0],
+    "RightFoot": [2.1, 1.6, -8.1],
+}
 _REST_FEET = None
+_STANCES = {}
+
+
+def idle_pose():
+    return {k: ([v[0], v[1], v[2], list(v[3])] if len(v) > 3 else list(v)) for k, v in IDLE.items()}
 
 
 def rest_feet():
+    """Where the idle plants the feet (world transforms, the root at the origin)."""
     global _REST_FEET
     if _REST_FEET is None:
-        w = S.solve(RIG, {})
+        w = S.solve(RIG, tr_of(idle_pose()))
         _REST_FEET = {side: w[parts[2]].copy() for side, parts in LEG_PARTS.items()}
     return _REST_FEET
 
 
 def stance_pose(yaw=0.0, drop=0.0, roll=0.0, pitch=0.0, shift=(0.0, 0.0)):
-    """The stance layer: the pelvis (LowerTorso: turned `yaw`, dropped `drop` studs, rolled, pitched, shifted (x, z)) and
-    both legs solved so the feet stay planted flat where they stand at rest."""
-    pose = {"LowerTorso": [pitch, yaw, roll, [shift[0], -drop, shift[1]]]}
+    """The stance layer: the pelvis (LowerTorso) as the idle holds it, then turned `yaw`, dropped `drop` studs further,
+    rolled, pitched and shifted (x, z), and both legs solved so the feet stay planted flat where the idle plants them.
+    No arguments: the idle's pose itself."""
+    key = (round(yaw, 4), round(drop, 4), round(roll, 4), round(pitch, 4), round(shift[0], 4), round(shift[1], 4))
+    if key == (0, 0, 0, 0, 0, 0):
+        return idle_pose()
+    if key in _STANCES:
+        return {k: ([v[0], v[1], v[2], list(v[3])] if len(v) > 3 else list(v)) for k, v in _STANCES[key].items()}
+    base = IDLE["LowerTorso"]
+    pose = {"LowerTorso": [base[0] + pitch, base[1] + yaw, base[2] + roll,
+                           [base[3][0] + shift[0], base[3][1] - drop, base[3][2] + shift[1]]]}
     feet = rest_feet()
     for side, (thigh, shin, foot) in LEG_PARTS.items():
         target = feet[side]
@@ -213,12 +241,14 @@ def stance_pose(yaw=0.0, drop=0.0, roll=0.0, pitch=0.0, shift=(0.0, 0.0)):
             w = S.solve(RIG, tr_of(p))
             f = w[foot]
             return 200 * np.sum((f[:3, 3] - target[:3, 3]) ** 2) + 5 * np.sum((f[:3, :3] - target[:3, :3]) ** 2) + 1e-4 * np.sum(q ** 2)
-        r = minimize(cost, np.array([8.0, 0, 0, -16, 8, 0, 0]) if drop > 0.005 else np.zeros(7), method="L-BFGS-B", bounds=[(-60, 60), (-60, 60), (-30, 30), (-90, 0), (-45, 45), (-45, 45), (-30, 30)])
+        q0 = np.array(IDLE[thigh] + [IDLE[shin][0]] + IDLE[foot], dtype=float)
+        r = minimize(cost, q0, method="L-BFGS-B", bounds=[(-60, 60), (-60, 60), (-30, 30), (-90, 0), (-45, 45), (-45, 45), (-30, 30)])
         q = r.x
         pose[thigh] = [round(float(q[0]), 1), round(float(q[1]), 1), round(float(q[2]), 1)]
         pose[shin] = [round(float(q[3]), 1), 0, 0]
         pose[foot] = [round(float(q[4]), 1), round(float(q[5]), 1), round(float(q[6]), 1)]
-    return pose
+    _STANCES[key] = pose
+    return stance_pose(yaw, drop, roll, pitch, shift)
 
 
 def merged(*poses):
