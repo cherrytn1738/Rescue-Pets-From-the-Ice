@@ -12,7 +12,7 @@ actions both check RunService:IsStudio().
    (SwingConfig.Apply); one that moves the poses (Poses) rebuilds every swing animation 0.2 s after the slider stops,
    as temporary animations (SwingAnimations.Register) that PickSwing plays in place of the uploads. The trail's
    numbers are set on the tool in your hand. The Rhythm Streak's (group Streak): those the server uses (Server = true:
-   hits per step, break gap, bonus per step, cap) go to the server too (debug SwingLabStreak).
+   hits per note, break gap, bonus per note, the Crescendo) go to the server too (debug SwingLabStreak).
  * Save sends the numbers that differ from SwingConfig's own to the server (debug SwingLabSave: checked there, kept in
    the Workspace attribute SwingLabTuning, never saved); python tools/swing_lab_save.py writes them into
    SwingTuning.luau.

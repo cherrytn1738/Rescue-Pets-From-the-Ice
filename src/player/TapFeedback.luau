@@ -7,8 +7,8 @@ TapInput's contact, which calls TapFeedback.Contact(hit, counted):
    strikes (its Tip snapped to the block's surface: TapFeedback.ContactPoint), along the face's normal and towards the
    camera, a little faster for the wait (SwingConfig.HitStop.ChipBoost; EffectsConfig.TapChips, from a small pool of
    parts this script moves itself);
- * the swing's sounds at contact (SwingSounds.Contact: the family's impact, the body thump, the crystal tink, the ice
-   crackle; SWING_SPEC section 13); until they're uploaded, today's tap sound, capped (AudioConfig.Rules.Tap,
+ * the swing's sounds at contact (SwingSounds.Contact: the family's impact, the body thump, the note (the streak's) or
+   the chord, the sparkle; SWING_SPEC section 13); until they're uploaded, today's tap sound, capped (AudioConfig.Rules.Tap,
    SoundRules.TapLimiter) so an autoclicker can't stack dozens, a fast streak lifting its pitch a little;
  * at the hit on screen (EffectsConfig.ClickBurst): a small white flash with short streaks shooting out (the streaks
    are left out with reduced effects), and "+N" popping up 30-70 px away at a random angle, with a little jiggle,
@@ -16,8 +16,9 @@ TapInput's contact, which calls TapFeedback.Contact(hit, counted):
  * predicted HP (section 10): each counted contact's damage (the server's TapDamage attribute, times the Rhythm
    Streak's multiplier: hit.Multiplier) goes in the ledger (SwingRules.Ledger) until the server counts its batch
    (TapSeq); IceBlocks shows your block's HP and crack stages with it (view.shownHp, view.shownStage), and the HUD's bar
-   too. A strike that will break the block (SwingRules.FinalBlow, its multiplied damage) resolves the streak (the
-   chord: SwingStreak.Resolve) and, with room for the creature, splits the block (IceBlocks.FinalBurst: the crack
+   too. The streak's Crescendo (hit.Crescendo) adds the gold ring, the tool's flash and the gold "x3" (Crescendo). A
+   strike that will break the block (SwingRules.FinalBlow, its multiplied damage) resolves the streak (the chord:
+   SwingStreak.Resolve) and, with room for the creature, splits the block (IceBlocks.FinalBurst: the crack
    burst, held until the server's rescue); hit.Final tells TapInput to send the batch at once.
  * TapFeedback.FinalNext() -> boolean: whether the swing starting now should be the finisher (PickSwing; section 10):
    its contact is predicted to break your block (SwingRules.FinisherNext: the next strike's damage with the streak's
@@ -51,6 +52,7 @@ local UpgradeConfig = require(ReplicatedStorage.UpgradeConfig)
 local ClientState = require(script.Parent.ClientState)
 local SwingSounds = require(script.Parent.SwingSounds)
 local SwingStreak = require(script.Parent.SwingStreak)
+local Crescendo = require(script.Parent.Crescendo)
 local Effects = require(script.Parent.Effects)
 local IceBlocks = require(script.Parent.IceBlocks)
 local ToolFX = require(script.Parent.ToolFX)
@@ -617,7 +619,7 @@ function TapFeedback.Contact(hit: { Tip: Vector3?, HitStop: number?, Multiplier:
 			if type(hp) == "number" and not IceBlocks.Bursting(view)
 				and SwingRules.FinalBlow(hp, ledger:Outstanding(os.clock()), damage, view.attrs:GetAttribute("AwaitTap") == true)
 			then
-				SwingStreak.Resolve(hit and hit.Tier)
+				SwingStreak.Resolve(hit)
 				if hasRoom(view) then
 					IceBlocks.FinalBurst(index)
 					if hit then
@@ -655,6 +657,10 @@ function TapFeedback.Contact(hit: { Tip: Vector3?, HitStop: number?, Multiplier:
 		local at = if visible then Vector2.new(onScreen.X, onScreen.Y) else blockOnScreen(index)
 		showBurst(at, Effects.Reduced())
 		showNumber(at, "+" .. NumberFormat.Short(math.max(1, TapFeedback.TapValue())))
+		-- the Rhythm Streak's Crescendo: the ring, the tool's flash and the true multiplier over the hit
+		if hit and hit.Crescendo then
+			Crescendo.Play(view and view.block, at, SwingRules.StreakLabel(hit.Multiplier or SwingConfig.Streak.Crescendo), hit.Big, screen())
+		end
 	end
 end
 
@@ -684,7 +690,7 @@ end
 -- Another player's swing contact (SWING_SPEC section 11; ToolFX hands it over at their Contact marker): on their own
 -- block, their tool's tip within SwingConfig.Others.Reach of it, through SoundRules.OtherSwings (distance, rates,
 -- fast chops): Others.Chips of the burst you'd see from their tool (a finisher's twice that), and the impact as a 3D
--- sound at their streak's note.
+-- sound (never their streak's notes: those are theirs).
 local OTHERS = SwingConfig.Others
 local otherGate = SoundRules.OtherSwings(OTHERS)
 local lastOtherContact = {} -- [player] = os.clock() of their last contact shown
@@ -722,15 +728,8 @@ local function otherContact(character: Model, tool: Tool, familyName: string?, t
 		Tier = tier,
 		Share = OTHERS.Chips,
 	})
-	-- their streak's note: the server's StreakStep, but 0 once their last contact is older than the break gap (the
-	-- server only updates it with their next batch)
-	local now = os.clock()
-	local step = owner:GetAttribute("StreakStep")
-	if type(step) ~= "number" or now - (lastOtherContact[owner] or -math.huge) > SwingConfig.Streak.BreakGap then
-		step = 0
-	end
-	lastOtherContact[owner] = now
-	SwingSounds.Other(familyName, tier, SwingRules.StreakNote(step, SwingConfig.Streak), point)
+	lastOtherContact[owner] = os.clock()
+	SwingSounds.Other(familyName, tier, point)
 end
 ToolFX.OnOtherContact(otherContact)
 Players.PlayerRemoving:Connect(function(owner)

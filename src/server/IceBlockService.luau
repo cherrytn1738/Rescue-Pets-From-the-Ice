@@ -55,6 +55,7 @@ local LuckRules = require(ReplicatedStorage.LuckRules)
 local RevealRules = require(ReplicatedStorage.RevealRules)
 local RouletteConfig = require(ReplicatedStorage.RouletteConfig)
 local SwingConfig = require(ReplicatedStorage.SwingConfig)
+local SwingRules = require(ReplicatedStorage.SwingRules)
 local VariantRules = require(ReplicatedStorage.VariantRules)
 local TitleRules = require(ReplicatedStorage.TitleRules)
 local MapConfig = require(ReplicatedStorage.MapConfig)
@@ -446,7 +447,7 @@ function IceBlockService.Damage(player: Player, data, amount: number, source: st
 	Economy.Grant(player, data, amount * Economy.CrystalMultiplier(player, data), source)
 	-- iceExtra (the Rhythm Streak: TapService) hits the ice harder after the crystals are paid: crystals never change
 	if type(iceExtra) == "number" and iceExtra == iceExtra and iceExtra > 1 then
-		amount *= math.min(iceExtra, SwingConfig.Streak.MaxMultiplier)
+		amount *= math.min(iceExtra, SwingRules.StreakCap(SwingConfig.Streak))
 	end
 	local playerHit = PLAYER_HITS[source] == true
 	if playerHit and state.awaitingTap then

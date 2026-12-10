@@ -983,7 +983,7 @@ local ACTIONS = {
 			end
 			SwingConfig.Apply(clean)
 			local streak = SwingConfig.Streak
-			return `Streak on the server: a step every {streak.HitsPerStep} strikes, breaks after {streak.BreakGap} s, +{streak.BonusPerStep * 100}% a step, at most x{streak.MaxMultiplier}`
+			return `Streak on the server: a note every {streak.HitsPerStep} strikes ({streak.HitsPerStep * streak.Steps} a cycle), breaks after {streak.BreakGap} s, +{streak.BonusPerStep * 100}% a note, the Crescendo x{streak.Crescendo}`
 		end,
 	},
 	{

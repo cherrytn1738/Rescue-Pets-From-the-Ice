@@ -166,13 +166,14 @@ return function(sources)
 	-- drunk at the start of every run: 15 minutes of play).
 	local luckMode = sources.SimLuck or "free"
 	-- The Rhythm Streak (SwingConfig.Streak, SwingRules; --streak): streakOn, the player's own taps (never Auto Pick's)
-	-- climb it, a step every HitsPerStep, the block's damage times the strike's multiplier; crystals stay the tap's
+	-- climb its cycle (a note every HitsPerStep strikes, the cycle's last the Crescendo), the block's damage times the
+	-- strike's multiplier (SwingRules.StreakStrikeMultiplier); crystals stay the tap's
 	-- (IceBlockService pays them before the streak). It starts again at 0 with every rescue (the final blow resolves
 	-- it); a steady tapper never breaks it otherwise (BreakGap is 0.75 s).
 	local streakOn = false
 	local function strikeMultiplier(strike: number): number
 		local SwingRules, STREAK = modules.SwingRules, modules.SwingConfig.Streak
-		return SwingRules.StreakMultiplier(SwingRules.StreakStep(strike, STREAK), STREAK)
+		return SwingRules.StreakStrikeMultiplier(strike, STREAK)
 	end
 	-- the average multiplier of a block's first n strikes (the rebirth rule's estimate of a slow block)
 	local function streakAverage(n: number): number

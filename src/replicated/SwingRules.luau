@@ -39,12 +39,18 @@ is store-assets/visual-review/swings/SWING_SPEC.md.
    "Swing" | "Dash" | "StepBack" | "TooFar"; SwingRules.Counts(distance, strike) (a contact counts: the tool reached the
    ice); SwingRules.DashSeconds / DashSpeed (the eased dash); SwingRules.DashTarget(offset, toward, halfX, halfZ,
    strike) (where a dash ends: on the face you're in front of; off a corner, the camera picks one of its two faces)
- * The Rhythm Streak (section 14, settings SwingConfig.Streak): SwingRules.StreakStep(strikes, settings) (a step every
-   HitsPerStep strikes, at most Steps), StreakMultiplier(step, settings) (1 + BonusPerStep a step, at most
-   MaxMultiplier: the strike's damage to the ice), StreakNote(step, settings) (BaseNote + the scale's semitones; nil at
-   step 0), StreakLabel(multiplier) (the meter's "x1.25": rounded down, never more than it is). SwingRules.Streak(settings): the client's count (streak:Strike(now), :Check(now) for a break, :Sent(),
-   :Correct(server, sent), :Reset()). SwingRules.ServerStreak(state, now, allowed, claim, settings, batchSeconds) ->
-   the sum of the allowed taps' multipliers (TapService: the batch's damage to the ice is TapDamage times it).
+ * The Rhythm Streak (section 14, settings SwingConfig.Streak), a repeating cycle of HitsPerStep x Steps strikes
+   (StreakCycle): StreakPosition(strikes) (1 to 32), StreakStep(strikes) (the note step, 1 to Steps: a step every
+   HitsPerStep strikes; 0 before the first), StreakCrescendo(strikes) (the cycle's last strike: which Crescendo in a
+   row, or nil), StreakBig(n) (every BigEvery-th), StreakVoicing(n, settings, big) (its chord's semitones),
+   StreakMultiplier(step) (1 + BonusPerStep for each step above the first: the meter's number),
+   StreakStrikeMultiplier(strikes) (the strike's damage to the ice: the Crescendo's x on a Crescendo, else its step's),
+   StreakCap (the most any strike gets), StreakShown(strikes) (past the first note: the meter and the fizzle),
+   StreakNote(step) (BaseNote + the scale's semitones; nil at step 0), StreakLabel(multiplier) (the meter's "x1.25":
+   rounded down, never more than it is). SwingRules.Streak(settings): the client's count (streak:Strike(now),
+   :Check(now) for a break, :Sent(), :Correct(server, sent), :Reset()). SwingRules.ServerStreak(state, now, allowed,
+   claim, settings, batchSeconds) -> the sum of the allowed taps' multipliers (TapService: the batch's damage to the
+   ice is TapDamage times it).
  * SwingRules.FinalBlow(serverHp, outstanding, hitDamage, awaitTap) -> boolean   the next contact breaks the block: it
    waits for your hit, or the HP shown minus that hit's damage (its streak multiplier in) reaches 0
 ]]
@@ -403,12 +409,80 @@ end
 
 -- The Rhythm Streak (section 14) --------------------------------------------------------------------------------
 
-function SwingRules.StreakStep(strikes: number, settings): number
-	return math.clamp(math.floor(strikes / settings.HitsPerStep), 0, settings.Steps)
+-- The cycle's length in strikes (32: 4 a note, 8 notes); its last strike is the Crescendo.
+function SwingRules.StreakCycle(settings): number
+	return math.max(1, settings.HitsPerStep * settings.Steps)
 end
 
+-- Where the strikes-th strike of a streak falls in its cycle: 1 to the cycle's length (0: no strike yet).
+function SwingRules.StreakPosition(strikes: number, settings): number
+	if strikes < 1 then
+		return 0
+	end
+	return (strikes - 1) % SwingRules.StreakCycle(settings) + 1
+end
+
+-- The note step of the strikes-th strike: 1 (do) for the cycle's first HitsPerStep strikes, up to Steps (high do); 0
+-- before the first strike.
+function SwingRules.StreakStep(strikes: number, settings): number
+	local position = SwingRules.StreakPosition(strikes, settings)
+	if position == 0 then
+		return 0
+	end
+	return math.clamp(math.ceil(position / settings.HitsPerStep), 1, settings.Steps)
+end
+
+-- The strikes-th strike is a Crescendo (the cycle's last): which one in a row (1, 2, ...), else nil.
+function SwingRules.StreakCrescendo(strikes: number, settings): number?
+	local cycle = SwingRules.StreakCycle(settings)
+	if strikes >= cycle and strikes % cycle == 0 then
+		return strikes // cycle
+	end
+	return nil
+end
+
+-- The n-th Crescendo in a row is a big one (every BigEvery-th).
+function SwingRules.StreakBig(crescendo: number?, settings): boolean
+	return crescendo ~= nil and crescendo >= 1 and settings.BigEvery >= 1 and crescendo % settings.BigEvery == 0
+end
+
+-- The chord of the n-th Crescendo in a row (or of a final blow that resolves the streak before its n-th): its notes in
+-- semitones from the family's do (BaseNote added), the cycle's voicing in turn, the big one's on every BigEvery-th.
+function SwingRules.StreakVoicing(crescendo: number, settings, big: boolean?): { number }
+	local voicings = settings.Voicings
+	local chosen = if big and settings.BigVoicing then settings.BigVoicing else voicings[(math.max(1, crescendo) - 1) % #voicings + 1]
+	local notes = {}
+	for i, semitones in chosen do
+		notes[i] = semitones + settings.BaseNote
+	end
+	return notes
+end
+
+-- A note step's damage multiplier: 1 at the first note, BonusPerStep more each step above it (the meter's number).
 function SwingRules.StreakMultiplier(step: number, settings): number
-	return math.min(settings.MaxMultiplier, 1 + settings.BonusPerStep * step)
+	if step < 1 then
+		return 1
+	end
+	return 1 + settings.BonusPerStep * (math.min(step, settings.Steps) - 1)
+end
+
+-- The strikes-th strike's multiplier on its damage to the ice: the Crescendo's on the cycle's last strike, else its
+-- step's.
+function SwingRules.StreakStrikeMultiplier(strikes: number, settings): number
+	if SwingRules.StreakCrescendo(strikes, settings) then
+		return settings.Crescendo
+	end
+	return SwingRules.StreakMultiplier(SwingRules.StreakStep(strikes, settings), settings)
+end
+
+-- The most any strike gets (the server's cap on a batch's average): the Crescendo or the top note's.
+function SwingRules.StreakCap(settings): number
+	return math.max(settings.Crescendo, SwingRules.StreakMultiplier(settings.Steps, settings))
+end
+
+-- A real streak, worth a meter and a fizzle: past the cycle's first note.
+function SwingRules.StreakShown(strikes: number, settings): boolean
+	return strikes > settings.HitsPerStep
 end
 
 -- The meter's label: "x1.25". Two decimals at most, rounded down (1.1875 reads "x1.18"), so it never shows more than the
@@ -428,18 +502,19 @@ function SwingRules.StreakNote(step: number, settings): number?
 	return settings.BaseNote + settings.Scale[math.min(step, #settings.Scale)]
 end
 
--- The client's count. streak:Strike(now) at each counted contact -> { Strikes, Step, Multiplier, Note, Top, StepUp,
--- Broke (the step a break just before this strike ended, or nil) }; streak:Check(now) -> the step it had if BreakGap
--- has passed since the last strike (it breaks: the count goes to 0), else nil; streak:Sent() -> { Count, Epoch } for a
--- batch sent now; streak:Correct(server, sent) moves the count by the server's difference for that batch, unless the
--- streak broke or reset since it was sent (its Epoch). streak:Reset() (a rescue: no fizzle).
+-- The client's count. streak:Strike(now) at each counted contact -> { Strikes, Step, Multiplier (this strike's),
+-- Note, Crescendo (which in a row, or nil), Big, StepUp, Broke (the strike count a break just before this strike
+-- ended, or nil) }; streak:Check(now) -> the strike count it had if BreakGap has passed since the last strike (it
+-- breaks: the count goes to 0), else nil; streak:Sent() -> { Count, Epoch } for a batch sent now;
+-- streak:Correct(server, sent) moves the count by the server's difference for that batch, unless the streak broke or
+-- reset since it was sent (its Epoch). streak:Reset() (a rescue: no fizzle).
 function SwingRules.Streak(settings)
 	local streak = { strikes = 0, last = nil, epoch = 0 }
 	local function breakNow(self)
-		local step = SwingRules.StreakStep(self.strikes, settings)
+		local strikes = self.strikes
 		self.strikes = 0
 		self.epoch += 1
-		return step
+		return strikes
 	end
 	function streak:Strike(now: number)
 		local broke = nil
@@ -450,12 +525,14 @@ function SwingRules.Streak(settings)
 		self.strikes += 1
 		self.last = now
 		local step = SwingRules.StreakStep(self.strikes, settings)
+		local crescendo = SwingRules.StreakCrescendo(self.strikes, settings)
 		return {
 			Strikes = self.strikes,
 			Step = step,
-			Multiplier = SwingRules.StreakMultiplier(step, settings),
+			Multiplier = SwingRules.StreakStrikeMultiplier(self.strikes, settings),
 			Note = SwingRules.StreakNote(step, settings),
-			Top = step >= settings.Steps,
+			Crescendo = crescendo,
+			Big = SwingRules.StreakBig(crescendo, settings),
 			StepUp = step > before,
 			Broke = broke,
 		}
@@ -489,6 +566,9 @@ function SwingRules.Streak(settings)
 	function streak:Step(): number
 		return SwingRules.StreakStep(self.strikes, settings)
 	end
+	function streak:Strikes(): number
+		return self.strikes
+	end
 	return streak
 end
 
@@ -511,7 +591,7 @@ function SwingRules.ServerStreak(state, now: number, allowed: number, claim, set
 	local bound = previous + allowed
 	local count = if type(claim) == "number" and claim == claim then math.clamp(math.floor(claim), 0, bound) else 0
 	local function multiplier(strike: number): number
-		return SwingRules.StreakMultiplier(SwingRules.StreakStep(strike, settings), settings)
+		return SwingRules.StreakStrikeMultiplier(strike, settings)
 	end
 	local total = 0
 	if count == 0 then

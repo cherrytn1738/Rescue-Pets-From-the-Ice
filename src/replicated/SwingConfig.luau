@@ -179,24 +179,35 @@ SwingConfig.Rhythm = {
 	},
 }
 
--- The Rhythm Streak (SWING_SPEC section 14; rules SwingRules.StreakStep / StreakMultiplier / StreakNote, the client's
--- SwingRules.Streak, the server's SwingRules.ServerStreak; TapService applies it, SwingStreak predicts it): strikes that
--- land (contacts the server counts), not clicks; a step up every HitsPerStep strikes, to Steps (an octave of the major
--- scale: do, re, mi, fa, sol, la, ti, high do on the impact and the tink, BaseNote semitones above the tier's own
--- pitch); a gap longer than BreakGap between two strikes breaks it. Each step adds BonusPerStep to the strike's damage
--- to the ice (at most MaxMultiplier; crystals per tap never change). The server allows a batch's lateness: ServerLag
--- seconds on top of BreakGap and the batch time. Volume: dB on the sparkle, fizzle and chord. Steps and ServerLag are
--- fixed (not in the Lab). Auto Pick neither builds nor keeps it.
+-- The Rhythm Streak (SWING_SPEC section 14; rules SwingRules.StreakStep / StreakStrikeMultiplier / StreakNote /
+-- StreakCrescendo, the client's SwingRules.Streak, the server's SwingRules.ServerStreak; TapService applies it,
+-- SwingStreak predicts it): strikes that land (contacts the server counts), not clicks, in a repeating cycle of
+-- HitsPerStep x Steps strikes (32). Each strike plays the step's marimba note (an octave of the major scale: do, re, mi,
+-- fa, sol, la, ti, high do, BaseNote semitones above the family's own do), a step up every HitsPerStep strikes; the
+-- cycle's last strike is the Crescendo: the resolving chord (do, mi, sol, do' in the cycle's Voicings, every BigEvery-th
+-- Crescendo in a row the Big one), Crescendo times the damage on that hit, and the streak starts again at the first
+-- note. A gap longer than BreakGap between two strikes breaks it (the fizzle; back to the start). Each step above the
+-- first adds BonusPerStep to the strike's damage to the ice (crystals per tap never change); it resets with the cycle.
+-- The meter and the fizzle start from the cycle's second step (a real streak: more than HitsPerStep strikes). The
+-- server allows a batch's lateness: ServerLag seconds on top of BreakGap and the batch time. Volume: dB on the chord and
+-- the fizzle. Steps, ServerLag, Scale and the voicings are fixed (not in the Lab). Auto Pick neither builds nor keeps it.
+-- Tuned with `python tools/economy_sim.py --streak` against the old streak (+6.25% a step to x1.5): see SWING_SPEC 14.
 SwingConfig.Streak = {
-	HitsPerStep = 6,
+	HitsPerStep = 4,
 	BreakGap = 0.75,
-	BonusPerStep = 0.0625,
-	MaxMultiplier = 1.5,
+	BonusPerStep = 0.08,
+	Crescendo = 3,
+	BigEvery = 4,
 	BaseNote = 0,
 	Volume = 0,
 	Steps = 8,
 	ServerLag = 0.4,
 	Scale = { 0, 2, 4, 5, 7, 9, 11, 12 }, -- the major scale's octave: the semitones of steps 1-8
+	-- the Crescendo's chord, semitones from the family's do, one voicing a cycle in turn (do-mi-sol-do in each), strummed
+	-- Strum seconds apart from the lowest; the Big one (every BigEvery-th Crescendo in a row) a wider voicing
+	Voicings = { { 0, 4, 7, 12 }, { 4, 7, 12, 16 }, { -5, 0, 4, 7, 12 }, { 0, 7, 12, 16 } },
+	BigVoicing = { -12, 0, 4, 7, 12, 16 },
+	Strum = 0.018,
 }
 
 -- Reach (SWING_SPEC section 6): the tool really reaches the ice. Distances are horizontal, from the character's root to
@@ -1887,12 +1898,14 @@ local TUNABLES = {
 	{ Path = "Rhythm.Fast.TierSlow", Group = "Rhythm", Label = "chop: slower by tier 18", Min = 0, Max = 0.5, Step = 0.05, Unit = "x" },
 	{ Path = "Rhythm.Fast.ReturnSeconds", Group = "Rhythm", Label = "after the last chop: back to the hold", Min = 0.1, Max = 0.4, Step = 0.01, Unit = "s" },
 	-- the Rhythm Streak (section 14): the Lab also sends these to the server (Studio), so its damage matches
-	{ Path = "Streak.HitsPerStep", Group = "Streak", Label = "strikes per step", Min = 3, Max = 12, Step = 1, Unit = "", Server = true },
+	{ Path = "Streak.HitsPerStep", Group = "Streak", Label = "strikes per note", Min = 2, Max = 8, Step = 1, Unit = "", Server = true },
 	{ Path = "Streak.BreakGap", Group = "Streak", Label = "breaks after a gap of", Min = 0.3, Max = 1.5, Step = 0.05, Unit = "s", Server = true },
-	{ Path = "Streak.BonusPerStep", Group = "Streak", Label = "damage bonus per step", Min = 0, Max = 0.15, Step = 0.0025, Unit = "x", Server = true },
-	{ Path = "Streak.MaxMultiplier", Group = "Streak", Label = "damage cap", Min = 1, Max = 2, Step = 0.05, Unit = "x", Server = true },
+	{ Path = "Streak.BonusPerStep", Group = "Streak", Label = "damage bonus per note", Min = 0, Max = 0.1, Step = 0.0025, Unit = "x", Server = true },
+	{ Path = "Streak.Crescendo", Group = "Streak", Label = "the Crescendo's damage", Min = 1, Max = 6, Step = 0.25, Unit = "x", Server = true },
+	{ Path = "Streak.BigEvery", Group = "Streak", Label = "a big Crescendo every", Min = 2, Max = 8, Step = 1, Unit = "" },
 	{ Path = "Streak.BaseNote", Group = "Streak", Label = "the scale's base note (semitones)", Min = -12, Max = 12, Step = 1, Unit = "" },
-	{ Path = "Streak.Volume", Group = "Streak", Label = "sparkle, fizzle, chord volume (dB)", Min = -20, Max = 6, Step = 0.5, Unit = "" },
+	{ Path = "Streak.Strum", Group = "Streak", Label = "the chord's strum", Min = 0, Max = 0.06, Step = 0.002, Unit = "s" },
+	{ Path = "Streak.Volume", Group = "Streak", Label = "chord and fizzle volume (dB)", Min = -20, Max = 6, Step = 0.5, Unit = "" },
 }
 
 local function pathKeys(path: string)

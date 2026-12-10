@@ -327,12 +327,43 @@ return function(sources)
 
 	-- The Rhythm Streak (section 14) -----------------------------------------------------------------------------
 	local ST = SwingConfig.Streak
-	check(ST.HitsPerStep == 6 and ST.BreakGap == 0.75 and ST.BonusPerStep == 0.0625 and ST.MaxMultiplier == 1.5 and ST.Steps == 8
-		and ST.BaseNote == 0 and ST.Volume == 0 and ST.ServerLag == 0.4, "the streak's numbers (section 14's table)")
-	check(R.StreakStep(5, ST) == 0 and R.StreakStep(6, ST) == 1 and R.StreakStep(47, ST) == 7 and R.StreakStep(48, ST) == 8
-		and R.StreakStep(500, ST) == 8, "a step every 6 strikes, the top (8) at the 48th, and it stays there")
-	check(R.StreakMultiplier(0, ST) == 1 and R.StreakMultiplier(4, ST) == 1.25 and R.StreakMultiplier(8, ST) == 1.5, "+6.25% a step: x1.25 at 4, x1.5 at the top")
-	check(R.StreakMultiplier(12, { BonusPerStep = 0.0625, MaxMultiplier = 1.5 }) == 1.5, "never above MaxMultiplier")
+	check(ST.HitsPerStep == 4 and ST.Steps == 8 and ST.BreakGap == 0.75 and ST.BonusPerStep == 0.08 and ST.Crescendo == 3
+		and ST.BigEvery == 4 and ST.BaseNote == 0 and ST.Volume == 0 and ST.ServerLag == 0.4, "the streak's numbers (section 14's table)")
+	check(R.StreakCycle(ST) == 32, "a cycle of 32 strikes: 4 a note, 8 notes")
+	check(R.StreakStep(0, ST) == 0 and R.StreakStep(1, ST) == 1 and R.StreakStep(4, ST) == 1 and R.StreakStep(5, ST) == 2
+		and R.StreakStep(29, ST) == 8 and R.StreakStep(32, ST) == 8 and R.StreakStep(33, ST) == 1 and R.StreakStep(64, ST) == 8 and R.StreakStep(65, ST) == 1,
+		"a note every 4 strikes, the 8th (high do) from the 29th; the 33rd starts again at do")
+	check(R.StreakPosition(32, ST) == 32 and R.StreakPosition(33, ST) == 1 and R.StreakPosition(0, ST) == 0, "the position in the cycle")
+	local crescendos = {}
+	for strikes = 1, 200 do
+		if R.StreakCrescendo(strikes, ST) then
+			table.insert(crescendos, strikes .. "=" .. R.StreakCrescendo(strikes, ST))
+		end
+	end
+	check(table.concat(crescendos, " ") == "32=1 64=2 96=3 128=4 160=5 192=6", "the Crescendo: every 32nd strike, counted in a row (" .. table.concat(crescendos, " ") .. ")")
+	check(not R.StreakBig(1, ST) and not R.StreakBig(3, ST) and R.StreakBig(4, ST) and R.StreakBig(8, ST) and not R.StreakBig(nil, ST),
+		"every 4th Crescendo in a row is the big one")
+	local voicings, allChords = {}, true
+	for n = 1, 4 do
+		local v = R.StreakVoicing(n, ST, false)
+		voicings[n] = table.concat(v, ",")
+		local classes = {}
+		for _, semitones in v do
+			classes[semitones % 12] = true
+		end
+		allChords = allChords and classes[0] and classes[4] and classes[7] and not classes[2] and not classes[5]
+	end
+	check(voicings[1] ~= voicings[2] and voicings[2] ~= voicings[3] and voicings[3] ~= voicings[4] and voicings[1] == table.concat(R.StreakVoicing(5, ST), ","),
+		"each Crescendo a different voicing in turn (" .. table.concat(voicings, " | ") .. ")")
+	check(allChords, "...every one do-mi-sol (a C major chord)")
+	check(#R.StreakVoicing(4, ST, true) > #R.StreakVoicing(4, ST, false), "the big one's chord is wider")
+	check(R.StreakVoicing(1, { Voicings = { { 0, 4, 7, 12 } }, BaseNote = 2 })[1] == 2, "...on the scale's base note")
+	check(R.StreakMultiplier(0, ST) == 1 and R.StreakMultiplier(1, ST) == 1 and math.abs(R.StreakMultiplier(8, ST) - 1.56) < 1e-9,
+		"the note's multiplier: x1 at do (a lone tap), +8% a note above it, x1.56 at high do")
+	check(R.StreakStrikeMultiplier(1, ST) == 1 and math.abs(R.StreakStrikeMultiplier(31, ST) - 1.56) < 1e-9 and R.StreakStrikeMultiplier(32, ST) == 3
+		and R.StreakStrikeMultiplier(33, ST) == 1, "a strike's: its note's, x3 on the Crescendo, and the bonus starts again with the cycle")
+	check(R.StreakCap(ST) == 3 and math.abs(R.StreakCap({ Crescendo = 1, BonusPerStep = 0.1, Steps = 8 }) - 1.7) < 1e-9, "the cap: the most any strike gets")
+	check(not R.StreakShown(4, ST) and R.StreakShown(5, ST), "the meter and the fizzle from the cycle's second note")
 	local scale = {}
 	for step = 1, 8 do
 		scale[step] = R.StreakNote(step, ST)
@@ -345,27 +376,44 @@ return function(sources)
 		local shown = tonumber(string.sub(labels[step], 2))
 		honest = honest and shown ~= nil and shown <= multiplier + 1e-9 and multiplier - shown < 0.01
 	end
-	check(table.concat(labels, " ") == "x1.06 x1.12 x1.18 x1.25 x1.31 x1.37 x1.43 x1.5" and honest,
-		"the meter's labels: never more than the multiplier, within 0.01 of it (" .. table.concat(labels, " ") .. ")")
-	-- the client's count: steps up, breaks after BreakGap, a rescue resets
+	check(table.concat(labels, " ") == "x1 x1.08 x1.16 x1.24 x1.32 x1.4 x1.48 x1.56" and honest and R.StreakLabel(ST.Crescendo) == "x3",
+		"the meter's labels: never more than the multiplier, within 0.01 of it (" .. table.concat(labels, " ") .. "; the Crescendo x3)")
+	-- the client's count: a cycle, a Crescendo, breaks after BreakGap, a rescue resets
 	local client = R.Streak(ST)
 	local last
-	for i = 1, 48 do
+	local seen = {}
+	for i = 1, 64 do
 		last = client:Strike(i * 0.1)
+		if last.Crescendo then
+			table.insert(seen, i .. (if last.Big then "B" else ""))
+		end
+		if i == 31 then
+			check(last.Step == 8 and last.Note == 12 and not last.Crescendo and math.abs(last.Multiplier - 1.56) < 1e-9, "the 31st strike: high do, x1.56")
+		elseif i == 33 then
+			check(last.Step == 1 and last.Note == 0 and last.Multiplier == 1 and not last.StepUp, "the 33rd: back to do, x1")
+		end
 	end
-	check(last.Step == 8 and last.Top and last.Multiplier == 1.5 and last.Note == 12, "48 strikes at 10 a second: the top, x1.5, high do")
-	check(client:Check(4.8 + 0.7) == nil, "no break inside BreakGap")
-	check(client:Check(4.8 + 0.8) == 8 and client:Step() == 0, "after BreakGap: it breaks from the top (the fizzle), back to 0")
-	local first = client:Strike(6)
-	check(first.Strikes == 1 and first.Broke == nil and first.Step == 0, "the next strike starts a new streak")
-	for i = 1, 5 do
-		last = client:Strike(6 + i * 0.2)
+	check(table.concat(seen, ",") == "32,64" and last.Crescendo == 2 and last.Multiplier == 3, "two cycles: Crescendos at 32 and 64, x3 each")
+	check(client:Check(6.4 + 0.7) == nil, "no break inside BreakGap")
+	check(client:Check(6.4 + 0.8) == 64 and client:Step() == 0, "after BreakGap: it breaks (the fizzle), back to 0")
+	local first = client:Strike(8)
+	check(first.Strikes == 1 and first.Broke == nil and first.Step == 1 and first.Note == 0, "the next strike starts a new streak at do")
+	for i = 1, 4 do
+		last = client:Strike(8 + i * 0.2)
 	end
-	check(last.Step == 1 and last.StepUp, "the 6th strike steps up (the meter pulses)")
-	local late = client:Strike(6 + 1 + 0.9)
-	check(late.Broke == 1 and late.Strikes == 1, "a strike after a gap reports the break it ended (step 1) and starts afresh")
+	check(last.Step == 2 and last.StepUp, "the 5th strike steps up to re (the meter shows)")
+	local late = client:Strike(8 + 0.8 + 0.9)
+	check(late.Broke == 5 and late.Strikes == 1, "a strike after a gap reports the break it ended (5 strikes) and starts afresh")
 	client:Reset()
 	check(client:Step() == 0 and client:Check(100) == nil, "a rescue resets it (no fizzle)")
+	local long, bigs = R.Streak(ST), {}
+	for i = 1, 128 do
+		local r = long:Strike(i * 0.1)
+		if r.Crescendo then
+			table.insert(bigs, if r.Big then "big" else "x")
+		end
+	end
+	check(table.concat(bigs, ",") == "x,x,x,big", "four Crescendos in a row: the 4th is the big one")
 	-- the server and the client agree: strikes at 5 and 10 a second, sent in 0.25 s batches arriving late and unevenly
 	for _, rate in { 5, 10 } do
 		local c = R.Streak(ST)
@@ -415,7 +463,7 @@ return function(sources)
 	R.ServerStreak(server2, 3.1 + 2, 1, sent2.Count, ST, 0.25) -- (the batch reaches the server 2 s later: a lag break)
 	check(server2.Count == 1, "a lag break on the server starts it from 0")
 	c2:Correct(server2.Count, sent2)
-	check(c2:Sent().Count == 1 and c2:Step() == 0, "...and the meter follows: the multiplier shown is the server's")
+	check(c2:Sent().Count == 1 and c2:Step() == 1 and not R.StreakShown(c2:Strikes(), ST), "...and the meter follows: back to do, hidden")
 	local stale = c2:Sent()
 	c2:Check(10) -- (the client breaks before that batch is answered)
 	c2:Strike(10.1)

@@ -36,7 +36,7 @@ return function(sources)
 		return modules[name]
 	end
 	for _, name in { "BuildingConfig", "CreatureConfig", "LayerConfig", "RebirthConfig", "UpgradeConfig", "MonetizationConfig", "NumberFormat",
-		"LuckConfig", "LuckRules", "BlockRules", "EventConfig", "EventRules", "RevealRules", "VariantConfig", "VariantRules", "TitleConfig", "TitleRules", "EconomyRules", "MapConfig", "RouletteConfig", "RouletteRules", "SwingConfig" } do
+		"LuckConfig", "LuckRules", "BlockRules", "EventConfig", "EventRules", "RevealRules", "VariantConfig", "VariantRules", "TitleConfig", "TitleRules", "EconomyRules", "MapConfig", "RouletteConfig", "RouletteRules", "SwingConfig", "SwingRules" } do
 		loadPure(name)
 	end
 	local LayerConfig = modules.LayerConfig
@@ -246,8 +246,8 @@ return function(sources)
 	crystals = {}
 	before = block.HpLeft
 	IceBlockService.Damage(player, save, 10, "Taps", 99)
-	check(math.abs((before - block.HpLeft) - plainHp * STREAK.MaxMultiplier) < 1e-6 and math.abs(crystals.Taps - plainCrystals) < 1e-9,
-		"an extra past the cap is held to MaxMultiplier, crystals unchanged")
+	check(math.abs((before - block.HpLeft) - plainHp * modules.SwingRules.StreakCap(STREAK)) < 1e-6 and math.abs(crystals.Taps - plainCrystals) < 1e-9,
+		"an extra past the cap is held to the streak's cap (the Crescendo's x" .. STREAK.Crescendo .. "), crystals unchanged")
 	for _, bad in { 0 / 0, -1, 0.5, "2" } do
 		before = block.HpLeft
 		IceBlockService.Damage(player, save, 10, "Taps", bad)

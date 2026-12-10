@@ -1,11 +1,12 @@
 --[[
 StreakMeter (client): the Rhythm Streak's meter (store-assets/visual-review/swings/SWING_SPEC.md, section 14; its look
 UITheme.Hud.Streak, in the HUD's style: store-assets/visual-review/ui-redesign/UI_STYLE.md). A dark pill hanging just
-under the block bar: 8 note pips rising like the scale, lit in turn as the streak climbs (all gold, with a gold outline,
-at the top step), and the multiplier in gold ("x1.25": SwingRules.StreakLabel, never more than it is). It follows
-SwingStreak: a new step pops its pip and pulses the pill; a break shatters it (the pips tumble and fade, with a burst of
-frost shards: none with reduced effects); the final blow's chord flashes it gold as it goes. Hidden at step 0, and moves
-only when the streak has news.
+under the block bar: 8 note pips rising like the scale, lit in turn as the cycle climbs (all gold, with a gold outline,
+at the top note), and the multiplier in gold ("x1.12": SwingRules.StreakLabel, never more than it is). It follows
+SwingStreak: a new step pops its pip and pulses the pill; the cycle's Crescendo lights every pip gold at once, bursts
+them into sparkles and shows the Crescendo's "x3", then the pips start again from the first; a break shatters it (the
+pips tumble and fade, with a burst of frost shards: none with reduced effects); the final blow's chord flashes it gold
+as it goes. Shown from the cycle's second note (SwingRules.StreakShown), and moves only when the streak has news.
  * StreakMeter.new(parent) -> meter   meter.frame: anchored at its top centre (HUD.client places it and sets
                                       meter.scale to the HUD's scale)
  * meter:Wanted() -> boolean           something to show: a step, or the shatter or flash still playing
@@ -122,6 +123,7 @@ function StreakMeter.new(parent: Instance)
 	self.width, self.body, self.pulse, self.lip, self.face, self.outline = width, body, pulse, lip, face, outline
 	self.pips, self.text, self.steps = pips, text, steps
 	self.step, self.busyUntil, self.token, self.resolved = 0, 0, 0, false
+	self.shown = false -- this streak got past its first note (it stays shown through its later cycles)
 	self.shards = {}
 	SwingStreak.Changed:Connect(function(info)
 		self:changed(info)
@@ -183,8 +185,9 @@ end
 
 -- Plays an animation driven by one number from 0 to 1 over `seconds`; draw(a) each step, restore at the end (unless
 -- something newer took over).
-function StreakMeter:animate(seconds: number, draw: (number) -> ())
+function StreakMeter:animate(seconds: number, draw: (number) -> (), kind: string?)
 	self.token += 1
+	self.busyKind = kind
 	local token = self.token
 	self.busyUntil = os.clock() + seconds
 	local value = Instance.new("NumberValue")
@@ -268,29 +271,103 @@ function StreakMeter:resolve(step: number)
 	end)
 end
 
+-- The Crescendo: every pip gold at once, sparkles bursting out of them, the pill pulsing, the Crescendo's "x3"; then
+-- (the next strike) the pips start again from the first. fadeOut: the final blow was the Crescendo (the meter goes).
+function StreakMeter:crescendo(big: boolean, label: string, fadeOut: boolean)
+	self:restore()
+	for _, pip in self.pips do
+		pip.gradient.Color = TOP
+		pip.pop.Scale = M.Pop
+		tween(pip.pop, M.PulseSeconds, { Scale = 1 })
+	end
+	self.outline.Color = M.TopOutline
+	self.text.Text = label
+	local flights = {}
+	if not Effects.Reduced() then
+		local count = if big then M.BigSparkles else M.Sparkles
+		for i = 1, count do
+			local pip = self.pips[(i - 1) % #self.pips + 1]
+			local spark = Instance.new("Frame")
+			spark.Name = "Sparkle"
+			spark.BorderSizePixel = 0
+			spark.BackgroundColor3 = M.SparkleColours[(i - 1) % #M.SparkleColours + 1]
+			spark.AnchorPoint = Vector2.new(0.5, 0.5)
+			local size = M.SparkleSize * (0.6 + math.random() * 0.7)
+			spark.Size = UDim2.fromOffset(size, size)
+			spark.Rotation = 45
+			spark.ZIndex = 4
+			UIKit.Corner(spark, 2)
+			spark.Parent = self.frame
+			table.insert(self.shards, spark)
+			local x = M.PadLeft + pip.home.X.Offset
+			local angle = -math.pi / 2 + (math.random() * 2 - 1) * 1.3
+			local speed = M.Height * (0.9 + math.random() * (if big then 1.4 else 0.9))
+			flights[spark] = { x = x, y = M.Height / 2, dx = math.cos(angle) * speed, dy = math.sin(angle) * speed, spin = (math.random() * 2 - 1) * 300 }
+		end
+	end
+	local pulse = if big then M.BigPulse else M.CrescendoPulse
+	self:animate(M.CrescendoSeconds, function(a)
+		self.pulse.Scale = 1 + (pulse - 1) * math.sin(math.min(a * 2.2, 1) * math.pi)
+		for spark, flight in flights do
+			spark.Position = UDim2.fromOffset(flight.x + flight.dx * a, flight.y + flight.dy * a + 60 * a * a)
+			spark.Rotation = 45 + flight.spin * a
+			spark.BackgroundTransparency = a ^ 1.4
+		end
+		if fadeOut then
+			self:fade(math.clamp((a - 0.45) / 0.55, 0, 1))
+		end
+	end, "Crescendo")
+end
+
 function StreakMeter:changed(info)
 	local kind, step = info.Kind, info.Step
 	local before = self.step
 	if kind == "Break" then
-		self.step = 0
-		if before >= 1 and not self.resolved then
+		local wasShown = self.shown
+		self.step, self.shown = 0, false
+		if wasShown and not self.resolved then
 			self:shatter()
 		end
 		self.resolved = false
 		return
 	end
 	if kind == "Resolve" then
-		-- (the flash plays out; the meter then waits, hidden, for your rescue to start the next streak from 0)
-		self.step, self.resolved = 0, true
-		self:resolve(step)
+		-- (the flash plays out; the meter then waits, hidden, for your rescue to start the next streak from 0). On a
+		-- Crescendo the final blow is that same hit: its burst plays and fades out instead of a second flash.
+		local onCrescendo = self.lastCrescendoAt and os.clock() - self.lastCrescendoAt < 0.05
+		self.step, self.shown, self.resolved = 0, false, true
+		if onCrescendo then
+			self:crescendo(self.lastBig == true, self.text.Text, true)
+		else
+			self:resolve(step)
+		end
 		return
 	end
 	if kind == "Reset" then
-		self.step, self.resolved = 0, false -- (a flash still playing finishes first)
+		self.step, self.shown, self.resolved = 0, false, false -- (a flash still playing finishes first)
+		return
+	end
+	if self.resolved then
+		return
+	end
+	if kind == "Crescendo" then
+		self.shown = true
+		self.step = step
+		self.lastCrescendoAt, self.lastBig = os.clock(), info.Big
+		self:crescendo(info.Big == true, SwingRules.StreakLabel(info.Multiplier or SwingConfig.Streak.Crescendo), false)
 		return
 	end
 	-- Strike, Step, Correct
-	if self.resolved or step == before then
+	self.shown = self.shown or SwingRules.StreakShown(info.Strikes or 0, SwingConfig.Streak)
+	if not self.shown then
+		self.step = 0
+		return
+	end
+	if step == before then
+		return
+	end
+	if self:Busy() and self.busyKind == "Crescendo" then
+		self.step = step -- (the Crescendo's burst plays out; the pips then show where the new cycle is)
 		return
 	end
 	if self:Busy() then

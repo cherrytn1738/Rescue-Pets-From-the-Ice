@@ -360,10 +360,10 @@ return function(sources)
 	check(attributes.Streak == strikes and attributes.StreakStep == SwingRules.StreakStep(strikes, STREAK), "the server's count follows the client's strikes")
 	local last = 0
 	for i = 1, 2 do -- (the 10th batch: 2 taps)
-		last += SwingRules.StreakMultiplier(SwingRules.StreakStep(strikes - 2 + i, STREAK), STREAK)
+		last += SwingRules.StreakStrikeMultiplier(strikes - 2 + i, STREAK)
 	end
 	check(math.abs(extras[#extras] - last / 2) < 1e-9, "the last batch's extra: its taps' multipliers, averaged")
-	check(extras[1] == 1, "the first strikes get no bonus (step 0)")
+	check(extras[1] == 1, "the first strikes get no bonus (the first note, do)")
 	sentSeq += 1
 	onBatch(seqPlayer, 2, sentSeq, 9999)
 	check(attributes.Streak == strikes + 2, "a claim above what the server counted is held to its count plus the batch")
@@ -372,8 +372,8 @@ return function(sources)
 	sentSeq += 1
 	onBatch(seqPlayer, 3, sentSeq, 1)
 	check(attributes.Streak == 1, "a lower claim (the client saw a break inside the batch) is taken")
-	check(math.abs(lastExtra * 3 - (SwingRules.StreakMultiplier(SwingRules.StreakStep(strikes + 1, STREAK), STREAK)
-		+ SwingRules.StreakMultiplier(SwingRules.StreakStep(strikes + 2, STREAK), STREAK) + 1)) < 1e-9,
+	check(math.abs(lastExtra * 3 - (SwingRules.StreakStrikeMultiplier(strikes + 1, STREAK)
+		+ SwingRules.StreakStrikeMultiplier(strikes + 2, STREAK) + 1)) < 1e-9,
 		"...its first taps finishing the old streak, its last starting the new one")
 	step(STREAK.BreakGap + modules.GameConfig.Taps.BatchSeconds + STREAK.ServerLag + 0.1)
 	sentSeq += 1

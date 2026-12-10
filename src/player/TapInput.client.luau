@@ -155,7 +155,7 @@ local function rideOn(hit)
 end
 
 -- A contact on your block: counted (the cap checked) only if the tool reached the ice. A counted one is a strike of the
--- Rhythm Streak (SwingStreak): its note and multiplier go with the hit.
+-- Rhythm Streak (SwingStreak): its note, multiplier and Crescendo go with the hit.
 local function onBlockContact(hit)
 	local family, tier = heldSwing()
 	local distance = SwingReach.Distance()
@@ -164,8 +164,8 @@ local function onBlockContact(hit)
 	if counted then
 		pending += 1
 		hit = hit or {}
-		local strike = SwingStreak.Strike(tier)
-		hit.Multiplier, hit.Note, hit.Top = strike.Multiplier, strike.Note, strike.Top
+		local strike = SwingStreak.Strike(tier, hit.Family or family)
+		hit.Multiplier, hit.Note, hit.Crescendo, hit.Big = strike.Multiplier, strike.Note, strike.Crescendo, strike.Big
 	end
 	TapFeedback.Contact(hit, counted, reached)
 	if reached and #rides > 0 then
