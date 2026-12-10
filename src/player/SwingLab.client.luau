@@ -11,7 +11,8 @@ actions both check RunService:IsStudio().
  * Sliders: every SwingConfig.Tunables number, the held family's and the shared ones, grouped. A change applies at once
    (SwingConfig.Apply); one that moves the poses (Poses) rebuilds every swing animation 0.2 s after the slider stops,
    as temporary animations (SwingAnimations.Register) that PickSwing plays in place of the uploads. The trail's
-   numbers are set on the tool in your hand.
+   numbers are set on the tool in your hand. The Rhythm Streak's (group Streak): those the server uses (Server = true:
+   hits per step, break gap, bonus per step, cap) go to the server too (debug SwingLabStreak).
  * Save sends the numbers that differ from SwingConfig's own to the server (debug SwingLabSave: checked there, kept in
    the Workspace attribute SwingLabTuning, never saved); python tools/swing_lab_save.py writes them into
    SwingTuning.luau.
@@ -95,9 +96,13 @@ local function dressTrail()
 end
 
 local refreshSliders -- (set below)
+local syncServerSoon -- (set below)
 local function applyAll(values, posesToo: boolean)
 	SwingConfig.Apply(values)
 	dressTrail()
+	if syncServerSoon then
+		syncServerSoon()
+	end
 	if posesToo then
 		rebuildSoon()
 	end
@@ -274,6 +279,25 @@ local function run(actionId: string, args)
 	end
 	say(tostring(reply.message or ""), reply.ok == true)
 	return reply.ok == true
+end
+
+-- The Rhythm Streak's server numbers (the Tunables with Server = true: the server counts the streak and applies its
+-- damage) go to the server too (debug SwingLabStreak, Studio only), 0.2 s after a slider stops.
+local serverSoon = nil
+syncServerSoon = function()
+	if serverSoon then
+		task.cancel(serverSoon)
+	end
+	serverSoon = task.delay(0.2, function()
+		serverSoon = nil
+		local values = {}
+		for _, entry in SwingConfig.Tunables do
+			if entry.Server then
+				values[entry.Path] = SwingConfig.Get(entry.Path)
+			end
+		end
+		run("SwingLabStreak", { Tuning = HttpService:JSONEncode(values) })
+	end)
 end
 
 local buildSliders -- (set below)
@@ -488,6 +512,9 @@ local function makeSlider(entry, order: number)
 			if entry.Poses then
 				rebuildSoon()
 			end
+			if entry.Server then
+				syncServerSoon()
+			end
 			updateContact()
 		end
 	end
@@ -511,7 +538,7 @@ local function makeSlider(entry, order: number)
 	table.insert(sliders, { entry = entry, set = set })
 end
 
-local GROUPS = { "Timing", "Body", "Hit", "Trail", "Rhythm", "Weight" }
+local GROUPS = { "Timing", "Body", "Hit", "Trail", "Rhythm", "Weight", "Streak" }
 buildSliders = function()
 	for _, child in list:GetChildren() do
 		if child:IsA("GuiObject") then

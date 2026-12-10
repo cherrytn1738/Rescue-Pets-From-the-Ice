@@ -5,7 +5,8 @@
 -- at the swing's contact, not on the click (store-assets/visual-review/swings/SWING_SPEC.md): there the tap is counted
 -- (the cap checked) and TapFeedback shows it. The client only counts taps and sends the total every
 -- GameConfig.Taps.BatchSeconds (TapBatch, with the batch's sequence number: the server answers with TapSeq, which ends
--- the predicted HP of those taps); the server caps the rate, decides the damage and pays the crystals.
+-- the predicted HP of those taps; and the Rhythm Streak's strike count, SwingStreak.Claim); the server caps the rate,
+-- decides the damage (the streak's too) and pays the crystals.
 -- Reach (SWING_SPEC section 6, SwingReach): every swing at your block turns you to face it; a tap from out of reach
 -- dashes you in to your tool's strike distance (its swing timed so the contact comes as the dash ends; clicks during
 -- the dash wait for it; any move input cancels the dash and those clicks), one from too close steps you back, and one
@@ -33,6 +34,7 @@ local CometView = require(script.Parent.CometView)
 local PickSwing = require(script.Parent.PickSwing)
 local Spotlight = require(script.Parent.Spotlight)
 local SwingReach = require(script.Parent.SwingReach)
+local SwingStreak = require(script.Parent.SwingStreak)
 local TapFeedback = require(script.Parent.TapFeedback)
 local Banners = require(script.Parent.Banners)
 
@@ -122,7 +124,8 @@ local function heldSwing(): (string?, number?)
 	return if type(family) == "string" then family else nil, if type(tier) == "number" then tier else nil
 end
 
--- A contact on your block: counted (the cap checked) only if the tool reached the ice.
+-- A contact on your block: counted (the cap checked) only if the tool reached the ice. A counted one is a strike of the
+-- Rhythm Streak (SwingStreak): its note and multiplier go with the hit.
 local function onBlockContact(hit)
 	local family, tier = heldSwing()
 	local distance = SwingReach.Distance()
@@ -130,6 +133,9 @@ local function onBlockContact(hit)
 	local counted = reached and takeToken()
 	if counted then
 		pending += 1
+		hit = hit or {}
+		local strike = SwingStreak.Strike(tier)
+		hit.Multiplier, hit.Note, hit.Top = strike.Multiplier, strike.Note, strike.Top
 	end
 	TapFeedback.Contact(hit, counted, reached)
 	if contactEvent then
@@ -266,8 +272,9 @@ task.spawn(function()
 			local count = pending
 			pending = 0
 			seq += 1
-			remote:FireServer(count, seq)
+			remote:FireServer(count, seq, SwingStreak.Claim())
 			TapFeedback.Sent(seq)
+			SwingStreak.Sent(seq)
 		end
 	end
 end)

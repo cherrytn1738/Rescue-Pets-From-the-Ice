@@ -962,6 +962,31 @@ local ACTIONS = {
 		end,
 	},
 	{
+		-- the Lab's Rhythm Streak numbers the server uses (SwingConfig.Tunables with Server = true: the server counts the
+		-- streak and applies its damage), set on this test server's SwingConfig ({ [path] = number }, JSON; Studio only)
+		Id = "SwingLabStreak", Group = "Swing", Label = "Swing Lab: the streak's server numbers", Hidden = true, NoTarget = true,
+		Params = { { Name = "Tuning", Label = "Tuning (JSON)", Kind = "text", MaxLength = 2000, Pattern = "^[%w%p ]*$" } },
+		Run = function(_, args)
+			studioOnly()
+			local ok, values = pcall(HttpService.JSONDecode, HttpService, args.Tuning)
+			if not ok or type(values) ~= "table" then
+				fail("The numbers aren't readable")
+			end
+			local clean = {}
+			for path, value in values do
+				local entry = type(path) == "string" and SwingConfig.TunableByPath[path]
+				local number = entry and entry.Server and SwingConfig.Clean(path, value)
+				if not number then
+					fail(`{tostring(path)} isn't a streak number the server uses`)
+				end
+				clean[path] = number
+			end
+			SwingConfig.Apply(clean)
+			local streak = SwingConfig.Streak
+			return `Streak on the server: a step every {streak.HitsPerStep} strikes, breaks after {streak.BreakGap} s, +{streak.BonusPerStep * 100}% a step, at most x{streak.MaxMultiplier}`
+		end,
+	},
+	{
 		Id = "SendHome", Group = "Player", Label = "Send to their plot",
 		Run = function(target)
 			if not PlotService.SendHome(target) then

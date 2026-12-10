@@ -25,7 +25,7 @@ return function(sources)
 		modules[name] = chunk()
 		return modules[name]
 	end
-	for _, name in { "BuildingConfig", "CreatureConfig", "LayerConfig", "RebirthConfig", "UpgradeConfig", "GameConfig", "NumberFormat", "LuckConfig", "VariantConfig", "VariantRules", "TitleConfig", "TitleRules", "EconomyRules", "LuckConfig", "LuckRules", "BlockRules", "PetRules" } do
+	for _, name in { "BuildingConfig", "CreatureConfig", "LayerConfig", "RebirthConfig", "UpgradeConfig", "GameConfig", "NumberFormat", "LuckConfig", "VariantConfig", "VariantRules", "TitleConfig", "TitleRules", "EconomyRules", "LuckConfig", "LuckRules", "BlockRules", "PetRules", "SwingConfig", "SwingRules" } do
 		loadPure(name)
 	end
 	local R, B = modules.EconomyRules, modules.BlockRules
@@ -168,14 +168,18 @@ return function(sources)
 	local clock = 0
 	local warnings = {}
 	local landed = 0 -- taps that reached the block
+	local lastExtra, onRescue -- the last batch's streak extra (IceBlockService.Damage's iceExtra); the rescue hook
 	local heartbeat -- the server's per-frame sampler (TapService.Start connects it)
 	local playersHere = {}
 	local fakeServer = {
 		Economy = { RecordTaps = function(_, count)
 			landed += count
 		end },
-		IceBlockService = { Damage = function(_, _, amount)
+		IceBlockService = { Damage = function(_, _, amount, _, iceExtra)
+			lastExtra = iceExtra
 			return amount
+		end, OnRescue = function(callback)
+			onRescue = callback
 		end },
 		PlayerData = { Edit = function()
 			return save()
@@ -265,7 +269,8 @@ return function(sources)
 	end
 	clock = 100
 	onBatch(seqPlayer, 3, 1)
-	check(attributes.TapSeq == 1 and order[1] == "Publish" and order[2] == "TapSeq", "a batch is answered with its TapSeq, after the HP is published")
+	check(attributes.TapSeq == 1 and order[#order] == "TapSeq" and order[#order - 1] == "Publish", "a batch is answered with its TapSeq, after the HP is published")
+	check(table.find(order, "Streak") ~= nil and table.find(order, "Streak") < #order, "...and the streak's count before it (the client reads both with the answer)")
 	check(landed == 3, "...and its taps land")
 	onBatch(seqPlayer, 2)
 	check(attributes.TapSeq == 1 and landed == 5, "a batch without a sequence number is counted, unanswered (an old client)")
@@ -316,6 +321,49 @@ return function(sources)
 	step(0.4)
 	check(attributes.TapSeq == 8 and landed == 0, "taps from outside the plot aren't counted, but the batch is still answered")
 	inPlot = true
+
+	-- The Rhythm Streak on the server (SWING_SPEC section 14): the batch's claim, bounded by what it counted
+	local STREAK = modules.SwingConfig.Streak
+	local SwingRules = modules.SwingRules
+	check(type(onRescue) == "function", "a rescue resets the server's streak (IceBlockService.OnRescue)")
+	onRescue(seqPlayer)
+	check(attributes.Streak == 0 and attributes.StreakStep == 0, "...to 0, published")
+	step(2)
+	local sentSeq, strikes, extras = 8, 0, {}
+	for batch = 1, 10 do -- 10 taps a second, in 0.25 s batches of 2-3 (the client's count rides along)
+		local count = if batch % 2 == 0 then 2 else 3
+		strikes += count
+		sentSeq += 1
+		onBatch(seqPlayer, count, sentSeq, strikes)
+		table.insert(extras, lastExtra)
+		step(0.25)
+	end
+	check(attributes.Streak == strikes and attributes.StreakStep == SwingRules.StreakStep(strikes, STREAK), "the server's count follows the client's strikes")
+	local last = 0
+	for i = 1, 2 do -- (the 10th batch: 2 taps)
+		last += SwingRules.StreakMultiplier(SwingRules.StreakStep(strikes - 2 + i, STREAK), STREAK)
+	end
+	check(math.abs(extras[#extras] - last / 2) < 1e-9, "the last batch's extra: its taps' multipliers, averaged")
+	check(extras[1] == 1, "the first strikes get no bonus (step 0)")
+	sentSeq += 1
+	onBatch(seqPlayer, 2, sentSeq, 9999)
+	check(attributes.Streak == strikes + 2, "a claim above what the server counted is held to its count plus the batch")
+	strikes = strikes + 2
+	step(0.25)
+	sentSeq += 1
+	onBatch(seqPlayer, 3, sentSeq, 1)
+	check(attributes.Streak == 1, "a lower claim (the client saw a break inside the batch) is taken")
+	check(math.abs(lastExtra * 3 - (SwingRules.StreakMultiplier(SwingRules.StreakStep(strikes + 1, STREAK), STREAK)
+		+ SwingRules.StreakMultiplier(SwingRules.StreakStep(strikes + 2, STREAK), STREAK) + 1)) < 1e-9,
+		"...its first taps finishing the old streak, its last starting the new one")
+	step(STREAK.BreakGap + modules.GameConfig.Taps.BatchSeconds + STREAK.ServerLag + 0.1)
+	sentSeq += 1
+	onBatch(seqPlayer, 2, sentSeq, 50)
+	check(attributes.Streak == 2, "a long gap with no batch: the server starts again from 0 (a claim past it is held)")
+	sentSeq += 1
+	onBatch(seqPlayer, 2, sentSeq, "lots")
+	check(attributes.Streak == 0 and lastExtra == 1, "a claim that isn't a number: no streak, no bonus")
+	check(attributes.TapSeq == sentSeq, "...and every batch still answered")
 
 	-- Steady income (Economy.SteadyIncome: crystal bundles and the daily chest): the HUD's rate with the
 	-- permanent bonuses but no rushes, taps at least MonetizationConfig.BundleTapsPerSecond --------------------

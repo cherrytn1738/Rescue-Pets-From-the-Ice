@@ -12,7 +12,13 @@ server:
  - allows at most MaxPerSecond taps a second: a bucket that refills at that rate and holds at most
    BurstSeconds' worth, so a late batch isn't punished but an autoclicker can't beat the cap. Taps
    over the cap are quietly dropped (no log, no message: a fast clicker isn't a cheater);
- - hits the block with taps x EconomyRules.TapDamage (IceBlockService pays the crystals);
+ - hits the block with taps x EconomyRules.TapDamage (IceBlockService pays the crystals), each of the player's own taps
+   harder by its Rhythm Streak step (SWING_SPEC section 14; SwingRules.ServerStreak, settings SwingConfig.Streak): the
+   batch's third argument is the client's strike count after its last tap; the server keeps its own count (from 0 after
+   a gap of BreakGap + BatchSeconds + ServerLag with no batch; never above its count plus the taps it allowed; 0 again
+   on a rescue) and publishes it as the player attributes Streak and StreakStep before TapSeq. The streak's extra is
+   damage to the ice only: crystals per tap never change (IceBlockService.Damage's iceExtra). Auto Pick neither builds
+   nor keeps it;
  - answers each batch's sequence number (TapBatch's second argument, a whole number from 1): the block's HP is
    published at once, then the player attribute TapSeq says the batch is counted. The client shows its own taps' damage
    at their contact, before the server has them (SwingRules.ShownHp), and drops that prediction once TapSeq passes the
@@ -28,6 +34,8 @@ local RunService = game:GetService("RunService")
 
 local EconomyRules = require(ReplicatedStorage.EconomyRules)
 local GameConfig = require(ReplicatedStorage.GameConfig)
+local SwingConfig = require(ReplicatedStorage.SwingConfig)
+local SwingRules = require(ReplicatedStorage.SwingRules)
 local Economy = require(script.Parent.Economy)
 local IceBlockService = require(script.Parent.IceBlockService)
 local PlayerData = require(script.Parent.PlayerData)
@@ -41,7 +49,8 @@ local MAX_SEQ = 2 ^ 31
 local buckets = {} -- [player] = { tokens, at }
 local tapListeners = {}
 local nearAt = {} -- [player] = when they were last seen within MaxDistance of their block (os.clock)
-local waiting = {} -- [player] = { { count, seq, until } }: batches waiting for the player to be seen in range
+local waiting = {} -- [player] = { { count, seq, claim, at, waitUntil } }: batches waiting for the player to be seen in range
+local streaks = {} -- [player] = { Count, LastAt }: the Rhythm Streak as the server counts it (SwingRules.ServerStreak)
 
 -- callback(player, taps) after taps land (the tutorial and analytics watch the first one).
 function TapService.OnTaps(callback)
@@ -80,13 +89,14 @@ function TapService.AutoTaps(player: Player, count: number): number
 end
 
 -- Lands `count` taps on the player's block. Returns the damage dealt. source: analytics ("Taps" or
--- "AutoPick").
-function TapService.AddTaps(player: Player, count: number, source: string?): number
+-- "AutoPick"). iceExtra: the taps' damage to the ice times this (the Rhythm Streak: their multipliers' average), the
+-- crystals unchanged.
+function TapService.AddTaps(player: Player, count: number, source: string?, iceExtra: number?): number
 	local data = PlayerData.Edit(player)
 	if not data or count <= 0 then
 		return 0
 	end
-	local damage = IceBlockService.Damage(player, data, count * EconomyRules.TapDamage(data), source or "Taps")
+	local damage = IceBlockService.Damage(player, data, count * EconomyRules.TapDamage(data), source or "Taps", iceExtra)
 	if damage > 0 then
 		Economy.RecordTaps(player, count)
 		for _, callback in tapListeners do
@@ -119,7 +129,16 @@ local function nearEnough(player: Player, now: number): boolean
 	return at ~= nil and now - at <= TAPS.RangeGrace
 end
 
+-- The Rhythm Streak's count as the server has it, for the client (before TapSeq: it reads them with the batch's answer).
+local function publishStreak(player: Player)
+	local streak = streaks[player]
+	local count = if streak then streak.Count or 0 else 0
+	player:SetAttribute("Streak", count)
+	player:SetAttribute("StreakStep", SwingRules.StreakStep(count, SwingConfig.Streak))
+end
+
 local function answer(player: Player, seq)
+	publishStreak(player)
 	if validSeq(seq) then
 		IceBlockService.Publish(player) -- (the HP first: the client's prediction ends with TapSeq)
 		player:SetAttribute("TapSeq", seq)
@@ -134,8 +153,11 @@ local function flush(player: Player, now: number)
 		local batch = queue[1]
 		if nearEnough(player, now) then
 			local allowed = TapService.Allow(player, batch.count)
+			local streak = streaks[player] or { Count = 0 }
+			streaks[player] = streak
+			local multipliers = SwingRules.ServerStreak(streak, batch.at, allowed, batch.claim, SwingConfig.Streak, TAPS.BatchSeconds)
 			if allowed > 0 then
-				TapService.AddTaps(player, allowed)
+				TapService.AddTaps(player, allowed, "Taps", multipliers / allowed)
 			end
 		elseif now < batch.waitUntil then
 			return
@@ -149,7 +171,7 @@ local function flush(player: Player, now: number)
 	waiting[player] = nil
 end
 
-local function onBatch(player: Player, count, seq)
+local function onBatch(player: Player, count, seq, claim)
 	if type(count) ~= "number" or count ~= count or count % 1 ~= 0 or count < 1 or count > MAX_BATCH then
 		return
 	end
@@ -159,7 +181,7 @@ local function onBatch(player: Player, count, seq)
 	if #queue >= 20 then
 		return -- (a flood while out of range: not even answered)
 	end
-	table.insert(queue, { count = count, seq = seq, waitUntil = now + TAPS.RangeWait })
+	table.insert(queue, { count = count, seq = seq, claim = claim, at = now, waitUntil = now + TAPS.RangeWait })
 	flush(player, now)
 end
 
@@ -185,10 +207,18 @@ function TapService.Start()
 	local remote = ReplicatedStorage:WaitForChild("TapBatch") :: RemoteEvent
 	remote.OnServerEvent:Connect(onBatch)
 	RunService.Heartbeat:Connect(sample)
+	-- a rescue ends the streak (the next block starts from 0)
+	IceBlockService.OnRescue(function(player)
+		if streaks[player] then
+			streaks[player].Count = 0
+		end
+		publishStreak(player)
+	end)
 	Players.PlayerRemoving:Connect(function(player)
 		buckets[player] = nil
 		nearAt[player] = nil
 		waiting[player] = nil
+		streaks[player] = nil
 	end)
 end
 

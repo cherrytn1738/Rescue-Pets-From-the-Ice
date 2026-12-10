@@ -164,11 +164,11 @@ class Mix:
         return start, start + len(s)
 
     def steal(self, start, end):
-        """At most AudioConfig.Swing.Impact.Voices impacts at once: the oldest still sounding fades out over StealFade."""
+        """At most AudioConfig.Swing.Impact.Voices impacts at once: the oldest still sounding fades out over VoiceFade."""
         self.voices = [v for v in self.voices if v[1] > start]
         if len(self.voices) >= MIX["Impact"]["Voices"]:
             old = self.voices.pop(0)
-            fade = int(MIX["Impact"]["StealFade"] * RATE)
+            fade = int(MIX["Impact"]["VoiceFade"] * RATE)
             seg_end = min(old[1], start + fade)
             self.track[start:seg_end] -= self.track_part(old, start, seg_end) * (1 - np.linspace(1, 0, seg_end - start))
             if seg_end < old[1]:

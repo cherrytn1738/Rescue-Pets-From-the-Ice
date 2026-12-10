@@ -36,7 +36,7 @@ return function(sources)
 		return modules[name]
 	end
 	for _, name in { "BuildingConfig", "CreatureConfig", "LayerConfig", "RebirthConfig", "UpgradeConfig", "MonetizationConfig", "NumberFormat",
-		"LuckConfig", "LuckRules", "BlockRules", "EventConfig", "EventRules", "RevealRules", "VariantConfig", "VariantRules", "TitleConfig", "TitleRules", "EconomyRules", "MapConfig", "RouletteConfig", "RouletteRules" } do
+		"LuckConfig", "LuckRules", "BlockRules", "EventConfig", "EventRules", "RevealRules", "VariantConfig", "VariantRules", "TitleConfig", "TitleRules", "EconomyRules", "MapConfig", "RouletteConfig", "RouletteRules", "SwingConfig" } do
 		loadPure(name)
 	end
 	local LayerConfig = modules.LayerConfig
@@ -230,5 +230,28 @@ return function(sources)
 	block = newBlock()
 	publish()
 	check(blockAttrs.AwaitTap == false and block.HpLeft == LayerConfig.BlockHp(save.BlockLevel), "a new block starts whole, waiting for nothing")
+
+	-- The Rhythm Streak (SWING_SPEC section 14): its extra hits the ice harder, the crystals stay the same
+	local STREAK = modules.SwingConfig.Streak
+	block = newBlock()
+	crystals = {}
+	local before = block.HpLeft
+	IceBlockService.Damage(player, save, 10, "Taps")
+	local plainHp, plainCrystals = before - block.HpLeft, crystals.Taps
+	crystals = {}
+	before = block.HpLeft
+	IceBlockService.Damage(player, save, 10, "Taps", 1.25)
+	check(math.abs((before - block.HpLeft) - plainHp * 1.25) < 1e-6, "a streak's x1.25 takes 1.25 times the HP")
+	check(math.abs(crystals.Taps - plainCrystals) < 1e-9, "...and pays exactly the same crystals")
+	crystals = {}
+	before = block.HpLeft
+	IceBlockService.Damage(player, save, 10, "Taps", 99)
+	check(math.abs((before - block.HpLeft) - plainHp * STREAK.MaxMultiplier) < 1e-6 and math.abs(crystals.Taps - plainCrystals) < 1e-9,
+		"an extra past the cap is held to MaxMultiplier, crystals unchanged")
+	for _, bad in { 0 / 0, -1, 0.5, "2" } do
+		before = block.HpLeft
+		IceBlockService.Damage(player, save, 10, "Taps", bad)
+		check(math.abs((before - block.HpLeft) - plainHp) < 1e-6, "a bad extra changes nothing (" .. tostring(bad) .. ")")
+	end
 	return passed
 end

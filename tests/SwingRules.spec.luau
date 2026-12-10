@@ -303,5 +303,105 @@ return function(sources)
 	spot = R.DashTarget(Vector3.new(20, 0, 15), Vector3.new(0, 0, 1), 5, 5, strike)
 	check(spot.X == 3, "...kept off the corners (60% of the half width)")
 
+	-- The Rhythm Streak (section 14) -----------------------------------------------------------------------------
+	local ST = SwingConfig.Streak
+	check(ST.HitsPerStep == 6 and ST.BreakGap == 0.75 and ST.BonusPerStep == 0.0625 and ST.MaxMultiplier == 1.5 and ST.Steps == 8
+		and ST.BaseNote == 0 and ST.Volume == 0 and ST.ServerLag == 0.4, "the streak's numbers (section 14's table)")
+	check(R.StreakStep(5, ST) == 0 and R.StreakStep(6, ST) == 1 and R.StreakStep(47, ST) == 7 and R.StreakStep(48, ST) == 8
+		and R.StreakStep(500, ST) == 8, "a step every 6 strikes, the top (8) at the 48th, and it stays there")
+	check(R.StreakMultiplier(0, ST) == 1 and R.StreakMultiplier(4, ST) == 1.25 and R.StreakMultiplier(8, ST) == 1.5, "+6.25% a step: x1.25 at 4, x1.5 at the top")
+	check(R.StreakMultiplier(12, { BonusPerStep = 0.0625, MaxMultiplier = 1.5 }) == 1.5, "never above MaxMultiplier")
+	local scale = {}
+	for step = 1, 8 do
+		scale[step] = R.StreakNote(step, ST)
+	end
+	check(R.StreakNote(0, ST) == nil and table.concat(scale, ",") == "0,2,4,5,7,9,11,12", "the notes: do re mi fa sol la ti do (semitones), none at step 0")
+	local labels, honest = {}, true
+	for step = 1, 8 do
+		local multiplier = R.StreakMultiplier(step, ST)
+		labels[step] = R.StreakLabel(multiplier)
+		local shown = tonumber(string.sub(labels[step], 2))
+		honest = honest and shown ~= nil and shown <= multiplier + 1e-9 and multiplier - shown < 0.01
+	end
+	check(table.concat(labels, " ") == "x1.06 x1.12 x1.18 x1.25 x1.31 x1.37 x1.43 x1.5" and honest,
+		"the meter's labels: never more than the multiplier, within 0.01 of it (" .. table.concat(labels, " ") .. ")")
+	-- the client's count: steps up, breaks after BreakGap, a rescue resets
+	local client = R.Streak(ST)
+	local last
+	for i = 1, 48 do
+		last = client:Strike(i * 0.1)
+	end
+	check(last.Step == 8 and last.Top and last.Multiplier == 1.5 and last.Note == 12, "48 strikes at 10 a second: the top, x1.5, high do")
+	check(client:Check(4.8 + 0.7) == nil, "no break inside BreakGap")
+	check(client:Check(4.8 + 0.8) == 8 and client:Step() == 0, "after BreakGap: it breaks from the top (the fizzle), back to 0")
+	local first = client:Strike(6)
+	check(first.Strikes == 1 and first.Broke == nil and first.Step == 0, "the next strike starts a new streak")
+	for i = 1, 5 do
+		last = client:Strike(6 + i * 0.2)
+	end
+	check(last.Step == 1 and last.StepUp, "the 6th strike steps up (the meter pulses)")
+	local late = client:Strike(6 + 1 + 0.9)
+	check(late.Broke == 1 and late.Strikes == 1, "a strike after a gap reports the break it ended (step 1) and starts afresh")
+	client:Reset()
+	check(client:Step() == 0 and client:Check(100) == nil, "a rescue resets it (no fizzle)")
+	-- the server and the client agree: strikes at 5 and 10 a second, sent in 0.25 s batches arriving late and unevenly
+	for _, rate in { 5, 10 } do
+		local c = R.Streak(ST)
+		local server = { Count = 0 }
+		local predicted, applied = 0, 0
+		local pendingCount, pendingSum = 0, 0
+		local nextSend = 0.25
+		local tapAt = 0
+		local function send(now)
+			if pendingCount > 0 then
+				local claim = c:Sent().Count
+				local arrival = now + 0.08 + (math.floor(now * 37) % 7) * 0.012 -- (latency 80-150 ms)
+				applied += R.ServerStreak(server, arrival, pendingCount, claim, ST, 0.25)
+				predicted += pendingSum
+				pendingCount, pendingSum = 0, 0
+			end
+		end
+		for i = 1, rate * 12 do
+			tapAt = i / rate
+			if i == rate * 6 then
+				tapAt += 1.0 -- (a pause: the streak breaks on both)
+			end
+			while nextSend <= tapAt do
+				send(nextSend)
+				nextSend += 0.25
+			end
+			local strike = c:Strike(tapAt)
+			pendingCount += 1
+			pendingSum += strike.Multiplier
+		end
+		send(nextSend)
+		check(math.abs(applied - predicted) < 1e-9, `at {rate} a second: the server applies exactly the multipliers the client showed`)
+		check(server.Count == c:Sent().Count, `...and ends on the same count`)
+	end
+	-- a dropped batch (the server took fewer taps) and a lag break are corrected through the published count
+	local c2 = R.Streak(ST)
+	local server2 = { Count = 0 }
+	for i = 1, 30 do
+		c2:Strike(i * 0.1)
+	end
+	local sent = c2:Sent()
+	R.ServerStreak(server2, 3.1, 24, sent.Count, ST, 0.25) -- (6 of the 30 dropped)
+	check(server2.Count == 24, "the server counts only the taps it took")
+	check(c2:Correct(server2.Count, sent) == -6 and c2:Sent().Count == 24, "the client moves its count to the server's")
+	c2:Strike(3.2)
+	local sent2 = c2:Sent()
+	R.ServerStreak(server2, 3.1 + 2, 1, sent2.Count, ST, 0.25) -- (the batch reaches the server 2 s later: a lag break)
+	check(server2.Count == 1, "a lag break on the server starts it from 0")
+	c2:Correct(server2.Count, sent2)
+	check(c2:Sent().Count == 1 and c2:Step() == 0, "...and the meter follows: the multiplier shown is the server's")
+	local stale = c2:Sent()
+	c2:Check(10) -- (the client breaks before that batch is answered)
+	c2:Strike(10.1)
+	check(c2:Correct(0, stale) == 0 and c2:Sent().Count == 1, "an answer to a batch from before a break doesn't touch the new streak")
+	-- the final-blow prediction uses the strike's multiplied damage
+	check(R.FinalBlow(110, 0, 100 * 1.25, false) and not R.FinalBlow(110, 0, 100, false), "a x1.25 strike of 100 breaks 110 HP, a plain one doesn't")
+	check(R.FinalBlow(50, 40, 10 * 1.0, false) and not R.FinalBlow(50, 30, 10, false), "...counting the damage still on its way")
+	check(R.FinalBlow(1e9, 0, 1, true), "a block waiting for your hit always breaks")
+
 	return passed
 end

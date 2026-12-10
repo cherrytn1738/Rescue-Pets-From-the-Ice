@@ -12,6 +12,8 @@ swing rules; the tier's pitch and body level: SwingRules.Curve. Each cue plays n
                                           Note? (semitones: the Rhythm Streak's), Top? (the streak's top step: the
                                           sparkle) }. At most AudioConfig.Swing.Impact.Voices impacts sound at once
                                           (the oldest fades out); from the fast rate the impacts are cut short.
+ * SwingSounds.Fizzle(tier, note)        the Rhythm Streak broke: three notes falling from the one it had (semitones)
+ * SwingSounds.Chord(tier)               a final blow during a streak: the resolving chord in the streak's key
  * SwingSounds.Ready(familyName) -> boolean   the family's impact can play (uploaded)
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -80,7 +82,7 @@ function SwingSounds.Contact(hit): boolean
 		local length = mix.ImpactLength or (if sound.TimeLength > 0 then sound.TimeLength / sound.PlaybackSpeed else 0.4)
 		local steal = impactVoices:Start(now, length, sound)
 		if steal and steal ~= sound then
-			Audio.Fade(steal, MIX.Impact.StealFade)
+			Audio.Fade(steal, MIX.Impact.VoiceFade)
 		end
 		if mix.ImpactLength then
 			task.delay(mix.ImpactLength, Audio.Fade, sound, 0.015)
@@ -101,6 +103,17 @@ function SwingSounds.Contact(hit): boolean
 	local delay = MIX.Crackle.DelayMin + math.random() * (MIX.Crackle.DelayMax - MIX.Crackle.DelayMin)
 	task.delay(delay, play, "IceCrackle", MIX.Crackle.Db + mix.CrackleDb, SoundRules.Pitch(1, MIX.Crackle.Jitter, math.random))
 	return true
+end
+
+-- The Rhythm Streak's own sounds (section 14), at the streak's Volume, in its key and the tier's pitch.
+function SwingSounds.Fizzle(tier: number?, note: number)
+	local streak = SwingConfig.Streak
+	play("StreakFizzle", MIX.Streak.FizzleDb + streak.Volume, SwingRules.Curve(tier).ImpactPitch * SoundRules.Semitones(note))
+end
+
+function SwingSounds.Chord(tier: number?)
+	local streak = SwingConfig.Streak
+	play("StreakChord", MIX.Streak.ChordDb + streak.Volume, SwingRules.Curve(tier).ImpactPitch * SoundRules.Semitones(streak.BaseNote))
 end
 
 return SwingSounds

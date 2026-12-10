@@ -319,7 +319,7 @@ return function(sources)
 		maxSounding = math.max(maxSounding, count)
 	end
 	check(maxSounding == 3 and stolenOldest, "at most 3 impacts at once, the oldest fading out for a new one")
-	check(MIX.Impact.StealFade == 0.025, "...over 25 ms")
+	check(MIX.Impact.VoiceFade == 0.025, "...over 25 ms")
 
 	-- The hover tick (HoverClick.client): an uploaded sound, very quiet, at most one every 0.08 s
 	local hover = AudioConfig.Ui.Hover

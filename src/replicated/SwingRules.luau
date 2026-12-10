@@ -39,6 +39,14 @@ is store-assets/visual-review/swings/SWING_SPEC.md.
    "Swing" | "Dash" | "StepBack" | "TooFar"; SwingRules.Counts(distance, strike) (a contact counts: the tool reached the
    ice); SwingRules.DashSeconds / DashSpeed (the eased dash); SwingRules.DashTarget(offset, toward, halfX, halfZ,
    strike) (where a dash ends: on the face you're in front of; off a corner, the camera picks one of its two faces)
+ * The Rhythm Streak (section 14, settings SwingConfig.Streak): SwingRules.StreakStep(strikes, settings) (a step every
+   HitsPerStep strikes, at most Steps), StreakMultiplier(step, settings) (1 + BonusPerStep a step, at most
+   MaxMultiplier: the strike's damage to the ice), StreakNote(step, settings) (BaseNote + the scale's semitones; nil at
+   step 0), StreakLabel(multiplier) (the meter's "x1.25": rounded down, never more than it is). SwingRules.Streak(settings): the client's count (streak:Strike(now), :Check(now) for a break, :Sent(),
+   :Correct(server, sent), :Reset()). SwingRules.ServerStreak(state, now, allowed, claim, settings, batchSeconds) ->
+   the sum of the allowed taps' multipliers (TapService: the batch's damage to the ice is TapDamage times it).
+ * SwingRules.FinalBlow(serverHp, outstanding, hitDamage, awaitTap) -> boolean   the next contact breaks the block: it
+   waits for your hit, or the HP shown minus that hit's damage (its streak multiplier in) reaches 0
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -332,6 +340,141 @@ end
 
 function SwingRules.ShownHp(serverHp: number, outstanding: number, heldHp: number): number
 	return math.max(serverHp - outstanding, math.min(serverHp, heldHp))
+end
+
+function SwingRules.FinalBlow(serverHp: number, outstanding: number, hitDamage: number, awaitTap: boolean?): boolean
+	if awaitTap then
+		return true
+	end
+	return serverHp - outstanding - hitDamage <= 0
+end
+
+-- The Rhythm Streak (section 14) --------------------------------------------------------------------------------
+
+function SwingRules.StreakStep(strikes: number, settings): number
+	return math.clamp(math.floor(strikes / settings.HitsPerStep), 0, settings.Steps)
+end
+
+function SwingRules.StreakMultiplier(step: number, settings): number
+	return math.min(settings.MaxMultiplier, 1 + settings.BonusPerStep * step)
+end
+
+-- The meter's label: "x1.25". Two decimals at most, rounded down (1.1875 reads "x1.18"), so it never shows more than the
+-- strike really does; trailing zeros dropped ("x1.5").
+function SwingRules.StreakLabel(multiplier: number): string
+	local hundredths = math.floor(multiplier * 100 + 1e-6)
+	local text = string.format("%d.%02d", hundredths // 100, hundredths % 100)
+	text = string.gsub(text, "0+$", "")
+	text = string.gsub(text, "%.$", "")
+	return "x" .. text
+end
+
+function SwingRules.StreakNote(step: number, settings): number?
+	if step < 1 then
+		return nil
+	end
+	return settings.BaseNote + settings.Scale[math.min(step, #settings.Scale)]
+end
+
+-- The client's count. streak:Strike(now) at each counted contact -> { Strikes, Step, Multiplier, Note, Top, StepUp,
+-- Broke (the step a break just before this strike ended, or nil) }; streak:Check(now) -> the step it had if BreakGap
+-- has passed since the last strike (it breaks: the count goes to 0), else nil; streak:Sent() -> { Count, Epoch } for a
+-- batch sent now; streak:Correct(server, sent) moves the count by the server's difference for that batch, unless the
+-- streak broke or reset since it was sent (its Epoch). streak:Reset() (a rescue: no fizzle).
+function SwingRules.Streak(settings)
+	local streak = { strikes = 0, last = nil, epoch = 0 }
+	local function breakNow(self)
+		local step = SwingRules.StreakStep(self.strikes, settings)
+		self.strikes = 0
+		self.epoch += 1
+		return step
+	end
+	function streak:Strike(now: number)
+		local broke = nil
+		if self.last and now - self.last > settings.BreakGap and self.strikes > 0 then
+			broke = breakNow(self)
+		end
+		local before = SwingRules.StreakStep(self.strikes, settings)
+		self.strikes += 1
+		self.last = now
+		local step = SwingRules.StreakStep(self.strikes, settings)
+		return {
+			Strikes = self.strikes,
+			Step = step,
+			Multiplier = SwingRules.StreakMultiplier(step, settings),
+			Note = SwingRules.StreakNote(step, settings),
+			Top = step >= settings.Steps,
+			StepUp = step > before,
+			Broke = broke,
+		}
+	end
+	function streak:Check(now: number): number?
+		if self.strikes > 0 and self.last and now - self.last > settings.BreakGap then
+			return breakNow(self)
+		end
+		return nil
+	end
+	function streak:Sent()
+		return { Count = self.strikes, Epoch = self.epoch }
+	end
+	function streak:Correct(server: number, sent): number
+		if not sent or sent.Epoch ~= self.epoch then
+			return 0
+		end
+		local difference = server - sent.Count
+		if difference ~= 0 then
+			self.strikes = math.max(0, self.strikes + difference)
+			if self.strikes == 0 then
+				self.epoch += 1
+			end
+		end
+		return difference
+	end
+	function streak:Reset()
+		self.strikes, self.last = 0, nil
+		self.epoch += 1
+	end
+	function streak:Step(): number
+		return SwingRules.StreakStep(self.strikes, settings)
+	end
+	return streak
+end
+
+-- The server's count for one batch (TapService). state: { Count, LastAt } kept per player; now: the batch's arrival;
+-- allowed: its taps the server takes (those over the cap or out of range add nothing); claim: the client's strike count
+-- after the batch's last tap (anything but a number: no streak). No batch for BreakGap + batchSeconds + ServerLag: the
+-- count starts from 0. The batch's count is the lower of the claim and the count plus the taps allowed (a lower claim
+-- only loses damage: it's how the client reports a break inside a batch). Each tap gets its strike number: the batch's
+-- last taps end on that count; when the count is smaller than the batch, its first taps continue the old streak.
+-- Returns the sum of the allowed taps' multipliers.
+function SwingRules.ServerStreak(state, now: number, allowed: number, claim, settings, batchSeconds: number): number
+	if state.LastAt and now - state.LastAt > settings.BreakGap + batchSeconds + settings.ServerLag then
+		state.Count = 0
+	end
+	if allowed <= 0 then
+		return 0
+	end
+	state.LastAt = now
+	local previous = state.Count or 0
+	local bound = previous + allowed
+	local count = if type(claim) == "number" and claim == claim then math.clamp(math.floor(claim), 0, bound) else 0
+	local function multiplier(strike: number): number
+		return SwingRules.StreakMultiplier(SwingRules.StreakStep(strike, settings), settings)
+	end
+	local total = 0
+	if count == 0 then
+		total = allowed
+	else
+		local tail = math.min(count, allowed)
+		for strike = count - tail + 1, count do
+			total += multiplier(strike)
+		end
+		for strike = previous + 1, previous + (allowed - tail) do
+			total += multiplier(strike) -- (a break inside the batch: the old streak's tail first)
+		end
+	end
+	state.Count = count
+	return total
 end
 
 return SwingRules

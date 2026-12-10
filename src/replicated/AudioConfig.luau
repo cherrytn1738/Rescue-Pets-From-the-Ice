@@ -324,8 +324,8 @@ AudioConfig.Swing = {
 	Whoosh = { Db = -14, Jitter = 0.06 },
 	-- at contact: the family's 3 variants from a bag (never the last; with 4 or more, never the last two); +-5% pitch,
 	-- +-1% while a streak plays (its notes must read as notes); at most Voices at once, a new one fades the oldest out
-	-- over StealFade seconds
-	Impact = { Db = -4, Jitter = 0.05, StreakJitter = 0.01, Voices = 3, StealFade = 0.025 },
+	-- over VoiceFade seconds
+	Impact = { Db = -4, Jitter = 0.05, StreakJitter = 0.01, Voices = 3, VoiceFade = 0.025 },
 	-- a low thump under the impact from the tier's weight SwingConfig.Weight.Body.From, its level from there (FromDb) to
 	-- tier 18 (ToDb); +-4% pitch
 	Body = { Jitter = 0.04 },

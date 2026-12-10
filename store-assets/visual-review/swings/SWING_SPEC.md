@@ -599,10 +599,17 @@ second cap), not clicks. Auto Pick's taps neither add to it nor keep it alive, a
 - **Chord:** a final blow during a streak (step 1 or more): a bright resolving chord (do, mi, sol, high do) in the same
   key and tier pitch, with the finisher.
 
-**The meter** (`StreakMeter`, beside the block bar; UI_STYLE.md):
-- 8 note pips that light in turn as the streak climbs, with the multiplier beside them ("x1.25").
-- A pulse on each new step, a glow at the top, and a frosty shatter when the streak breaks.
-- Hidden at step 0. Readable at 844x390 and 667x375, never under 13 px.
+**The meter** (`StreakMeter`, `UITheme.Hud.Streak`; UI_STYLE.md):
+- A dark pill hanging just under the block bar's centre (on a phone the bar fills the width between the menu and the
+  settings button, so there's no room beside it). What sits under the bar (the "Too many pets!" pill, the chips) makes
+  room for it smoothly, so nothing jumps when a streak starts or breaks.
+- 8 note pips rising like the scale, lit in turn as the streak climbs (icy white-blue; all gold, with a gold outline, at
+  the top step), and the multiplier beside them in gold ("x1.25": rounded down to two decimals, so it never shows more
+  than the strike really does: x1.06, x1.12, x1.18, x1.25, x1.31, x1.37, x1.43, x1.5).
+- A new step pops its pip and pulses the pill (a bigger pulse reaching the top). A break shatters it: the pips tumble and
+  fade with a burst of frost shards (no shards with reduced effects). The final blow's chord flashes it white, then
+  gold, as it swells and fades.
+- Hidden at step 0 and while a window is open. At 844x390 and 667x375 it is 144x29 px with an 18 px multiplier.
 
 **Settings** (`SwingConfig.Streak`, every one in the Swing Lab's Streak group and saved to `SwingTuning`):
 

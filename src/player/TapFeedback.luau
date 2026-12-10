@@ -13,9 +13,11 @@ TapInput's contact, which calls TapFeedback.Contact(hit, counted):
  * at the hit on screen (EffectsConfig.ClickBurst): a small white flash with short streaks shooting out (the streaks
    are left out with reduced effects), and "+N" popping up 30-70 px away at a random angle, with a little jiggle,
    floating up and fading;
- * predicted HP (section 10): each counted contact's damage (the server's TapDamage attribute) goes in the ledger
-   (SwingRules.Ledger) until the server counts its batch (TapSeq); IceBlocks shows your block's HP and crack stages
-   with it (view.shownHp, view.shownStage), and the HUD's bar too.
+ * predicted HP (section 10): each counted contact's damage (the server's TapDamage attribute, times the Rhythm
+   Streak's multiplier: hit.Multiplier) goes in the ledger (SwingRules.Ledger) until the server counts its batch
+   (TapSeq); IceBlocks shows your block's HP and crack stages with it (view.shownHp, view.shownStage), and the HUD's bar
+   too. A strike that will break the block (SwingRules.FinalBlow, its multiplied damage) resolves the streak: the
+   chord (SwingStreak.Resolve).
 N is what the tap earns: the server's TapValue attribute (Economy.TapValue, the tap's damage times every
 multiplier), so it matches the crystal counter. The client never sends an amount: it only counts taps.
 Auto Pick's taps happen on the server and show nothing here. Bursts and numbers come from small pools (at most
@@ -40,6 +42,7 @@ local UITheme = require(ReplicatedStorage.UITheme)
 local UpgradeConfig = require(ReplicatedStorage.UpgradeConfig)
 local ClientState = require(script.Parent.ClientState)
 local SwingSounds = require(script.Parent.SwingSounds)
+local SwingStreak = require(script.Parent.SwingStreak)
 local Effects = require(script.Parent.Effects)
 local IceBlocks = require(script.Parent.IceBlocks)
 local ToolFX = require(script.Parent.ToolFX)
@@ -535,10 +538,10 @@ local tapSounds = SoundRules.TapLimiter(AudioConfig.Rules.Tap)
 local tapped = Instance.new("BindableEvent")
 TapFeedback.Tapped = tapped.Event
 
--- Your swing's contact on your own block (PickSwing, through TapInput). hit: { Tip = the tool's Tip then? }.
--- counted: false for a contact past the tap cap (TapInput): the chips and the sound, but no burst or "+N" and no
--- predicted damage, since it earns nothing.
-function TapFeedback.Contact(hit: { Tip: Vector3?, HitStop: number? }?, counted: boolean?, reached: boolean?)
+-- Your swing's contact on your own block (PickSwing, through TapInput). hit: { Tip = the tool's Tip then?, Multiplier =
+-- the Rhythm Streak's (SwingStreak), ... }. counted: false for a contact past the tap cap (TapInput): the chips and the
+-- sound, but no burst or "+N" and no predicted damage, since it earns nothing.
+function TapFeedback.Contact(hit: { Tip: Vector3?, HitStop: number?, Multiplier: number? }?, counted: boolean?, reached: boolean?)
 	if reached == false then
 		return -- (the tool didn't reach the ice: a swing in the air, no hit, nothing counted)
 	end
@@ -552,7 +555,14 @@ function TapFeedback.Contact(hit: { Tip: Vector3?, HitStop: number? }?, counted:
 				ledger:Clear()
 				ledgerKey = key
 			end
-			ledger:Add(TapFeedback.TapDamage())
+			local damage = TapFeedback.TapDamage() * (hit and hit.Multiplier or 1)
+			local hp = view.attrs:GetAttribute("Hp")
+			if type(hp) == "number"
+				and SwingRules.FinalBlow(hp, ledger:Outstanding(os.clock()), damage, view.attrs:GetAttribute("AwaitTap") == true)
+			then
+				SwingStreak.Resolve(hit and hit.Tier)
+			end
+			ledger:Add(damage)
 		end
 		local hold = hit and hit.HitStop or 0
 		IceBlocks.Hit(index, 0.3, hold)

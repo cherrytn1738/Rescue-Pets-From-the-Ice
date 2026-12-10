@@ -50,3 +50,6 @@ Made by `python tools/swing_sound_preview.py` from `tools/make_sfx.py`'s swing g
 | `sword_10_per_second.wav` | 4 s at 10 taps a second (fast chops, accent every third), tier 10 | 4.66 | 0.60 | 0.4% |
 | `spear_10_per_second.wav` | 4 s at 10 taps a second (fast chops, accent every third), tier 10 | 4.67 | 0.66 | 0.2% |
 | `final_blow.wav` | five pick taps at 3 a second, then the final blow (finisher, shatter, rescue jingle) | 4.00 | 0.51 | 11.3% |
+| `streak_climb_10_per_second.wav` | the Rhythm Streak at 10 taps a second: a note up every 6 strikes, the top (sparkle) after 4.8 s | 7.00 | 0.61 | 2.2% |
+| `streak_break.wav` | a streak at 5 taps a second to step 3, then a pause: the fizzle | 6.50 | 0.53 | 0.5% |
+| `streak_final_blow.wav` | a streak at 10 taps a second to step 5, then the final blow: the chord resolves it | 8.00 | 0.61 | 3.3% |

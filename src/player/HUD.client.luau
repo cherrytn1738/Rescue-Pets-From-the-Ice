@@ -1,8 +1,9 @@
 -- The HUD (docs/GAME_DESIGN.md, "UI and controls"; its look: store-assets/visual-review/ui-redesign/hud/SPEC.md, sizes in
 -- UITheme.Hud, px at 1920x1080 under one UIScale per element, UIKit.HudPx): the crystal counter and the menu tiles at the
 -- left, the friend boost at the bottom left, the big PLOT tile at the bottom middle, the round settings button and luck
--- readout at the top right, your ice block's bar at the top centre (BlockBar), and a row of chips under it (Chips: the
--- Ice Comet's, IceComet.client; boosts running).
+-- readout at the top right, your ice block's bar at the top centre (BlockBar), the Rhythm Streak's meter hanging under
+-- it while a streak runs (StreakMeter), and a row of chips under them (Chips: the Ice Comet's, IceComet.client; boosts
+-- running).
 --
 --   Menu (left edge): a tight grid of big square tiles, two to a row (Build, Upgrades, Pets, Book, Rebirth, Shop, Codes,
 --     Advent, Daily, Invite: ShowcaseKit.HudButton). Each window finds its button by name (UIKit.MenuButton("Shop")
@@ -45,6 +46,7 @@ local BlockBar = require(script.Parent:WaitForChild("BlockBar"))
 local ClientState = require(script.Parent:WaitForChild("ClientState"))
 local Effects = require(script.Parent:WaitForChild("Effects"))
 local IceBlocks = require(script.Parent:WaitForChild("IceBlocks"))
+local StreakMeter = require(script.Parent:WaitForChild("StreakMeter"))
 
 local H = UIKit.Theme.Hud
 local BUTTON = H.Tile.Size -- the grid's squares (px at 1080p)
@@ -283,6 +285,11 @@ TapFeedback.Tapped:Connect(function()
 	bar:Hit(Effects.Reduced())
 end)
 
+-- the Rhythm Streak's meter, hanging just under the bar while a streak runs (StreakMeter); what comes under the bar
+-- makes room for it smoothly (streakRoom), so nothing jumps when a streak starts or breaks
+local streakMeter = StreakMeter.new(root)
+local streakRoom, streakTop = 0, 0
+
 local chips = Instance.new("Frame")
 chips.Name = "Chips"
 chips.BackgroundTransparency = 1
@@ -383,6 +390,9 @@ local function placeTapPrompt(view, word: string, image: string?)
 	local area = root.AbsoluteSize
 	local bounce = math.abs(math.sin(os.clock() * 5))
 	local top = bar.frame.AbsolutePosition.Y + bar.frame.AbsoluteSize.Y
+	if streakMeter.frame.Visible then
+		top = math.max(top, streakMeter.frame.AbsolutePosition.Y + streakMeter.frame.AbsoluteSize.Y)
+	end
 	if petsWarning.Visible then
 		top = math.max(top, petsWarning.AbsolutePosition.Y + petsWarning.AbsoluteSize.Y)
 	end
@@ -575,6 +585,16 @@ RunService.RenderStepped:Connect(function(dt)
 	local petCount = if data and data.Pets then #data.Pets else 0
 	local px = chipsScale.Scale
 	local barBottom = if showBar then bar.frame.Position.Y.Offset + bar.frame.AbsoluteSize.Y + 10 * px else 10 * px
+	-- the streak meter: just under the bar (where it was, while its shatter or flash plays out after the bar went)
+	local streakShown = streakMeter:Wanted() and not windowOpen and (showBar or streakMeter:Busy())
+	if streakShown and showBar then
+		streakTop = bar.frame.Position.Y.Offset + bar.frame.AbsoluteSize.Y + H.Streak.Hang * px
+	end
+	streakMeter.frame.Visible = streakShown
+	streakMeter.frame.Position = UDim2.new(0.5, 0, 0, streakTop)
+	local room = if streakShown and showBar and streakMeter.step >= 1 then StreakMeter.Room() * px else 0
+	streakRoom += (room - streakRoom) * math.min(1, dt * 14)
+	barBottom += streakRoom
 	petsWarning.Visible = petCount > CreatureConfig.Pets.InventorySize and not windowOpen
 	petsWarning.Position = UDim2.new(0.5, 0, 0, barBottom)
 	if petsWarning.Visible then
@@ -654,6 +674,7 @@ local function layout()
 	friendScale.Scale = s
 	chipsScale.Scale = s
 	warningScale.Scale = s
+	streakMeter.scale.Scale = s
 	sideScale.Scale = s
 	plotScale.Scale = s * H.Plot.Size / BUTTON
 	gearScale.Scale = round

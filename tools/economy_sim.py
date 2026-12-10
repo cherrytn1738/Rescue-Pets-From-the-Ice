@@ -15,6 +15,9 @@ each layer, and the first rebirth), checked against the design doc's targets.
     python tools/economy_sim.py --luck     the normal player run after run with no luck, the free luck (ranks, the
                                            Golden page), Lucky Ice, and Lucky Ice + a Luck Potion every run: run
                                            times, depth and rescues by rarity (--runs=N, 8 by default)
+    python tools/economy_sim.py --streak   the Rhythm Streak: a 5 and a 10 taps/s player run after run, without and
+                                           with it (run times, depth, rescues, time between rescues by layer;
+                                           --runs=N, 6 by default; --streak-taps=N: one tap rate only)
 
 The sim can take longer than one Studio MCP call may (about 5 minutes), so it starts in the background in Studio
 (it pauses a moment every half second of work; its result in _G.EconomySimResult) and the result is collected
@@ -43,6 +46,8 @@ def main():
         sources["SimOnly"] = "tiers"
     if "--luck" in sys.argv:
         sources["SimOnly"] = "luck"
+    if "--streak" in sys.argv:
+        sources["SimOnly"] = "streak"
     if "--no-rank-blocks" in sys.argv:
         sources["SimNoRankBlocks"] = "1"
     if "--no-final-blow" in sys.argv:
@@ -54,6 +59,8 @@ def main():
             sources["SimTierRuns"] = arg.split("=", 1)[1]
         if arg.startswith("--tier-taps="):
             sources["SimTierTaps"] = arg.split("=", 1)[1]
+        if arg.startswith("--streak-taps="):
+            sources["SimStreakTaps"] = arg.split("=", 1)[1]
     sources["SimYield"] = "1"
     sim = (ROOT / "tools" / "economy" / "EconomySim.luau").read_text(encoding="utf-8")
     lines = ["local sources = {}"]

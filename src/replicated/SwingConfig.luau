@@ -179,6 +179,26 @@ SwingConfig.Rhythm = {
 	},
 }
 
+-- The Rhythm Streak (SWING_SPEC section 14; rules SwingRules.StreakStep / StreakMultiplier / StreakNote, the client's
+-- SwingRules.Streak, the server's SwingRules.ServerStreak; TapService applies it, SwingStreak predicts it): strikes that
+-- land (contacts the server counts), not clicks; a step up every HitsPerStep strikes, to Steps (an octave of the major
+-- scale: do, re, mi, fa, sol, la, ti, high do on the impact and the tink, BaseNote semitones above the tier's own
+-- pitch); a gap longer than BreakGap between two strikes breaks it. Each step adds BonusPerStep to the strike's damage
+-- to the ice (at most MaxMultiplier; crystals per tap never change). The server allows a batch's lateness: ServerLag
+-- seconds on top of BreakGap and the batch time. Volume: dB on the sparkle, fizzle and chord. Steps and ServerLag are
+-- fixed (not in the Lab). Auto Pick neither builds nor keeps it.
+SwingConfig.Streak = {
+	HitsPerStep = 6,
+	BreakGap = 0.75,
+	BonusPerStep = 0.0625,
+	MaxMultiplier = 1.5,
+	BaseNote = 0,
+	Volume = 0,
+	Steps = 8,
+	ServerLag = 0.4,
+	Scale = { 0, 2, 4, 5, 7, 9, 11, 12 }, -- the major scale's octave: the semitones of steps 1-8
+}
+
 -- Reach (SWING_SPEC section 6): the tool really reaches the ice. Distances are horizontal, from the character's root to
 -- the nearest point of the block's footprint (SwingRules.FaceDistance).
 --  * Measured: where each tier's tool lands on the ice's surface at contact (its frontmost point, the furthest variant
@@ -1765,6 +1785,13 @@ local TUNABLES = {
 	{ Path = "Rhythm.Fast.AccentDb", Group = "Rhythm", Label = "chop: accent's volume (dB)", Min = 0, Max = 6, Step = 0.5, Unit = "" },
 	{ Path = "Rhythm.Fast.TierSlow", Group = "Rhythm", Label = "chop: slower by tier 18", Min = 0, Max = 0.5, Step = 0.05, Unit = "x" },
 	{ Path = "Rhythm.Fast.ReturnSeconds", Group = "Rhythm", Label = "after the last chop: back to the hold", Min = 0.1, Max = 0.4, Step = 0.01, Unit = "s" },
+	-- the Rhythm Streak (section 14): the Lab also sends these to the server (Studio), so its damage matches
+	{ Path = "Streak.HitsPerStep", Group = "Streak", Label = "strikes per step", Min = 3, Max = 12, Step = 1, Unit = "", Server = true },
+	{ Path = "Streak.BreakGap", Group = "Streak", Label = "breaks after a gap of", Min = 0.3, Max = 1.5, Step = 0.05, Unit = "s", Server = true },
+	{ Path = "Streak.BonusPerStep", Group = "Streak", Label = "damage bonus per step", Min = 0, Max = 0.15, Step = 0.0025, Unit = "x", Server = true },
+	{ Path = "Streak.MaxMultiplier", Group = "Streak", Label = "damage cap", Min = 1, Max = 2, Step = 0.05, Unit = "x", Server = true },
+	{ Path = "Streak.BaseNote", Group = "Streak", Label = "the scale's base note (semitones)", Min = -12, Max = 12, Step = 1, Unit = "" },
+	{ Path = "Streak.Volume", Group = "Streak", Label = "sparkle, fizzle, chord volume (dB)", Min = -20, Max = 6, Step = 0.5, Unit = "" },
 }
 
 local function pathKeys(path: string)

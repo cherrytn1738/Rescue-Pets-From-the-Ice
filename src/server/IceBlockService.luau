@@ -54,6 +54,7 @@ local LayerConfig = require(ReplicatedStorage.LayerConfig)
 local LuckRules = require(ReplicatedStorage.LuckRules)
 local RevealRules = require(ReplicatedStorage.RevealRules)
 local RouletteConfig = require(ReplicatedStorage.RouletteConfig)
+local SwingConfig = require(ReplicatedStorage.SwingConfig)
 local VariantRules = require(ReplicatedStorage.VariantRules)
 local TitleRules = require(ReplicatedStorage.TitleRules)
 local MapConfig = require(ReplicatedStorage.MapConfig)
@@ -431,7 +432,7 @@ end
 -- Hits the player's block for `amount` damage (before the damage multiplier) and pays the crystals. Returns the
 -- damage dealt (0 when there's no block on the mound). source: who hit it, for analytics ("Taps", "AutoPick",
 -- "Buildings"); only the player's own hits (PLAYER_HITS) deal the final blow.
-function IceBlockService.Damage(player: Player, data, amount: number, source: string?): number
+function IceBlockService.Damage(player: Player, data, amount: number, source: string?, iceExtra: number?): number
 	local state = states[player]
 	local block = data.CurrentBlock
 	if not state or not block or state.arriveAt or type(amount) ~= "number" or amount ~= amount or amount <= 0 then
@@ -443,6 +444,10 @@ function IceBlockService.Damage(player: Player, data, amount: number, source: st
 	end
 	source = source or "Taps"
 	Economy.Grant(player, data, amount * Economy.CrystalMultiplier(player, data), source)
+	-- iceExtra (the Rhythm Streak: TapService) hits the ice harder after the crystals are paid: crystals never change
+	if type(iceExtra) == "number" and iceExtra == iceExtra and iceExtra > 1 then
+		amount *= math.min(iceExtra, SwingConfig.Streak.MaxMultiplier)
+	end
 	local playerHit = PLAYER_HITS[source] == true
 	if playerHit and state.awaitingTap then
 		amount = math.max(amount, block.HpLeft) -- (the block waits for this hit: it breaks whatever the hit's size)
