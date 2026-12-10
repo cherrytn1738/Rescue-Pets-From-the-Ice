@@ -24,7 +24,7 @@ is store-assets/visual-review/swings/SWING_SPEC.md.
    halfZ) (a point's horizontal distance outside the block's footprint); SwingRules.ReachAction(distance, strike) ->
    "Swing" | "Dash" | "StepBack" | "TooFar"; SwingRules.Counts(distance, strike) (a contact counts: the tool reached the
    ice); SwingRules.DashSeconds / DashSpeed (the eased dash); SwingRules.DashTarget(offset, toward, halfX, halfZ,
-   strike) (where a dash ends, on the face nearest the camera)
+   strike) (where a dash ends: on the face you're in front of; off a corner, the camera picks one of its two faces)
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -224,12 +224,23 @@ function SwingRules.DashTravel(t: number, distance: number, speed: number, ease:
 	return peak * ramp / 2 + peak * (t - ramp)
 end
 
--- Where a dash ends, in the block's frame: `strike` studs out from the face whose outward side looks most toward
--- `toward` (the camera; block frame, horizontal), level with where the character stands along it (kept off the
--- corners). Returns the spot's offset (Y 0) and the face's outward normal.
+-- Where a dash ends, in the block's frame: `strike` studs straight out from the face you stand out from (the side of
+-- the block you're facing), level with where you stand along it (kept off the corners). Off a corner (beyond two faces
+-- at once) the camera chooses between that corner's two faces: the one whose outward side looks most toward `toward`
+-- (the camera; block frame, horizontal). Inside the footprint (no face to stand out from) the camera's face. Returns the
+-- spot's offset (Y 0) and the face's outward normal.
 function SwingRules.DashTarget(offset: Vector3, toward: Vector3, halfX: number, halfZ: number, strike: number): (Vector3, Vector3)
+	local beyondX = math.abs(offset.X) > halfX
+	local beyondZ = math.abs(offset.Z) > halfZ
 	local normal
-	if math.abs(toward.X) * halfZ > math.abs(toward.Z) * halfX then -- (the side the direction leaves the box through)
+	if beyondX and not beyondZ then
+		normal = Vector3.new(math.sign(offset.X), 0, 0)
+	elseif beyondZ and not beyondX then
+		normal = Vector3.new(0, 0, math.sign(offset.Z))
+	elseif beyondX and beyondZ then -- (off a corner: the camera picks one of its two faces)
+		local sx, sz = math.sign(offset.X), math.sign(offset.Z)
+		normal = if sx * toward.X > sz * toward.Z then Vector3.new(sx, 0, 0) else Vector3.new(0, 0, sz)
+	elseif math.abs(toward.X) * halfZ > math.abs(toward.Z) * halfX then -- (the side the direction leaves the box through)
 		normal = Vector3.new(math.sign(toward.X), 0, 0)
 	else
 		normal = Vector3.new(0, 0, if toward.Z < 0 then -1 else 1)

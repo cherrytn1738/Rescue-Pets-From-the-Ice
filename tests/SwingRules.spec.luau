@@ -219,11 +219,21 @@ return function(sources)
 		check(behind <= 1e-9, `...never moving back ({distance})`)
 		check(R.DashSpeed(0, distance, speed, ease) == 0 and R.DashSpeed(total, distance, speed, ease) == 0, `...from and to a standstill ({distance})`)
 	end
-	-- where it ends: on the face toward the camera, at the strike distance, level with you along it (Vector3s are 32-bit)
+	-- where it ends: straight in on the face you stand out from, at the strike distance, level with you along it (Vector3s
+	-- are 32-bit); only off a corner does the camera choose, between that corner's two faces
 	local spot, normal = R.DashTarget(Vector3.new(2, 0, 15), Vector3.new(0.2, 0, 1), 5, 5, strike)
-	check(normal == Vector3.new(0, 0, 1) and near(spot.Z, 5 + strike, 1e-4) and spot.X == 2, "the camera in front: the front face, straight in")
+	check(normal == Vector3.new(0, 0, 1) and near(spot.Z, 5 + strike, 1e-4) and spot.X == 2, "in front of the front face: the front face, straight in")
 	spot, normal = R.DashTarget(Vector3.new(0, 0, 15), Vector3.new(-1, 0, 0.3), 5, 5, strike)
-	check(normal == Vector3.new(-1, 0, 0) and near(spot.X, -(5 + strike), 1e-4), "the camera to the left: the left face")
+	check(normal == Vector3.new(0, 0, 1) and near(spot.Z, 5 + strike, 1e-4) and spot.X == 0,
+		"in front of the front face with the camera off to the left: still the front face (the camera doesn't pull you round)")
+	spot, normal = R.DashTarget(Vector3.new(-14, 0, 1), Vector3.new(0, 0, 1), 5, 5, strike)
+	check(normal == Vector3.new(-1, 0, 0) and near(spot.X, -(5 + strike), 1e-4) and spot.Z == 1, "beside the left face: the left face, whatever the camera")
+	spot, normal = R.DashTarget(Vector3.new(12, 0, 12), Vector3.new(1, 0, 0.2), 5, 5, strike)
+	check(normal == Vector3.new(1, 0, 0) and spot.Z == 3, "off the front-right corner, the camera to the right: the right face (kept off the corner)")
+	spot, normal = R.DashTarget(Vector3.new(12, 0, 12), Vector3.new(0.2, 0, 1), 5, 5, strike)
+	check(normal == Vector3.new(0, 0, 1) and spot.X == 3, "off the same corner, the camera in front: the front face")
+	spot, normal = R.DashTarget(Vector3.new(12, 0, 12), Vector3.new(-1, 0, -0.1), 5, 5, strike)
+	check(normal == Vector3.new(0, 0, 1) or normal == Vector3.new(1, 0, 0), "off a corner the camera picks only one of that corner's two faces")
 	spot = R.DashTarget(Vector3.new(20, 0, 15), Vector3.new(0, 0, 1), 5, 5, strike)
 	check(spot.X == 3, "...kept off the corners (60% of the half width)")
 
