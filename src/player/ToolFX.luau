@@ -7,7 +7,8 @@ ToolFX (client): the tools' extras (docs/GAME_DESIGN.md, "The tools' look"), on 
    replicate from its owner), so everyone sees them with no network traffic of ours.
  * Their contact (SWING_SPEC section 11): the swing's "Contact" marker (or, if a marker never comes, its ImpactAt),
    once per swing (its Heavy blend plays two tracks), hands the hit to ToolFX.OnOtherContact's callback (TapFeedback:
-   the chips and the impact): callback(character, tool, familyName, tier, chop, finisher).
+   the chips and the impact): callback(character, tool, familyName, tier, chop, finisher). Their finisher's hit-stop
+   plays here too, at the marker (hitStop: the stop replicates late and short).
  * The magical tiers (IceLooks.ToolMagic): a soft light in the tool's colour; tiers 6-18 a themed hit effect at the
    strike (ToolFX.Hit, from TapFeedback: IceLooks.MagicHits, IceLooks.ToolHit) and the held aura (ToolAura), which
    flares on every hit and on the "New tool!" moment.
@@ -322,6 +323,34 @@ if RunService:IsStudio() then
 	contactProbe.Parent = script
 end
 
+-- Another player's finisher: this screen plays its hit-stop itself at the Contact marker (their own AdjustSpeed(0)
+-- replicates late and for a frame at most): the finisher and its stance held still for the finisher's hit-stop at
+-- that tier (SwingRules.FinisherTiming), then back to the speed each had.
+local function hitStop(animator: Animator, timeline, tool: Instance)
+	local familyName = familyNameOf[timeline]
+	local family = familyName and SwingConfig.Families[familyName]
+	if not family or not family.Finisher then
+		return
+	end
+	local tier = tool:GetAttribute("Tier")
+	local seconds = SwingRules.FinisherTiming(familyName, if type(tier) == "number" then tier else 1).HitStop
+	local held = {}
+	for _, playing in animator:GetPlayingAnimationTracks() do
+		local name = playing.Animation and (nameOf(playing.Animation) or playing.Animation.Name)
+		if name == family.Finisher.Name or name == family.Finisher.Stance then
+			held[playing] = playing.Speed
+			playing:AdjustSpeed(0)
+		end
+	end
+	task.delay(seconds, function()
+		for playing, speed in held do
+			if playing.IsPlaying and playing.Speed == 0 then
+				playing:AdjustSpeed(if speed > 0 then speed else 1)
+			end
+		end
+	end)
+end
+
 local lastSwing = {} -- [character] = os.clock() of its latest swing
 local function watchSwings(character: Model)
 	local humanoid = character:WaitForChild("Humanoid", 10)
@@ -382,6 +411,9 @@ local function watchSwings(character: Model)
 		marker = track:GetMarkerReachedSignal("Contact"):Connect(function()
 			marker:Disconnect()
 			contact(true)
+			if finisherOf[variant] then
+				hitStop(animator, finisherOf[variant], tool)
+			end
 		end)
 		task.delay(math.max(0, family.ImpactAt - startAt) / speed + 0.15, function()
 			if marker.Connected then

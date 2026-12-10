@@ -103,7 +103,9 @@ SWORD = dict(
                            strike=[-1, 0, 0], handle=[0, 0, -1], hit_q0=[95, 3, -10, 4, -50, -12, 8],
                            reb={"RightUpperArm": [0, 0, -5], "RightLowerArm": [18, 0, 0], "UpperTorso": [0, 2, 0], "RightHand": [0, 0, -2]},
                            stance=dict(top=dict(yaw=-20), hit=dict(drop=0.03, roll=2), reb=dict(drop=0.025, roll=1.5, yaw=3))),
-        "SlashLeft": dict(top_arm=[90, -25, -65, 55, -25, 0, 0], top_torso=[2, 45, 0], top_left=([20, 0, -35], [30, 0, 0]),
+        # (2026-12-10: the arm less across the chest, the elbow straighter, the wrist less cocked at the top: the
+        # Starbreaker's pommel went 0.06 into the chest there in the game)
+        "SlashLeft": dict(top_arm=[90, -25, -55, 45, -18, 0, 0], top_torso=[2, 45, 0], top_left=([20, 0, -35], [30, 0, 0]),
                           x=1.0, hit_torso=[-3, -8, 0], hit_left=([20, 0, -30], [25, 0, 0]),
                           strike=[-1, 0, 0], handle=[0, 0, -1], hit_q0=[91, 1, -11, 4, -45, -1, 0],
                           reb={"RightUpperArm": [0, 0, 9], "UpperTorso": [0, -3, 0], "RightHand": [0, 0, 3]},
