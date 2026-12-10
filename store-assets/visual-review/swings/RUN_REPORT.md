@@ -1,0 +1,30 @@
+# Swings: run report (checkpoint 2 to checkpoint 3)
+
+Branch `swings`. Updated after each step. The plan is `SWING_SPEC.md`; checkpoint 2's decisions are at its top.
+
+## Done
+
+| Step | Commit | What | Checked |
+|---|---|---|---|
+| Checkpoint 2 follow-ups | 8258433, c163f43 | `.mp4` out of Git (kept on disk), the Rojo plugin's warning in AGENTS.md, SWING_SPEC: the dash, the hips, the sword, the Rhythm Streak (section 14) | - |
+| Dash | 2407957 | Straight in on the side you're facing; the camera picks only off a corner (`SwingRules.DashTarget`) | spec |
+| Hips | 009185a, 0585bfd | The stances start from Roblox's R15 idle (`design.py` `IDLE`): the hips sink, lowest at contact, never above the idle. The sword's overhead slash: arm 14° further out, hilt clear of the head on every sword (0.02–0.06), arc unchanged (148°). Reach re-measured | `specs.py check`, `reach`, swing specs |
+| 6 | 131644d | Hit-stop (swing and stance freeze on the contact pose; the block holds its squash; chips launch after, 15% faster), the nudge along each variant's strike with a roll kick, the smear on every tool, the whoosh's place | swing specs; Play: the track frozen 35–45 ms at contact, the smear from the strike's start to contact + 40 ms, no errors |
+| 7 | 5bb5e94 | The cancel window, rate-fitted single swings, the fast chops (designed offline, `specs.py fast`), the accent, deadline timing | swing specs (10,138 checks); Play: 10/s 60/60 contacts counted (the last 80 ms after the last click), 8/s 40/40, 12/s 35 of 36 (one over-cap click dropped by the full buffer), 4/s singles |
+
+## Notes for the developer
+
+- I stopped your Studio Play (it had run 40 minutes with no input while you were in another app) to run the specs in Edit mode.
+- The idle's upper body differs slightly from each family's hold (torso turned 3.5°, head 3°): a small pop when a swing starts from the idle; not fixed.
+- Roblox's rarer idle (the look-around, about 1 in 10) crouches deeper than the average idle, so a swing that starts during it can still lift the hips slightly.
+- The fast chops have no `Cancel` marker: the cancel window is worked out from the timing (`SwingRules.Timing`'s `CancelAt`), not read from the animation. Other players' copies (step 12) will use the same timing.
+- Studio prints "Assistant plugin version changed … Please restart Roblox Studio" (Roblox's own plugin). The MCP still works.
+
+## Still to do
+
+- 8 weight by tier, 9 sound (the WAV preview pack, nothing uploaded), 9b the Rhythm Streak, then checkpoint 3 (the "after" recordings with 12 taps/s takes, the sound pack, the copies in `swings-preview/`, run_specs and both audits, back to main).
+
+## To look at by eye
+
+- The fast chops (`design/fast_keys.png` for now; the recordings come at checkpoint 3).
+- The smear's strength at tier 1 (subtle by design: 0.80 transparency, 0.05 s).
