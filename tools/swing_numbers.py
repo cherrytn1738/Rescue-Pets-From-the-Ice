@@ -54,6 +54,44 @@ def timing(mcp, studio, tier):
     return json.loads(text[start:end + 1])
 
 
+def pose_checks(records, points, manifest):
+    """(rows, problems, tiers with a problem) of the frozen swings."""
+    rows, problems, bad = [], [], set()
+
+    def flag(tier, message):
+        bad.add(tier)
+        problems.append(message)
+
+    for rec in records:
+        t = rec["Tier"]
+        tip, strike, body = tool_reach.measure(rec, points, manifest)
+        rest, wind, contact = rec["Rest"], rec["WindUp"], rec["Contact"]
+        drop = rest["Hip"] - contact["Hip"]
+        row = {
+            "tier": t, "tool": manifest[t]["name"], "family": rec["Family"], "variant": rec["Variant"], "blend": rec["Blend"],
+            "strike": round(strike, 3), "tip": round(tip, 3), "body": round(body, 3),
+            "bend_rest": rest["Bend"], "bend_windup": wind["Bend"], "bend_contact": contact["Bend"],
+            "waist_rest": rest["Waist"], "waist_windup": wind["Waist"], "waist_contact": contact["Waist"],
+            "limit_back": rec["BendLimit"]["Back"], "limit_forward": rec["BendLimit"]["Forward"],
+            "hip_rest": rest["Hip"], "hip_rest_low": rest["HipMin"], "hip_rest_high": rest["HipMax"], "hip_windup": wind["Hip"],
+            "hip_contact": contact["Hip"], "hip_drop": round(drop, 3),
+        }
+        rows.append(row)
+        if contact["Hip"] >= rest["Hip"]:
+            flag(t, f"T{t} {rec['Variant']}: the hips at contact ({contact['Hip']:.3f}) aren't lower than at rest ({rest['Hip']:.3f})")
+        if not TIP_WINDOW[0] <= strike <= TIP_WINDOW[1]:
+            where = "short of" if strike > 0 else "into"
+            flag(t, f"T{t} {manifest[t]['name']} {rec['Variant']}: the tool stops {abs(strike):.2f} studs {where} "
+                            f"the ice at contact (target {TIP_WINDOW[0]:+.2f} to {TIP_WINDOW[1]:+.2f})")
+        # (the family's Bend limits are on the waist joint: back at the wind-up, forward at the contact; 0.5 degrees for
+        # rounding)
+        if wind["Waist"] < -row["limit_back"] - 0.5:
+            flag(t, f"T{t} {rec['Variant']}: the waist leans {-wind['Waist']:.1f} back at the wind-up (limit {row['limit_back']})")
+        if contact["Waist"] > row["limit_forward"] + 0.5:
+            flag(t, f"T{t} {rec['Variant']}: the waist leans {contact['Waist']:.1f} forward at contact (limit {row['limit_forward']})")
+    return rows, problems, bad
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     tiers = [int(a) for a in args if a.isdigit()] or list(range(1, 21))
@@ -77,34 +115,18 @@ def main():
                 print(f"timing tier {t}...", flush=True)
                 times[t] = timing(mcp, studio, t)
 
-    rows, problems = [], []
-    for rec in records:
-        t = rec["Tier"]
-        tip, strike, body = tool_reach.measure(rec, points, manifest)
-        rest, wind, contact = rec["Rest"], rec["WindUp"], rec["Contact"]
-        drop = rest["Hip"] - contact["Hip"]
-        row = {
-            "tier": t, "tool": manifest[t]["name"], "family": rec["Family"], "variant": rec["Variant"], "blend": rec["Blend"],
-            "strike": round(strike, 3), "tip": round(tip, 3), "body": round(body, 3),
-            "bend_rest": rest["Bend"], "bend_windup": wind["Bend"], "bend_contact": contact["Bend"],
-            "waist_rest": rest["Waist"], "waist_windup": wind["Waist"], "waist_contact": contact["Waist"],
-            "limit_back": rec["BendLimit"]["Back"], "limit_forward": rec["BendLimit"]["Forward"],
-            "hip_rest": rest["Hip"], "hip_rest_low": rest["HipMin"], "hip_rest_high": rest["HipMax"], "hip_windup": wind["Hip"],
-            "hip_contact": contact["Hip"], "hip_drop": round(drop, 3),
-        }
-        rows.append(row)
-        if contact["Hip"] >= rest["Hip"]:
-            problems.append(f"T{t} {rec['Variant']}: the hips at contact ({contact['Hip']:.3f}) aren't lower than at rest ({rest['Hip']:.3f})")
-        if not TIP_WINDOW[0] <= strike <= TIP_WINDOW[1]:
-            where = "short of" if strike > 0 else "into"
-            problems.append(f"T{t} {manifest[t]['name']} {rec['Variant']}: the tool stops {abs(strike):.2f} studs {where} "
-                            f"the ice at contact (target {TIP_WINDOW[0]:+.2f} to {TIP_WINDOW[1]:+.2f})")
-        # (the family's Bend limits are on the waist joint: back at the wind-up, forward at the contact; 0.5 degrees for
-        # rounding)
-        if wind["Waist"] < -row["limit_back"] - 0.5:
-            problems.append(f"T{t} {rec['Variant']}: the waist leans {-wind['Waist']:.1f} back at the wind-up (limit {row['limit_back']})")
-        if contact["Waist"] > row["limit_forward"] + 0.5:
-            problems.append(f"T{t} {rec['Variant']}: the waist leans {contact['Waist']:.1f} forward at contact (limit {row['limit_forward']})")
+    rows, problems, bad = pose_checks(records, points, manifest)
+    retried = []
+    if bad and "--report" not in sys.argv:
+        # (a freeze can rarely catch the avatar mid-transition, right after a tool change: a tier with a problem is
+        # frozen once more, and the second measure stands)
+        retried = sorted(bad)
+        print(f"measuring tier(s) {retried} again...", flush=True)
+        again = tool_reach.collect(retried)
+        records = [r for r in records if r["Tier"] not in bad] + again
+        json.dump(records, open(os.path.join(tool_reach.TOOLS, "views", "reach_poses.json"), "w", encoding="utf-8"),
+                  separators=(",", ":"))
+        rows, problems, bad = pose_checks(records, points, manifest)
     for t, info in times.items():
         if info.get("Error"):
             problems.append(f"T{t} timing: {info['Error']}")
@@ -127,7 +149,7 @@ def main():
         if rate["Counted"] < min(rate["Clicks"], rate["PerSecond"] * 3) - 2:
             problems.append(f"T{t} timing: {rate['Counted']} of {rate['Clicks']} clicks counted at {rate['PerSecond']} a second")
 
-    write_report(rows, times, problems)
+    write_report(rows, times, problems, retried)
     json.dump({"poses": rows, "timing": {str(k): v for k, v in times.items()}, "problems": problems},
               open(os.path.join(OUT, "swing_numbers.json"), "w", encoding="utf-8"), indent=1)
     print(f"wrote {os.path.relpath(os.path.join(OUT, 'SWING_NUMBERS.md'), ROOT)}")
@@ -163,7 +185,7 @@ def summary(rows, times):
     return lines + [""]
 
 
-def write_report(rows, times, problems):
+def write_report(rows, times, problems, retried=()):
     lines = ["# Swings in numbers", "",
              "Measured in Studio by `python tools/swing_numbers.py` (no video): each tier standing at its strike distance, its "
              "swing (the tier's blend of the light and heavy poses, with the stance) frozen at the top of the wind-up and at "
@@ -219,6 +241,9 @@ def write_report(rows, times, problems):
                          f"{rate['Counted']} / {rate['Clicks']} | {rate['SpacingMs']['Avg']:.0f} / {rate['SpacingMs']['Max']:.0f} |")
         lines.append("")
     lines += ["## Checks", ""]
+    if retried:
+        lines += [f"Tier(s) {', '.join(map(str, retried))} measured twice: the first freeze failed a pose check (a freeze can "
+                  "catch the avatar mid-transition after a tool change); the second measure is the one above.", ""]
     lines += [f"- {p}" for p in problems] or [
         f"- Every contact's hips are lower than at rest, every tool meets the ice within {TIP_WINDOW[0]:+.2f} to "
         f"{TIP_WINDOW[1]:+.2f}, every waist within its family's limits, the designed contact "

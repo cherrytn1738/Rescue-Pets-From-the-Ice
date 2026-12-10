@@ -17,11 +17,22 @@ def front_offset(pose, F):
     return max(-S.apply(h, p)[2] for p in pts) - (-tip[2])
 
 
+def planted(st):
+    """A stance key without its weight shift: the pose the arm's contact is solved on (the shift then carries the whole
+    body, the tool with it, further in: extra reach on top of the strike distance, never undone by the arm)."""
+    return {k: val for k, val in st.items() if k != "shift"}
+
+
+def weight_shift(spec, v):
+    """How far the contact's weight shift carries the body towards the ice (studs; 0: none)."""
+    return -v.get("stance", spec.get("stance"))["hit"].get("shift", (0.0, 0.0))[1]
+
+
 def contact_pose(spec, v):
     F = spec["F"]
     D = spec["D"]
     p, f = contact_pose_at(spec, v, D)
-    stance = stance_pose(**v.get("stance", spec.get("stance"))["hit"])
+    stance = stance_pose(**planted(v.get("stance", spec.get("stance"))["hit"]))
     for _ in range(2):  # (the frontmost point, not the Tip, on the face)
         D = spec["D"] - front_offset(merged(stance, p), F)
         p, f = contact_pose_at(spec, v, D)
@@ -36,7 +47,7 @@ def contact_pose_at(spec, v, D):
     rolled), so the tool lands where it should while standing; the stance's parts are left out of the swing's pose."""
     F = spec["F"]
     target = np.array([v["x"], v.get("y", spec["Y"]), -D])
-    stance = stance_pose(**v.get("stance", spec.get("stance"))["hit"])
+    stance = stance_pose(**planted(v.get("stance", spec.get("stance"))["hit"]))
     base = merged(stance, {"UpperTorso": v["hit_torso"], "LeftUpperArm": v["hit_left"][0], "LeftLowerArm": v["hit_left"][1], "Head": [0, 0, 0]})
     q, f = solve_arm(base, F, tip=target, strike=np.array(v["strike"]) if v.get("strike") else None,
                      handle=np.array(v["handle"]) if v.get("handle") else None,

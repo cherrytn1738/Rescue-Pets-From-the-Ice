@@ -42,7 +42,8 @@ order", one commit per step; never merged into main by Claude.
 - **Light and Heavy are not blended yet** (that's step 8). Tiers 14–18 still play the separate Heavy swing, derived in
   code from the Light poses: 1.45× the time, a 30 ms hang, the wind-up 1.08× further from the same contact pose, and the
   hips 1.5×. That puts the contact at 87–131 ms.
-- **The spear doesn't step forward.** The pelvis never moves forward, so walking and standing land the same spot. Its
+- **The spear doesn't step forward.** The pelvis never moves forward, so walking and standing land the same spot
+  (except the small weight shift added at checkpoint 3 on four other variants). Its
   thrust is about 2 studs of tip travel, not 2.4.
 - **Walking loses the hips' share of the arc.** The waist doesn't take it on: that would need code driving the joints
   (section 4's walking rule is left for later).
@@ -83,6 +84,20 @@ order", one commit per step; never merged into main by Claude.
    - the hips' height at rest and at contact (it must be lower at contact);
    - the contact timing of real taps: single taps against the design, and 10 taps a second counted.
 2. **The sound preview pack still comes first**: nothing is uploaded until the developer has listened to it.
+
+**Changes at checkpoint 3** (approved 2026-12-09):
+1. **A weight shift on the swings that fell short.** Checkpoint 3 measured eight swings stopping 0.08–0.15 studs short
+   of the ice. They are fixed with the body, not by moving the contact point: their stance leans the pelvis towards the
+   ice during the strike, with the feet planted (`shift` in `specs.py`).
+   - The shift is 0.12–0.13 studs at contact on the pick's FromRight, the axe's ChopRight and the sword's SlashLeft,
+     and 0.10 on the sword's SlashOverhead. The rebound keeps about three quarters of it.
+   - The Heavy stance scales it 1.5×, so tier 18 leans at most 0.195.
+   - The arm's contact is solved without the shift, so the shift is extra reach on top of the strike distance, and the
+     strike distances don't change.
+   - Like the hips, the shift plays only while standing.
+   - Every one of the 47 swings must land within −0.25/+0.05.
+2. **Then steps 10–12, and a stop before step 13**, with the same checks. Nothing is uploaded until the developer has
+   approved the sound pack.
 
 The aim is a tool swing that feels fluid and satisfying. The tool really hits the ice, and the hit lands at contact, not
 on the click. The body swings rather than crunches. There's a rhythm when tapping fast, and every tier feels a little

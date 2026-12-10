@@ -22,7 +22,9 @@ hang's end (hammers), contact, rebound's end, end), the hold (the right arm's 7 
 Z; the left arm's upper and lower), and per variant: the top of the wind-up (top_arm, or top_ik: a hand position and
 handle direction), the torso and left arm at the top and at contact, the contact's sideways offset x (and height y),
 the tool's strike and handle directions at contact (IK), the rebound's change from the contact pose, and the stance
-(the pelvis turn at the top, the drop and roll at contact and rebound; the legs solved so the feet stay planted).
+(the pelvis turn at the top, the drop and roll at contact and rebound, and on a few variants a weight shift towards the
+ice, `shift` (x, z) at contact and rebound: the arm's contact is solved without it, so it carries the body and the tool
+further in; the legs solved so the feet stay planted).
 Needs numpy, scipy and Pillow; reads the rig (store-assets/visual-review/swings/rig.json) and the tools' points
 (store-assets/tools/Tools_points.json) through tools/swing_poses.py.
 """
@@ -49,7 +51,9 @@ PICK = dict(
         "FromRight": dict(top_arm=[158, 0, 30, 45, 12, 0, 0], top_torso=[9, -16, 0], top_left=([110, 0, 28], [65, 0, 0]),
                           x=-0.05, hit_torso=[-5, 9, 0], hit_left=([44, 0, 20], [32, 0, 0]),
                           strike=[0, -0.45, -0.89], hit_q0=[68, 12, -6, 2, -3, 6, 10],
-                          reb={"RightUpperArm": [3.5, 0, 0], "RightHand": [3, 0, 0], "RightLowerArm": [2.5, 0, 0], "UpperTorso": [1, 0, 0]}),
+                          reb={"RightUpperArm": [3.5, 0, 0], "RightHand": [3, 0, 0], "RightLowerArm": [2.5, 0, 0], "UpperTorso": [1, 0, 0]},
+                          # (the weight shift: the big picks' frontmost point sits further back on this swing)
+                          stance=dict(top=dict(yaw=-7), hit=dict(drop=0.03, roll=2, shift=(0, -0.12)), reb=dict(drop=0.025, roll=1.5, shift=(0, -0.09)))),
     },
     stance=dict(top=dict(yaw=-7), hit=dict(drop=0.03, roll=2), reb=dict(drop=0.025, roll=1.5)),
 )
@@ -85,7 +89,7 @@ AXE = dict(
                           x=0.15, hit_torso=[-4, 8, 0], hit_left=([40, 0, 15], [30, 0, 0]),
                           strike=[0.3, -0.35, -0.89], hit_q0=[55, 15, 5, 1, 0, 12, 22],
                           reb={"RightUpperArm": [3, 0, 2], "RightHand": [3, 0, 0], "RightLowerArm": [3, 0, 0], "UpperTorso": [1, -2, 0]},
-                          stance=dict(top=dict(yaw=-18), hit=dict(drop=0.03, roll=2), reb=dict(drop=0.025, roll=1.5, yaw=2))),
+                          stance=dict(top=dict(yaw=-18), hit=dict(drop=0.03, roll=2, shift=(0, -0.13)), reb=dict(drop=0.025, roll=1.5, yaw=2, shift=(0, -0.1)))),
     },
 )
 
@@ -103,14 +107,14 @@ SWORD = dict(
                           x=1.0, hit_torso=[-3, -8, 0], hit_left=([20, 0, -30], [25, 0, 0]),
                           strike=[-1, 0, 0], handle=[0, 0, -1], hit_q0=[91, 1, -11, 4, -45, -1, 0],
                           reb={"RightUpperArm": [0, 0, 9], "UpperTorso": [0, -3, 0], "RightHand": [0, 0, 3]},
-                          stance=dict(top=dict(yaw=30), hit=dict(drop=0.03, roll=2), reb=dict(drop=0.025, roll=1.5, yaw=-3))),
+                          stance=dict(top=dict(yaw=30), hit=dict(drop=0.03, roll=2, shift=(0, -0.13)), reb=dict(drop=0.025, roll=1.5, yaw=-3, shift=(0, -0.1)))),
         "SlashOverhead": dict(top_arm=[148.5, 11.0, 9.0, 20.8, 54.6, -8.9, 17.2],  # (top_ik: hand [1.3, 5.1, 0.5], handle [0, -0.2, 0.98];
                               # then the arm 14 degrees further out and the wrist 4 less cocked: the hilt clears the head, the arc the same)
                               top_torso=[3, -8, 0], top_left=([60, 0, 25], [50, 0, 0]),
                               x=0.6, y=3.9, reg=[0.003, 0.01, 0.01, 0.4, 0.01, 0.02, 0.02], hit_torso=[-4, 4, 0], hit_left=([30, 0, 10], [30, 0, 0]),
                               strike=[0, -1, 0], handle=[0, 0.2, -1], hit_q0=[87, 88, -3, 1, -40, -8, 12],
                               reb={"RightUpperArm": [4, 0, 0], "RightHand": [4, 0, 0], "UpperTorso": [1, 0, 0]},
-                              stance=dict(top=dict(yaw=-6), hit=dict(drop=0.03, roll=2), reb=dict(drop=0.025, roll=1.5))),
+                              stance=dict(top=dict(yaw=-6), hit=dict(drop=0.03, roll=2, shift=(0, -0.1)), reb=dict(drop=0.025, roll=1.5, shift=(0, -0.075)))),
     },
 )
 
@@ -301,7 +305,7 @@ def reach():
                     d = np.linalg.norm(np.maximum(e, 0), axis=1) + np.minimum(e.max(axis=1), 0)
                     gap = min(gap, float(d.min()))
                 t = round(t + 0.005, 6)
-            fronts.append(front_hit)
+            fronts.append(front_hit - weight_shift(spec, spec["variants"][name]))  # (the strike distance from the planted stance)
             befores.append(front_before - front_hit)
             gaps_.append(gap)
         strike = round(max(fronts) - 0.05, 2)  # (the furthest variant 0.05 into the ice, the others just short)
