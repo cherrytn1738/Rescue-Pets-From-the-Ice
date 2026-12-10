@@ -5,6 +5,8 @@
     python tools/visual_review.py final                 # the plaza and a plot, day and night, event on and off
     python tools/visual_review.py buildings ui          # some categories
     python tools/visual_review.py day-night             # the same views in each look of the day-night cycle
+    python tools/visual_review.py world-dressing --guard --out DIR
+                                                        # the world/ views by look, the seasonal set on and off
     python tools/visual_review.py --only ice/crack_stage2 --only ui/window_shop
     python tools/visual_review.py --list                # the shot names
     python tools/visual_review.py --index               # only rebuild the gallery's shot list
@@ -26,7 +28,7 @@ side by side. Delete that folder to start a new comparison.
 
 The game state changes a lot (the save is reset by some categories): use a throwaway Studio save.
 """
-import argparse, base64, io, json, os, re, shutil, sys, threading, time
+import argparse, base64, io, json, os, re, shutil, subprocess, sys, threading, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
@@ -36,9 +38,9 @@ from run_specs import StudioMcp  # noqa: E402
 SHOTS_LUAU = os.path.join(HERE, "studio", "visual_review_shots.luau")
 OUT = os.path.join(REPO, "store-assets", "visual-review")
 BEFORE = os.path.join(REPO, "store-assets", "visual-review-before")
-CATEGORY_ORDER = ["buildings", "tools", "tools-samples", "ice", "ice-options", "pets", "rescue", "world", "day-night", "lighting", "ui", "gamepad", "screens-redesign", "book", "effects", "thumbnails", "behind-windows", "final"]
+CATEGORY_ORDER = ["buildings", "tools", "tools-samples", "ice", "ice-options", "pets", "rescue", "world", "day-night", "world-dressing", "lighting", "ui", "gamepad", "screens-redesign", "book", "effects", "thumbnails", "behind-windows", "final"]
 # checks taken only when named (`python tools/visual_review.py behind-windows`), never in a full run
-OPT_IN = {"behind-windows", "final"}
+OPT_IN = {"behind-windows", "final", "world-dressing"}
 
 
 
@@ -91,6 +93,57 @@ class Studio:
                 return base64.b64decode(item["data"])
         return None
 
+
+# The privacy guard (--guard; as tools/record_swings.py's): a take counts only if Studio was the front window before and
+# after it, and it isn't blank (a capture of a window in the background comes back black or grey). Any other take is
+# deleted unviewed (never decoded or saved) and taken again, with Studio brought to the front first.
+def studio_pid():
+    out = subprocess.run(["powershell", "-NoProfile", "-Command",
+                          "(Get-Process RobloxStudioBeta | Where-Object MainWindowHandle -ne 0)[0].Id"],
+                         capture_output=True, text=True).stdout.strip()
+    return int(out) if out.isdigit() else None
+
+
+def front_pid():
+    import ctypes
+    from ctypes import wintypes
+    user32 = ctypes.windll.user32
+    user32.GetForegroundWindow.restype = wintypes.HWND
+    pid = wintypes.DWORD()
+    user32.GetWindowThreadProcessId(user32.GetForegroundWindow(), ctypes.byref(pid))
+    return pid.value
+
+
+def to_front(pid):
+    subprocess.run(["powershell", "-NoProfile", "-Command", f"(New-Object -ComObject WScript.Shell).AppActivate({pid})"],
+                   capture_output=True)
+
+
+def blank(png):
+    from PIL import Image, ImageStat
+    image = Image.open(io.BytesIO(png)).convert("L").resize((64, 36))
+    return ImageStat.Stat(image).stddev[0] < 4
+
+
+def guarded_capture(studio, name, pid, tries=4):
+    for _ in range(tries):
+        if front_pid() != pid:
+            to_front(pid)
+            time.sleep(1.5)
+            if front_pid() != pid:
+                continue
+        png = studio.capture(name)
+        if front_pid() != pid:
+            png = None  # deleted unviewed: Studio wasn't in front for the whole take
+            print("  (guard: Studio wasn't in front: take deleted unviewed, again)", flush=True)
+            continue
+        if png and blank(png):
+            png = None
+            print("  (guard: a blank take deleted, again)", flush=True)
+            time.sleep(1)
+            continue
+        return png
+    return None
 
 def press_escape():
     """Closes Roblox's purchase prompt after its shot (Windows: a key press to the window in front)."""
@@ -162,6 +215,7 @@ def main():
     parser.add_argument("--list", action="store_true")
     parser.add_argument("--index", action="store_true", help="only rebuild shots.js for index.html")
     parser.add_argument("--studio", help="the Studio id (default: the one in Play)")
+    parser.add_argument("--guard", action="store_true", help="the privacy guard: capture only while Studio is the front window (a bad take is deleted unviewed and taken again)")
     parser.add_argument("--out", help="save into this folder (<out>/<category>/<name>.jpg) instead of the gallery: no 'before' kept, no index")
     args = parser.parse_args()
     if args.index:
@@ -169,6 +223,9 @@ def main():
         return 0
 
     studio = Studio(args.studio)
+    pid = studio_pid() if args.guard else None
+    if args.guard and not pid:
+        sys.exit("--guard: no Roblox Studio window found")
     shots = parse_json(studio.luau(studio.shot_code("?list"), "Client", 120))
     if not isinstance(shots, list):
         sys.exit("Couldn't read the shot list: is a solo Play running?")
@@ -212,7 +269,7 @@ def main():
                         tapping = threading.Thread(target=studio.tap_at_aside, args=(result["TapAt"],))
                         tapping.start()
                     time.sleep(float(result.get("Wait", 1.5)))
-                    png = studio.capture(f"vr_{taken}")
+                    png = guarded_capture(studio, f"vr_{taken}", pid) if args.guard else studio.capture(f"vr_{taken}")
                     if tapping:
                         tapping.join()
                     if not png:
