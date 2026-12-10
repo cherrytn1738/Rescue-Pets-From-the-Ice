@@ -117,12 +117,13 @@ WorldDressingConfig.Horizon = {
 	Width = 300, -- the cliff
 	Height = 170,
 	Depth = 60,
-	Face = Color3.fromRGB(176, 214, 240),
-	FaceTransparency = 0.32,
-	Rock = Color3.fromRGB(128, 168, 204),
+	Slabs = 7, -- the face's slabs of clear ice
+	Face = Color3.fromRGB(190, 226, 248),
+	FaceTransparency = 0.55,
+	Rock = Color3.fromRGB(168, 204, 232), -- the glacier behind (pale, so the creature reads dark against it)
 	Shadow = Color3.fromRGB(26, 40, 70), -- the creature
 	Eye = Color3.fromRGB(120, 230, 255),
-	Mist = { Color = Color3.fromRGB(232, 242, 255), Banks = 7, Rate = 1.2, Size = { 60, 110 }, Life = 18 },
+	Mist = { Color = Color3.fromRGB(236, 244, 255), Rate = 3, Size = { 36, 64 }, Life = 16, Transparency = 0.66 },
 }
 
 -- ==== 4. Build pads
