@@ -1,6 +1,7 @@
 """swing_poses.py - the swing poses measured offline: forward kinematics on the avatar's rig, no Studio needed.
 
     python tools/swing_poses.py export              # SwingConfig's animations from Studio (Edit or Play) -> poses.json
+    python tools/swing_poses.py export --apply JSON # ...with tunables tried on first ({"Finisher.Arc.Spear": 1.1})
     python tools/swing_poses.py validate            # the kinematics against tool_reach's recorded poses
     python tools/swing_poses.py report [NAME ...]   # per swing: timing, arc, torso, elbow, tip at contact, the end
     python tools/swing_poses.py sheet OUT.png NAME ...   # stick figures, side and front, every 15 ms
@@ -353,6 +354,7 @@ def sheet(out, names, tier_for=None, step=0.015, face=None):
 # Export from Studio ---------------------------------------------------------------------------------------------------
 
 EXPORT = r'''
+local PART, PARTS = __PART__, __PARTS__ -- (the animations in turns: MCP cuts a long answer off)
 local HttpService = game:GetService("HttpService")
 local RS = game:GetService("ReplicatedStorage")
 local fresh = Instance.new("Folder")
@@ -361,9 +363,22 @@ for _, name in { "SwingTuning", "SwingConfig" } do
 end
 local SwingConfig = require(fresh.SwingConfig)
 fresh:Destroy()
+local apply = HttpService:JSONDecode([==[__APPLY__]==]) -- (export --apply JSON: tunables tried on, never saved)
+if next(apply) then
+	SwingConfig.Apply(apply)
+end
 local out = { Animations = {}, Families = {}, Order = SwingConfig.FamilyOrder, VariantFamily = {},
 	EasingStyle = SwingConfig.EasingStyle or "Cubic" }
-for name, frames in SwingConfig.R15 do
+local names = {}
+for name in SwingConfig.R15 do
+	table.insert(names, name)
+end
+table.sort(names)
+for index, name in names do
+	if index % PARTS ~= PART % PARTS then
+		continue
+	end
+	local frames = SwingConfig.R15[name]
 	local list = {}
 	for _, frame in frames do
 		local poses = {}
@@ -380,6 +395,10 @@ for name, family in SwingConfig.Families do
 	if family.Heavy then
 		info.HeavyWindUpEnd, info.HeavyImpactAt, info.HeavyLength = family.Heavy.WindUpEnd, family.Heavy.ImpactAt, family.Heavy.Length
 	end
+	if family.Finisher then
+		local f = family.Finisher
+		info.Finisher = { Name = f.Name, Variant = f.Variant, WindUpEnd = f.WindUpEnd, ImpactAt = f.ImpactAt, Length = f.Length }
+	end
 	out.Families[name] = info
 	for _, v in family.Variants do
 		out.VariantFamily[v] = name
@@ -389,7 +408,7 @@ return HttpService:JSONEncode(out)
 '''
 
 
-def export():
+def export(apply=None):
     sys.path.insert(0, HERE)
     from run_specs import StudioMcp
     mcp = StudioMcp()
@@ -398,8 +417,16 @@ def export():
         sys.exit("No Studio found.")
     s = studios[0]
     model = "Edit" if s.get("mode") == "Edit" else "Client"
-    text = mcp.call("execute_luau", {"code": EXPORT, "datamodel_type": model, "studio_id": s["id"]}, 120)
-    data = json.loads(text[text.find("{"):text.rfind("}") + 1])
+    parts = 3
+    data = None
+    for part in range(parts):
+        code = EXPORT.replace("__PART__", str(part)).replace("__PARTS__", str(parts)).replace("__APPLY__", apply or "{}")
+        text = mcp.call("execute_luau", {"code": code, "datamodel_type": model, "studio_id": s["id"]}, 120)
+        piece = json.loads(text[text.find("{"):text.rfind("}") + 1])
+        if data is None:
+            data = piece
+        else:
+            data["Animations"].update(piece["Animations"])
     for frames in data["Animations"].values():
         for f in frames:
             for part, e in f["Poses"].items():
@@ -412,7 +439,7 @@ def export():
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "report"
     if cmd == "export":
-        export()
+        export(sys.argv[3] if len(sys.argv) > 3 and sys.argv[2] == "--apply" else None)
     elif cmd == "validate":
         validate()
     elif cmd == "report":

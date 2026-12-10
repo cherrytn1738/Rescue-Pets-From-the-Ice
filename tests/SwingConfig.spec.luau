@@ -251,6 +251,43 @@ return function(sources)
 		end
 	end
 
+	-- The finisher (section 10): each family's Finisher, its own variant's moves with a bigger wind-up, a hang at the top
+	-- and the contact Later after the family's (the pick at 110 ms at tier 1); the same contact pose (the tool lands on
+	-- the ice), the hold at both ends, the torso in its bend, a deeper stance
+	local finish = SwingConfig.Finisher
+	check(finish.Arc.Pick == 1.4 and finish.Arc.Hammer == 1.4 and finish.Arc.Axe == 1.4 and finish.Arc.Sword == 1.4 and finish.Arc.Spear == 1.15,
+		"the finisher: x1.4 arc (the spear's draw-back x1.15: further would reach the chest)")
+	check(finish.Hang == 0.025 and finish.Later == 0.035, "...a 25 ms hang, contact 35 ms later")
+	check(finish.Variants.Sword == "SlashRight", "...the sword's is its SlashRight sweep (the overhead's hilt met the head)")
+	check(finish.HitStop == 0.11 and finish.HitStopPerWeight == 0.05 and finish.Nudge == 2.5, "...a 110 ms (+50 ms x w) hit-stop, the nudge x2.5")
+	check(finish.Fov.Degrees == 4 and finish.Fov.Seconds == 0.15 and finish.ConfirmSeconds == 0.5, "...a -4 degree FOV punch over 150 ms; 0.5 s to confirm")
+	check(math.abs(SwingConfig.Families.Pick.Finisher.ImpactAt - 0.11) < 1e-6, "the pick's finisher makes contact at 110 ms at tier 1")
+	for _, familyName in SwingConfig.FamilyOrder do
+		local family = SwingConfig.Families[familyName]
+		local finisher = family.Finisher
+		check(finisher and finisher.Name == familyName .. "Finisher" and finisher.Stance == familyName .. "FinisherStance", familyName .. ": a finisher and its stance")
+		check(table.find(family.Variants, finisher.Variant) ~= nil, `{familyName}: the finisher is its {finisher.Variant}, bigger`)
+		check(math.abs(finisher.ImpactAt - (family.ImpactAt + finish.Later)) < 1e-6 and math.abs(finisher.Length - (family.Length + finish.Later)) < 1e-6,
+			familyName .. ": the finisher's contact (and end) Later after the family's")
+		local frames, stance = checkSwing(finisher.Name, family, familyName, finisher.Length, finisher.ImpactAt, finisher.WindUpEnd)
+		local top, hang = phase(frames, "Top"), phase(frames, "Hang")
+		check(hang ~= nil and math.abs(hang.Time - top.Time - finish.Hang) < 1e-6 and math.abs(hang.Time - finisher.WindUpEnd) < 1e-6,
+			familyName .. "'s finisher: it hangs at the top for the Hang, the strike starting at its end")
+		local light = SwingConfig.R15[finisher.Variant]
+		for part, entry in phase(light, "Contact").Poses do
+			check(same(phase(frames, "Contact").Poses[part], entry), `{finisher.Name}: {part} at contact as its variant's (the tool still lands on the ice)`)
+		end
+		local function reach(set)
+			local at = phase(set, "Top").Poses.RightUpperArm
+			local hit = phase(set, "Contact").Poses.RightUpperArm
+			return math.abs(at[1] - hit[1]) + math.abs(at[2] - hit[2]) + math.abs(at[3] - hit[3])
+		end
+		check(reach(frames) > reach(SwingConfig.R15[finisher.Variant .. "Heavy"]), finisher.Name .. ": a bigger wind-up than even the heavy swing's")
+		check(phase(stance, "Contact").Poses.LowerTorso.Move[2] < phase(SwingConfig.R15[finisher.Variant .. "Stance"], "Contact").Poses.LowerTorso.Move[2],
+			finisher.Name .. ": the knees drop deeper")
+		check(finisher.ImpactAt * (1 + SwingConfig.Weight.Playback) <= 0.2, `{familyName}: the finisher's contact within 200 ms of the click at tier 18`)
+	end
+
 	-- The Swing Lab's numbers (SWING_SPEC section 12): every tunable is a real number of SwingConfig, in its range
 	local tunables = SwingConfig.Tunables
 	check(#tunables >= 20, "the Lab tunes timing, hit, trail, rhythm and weight numbers")
@@ -259,7 +296,7 @@ return function(sources)
 		check(type(value) == "number", `{entry.Path}: a number in SwingConfig`)
 		check(entry.Min < entry.Max and entry.Step > 0, `{entry.Path}: a range and a step`)
 		check(value >= entry.Min - 1e-9 and value <= entry.Max + 1e-9, `{entry.Path}: its own value ({value}) is inside its slider's range`)
-		check(type(entry.Label) == "string" and table.find({ "Timing", "Body", "Hit", "Trail", "Rhythm", "Weight", "Streak" }, entry.Group) ~= nil, `{entry.Path}: a label and a group`)
+		check(type(entry.Label) == "string" and table.find({ "Timing", "Body", "Hit", "Trail", "Rhythm", "Weight", "Finisher", "Streak" }, entry.Group) ~= nil, `{entry.Path}: a label and a group`)
 		check(SwingConfig.TunableByPath[entry.Path] == entry, `{entry.Path}: found by its path`)
 	end
 	for _, familyName in SwingConfig.FamilyOrder do
@@ -315,6 +352,10 @@ return function(sources)
 	check(phase(lab.R15.OverheadStance, "Top").Poses.LowerTorso[2] == 0, "Body.Hip 0: no pelvis turn")
 	lab.Apply({ ["Families.Pick.Nudge.Strength"] = 99, ["Rhythm.BufferSize"] = 2.4 })
 	check(pick.Nudge.Strength == 1 and lab.Rhythm.BufferSize == 2, "a value is kept inside its range and on a whole step")
+	local finisherContact = lab.Families.Pick.Finisher.ImpactAt
+	lab.Apply({ ["Finisher.Later"] = 0.05 })
+	check(math.abs(lab.Families.Pick.Finisher.ImpactAt - (finisherContact + 0.015)) < 1e-6
+		and math.abs(phase(lab.R15.PickFinisher, "Contact").Time - lab.Families.Pick.Finisher.ImpactAt) < 1e-6, "Finisher.Later: the finisher's contact moves with it")
 	local topHeavy = phase(lab.R15.OverheadHeavy, "Top").Poses.RightUpperArm[1]
 	lab.Apply({ ["Weights.Heavy.Arc"] = 1.3 })
 	check(math.abs(phase(lab.R15.OverheadHeavy, "Top").Poses.RightUpperArm[1] - contactArm) > math.abs(topHeavy - contactArm),

@@ -1484,6 +1484,30 @@ SwingConfig.Weights = {
 	Heavy = { Arc = 1.08, Hip = 1.5, FromTier = 14 },
 }
 
+-- The finisher (SWING_SPEC section 10): the swing whose contact is predicted to break the block (TapFeedback.FinalNext)
+-- plays its family's "<Family>Finisher" in place of the next variant, even in fast chop. It is the family's Variants
+-- one (Variants) with a bigger wind-up (the turn from the contact pose Arc times as big, per family, the torso kept inside the
+-- family's Bend), a Hang seconds hold at the top and its contact Later seconds after the family's (the pick: 110 ms at
+-- tier 1), the stance Hip times as deep; slower by the tier like every swing. At contact: the hit-stop HitStop +
+-- HitStopPerWeight x w (no other tier growth), the camera nudge Nudge times the swing's, the camera's field of view
+-- punched Fov.Degrees narrower over Fov.Seconds (off with reduced effects), the finisher's whoosh and impact
+-- (AudioConfig.Swing.Finisher), and the block's crack burst (IceBlockLook.CrackBurst). ConfirmSeconds (plus the ping):
+-- how long the burst waits for the server's rescue before it closes back (IceBlocks).
+SwingConfig.Finisher = {
+	Variants = { Pick = "Overhead", Hammer = "Slam", Axe = "ChopLeft", Sword = "SlashRight", Spear = "Thrust" },
+	-- (the spear's wind-up is a draw-back: past x1.15 its butt end reaches the chest; the sword's overhead slash put the
+	-- hilt into the head at x1.2 and more, so its finisher is the SlashRight sweep: tools/swing_design/specs.py built)
+	Arc = { Pick = 1.4, Hammer = 1.4, Axe = 1.4, Sword = 1.4, Spear = 1.15 },
+	Hang = 0.025,
+	Later = 0.035,
+	Hip = 1.5,
+	HitStop = 0.11,
+	HitStopPerWeight = 0.05,
+	Nudge = 2.5,
+	Fov = { Degrees = 4, Seconds = 0.15 },
+	ConfirmSeconds = 0.5,
+}
+
 -- Poses k times as far from `base` (each part's angles and Move; parts missing from base count from 0).
 local function scaledPoses(poses, base, k: number)
 	if k == 1 then
@@ -1634,6 +1658,52 @@ function SwingConfig.Rebuild()
 			table.insert(heavy.Variants, variant .. "Heavy")
 		end
 		family.Heavy = heavy
+		-- the finisher (SwingConfig.Finisher): the light variant's frames on a later timeline, a bigger wind-up held at
+		-- its top for Hang (the strike's start moves to the hang's end), the stance deeper
+		local finish = SwingConfig.Finisher
+		local finishOf = finish.Variants[familyName] or family.Variants[1]
+		local later = finish.Later
+		local finishAt = { 0, at[3] + later - finish.Hang, at[3] + later, at[4] + later, at[5] + later, at[6] + later }
+		local light = R15[finishOf]
+		local lightContact = frameOf(light, "Contact").Poses
+		local function moved(frame)
+			local copy = table.clone(frame)
+			copy.Time = retimeTime(frame.Time, at, finishAt)
+			return copy
+		end
+		local finisher = {}
+		local hasHang = frameOf(light, "Hang") ~= nil
+		for _, frame in light do
+			local copy = moved(frame)
+			if frame.Phase == "Top" or frame.Phase == "Hang" then
+				copy.Poses = withinBend(scaledPoses(frame.Poses, lightContact, finish.Arc[familyName] or 1), family.Bend)
+			end
+			if frame.Phase == "Top" and not hasHang then
+				-- (no hang of its own: the top is held, a copy at the hang's end carries the strike's start)
+				copy.Markers, copy.Ease = nil, "Out"
+				table.insert(finisher, copy)
+				local hang = table.clone(copy)
+				hang.Time, hang.Phase, hang.Ease, hang.Markers = finishAt[3], "Hang", frame.Ease, frame.Markers
+				table.insert(finisher, hang)
+			else
+				table.insert(finisher, copy)
+			end
+		end
+		local finisherStance = {}
+		for _, frame in R15[finishOf .. "Stance"] do
+			local copy = moved(frame)
+			copy.Poses = scaledPoses(frame.Poses, STANCE_REST, finish.Hip)
+			table.insert(finisherStance, copy)
+			if frame.Phase == "Top" and not hasHang then
+				local hang = table.clone(copy)
+				hang.Time, hang.Phase = finishAt[3], "Hang"
+				table.insert(finisherStance, hang)
+			end
+		end
+		family.Finisher = { Name = familyName .. "Finisher", Stance = familyName .. "FinisherStance", Variant = finishOf,
+			WindUpEnd = finishAt[3], ImpactAt = finishAt[4], Length = finishAt[6] }
+		R15[family.Finisher.Name] = finisher
+		R15[family.Finisher.Stance] = finisherStance
 		-- the fast chops (Rhythm.Fast): authored at 30 ms / 55 ms / 100 ms, retimed to the tunable times
 		local fast = SwingConfig.Rhythm.Fast
 		local chopAt = { 0, fast.WindUp, fast.WindUp + fast.Strike, fast.Length }
@@ -1768,6 +1838,15 @@ local TUNABLES = {
 	{ Path = "Weight.ChipSize", Group = "Weight", Label = "bigger chips by tier 18", Min = 0, Max = 1, Step = 0.05, Unit = "x" },
 	{ Path = "Weights.Heavy.Arc", Group = "Weight", Label = "heavy set: arc size", Min = 1, Max = 1.4, Step = 0.01, Unit = "x", Poses = true },
 	{ Path = "Weights.Heavy.Hip", Group = "Weight", Label = "heavy set: hips", Min = 1, Max = 2, Step = 0.05, Unit = "x", Poses = true },
+	{ Path = "Finisher.Arc.%s", Group = "Finisher", Label = "wind-up's arc", Min = 1, Max = 1.6, Step = 0.02, Unit = "x", Poses = true },
+	{ Path = "Finisher.Hang", Group = "Finisher", Label = "hang at the top", Min = 0, Max = 0.08, Step = 0.005, Unit = "s", Poses = true },
+	{ Path = "Finisher.Later", Group = "Finisher", Label = "contact later by", Min = 0, Max = 0.1, Step = 0.005, Unit = "s", Poses = true },
+	{ Path = "Finisher.Hip", Group = "Finisher", Label = "hips", Min = 1, Max = 2, Step = 0.05, Unit = "x", Poses = true },
+	{ Path = "Finisher.HitStop", Group = "Finisher", Label = "hit-stop (tier 1)", Min = 0.03, Max = 0.2, Step = 0.005, Unit = "s" },
+	{ Path = "Finisher.HitStopPerWeight", Group = "Finisher", Label = "longer hit-stop by tier 18", Min = 0, Max = 0.1, Step = 0.005, Unit = "s" },
+	{ Path = "Finisher.Nudge", Group = "Finisher", Label = "camera nudge", Min = 1, Max = 4, Step = 0.1, Unit = "x" },
+	{ Path = "Finisher.Fov.Degrees", Group = "Finisher", Label = "FOV punch (degrees)", Min = 0, Max = 10, Step = 0.5, Unit = "" },
+	{ Path = "Finisher.Fov.Seconds", Group = "Finisher", Label = "FOV punch time", Min = 0.05, Max = 0.4, Step = 0.01, Unit = "s" },
 	{ Path = "Rhythm.BufferSize", Group = "Rhythm", Label = "click buffer", Min = 0, Max = 3, Step = 1, Unit = "" },
 	{ Path = "Rhythm.BufferMaxAge", Group = "Rhythm", Label = "buffer age", Min = 0.1, Max = 0.6, Step = 0.01, Unit = "s" },
 	{ Path = "Rhythm.CancelAfter", Group = "Rhythm", Label = "cancel window after the stop", Min = 0, Max = 0.1, Step = 0.005, Unit = "s" },

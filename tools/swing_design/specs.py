@@ -377,10 +377,20 @@ def built():
             m = measure(frames, F, tier, hit, top)
             contact = m["hit"] - strike
             worst.append(contact)
-            flag = "" if -0.25 <= contact <= 0.05 + 1e-6 and m["before"] < m["hit"] and m["gap"] > 0 else "  <-- check"
+            flag = "" if -0.05 - 1e-6 <= contact <= 0.25 + 1e-6 and m["before"] < m["hit"] and m["gap"] > 0 else "  <-- check"
             print("T%-2d %-6s %-19s contact %+5.2f (into the ice +)  before %+5.2f  after %+5.2f  arc %4.0f  body gap %+5.2f%s" % (
                 tier, F, name, contact, m["before"] - m["hit"], m["after"] - m["hit"], m["arc"], m["gap"], flag))
-    print("contact against the strike distance: %+.2f .. %+.2f (the spec: -0.25 .. +0.05)" % (min(worst), max(worst)))
+        fin = fam.get("Finisher")
+        if fin:  # (the final blow's swing: section 10)
+            name = fin["Name"]
+            frames = with_stance(anims[name], anims[name + "Stance"])
+            m = measure(frames, F, tier, fin["ImpactAt"], fin["WindUpEnd"])
+            contact = m["hit"] - strike
+            worst.append(contact)
+            flag = "" if -0.05 - 1e-6 <= contact <= 0.25 + 1e-6 and m["before"] < m["hit"] and m["gap"] > 0 else "  <-- check"
+            print("T%-2d %-6s %-19s contact %+5.2f (into the ice +)  before %+5.2f  after %+5.2f  arc %4.0f  body gap %+5.2f%s" % (
+                tier, F, name, contact, m["before"] - m["hit"], m["after"] - m["hit"], m["arc"], m["gap"], flag))
+    print("contact against the strike distance: %+.2f .. %+.2f into the ice (the spec: at most 0.25 into, 0.05 short)" % (min(worst), max(worst)))
 
 
 if __name__ == "__main__":

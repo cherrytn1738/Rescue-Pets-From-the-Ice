@@ -34,6 +34,11 @@ replicate from its owner). The plan is store-assets/visual-review/swings/SWING_S
  * The bigger tools swing heavier (section 8): the tier's weight w (SwingRules.Curve) blends the variant's Heavy pose set
    in (the variant at 1 - w, "<Variant>Heavy" at w, their stances too), plays slower (x 1 + 0.55 w), stops longer and
    kicks the camera harder; the chips grow in TapFeedback, the smear in ToolFX.
+ * The finisher (section 10): a click whose `final` check (PickSwing.Click's third argument: TapFeedback.FinalNext)
+   says its contact will break the block plays the family's Finisher (SwingConfig.Finisher: a bigger wind-up, a hang,
+   a later contact) in place of the next variant, even in fast chop, at its own speed (no hurry), with its stance; at
+   contact the longer hit-stop (SwingRules.FinisherTiming), the nudge x Finisher.Nudge, the FOV punch (Effects.FovPunch)
+   and hit.Finisher = true; its own whoosh (SwingSounds.FinisherWhoosh) at the strike's start.
  * Swords and the magical tools draw a trail during the slash (ToolFX.Trail: the tool's SwingTrail, in the tier's
    spark colour; not with reduced effects). Other players see both through ToolFX too.
  * An R6 avatar, or a variant with no uploaded animation, gets the default tool slash instead (its contact
@@ -191,6 +196,10 @@ local function contact(swing)
 		local nudge = swing.family.Nudge
 		local share = swing.nudge * (if swing.chop then RHYTHM.Fast.Nudge else 1)
 		Effects.Nudge(nudge.Strength * share, nudge.Seconds / timeScale, swing.direction, (nudge.Roll or 0) * share * swing.rollSign)
+		if swing.finisher then
+			local fov = SwingConfig.Finisher.Fov
+			Effects.FovPunch(fov.Degrees, fov.Seconds / timeScale)
+		end
 		ToolFX.SpinBit(tool)
 	end
 	local tip = tool and tool.Parent and tool:FindFirstChild("Tip", true)
@@ -203,6 +212,7 @@ local function contact(swing)
 		Family = swing.familyName,
 		Tier = swing.tier,
 		Rate = swing.rate,
+		Finisher = swing.finisher,
 	})
 	if not ok then
 		warn("[Swing] " .. tostring(err))
@@ -265,7 +275,27 @@ function start(click)
 	local timeline -- { WindUpEnd, ImpactAt, Length } of what plays
 	local speed
 	local chopping = click.mode == "Fast" and tracks ~= nil and tracks[base.Fast.Left] ~= nil and tracks[base.Fast.Right] ~= nil
-	if chopping then
+	local finishing = false
+	if click.final and tracks and family.Finisher and tracks[family.Finisher.Name] then
+		local ok, result = pcall(click.final)
+		finishing = ok and result == true
+	end
+	if finishing then
+		-- the finisher: its own animation and stance, at its own speed (by the tier), the longer stop and bigger nudge
+		local finisher = family.Finisher
+		variant = finisher.Name
+		track = tracks[variant]
+		plays = { { track, 1 } }
+		timeline = finisher
+		local timing = SwingRules.FinisherTiming(familyKey, tier)
+		swing.finisher = true
+		swing.hitStop = timing.HitStop / timeScale
+		swing.nudge = timing.Nudge
+		speed = timeScale / curve.Playback
+		swing.direction, swing.rollSign = strikeOf(family, finisher.Variant)
+		stanceNames = { [finisher.Stance] = 1 }
+		fade = (if following then RHYTHM.FollowBlend else SwingConfig.FadeIn) / timeScale
+	elseif chopping then
 		-- the fast chops: Left and Right in turn, each from where the last one ended; every third the accent
 		local side, accent = rhythm:Chop()
 		variant = base.Fast[side]
@@ -349,7 +379,9 @@ function start(click)
 	ToolFX.Smear(tool, trailOf, 0, speed, isCurrent)
 	task.delay(timeline.WindUpEnd / speed, function()
 		if isCurrent() then
-			SwingSounds.Whoosh(familyKey, tier, swing.chop, swing.rate)
+			if not (swing.finisher and SwingSounds.FinisherWhoosh(tier)) then
+				SwingSounds.Whoosh(familyKey, tier, swing.chop, swing.rate)
+			end
 		end
 	end)
 	if swing.chop then
@@ -410,10 +442,11 @@ if player.Character then
 end
 
 -- A click: swing now, or wait for the swing in progress to reach its contact. onContact(hit) runs at this click's
--- contact. Returns false when the click is dropped (the buffer is full: no swing, no tap).
-function PickSwing.Click(onContact: ({ Tool: Tool?, Tip: Vector3? }) -> (), onStart: ((number) -> ())?): boolean
+-- contact. final(), if given, is asked as the swing starts: true plays the finisher. Returns false when the click is
+-- dropped (the buffer is full: no swing, no tap).
+function PickSwing.Click(onContact: ({ Tool: Tool?, Tip: Vector3? }) -> (), onStart: ((number) -> ())?, final: (() -> boolean)?): boolean
 	local now = os.clock()
-	local click = { contact = onContact, start = onStart, at = now, mode = rhythm:Click(now) }
+	local click = { contact = onContact, start = onStart, final = final, at = now, mode = rhythm:Click(now) }
 	if current and not current.free then
 		return buffer:Push(now, click) -- (before its cancel window: its contact, its hit-stop, then CancelAfter)
 	end

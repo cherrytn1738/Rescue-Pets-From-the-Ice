@@ -96,6 +96,31 @@ function SwingRules.Timing(familyName: string?, tier: number?)
 	return timing
 end
 
+-- The finisher's timing at a tier (SWING_SPEC section 10; SwingConfig.Finisher): its own timeline stretched by the
+-- tier's playback like every swing; its hit-stop HitStop + HitStopPerWeight x w; its nudge Nudge times the swing's.
+function SwingRules.FinisherTiming(familyName: string?, tier: number?)
+	local finish = SwingConfig.Finisher
+	local base = SwingConfig.Family(familyName).Finisher
+	local curve = SwingRules.Curve(tier)
+	local stretch = curve.Playback
+	local timing = {
+		WindUp = base.WindUpEnd * stretch,
+		Contact = base.ImpactAt * stretch,
+		HitStop = finish.HitStop + finish.HitStopPerWeight * curve.W,
+		Length = base.Length * stretch,
+		Nudge = curve.Nudge * finish.Nudge,
+	}
+	timing.CancelAt = timing.Contact + timing.HitStop + SwingConfig.Rhythm.CancelAfter
+	return timing
+end
+
+-- Whether the next swing should be the finisher: its contact is predicted to break the block (FinalBlow, with the
+-- strike's damage after the streak's multiplier) and there is room for the creature (a full inventory holds the block:
+-- never predicted then).
+function SwingRules.FinisherNext(serverHp: number, outstanding: number, hitDamage: number, awaitTap: boolean?, hasRoom: boolean): boolean
+	return hasRoom and SwingRules.FinalBlow(serverHp, outstanding, hitDamage, awaitTap)
+end
+
 -- The click buffer: clicks that wait for the swing in progress to reach its contact.
 function SwingRules.Buffer(settings)
 	local buffer = { clicks = {} }

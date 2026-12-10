@@ -338,6 +338,11 @@ IceLooks.New = {
 	TapSquash = { Amount = 0.03, Seconds = 0.16 }, -- every tap: squash and recover (restarts, never stacks)
 	Chunks = { PerStage = { 1, 2 }, Life = 2.2 }, -- chunks breaking off at each crack stage
 	Pieces = { Speed = { 10, 20 }, Up = { 16, 26 }, Life = 1.8, FadeFrom = 1.1 }, -- the shatter's pre-cut pieces
+	-- the final blow's crack burst (SWING_SPEC section 10, IceBlockLook.CrackBurst): the pieces split Split studs apart
+	-- and hold; a white flash (a Highlight's fill, FlashSeconds); the crack lines glow CrackColour (Neon) and dim to
+	-- CrackHold; no rescue: the pieces close back over CloseSeconds with a frost shimmer (ShimmerColour, ShimmerSeconds)
+	Burst = { Split = 0.15, PieceScale = 0.985, FlashSeconds = 0.2, CrackColour = Color3.fromRGB(215, 248, 255), CrackGrow = 1.02,
+		CrackHold = 0.35, CloseSeconds = 0.12, ShimmerColour = Color3.fromRGB(190, 235, 255), ShimmerSeconds = 0.35 },
 }
 
 -- Each layer (LayerConfig numbers): its atlas (IceLooks.Textures key), an extra (the kit's Drifts, CrystalClusters or

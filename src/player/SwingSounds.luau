@@ -12,6 +12,9 @@ swing rules; the tier's pitch and body level: SwingRules.Curve. Each cue plays n
                                           Note? (semitones: the Rhythm Streak's), Top? (the streak's top step: the
                                           sparkle) }. At most AudioConfig.Swing.Impact.Voices impacts sound at once
                                           (the oldest fades out); from the fast rate the impacts are cut short.
+ * SwingSounds.FinisherWhoosh(tier)         the finisher's strike start (section 10): its longer, deeper whoosh in
+                                          place of the family's
+   (a hit with Finisher = true: the finisher's impact, a crunch, a boom and a glass burst, over the family's)
  * SwingSounds.Fizzle(tier, note)        the Rhythm Streak broke: three notes falling from the one it had (semitones)
  * SwingSounds.Chord(tier)               a final blow during a streak: the resolving chord in the streak's key
  * SwingSounds.Ready(familyName) -> boolean   the family's impact can play (uploaded)
@@ -92,6 +95,10 @@ function SwingSounds.Contact(hit): boolean
 	if curve.BodyDb then
 		play("SwingBody", curve.BodyDb, SoundRules.Pitch(1, MIX.Body.Jitter, math.random))
 	end
+	-- the finisher: its own impact over the family's
+	if hit.Finisher then
+		play("FinisherImpact", MIX.Finisher.Db, SoundRules.Pitch(curve.ImpactPitch, MIX.Finisher.Jitter, math.random))
+	end
 	-- the crystal tink: the note, no jitter
 	play("CrystalTink", MIX.Tink.Db + accent, impactSpeed)
 	-- the streak's top: the sparkle on every strike, in the key
@@ -102,6 +109,14 @@ function SwingSounds.Contact(hit): boolean
 	-- the ice crackle, a moment later
 	local delay = MIX.Crackle.DelayMin + math.random() * (MIX.Crackle.DelayMax - MIX.Crackle.DelayMin)
 	task.delay(delay, play, "IceCrackle", MIX.Crackle.Db + mix.CrackleDb, SoundRules.Pitch(1, MIX.Crackle.Jitter, math.random))
+	return true
+end
+
+function SwingSounds.FinisherWhoosh(tier: number?): boolean
+	if not ready("FinisherWhoosh") then
+		return false
+	end
+	play("FinisherWhoosh", MIX.Finisher.Db, SoundRules.Pitch(SwingRules.Curve(tier).WhooshPitch, MIX.Finisher.Jitter, math.random))
 	return true
 end
 

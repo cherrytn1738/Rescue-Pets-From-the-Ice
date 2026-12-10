@@ -18,6 +18,10 @@ block"; the look is in IceLooks):
    and then a quiet chip as your buildings hit it; from other plots only Legendary and Mythic rescue
    jingles, quieter, within AudioConfig.Rules.OtherPlots.MaxDistance studs.
 IceBlocks.Hit(plotIndex, strength) makes a block shudder (your taps: TapFeedback).
+IceBlocks.FinalBurst(plotIndex): your predicted final blow's contact (TapFeedback; SWING_SPEC section 10) splits your
+block (IceBlockLook.CrackBurst) and shows 0 HP; the server's rescue (RescueCount) flings the pieces or the reveal holds
+them; none within SwingConfig.Finisher.ConfirmSeconds plus your ping: they close back (IceBlockLook.CloseBurst; in
+Studio a "[Swing] final blow not confirmed" line).
 Each block also gets an invisible ring of walls (MapConfig.BlockRing) that keeps characters out of the block.
 The look itself is IceBlockLook (the carved block, per layer and rarity, with the auras, chunks and shatter pieces);
 the classic look below (a plain Part with Extras) only shows while the kit template is missing.
@@ -40,6 +44,7 @@ local EventRules = require(ReplicatedStorage.EventRules)
 local HttpService = game:GetService("HttpService")
 local PetLooks = require(ReplicatedStorage.Pets.PetLooks)
 local SoundRules = require(ReplicatedStorage.SoundRules)
+local SwingConfig = require(ReplicatedStorage.SwingConfig)
 local SwingRules = require(ReplicatedStorage.SwingRules)
 local Effects = require(script.Parent.Effects)
 local IceBlockLook = require(script.Parent.IceBlockLook)
@@ -495,6 +500,7 @@ local function update(view, dt: number)
 	if rescues ~= view.rescueCount then
 		local first = view.rescueCount == nil
 		view.rescueCount = rescues
+		view.burstUntil = nil -- (a crack burst's pieces fly with this shatter, or hold for the reveal)
 		if not first then
 			local rescued = attrs:GetAttribute("Rescued")
 			view.revealSounds = nil -- (a reveal that starts sets it again: the jingle is then its)
@@ -538,6 +544,17 @@ local function update(view, dt: number)
 			stage = math.max(stage, BlockRules.CrackStage(shownHp, hpMax))
 		end
 	end
+	if view.burstUntil then
+		if os.clock() > view.burstUntil then
+			view.burstUntil = nil
+			IceBlockLook.CloseBurst(view)
+			if RunService:IsStudio() then
+				print("[Swing] final blow not confirmed")
+			end
+		elseif isMine and present and not reveal then
+			shownHp = 0 -- (the predicted final blow: the bar empties at the contact)
+		end
+	end
 	-- the final blow: the block waits on its sliver for its owner's own hit (it glows and pulses: IceLooks.Ready)
 	local awaiting = present and not reveal and attrs:GetAttribute("AwaitTap") == true
 	view.awaitTap = awaiting
@@ -552,6 +569,7 @@ local function update(view, dt: number)
 	local key = `{level}:{creatureId}:{layer}:{mythic}:{kitLook}:{wrapped}`
 	if present and creatureId and key ~= view.key and not reveal then
 		view.key = key
+		view.burstUntil = nil
 		view.built = { level = level, layer = layer, creatureId = creatureId, rarity = rarity }
 		view.layer = layer
 		view.block.Size = size
@@ -775,6 +793,25 @@ end
 function IceBlocks.Rebuild(view)
 	view.key = nil
 	view.present = false
+end
+
+-- Your predicted final blow's contact (TapFeedback): the crack burst, waiting for the server's rescue. False: no burst
+-- (no kit look, the block not on the mound, a reveal holding it, or one already waiting).
+function IceBlocks.FinalBurst(plotIndex: number): boolean
+	local view = IceBlocks.View(plotIndex)
+	if not view or not view.present or view.reveal or view.burstUntil then
+		return false
+	end
+	if not IceBlockLook.CrackBurst(view) then
+		return false
+	end
+	view.burstUntil = os.clock() + SwingConfig.Finisher.ConfirmSeconds + player:GetNetworkPing()
+	return true
+end
+
+-- Whether your block's crack burst waits for the server (no finisher is predicted meanwhile).
+function IceBlocks.Bursting(view): boolean
+	return view ~= nil and view.burstUntil ~= nil
 end
 
 -- A tap or a building hit: the block shudders.

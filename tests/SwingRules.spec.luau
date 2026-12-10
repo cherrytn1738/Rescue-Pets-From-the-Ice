@@ -403,5 +403,23 @@ return function(sources)
 	check(R.FinalBlow(50, 40, 10 * 1.0, false) and not R.FinalBlow(50, 30, 10, false), "...counting the damage still on its way")
 	check(R.FinalBlow(1e9, 0, 1, true), "a block waiting for your hit always breaks")
 
+	-- The finisher (section 10): its contact at tier 1 is the family's + Later (the pick 110 ms), stretched by the tier;
+	-- its hit-stop 110 ms + 50 ms x w; its nudge Nudge times the swing's at that tier
+	local pickFinish = R.FinisherTiming("Pick", 1)
+	check(near(pickFinish.Contact * 1000, 110, 0.5) and near(pickFinish.HitStop * 1000, 110, 0.5), "the pick's finisher: contact at 110 ms, a 110 ms hit-stop at tier 1")
+	local heavyFinish = R.FinisherTiming("Pick", 18)
+	check(near(heavyFinish.HitStop * 1000, 160, 0.5), "...a 160 ms hit-stop at tier 18")
+	check(near(heavyFinish.Contact, pickFinish.Contact * R.Curve(18).Playback, 1e-6), "...slower by the tier, like every swing")
+	check(near(heavyFinish.Nudge, R.Curve(18).Nudge * SwingConfig.Finisher.Nudge, 1e-6), "...its nudge x2.5 the tier's")
+	for _, name in SwingConfig.FamilyOrder do
+		check(R.FinisherTiming(name, 1).Contact > R.Timing(name, 1).Contact, name .. ": the finisher lands later than a swing")
+	end
+	-- whether the next swing is the finisher: a predicted final blow with room for the creature
+	check(R.FinisherNext(100, 0, 100, false, true), "a strike that takes the last HP: the finisher")
+	check(R.FinisherNext(100, 60, 40, false, true), "...counting the hits the server hasn't yet")
+	check(not R.FinisherNext(100, 50, 40, false, true), "a strike that leaves some HP: a normal swing")
+	check(R.FinisherNext(5, 0, 1, true, true), "a block waiting for your hit: the finisher")
+	check(not R.FinisherNext(100, 0, 200, true, false), "a full inventory (no room): never the finisher")
+
 	return passed
 end

@@ -13,6 +13,8 @@ the meter answer at the contact, and corrects itself from the server's count:
                                           the resolving chord (once a block); the count goes to 0 with your rescue
                                           (GameEvent "Rescue"), never with a fizzle
  * SwingStreak.State() -> (step, multiplier)
+ * SwingStreak.NextMultiplier() -> number   the next strike's multiplier, were it to land now (the finisher's
+                                          prediction: TapFeedback.FinalNext)
  * SwingStreak.Changed(info)              info: { Kind = "Strike" | "Step" | "Break" | "Resolve" | "Reset" | "Correct",
                                           Step, Multiplier }
 BreakGap after the last strike the streak breaks: the fizzle, falling from the note it had, and the meter's shatter.
@@ -77,6 +79,16 @@ end
 function SwingStreak.State(): (number, number)
 	local step = tracker:Step()
 	return step, SwingRules.StreakMultiplier(step, SETTINGS)
+end
+
+-- The multiplier the next strike would get if it landed now (a gap past BreakGap: the streak starts again): the
+-- finisher's prediction (TapFeedback.FinalNext).
+function SwingStreak.NextMultiplier(): number
+	local strikes = tracker.strikes
+	if tracker.last and os.clock() - tracker.last > SETTINGS.BreakGap then
+		strikes = 0
+	end
+	return SwingRules.StreakMultiplier(SwingRules.StreakStep(strikes + 1, SETTINGS), SETTINGS)
 end
 
 function SwingStreak.Resolve(tier: number?)

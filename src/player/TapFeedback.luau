@@ -16,8 +16,12 @@ TapInput's contact, which calls TapFeedback.Contact(hit, counted):
  * predicted HP (section 10): each counted contact's damage (the server's TapDamage attribute, times the Rhythm
    Streak's multiplier: hit.Multiplier) goes in the ledger (SwingRules.Ledger) until the server counts its batch
    (TapSeq); IceBlocks shows your block's HP and crack stages with it (view.shownHp, view.shownStage), and the HUD's bar
-   too. A strike that will break the block (SwingRules.FinalBlow, its multiplied damage) resolves the streak: the
-   chord (SwingStreak.Resolve).
+   too. A strike that will break the block (SwingRules.FinalBlow, its multiplied damage) resolves the streak (the
+   chord: SwingStreak.Resolve) and, with room for the creature, splits the block (IceBlocks.FinalBurst: the crack
+   burst, held until the server's rescue); hit.Final tells TapInput to send the batch at once.
+ * TapFeedback.FinalNext() -> boolean: whether the swing starting now should be the finisher (PickSwing; section 10):
+   its contact is predicted to break your block (SwingRules.FinisherNext: the next strike's damage with the streak's
+   next multiplier, the plot's AwaitTap, room for the creature: PetRules.Admit), and no burst is waiting already.
 N is what the tap earns: the server's TapValue attribute (Economy.TapValue, the tap's damage times every
 multiplier), so it matches the crystal counter. The client never sends an amount: it only counts taps.
 Auto Pick's taps happen on the server and show nothing here. Bursts and numbers come from small pools (at most
@@ -34,6 +38,7 @@ local EconomyRules = require(ReplicatedStorage.EconomyRules)
 local EffectsConfig = require(ReplicatedStorage.EffectsConfig)
 local IceLooks = require(ReplicatedStorage.IceLooks)
 local NumberFormat = require(ReplicatedStorage.NumberFormat)
+local PetRules = require(ReplicatedStorage.PetRules)
 local SoundRules = require(ReplicatedStorage.SoundRules)
 local SwingConfig = require(ReplicatedStorage.SwingConfig)
 local SwingRules = require(ReplicatedStorage.SwingRules)
@@ -527,6 +532,46 @@ player:GetAttributeChangedSignal("TapSeq"):Connect(function()
 	end
 end)
 
+local function syncLedger(view)
+	local key = blockKey(view)
+	if key ~= ledgerKey then
+		ledger:Clear()
+		ledgerKey = key
+	end
+end
+
+-- Room for the block's creature (PetRules.Admit, as the server decides): a full inventory holds the block on its last
+-- sliver, so no final blow is predicted then.
+local function hasRoom(view): boolean
+	local data = ClientState.Data()
+	local creatureId = view.attrs:GetAttribute("CreatureId")
+	if not data or type(data.Pets) ~= "table" or type(creatureId) ~= "string" then
+		return true
+	end
+	local ok, verdict = pcall(PetRules.Admit, data.Pets, data.Equipped or {}, creatureId)
+	return not ok or verdict ~= "Full"
+end
+
+local function ownView()
+	local index = player:GetAttribute("PlotIndex")
+	local view = type(index) == "number" and IceBlocks.View(index) or nil
+	return view, index
+end
+
+function TapFeedback.FinalNext(): boolean
+	local view = ownView()
+	if not view or not view.present or view.reveal or IceBlocks.Bursting(view) then
+		return false
+	end
+	local hp = view.attrs:GetAttribute("Hp")
+	if type(hp) ~= "number" then
+		return false
+	end
+	syncLedger(view)
+	local damage = TapFeedback.TapDamage() * SwingStreak.NextMultiplier()
+	return SwingRules.FinisherNext(hp, ledger:Outstanding(os.clock()), damage, view.attrs:GetAttribute("AwaitTap") == true, hasRoom(view))
+end
+
 -- TapInput sent the taps counted so far in batch `seq` (TapBatch's second argument).
 function TapFeedback.Sent(seq: number)
 	ledger:Sent(seq, os.clock())
@@ -545,22 +590,23 @@ function TapFeedback.Contact(hit: { Tip: Vector3?, HitStop: number?, Multiplier:
 	if reached == false then
 		return -- (the tool didn't reach the ice: a swing in the air, no hit, nothing counted)
 	end
-	local index = player:GetAttribute("PlotIndex")
-	local view = type(index) == "number" and IceBlocks.View(index) or nil
+	local view, index = ownView()
 	local point
 	if view and view.present then
 		if counted ~= false then
-			local key = blockKey(view)
-			if key ~= ledgerKey then
-				ledger:Clear()
-				ledgerKey = key
-			end
+			syncLedger(view)
 			local damage = TapFeedback.TapDamage() * (hit and hit.Multiplier or 1)
 			local hp = view.attrs:GetAttribute("Hp")
-			if type(hp) == "number"
+			if type(hp) == "number" and not IceBlocks.Bursting(view)
 				and SwingRules.FinalBlow(hp, ledger:Outstanding(os.clock()), damage, view.attrs:GetAttribute("AwaitTap") == true)
 			then
 				SwingStreak.Resolve(hit and hit.Tier)
+				if hasRoom(view) then
+					IceBlocks.FinalBurst(index)
+					if hit then
+						hit.Final = true -- (TapInput sends the batch at once)
+					end
+				end
 			end
 			ledger:Add(damage)
 		end

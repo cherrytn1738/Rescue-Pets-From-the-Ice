@@ -7,6 +7,9 @@
 -- GameConfig.Taps.BatchSeconds (TapBatch, with the batch's sequence number: the server answers with TapSeq, which ends
 -- the predicted HP of those taps; and the Rhythm Streak's strike count, SwingStreak.Claim); the server caps the rate,
 -- decides the damage (the streak's too) and pays the crystals.
+-- The final blow (SWING_SPEC section 10): a swing whose contact is predicted to break the block is the finisher
+-- (PickSwing, asked through TapFeedback.FinalNext as it starts), and at a contact that breaks it (TapFeedback: hit.Final,
+-- the crack burst) the taps waiting are sent at once, not at the next batch.
 -- Reach (SWING_SPEC section 6, SwingReach): every swing at your block turns you to face it; a tap from out of reach
 -- dashes you in to your tool's strike distance (its swing timed so the contact comes as the dash ends; clicks during
 -- the dash wait for it; any move input cancels the dash and those clicks), one from too close steps you back, and one
@@ -45,6 +48,19 @@ local TAPS = GameConfig.Taps
 
 local pending = 0
 local seq = 0 -- the last batch's sequence number
+
+-- Sends the taps counted since the last batch (TapBatch: the count, the batch's number, the streak's strike count).
+local function flush()
+	if pending <= 0 then
+		return
+	end
+	local count = pending
+	pending = 0
+	seq += 1
+	remote:FireServer(count, seq, SwingStreak.Claim())
+	TapFeedback.Sent(seq)
+	SwingStreak.Sent(seq)
+end
 local askedComet, askedAt = nil, 0 -- the comet this client last asked about, and when (one ask per comet; again after
 -- a second if the server didn't answer: a request can be dropped while the character is still walking in)
 -- The server's tap cap, mirrored here (TapService: MaxPerSecond, with BurstSeconds' worth in hand), checked at each
@@ -138,6 +154,9 @@ local function onBlockContact(hit)
 		hit.Multiplier, hit.Note, hit.Top = strike.Multiplier, strike.Note, strike.Top
 	end
 	TapFeedback.Contact(hit, counted, reached)
+	if counted and hit and hit.Final then
+		flush() -- (the final blow: sent at once, so the server's rescue comes back quickly)
+	end
 	if contactEvent then
 		contactEvent:Fire(counted, reached, distance)
 	end
@@ -146,7 +165,7 @@ local function onBlockStart(secondsToContact: number)
 	SwingReach.Face(secondsToContact + SwingConfig.Reach.AutoRotateAfter)
 end
 local function swingAtBlock()
-	PickSwing.Click(onBlockContact, onBlockStart)
+	PickSwing.Click(onBlockContact, onBlockStart, TapFeedback.FinalNext)
 end
 
 local tooFarAt = -math.huge
@@ -268,13 +287,6 @@ end
 task.spawn(function()
 	while true do
 		task.wait(TAPS.BatchSeconds)
-		if pending > 0 then
-			local count = pending
-			pending = 0
-			seq += 1
-			remote:FireServer(count, seq, SwingStreak.Claim())
-			TapFeedback.Sent(seq)
-			SwingStreak.Sent(seq)
-		end
+		flush()
 	end
 end)

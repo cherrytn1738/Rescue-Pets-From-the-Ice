@@ -61,6 +61,16 @@ function Effects.Nudge(depth: number, seconds: number, direction: Vector3?, roll
 	nudgeRoll = roll or 0
 end
 
+-- The finisher's field-of-view punch (SwingConfig.Finisher.Fov): the view narrows by `degrees` at once and eases back
+-- over `seconds`, a quick zoom-in on the final blow. Applied and taken off like the nudge (below).
+local fovStart, fovSeconds, fovDegrees = 0, 0, 0
+function Effects.FovPunch(degrees: number, seconds: number)
+	if Effects.Reduced() or degrees <= 0 or seconds <= 0 then
+		return
+	end
+	fovStart, fovSeconds, fovDegrees = os.clock(), seconds, degrees
+end
+
 local dipStart, dipSeconds, dipDepth = 0, 0, 0
 function Effects.Dip(depth: number, seconds: number)
 	if Effects.Reduced() then
@@ -203,15 +213,29 @@ end
 -- would build up frame after frame: a new layer's dip (-6 degrees at its deepest) used to tip the camera until it
 -- looked straight down at the ground.
 local applied = CFrame.identity -- (the offset on the camera now)
+local appliedFov = 0 -- (the FOV punch's degrees taken off the camera now)
 RunService:BindToRenderStep("IceShakeUndo", Enum.RenderPriority.Camera.Value - 1, function()
 	if applied ~= CFrame.identity then
 		local camera = Workspace.CurrentCamera
 		camera.CFrame = camera.CFrame * applied:Inverse()
 		applied = CFrame.identity
 	end
+	if appliedFov ~= 0 then
+		local camera = Workspace.CurrentCamera
+		camera.FieldOfView += appliedFov
+		appliedFov = 0
+	end
 end)
 RunService:BindToRenderStep("IceShake", Enum.RenderPriority.Camera.Value + 1, function()
 	local now = os.clock()
+	if now - fovStart < fovSeconds then
+		local t = (now - fovStart) / fovSeconds
+		local punch = fovDegrees * (1 - t) * (1 - t) -- (narrowest at once, eased back)
+		local camera = Workspace.CurrentCamera
+		punch = math.min(punch, camera.FieldOfView - 1)
+		camera.FieldOfView -= punch
+		appliedFov = punch
+	end
 	local offset = CFrame.identity
 	if now - dipStart < dipSeconds then
 		local share = math.sin(math.pi * (now - dipStart) / dipSeconds) -- down and back up

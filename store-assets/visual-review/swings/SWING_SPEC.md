@@ -98,6 +98,14 @@ order", one commit per step; never merged into main by Claude.
    - Every one of the 47 swings must land within −0.25/+0.05.
 2. **Then steps 10–12, and a stop before step 13**, with the same checks. Nothing is uploaded until the developer has
    approved the sound pack.
+3. **The finisher, as built (step 10).** Measured offline (`specs.py built`, every tier with its own tool), two
+   families can't take the ×1.4 wind-up of their first variant without the tool going into the body:
+   - the spear's wind-up is a draw-back, so scaling it turns the shaft and its butt end reaches the chest (0.40–0.45
+     studs into its box): the spear's finisher is its Thrust at ×1.15 (clear by 0.04–0.05);
+   - the sword's overhead slash put the hilt into the head at ×1.2 and more: the sword's finisher is its SlashRight
+     sweep at ×1.4 (clear by 0.21–0.24; the Starbreaker touches, as its heavy SlashRight already does).
+   - The pick (Overhead), hammer (Slam) and axe (ChopLeft) keep ×1.4. Every finisher's contact lands within the
+     window. The arc is per family in `SwingConfig.Finisher.Arc` (Lab sliders).
 
 The aim is a tool swing that feels fluid and satisfying. The tool really hits the ice, and the hit lands at contact, not
 on the click. The body swings rather than crunches. There's a rhythm when tapping fast, and every tier feels a little
