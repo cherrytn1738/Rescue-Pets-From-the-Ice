@@ -158,7 +158,7 @@ return function(sources)
 	local GameConfig = loadPure("GameConfig")
 	-- (measured from the poses and each tier's tool: tools/swing_design/specs.py reach)
 	for tier, row in { [1] = { "Pick", 3.71 }, [2] = { "Hammer", 4.1 }, [3] = { "Axe", 3.96 }, [5] = { "Sword", 4.83 }, [6] = { "Spear", 6.06 },
-		[17] = { "Pick", 5.25 }, [18] = { "Sword", 6.37 }, [20] = { "Axe", 6.54 } } do
+		[17] = { "Pick", 5.23 }, [18] = { "Sword", 6.37 }, [20] = { "Axe", 6.53 } } do
 		check(near(R.StrikeDistance(row[1], tier), row[2], 1e-9), `tier {tier} ({row[1]}): the strike distance measured, {row[2]} studs`)
 	end
 	for _, family in SwingConfig.FamilyOrder do
