@@ -229,24 +229,25 @@ return function(sources)
 			check(#names == 3, `{cueName}: 3 variants (pitch, volume and the bag do the rest)`)
 		end
 	end
-	check(impacts == 5 and files == 30, "about 30 uploads: 5 families' impacts and whooshes, and the shared layers")
+	check(impacts == 5 and files == 32, "32 uploads: 5 families' impacts, whooshes and notes, and the shared layers")
 	for _, family in { "Pick", "Hammer", "Axe", "Sword", "Spear" } do
-		check(AudioConfig.SwingFiles["Whoosh" .. family] and AudioConfig.SwingFiles["Impact" .. family], `{family}: its own whoosh and impact`)
+		check(AudioConfig.SwingFiles["Whoosh" .. family] and AudioConfig.SwingFiles["Impact" .. family] and AudioConfig.SwingFiles["Note" .. family],
+			`{family}: its own whoosh, impact and marimba note`)
 	end
-	check(MIX.Whoosh.Db == -14 and MIX.Impact.Db == -4 and MIX.Crackle.Db == -12 and MIX.Tink.Db == -18 and MIX.Finisher.Db == -2,
-		"the layers' levels (section 13's table)")
+	check(MIX.Whoosh.Db == -14 and MIX.Impact.Db == -4 and MIX.Note.Db == -9 and MIX.Sparkle.Db == -27 and MIX.Finisher.Db == -2
+		and MIX.Chord.Db == -8, "the layers' levels (section 13's table)")
 	check(math.abs(MIX.Reference * SoundRules.Gain(MIX.Impact.Db) - AudioConfig.Sfx.Tap.Volume) < 0.01, "the impact is as loud as today's tap")
-	check(MIX.Impact.Jitter == 0.05 and MIX.Impact.StreakJitter == 0.01 and MIX.Whoosh.Jitter == 0.06 and MIX.Crackle.Jitter == 0.08,
-		"pitch jitter: impact +-5% (+-1% in a streak), whoosh +-6%, crackle +-8%")
-	-- levels: within +-1.5 dB of the layer's
+	check(MIX.Impact.Jitter == 0.03 and MIX.Whoosh.Jitter == 0.06 and MIX.Body.Jitter == 0.04 and MIX.Note.Jitter == nil,
+		"pitch jitter: impact +-3%, whoosh +-6%, thump +-4%, the note none (it is the streak's scale)")
+	-- levels: within +-1 dB of the layer's
 	local lowest, highest = math.huge, 0
 	for i = 1, 400 do
 		local level = SoundRules.Level(MIX.Impact.Db, MIX, math.random)
 		lowest, highest = math.min(lowest, level), math.max(highest, level)
 	end
-	check(lowest >= MIX.Reference * SoundRules.Gain(MIX.Impact.Db - 1.5) - 1e-9 and highest <= MIX.Reference * SoundRules.Gain(MIX.Impact.Db + 1.5) + 1e-9,
-		"each play within +-1.5 dB")
-	check(highest / lowest > SoundRules.Gain(2), "...and it really varies")
+	check(lowest >= MIX.Reference * SoundRules.Gain(MIX.Impact.Db - 1) - 1e-9 and highest <= MIX.Reference * SoundRules.Gain(MIX.Impact.Db + 1) + 1e-9,
+		"each play within +-1 dB")
+	check(highest / lowest > SoundRules.Gain(1.5), "...and it really varies")
 	check(math.abs(SoundRules.Semitones(12) - 2) < 1e-9 and math.abs(SoundRules.Semitones(7) - 1.4983) < 1e-3, "a note's speed: 2^(semitones/12)")
 	local pitchLow, pitchHigh = math.huge, 0
 	for i = 1, 400 do
@@ -279,7 +280,7 @@ return function(sources)
 	-- the fast rules: from 6 taps a second
 	check(not SoundRules.SwingMix(5.9, MIX).Fast and SoundRules.SwingMix(5.9, MIX).ImpactLength == nil, "under 6 a second: whole impacts")
 	local fastMix = SoundRules.SwingMix(10, MIX)
-	check(fastMix.Fast and fastMix.ImpactLength == 0.14 and fastMix.CrackleDb == -3, "from 6 a second: impacts end at 140 ms, the crackle 3 dB down")
+	check(fastMix.Fast and fastMix.ImpactLength == 0.12 and fastMix.SparkleDb == -3, "from 6 a second: impacts end at 120 ms, the sparkle 3 dB down")
 	check(not SoundRules.SwingMix(nil, MIX).Fast, "a single tap: no fast rules")
 	local gate = SoundRules.WhooshGate(MIX)
 	local whooshes, quiet, lastWhoosh, closest = 0, true, -math.huge, math.huge

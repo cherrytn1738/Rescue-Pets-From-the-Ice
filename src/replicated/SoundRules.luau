@@ -16,7 +16,7 @@ plays them):
  * SoundRules.Level(db, settings, random)     a Sound.Volume: settings.Reference at db, with a random
                                               +-VolumeJitterDb; SoundRules.Gain(db) the plain factor
  * SoundRules.Pitch(speed, jitter, random)    speed x (1 +- jitter); SoundRules.Semitones(n) a note's speed (2^(n/12))
- * SoundRules.SwingMix(rate, settings)        { Fast, ImpactLength?, CrackleDb } at a tap rate (taps a second)
+ * SoundRules.SwingMix(rate, settings)        { Fast, ImpactLength?, SparkleDb } at a tap rate (taps a second)
  * SoundRules.WhooshGate(settings)            gate:Allow(now, rate) -> (plays, dB change): from the fast rate every
                                               WhooshEvery-th swing, quieter, never within WhooshMinGap of the last
  * SoundRules.Voices(max)                     voices:Start(now, length, key) -> the key of the oldest voice still
@@ -200,9 +200,9 @@ end
 function SoundRules.SwingMix(rate: number?, settings)
 	local fast = settings.Fast
 	if rate and rate >= fast.FromRate then
-		return { Fast = true, ImpactLength = fast.ImpactLength, CrackleDb = fast.CrackleDb }
+		return { Fast = true, ImpactLength = fast.ImpactLength, SparkleDb = fast.SparkleDb }
 	end
-	return { Fast = false, ImpactLength = nil, CrackleDb = 0 }
+	return { Fast = false, ImpactLength = nil, SparkleDb = 0 }
 end
 
 function SoundRules.WhooshGate(settings)

@@ -310,37 +310,46 @@ for _, style in { "A", "B" } do
 end
 
 -- The swing's sounds (store-assets/visual-review/swings/SWING_SPEC.md, sections 13 and 14; SwingSounds plays them, the
--- rules are SoundRules' swing rules; spec tests/SoundRules.spec.luau). Original, made for this game by tools/make_sfx.py
--- (whoosh, impact, body_thump, ice_crackle, finisher_whoosh, finisher_impact, crystal_tink, streak_sparkle,
--- streak_fizzle, streak_chord) into store-assets/audio/<Name>.ogg; licence: the game's own. NOT UPLOADED YET (the swings'
--- step 13, after the developer approves the preview pack in store-assets/visual-review/swings-sound-preview/): until a
--- cue's files are in Files, it plays nothing and your contact plays today's Tap instead.
--- Every tonal part is on C (do), so the Rhythm Streak's notes (semitones on the impact and the tink) are one scale.
--- Levels are dB from Reference (the Sound.Volume of 0 dB: the impact's -4 dB is today's tap, 0.4).
+-- rules are SoundRules' swing rules; spec tests/SoundRules.spec.luau), in the palette's style A (chosen 2026-12-10 from
+-- store-assets/visual-review/swings-preview/sound-palette/): a crisp rounded "thock" and a short hard-candy crunch (the
+-- impact, unpitched), the family's marimba note (the only layer the Rhythm Streak's scale pitches), a soft low-mid
+-- thump on heavier tiers, a quiet tiny-bell sparkle after the hit. Original, made for this game by tools/make_sfx.py
+-- (swing_impact, swing_note, swing_body, swing_sparkle, finisher_whoosh, finisher_impact, crescendo_bloom,
+-- crescendo_shimmer; any layer can be a recording instead: store-assets/audio/recordings/README.md) into
+-- store-assets/audio/<Name>.ogg; licence: the game's own. NOT UPLOADED YET (the swings' step 13, after the developer
+-- approves the preview pack in store-assets/visual-review/swings-preview/sound-final/): until a cue's files are in
+-- Files, it plays nothing and your contact plays today's Tap instead.
+-- Every note is on C (do: each family's Note file is a C), so the streak's notes and the Crescendo's chords are the
+-- note file at 2^(semitones/12). Levels are dB from Reference (the Sound.Volume of 0 dB: the impact's -4 dB is today's
+-- tap, 0.4).
 AudioConfig.Swing = {
 	Reference = 0.63,
-	VolumeJitterDb = 1.5, -- every play: a random +-1.5 dB
+	VolumeJitterDb = 1, -- every play: a random +-1 dB
 	-- at the strike's start; pitch jitter +-6%
 	Whoosh = { Db = -14, Jitter = 0.06 },
-	-- at contact: the family's 3 variants from a bag (never the last; with 4 or more, never the last two); +-5% pitch,
-	-- +-1% while a streak plays (its notes must read as notes); at most Voices at once, a new one fades the oldest out
-	-- over VoiceFade seconds
-	Impact = { Db = -4, Jitter = 0.05, StreakJitter = 0.01, Voices = 3, VoiceFade = 0.025 },
-	-- a low thump under the impact from the tier's weight SwingConfig.Weight.Body.From, its level from there (FromDb) to
-	-- tier 18 (ToDb); +-4% pitch
+	-- at contact: the family's 3 variants from a bag (never the last; with 4 or more, never the last two); +-3% pitch
+	-- (it never carries a note); at most Voices at once, a new one fades the oldest out over VoiceFade seconds
+	Impact = { Db = -4, Jitter = 0.03, Voices = 3, VoiceFade = 0.025 },
+	-- the family's marimba note at contact: the streak's note (do on a lone tap), no jitter; at most Voices at once
+	Note = { Db = -9, Voices = 3, VoiceFade = 0.025 },
+	-- a low-mid thump under the impact from the tier's weight SwingConfig.Weight.Body.From, its level from there
+	-- (FromDb) to tier 18 (ToDb); +-4% pitch
 	Body = { Jitter = 0.04 },
-	-- ice crackling DelayMin-DelayMax seconds after contact; +-8% pitch
-	Crackle = { Db = -12, Jitter = 0.08, DelayMin = 0.02, DelayMax = 0.06 },
-	-- the crystal tink at contact (the "+N"); no jitter: it carries the streak's note
-	Tink = { Db = -18 },
-	-- the final blow (section 10): a longer whoosh, then a crunch, a boom and a glass burst
+	-- the tiny-bell sparkle DelayMin-DelayMax seconds after contact (in place of the old crackle); no pitch jitter (its
+	-- bells are tuned to C major)
+	Sparkle = { Db = -27, DelayMin = 0.008, DelayMax = 0.025 },
+	-- the final blow (section 10): a longer whoosh, then a big thock, a crunch, a thump and a cascade of tiny bells
 	Finisher = { Db = -2, Jitter = 0.04 },
-	-- the Rhythm Streak's sounds (section 14), plus SwingConfig.Streak.Volume
-	Streak = { SparkleDb = -12, FizzleDb = -8, ChordDb = -4 },
+	-- the Crescendo's chord (and a final blow's during a streak): the family's note at each of the voicing's semitones,
+	-- strummed (SwingConfig.Streak.Strum), the bloom under it, the big one's shimmer; plus SwingConfig.Streak.Volume
+	Chord = { Db = -8, BloomDb = -11, ShimmerDb = -9 },
+	-- the streak breaks: the family's note falling (Fall semitones from the note it had), Gap seconds apart, each Step dB
+	-- quieter; plus SwingConfig.Streak.Volume
+	Fizzle = { Db = -12, Fall = { 0, -5, -8 }, Gap = 0.07, Step = -3 },
 	-- from FromRate taps a second: impacts cut off at ImpactLength seconds, the whoosh on every WhooshEvery-th swing at
-	-- WhooshDb and never within WhooshMinGap seconds of the last, the crackle CrackleDb quieter (the fast chops' accent,
+	-- WhooshDb and never within WhooshMinGap seconds of the last, the sparkle SparkleDb quieter (the fast chops' accent,
 	-- every third, is SwingConfig.Rhythm.Fast.AccentDb louder: volume only)
-	Fast = { FromRate = 6, ImpactLength = 0.14, WhooshEvery = 2, WhooshDb = -6, WhooshMinGap = 0.07, CrackleDb = -3 },
+	Fast = { FromRate = 6, ImpactLength = 0.12, WhooshEvery = 2, WhooshDb = -6, WhooshMinGap = 0.07, SparkleDb = -3 },
 	-- other players' contacts (section 11): the impact only, Db under your own (until it's uploaded, the old Tap), as a
 	-- 3D sound at the contact, full within RollOffMin studs and gone by RollOffMax
 	Others = { Db = -10, RollOffMin = 8, RollOffMax = 60 },
@@ -354,14 +363,14 @@ local SWING_CUES = {
 	ImpactAxe = { "ImpactAxe1", "ImpactAxe2", "ImpactAxe3" },
 	ImpactSword = { "ImpactSword1", "ImpactSword2", "ImpactSword3" },
 	ImpactSpear = { "ImpactSpear1", "ImpactSpear2", "ImpactSpear3" },
+	NotePick = { "NotePick" }, NoteHammer = { "NoteHammer" }, NoteAxe = { "NoteAxe" },
+	NoteSword = { "NoteSword" }, NoteSpear = { "NoteSpear" },
 	SwingBody = { "SwingBody" },
-	IceCrackle = { "IceCrackle1", "IceCrackle2", "IceCrackle3" },
+	SwingSparkle = { "SwingSparkle1", "SwingSparkle2" },
 	FinisherWhoosh = { "FinisherWhoosh" },
 	FinisherImpact = { "FinisherImpact" },
-	CrystalTink = { "CrystalTink" },
-	StreakSparkle = { "StreakSparkle" },
-	StreakFizzle = { "StreakFizzle" },
-	StreakChord = { "StreakChord" },
+	CrescendoBloom = { "CrescendoBloom" },
+	CrescendoShimmer = { "CrescendoShimmer" },
 }
 AudioConfig.SwingFiles = SWING_CUES
 for cueName, names in SWING_CUES do
@@ -372,8 +381,9 @@ for cueName, names in SWING_CUES do
 		end
 	end
 	-- Volume 1: SwingSounds sets each play's level (AudioConfig.Swing) and pitch (SoundRules) itself
-	AudioConfig.Sfx[cueName] = { Ids = ids, Volume = 1, Voices = if string.sub(cueName, 1, 6) == "Impact" then 3 else 2,
-		Cooldown = 0, Bag = true }
+	-- (a note cue plays chords: up to 6 at once; SwingSounds keeps the streak's notes to Note.Voices itself)
+	local voices = if string.sub(cueName, 1, 6) == "Impact" then 3 elseif string.sub(cueName, 1, 4) == "Note" then 8 else 2
+	AudioConfig.Sfx[cueName] = { Ids = ids, Volume = 1, Voices = voices, Cooldown = 0, Bag = true }
 end
 
 -- When sounds play (SoundRules; tests/SoundRules.spec.luau).

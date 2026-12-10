@@ -25,7 +25,7 @@ sys.path.insert(0, HERE)
 import make_sfx as SFX  # noqa: E402
 
 RATE = SFX.RATE
-OUT = os.path.join(ROOT, "store-assets", "visual-review", "swings-sound-preview")
+OUT = os.path.join(ROOT, "store-assets", "visual-review", "swings-preview", "sound-final")
 FAMILIES = ("Pick", "Hammer", "Axe", "Sword", "Spear")
 TIER_OF = {"Pick": 1, "Hammer": 2, "Axe": 3, "Sword": 5, "Spear": 6}  # each family's first tier
 HEAVY_OF = {"Pick": 17, "Hammer": 16, "Axe": 14, "Sword": 18, "Spear": 15}  # its heaviest
@@ -193,54 +193,73 @@ class Mix:
         speed = self.pitch(c["whoosh_pitch"] * (1.15 if chop else 1), MIX["Whoosh"]["Jitter"])
         self.play(sound("Whoosh" + family), at, self.level(db), speed, label="whoosh")
 
-    def contact(self, family, tier, at, rate=None, accent=False, note=None, top=False):
+    def note(self, family, semitones, at, db):
+        """The family's marimba note at `semitones`: at most Note.Voices at once (the oldest fades out)."""
+        samples = at_speed(sound("Note" + family), 2 ** (semitones / 12)) * self.level(db)
+        start, end = self.play(samples, at, 1.0, label="note %+d" % semitones)
+        self.note_voices = [v for v in getattr(self, "note_voices", []) if v[1] > start]
+        if len(self.note_voices) >= MIX["Note"]["Voices"]:
+            old = self.note_voices.pop(0)
+            fade = int(MIX["Note"]["VoiceFade"] * RATE)
+            seg_end = min(old[1], start + fade)
+            part = old[2][start - old[0]:seg_end - old[0]]
+            self.track[start:seg_end] -= part * (1 - np.linspace(1, 0, seg_end - start))
+            if seg_end < old[1]:
+                self.track[seg_end:old[1]] -= old[2][seg_end - old[0]:old[1] - old[0]]
+        self.note_voices.append([start, end, samples])
+
+    def chord(self, family, notes, at, big=False):
+        """SwingSounds.Chord: the family's note at each of `notes`, strummed from the lowest, over the bloom (and the
+        big one's shimmer)."""
+        db = MIX["Chord"]["Db"] + STREAK["Volume"] - 10 * np.log10(max(len(notes), 1) / 4)
+        for i, semitones in enumerate(sorted(notes)):
+            self.play(at_speed(sound("Note" + family), 2 ** (semitones / 12)), at + i * STREAK["Strum"], self.level(db), label="chord %+d" % semitones)
+        base = 2 ** (STREAK["BaseNote"] / 12)
+        self.play(sound("CrescendoBloom"), at, self.level(MIX["Chord"]["BloomDb"] + STREAK["Volume"]), base, label="bloom")
+        if big:
+            self.play(sound("CrescendoShimmer"), at, self.level(MIX["Chord"]["ShimmerDb"] + STREAK["Volume"]), base, label="shimmer")
+
+    def contact(self, family, tier, at, rate=None, accent=False, note=None, crescendo=None, big=False, chord=None, finisher=False):
         c = curve(tier)
         fast = rate is not None and rate >= MIX["Fast"]["FromRate"]
         accent_db = RHYTHM["Fast"]["AccentDb"] if accent else 0
-        note_speed = 2 ** (note / 12) if note is not None else 1
-        jitter = MIX["Impact"]["StreakJitter"] if note is not None else MIX["Impact"]["Jitter"]
-        speed = c["impact_pitch"] * note_speed
         variant = self.bag("Impact" + family, 3)
-        samples = at_speed(sound("Impact%s%d" % (family, variant)), self.pitch(speed, jitter)) * self.level(MIX["Impact"]["Db"] + accent_db)
+        samples = at_speed(sound("Impact%s%d" % (family, variant)), self.pitch(c["impact_pitch"], MIX["Impact"]["Jitter"])) * self.level(MIX["Impact"]["Db"] + accent_db)
         if fast:
             n = int(MIX["Fast"]["ImpactLength"] * RATE)
             fade = int(0.015 * RATE)
             samples = samples[: n + fade].copy()
             if len(samples) > n:
                 samples[n:] *= np.linspace(1, 0, len(samples) - n)
-        start, end = self.play(samples, at, 1.0, label="impact%s" % (" note %+d" % note if note is not None else ""))
+        start, end = self.play(samples, at, 1.0, label="impact")
         self.steal(start, end)
         self.voices[-1][2] = samples
         if c["body_db"] is not None:
             self.play(sound("SwingBody"), at, self.level(c["body_db"]), self.pitch(1, MIX["Body"]["Jitter"]))
-        self.play(sound("CrystalTink"), at, self.level(MIX["Tink"]["Db"] + accent_db), speed)
-        if top and STREAK:
-            self.play(sound("StreakSparkle"), at, self.level(MIX["Streak"]["SparkleDb"] + STREAK["Volume"]),
-                      c["impact_pitch"] * 2 ** (STREAK["BaseNote"] / 12), label="sparkle")
-        delay = MIX["Crackle"]["DelayMin"] + self.rng.uniform() * (MIX["Crackle"]["DelayMax"] - MIX["Crackle"]["DelayMin"])
-        crackle = self.bag("IceCrackle", 3)
-        self.play(sound("IceCrackle%d" % crackle), at + delay,
-                  self.level(MIX["Crackle"]["Db"] + (MIX["Fast"]["CrackleDb"] if fast else 0)), self.pitch(1, MIX["Crackle"]["Jitter"]))
+        if finisher:
+            self.play(sound("FinisherImpact"), at, self.level(MIX["Finisher"]["Db"]), self.pitch(c["impact_pitch"], MIX["Finisher"]["Jitter"]), label="finisher impact")
+        if crescendo:
+            self.chord(family, voicing(crescendo, big), at, big)
+            self.events.append((at, "CRESCENDO %d%s" % (crescendo, " (big)" if big else "")))
+        elif chord is not None:
+            self.chord(family, chord, at, False)
+        else:
+            self.note(family, note if note is not None else STREAK["BaseNote"], at, MIX["Note"]["Db"] + accent_db)
+        delay = MIX["Sparkle"]["DelayMin"] + self.rng.uniform() * (MIX["Sparkle"]["DelayMax"] - MIX["Sparkle"]["DelayMin"])
+        sparkle = self.bag("SwingSparkle", 2)
+        self.play(sound("SwingSparkle%d" % sparkle), at + delay, self.level(MIX["Sparkle"]["Db"] + (MIX["Fast"]["SparkleDb"] if fast else 0)))
 
-    def finisher(self, tier, at, chord_note=None):
-        """The final blow (section 10): the finisher's whoosh, its impact at contact, the shatter and the jingle; during a
-        streak, the resolving chord with the finisher."""
-        c = curve(tier)
-        jit = MIX["Finisher"]["Jitter"]
-        self.play(sound("FinisherWhoosh"), at, self.level(MIX["Whoosh"]["Db"] + 4), self.pitch(c["whoosh_pitch"], jit), label="finisher whoosh")
-        hit = at + 0.11
-        self.play(sound("FinisherImpact"), hit, self.level(MIX["Finisher"]["Db"]), self.pitch(c["impact_pitch"], jit), label="finisher impact")
-        if chord_note is not None and STREAK:
-            self.play(sound("StreakChord"), hit, self.level(MIX["Streak"]["ChordDb"] + STREAK["Volume"], False),
-                      c["impact_pitch"] * 2 ** (STREAK["BaseNote"] / 12), label="chord")
+    def fizzle(self, family, note, at):
+        """SwingSounds.Fizzle: the family's note falling from the one it had."""
+        fz = MIX["Fizzle"]
+        for i, fall in enumerate(fz["Fall"]):
+            self.play(at_speed(sound("Note" + family), 2 ** ((note + fall) / 12)), at + i * fz["Gap"],
+                      self.level(fz["Db"] + STREAK["Volume"] + i * fz["Step"], False), label="fizzle %+d" % (note + fall))
+
+    def rescue(self, at):
         # the game's own: the shatter (AudioConfig.Sfx.Shatter, 0.55) at the break, the jingle 0.15 s after (Rules.JingleDelay)
-        self.play(ogg("Shatter"), hit + 0.03, 0.55, label="shatter")
-        self.play(ogg("RescueCommon"), hit + 0.18, 0.45, label="jingle")
-
-    def fizzle(self, tier, note, at):
-        c = curve(tier)
-        self.play(sound("StreakFizzle"), at, self.level(MIX["Streak"]["FizzleDb"] + STREAK["Volume"], False),
-                  c["impact_pitch"] * 2 ** ((STREAK["BaseNote"] + note) / 12), label="fizzle")
+        self.play(ogg("Shatter"), at + 0.03, 0.55, label="shatter")
+        self.play(ogg("RescueCommon"), at + 0.18, 0.45, label="jingle")
 
     def write(self, path):
         track = self.track
@@ -268,13 +287,48 @@ def whoosh_gate():
     return allow
 
 
+# ---------------------------------------------------------------------------------------- the streak
+
+def cycle():
+    return int(STREAK["HitsPerStep"] * STREAK["Steps"])
+
+
+def streak_step(strikes):
+    """SwingRules.StreakStep: the note step (1 to Steps), 0 before the first strike."""
+    if strikes < 1:
+        return 0
+    position = (strikes - 1) % cycle() + 1
+    return min(int(STREAK["Steps"]), int(np.ceil(position / STREAK["HitsPerStep"])))
+
+
+def streak_crescendo(strikes):
+    return strikes // cycle() if strikes >= cycle() and strikes % cycle() == 0 else None
+
+
+def voicing(n, big):
+    chosen = STREAK["BigVoicing"] if big else STREAK["Voicings"][(max(1, n) - 1) % len(STREAK["Voicings"])]
+    return [v + STREAK["BaseNote"] for v in chosen]
+
+
+def streak_multiplier(strikes):
+    if streak_crescendo(strikes):
+        return STREAK["Crescendo"]
+    return 1 + STREAK["BonusPerStep"] * (streak_step(strikes) - 1)
+
+
+def shown(strikes):
+    return strikes > STREAK["HitsPerStep"]
+
+
 # ---------------------------------------------------------------------------------------- the clicks
 
-def taps(mix, family, tier, clicks, streak=None, gate=None):
+def taps(mix, family, tier, clicks, streak=None, gate=None, final_last=False):
     """Swings for clicks (seconds) as PickSwing plays them: single swings (whoosh at the strike's start, contact at the
     family's contact, x the tier's playback, hurried to fit the gap), and from Fast.EnterRate the fast chops (whoosh at
     their wind-up's end, contact 55 ms in, slower by tier but fitting the gap; every third the accent). streak: a dict the
-    Rhythm Streak keeps (strikes, last), or None. Returns the contacts' times."""
+    Rhythm Streak keeps (strikes, last), or None. final_last: the last click is the final blow (the finisher: its whoosh,
+    its impact with the family's, a chord if it resolves a streak, the shatter and the jingle). Returns the contacts'
+    times."""
     c = curve(tier)
     fast = RHYTHM["Fast"]
     wind, hit = TIMING[family]
@@ -282,7 +336,8 @@ def taps(mix, family, tier, clicks, streak=None, gate=None):
     gap, mode, slow, chops, last = None, "Single", 0, 0, None
     contacts = []
     free_at = 0.0
-    for click in clicks:
+    for index, click in enumerate(clicks):
+        final = final_last and index == len(clicks) - 1
         g = click - last if last is not None else None
         last = click
         if g is None or g >= RHYTHM["ResetGap"]:
@@ -300,7 +355,12 @@ def taps(mix, family, tier, clicks, streak=None, gate=None):
                 slow = 0
         rate = 1 / gap if gap else None
         start = max(click, free_at)  # (a click waits in the buffer for the cancel window)
-        if mode == "Fast":
+        if final:
+            # the finisher (SwingConfig.Finisher): its own whoosh at the strike's start, a slower, bigger contact
+            mix.play(sound("FinisherWhoosh"), start, mix.level(MIX["Whoosh"]["Db"] + 4), mix.pitch(c["whoosh_pitch"], MIX["Finisher"]["Jitter"]), label="finisher whoosh")
+            contact_at = start + 0.11 * c["playback"]
+            stop, chop, accent = 0.1, False, False
+        elif mode == "Fast":
             chops += 1
             accent = chops % fast["AccentEvery"] == 0
             own = 1 / (1 + fast["TierSlow"] * c["w"])
@@ -323,19 +383,29 @@ def taps(mix, family, tier, clicks, streak=None, gate=None):
             stop = 0.035 * (1 + WEIGHT["HitStop"] * c["w"])
             chop = False
         free_at = contact_at + stop + RHYTHM["CancelAfter"]
-        mix.whoosh(family, tier, whoosh_at, rate, chop, gate)
-        note, top = None, False
+        if not final:
+            mix.whoosh(family, tier, whoosh_at, rate, chop, gate)
+        note, crescendo, big, chord = None, None, False, None
         if streak is not None:
             if streak["last"] is not None and contact_at - streak["last"] > STREAK["BreakGap"]:
-                if streak_step(streak["strikes"]) >= 1:
-                    mix.fizzle(tier, NOTES[streak_step(streak["strikes"]) - 1], streak["last"] + STREAK["BreakGap"])
+                if shown(streak["strikes"]):
+                    mix.fizzle(family, STREAK["BaseNote"] + NOTES[streak_step(streak["strikes"]) - 1], streak["last"] + STREAK["BreakGap"])
                 streak["strikes"] = 0
             streak["strikes"] += 1
             streak["last"] = contact_at
-            step = streak_step(streak["strikes"])
-            note = (STREAK["BaseNote"] + NOTES[step - 1]) if step >= 1 else None
-            top = step >= STREAK["Steps"]
-        mix.contact(family, tier, contact_at, rate, accent, note, top)
+            strikes = streak["strikes"]
+            step = streak_step(strikes)
+            note = STREAK["BaseNote"] + NOTES[step - 1]
+            crescendo = streak_crescendo(strikes)
+            big = bool(crescendo) and crescendo % STREAK["BigEvery"] == 0
+            streak.setdefault("multipliers", []).append(streak_multiplier(strikes))
+            if final and not crescendo and shown(strikes):
+                chord = voicing(strikes // cycle() + 1, False)  # (SwingStreak.Resolve: the cycle's voicing, never the big one)
+        mix.contact(family, tier, contact_at, rate, accent, note, crescendo, big, chord, finisher=final)
+        if final:
+            mix.rescue(contact_at)
+            if streak is not None:
+                streak["strikes"], streak["last"] = 0, None
         contacts.append(contact_at)
     return contacts
 
@@ -343,97 +413,126 @@ def taps(mix, family, tier, clicks, streak=None, gate=None):
 NOTES = [0, 2, 4, 5, 7, 9, 11, 12]  # the major scale's octave, steps 1-8 (section 14)
 
 
-def streak_step(strikes):
-    return min(int(STREAK["Steps"]), int(strikes // STREAK["HitsPerStep"]))
-
-
 def every(rate, seconds, start=0.15):
-    return [start + i / rate for i in range(int(seconds * rate))]
+    return [start + i / rate for i in range(int(round(seconds * rate)))]
 
 
-# --------------------------------------------------------------------------------------------- scenes
+# --------------------------------------------------------------------------------------------- measuring
 
 def analyse(samples):
     spectrum = np.abs(np.fft.rfft(samples)) ** 2
     freqs = np.fft.rfftfreq(len(samples), 1 / RATE)
     total = spectrum.sum() + 1e-12
-    return float(spectrum[freqs > 6000].sum() / total)
+    return float(spectrum[(freqs >= 3000) & (freqs < 6000)].sum() / total)
+
+
+def _biquad(fs, kind):
+    if kind == "shelf":  # BS.1770's K-weighting: the high shelf
+        g, fc, q = 4.0, 1500.0, 1 / np.sqrt(2)
+        a = 10 ** (g / 40)
+        w0 = 2 * np.pi * fc / fs
+        alpha, cw = np.sin(w0) / (2 * q), np.cos(w0)
+        b = [a * ((a + 1) + (a - 1) * cw + 2 * np.sqrt(a) * alpha), -2 * a * ((a - 1) + (a + 1) * cw), a * ((a + 1) + (a - 1) * cw - 2 * np.sqrt(a) * alpha)]
+        d = [(a + 1) - (a - 1) * cw + 2 * np.sqrt(a) * alpha, 2 * ((a - 1) - (a + 1) * cw), (a + 1) - (a - 1) * cw - 2 * np.sqrt(a) * alpha]
+    else:  # ...and its high-pass
+        w0 = 2 * np.pi * 38.0 / fs
+        alpha, cw = np.sin(w0) / (2 * 0.5), np.cos(w0)
+        b = [(1 + cw) / 2, -(1 + cw), (1 + cw) / 2]
+        d = [1 + alpha, -2 * cw, 1 - alpha]
+    return np.array(b) / d[0], np.array(d) / d[0]
+
+
+def momentary_max(x):
+    """The loudest 400 ms window's K-weighted loudness (LUFS: ITU-R BS.1770 'momentary')."""
+    from scipy import signal as sg
+    k = sg.lfilter(*_biquad(RATE, "shelf"), x)
+    k = sg.lfilter(*_biquad(RATE, "hp"), k)
+    win, hop = int(0.4 * RATE), int(0.01 * RATE)
+    c = np.concatenate([[0], np.cumsum(np.concatenate([k, np.zeros(win)]) ** 2)])
+    best = max((c[i + win] - c[i]) / win for i in range(0, len(k), hop))
+    return -0.691 + 10 * np.log10(max(best, 1e-12))
+
+
+def phone(x):
+    """A phone speaker: nothing below about 200 Hz (24 dB an octave)."""
+    from scipy import signal as sg
+    return sg.sosfilt(sg.butter(4, 200, "high", fs=RATE, output="sos"), x)
+
+
+# --------------------------------------------------------------------------------------------- scenes
+
+TARGET_LUFS = -20.0
 
 
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else OUT
-    os.makedirs(os.path.join(out, "layers"), exist_ok=True)
+    os.makedirs(out, exist_ok=True)
+    scenes = []  # (name, what, mix)
+
+    # 1. each family: three single taps at tier 1's weight and at tier 17's
+    for family in FAMILIES:
+        for tier in (1, 17):
+            mix = Mix(2.6, seed=10 + tier)
+            taps(mix, family, tier, [0.15, 0.85, 1.55], dict(strikes=0, last=None))
+            scenes.append(("%s_single_tier%d" % (family.lower(), tier), "3 single taps 0.7 s apart (the note: do), tier %d's weight" % tier, mix))
+
+    # 2. each family at 10 taps a second for two full cycles (64 strikes: two Crescendos), at its first tier
+    for family in FAMILIES:
+        mix = Mix(8.0, seed=20)
+        streak = dict(strikes=0, last=None)
+        taps(mix, family, TIER_OF[family], every(10, 2 * cycle() / 10), streak)
+        scenes.append(("%s_10_per_second_2_cycles" % family.lower(),
+                       "%d strikes at 10 a second, tier %d: do to high do twice, a Crescendo at strikes %d and %d" % (2 * cycle(), TIER_OF[family], cycle(), 2 * cycle()), mix))
+
+    # 3. one long run: four Crescendos in a row (the 4th the big one)
+    mix = Mix(14.0, seed=30)
+    streak = dict(strikes=0, last=None)
+    taps(mix, "Pick", 1, every(10, 4 * cycle() / 10), streak)
+    scenes.append(("pick_4_crescendos_in_a_row", "%d strikes at 10 a second: four cycles, the 4th Crescendo the big one (wider chord, shimmer)" % (4 * cycle()), mix))
+
+    # 4. a streak break: the axe at 5 a second to its 4th note, then a pause: the fizzle falls from it
+    mix = Mix(6.0, seed=40)
+    streak = dict(strikes=0, last=None)
+    taps(mix, "Axe", 3, every(5, 15 / 5), streak)
+    mix.fizzle("Axe", STREAK["BaseNote"] + NOTES[streak_step(streak["strikes"]) - 1], streak["last"] + STREAK["BreakGap"])
+    scenes.append(("streak_break", "the axe at 5 a second, 15 strikes (to note %d), then a pause: the fizzle" % streak_step(15), mix))
+
+    # 5. a final blow: three taps, a pause (no streak), then the finisher, the shatter and the jingle
+    mix = Mix(4.0, seed=50)
+    streak = dict(strikes=0, last=None)
+    taps(mix, "Pick", 4, [0.15, 0.85, 1.55, 2.6], streak, final_last=True)
+    scenes.append(("final_blow", "three pick taps, a pause, then the final blow (finisher, shatter, rescue jingle): no streak, no chord", mix))
+
+    # 6. a final blow during a streak, not on a Crescendo: the cycle's chord with the finisher
+    mix = Mix(5.0, seed=55)
+    streak = dict(strikes=0, last=None)
+    taps(mix, "Sword", 5, every(10, 2.0), streak, final_last=True)
+    scenes.append(("final_blow_mid_streak", "the sword at 10 a second, 20 strikes, the 20th the final blow: the chord resolves the streak", mix))
+
+    # 7. a final blow on a Crescendo: the Crescendo's chord with the finisher (one chord, never two)
+    mix = Mix(6.5, seed=60)
+    streak = dict(strikes=0, last=None)
+    taps(mix, "Pick", 1, every(10, cycle() / 10), streak, final_last=True)
+    scenes.append(("final_blow_on_crescendo", "%d strikes at 10 a second, the %dth both the Crescendo and the final blow: its chord with the finisher" % (cycle(), cycle()), mix))
+
+    # every file and its phone version at the same loudness (one trim for all if a peak would pass -1 dBFS)
+    renders = {}
+    for name, what, mix in scenes:
+        renders[name] = (what, mix.track.copy(), mix.events)
+        renders[name + "_phone"] = ("the same, as a phone speaker plays it (nothing below about 200 Hz)", phone(mix.track), mix.events)
+    gains = {n: 10 ** ((TARGET_LUFS - momentary_max(x)) / 20) for n, (_, x, _) in renders.items()}
+    worst = max(np.abs(x).max() * gains[n] for n, (_, x, _) in renders.items())
+    trim = min(1.0, 10 ** (-1 / 20) / worst)
     rows = []
-
-    def write(mix, name, what):
-        path = os.path.join(out, name)
-        peak = mix.write(path)
-        data, _ = soundfile.read(path)
-        rows.append((name, what, len(data) / RATE, peak, analyse(data)))
-        print("%-44s %5.2f s  peak %.2f" % (name, len(data) / RATE, peak))
-
-    # 1. every layer alone, at its game level (no jitter)
-    levels = {"Whoosh": MIX["Whoosh"]["Db"], "Impact": MIX["Impact"]["Db"], "SwingBody": WEIGHT["Body"]["ToDb"],
-              "IceCrackle": MIX["Crackle"]["Db"], "FinisherWhoosh": MIX["Whoosh"]["Db"] + 4, "FinisherImpact": MIX["Finisher"]["Db"],
-              "CrystalTink": MIX["Tink"]["Db"], "StreakSparkle": MIX["Streak"]["SparkleDb"], "StreakFizzle": MIX["Streak"]["FizzleDb"],
-              "StreakChord": MIX["Streak"]["ChordDb"]}
-    for name in [n for n in SFX.SOUNDS if re.match(r"(Whoosh[A-Z]|Impact[A-Z]|SwingBody|IceCrackle|Finisher|CrystalTink|Streak)", n)]:
-        base = next(k for k in levels if name.startswith(k))
-        mix = Mix(0.1)
-        mix.play(sound(name), 0.05, MIX["Reference"] * 10 ** (levels[base] / 20))
-        write(mix, "layers/%s.wav" % name, "the layer alone at its game level (%+d dB)" % levels[base])
-
-    # 2. each family: a few single taps at its first tier and at its heaviest
-    for family in FAMILIES:
-        for tier in (TIER_OF[family], HEAVY_OF[family]):
-            mix = Mix(3.0, seed=10 + tier)
-            taps(mix, family, tier, every(1.5, 2.6))
-            write(mix, "%s_single_taps_tier%d.wav" % (family.lower(), tier), "4 single taps at 1.5 a second, tier %d" % tier)
-
-    # 3. the 10 taps a second mix, each family at tier 10's weight (its own tier nearest)
-    for family in FAMILIES:
-        mix = Mix(4.5, seed=20)
-        taps(mix, family, 10, every(10, 4.0))
-        write(mix, "%s_10_per_second.wav" % family.lower(), "4 s at 10 taps a second (fast chops, accent every third), tier 10")
-
-    # 4. a final blow: five taps, then the finisher, the shatter and the jingle
-    mix = Mix(4.0, seed=30)
-    contacts = taps(mix, "Pick", 4, every(3, 1.6))
-    mix.finisher(4, contacts[-1] + 0.4)
-    write(mix, "final_blow.wav", "five pick taps at 3 a second, then the final blow (finisher, shatter, rescue jingle)")
-
-    if STREAK:
-        # 5. a full streak climb at 10 taps a second, from the first note to the top, then a second at the top
-        mix = Mix(7.0, seed=40)
-        streak = dict(strikes=0, last=None)
-        clicks = every(10, (STREAK["HitsPerStep"] * STREAK["Steps"]) / 10 + 1.2)
-        taps(mix, "Pick", 10, clicks, streak)
-        write(mix, "streak_climb_10_per_second.wav",
-              "the Rhythm Streak at 10 taps a second: a note up every %d strikes, the top (sparkle) after %.1f s" %
-              (STREAK["HitsPerStep"], STREAK["HitsPerStep"] * STREAK["Steps"] / 10))
-        # 6. a break: up to step 3 at 5 a second, then a pause: the fizzle
-        mix = Mix(6.5, seed=50)
-        streak = dict(strikes=0, last=None)
-        clicks = every(5, 4.0)
-        taps(mix, "Axe", 8, clicks, streak)
-        mix.fizzle(8, NOTES[streak_step(streak["strikes"]) - 1], streak["last"] + STREAK["BreakGap"])
-        write(mix, "streak_break.wav", "a streak at 5 taps a second to step %d, then a pause: the fizzle" % streak_step(streak["strikes"]))
-        # 7. a final blow during a streak: the chord with the finisher
-        mix = Mix(8.0, seed=60)
-        streak = dict(strikes=0, last=None)
-        contacts = taps(mix, "Sword", 13, every(10, 3.0), streak)
-        step = streak_step(streak["strikes"])
-        mix.finisher(13, contacts[-1] + 0.1, chord_note=STREAK["BaseNote"])
-        write(mix, "streak_final_blow.wav", "a streak at 10 taps a second to step %d, then the final blow: the chord resolves it" % step)
-
-    lines = ["# Swing sounds: the preview pack", "",
-             "Made by `python tools/swing_sound_preview.py` from `tools/make_sfx.py`'s swing generators, mixed with the game's "
-             "own numbers (`AudioConfig.Swing`, `SwingConfig.Weight`, `SwingConfig.Rhythm`, `SwingConfig.Streak`). Nothing "
-             "is uploaded. The WAV files stay on disk, out of Git.", "",
-             "| File | What | Seconds | Peak | Energy above 6 kHz |", "|---|---|---|---|---|"]
-    for name, what, seconds, peak, high in rows:
-        lines.append("| `%s` | %s | %.2f | %.2f | %.1f%% |" % (name, what, seconds, peak, 100 * high))
-    open(os.path.join(out, "README.md"), "w", encoding="utf-8").write("\n".join(lines) + "\n")
+    for name, (what, x, events) in renders.items():
+        y = x * gains[name] * trim
+        soundfile.write(os.path.join(out, name + ".wav"), y.astype(np.float32), RATE, subtype="PCM_16")
+        rows.append((name, what, len(y) / RATE, momentary_max(y), 20 * np.log10(np.abs(y).max()), analyse(y)))
+        print("%-38s %5.2f s  %6.2f LUFS  peak %6.2f dBFS  3-6 kHz %4.1f%%" % ((rows[-1][0],) + tuple(rows[-1][2:5]) + (100 * rows[-1][5],)))
+    with open(os.path.join(out, "levels.json"), "w", encoding="utf-8") as handle:
+        json.dump({"target_lufs": TARGET_LUFS + 20 * np.log10(trim), "files": {r[0]: {"seconds": round(r[2], 2), "lufs": round(r[3], 2),
+                   "peak_dbfs": round(r[4], 2), "share_3_6_khz_pct": round(100 * r[5], 2)} for r in rows}}, handle, indent=1)
+    return rows
 
 
 if __name__ == "__main__":
