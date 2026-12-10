@@ -58,12 +58,12 @@ UpgradeConfig.ToolModelIds = { 97778535941555, 106347512642707, 105261200273228,
 -- outside the 18 tiers, kept forever (never reset by a rebirth; saved as ExclusiveTools, the one held as
 -- EquippedExclusive). Held, one hits with the damage of the best tool owned this run (EconomyRules.ToolTier), so it
 -- never makes a player weaker or stronger. Tier: its look's number (the model Tool_T<Tier>, the template
--- ToolTemplates.Tool<Tier>, the icon Tool<Tier>, IceLooks' aura, sparks and magic for that tier); Family and SwingTier:
--- the swing it borrows (SwingConfig.Swing(Family, SwingTier): the Twinblade the Aurora Blade's strong sword swing, the
--- Scythe the Lava Axe's heavy axe swing). No skins (Golden, candy cane) apply to them.
+-- ToolTemplates.Tool<Tier>, the icon Tool<Tier>, IceLooks' aura, sparks and magic for that tier, and the swing's weight:
+-- SwingConfig.Swing(Family, Tier), a little heavier than tier 18); Family: the swing it uses. No skins (Golden, candy
+-- cane) apply to them.
 UpgradeConfig.ExclusiveTools = {
-	{ Id = "FrostfangTwinblade", Tier = 19, Name = "Frostfang Twinblade", Short = "Twinblade", Family = "Sword", SwingTier = 13 },
-	{ Id = "AuroraScythe", Tier = 20, Name = "Aurora Scythe", Short = "Scythe", Family = "Axe", SwingTier = 14 },
+	{ Id = "FrostfangTwinblade", Tier = 19, Name = "Frostfang Twinblade", Short = "Twinblade", Family = "Sword" },
+	{ Id = "AuroraScythe", Tier = 20, Name = "Aurora Scythe", Short = "Scythe", Family = "Axe" },
 }
 UpgradeConfig.ExclusiveById = {}
 for _, tool in UpgradeConfig.ExclusiveTools do

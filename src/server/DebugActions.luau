@@ -872,7 +872,7 @@ local ACTIONS = {
 		Run = function(target)
 			local tool = target.Character and target.Character:FindFirstChild("IceTool")
 			local family = tool and tool:GetAttribute("Family")
-			local tier = tool and (tool:GetAttribute("SwingTier") or tool:GetAttribute("Tier"))
+			local tier = tool and tool:GetAttribute("Tier")
 			family = if type(family) == "string" then family else nil
 			tier = if type(tier) == "number" then tier else nil
 			local strike = SwingRules.StrikeDistance(family, tier)

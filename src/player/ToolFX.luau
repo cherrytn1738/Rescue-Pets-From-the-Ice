@@ -273,13 +273,15 @@ for name, id in SwingConfig.AnimationIds.R15 do
 		variantOf["rbxassetid://" .. id] = name
 	end
 end
-local swingOf = {} -- [variant] = the swing it belongs to (a family's own, or its Heavy swing)
+local swingOf = {} -- [variant] = the family it belongs to (its Heavy set and fast chops too: the same timeline as theirs)
+local chopOf = {} -- [fast chop] = its family's chop timeline
 for _, family in SwingConfig.Families do
 	for _, swing in { family, family.Heavy } do
 		for _, variant in swing.Variants do
-			swingOf[variant] = swing
+			swingOf[variant] = family
 		end
 	end
+	chopOf[family.Fast.Left], chopOf[family.Fast.Right] = family.Fast, family.Fast
 end
 
 local lastSwing = {} -- [character] = os.clock() of its latest swing
@@ -292,7 +294,7 @@ local function watchSwings(character: Model)
 	animator.AnimationPlayed:Connect(function(track: AnimationTrack)
 		local animation = track.Animation
 		local variant = animation and variantOf[animation.AnimationId]
-		local family = variant and swingOf[variant]
+		local family = variant and (swingOf[variant] or chopOf[variant])
 		local tool = character:FindFirstChild(ToolFX.ToolName)
 		if not family or not tool then
 			return

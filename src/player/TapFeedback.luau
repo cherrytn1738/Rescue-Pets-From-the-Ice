@@ -96,16 +96,19 @@ function TapFeedback.TapDamage(): number
 end
 
 -- Your crystal and spark colours (ice upgrades, tool tier), your tool family's impact (SwingConfig: a hammer's
--- chunkier burst, a sword's extra sparks) and your tool's tier.
+-- chunkier burst, a sword's extra sparks), more and bigger chips by the tier's weight (SwingRules.Curve), and your
+-- tool's tier.
 local function colours(): (Color3, Color3, { Chips: number, ChipSize: number, Sparks: number }, number)
 	local data = ClientState.Data()
 	if not data then
 		return IceLooks.CrystalColour(0), IceLooks.ToolSparks[1], SwingConfig.Family("Pick").Impact, 1
 	end
-	local tier = EconomyRules.ToolLookTier(data) -- (an exclusive tool: its own look, 19 or 20, and its borrowed swing)
+	local tier = EconomyRules.ToolLookTier(data) -- (an exclusive tool: its own look, 19 or 20, a little past tier 18's weight)
 	local tool = UpgradeConfig.ToolLook(tier)
+	local impact = SwingConfig.Swing(tool and tool.Family, tier).Impact
+	local curve = SwingRules.Curve(tier)
 	return IceLooks.CrystalColour(EconomyRules.IceTiersTotal(data)), IceLooks.ToolSparks[tier] or IceLooks.ToolSparks[1],
-		SwingConfig.Swing(tool and tool.Family, tool and tool.SwingTier or tier).Impact, tier
+		{ Chips = impact.Chips * curve.ChipCount, ChipSize = impact.ChipSize * curve.ChipSize, Sparks = impact.Sparks * curve.ChipCount }, tier
 end
 
 -- Ice chips, crystal bits and pick sparks out of the spot you hit ---------------------------------------------

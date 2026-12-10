@@ -11,6 +11,7 @@ Branch `swings`. Updated after each step. The plan is `SWING_SPEC.md`; checkpoin
 | Hips | 009185a, 0585bfd | The stances start from Roblox's R15 idle (`design.py` `IDLE`): the hips sink, lowest at contact, never above the idle. The sword's overhead slash: arm 14° further out, hilt clear of the head on every sword (0.02–0.06), arc unchanged (148°). Reach re-measured | `specs.py check`, `reach`, swing specs |
 | 6 | 131644d | Hit-stop (swing and stance freeze on the contact pose; the block holds its squash; chips launch after, 15% faster), the nudge along each variant's strike with a roll kick, the smear on every tool, the whoosh's place | swing specs; Play: the track frozen 35–45 ms at contact, the smear from the strike's start to contact + 40 ms, no errors |
 | 7 | 5bb5e94 | The cancel window, rate-fitted single swings, the fast chops (designed offline, `specs.py fast`), the accent, deadline timing | swing specs (10,138 checks); Play: 10/s 60/60 contacts counted (the last 80 ms after the last click), 8/s 40/40, 12/s 35 of 36 (one over-cap click dropped by the full buffer), 4/s singles |
+| 8 | (this commit) | Weight by tier: w = (tier − 1) / 17 drives playback, hit-stop, nudge, chips, smear and pitch (`SwingConfig.Weight`); the Strong and Heavy steps are gone, each variant's Heavy pose set blends in at weight w (Roblox track weights). The exclusive tools weigh by their look tier (19, 20: w 1.06, 1.12); `SwingTier` removed. The reach check plays the same blend | swing specs, Daily, Pick (9,768 checks); `specs.py built`: every contact −0.15 to +0.05 of the ice; Play: tier 1 the variant alone, tier 10 0.47/0.53 at speed 0.77, tier 18 the Heavy set at 0.65; 10/s at tier 18 40/40 counted; the Twinblade 18/18 at 6/s; no errors |
 
 ## Notes for the developer
 
@@ -22,7 +23,10 @@ Branch `swings`. Updated after each step. The plan is `SWING_SPEC.md`; checkpoin
 
 ## Still to do
 
-- 8 weight by tier, 9 sound (the WAV preview pack, nothing uploaded), 9b the Rhythm Streak, then checkpoint 3 (the "after" recordings with 12 taps/s takes, the sound pack, the copies in `swings-preview/`, run_specs and both audits, back to main).
+- 9 sound (the WAV preview pack, nothing uploaded), 9b the Rhythm Streak, then checkpoint 3 (the "after" recordings with 12 taps/s takes, the sound pack, the copies in `swings-preview/`, run_specs and both audits, back to main).
+
+- Not done from SWING_SPEC section 8: the Twinblade's fast chop alternating its two blades, and the Scythe's arc 20° bigger. Both need their own pose sets (and uploads); left for after checkpoint 3.
+- The uploaded `<Variant>Heavy` animations are still the old stretched heavy swings: a live server would blend those with the new light poses until the swings are uploaded again. Studio builds every animation from the poses, so Studio and the recordings show the new ones.
 
 ## To look at by eye
 

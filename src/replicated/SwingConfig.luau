@@ -1454,17 +1454,14 @@ local AUTHORED = {
 }
 -- END GENERATED POSES
 
--- Weightier swings for the bigger tools (docs/GAME_DESIGN.md, "How each family swings"). The same moves, never a
--- different one: tiers 1-10 swing as their family; 11-13 a stronger step (the same animations, a stronger camera nudge
--- and impact burst); 14-18 the family's Heavy swing: its own animations ("<Variant>Heavy" and "<Variant>HeavyStance",
--- made from the family's poses below), the time stretched (Stretch), a hang at the top of the wind-up (Hang seconds,
--- carved from the stretched wind-up: the hammer's own hang grows to it), the wind-up's turn from the contact pose
--- bigger (Arc: the same contact, so the tool still lands on the ice; the torso kept inside its Bend), the pelvis turning
--- further at the top (Hip), a stronger nudge (none with reduced effects: Effects.Nudge) and a bigger impact burst.
+-- The Heavy pose set (SWING_SPEC section 8): every variant's "<Variant>Heavy" and "<Variant>HeavyStance", on the same
+-- timeline as the variant, the wind-up's turn from the contact pose Arc times as big (the same contact, so the tool still
+-- lands on the ice; the torso kept inside its Bend) and the stance's turn and drop Hip times as big. A tool of weight w
+-- plays the variant at weight 1 - w and its Heavy set at w (blended: SwingConfig.Swing); slower, longer stops and
+-- stronger effects come from the weight curve (SwingConfig.Weight, SwingRules.Curve). FromTier: the review tools' heavy
+-- strips start there (nothing in the game reads it).
 SwingConfig.Weights = {
-	Strong = { FromTier = 11, Nudge = 1.3, Impact = 1.25 },
-	Heavy = { FromTier = 14, Stretch = 1.45, Hang = 0.03, Arc = 1.08, Hip = 1.5, Nudge = 1.6, NudgeSeconds = 1.25,
-		Impact = { Chips = 1.6, ChipSize = 1.2, Sparks = 1.4 }, MaxNudge = 0.6 },
+	Heavy = { Arc = 1.08, Hip = 1.5, FromTier = 14 },
 }
 
 -- Poses k times as far from `base` (each part's angles and Move; parts missing from base count from 0).
@@ -1519,29 +1516,6 @@ local function reshaped(frames, reshape)
 	return out
 end
 
--- The heavy version of a family's swing or stance: the times stretched, a hang at the top (a keyframe added where
--- the family has none), the wind-up's poses from reshape(frame, extra) (extra: 1.03 for an added hang, a breath more).
-local function heavyOf(frames, family, reshape)
-	local w = SwingConfig.Weights.Heavy
-	local hasHang = frameOf(frames, "Hang") ~= nil
-	local strikeAt = family.WindUpEnd * w.Stretch -- (the strike starts here: the end of the hang)
-	local out = {}
-	for _, frame in frames do
-		local time = frame.Time * w.Stretch
-		if frame.Phase == "Top" then
-			table.insert(out, { Time = math.min(time, strikeAt - w.Hang), Ease = "Out", Phase = "Top",
-				Markers = if hasHang then frame.Markers else nil, Poses = reshape(frame, 1) })
-			if not hasHang then
-				table.insert(out, { Time = strikeAt, Ease = "In", Phase = "Hang", Markers = frame.Markers, Poses = reshape(frame, 1.03) })
-			end
-		else
-			local poses = if frame.Phase == "Hang" then reshape(frame, 1) else frame.Poses
-			table.insert(out, { Time = time, Ease = frame.Ease, Phase = frame.Phase, Markers = frame.Markers, Poses = poses })
-		end
-	end
-	return out
-end
-
 -- Each family's phase boundaries: { 0, the top, the hang's end (the strike starts), contact, rebound's end, end }.
 local function boundaries(phases)
 	local hang = phases.Hang or 0
@@ -1585,8 +1559,8 @@ local function retime(frames, from, to)
 end
 
 -- Works out every swing from the tunable numbers: each family's times from its Phases (and its runtime Timing), its
--- variants' and stances' poses (Body) retimed to them, its hold loop, the Heavy (tiers 14-18) and Strong (11-13)
--- swings. Run at load (after SwingTuning) and by the Swing Lab after each change.
+-- variants' and stances' poses (Body) retimed to them, its hold loop, its Heavy pose set and its fast chops. Run at
+-- load (after SwingTuning) and by the Swing Lab after each change.
 function SwingConfig.Rebuild()
 	local R15 = {}
 	local w = SwingConfig.Weights.Heavy
@@ -1604,9 +1578,8 @@ function SwingConfig.Rebuild()
 		family.Hold = familyName .. "Hold"
 		local arm = { RightUpperArm = hold.RightUpperArm, RightLowerArm = hold.RightLowerArm, RightHand = hold.RightHand }
 		R15[family.Hold] = { { Time = 0, Ease = "Out", Phase = "Hold", Poses = arm }, { Time = 1, Ease = "Out", Phase = "Hold", Poses = arm } }
-		family.Heavy, family.Strong = nil, nil
-		local heavy = table.clone(family)
-		heavy.Variants = {}
+		family.Heavy = nil
+		local heavy = { Variants = {}, Weight = "Heavy", WindUpEnd = family.WindUpEnd, ImpactAt = family.ImpactAt, Length = family.Length }
 		for _, variant in family.Variants do
 			local authored = AUTHORED[variant]
 			local contactPoses = frameOf(authored, "Contact").Poses
@@ -1625,24 +1598,21 @@ function SwingConfig.Rebuild()
 			end
 			R15[variant] = retime(swing, AUTHORED_AT[familyName], at)
 			R15[variant .. "Stance"] = retime(stance, AUTHORED_AT[familyName], at)
-			-- heavy (tiers 14-18)
+			-- the Heavy set (blended in by the tier's weight): the same timeline, a bigger wind-up and hips
 			local light = R15[variant]
-			R15[variant .. "Heavy"] = heavyOf(light, family, function(frame, extra)
-				return withinBend(scaledPoses(frame.Poses, frameOf(light, "Contact").Poses, w.Arc * extra), family.Bend)
+			local lightContact = frameOf(light, "Contact").Poses
+			R15[variant .. "Heavy"] = reshaped(light, function(frame)
+				return withinBend(scaledPoses(frame.Poses, lightContact, w.Arc), family.Bend)
 			end)
-			R15[variant .. "HeavyStance"] = heavyOf(R15[variant .. "Stance"], family, function(frame)
-				return scaledPoses(frame.Poses, STANCE_REST, w.Hip)
-			end)
+			local heavyStance = {}
+			for _, frame in R15[variant .. "Stance"] do
+				local copy = table.clone(frame)
+				copy.Poses = scaledPoses(frame.Poses, STANCE_REST, w.Hip)
+				table.insert(heavyStance, copy)
+			end
+			R15[variant .. "HeavyStance"] = heavyStance
 			table.insert(heavy.Variants, variant .. "Heavy")
 		end
-		heavy.Length = family.Length * w.Stretch
-		heavy.WindUpEnd = family.WindUpEnd * w.Stretch
-		heavy.ImpactAt = family.ImpactAt * w.Stretch
-		heavy.Nudge = { Strength = math.min(family.Nudge.Strength * w.Nudge, w.MaxNudge), Seconds = family.Nudge.Seconds * w.NudgeSeconds,
-			Roll = family.Nudge.Roll * w.Nudge }
-		heavy.Impact = { Chips = family.Impact.Chips * w.Impact.Chips, ChipSize = family.Impact.ChipSize * w.Impact.ChipSize,
-			Sparks = family.Impact.Sparks * w.Impact.Sparks }
-		heavy.Weight = "Heavy"
 		family.Heavy = heavy
 		-- the fast chops (Rhythm.Fast): authored at 30 ms / 55 ms / 100 ms, retimed to the tunable times
 		local fast = SwingConfig.Rhythm.Fast
@@ -1653,15 +1623,7 @@ function SwingConfig.Rebuild()
 			local name = family.Fast[side]
 			R15[name] = retime(AUTHORED[name], FAST_AUTHORED_AT, chopAt)
 		end
-		local strong = table.clone(family)
-		strong.Heavy = nil
-		strong.Nudge = { Strength = family.Nudge.Strength * SwingConfig.Weights.Strong.Nudge, Seconds = family.Nudge.Seconds,
-			Roll = family.Nudge.Roll * SwingConfig.Weights.Strong.Nudge }
-		strong.Impact = { Chips = family.Impact.Chips * SwingConfig.Weights.Strong.Impact,
-			ChipSize = family.Impact.ChipSize * SwingConfig.Weights.Strong.Impact, Sparks = family.Impact.Sparks * SwingConfig.Weights.Strong.Impact }
-		strong.Weight = "Strong"
-		family.Strong = strong
-		family.Weight = "Normal"
+		family.Weight = "Light"
 	end
 	SwingConfig.R15 = R15
 	SwingConfig.Holds = HOLD
@@ -1720,17 +1682,12 @@ function SwingConfig.Family(name: string?)
 	return SwingConfig.Families[name or "Pick"] or SwingConfig.Families.Pick
 end
 
--- The swing a tool of this family and tier plays: the family's own (tiers 1-10), its Strong step (11-13) or its Heavy
--- swing (14-18).
+-- The swing a tool of this family and tier plays: the family's own, and how much of its Heavy pose set blends in (the
+-- tier's weight w, 0 at tier 1 to 1 at tier 18; the exclusive tools' tiers 19-20 the Heavy set alone).
 function SwingConfig.Swing(name: string?, tier: number?)
 	local family = SwingConfig.Family(name)
-	tier = tier or 1
-	if tier >= SwingConfig.Weights.Heavy.FromTier then
-		return family.Heavy
-	elseif tier >= SwingConfig.Weights.Strong.FromTier then
-		return family.Strong
-	end
-	return family
+	local w = math.max(0, ((tier or 1) - 1) / (SwingConfig.WeightTier - 1))
+	return family, math.min(w, 1)
 end
 
 -- The length of the animation `name` (its last keyframe).
@@ -1784,6 +1741,13 @@ local TUNABLES = {
 	{ Path = "Weight.Smear.LifetimeGrowth", Group = "Trail", Label = "smear: longer by tier 18", Min = 0, Max = 0.2, Step = 0.01, Unit = "s" },
 	{ Path = "Smear.AfterContact", Group = "Trail", Label = "smear: on after the contact", Min = 0, Max = 0.1, Step = 0.005, Unit = "s" },
 	{ Path = "Smear.Base", Group = "Trail", Label = "smear: inner edge (x the tip's height)", Min = 0.2, Max = 0.95, Step = 0.05, Unit = "x" },
+	{ Path = "Weight.Playback", Group = "Weight", Label = "slower by tier 18 (x 1 + this)", Min = 0, Max = 1, Step = 0.05, Unit = "x" },
+	{ Path = "Weight.HitStop", Group = "Weight", Label = "longer hit-stop by tier 18", Min = 0, Max = 1.5, Step = 0.05, Unit = "x" },
+	{ Path = "Weight.Nudge", Group = "Weight", Label = "stronger nudge by tier 18", Min = 0, Max = 3, Step = 0.1, Unit = "x" },
+	{ Path = "Weight.ChipCount", Group = "Weight", Label = "more chips by tier 18", Min = 0, Max = 2, Step = 0.05, Unit = "x" },
+	{ Path = "Weight.ChipSize", Group = "Weight", Label = "bigger chips by tier 18", Min = 0, Max = 1, Step = 0.05, Unit = "x" },
+	{ Path = "Weights.Heavy.Arc", Group = "Weight", Label = "heavy set: arc size", Min = 1, Max = 1.4, Step = 0.01, Unit = "x", Poses = true },
+	{ Path = "Weights.Heavy.Hip", Group = "Weight", Label = "heavy set: hips", Min = 1, Max = 2, Step = 0.05, Unit = "x", Poses = true },
 	{ Path = "Rhythm.BufferSize", Group = "Rhythm", Label = "click buffer", Min = 0, Max = 3, Step = 1, Unit = "" },
 	{ Path = "Rhythm.BufferMaxAge", Group = "Rhythm", Label = "buffer age", Min = 0.1, Max = 0.6, Step = 0.01, Unit = "s" },
 	{ Path = "Rhythm.CancelAfter", Group = "Rhythm", Label = "cancel window after the stop", Min = 0, Max = 0.1, Step = 0.005, Unit = "s" },
@@ -1801,13 +1765,6 @@ local TUNABLES = {
 	{ Path = "Rhythm.Fast.AccentDb", Group = "Rhythm", Label = "chop: accent's volume (dB)", Min = 0, Max = 6, Step = 0.5, Unit = "" },
 	{ Path = "Rhythm.Fast.TierSlow", Group = "Rhythm", Label = "chop: slower by tier 18", Min = 0, Max = 0.5, Step = 0.05, Unit = "x" },
 	{ Path = "Rhythm.Fast.ReturnSeconds", Group = "Rhythm", Label = "after the last chop: back to the hold", Min = 0.1, Max = 0.4, Step = 0.01, Unit = "s" },
-	{ Path = "Weights.Strong.Nudge", Group = "Weight", Label = "strong (11-13): nudge", Min = 1, Max = 2, Step = 0.05, Unit = "x" },
-	{ Path = "Weights.Strong.Impact", Group = "Weight", Label = "strong (11-13): impact", Min = 1, Max = 2, Step = 0.05, Unit = "x" },
-	{ Path = "Weights.Heavy.Stretch", Group = "Weight", Label = "heavy (14-18): stretch", Min = 1, Max = 1.8, Step = 0.01, Unit = "x", Poses = true },
-	{ Path = "Weights.Heavy.Hang", Group = "Weight", Label = "heavy: hang at the top", Min = 0.005, Max = 0.08, Step = 0.005, Unit = "s", Poses = true },
-	{ Path = "Weights.Heavy.Arc", Group = "Weight", Label = "heavy: arc size", Min = 1, Max = 1.4, Step = 0.01, Unit = "x", Poses = true },
-	{ Path = "Weights.Heavy.Hip", Group = "Weight", Label = "heavy: hips", Min = 1, Max = 2, Step = 0.05, Unit = "x", Poses = true },
-	{ Path = "Weights.Heavy.Nudge", Group = "Weight", Label = "heavy: nudge", Min = 1, Max = 2.5, Step = 0.05, Unit = "x" },
 }
 
 local function pathKeys(path: string)

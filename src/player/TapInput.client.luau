@@ -111,14 +111,14 @@ if game:GetService("RunService"):IsStudio() then
 	contactEvent.Parent = script
 end
 
--- The held tool's family and the tier it swings as (an exclusive tool borrows a tier's swing: SwingTier).
+-- The held tool's family and tier (an exclusive tool: its look tier, 19 or 20).
 local function heldSwing(): (string?, number?)
 	local tool = player.Character and player.Character:FindFirstChild(PickSwing.ToolName)
 	if not tool then
 		return nil, nil
 	end
 	local family = tool:GetAttribute("Family")
-	local tier = tool:GetAttribute("SwingTier") or tool:GetAttribute("Tier")
+	local tier = tool:GetAttribute("Tier")
 	return if type(family) == "string" then family else nil, if type(tier) == "number" then tier else nil
 end
 

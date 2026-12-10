@@ -532,7 +532,7 @@ end
 function PlotService.ArrivalCFrame(index: number, player: Player?): CFrame
 	local tool = player and player.Character and player.Character:FindFirstChild("IceTool")
 	local family = tool and tool:GetAttribute("Family")
-	local tier = tool and (tool:GetAttribute("SwingTier") or tool:GetAttribute("Tier"))
+	local tier = tool and tool:GetAttribute("Tier")
 	local strike = SwingRules.StrikeDistance(if type(family) == "string" then family else nil, if type(tier) == "number" then tier else nil)
 	local z = blockHalf(player) + strike
 	local up = MapConfig.PlotCFrame(index).UpVector

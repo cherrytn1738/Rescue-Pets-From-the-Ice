@@ -360,11 +360,10 @@ def built():
     block = block[:block.index("\n\t},")]
     for fam_name, body in re.findall(r"(\w+) = \{ (\[[^}]*)\}", block):
         measured[fam_name] = {int(a): float(b) for a, b in re.findall(r"\[(\d+)\] = ([\d.]+)", body)}
-    swing_tier = {19: 13, 20: 14}
     worst = []
     for tier, F in sorted(tiers().items()):
         fam = data["Families"][F]
-        heavy = swing_tier.get(tier, tier) >= 14
+        heavy = tier >= 14  # (the Heavy pose set blends in by the tier's weight: from 14 it's the larger share; 19, 20 alone)
         hit = fam["HeavyImpactAt"] if heavy else fam["ImpactAt"]
         top = fam["HeavyWindUpEnd"] if heavy else fam["WindUpEnd"]
         strike = measured[F][tier]

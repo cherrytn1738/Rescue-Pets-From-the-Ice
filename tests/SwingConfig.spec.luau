@@ -209,39 +209,30 @@ return function(sources)
 	check(SwingConfig.Family("NoSuchFamily") == families.Pick and SwingConfig.Family(nil) == families.Pick, "an unknown family swings like a pick")
 	check(SwingConfig.BitSpin.Speed > 0 and SwingConfig.BitSpin.Seconds > 0 and SwingConfig.BitSpin.Seconds < 1, "a drill bit spins briefly on the hit")
 
-	-- Weightier swings: tiers 1-10 the family's own, 11-13 a stronger step, 14-18 the heavy version of the same moves
+	-- Weight by tier (section 8): every tier swings its family's moves, its Heavy pose set blended in by w (0 at tier 1,
+	-- 1 at tier 18), on the same timeline; slower and stronger come from the curve (SwingRules spec)
 	local weights = SwingConfig.Weights
-	check(weights.Strong.FromTier == 11 and weights.Heavy.FromTier == 14, "the strong step from tier 11, the heavy swing from tier 14")
 	for _, tool in UpgradeConfig.Tools do
-		local swing = SwingConfig.Swing(tool.Family, tool.Tier)
-		local expected = if tool.Tier >= 14 then "Heavy" elseif tool.Tier >= 11 then "Strong" else "Normal"
-		check(swing.Weight == expected, `{tool.Name} (tier {tool.Tier}) swings {expected}`)
+		local swing, blend = SwingConfig.Swing(tool.Family, tool.Tier)
+		check(swing == SwingConfig.Families[tool.Family], `{tool.Name} (tier {tool.Tier}) swings its family's moves`)
+		check(math.abs(blend - (tool.Tier - 1) / 17) < 1e-9, `{tool.Name}: the Heavy set blended in at {(tool.Tier - 1) / 17}`)
 		check(swing.Grip == SwingConfig.Families[tool.Family].Grip, tool.Name .. ": held with its family's grip")
 	end
+	check(select(2, SwingConfig.Swing("Sword", 19)) == 1 and select(2, SwingConfig.Swing("Axe", 20)) == 1, "the exclusive tools' tiers: the Heavy set alone")
 	for _, familyName in SwingConfig.FamilyOrder do
 		local family = SwingConfig.Families[familyName]
-		local strong, heavy = family.Strong, family.Heavy
-		check(strong.Variants == family.Variants and strong.Length == family.Length, familyName .. ": the strong step plays the same animations")
-		check(strong.Nudge.Strength > family.Nudge.Strength and strong.Impact.Chips > family.Impact.Chips, familyName .. ": ...with a stronger nudge and impact")
-		check(#heavy.Variants == #family.Variants, familyName .. ": a heavy version of every variant")
-		check(heavy.Hold == family.Hold, familyName .. ": the heavy swing starts from the same hold")
+		local heavy = family.Heavy
+		check(#heavy.Variants == #family.Variants, familyName .. ": a Heavy set of every variant")
+		check(heavy.ImpactAt == family.ImpactAt and heavy.Length == family.Length, familyName .. ": the Heavy set on the variants' own timeline (they blend)")
+		check(family.ImpactAt * (1 + SwingConfig.Weight.Playback) <= 0.145, `{familyName}: the contact at most 145 ms after the click at tier 18`)
 		for index, name in heavy.Variants do
 			check(name == family.Variants[index] .. "Heavy", familyName .. ": " .. name .. " is the heavy " .. family.Variants[index])
-		end
-		check(heavy.Length > family.Length and heavy.WindUpEnd > family.WindUpEnd and heavy.ImpactAt > family.ImpactAt,
-			familyName .. ": the heavy swing winds up longer")
-		check(math.abs(heavy.ImpactAt - family.ImpactAt * weights.Heavy.Stretch) < 1e-9, familyName .. ": the heavy contact on the stretched timeline")
-		check(heavy.ImpactAt <= 0.145, `{familyName}: the heavy contact at most 145 ms after the click ({math.floor(heavy.ImpactAt * 1000 + 0.5)})`)
-		check(heavy.Nudge.Strength > strong.Nudge.Strength and heavy.Nudge.Strength <= weights.Heavy.MaxNudge, familyName .. ": the heavy nudge is the strongest, within its cap")
-		check(heavy.Impact.Chips > strong.Impact.Chips and heavy.Impact.ChipSize > family.Impact.ChipSize and heavy.Impact.Sparks > family.Impact.Sparks,
-			familyName .. ": the heavy impact burst is the biggest")
-		for index, name in heavy.Variants do
-			local frames = checkSwing(name, family, familyName, heavy.Length, heavy.ImpactAt, heavy.WindUpEnd)
+			local frames = checkSwing(name, family, familyName, family.Length, family.ImpactAt, family.WindUpEnd)
 			local normal = SwingConfig.R15[family.Variants[index]]
-			local hasHang = phase(normal, "Hang") ~= nil
-			check(#frames == #normal + (if hasHang then 0 else 1), name .. ": the same keyframes, plus a hang at the top")
-			local top, hang = phase(frames, "Top"), phase(frames, "Hang")
-			check(hang and hang.Time - top.Time >= weights.Heavy.Hang - 1e-9, `{name}: it hangs at least {weights.Heavy.Hang * 1000} ms at the top`)
+			check(#frames == #normal, name .. ": the same keyframes as the light swing")
+			for i, frame in frames do
+				check(math.abs(frame.Time - normal[i].Time) < 1e-9, name .. ": at the same times (they blend)")
+			end
 			local contact, normalContact = phase(frames, "Contact").Poses, phase(normal, "Contact").Poses
 			for part, entry in normalContact do
 				check(same(contact[part], entry), `{name}: {part} at contact as the light swing (the tool still lands on the ice)`)
@@ -253,9 +244,10 @@ return function(sources)
 				return math.abs(at[1] - hit[1]) + math.abs(at[2] - hit[2]) + math.abs(at[3] - hit[3])
 			end
 			check(reach(frames) > reach(normal), name .. ": a bigger wind-up")
-			local heavyTurn = phase(SwingConfig.R15[SwingConfig.StanceOf(name)], "Top").Poses.LowerTorso[2]
-			local lightTurn = phase(SwingConfig.R15[SwingConfig.StanceOf(family.Variants[index])], "Top").Poses.LowerTorso[2]
-			check(math.abs(heavyTurn) > math.abs(lightTurn), name .. ": the hips turn further")
+			local heavyStance = SwingConfig.R15[SwingConfig.StanceOf(name)]
+			local lightStance = SwingConfig.R15[SwingConfig.StanceOf(family.Variants[index])]
+			check(math.abs(phase(heavyStance, "Top").Poses.LowerTorso[2]) > math.abs(phase(lightStance, "Top").Poses.LowerTorso[2]), name .. ": the hips turn further")
+			check(phase(heavyStance, "Contact").Poses.LowerTorso.Move[2] < phase(lightStance, "Contact").Poses.LowerTorso.Move[2], name .. ": the knees drop deeper")
 		end
 	end
 
@@ -308,7 +300,8 @@ return function(sources)
 	end
 	check(hitAt, "...the strike's keyframe on the new contact")
 	check(math.abs(after[#after].Time - pick.Length) < 1e-9, "...and the last keyframe on the swing's end")
-	check(math.abs(pick.Heavy.ImpactAt - pick.ImpactAt * lab.Weights.Heavy.Stretch) < 1e-9, "the heavy swing follows it")
+	check(math.abs(pick.Heavy.ImpactAt - pick.ImpactAt) < 1e-9 and math.abs(phase(lab.R15.OverheadHeavy, "Contact").Time - pick.ImpactAt) < 1e-9,
+		"the Heavy set follows it")
 	local stance = lab.R15.OverheadStance
 	check(math.abs(stance[#stance].Time - pick.Length) < 1e-9 and math.abs(phase(stance, "Contact").Time - pick.ImpactAt) < 1e-9, "...and so does the stance")
 	-- a bigger arc: the top turns further from the contact pose, the contact stays where it was
@@ -322,7 +315,10 @@ return function(sources)
 	check(phase(lab.R15.OverheadStance, "Top").Poses.LowerTorso[2] == 0, "Body.Hip 0: no pelvis turn")
 	lab.Apply({ ["Families.Pick.Nudge.Strength"] = 99, ["Rhythm.BufferSize"] = 2.4 })
 	check(pick.Nudge.Strength == 1 and lab.Rhythm.BufferSize == 2, "a value is kept inside its range and on a whole step")
-	check(lab.Families.Pick.Strong.Nudge.Strength > pick.Nudge.Strength, "the strong step is worked out again from it")
+	local topHeavy = phase(lab.R15.OverheadHeavy, "Top").Poses.RightUpperArm[1]
+	lab.Apply({ ["Weights.Heavy.Arc"] = 1.3 })
+	check(math.abs(phase(lab.R15.OverheadHeavy, "Top").Poses.RightUpperArm[1] - contactArm) > math.abs(topHeavy - contactArm),
+		"Weights.Heavy.Arc: the Heavy set's wind-up is worked out again from it")
 
 	return passed
 end

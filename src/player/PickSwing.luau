@@ -31,7 +31,9 @@ replicate from its owner). The plan is store-assets/visual-review/swings/SWING_S
    the stop ends (TapFeedback).
  * At the strike's start (the wind-up's end): the whoosh (SwingSounds.Whoosh).
  * Every tool draws its smear from the strike's start to just after the contact (ToolFX.Smear).
- * The bigger tools swing heavier (SwingConfig.Swing: tiers 11-13 a stronger nudge, 14-18 the family's Heavy swing).
+ * The bigger tools swing heavier (section 8): the tier's weight w (SwingRules.Curve) blends the variant's Heavy pose set
+   in (the variant at 1 - w, "<Variant>Heavy" at w, their stances too), plays slower (x 1 + 0.55 w), stops longer and
+   kicks the camera harder; the chips grow in TapFeedback, the smear in ToolFX.
  * Swords and the magical tools draw a trail during the slash (ToolFX.Trail: the tool's SwingTrail, in the tier's
    spark colour; not with reduced effects). Other players see both through ToolFX too.
  * An R6 avatar, or a variant with no uploaded animation, gets the default tool slash instead (its contact
@@ -39,7 +41,7 @@ replicate from its owner). The plan is store-assets/visual-review/swings/SWING_S
  * Studio only, for the Swing Lab (SwingLab.client): PickSwing.SetAnimations({ [name] = temporary id }) plays those
    animations in place of the uploaded ones (poses being tuned: SwingAnimations.Register); PickSwing.SetTimeScale(k)
    plays everything k times as fast (0.25: slow motion: the swing, its contact, the nudge and the trail);
-   PickSwing.ForceVariant(name?) plays only that variant (its Heavy version on a heavy swing; nil: they take turns).
+   PickSwing.ForceVariant(name?) plays only that variant (blended with its Heavy set by the tier; nil: they take turns).
 ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -160,8 +162,8 @@ end
 -- The hit-stop is over: the swing (and its stance) play on; its cancel window opens CancelAfter later.
 local function release(swing)
 	if current == swing then
-		for _, track in { swing.track, swing.stance } do
-			if track and track.IsPlaying then
+		for _, track in swing.tracks do
+			if track.IsPlaying then
 				track:AdjustSpeed(swing.speed)
 			end
 		end
@@ -180,14 +182,14 @@ local function contact(swing)
 	local hitStop = 0
 	if swing.family and tool and tool.Parent then
 		hitStop = swing.hitStop
-		for _, track in { swing.track, swing.stance } do
-			if track and track.IsPlaying then
+		for _, track in swing.tracks do
+			if track.IsPlaying then
 				track.TimePosition = swing.contactAt -- (exactly on the contact pose: the delay lands a frame late)
 				track:AdjustSpeed(0)
 			end
 		end
 		local nudge = swing.family.Nudge
-		local share = if swing.chop then RHYTHM.Fast.Nudge else 1
+		local share = swing.nudge * (if swing.chop then RHYTHM.Fast.Nudge else 1)
 		Effects.Nudge(nudge.Strength * share, nudge.Seconds / timeScale, swing.direction, (nudge.Roll or 0) * share * swing.rollSign)
 		ToolFX.SpinBit(tool)
 	end
@@ -229,7 +231,7 @@ end
 
 function start(click)
 	local onContact = click.contact
-	local swing = { onContact = onContact, contacted = false, free = false, hitStop = 0, speed = 1 }
+	local swing = { onContact = onContact, contacted = false, free = false, hitStop = 0, speed = 1, tracks = {}, nudge = 1 }
 	local previous = current
 	current = swing
 	local character = player.Character
@@ -242,18 +244,20 @@ function start(click)
 	swing.tool = tool
 	local tracks = tracksFor(character)
 	local familyKey = tool:GetAttribute("Family") or "Pick"
-	local base = SwingConfig.Family(familyKey)
-	-- (tiers 14-18: the heavy swing; an exclusive tool borrows a tier's swing: SwingTier)
-	local tier = tool:GetAttribute("SwingTier") or tool:GetAttribute("Tier") or 1
-	local family = SwingConfig.Swing(familyKey, tier)
-	if tracks and not tracks[family.Variants[1]] then
-		family = base -- (a heavy swing not uploaded yet: the family's own)
-	end
+	-- (the tier's weight: its Heavy pose set blended in, slower, longer stops; an exclusive tool's look tier, 19 or 20,
+	-- weighs a little more than tier 18)
+	local tier = tool:GetAttribute("Tier") or 1
+	local family, blend = SwingConfig.Swing(familyKey, tier)
+	local base = family
+	local curve = SwingRules.Curve(tier)
+	swing.nudge = curve.Nudge
 	local now = os.clock()
 	local waited = math.max(0, now - (click.at or now)) * timeScale
 	local gap = rhythm:Gap()
 	local following = previous ~= nil and previous.track ~= nil and previous.track.IsPlaying
 	local variant, track, stanceName, fade
+	local plays = {} -- { track, weight } (a single swing: the variant and its Heavy set, blended by the tier's weight)
+	local stanceNames = {}
 	local timeline -- { WindUpEnd, ImpactAt, Length } of what plays
 	local speed
 	local chopping = click.mode == "Fast" and tracks ~= nil and tracks[base.Fast.Left] ~= nil and tracks[base.Fast.Right] ~= nil
@@ -262,6 +266,7 @@ function start(click)
 		local side, accent = rhythm:Chop()
 		variant = base.Fast[side]
 		track = tracks[variant]
+		plays = { { track, 1 } }
 		timeline = base.Fast
 		swing.chop, swing.accent = true, accent
 		local stop = if accent then RHYTHM.Fast.AccentStop else RHYTHM.Fast.HitStop
@@ -270,16 +275,13 @@ function start(click)
 		swing.direction, swing.rollSign = strikeOf(base, "Fast" .. side)
 		fade = RHYTHM.FollowBlend / timeScale
 	else
-		local familyName = familyKey .. family.Weight
+		local familyName = familyKey
 		local sameFamily = lastFamily == familyName
 		variant = SwingConfig.NextVariant(family, if sameFamily then lastVariant else nil)
-		track = tracks and tracks[variant]
-		if forcedVariant then
-			local wanted = if family.Weight == "Heavy" then forcedVariant .. "Heavy" else forcedVariant
-			if table.find(family.Variants, wanted) and tracks and tracks[wanted] then
-				variant, track = wanted, tracks[wanted]
-			end
+		if forcedVariant and table.find(family.Variants, forcedVariant) then
+			variant = forcedVariant
 		end
+		track = tracks and tracks[variant]
 		if not track then
 			defaultSlash(tool)
 			began(click, SwingConfig.DefaultSlashContact)
@@ -288,30 +290,51 @@ function start(click)
 		end
 		lastVariant, lastFamily = variant, familyName
 		timeline = family
-		local stop = family.HitStop * SwingRules.Curve(tier).HitStop
+		local stop = family.HitStop * curve.HitStop
 		swing.hitStop = stop / timeScale
-		speed = SwingRules.SwingSpeed(family.ImpactAt, stop, 1, gap, waited, RHYTHM) * timeScale
+		speed = SwingRules.SwingSpeed(family.ImpactAt, stop, 1 / curve.Playback, gap, waited, RHYTHM) * timeScale
 		swing.direction, swing.rollSign = strikeOf(family, variant)
 		stanceName = SwingConfig.StanceOf(variant)
 		fade = (if following then RHYTHM.FollowBlend else SwingConfig.FadeIn) / timeScale
+		local heavyTrack = tracks[variant .. "Heavy"]
+		if heavyTrack and blend >= 1 then
+			plays = { { heavyTrack, 1 } }
+		elseif heavyTrack and blend > 0 then
+			plays = { { track, 1 - blend }, { heavyTrack, blend } }
+		else
+			plays = { { track, 1 } }
+		end
+		stanceNames = { [stanceName] = 1 - blend, [variant .. "HeavyStance"] = blend }
+		if not tracks[variant .. "HeavyStance"] then
+			stanceNames = { [stanceName] = 1 }
+		end
 	end
 	swing.family = family
 	swing.contactAt = timeline.ImpactAt
 	local root = character:FindFirstChild("HumanoidRootPart")
 	local standing = root and (root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude < SwingConfig.StanceWhenSlowerThan
-	local stance = if standing and stanceName then tracks[stanceName] else nil
+	if standing then
+		for name, weight in stanceNames do
+			if weight > 0 and tracks[name] then
+				table.insert(plays, { tracks[name], weight })
+			end
+		end
+	end
+	local playing = {}
+	for _, play in plays do
+		playing[play[1]] = true
+	end
 	for name, other in tracks do
-		if name ~= variant and name ~= stanceName and other.IsPlaying and not SwingConfig.IsHold(name) then
+		if not playing[other] and other.IsPlaying and not SwingConfig.IsHold(name) then
 			other:Stop(fade)
 		end
 	end
-	track:Play(fade, 1, speed)
-	track.TimePosition = 0
-	if stance then
-		stance:Play(fade, 1, speed)
-		stance.TimePosition = 0
+	for _, play in plays do
+		play[1]:Play(fade, play[2], speed)
+		play[1].TimePosition = 0
+		table.insert(swing.tracks, play[1])
 	end
-	swing.track, swing.stance, swing.speed = track, stance, speed
+	swing.track, swing.speed = track, speed
 	local function isCurrent()
 		return current == swing -- (not when the next swing already followed it)
 	end
@@ -402,14 +425,12 @@ function PickSwing.ContactDelay(): number
 		return 0
 	end
 	local tracks = tracksFor(character)
-	local family = SwingConfig.Swing(tool:GetAttribute("Family"), tool:GetAttribute("SwingTier") or tool:GetAttribute("Tier"))
-	if tracks and not tracks[family.Variants[1]] then
-		family = SwingConfig.Family(tool:GetAttribute("Family"))
-	end
+	local tier = tool:GetAttribute("Tier")
+	local family = SwingConfig.Swing(tool:GetAttribute("Family"), tier)
 	if not tracks or not next(tracks) then
 		return SwingConfig.DefaultSlashContact
 	end
-	return family.ImpactAt / timeScale
+	return family.ImpactAt * SwingRules.Curve(tier).Playback / timeScale
 end
 
 -- Drops the clicks waiting for the swing in progress (a cancelled dash).

@@ -30,6 +30,7 @@ end
 
 local SwingAnimations = require(ReplicatedStorage.SwingAnimations)
 local SwingConfig = require(ReplicatedStorage.SwingConfig)
+local SwingRules = require(ReplicatedStorage.SwingRules)
 local UpgradeConfig = require(ReplicatedStorage.UpgradeConfig)
 local ActionMenu = require(script.Parent:WaitForChild("ActionMenu"))
 local PickSwing = require(script.Parent:WaitForChild("PickSwing"))
@@ -281,8 +282,8 @@ local function refreshHeader()
 	local tier = heldTier()
 	local family = heldFamily()
 	tierText.Text = if tier then `Tier {tier}: {toolName(tier)}` else "Tier: no tool held"
-	local weight = SwingConfig.Swing(family, heldTool() and (heldTool():GetAttribute("SwingTier") or tier) or 1).Weight
-	familyText.Text = `{family} ({weight})`
+	local _, blend = SwingConfig.Swing(family, tier or 1)
+	familyText.Text = string.format("%s (heavy set %d%%)", family, math.floor(blend * 100 + 0.5))
 	variantText.Text = `Variant: {forced or "they take turns"}`
 	if family ~= shownFamily then
 		shownFamily = family
@@ -423,8 +424,11 @@ local contactLine: TextLabel? = nil
 local function updateContact()
 	if contactLine then
 		local family = SwingConfig.Families[heldFamily()]
-		contactLine.Text = string.format("contact at %d ms; heavy (14-18) at %d ms; whole swing %d ms",
-			math.floor(family.ImpactAt * 1000 + 0.5), math.floor(family.Heavy.ImpactAt * 1000 + 0.5), math.floor(family.Length * 1000 + 0.5))
+		local tool = heldTool()
+		local tier = tool and tool:GetAttribute("Tier") or 1
+		contactLine.Text = string.format("contact at %d ms (tier 1), %d ms at this tier, %d at tier 18; whole swing %d ms",
+			math.floor(family.ImpactAt * 1000 + 0.5), math.floor(family.ImpactAt * SwingRules.Curve(tier).Playback * 1000 + 0.5),
+			math.floor(family.ImpactAt * SwingRules.Curve(18).Playback * 1000 + 0.5), math.floor(family.Length * 1000 + 0.5))
 	end
 end
 refreshSliders = function()

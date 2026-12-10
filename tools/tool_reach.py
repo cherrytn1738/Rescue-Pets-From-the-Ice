@@ -23,7 +23,7 @@ from run_specs import StudioMcp  # noqa: E402
 TOOLS = os.path.join(ROOT, "store-assets", "tools")
 # the exclusive tools (19-20) swing as a buyable tier of their family: measured on that tier's poses
 # (19 Frostfang Twinblade: tier 13's strong sword swing; 20 Aurora Scythe: tier 14's heavy axe swing)
-POSE_TIER = {19: 13, 20: 14}
+POSE_TIER = {19: 18, 20: 14}  # (the swing poses each exclusive tool is measured on offline: the heaviest of its family recorded)
 
 
 def frame(c):

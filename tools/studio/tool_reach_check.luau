@@ -98,10 +98,11 @@ for _, tier in TIERS do
 	end
 	local animator = character.Humanoid:FindFirstChildOfClass("Animator")
 	local info = UpgradeConfig.Tools[tier]
-	local family = SwingConfig.Swing(info.Family, tier) -- (the tier's own swing: 14-18 the heavy one)
+	-- the tier's own swing: its family's, with the Heavy pose set blended in by the tier's weight (as PickSwing plays it)
+	local family, blend = SwingConfig.Swing(info.Family, tier)
 	local body = { character:FindFirstChild("UpperTorso"), character:FindFirstChild("LowerTorso"), character:FindFirstChild("Head") }
 	for _, variant in family.Variants do
-		local function load(name)
+		local function load(name, weight)
 			local id = if SwingConfig.StudioBuildsPoses then SwingAnimations.Register(name, SwingConfig.R15[name])
 				elseif (SwingConfig.AnimationIds.R15[name] or 0) > 0 then "rbxassetid://" .. SwingConfig.AnimationIds.R15[name]
 				else nil
@@ -112,12 +113,17 @@ for _, tier in TIERS do
 			anim.AnimationId = id
 			local loaded = animator:LoadAnimation(anim)
 			loaded.Priority = Enum.AnimationPriority.Action4
-			loaded:Play(0)
+			loaded:Play(0, math.max(weight, 1e-3))
 			loaded:AdjustSpeed(0)
 			return loaded
 		end
-		local track = load(variant)
-		local stance = load(SwingConfig.StanceOf(variant))
+		local track = load(variant, 1 - blend)
+		local stance = load(SwingConfig.StanceOf(variant), 1 - blend)
+		local playing = { track, stance }
+		if blend > 0 then
+			table.insert(playing, load(variant .. "Heavy", blend))
+			table.insert(playing, load(variant .. "HeavyStance", blend))
+		end
 		if not track then
 			table.insert(lines, `T{tier} {variant}: no animation`)
 			continue
@@ -131,9 +137,8 @@ for _, tier in TIERS do
 		local length = track.Length > 0 and track.Length or family.Length
 		local t = 0
 		while t <= length do
-			track.TimePosition = t
-			if stance then
-				stance.TimePosition = t
+			for _, playingTrack in playing do
+				playingTrack.TimePosition = t
 			end
 			task.wait()
 			task.wait()
@@ -155,9 +160,8 @@ for _, tier in TIERS do
 			end
 			t += 0.03
 		end
-		track.TimePosition = family.ImpactAt
-		if stance then
-			stance.TimePosition = family.ImpactAt
+		for _, playingTrack in playing do
+			playingTrack.TimePosition = family.ImpactAt
 		end
 		task.wait()
 		task.wait()
@@ -172,9 +176,8 @@ for _, tier in TIERS do
 				end
 			end
 		end
-		track:Stop(0)
-		if stance then
-			stance:Stop(0)
+		for _, playingTrack in playing do
+			playingTrack:Stop(0)
 		end
 		table.insert(lines, string.format("T%-2d %-15s %-13s tip %+5.2f  deepest %+5.2f  avatar %+5.2f", tier, info.Name, variant, tipDist, deepest, avatarGap))
 	end
