@@ -106,6 +106,23 @@ order", one commit per step; never merged into main by Claude.
      sweep at ×1.4 (clear by 0.21–0.24; the Starbreaker touches, as its heavy SlashRight already does).
    - The pick (Overhead), hammer (Slam) and axe (ChopLeft) keep ×1.4. Every finisher's contact lands within the
      window. The arc is per family in `SwingConfig.Finisher.Arc` (Lab sliders).
+4. **Auto Pick, as built (step 11).** The server's tick hands its whole taps to `TapService.AutoSwings`, which spaces
+   them (`1 / rate`), takes each one's token from the player's bucket when it comes (an empty bucket shows nothing),
+   sends `AutoSwing { Id }` and lands it `AutoPickLead` later, then sets the player attribute `AutoSeq` = Id.
+   - The client predicts each auto tap's damage by its id (the ledger's `Expect`) until `AutoSeq` passes it
+     (`AckAuto`). An `AutoSeq` that arrives before the client's own contact (no lag in Studio, or a slow frame)
+     marks that id answered, so a late contact adds nothing.
+   - Riding (`SwingConfig.AutoPick.RideWindow` 0.5 s since your last hand click, or a dash on its way): it waits up
+     to `RideWait` (0.35 s) for your next contact that reaches the ice, then rides it; if none comes, the frost pick
+     shows it.
+   - A real swing needs you standing (slower than `StanceWhenSlowerThan`), within `Counts` of the strike distance and
+     facing the block (`FaceDot` 0.6), tool in hand. It is a single swing (never a fast chop), and it leaves the
+     click rate and the Rhythm Streak alone.
+   - The frost pick (`src/player/FrostPick.luau`, `SwingConfig.AutoPick.FrostPick`): a pale pick 1.8 studs long, made
+     of three client-only parts, that swings 75 degrees down onto the face towards the camera (a little below its
+     middle) in 0.1 s, holds 0.06 s and fades over 0.25 s. As a finisher it is 1.5 times bigger. Its contact has no
+     hit-stop and no nudge.
+   - Every Auto Pick contact plays the family's sounds 3 dB quieter (`AutoPick.Db`); a ride plays the tick.
 
 The aim is a tool swing that feels fluid and satisfying. The tool really hits the ice, and the hit lands at contact, not
 on the click. The body swings rather than crunches. There's a rhythm when tapping fast, and every tier feels a little

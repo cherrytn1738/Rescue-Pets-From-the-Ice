@@ -188,8 +188,27 @@ return function(sources)
 			return true
 		end },
 	}
+	local delays = {} -- the fake task.delay's queue: { at, callback }
+	local function runDelays(untilTime) -- (runs every delayed callback due by then, in time order)
+		while true do
+			table.sort(delays, function(a, b)
+				return a.at < b.at
+			end)
+			local first = delays[1]
+			if not first or first.at > untilTime then
+				return
+			end
+			table.remove(delays, 1)
+			clock = math.max(clock, first.at)
+			first.callback()
+		end
+	end
+	local fakeTask = setmetatable({ delay = function(seconds, callback)
+		table.insert(delays, { at = clock + seconds, callback = callback })
+	end }, { __index = task })
 	local chunk = assert(loadstring(sources.TapService, "TapService"))
 	setfenv(chunk, setmetatable({
+		task = fakeTask,
 		game = { GetService = function(_, name)
 			if name == "ReplicatedStorage" then
 				return modules
@@ -364,6 +383,45 @@ return function(sources)
 	onBatch(seqPlayer, 2, sentSeq, "lots")
 	check(attributes.Streak == 0 and lastExtra == 1, "a claim that isn't a number: no streak, no bonus")
 	check(attributes.TapSeq == sentSeq, "...and every batch still answered")
+
+	-- Auto Pick's swings (SWING_SPEC section 11): each shown first (GameEvent "AutoSwing"), landing AutoPickLead later, then
+	-- AutoSeq; from the same 10-a-second bucket as the player's own taps
+	local fired = {}
+	modules.FindFirstChild = function(_, name)
+		if name == "GameEvent" then
+			return { FireClient = function(_, who, kind, payload)
+				table.insert(fired, { who = who, kind = kind, id = payload and payload.Id, at = clock })
+			end }
+		end
+		return nil
+	end
+	local autoAttributes = {}
+	local autoPlayer = { Name = "Auto", UserId = 7, Parent = "Players", SetAttribute = function(_, key, value)
+		autoAttributes[key] = value
+		autoAttributes[key .. "At"] = clock
+	end }
+	landed = 0
+	clock += 10
+	local start = clock
+	TapService.AutoSwings(autoPlayer, 2, 0.5)
+	runDelays(start + 0.05)
+	check(#fired == 1 and fired[1].kind == "AutoSwing" and fired[1].id == 1 and fired[1].who == autoPlayer, "the first auto tap is shown at once (id 1)")
+	check(landed == 0 and autoAttributes.AutoSeq == nil, "...and hasn't landed yet")
+	runDelays(start + TAPS.AutoPickLead + 0.01)
+	check(landed == 1 and autoAttributes.AutoSeq == 1, "it lands AutoPickLead later, then AutoSeq = 1")
+	check(math.abs(autoAttributes.AutoSeqAt - start - TAPS.AutoPickLead) < 1e-9, "...AutoPickLead after it was shown")
+	runDelays(start + 2)
+	check(#fired == 2 and fired[2].id == 2 and math.abs(fired[2].at - start - 0.5) < 1e-9, "the second shown 0.5 s later (id 2)")
+	check(landed == 2 and autoAttributes.AutoSeq == 2, "...and landed")
+	TapService.Allow(autoPlayer, 1000) -- (the player's own taps used the whole bucket)
+	TapService.AutoSwings(autoPlayer, 1, 0.5)
+	runDelays(clock)
+	check(#fired == 2 and landed == 2, "an empty bucket: no auto tap, nothing shown")
+	TapService.AutoSwings(autoPlayer, 1, 0.5)
+	autoPlayer.Parent = nil
+	runDelays(clock + 1)
+	check(#fired == 2, "a player who left gets none")
+	modules.FindFirstChild = nil
 
 	-- Steady income (Economy.SteadyIncome: crystal bundles and the daily chest): the HUD's rate with the
 	-- permanent bonuses but no rushes, taps at least MonetizationConfig.BundleTapsPerSecond --------------------

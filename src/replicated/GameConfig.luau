@@ -20,6 +20,9 @@ return {
 		SampleSeconds = 0.1,
 		RangeGrace = 1,
 		RangeWait = 0.3,
+		-- Auto Pick (SWING_SPEC section 11): each tap is shown first (GameEvent "AutoSwing" to the owner, who swings) and
+		-- lands AutoPickLead seconds later, about a swing's contact time, so the HP drops with the contact
+		AutoPickLead = 0.12,
 	},
 
 	-- The PLOT button (the HUD; GoHome): the server moves you to your plot's tapping spot, facing your ice block, at most

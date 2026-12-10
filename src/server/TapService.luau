@@ -27,6 +27,10 @@ server:
    server takes.
 AddTaps(player, count) is the same path for taps the server makes itself; AutoTaps(player, count) lands the
 Auto Pick pass's taps through the same bucket (so with your own taps they never pass the cap), quietly.
+AutoSwings(player, count, spacing): Auto Pick's taps shown first (SWING_SPEC section 11): each, `spacing` seconds
+apart, takes its token from the bucket, tells the owner (GameEvent "AutoSwing", { Id }: their client swings, rides it on
+their own next contact, or strikes with the frost pick) and lands GameConfig.Taps.AutoPickLead seconds later; then the
+player attribute AutoSeq = its Id (the client's predicted HP for it ends there).
 ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -42,6 +46,8 @@ local PlayerData = require(script.Parent.PlayerData)
 local PlotService = require(script.Parent.PlotService)
 
 local TapService = {}
+
+local autoIds = {} -- [player] = the last Auto Pick swing's id
 
 local TAPS = GameConfig.Taps
 local MAX_BATCH = 1000 -- anything bigger isn't a tap count
@@ -86,6 +92,33 @@ function TapService.AutoTaps(player: Player, count: number): number
 	end
 	bucket.tokens -= allowed
 	return TapService.AddTaps(player, allowed, "AutoPick")
+end
+
+function TapService.AutoSwings(player: Player, count: number, spacing: number)
+	for i = 0, count - 1 do
+		task.delay(i * spacing, function()
+			if not player.Parent then -- (left)
+				return
+			end
+			local bucket = bucketOf(player)
+			if bucket.tokens < 1 then
+				return -- (your own taps used the cap: no auto tap, nothing shown)
+			end
+			bucket.tokens -= 1
+			local id = (autoIds[player] or 0) + 1
+			autoIds[player] = id
+			local gameEvent = ReplicatedStorage:FindFirstChild("GameEvent")
+			if gameEvent then
+				gameEvent:FireClient(player, "AutoSwing", { Id = id })
+			end
+			task.delay(TAPS.AutoPickLead, function()
+				if player.Parent then
+					TapService.AddTaps(player, 1, "AutoPick")
+					player:SetAttribute("AutoSeq", id)
+				end
+			end)
+		end)
+	end
 end
 
 -- Lands `count` taps on the player's block. Returns the damage dealt. source: analytics ("Taps" or
@@ -219,6 +252,7 @@ function TapService.Start()
 		nearAt[player] = nil
 		waiting[player] = nil
 		streaks[player] = nil
+		autoIds[player] = nil
 	end)
 end
 

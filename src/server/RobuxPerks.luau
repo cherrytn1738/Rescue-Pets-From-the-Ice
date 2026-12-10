@@ -14,7 +14,7 @@ never yields and never saves, the caller records the receipt and saves):
 Pass perks (GamePasses.Owns, so a bought, gifted or Studio-given pass all count):
  * CrystalMultiplier (2x Crystals, VIP) through Economy.AddExtra; Luck (Lucky Ice) is LuckService's;
    AutoTapsPerSecond (Auto Pick): every tick, the server taps for the player while
-   they're in their own plot (TapService.AutoTaps, inside the same 10-a-second cap). The VIP name tag is
+   they're in their own plot (TapService.AutoSwings: each shown as a swing first; inside the same 10-a-second cap). The VIP name tag is
    RankService's; pet slots PetService's.
 The Server Frost Rush is on Workspace attributes ServerRushEndsAt (server clock), ServerRushMultiplier and
 ServerRushBy (the HUD shows it).
@@ -187,7 +187,8 @@ function RobuxPerks.Start()
 		local whole = math.floor(pending)
 		autoTapCarry[player] = pending - whole
 		if whole > 0 then
-			TapService.AutoTaps(player, whole)
+			-- (each shown as a swing first, landing just behind it: SWING_SPEC section 11)
+			TapService.AutoSwings(player, whole, 1 / rate)
 		end
 	end)
 	Players.PlayerRemoving:Connect(function(player)

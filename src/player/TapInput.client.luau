@@ -20,6 +20,10 @@
 -- Outside your plot, a tap counts on a standing Ice Comet you've walked up to (GameConfig.IceComet.Radius): it asks
 -- once (CometTap) and CometView plays the hit at the swing's contact; the server decides whether you get Comet Power. A
 -- tap near a comet but not close enough (GO! lands you a short walk away) says so: "Walk up to the comet, then tap it!".
+-- Auto Pick (SWING_SPEC section 11; SwingConfig.AutoPick): the server sends each auto tap first (GameEvent "AutoSwing",
+-- { Id }) and lands it AutoPickLead later. Standing in reach and facing your block, you swing it (a real swing, quieter,
+-- never moving you); tapping by hand, it rides on your next contact (TapFeedback.AutoRide); otherwise a frost pick
+-- strikes your block (FrostPick). The final blow by Auto Pick is a finisher (the swing's or the frost pick's).
 -- The backpack bar is hidden, so the pick can't be put away.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -34,6 +38,8 @@ local SwingConfig = require(ReplicatedStorage.SwingConfig)
 local SwingRules = require(ReplicatedStorage.SwingRules)
 local UIKit = require(ReplicatedStorage.UIKit)
 local CometView = require(script.Parent.CometView)
+local FrostPick = require(script.Parent.FrostPick)
+local IceBlocks = require(script.Parent.IceBlocks)
 local PickSwing = require(script.Parent.PickSwing)
 local Spotlight = require(script.Parent.Spotlight)
 local SwingReach = require(script.Parent.SwingReach)
@@ -140,6 +146,14 @@ local function heldSwing(): (string?, number?)
 	return if type(family) == "string" then family else nil, if type(tier) == "number" then tier else nil
 end
 
+local rides = {} -- Auto Pick taps waiting to ride on your next contact: ids
+local function rideOn(hit)
+	for _, id in rides do
+		TapFeedback.AutoRide(id, hit)
+	end
+	table.clear(rides)
+end
+
 -- A contact on your block: counted (the cap checked) only if the tool reached the ice. A counted one is a strike of the
 -- Rhythm Streak (SwingStreak): its note and multiplier go with the hit.
 local function onBlockContact(hit)
@@ -154,6 +168,9 @@ local function onBlockContact(hit)
 		hit.Multiplier, hit.Note, hit.Top = strike.Multiplier, strike.Note, strike.Top
 	end
 	TapFeedback.Contact(hit, counted, reached)
+	if reached and #rides > 0 then
+		rideOn(hit)
+	end
 	if counted and hit and hit.Final then
 		flush() -- (the final blow: sent at once, so the server's rescue comes back quickly)
 	end
@@ -171,6 +188,67 @@ end
 local tooFarAt = -math.huge
 local dashSwing = nil -- a dash's swing, not started yet: { cancelled }
 local queued = 0 -- clicks made during that dash, waiting for its swing (at most the swing buffer's size)
+-- Auto Pick's tap shown by a swing or the frost pick: its contact counts as the server's (TapFeedback, hit.AutoId), never
+-- in your batches or the Rhythm Streak.
+local AUTO = SwingConfig.AutoPick
+local function autoContact(id: number)
+	return function(hit)
+		hit = hit or {}
+		hit.AutoId, hit.Db, hit.Multiplier = id, AUTO.Db, 1
+		TapFeedback.Contact(hit, true, true)
+		if contactEvent then
+			contactEvent:Fire(true, true, SwingReach.Distance(), if hit.Frost then "Frost" else "Auto")
+		end
+	end
+end
+local function frostStrike(id: number)
+	local view = IceBlocks.View(player:GetAttribute("PlotIndex") or 0)
+	if view and view.present and view.block then
+		FrostPick.Strike(view.block, TapFeedback.FinalNext(), autoContact(id))
+	end
+end
+-- Standing within reach of your block, facing it, tool in hand: Auto Pick's tap can be your own swing.
+local function canSwingInPlace(): boolean
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local tool = character and character:FindFirstChild(PickSwing.ToolName)
+	local view = IceBlocks.View(player:GetAttribute("PlotIndex") or 0)
+	if not root or not tool or not view or not view.block or SwingReach.Moving() then
+		return false
+	end
+	if (root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude > SwingConfig.StanceWhenSlowerThan then
+		return false
+	end
+	local family, tier = heldSwing()
+	local distance = SwingReach.Distance()
+	if not distance or not SwingRules.Counts(distance, SwingRules.StrikeDistance(family, tier)) then
+		return false
+	end
+	local toBlock = (view.block.Position - root.Position) * Vector3.new(1, 0, 1)
+	return toBlock.Magnitude > 0 and root.CFrame.LookVector:Dot(toBlock.Unit) >= AUTO.FaceDot
+end
+ReplicatedStorage:WaitForChild("GameEvent").OnClientEvent:Connect(function(kind, payload)
+	if kind ~= "AutoSwing" or type(payload) ~= "table" or type(payload.Id) ~= "number" then
+		return
+	end
+	local id = payload.Id
+	if dashSwing or os.clock() - PickSwing.LastHandClick() < AUTO.RideWindow then
+		-- (you're tapping: it rides on your next contact, or the frost pick shows it if none comes)
+		table.insert(rides, id)
+		task.delay(AUTO.RideWait, function()
+			local index = table.find(rides, id)
+			if index then
+				table.remove(rides, index)
+				frostStrike(id)
+			end
+		end)
+	elseif canSwingInPlace() then
+		PickSwing.Click(autoContact(id), nil, TapFeedback.FinalNext, { Auto = true })
+	else
+		frostStrike(id)
+	end
+end)
+
 SwingReach.OnCancel(function()
 	if dashSwing then
 		dashSwing.cancelled = true

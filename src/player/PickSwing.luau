@@ -442,16 +442,27 @@ if player.Character then
 end
 
 -- A click: swing now, or wait for the swing in progress to reach its contact. onContact(hit) runs at this click's
--- contact. final(), if given, is asked as the swing starts: true plays the finisher. Returns false when the click is
--- dropped (the buffer is full: no swing, no tap).
-function PickSwing.Click(onContact: ({ Tool: Tool?, Tip: Vector3? }) -> (), onStart: ((number) -> ())?, final: (() -> boolean)?): boolean
+-- contact. final(), if given, is asked as the swing starts: true plays the finisher. options.Auto: Auto Pick's swing
+-- (section 11): it leaves the click rate (and the fast chops) and PickSwing.LastHandClick alone. Returns false when the
+-- click is dropped (the buffer is full: no swing, no tap).
+local lastHandClick = -math.huge
+function PickSwing.Click(onContact: ({ Tool: Tool?, Tip: Vector3? }) -> (), onStart: ((number) -> ())?, final: (() -> boolean)?, options: { Auto: boolean? }?): boolean
 	local now = os.clock()
-	local click = { contact = onContact, start = onStart, final = final, at = now, mode = rhythm:Click(now) }
+	local auto = options ~= nil and options.Auto == true
+	if not auto then
+		lastHandClick = now
+	end
+	local click = { contact = onContact, start = onStart, final = final, at = now, mode = if auto then "Single" else rhythm:Click(now) }
 	if current and not current.free then
 		return buffer:Push(now, click) -- (before its cancel window: its contact, its hit-stop, then CancelAfter)
 	end
 	start(click)
 	return true
+end
+
+-- os.clock() of your last click (not Auto Pick's swings): you're swinging by hand.
+function PickSwing.LastHandClick(): number
+	return lastHandClick
 end
 
 -- A fresh swing's time from its start to its contact, for the tool in your hand.

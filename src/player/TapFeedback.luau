@@ -24,7 +24,10 @@ TapInput's contact, which calls TapFeedback.Contact(hit, counted):
    next multiplier, the plot's AwaitTap, room for the creature: PetRules.Admit), and no burst is waiting already.
 N is what the tap earns: the server's TapValue attribute (Economy.TapValue, the tap's damage times every
 multiplier), so it matches the crystal counter. The client never sends an amount: it only counts taps.
-Auto Pick's taps happen on the server and show nothing here. Bursts and numbers come from small pools (at most
+Auto Pick (section 11): the server sends each auto tap before it lands it (TapInput): its contact comes here with
+hit.AutoId (a real swing's or the frost pick's), or TapFeedback.AutoRide(id, hit) adds it to your own contact (an extra
+chip burst, a tick and its "+N"); its damage is predicted (the ledger's Expect) until the server's AutoSeq passes it.
+hit.Db: the sounds that much quieter (Auto Pick's swing: SwingConfig.AutoPick.Db). Bursts and numbers come from small pools (at most
 MaxBursts and MaxNumbers at once, the oldest reused) driven by one per-frame update, so fast tapping stays cheap.
 ]]
 local Players = game:GetService("Players")
@@ -525,6 +528,12 @@ IceBlocks.SetPredictor(function(view): number
 	end
 	return ledger:Outstanding(os.clock())
 end)
+player:GetAttributeChangedSignal("AutoSeq"):Connect(function()
+	local id = player:GetAttribute("AutoSeq")
+	if type(id) == "number" then
+		ledger:AckAuto(id)
+	end
+end)
 player:GetAttributeChangedSignal("TapSeq"):Connect(function()
 	local seq = player:GetAttribute("TapSeq")
 	if type(seq) == "number" then
@@ -608,7 +617,11 @@ function TapFeedback.Contact(hit: { Tip: Vector3?, HitStop: number?, Multiplier:
 					end
 				end
 			end
-			ledger:Add(damage)
+			if hit and type(hit.AutoId) == "number" then
+				ledger:Expect(hit.AutoId, damage, os.clock()) -- (Auto Pick's: the server lands it, AutoSeq)
+			else
+				ledger:Add(damage)
+			end
 		end
 		local hold = hit and hit.HitStop or 0
 		IceBlocks.Hit(index, 0.3, hold)
@@ -626,7 +639,7 @@ function TapFeedback.Contact(hit: { Tip: Vector3?, HitStop: number?, Multiplier:
 	lastTapAt = now
 	local played = hit ~= nil and hit.Family ~= nil and SwingSounds.Contact(hit)
 	if not played and tapSounds:Allow(now) then
-		Audio.Play("Tap", { Speed = SoundRules.TapSpeed(streak, AudioConfig.Rules.Tap) })
+		Audio.Play("Tap", { Speed = SoundRules.TapSpeed(streak, AudioConfig.Rules.Tap), Volume = if hit and hit.Db then 10 ^ (hit.Db / 20) else nil })
 	end
 	-- the burst and "+N" at the hit (only while there is a block to earn from: none while the next one slides in)
 	if point and counted ~= false then
@@ -635,6 +648,29 @@ function TapFeedback.Contact(hit: { Tip: Vector3?, HitStop: number?, Multiplier:
 		showBurst(at, Effects.Reduced())
 		showNumber(at, "+" .. NumberFormat.Short(math.max(1, TapFeedback.TapValue())))
 	end
+end
+
+-- An Auto Pick tap riding on your own contact (section 11; TapInput): its damage predicted until AutoSeq passes id, an
+-- extra chip burst where your tool struck, a tick and its "+N".
+function TapFeedback.AutoRide(id: number, hit)
+	local view = ownView()
+	if not view or not view.present then
+		return
+	end
+	syncLedger(view)
+	ledger:Expect(id, TapFeedback.TapDamage(), os.clock())
+	local point, normal = TapFeedback.ContactPoint(view.block, hit and hit.Tip)
+	task.delay(0.04, function()
+		chips(view, point, normal, 0)
+		local onScreen, visible = workspace.CurrentCamera:WorldToScreenPoint(point)
+		if visible then
+			showNumber(Vector2.new(onScreen.X, onScreen.Y), "+" .. NumberFormat.Short(math.max(1, TapFeedback.TapValue())))
+		end
+		if not SwingSounds.Tick() then
+			Audio.Play("Tap", { Speed = 1.25, Volume = 0.45 })
+		end
+	end)
+	tapped:Fire()
 end
 
 function TapFeedback.Streak(): number

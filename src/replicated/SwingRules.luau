@@ -155,9 +155,10 @@ function SwingRules.Buffer(settings)
 	return buffer
 end
 
--- The damage of your counted contacts that the server hasn't counted yet (SWING_SPEC section 10).
+-- The damage of your counted contacts that the server hasn't counted yet (SWING_SPEC section 10), and of Auto Pick's
+-- swings shown before the server lands them (section 11: Expect(id, damage), ended by AckAuto(the AutoSeq attribute)).
 function SwingRules.Ledger(settings)
-	local ledger = { unsent = 0, batches = {} }
+	local ledger = { unsent = 0, batches = {}, autos = {}, autoAcked = 0 }
 	function ledger:Add(damage: number)
 		if type(damage) == "number" and damage == damage and damage > 0 and damage < math.huge then
 			self.unsent += damage
@@ -174,6 +175,23 @@ function SwingRules.Ledger(settings)
 			table.remove(self.batches, 1)
 		end
 	end
+	function ledger:Expect(id: number, damage: number, now: number)
+		-- the server's AutoSeq can arrive before this client's own contact: an answered swing adds nothing
+		if id <= self.autoAcked then
+			return
+		end
+		if type(damage) == "number" and damage == damage and damage > 0 and damage < math.huge then
+			table.insert(self.autos, { id = id, at = now, damage = damage })
+		end
+	end
+	function ledger:AckAuto(id: number)
+		self.autoAcked = math.max(self.autoAcked, id)
+		for index = #self.autos, 1, -1 do
+			if self.autos[index].id <= id then
+				table.remove(self.autos, index)
+			end
+		end
+	end
 	function ledger:Outstanding(now: number): number
 		while self.batches[1] and now - self.batches[1].at > settings.MaxAge do
 			table.remove(self.batches, 1)
@@ -182,11 +200,20 @@ function SwingRules.Ledger(settings)
 		for _, batch in self.batches do
 			total += batch.damage
 		end
+		for index = #self.autos, 1, -1 do
+			local auto = self.autos[index]
+			if now - auto.at > settings.MaxAge then
+				table.remove(self.autos, index)
+			else
+				total += auto.damage
+			end
+		end
 		return total
 	end
 	function ledger:Clear()
 		self.unsent = 0
 		table.clear(self.batches)
+		table.clear(self.autos)
 	end
 	return ledger
 end

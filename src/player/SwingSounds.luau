@@ -15,6 +15,8 @@ swing rules; the tier's pitch and body level: SwingRules.Curve. Each cue plays n
  * SwingSounds.FinisherWhoosh(tier)         the finisher's strike start (section 10): its longer, deeper whoosh in
                                           place of the family's
    (a hit with Finisher = true: the finisher's impact, a crunch, a boom and a glass burst, over the family's)
+ * SwingSounds.Tick() -> boolean            Auto Pick's tap riding on your contact: a quieter, higher crystal tink
+   (a hit's Db: every layer that much quieter: Auto Pick's own swing)
  * SwingSounds.Fizzle(tier, note)        the Rhythm Streak broke: three notes falling from the one it had (semitones)
  * SwingSounds.Chord(tier)               a final blow during a streak: the resolving chord in the streak's key
  * SwingSounds.Ready(familyName) -> boolean   the family's impact can play (uploaded)
@@ -78,9 +80,10 @@ function SwingSounds.Contact(hit): boolean
 	local jitter = if hit.Note then MIX.Impact.StreakJitter else MIX.Impact.Jitter
 	local impactSpeed = curve.ImpactPitch * note
 	local now = os.clock()
+	local quieter = if type(hit.Db) == "number" then hit.Db else 0 -- (Auto Pick's swing: SwingConfig.AutoPick.Db)
 
 	-- the impact: at most Voices at once (a new one fades the oldest out), cut short at a fast rate
-	local sound = play("Impact" .. familyName, MIX.Impact.Db + accent, SoundRules.Pitch(impactSpeed, jitter, math.random))
+	local sound = play("Impact" .. familyName, MIX.Impact.Db + accent + quieter, SoundRules.Pitch(impactSpeed, jitter, math.random))
 	if sound then
 		local length = mix.ImpactLength or (if sound.TimeLength > 0 then sound.TimeLength / sound.PlaybackSpeed else 0.4)
 		local steal = impactVoices:Start(now, length, sound)
@@ -93,14 +96,14 @@ function SwingSounds.Contact(hit): boolean
 	end
 	-- the body thump (from the tier's weight Body.From)
 	if curve.BodyDb then
-		play("SwingBody", curve.BodyDb, SoundRules.Pitch(1, MIX.Body.Jitter, math.random))
+		play("SwingBody", curve.BodyDb + quieter, SoundRules.Pitch(1, MIX.Body.Jitter, math.random))
 	end
 	-- the finisher: its own impact over the family's
 	if hit.Finisher then
 		play("FinisherImpact", MIX.Finisher.Db, SoundRules.Pitch(curve.ImpactPitch, MIX.Finisher.Jitter, math.random))
 	end
 	-- the crystal tink: the note, no jitter
-	play("CrystalTink", MIX.Tink.Db + accent, impactSpeed)
+	play("CrystalTink", MIX.Tink.Db + accent + quieter, impactSpeed)
 	-- the streak's top: the sparkle on every strike, in the key
 	local streak = SwingConfig.Streak
 	if hit.Top and streak then
@@ -108,7 +111,16 @@ function SwingSounds.Contact(hit): boolean
 	end
 	-- the ice crackle, a moment later
 	local delay = MIX.Crackle.DelayMin + math.random() * (MIX.Crackle.DelayMax - MIX.Crackle.DelayMin)
-	task.delay(delay, play, "IceCrackle", MIX.Crackle.Db + mix.CrackleDb, SoundRules.Pitch(1, MIX.Crackle.Jitter, math.random))
+	task.delay(delay, play, "IceCrackle", MIX.Crackle.Db + mix.CrackleDb + quieter, SoundRules.Pitch(1, MIX.Crackle.Jitter, math.random))
+	return true
+end
+
+-- Auto Pick's tap riding on your own contact (section 11): a quieter crystal tink. False until it's uploaded.
+function SwingSounds.Tick(): boolean
+	if not ready("CrystalTink") then
+		return false
+	end
+	play("CrystalTink", MIX.Tink.Db - 3, SoundRules.Pitch(1.12, 0.02, math.random))
 	return true
 end
 

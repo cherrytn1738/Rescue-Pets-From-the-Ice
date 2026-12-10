@@ -237,6 +237,22 @@ SwingConfig.Reach = {
 	TooFarToastEvery = 3,
 }
 
+-- Auto Pick (SWING_SPEC section 11): the server sends each auto tap first (GameEvent "AutoSwing") and lands it
+-- GameConfig.Taps.AutoPickLead later. Your client shows it: standing in reach and facing your block (within FaceDot),
+-- a real swing (never moving you: no dash, no turn), its sounds Db quieter; when you clicked within RideWindow seconds
+-- (tapping by hand), it rides on your own next contact (an extra chip burst, a tick and its "+N"), or on none within
+-- RideWait the frost pick shows it; out of reach (or walking, or facing away), a small frost pick strikes your block's
+-- face itself (FrostPick: Length studs, raised Back degrees, the strike Strike seconds, held Hold, fading over Fade;
+-- the final blow's FinisherScale times as big).
+SwingConfig.AutoPick = {
+	Db = -3,
+	RideWindow = 0.5,
+	RideWait = 0.35,
+	FaceDot = 0.6,
+	FrostPick = { Length = 1.8, Back = 75, Strike = 0.1, Hold = 0.06, Fade = 0.25, Offset = 0.15, FinisherScale = 1.5,
+		Handle = Color3.fromRGB(170, 220, 245), Head = Color3.fromRGB(215, 248, 255), Transparency = 0.15 },
+}
+
 -- Predicted HP (SWING_SPEC section 10): your block's bar and crack stages show each counted contact's damage at once,
 -- before the server has it. A sent batch the server hasn't answered (TapSeq) within MaxAge seconds stops counting.
 SwingConfig.Predict = { MaxAge = 2 }
