@@ -4,7 +4,9 @@ Effects (client): shared bits for world effects.
   Effects.Count(n)             n particles, halved with reduced effects
   Effects.Shake(strength, seconds)  a camera shake (skipped with reduced effects)
   Effects.Dip(depth, seconds)  the camera dips down and comes back up (a new layer; skipped with reduced effects)
-  Effects.Nudge(depth, seconds) a tiny jolt down and back (the pick's impact; skipped with reduced effects)
+  Effects.Nudge(depth, seconds, direction?, roll?)  a quick jolt along `direction` (camera space: +X right, +Y up,
+                               +Z back; default down and back) with a roll kick of `roll` degrees, then back (a
+                               swing's impact: fast in, eased out; skipped with reduced effects)
   Effects.Debris(props)        a short-lived loose part flying off (chips, shards, crystals)
   Effects.Flying(part)         a flying piece that fades out of the camera's way (IceLooks.PieceFade): near the camera,
                                or across a full reveal's silhouette (Effects.SetRevealFocus); Debris parts are flying
@@ -48,11 +50,15 @@ function Effects.Shake(strength: number, seconds: number)
 end
 
 local nudgeStart, nudgeSeconds, nudgeDepth = 0, 0, 0
-function Effects.Nudge(depth: number, seconds: number)
+local nudgeDirection, nudgeRoll = Vector3.new(0, -1, 0.5), 0
+local NUDGE_PEAK = 0.25 -- (the share of the nudge spent getting there: a kick, then an eased return)
+function Effects.Nudge(depth: number, seconds: number, direction: Vector3?, roll: number?)
 	if Effects.Reduced() then
 		return
 	end
 	nudgeStart, nudgeSeconds, nudgeDepth = os.clock(), seconds, depth
+	nudgeDirection = direction or Vector3.new(0, -1, 0.5)
+	nudgeRoll = roll or 0
 end
 
 local dipStart, dipSeconds, dipDepth = 0, 0, 0
@@ -212,8 +218,10 @@ RunService:BindToRenderStep("IceShake", Enum.RenderPriority.Camera.Value + 1, fu
 		offset *= CFrame.new(0, -dipDepth * share, 0) * CFrame.Angles(math.rad(-6 * share), 0, 0)
 	end
 	if now - nudgeStart < nudgeSeconds then
-		local share = math.sin(math.pi * (now - nudgeStart) / nudgeSeconds)
-		offset *= CFrame.new(0, -nudgeDepth * share, nudgeDepth * 0.5 * share)
+		local t = (now - nudgeStart) / nudgeSeconds
+		local share = if t < NUDGE_PEAK then math.sin(math.pi / 2 * t / NUDGE_PEAK)
+			else math.cos(math.pi / 2 * (t - NUDGE_PEAK) / (1 - NUDGE_PEAK))
+		offset *= CFrame.new(nudgeDirection * nudgeDepth * share) * CFrame.Angles(0, 0, math.rad(nudgeRoll * share))
 	end
 	if now < shakeUntil then
 		local fade = math.clamp((shakeUntil - now) / 0.4, 0, 1)

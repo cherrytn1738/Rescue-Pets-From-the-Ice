@@ -778,13 +778,13 @@ function IceBlocks.Rebuild(view)
 end
 
 -- A tap or a building hit: the block shudders.
-function IceBlocks.Hit(plotIndex: number, strength: number?)
+function IceBlocks.Hit(plotIndex: number, strength: number?, hold: number?)
 	local view = IceBlocks.View(plotIndex)
 	if view then
 		view.shake = math.min(1, view.shake + (strength or 0.35))
 		if view.plot:GetAttribute("Owner") == player.UserId then
 			lastOwnTapAt = os.clock()
-			IceBlockLook.Hit(view) -- (a tap: squash and recover)
+			IceBlockLook.Hit(view, hold) -- (a tap: squash, held through the swing's hit-stop, and recover)
 		end
 	end
 end

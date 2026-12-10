@@ -1,7 +1,8 @@
 --[[
 ToolFX (client): the tools' extras (docs/GAME_DESIGN.md, "The tools' look"), on every player's tool.
- * A swing's extras: the trail during the slash (the swords, and every magical tool; in the tier's spark colour) and a
-   drill's bit spinning on the hit. Your own swings call ToolFX.Trail / ToolFX.SpinBit from PickSwing; other players'
+ * A swing's extras: the smear on every tool (ToolFX.Smear: from the strike's start to just after the contact, between
+   the Tip and a point down the handle, stronger by tier), the ribbon trail during the slash (the swords, and every
+   magical tool, on top; in the tier's spark colour) and a drill's bit spinning on the hit. Your own swings call ToolFX.Trail / ToolFX.SpinBit from PickSwing; other players'
    swings are seen through their Animator (AnimationPlayed fires on every client for a character's animations, which
    replicate from its owner), so everyone sees them with no network traffic of ours.
  * The magical tiers (IceLooks.ToolMagic): a soft light in the tool's colour; tiers 6-18 a themed hit effect at the
@@ -20,6 +21,7 @@ local TweenService = game:GetService("TweenService")
 local EffectsConfig = require(ReplicatedStorage.EffectsConfig)
 local IceLooks = require(ReplicatedStorage.IceLooks)
 local SwingConfig = require(ReplicatedStorage.SwingConfig)
+local SwingRules = require(ReplicatedStorage.SwingRules)
 local UpgradeConfig = require(ReplicatedStorage.UpgradeConfig)
 local Banners = require(script.Parent.Banners)
 local ClientState = require(script.Parent.ClientState)
@@ -71,6 +73,68 @@ function ToolFX.Trail(tool: Instance, family, startAt: number, speed: number, cu
 	task.delay(off, function()
 		if current() and swingTrail.Parent then
 			swingTrail.Enabled = false
+		end
+	end)
+end
+
+-- The smear (SWING_SPEC section 5): every tool's downswing trail, made on the tool the first time it swings (so the
+-- place's templates don't change): a Trail between the Tip and SmearBase, a point on the handle's axis at
+-- SwingConfig.Smear.Base x the tip's height above the grip. On from the strike's start to AfterContact seconds after the
+-- contact, in the tool's spark colour; its start transparency and lifetime by the tier's weight (SwingRules.Curve).
+local smearTurn = {} -- [trail] = the swing that turned it on last (a newer swing's smear is never turned off early)
+local function smearOf(tool: Instance): Trail?
+	local handle = tool:FindFirstChild("Handle")
+	local tip = handle and handle:FindFirstChild("Tip")
+	if not tip or not tip:IsA("Attachment") then
+		return nil
+	end
+	local base = handle:FindFirstChild("SmearBase")
+	if not base then
+		base = Instance.new("Attachment")
+		base.Name = "SmearBase"
+		base.Parent = handle
+	end
+	base.Position = Vector3.new(0, tip.Position.Y * SwingConfig.Smear.Base, 0)
+	local trail = handle:FindFirstChild("Smear")
+	if not trail then
+		trail = Instance.new("Trail")
+		trail.Name = "Smear"
+		trail.Attachment0, trail.Attachment1 = tip, base
+		trail.Enabled = false
+		trail.MinLength = 0.03
+		trail.Parent = handle
+	end
+	return trail
+end
+
+function ToolFX.Smear(tool: Instance, family, startAt: number, speed: number, current: () -> boolean)
+	if Effects.Reduced() then
+		return
+	end
+	local trail = smearOf(tool)
+	if not trail then
+		return
+	end
+	local settings = SwingConfig.Smear
+	local curve = SwingRules.Curve(tierOf(tool))
+	trail.Color = ColorSequence.new(ToolFX.Colour(tool))
+	trail.Transparency = NumberSequence.new(math.clamp(curve.SmearTransparency, 0, 1), 1)
+	trail.Lifetime = curve.SmearLifetime
+	trail.WidthScale = NumberSequence.new(settings.WidthScale[1], settings.WidthScale[2])
+	trail.LightEmission = settings.LightEmission
+	local turn = {}
+	local on = math.max(0, family.WindUpEnd - startAt) / speed
+	local off = math.max(0, family.ImpactAt - startAt) / speed + settings.AfterContact
+	task.delay(on, function()
+		if current() and trail.Parent then
+			smearTurn[trail] = turn
+			trail.Enabled = true
+		end
+	end)
+	task.delay(off, function()
+		if smearTurn[trail] == turn and trail.Parent then
+			trail.Enabled = false
+			smearTurn[trail] = nil
 		end
 	end)
 end
@@ -243,6 +307,7 @@ local function watchSwings(character: Model)
 		if ToolFX.HasTrail(tool, family) then
 			ToolFX.Trail(tool, family, startAt, speed, current)
 		end
+		ToolFX.Smear(tool, family, startAt, speed, current)
 		task.delay(math.max(0, family.ImpactAt - startAt) / speed, function()
 			if current() then
 				ToolFX.SpinBit(tool)

@@ -20,8 +20,13 @@ replicate from its owner). The plan is store-assets/visual-review/swings/SWING_S
    default tool hold, under the swings), so every swing starts and ends exactly where the arm already is.
  * Studio: with SwingConfig.StudioBuildsPoses every animation is built from SwingConfig's poses and registered
    (SwingAnimations.Register, your screen only) in place of the uploads, which are the old poses until uploaded again.
- * At the contact: the family's camera nudge (Effects.Nudge: none with reduced effects) and a drill's bit spinning
-   (ToolFX.SpinBit).
+ * At the contact: the hit-stop (section 5: the swing and its stance freeze on the contact pose for the family's
+   HitStop, longer by tier: SwingRules.Curve; the next click waiting starts once it's over), the camera nudge along the
+   variant's strike direction with a roll kick (Effects.Nudge: none with reduced effects) and a drill's bit spinning
+   (ToolFX.SpinBit). onContact's hit carries HitStop (seconds), so the block holds its squash and the chips launch as
+   the stop ends (TapFeedback).
+ * At the strike's start (the wind-up's end): the whoosh (SwingSounds.Whoosh).
+ * Every tool draws its smear from the strike's start to just after the contact (ToolFX.Smear).
  * The bigger tools swing heavier (SwingConfig.Swing: tiers 11-13 a stronger nudge, 14-18 the family's Heavy swing).
  * Swords and the magical tools draw a trail during the slash (ToolFX.Trail: the tool's SwingTrail, in the tier's
    spark colour; not with reduced effects). Other players see both through ToolFX too.
@@ -40,6 +45,7 @@ local SwingAnimations = require(ReplicatedStorage.SwingAnimations)
 local SwingConfig = require(ReplicatedStorage.SwingConfig)
 local SwingRules = require(ReplicatedStorage.SwingRules)
 local Effects = require(script.Parent.Effects)
+local SwingSounds = require(script.Parent.SwingSounds)
 local ToolFX = require(script.Parent.ToolFX)
 
 local PickSwing = {}
@@ -51,7 +57,7 @@ local loaded = nil -- { character, tracks = { [name] = AnimationTrack } }
 local lastVariant: string? = nil
 local lastFamily: string? = nil
 local lastStart: number? = nil
-local current = nil -- the swing in progress: { onContact, tool, family?, contacted }
+local current = nil -- the swing in progress: { onContact, tool, family?, contacted, free (its hit-stop is over) }
 -- (a click: { contact = onContact, start = onStart? })
 local buffer = SwingRules.Buffer(SwingConfig.Rhythm)
 -- the Swing Lab's (Studio only)
@@ -123,29 +129,72 @@ end
 
 local start
 
--- The swing reaches its contact: the hit (onContact), then the next click waiting, if any, starts from here.
+-- The hit-stop is over: the swing (and its stance) play on, and the next click waiting, if any, starts.
+local function release(swing)
+	if swing.free then
+		return
+	end
+	swing.free = true
+	if current == swing then
+		for _, track in { swing.track, swing.stance } do
+			if track and track.IsPlaying then
+				track:AdjustSpeed(swing.speed)
+			end
+		end
+	end
+	local clickedAt, click = buffer:Take(os.clock())
+	if clickedAt then
+		start(click)
+	end
+end
+
+-- The swing reaches its contact: the hit-stop freezes it on the contact pose, the hit lands (onContact) and the camera
+-- kicks; the next click waiting starts once the stop is over.
 local function contact(swing)
 	if swing.contacted then
 		return
 	end
 	swing.contacted = true
 	local tool = swing.tool
+	local hitStop = 0
 	if swing.family and tool and tool.Parent then
-		Effects.Nudge(swing.family.Nudge.Strength, swing.family.Nudge.Seconds / timeScale)
+		hitStop = swing.hitStop
+		for _, track in { swing.track, swing.stance } do
+			if track and track.IsPlaying then
+				track.TimePosition = swing.family.ImpactAt -- (exactly on the contact pose: the delay lands a frame late)
+				track:AdjustSpeed(0)
+			end
+		end
+		local nudge = swing.family.Nudge
+		Effects.Nudge(nudge.Strength, nudge.Seconds / timeScale, swing.direction, (nudge.Roll or 0) * swing.rollSign)
 		ToolFX.SpinBit(tool)
 	end
 	local tip = tool and tool.Parent and tool:FindFirstChild("Tip", true)
 	local ok, err = pcall(swing.onContact, {
 		Tool = tool,
 		Tip = if tip and tip:IsA("Attachment") then tip.WorldPosition else nil,
+		HitStop = hitStop,
 	})
 	if not ok then
 		warn("[Swing] " .. tostring(err))
 	end
-	local clickedAt, click = buffer:Take(os.clock())
-	if clickedAt then
-		start(click)
+	if hitStop > 0 then
+		task.delay(hitStop, release, swing)
+	else
+		release(swing)
 	end
+end
+
+-- The strike's direction for the camera's kick (camera space) and the roll's side: a sideways strike rolls with it, an
+-- overhead one alternates.
+local rollSide = 1
+local function strikeOf(family, variant: string): (Vector3, number)
+	local base = string.gsub(variant, "Heavy$", "")
+	local d = family.Strikes and family.Strikes[base]
+	local direction = if d then Vector3.new(d[1], d[2], d[3]).Unit else Vector3.new(0, -1, 0.5).Unit
+	rollSide = -rollSide
+	local side = if math.abs(direction.X) > 0.05 then -math.sign(direction.X) else rollSide
+	return direction, side
 end
 
 local function began(click, seconds: number)
@@ -159,7 +208,7 @@ end
 
 function start(click)
 	local onContact = click.contact
-	local swing = { onContact = onContact, contacted = false }
+	local swing = { onContact = onContact, contacted = false, free = false, hitStop = 0, speed = 1 }
 	current = swing
 	local character = player.Character
 	local tool = character and character:FindFirstChild(PickSwing.ToolName)
@@ -193,6 +242,9 @@ function start(click)
 		return
 	end
 	swing.family = family
+	local tier = tool:GetAttribute("SwingTier") or tool:GetAttribute("Tier") or 1
+	swing.hitStop = family.HitStop * SwingRules.Curve(tier).HitStop / timeScale
+	swing.direction, swing.rollSign = strikeOf(family, variant)
 	local since = if lastStart and sameFamily then (now - lastStart) * timeScale else nil
 	local speed = SwingConfig.SpeedFor(family, since) * timeScale
 	-- following a swing still going: start at the middle of the wind-up, so the strike comes sooner
@@ -215,12 +267,21 @@ function start(click)
 	elseif tracks[stanceName] and tracks[stanceName].IsPlaying then
 		tracks[stanceName]:Stop(fade)
 	end
+	swing.track, swing.stance, swing.speed = track, stance, speed
 	lastVariant, lastFamily, lastStart = variant, familyName, now
-	if ToolFX.HasTrail(tool, family) then
-		ToolFX.Trail(tool, family, startAt, speed, function()
-			return current == swing -- (not when the next swing already followed it)
-		end)
+	local function isCurrent()
+		return current == swing -- (not when the next swing already followed it)
 	end
+	if ToolFX.HasTrail(tool, family) then
+		ToolFX.Trail(tool, family, startAt, speed, isCurrent)
+	end
+	ToolFX.Smear(tool, family, startAt, speed, isCurrent)
+	local toStrike = math.max(0, family.WindUpEnd - startAt) / speed
+	task.delay(toStrike, function()
+		if isCurrent() then
+			SwingSounds.Whoosh(tool:GetAttribute("Family"), tier)
+		end
+	end)
 	local toContact = math.max(0, family.ImpactAt - startAt) / speed
 	began(click, toContact)
 	task.delay(toContact, contact, swing)
@@ -272,8 +333,8 @@ end
 -- contact. Returns false when the click is dropped (the buffer is full: no swing, no tap).
 function PickSwing.Click(onContact: ({ Tool: Tool?, Tip: Vector3? }) -> (), onStart: ((number) -> ())?): boolean
 	local click = { contact = onContact, start = onStart }
-	if current and not current.contacted then
-		return buffer:Push(os.clock(), click)
+	if current and not current.free then
+		return buffer:Push(os.clock(), click) -- (before its contact, or in its hit-stop)
 	end
 	start(click)
 	return true

@@ -427,10 +427,12 @@ function IceBlockLook.SetCreature(view)
 	look.revealed = -1
 end
 
--- A tap on this block: squash and recover (restarts, never stacks).
-function IceBlockLook.Hit(view)
+-- A tap on this block: squash and recover (restarts, never stacks). hold: the swing's hit-stop (seconds): the block
+-- squashes at once and holds it until the stop ends, then recovers.
+function IceBlockLook.Hit(view, hold: number?)
 	if view.look then
 		view.look.squashAt = os.clock()
+		view.look.squashHold = hold or 0
 	end
 end
 
@@ -600,11 +602,23 @@ function IceBlockLook.Update(view, present: boolean, stage: number, now: number,
 	local pivot = view.block.CFrame * CFrame.new(0, -height / 2, 0)
 	local squash = 0
 	if look.squashAt then
-		local t = (now - look.squashAt) / SETTINGS.TapSquash.Seconds
-		if t < 1 then
-			squash = SETTINGS.TapSquash.Amount * math.sin(math.pi * t)
+		local hold = look.squashHold or 0
+		local elapsed = now - look.squashAt
+		if hold > 0 then
+			-- (the hit-stop: squashed at once and held, then the second half of the usual squash's recovery)
+			local t = if elapsed < hold then 0 else (elapsed - hold) / (SETTINGS.TapSquash.Seconds / 2)
+			if t < 1 then
+				squash = SETTINGS.TapSquash.Amount * math.cos(math.pi / 2 * t)
+			else
+				look.squashAt = nil
+			end
 		else
-			look.squashAt = nil
+			local t = elapsed / SETTINGS.TapSquash.Seconds
+			if t < 1 then
+				squash = SETTINGS.TapSquash.Amount * math.sin(math.pi * t)
+			else
+				look.squashAt = nil
+			end
 		end
 	end
 	if squash == 0 and view.awaitTap and present then

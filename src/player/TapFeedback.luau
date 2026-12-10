@@ -2,9 +2,11 @@
 TapFeedback (client): what your tap on the ice shows, at your swing's contact, not on the click (contact first:
 store-assets/visual-review/swings/SWING_SPEC.md, section 3; docs/GAME_DESIGN.md, "Every hit"). PickSwing calls
 TapInput's contact, which calls TapFeedback.Contact(hit, counted):
- * in the world: the block shudders and squashes, and ice chips, crystal bits and your tool's sparks burst out of the
-   point your tool's tip strikes (its Tip snapped to the block's surface: TapFeedback.ContactPoint), along the face's
-   normal and towards the camera (EffectsConfig.TapChips, from a small pool of parts this script moves itself);
+ * in the world: the block shudders and squashes (holding the squash through the swing's hit-stop), a glint flashes,
+   and as the hit-stop ends ice chips, crystal bits and your tool's sparks burst out of the point your tool's tip
+   strikes (its Tip snapped to the block's surface: TapFeedback.ContactPoint), along the face's normal and towards the
+   camera, a little faster for the wait (SwingConfig.HitStop.ChipBoost; EffectsConfig.TapChips, from a small pool of
+   parts this script moves itself);
  * the tap sound, capped (AudioConfig.Rules.Tap, SoundRules.TapLimiter) so an autoclicker can't stack dozens; a
    fast streak lifts its pitch a little;
  * at the hit on screen (EffectsConfig.ClickBurst): a small white flash with short streaks shooting out (the streaks
@@ -274,8 +276,9 @@ function TapFeedback.ContactPoint(block: BasePart, tip: Vector3?): (Vector3, Vec
 	return cf:PointToWorldSpace(Vector3.new(snapped[1], snapped[2], snapped[3])), cf:VectorToWorldSpace(axes[best] * sign)
 end
 
--- Ice chips off the point you hit, a little crystal spray and your tool's sparks (the doc's "Every hit").
-local function chips(view, point: Vector3, normal: Vector3)
+-- Ice chips off the point you hit, a little crystal spray and your tool's sparks (the doc's "Every hit"): the glint and
+-- a magical tool's burst at once, the pieces once the hit-stop (`hold` seconds) is over, ChipBoost times faster.
+local function chips(view, point: Vector3, normal: Vector3, hold: number?)
 	local block = view.block
 	local camera = workspace.CurrentCamera
 	local toCamera = camera.CFrame.Position - point
@@ -287,20 +290,29 @@ local function chips(view, point: Vector3, normal: Vector3)
 		local stray = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 2 * CHIPS.Spread
 		return (out + stray + Vector3.new(0, 0.35, 0)).Unit
 	end
+	local boost = if hold and hold > 0 then SwingConfig.HitStop.ChipBoost else 1
 	local function speed(): number
-		return CHIPS.Speed[1] + math.random() * (CHIPS.Speed[2] - CHIPS.Speed[1])
+		return (CHIPS.Speed[1] + math.random() * (CHIPS.Speed[2] - CHIPS.Speed[1])) * boost
 	end
 	local crystal, spark, impact, tier = colours()
-	for _ = 1, Effects.Count(math.round(CHIPS.Chips * impact.Chips)) do
-		emit("Chip", at, direction() * speed(), Vector3.one * (0.25 + math.random() * 0.3) * impact.ChipSize, block.Color, Enum.Material.Ice)
-	end
-	for _ = 1, Effects.Count(CHIPS.Crystals) do
-		emit("Crystal", at, direction() * speed() * 0.8 + Vector3.new(0, 6, 0), Vector3.one * 0.32, crystal, Enum.Material.Neon)
-	end
-	for _ = 1, Effects.Count(math.round(CHIPS.Sparks * impact.Sparks)) do
-		emit("Spark", at, direction() * speed() * 1.4, Vector3.new(0.1, 0.1, 0.65), spark, Enum.Material.Neon)
-	end
+	local colour = block.Color
 	ToolFX.Hit(tier, at, out) -- (a magical tool's themed burst: fire, lightning, stars...)
+	local function burst()
+		for _ = 1, Effects.Count(math.round(CHIPS.Chips * impact.Chips)) do
+			emit("Chip", at, direction() * speed(), Vector3.one * (0.25 + math.random() * 0.3) * impact.ChipSize, colour, Enum.Material.Ice)
+		end
+		for _ = 1, Effects.Count(CHIPS.Crystals) do
+			emit("Crystal", at, direction() * speed() * 0.8 + Vector3.new(0, 6, 0), Vector3.one * 0.32, crystal, Enum.Material.Neon)
+		end
+		for _ = 1, Effects.Count(math.round(CHIPS.Sparks * impact.Sparks)) do
+			emit("Spark", at, direction() * speed() * 1.4, Vector3.new(0.1, 0.1, 0.65), spark, Enum.Material.Neon)
+		end
+	end
+	if hold and hold > 0 then
+		task.delay(hold, burst)
+	else
+		burst()
+	end
 end
 
 -- The click burst and the "+N" ---------------------------------------------------------------------
@@ -521,7 +533,7 @@ TapFeedback.Tapped = tapped.Event
 -- Your swing's contact on your own block (PickSwing, through TapInput). hit: { Tip = the tool's Tip then? }.
 -- counted: false for a contact past the tap cap (TapInput): the chips and the sound, but no burst or "+N" and no
 -- predicted damage, since it earns nothing.
-function TapFeedback.Contact(hit: { Tip: Vector3? }?, counted: boolean?, reached: boolean?)
+function TapFeedback.Contact(hit: { Tip: Vector3?, HitStop: number? }?, counted: boolean?, reached: boolean?)
 	if reached == false then
 		return -- (the tool didn't reach the ice: a swing in the air, no hit, nothing counted)
 	end
@@ -537,10 +549,11 @@ function TapFeedback.Contact(hit: { Tip: Vector3? }?, counted: boolean?, reached
 			end
 			ledger:Add(TapFeedback.TapDamage())
 		end
-		IceBlocks.Hit(index, 0.3)
+		local hold = hit and hit.HitStop or 0
+		IceBlocks.Hit(index, 0.3, hold)
 		local normal
 		point, normal = TapFeedback.ContactPoint(view.block, hit and hit.Tip)
-		chips(view, point, normal)
+		chips(view, point, normal, hold)
 	end
 	if counted ~= false then
 		tapped:Fire()

@@ -62,18 +62,28 @@ SwingConfig.StudioBuildsPoses = true
 -- the swing trail (a sword's slash): mostly plain colour, the tier's spark colour (added light vanishes against snow)
 SwingConfig.Trail = { Lifetime = 0.16, Transparency = { 0.1, 1 }, WidthScale = { 1, 0.3 }, LightEmission = 0.1, AfterImpact = 0.08 }
 SwingConfig.BitSpin = { Speed = 40, Seconds = 0.45 } -- a drill bit's spin on the hit (radians/s, slowing to a stop)
+-- The hit-stop (section 5): the chips and crystal bits launch as it ends, ChipBoost times faster (the pent-up feel).
+SwingConfig.HitStop = { ChipBoost = 1.15 }
+-- The smear (section 5): every tool's downswing trail, from the strike's start to AfterContact seconds after the
+-- contact, between the Tip and a point on the handle's axis at Base x the tip's height above the grip; in the tool's
+-- spark colour, its start transparency and lifetime by the tier's weight (SwingConfig.Weight.Smear, SwingRules.Curve).
+SwingConfig.Smear = { Base = 0.65, AfterContact = 0.04, WidthScale = { 1, 0.5 }, LightEmission = 0.15 }
 
 -- Phases at tier 1 (SWING_SPEC section 3): WindUp (from the click to the strike's start; the hammer's Hang is its last
 -- part, held at the top), Strike (to the contact), Rebound, Return (to the hold). HitStop: the pause at the contact
--- (runtime, not in the track: SwingRules.Timing). Bend: the torso's limits in degrees (back at the wind-up, forward at
--- contact). Body: Arc x the wind-up's turn, Hip x the stance.
+-- (runtime, not in the track: SwingRules.Timing; section 5): the swing and its stance freeze on the contact pose and the
+-- block holds its squash; the flash, the sound and the nudge start at contact, the chips launch as it ends. Bend: the
+-- torso's limits in degrees (back at the wind-up, forward at contact). Body: Arc x the wind-up's turn, Hip x the stance.
+-- Nudge: the camera's kick at contact (studs, seconds, a roll of Roll degrees), along each variant's strike direction
+-- (Strikes: camera space, +X right, +Y up, +Z back: down for overheads, sideways for slashes, forward for a thrust).
 SwingConfig.Families = {
 	Pick = {
 		Variants = { "Overhead", "FromLeft", "FromRight" },
 		Phases = { WindUp = 0.045, Strike = 0.03, Rebound = 0.06, Return = 0.18 }, HitStop = 0.035, MaxSpeed = 2.4,
 		Bend = { Back = 12, Forward = 6 },
 		Body = { Arc = 1, Hip = 1 },
-		Nudge = { Strength = 0.12, Seconds = 0.09 },
+		Nudge = { Strength = 0.22, Seconds = 0.1, Roll = 0.4 },
+		Strikes = { Overhead = { 0, -1, 0.25 }, FromLeft = { 0.5, -1, 0.2 }, FromRight = { -0.5, -1, 0.2 } },
 		Impact = { Chips = 1, ChipSize = 1, Sparks = 1 },
 		Grip = CFrame.Angles(0, math.rad(90), 0),
 	},
@@ -82,7 +92,8 @@ SwingConfig.Families = {
 		Phases = { WindUp = 0.055, Hang = 0.02, Strike = 0.035, Rebound = 0.07, Return = 0.22 }, HitStop = 0.045, MaxSpeed = 3,
 		Bend = { Back = 15, Forward = 8 },
 		Body = { Arc = 1, Hip = 1 },
-		Nudge = { Strength = 0.32, Seconds = 0.15 },
+		Nudge = { Strength = 0.35, Seconds = 0.14, Roll = 0.8 },
+		Strikes = { Slam = { 0, -1, 0.3 }, SlamRight = { -0.4, -1, 0.3 } },
 		Impact = { Chips = 2, ChipSize = 1.5, Sparks = 1.3 },
 		Grip = CFrame.Angles(0, math.rad(90), 0),
 	},
@@ -91,7 +102,8 @@ SwingConfig.Families = {
 		Phases = { WindUp = 0.04, Strike = 0.03, Rebound = 0.06, Return = 0.18 }, HitStop = 0.035, MaxSpeed = 2.4,
 		Bend = { Back = 4, Forward = 5 },
 		Body = { Arc = 1, Hip = 1 },
-		Nudge = { Strength = 0.15, Seconds = 0.1 },
+		Nudge = { Strength = 0.25, Seconds = 0.1, Roll = 0.5 },
+		Strikes = { ChopLeft = { 0.7, -0.7, 0.2 }, ChopRight = { -0.7, -0.7, 0.2 } },
 		Impact = { Chips = 1.4, ChipSize = 1.15, Sparks = 1 },
 		Grip = CFrame.Angles(0, math.rad(90), 0),
 	},
@@ -100,7 +112,8 @@ SwingConfig.Families = {
 		Phases = { WindUp = 0.03, Strike = 0.03, Rebound = 0.05, Return = 0.16 }, HitStop = 0.03, MaxSpeed = 2.2,
 		Bend = { Back = 3, Forward = 4 },
 		Body = { Arc = 1, Hip = 1 },
-		Nudge = { Strength = 0.08, Seconds = 0.07 },
+		Nudge = { Strength = 0.16, Seconds = 0.08, Roll = 0.3 },
+		Strikes = { SlashRight = { -1, -0.2, 0 }, SlashLeft = { 1, -0.2, 0 }, SlashOverhead = { 0, -1, 0.2 } },
 		Impact = { Chips = 0.75, ChipSize = 0.9, Sparks = 1.6 },
 		Trail = true,
 		Grip = CFrame.Angles(math.rad(50), 0, 0),
@@ -110,7 +123,8 @@ SwingConfig.Families = {
 		Phases = { WindUp = 0.04, Strike = 0.025, Rebound = 0.06, Return = 0.17 }, HitStop = 0.03, MaxSpeed = 2.4,
 		Bend = { Back = 6, Forward = 7 },
 		Body = { Arc = 1, Hip = 1 },
-		Nudge = { Strength = 0.12, Seconds = 0.09 },
+		Nudge = { Strength = 0.2, Seconds = 0.09, Roll = 0.3 },
+		Strikes = { Thrust = { 0, -0.1, -1 }, ThrustLow = { 0, -0.3, -1 } },
 		Impact = { Chips = 1, ChipSize = 0.85, Sparks = 1.2 },
 		-- (held 0.25 studs further back along the shaft, so the long spears' butt ends pass clear of the chest)
 		Grip = CFrame.new(0, -0.25, 0) * CFrame.Angles(math.rad(90), 0, 0),
@@ -1046,7 +1060,7 @@ local AUTHORED = {
 SwingConfig.Weights = {
 	Strong = { FromTier = 11, Nudge = 1.3, Impact = 1.25 },
 	Heavy = { FromTier = 14, Stretch = 1.45, Hang = 0.03, Arc = 1.08, Hip = 1.5, Nudge = 1.6, NudgeSeconds = 1.25,
-		Impact = { Chips = 1.6, ChipSize = 1.2, Sparks = 1.4 }, MaxNudge = 0.45 },
+		Impact = { Chips = 1.6, ChipSize = 1.2, Sparks = 1.4 }, MaxNudge = 0.6 },
 }
 
 -- Poses k times as far from `base` (each part's angles and Move; parts missing from base count from 0).
@@ -1220,14 +1234,16 @@ function SwingConfig.Rebuild()
 		heavy.WindUpEnd = family.WindUpEnd * w.Stretch
 		heavy.ImpactAt = family.ImpactAt * w.Stretch
 		heavy.MaxSpeed = family.MaxSpeed * heavy.Length / family.Length
-		heavy.Nudge = { Strength = math.min(family.Nudge.Strength * w.Nudge, w.MaxNudge), Seconds = family.Nudge.Seconds * w.NudgeSeconds }
+		heavy.Nudge = { Strength = math.min(family.Nudge.Strength * w.Nudge, w.MaxNudge), Seconds = family.Nudge.Seconds * w.NudgeSeconds,
+			Roll = family.Nudge.Roll * w.Nudge }
 		heavy.Impact = { Chips = family.Impact.Chips * w.Impact.Chips, ChipSize = family.Impact.ChipSize * w.Impact.ChipSize,
 			Sparks = family.Impact.Sparks * w.Impact.Sparks }
 		heavy.Weight = "Heavy"
 		family.Heavy = heavy
 		local strong = table.clone(family)
 		strong.Heavy = nil
-		strong.Nudge = { Strength = family.Nudge.Strength * SwingConfig.Weights.Strong.Nudge, Seconds = family.Nudge.Seconds }
+		strong.Nudge = { Strength = family.Nudge.Strength * SwingConfig.Weights.Strong.Nudge, Seconds = family.Nudge.Seconds,
+			Roll = family.Nudge.Roll * SwingConfig.Weights.Strong.Nudge }
 		strong.Impact = { Chips = family.Impact.Chips * SwingConfig.Weights.Strong.Impact,
 			ChipSize = family.Impact.ChipSize * SwingConfig.Weights.Strong.Impact, Sparks = family.Impact.Sparks * SwingConfig.Weights.Strong.Impact }
 		strong.Weight = "Strong"
@@ -1348,12 +1364,21 @@ local TUNABLES = {
 	{ Path = "Families.%s.Body.Hip", Group = "Body", Label = "hips (standing)", Min = 0, Max = 1.6, Step = 0.05, Unit = "x", Poses = true },
 	{ Path = "Families.%s.Nudge.Strength", Group = "Hit", Label = "camera nudge", Min = 0, Max = 1, Step = 0.01, Unit = "studs" },
 	{ Path = "Families.%s.Nudge.Seconds", Group = "Hit", Label = "nudge time", Min = 0.03, Max = 0.3, Step = 0.01, Unit = "s" },
+	{ Path = "Families.%s.Nudge.Roll", Group = "Hit", Label = "roll kick (degrees)", Min = 0, Max = 3, Step = 0.1, Unit = "" },
+	{ Path = "Families.%s.HitStop", Group = "Hit", Label = "hit-stop", Min = 0, Max = 0.12, Step = 0.005, Unit = "s" },
+	{ Path = "HitStop.ChipBoost", Group = "Hit", Label = "chips' launch after the stop", Min = 1, Max = 1.6, Step = 0.05, Unit = "x" },
 	{ Path = "Families.%s.Impact.Chips", Group = "Hit", Label = "chip count", Min = 0.5, Max = 3, Step = 0.05, Unit = "x" },
 	{ Path = "Families.%s.Impact.ChipSize", Group = "Hit", Label = "chip size", Min = 0.5, Max = 2, Step = 0.05, Unit = "x" },
 	{ Path = "Families.%s.Impact.Sparks", Group = "Hit", Label = "sparks", Min = 0.5, Max = 3, Step = 0.05, Unit = "x" },
 	{ Path = "Trail.Lifetime", Group = "Trail", Label = "lifetime", Min = 0.02, Max = 0.3, Step = 0.01, Unit = "s" },
 	{ Path = "Trail.Transparency.1", Group = "Trail", Label = "start transparency", Min = 0, Max = 1, Step = 0.05, Unit = "" },
 	{ Path = "Trail.WidthScale.1", Group = "Trail", Label = "width", Min = 0.5, Max = 2, Step = 0.05, Unit = "x" },
+	{ Path = "Weight.Smear.Transparency", Group = "Trail", Label = "smear: start transparency (tier 1)", Min = 0, Max = 1, Step = 0.05, Unit = "" },
+	{ Path = "Weight.Smear.TransparencyDrop", Group = "Trail", Label = "smear: less see-through by tier 18", Min = 0, Max = 0.8, Step = 0.05, Unit = "" },
+	{ Path = "Weight.Smear.Lifetime", Group = "Trail", Label = "smear: lifetime (tier 1)", Min = 0.02, Max = 0.2, Step = 0.01, Unit = "s" },
+	{ Path = "Weight.Smear.LifetimeGrowth", Group = "Trail", Label = "smear: longer by tier 18", Min = 0, Max = 0.2, Step = 0.01, Unit = "s" },
+	{ Path = "Smear.AfterContact", Group = "Trail", Label = "smear: on after the contact", Min = 0, Max = 0.1, Step = 0.005, Unit = "s" },
+	{ Path = "Smear.Base", Group = "Trail", Label = "smear: inner edge (x the tip's height)", Min = 0.2, Max = 0.95, Step = 0.05, Unit = "x" },
 	{ Path = "Families.%s.MaxSpeed", Group = "Rhythm", Label = "fastest playback", Min = 1, Max = 4, Step = 0.1, Unit = "x" },
 	{ Path = "Rhythm.BufferSize", Group = "Rhythm", Label = "click buffer", Min = 0, Max = 3, Step = 1, Unit = "" },
 	{ Path = "Rhythm.BufferMaxAge", Group = "Rhythm", Label = "buffer age", Min = 0.1, Max = 0.6, Step = 0.01, Unit = "s" },

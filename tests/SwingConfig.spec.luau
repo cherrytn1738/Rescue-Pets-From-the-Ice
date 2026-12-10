@@ -133,6 +133,12 @@ return function(sources)
 		check(#family.Variants >= 2 and #family.Variants <= 3, familyName .. ": two or three variants")
 		check(family.WindUpEnd < family.ImpactAt and family.ImpactAt < family.Length, familyName .. ": wind-up, then the strike, then the rest")
 		check(family.Nudge.Strength > 0 and family.Nudge.Strength < 0.5, familyName .. ": the camera nudge stays small")
+		check(family.Nudge.Roll >= 0 and family.Nudge.Roll <= 1, familyName .. ": a small roll kick (at most a degree at tier 1)")
+		check(family.HitStop >= 0.03 and family.HitStop <= 0.045, familyName .. ": the hit-stop 30-45 ms at tier 1 (section 5)")
+		for _, variant in family.Variants do
+			local d = family.Strikes[variant]
+			check(d ~= nil and Vector3.new(d[1], d[2], d[3]).Magnitude > 0.5, `{variant}: a strike direction for the camera's kick`)
+		end
 		check(family.Impact.Chips > 0 and family.Impact.ChipSize > 0 and family.Impact.Sparks > 0, familyName .. ": an impact burst")
 		check(typeof(family.Grip) == "CFrame", familyName .. ": a grip")
 		check(family.Timing.Contact == family.ImpactAt and family.Timing.WindUp == family.WindUpEnd
@@ -216,7 +222,7 @@ return function(sources)
 		check(heavy.ImpactAt <= 0.145, `{familyName}: the heavy contact at most 145 ms after the click ({math.floor(heavy.ImpactAt * 1000 + 0.5)})`)
 		check(heavy.Length / heavy.MaxSpeed <= family.Length / family.MaxSpeed + 1e-6,
 			familyName .. ": the quickest heavy swing is as quick as the family's (tapping speed never changes)")
-		check(heavy.Nudge.Strength > strong.Nudge.Strength and heavy.Nudge.Strength < 0.5, familyName .. ": the heavy nudge is the strongest, still small")
+		check(heavy.Nudge.Strength > strong.Nudge.Strength and heavy.Nudge.Strength <= weights.Heavy.MaxNudge, familyName .. ": the heavy nudge is the strongest, within its cap")
 		check(heavy.Impact.Chips > strong.Impact.Chips and heavy.Impact.ChipSize > family.Impact.ChipSize and heavy.Impact.Sparks > family.Impact.Sparks,
 			familyName .. ": the heavy impact burst is the biggest")
 		for index, name in heavy.Variants do
