@@ -7,6 +7,8 @@ Luau tables SwingConfig plays.
     python tools/swing_design/specs.py keys FAMILY            # stick figures at the key times (side and front) ->
                                                              # store-assets/visual-review/swings/design/<family>_keys.png
     python tools/swing_design/specs.py gaps FAMILY VARIANT    # when and where the tool comes within 0.3 of the head or chest
+    python tools/swing_design/specs.py fast [FAMILY ...]      # the fast chops (section 7): each chop's arc, contact and body
+                                                             # gap; all families: stick figures -> design/fast_keys.png
     python tools/swing_design/specs.py luau                   # writes the generated block of src/replicated/SwingConfig.luau
     python tools/swing_design/specs.py reach                  # every tier's strike distance (its tool's frontmost point
                                                              # at contact) for SwingConfig.Reach.Measured
@@ -199,7 +201,8 @@ def luau():
     lines.append("")
     lines.append("-- Every variant: { Time, Ease (the stretch to the next keyframe: Out decelerates, In accelerates, InOut both),")
     lines.append("-- Phase, Markers?, Poses }, authored on the family's default Phases; <Variant>Stance: the legs and pelvis, the")
-    lines.append("-- same times (played only while standing).")
+    lines.append("-- same times (played only while standing). <Family>FastLeft / <Family>FastRight: the fast chops (100 ms each,")
+    lines.append("-- upper body only; each ends on the other's first pose, its Ready).")
     lines.append("local AUTHORED = {")
     for spec, b in built:
         lines.append("\t-- %s (strike distance %s) %s" % (spec["F"], num(spec["D"]), "-" * (90 - len(spec["F"]))))
@@ -216,6 +219,10 @@ def luau():
                 if f["Phase"] in ("Hold", "End"):
                     f["Poses"] = rest
             lines.append("\t%sStance = {\n%s\n\t}," % (name, lua_frames(stance, "STANCE_REST", rest, "\t\t")))
+        fast = build_fast(spec)
+        for side in ("Left", "Right"):
+            name = spec["F"] + "Fast" + side
+            lines.append("\t%s = {\n%s\n\t}," % (name, lua_frames(fast[name], "HOLD." + spec["F"], b["Hold"], "\t\t")))
     lines.append("}")
     lines.append(END)
     block = "\n".join(lines)
@@ -382,6 +389,15 @@ if __name__ == "__main__":
         os.makedirs(OUT_DIR, exist_ok=True)
         spec = spec_of(sys.argv[2])
         run(spec, draw_keys=os.path.join(OUT_DIR, spec["F"].lower() + "_keys.png"))
+    elif cmd == "fast":
+        rows = []
+        for spec in ([spec_of(n) for n in sys.argv[2:]] or FAMILIES):
+            run_fast(spec, rows)
+        if not sys.argv[2:]:
+            os.makedirs(OUT_DIR, exist_ok=True)
+            T = FAST_T
+            draw(os.path.join(OUT_DIR, "fast_keys.png"), rows, face=None, cell=200, scale=26,
+                 times=[0, T["top"] / 2, T["top"], (T["top"] + T["hit"]) / 2, T["hit"], (T["hit"] + T["end"]) / 2, T["end"]])
     elif cmd == "gaps":
         gaps(spec_of(sys.argv[2]), sys.argv[3])
     elif cmd == "luau":

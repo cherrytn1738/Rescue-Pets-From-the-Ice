@@ -79,52 +79,54 @@ SwingConfig.Smear = { Base = 0.65, AfterContact = 0.04, WidthScale = { 1, 0.5 },
 SwingConfig.Families = {
 	Pick = {
 		Variants = { "Overhead", "FromLeft", "FromRight" },
-		Phases = { WindUp = 0.045, Strike = 0.03, Rebound = 0.06, Return = 0.18 }, HitStop = 0.035, MaxSpeed = 2.4,
+		Phases = { WindUp = 0.045, Strike = 0.03, Rebound = 0.06, Return = 0.18 }, HitStop = 0.035,
 		Bend = { Back = 12, Forward = 6 },
 		Body = { Arc = 1, Hip = 1 },
 		Nudge = { Strength = 0.22, Seconds = 0.1, Roll = 0.4 },
-		Strikes = { Overhead = { 0, -1, 0.25 }, FromLeft = { 0.5, -1, 0.2 }, FromRight = { -0.5, -1, 0.2 } },
+		Strikes = { Overhead = { 0, -1, 0.25 }, FromLeft = { 0.5, -1, 0.2 }, FromRight = { -0.5, -1, 0.2 },
+			FastLeft = { 0.5, -1, 0.2 }, FastRight = { -0.5, -1, 0.2 } },
 		Impact = { Chips = 1, ChipSize = 1, Sparks = 1 },
 		Grip = CFrame.Angles(0, math.rad(90), 0),
 	},
 	Hammer = {
 		Variants = { "Slam", "SlamRight" },
-		Phases = { WindUp = 0.055, Hang = 0.02, Strike = 0.035, Rebound = 0.07, Return = 0.22 }, HitStop = 0.045, MaxSpeed = 3,
+		Phases = { WindUp = 0.055, Hang = 0.02, Strike = 0.035, Rebound = 0.07, Return = 0.22 }, HitStop = 0.045,
 		Bend = { Back = 15, Forward = 8 },
 		Body = { Arc = 1, Hip = 1 },
 		Nudge = { Strength = 0.35, Seconds = 0.14, Roll = 0.8 },
-		Strikes = { Slam = { 0, -1, 0.3 }, SlamRight = { -0.4, -1, 0.3 } },
+		Strikes = { Slam = { 0, -1, 0.3 }, SlamRight = { -0.4, -1, 0.3 }, FastLeft = { 0.3, -1, 0.3 }, FastRight = { -0.4, -1, 0.3 } },
 		Impact = { Chips = 2, ChipSize = 1.5, Sparks = 1.3 },
 		Grip = CFrame.Angles(0, math.rad(90), 0),
 	},
 	Axe = {
 		Variants = { "ChopLeft", "ChopRight" },
-		Phases = { WindUp = 0.04, Strike = 0.03, Rebound = 0.06, Return = 0.18 }, HitStop = 0.035, MaxSpeed = 2.4,
+		Phases = { WindUp = 0.04, Strike = 0.03, Rebound = 0.06, Return = 0.18 }, HitStop = 0.035,
 		Bend = { Back = 4, Forward = 5 },
 		Body = { Arc = 1, Hip = 1 },
 		Nudge = { Strength = 0.25, Seconds = 0.1, Roll = 0.5 },
-		Strikes = { ChopLeft = { 0.7, -0.7, 0.2 }, ChopRight = { -0.7, -0.7, 0.2 } },
+		Strikes = { ChopLeft = { 0.7, -0.7, 0.2 }, ChopRight = { -0.7, -0.7, 0.2 }, FastLeft = { 0.7, -0.7, 0.2 }, FastRight = { -0.7, -0.7, 0.2 } },
 		Impact = { Chips = 1.4, ChipSize = 1.15, Sparks = 1 },
 		Grip = CFrame.Angles(0, math.rad(90), 0),
 	},
 	Sword = {
 		Variants = { "SlashRight", "SlashLeft", "SlashOverhead" },
-		Phases = { WindUp = 0.03, Strike = 0.03, Rebound = 0.05, Return = 0.16 }, HitStop = 0.03, MaxSpeed = 2.2,
+		Phases = { WindUp = 0.03, Strike = 0.03, Rebound = 0.05, Return = 0.16 }, HitStop = 0.03,
 		Bend = { Back = 3, Forward = 4 },
 		Body = { Arc = 1, Hip = 1 },
 		Nudge = { Strength = 0.16, Seconds = 0.08, Roll = 0.3 },
-		Strikes = { SlashRight = { -1, -0.2, 0 }, SlashLeft = { 1, -0.2, 0 }, SlashOverhead = { 0, -1, 0.2 } },
+		Strikes = { SlashRight = { -1, -0.2, 0 }, SlashLeft = { 1, -0.2, 0 }, SlashOverhead = { 0, -1, 0.2 },
+			FastLeft = { 1, -0.2, 0 }, FastRight = { -1, -0.2, 0 } },
 		Impact = { Chips = 0.75, ChipSize = 0.9, Sparks = 1.6 },
 		Trail = true,
 		Grip = CFrame.Angles(math.rad(50), 0, 0),
 	},
 	Spear = {
 		Variants = { "Thrust", "ThrustLow" },
-		Phases = { WindUp = 0.04, Strike = 0.025, Rebound = 0.06, Return = 0.17 }, HitStop = 0.03, MaxSpeed = 2.4,
+		Phases = { WindUp = 0.04, Strike = 0.025, Rebound = 0.06, Return = 0.17 }, HitStop = 0.03,
 		Bend = { Back = 6, Forward = 7 },
 		Body = { Arc = 1, Hip = 1 },
 		Nudge = { Strength = 0.2, Seconds = 0.09, Roll = 0.3 },
-		Strikes = { Thrust = { 0, -0.1, -1 }, ThrustLow = { 0, -0.3, -1 } },
+		Strikes = { Thrust = { 0, -0.1, -1 }, ThrustLow = { 0, -0.3, -1 }, FastLeft = { 0, -0.1, -1 }, FastRight = { 0, -0.3, -1 } },
 		Impact = { Chips = 1, ChipSize = 0.85, Sparks = 1.2 },
 		-- (held 0.25 studs further back along the shaft, so the long spears' butt ends pass clear of the chest)
 		Grip = CFrame.new(0, -0.25, 0) * CFrame.Angles(math.rad(90), 0, 0),
@@ -147,12 +149,34 @@ SwingConfig.Weight = {
 }
 
 -- Rhythm (SWING_SPEC section 7): one click is one swing, one contact and one counted tap. A click while a swing hasn't
--- reached its contact waits in the buffer (at most BufferSize; one older than BufferMaxAge seconds is dropped, so no
--- stale swings); a click with the buffer full is dropped (no swing, no tap).
+-- reached its cancel window (its contact, the hit-stop, then CancelAfter) waits in the buffer (at most BufferSize; one
+-- older than BufferMaxAge seconds is dropped, so no stale swings); a click with the buffer full is dropped (no swing, no
+-- tap). The next swing starts at the cancel window, blending in over FollowBlend from wherever the follow-through is.
+-- The click rate is an exponential average of the gaps between clicks (RateSmoothing per click; a ResetGap pause starts
+-- afresh): below HurryFrom taps a second every swing plays at its own speed; from there a swing plays quicker (up to
+-- MaxSpeed times) so it reaches its cancel window as the next click arrives (SwingRules.SwingSpeed).
+-- Fast: from EnterRate taps a second the fast chops take over (each family's <Family>FastLeft and FastRight in turn,
+-- Length seconds each at speed 1: WindUp, then Strike to the contact, then up into the other's ready pose), back to
+-- single swings after LeaveAfter clicks below LeaveRate. Their hit-stop is HitStop, every AccentEvery-th chop the accent
+-- (AccentStop and AccentDb louder: volume only, never a pitch). A chop plays slower by tier (speed / (1 + TierSlow w))
+-- but always fast enough to fit the click gap (at most MaxSpeed: SwingRules.ChopSpeed). The last chop of a run ends on
+-- its ready pose and eases back to the hold over ReturnSeconds.
 SwingConfig.Rhythm = {
 	BufferSize = 2,
 	BufferMaxAge = 0.35,
-	CancelAfter = 0.025, -- the next swing may start this long after the hit-stop ends
+	CancelAfter = 0.025,
+	FollowBlend = 0.05,
+	RateSmoothing = 0.35,
+	ResetGap = 0.6,
+	HurryFrom = 3,
+	MaxSpeed = 1.5,
+	Fast = {
+		EnterRate = 5.5, LeaveRate = 4, LeaveAfter = 2,
+		WindUp = 0.03, Strike = 0.025, Length = 0.1,
+		HitStop = 0.015, AccentStop = 0.03, AccentEvery = 3, AccentDb = 2,
+		TierSlow = 0.2, MaxSpeed = 1.4, ReturnSeconds = 0.22,
+		Nudge = 0.5, -- (a chop's camera nudge: this share of the family's)
+	},
 }
 
 -- Reach (SWING_SPEC section 6): the tool really reaches the ice. Distances are horizontal, from the character's root to
@@ -259,7 +283,8 @@ local STANCE_REST = {
 
 -- Every variant: { Time, Ease (the stretch to the next keyframe: Out decelerates, In accelerates, InOut both),
 -- Phase, Markers?, Poses }, authored on the family's default Phases; <Variant>Stance: the legs and pelvis, the
--- same times (played only while standing).
+-- same times (played only while standing). <Family>FastLeft / <Family>FastRight: the fast chops (100 ms each,
+-- upper body only; each ends on the other's first pose, its Ready).
 local AUTHORED = {
 	-- Pick (strike distance 3.8) --------------------------------------------------------------------------------------
 	Overhead = {
@@ -448,6 +473,82 @@ local AUTHORED = {
 		} },
 		{ Time = 0.315, Ease = "Out", Phase = "End", Poses = STANCE_REST },
 	},
+	PickFastLeft = {
+		{ Time = 0, Ease = "Out", Phase = "Ready", Poses = {
+			UpperTorso = { -0.192, 1.8, 0 },
+			Head = { -8.6, -14.2, 0 },
+			RightUpperArm = { 101.1, -0.989, -11.5 },
+			RightLowerArm = { 19.6, 0, 0 },
+			RightHand = { 4.5, 1.1, 5.4 },
+			LeftUpperArm = { 59.1, 0, 13.8 },
+			LeftLowerArm = { 49.8, 0, 0 },
+		} },
+		{ Time = 0.03, Ease = "In", Phase = "Top", Markers = { "StrikeStart" }, Poses = {
+			UpperTorso = { 1.4, 3.4, 0 },
+			Head = { -10.6, -15.1, 0 },
+			RightUpperArm = { 112.6, -2.8, -12 },
+			RightLowerArm = { 25.5, 0, 0 },
+			RightHand = { 7.2, 0.912, 4.4 },
+			LeftUpperArm = { 66.1, 0, 13 },
+			LeftLowerArm = { 54.7, 0, 0 },
+		} },
+		{ Time = 0.055, Ease = "InOut", Phase = "Contact", Markers = { "Contact" }, Poses = {
+			UpperTorso = { -5, -3, 0 },
+			Head = { -2.8, -11.5, 0 },
+			RightUpperArm = { 66.5, 4.3, -10.1 },
+			RightLowerArm = { 1.7, 0, 0 },
+			RightHand = { -3.4, 1.8, 8.6 },
+			LeftUpperArm = { 38, 0, 16 },
+			LeftLowerArm = { 35, 0, 0 },
+		} },
+		{ Time = 0.1, Ease = "Out", Phase = "End", Poses = {
+			UpperTorso = { 0.095, -0.098, 0 },
+			Head = { -8.9, 5.7, 0 },
+			RightUpperArm = { 100.9, 12.7, 7 },
+			RightLowerArm = { 17.4, 0, 0 },
+			RightHand = { 0.359, 5.6, 8.1 },
+			LeftUpperArm = { 68, 0, 22.9 },
+			LeftLowerArm = { 44, 0, 0 },
+		} },
+	},
+	PickFastRight = {
+		{ Time = 0, Ease = "Out", Phase = "Ready", Poses = {
+			UpperTorso = { 0.095, -0.098, 0 },
+			Head = { -8.9, 5.7, 0 },
+			RightUpperArm = { 100.9, 12.7, 7 },
+			RightLowerArm = { 17.4, 0, 0 },
+			RightHand = { 0.359, 5.6, 8.1 },
+			LeftUpperArm = { 68, 0, 22.9 },
+			LeftLowerArm = { 44, 0, 0 },
+		} },
+		{ Time = 0.03, Ease = "In", Phase = "Top", Markers = { "StrikeStart" }, Poses = {
+			UpperTorso = { 1.8, -3.1, 0 },
+			Head = { -10.9, 9.6, 0 },
+			RightUpperArm = { 111.8, 10.3, 11.4 },
+			RightLowerArm = { 22.7, 0, 0 },
+			RightHand = { 2.6, 4.5, 6.5 },
+			LeftUpperArm = { 76, 0, 23.9 },
+			LeftLowerArm = { 48, 0, 0 },
+		} },
+		{ Time = 0.055, Ease = "InOut", Phase = "Contact", Markers = { "Contact" }, Poses = {
+			UpperTorso = { -5, 9, 0 },
+			Head = { -2.8, -6.1, 0 },
+			RightUpperArm = { 68.3, 20, -6.1 },
+			RightLowerArm = { 1.6, 0, 0 },
+			RightHand = { -6.3, 8.8, 12.7 },
+			LeftUpperArm = { 44, 0, 20 },
+			LeftLowerArm = { 32, 0, 0 },
+		} },
+		{ Time = 0.1, Ease = "Out", Phase = "End", Poses = {
+			UpperTorso = { -0.192, 1.8, 0 },
+			Head = { -8.6, -14.2, 0 },
+			RightUpperArm = { 101.1, -0.989, -11.5 },
+			RightLowerArm = { 19.6, 0, 0 },
+			RightHand = { 4.5, 1.1, 5.4 },
+			LeftUpperArm = { 59.1, 0, 13.8 },
+			LeftLowerArm = { 49.8, 0, 0 },
+		} },
+	},
 	-- Hammer (strike distance 4.2) ------------------------------------------------------------------------------------
 	Slam = {
 		{ Time = 0, Ease = "Out", Phase = "Hold", Poses = HOLD.Hammer },
@@ -609,6 +710,82 @@ local AUTHORED = {
 		} },
 		{ Time = 0.38, Ease = "Out", Phase = "End", Poses = STANCE_REST },
 	},
+	HammerFastLeft = {
+		{ Time = 0, Ease = "Out", Phase = "Ready", Poses = {
+			UpperTorso = { -0.329, -0.213, 0 },
+			Head = { -8.4, -1.5, 0 },
+			RightUpperArm = { 89.2, 5.4, -2.1 },
+			RightLowerArm = { 15.1, 0, 0 },
+			RightHand = { 6.5, 3.3, 10.1 },
+			LeftUpperArm = { 69.6, 0, 21.8 },
+			LeftLowerArm = { 40.5, 0, 0 },
+		} },
+		{ Time = 0.03, Ease = "In", Phase = "Top", Markers = { "StrikeStart" }, Poses = {
+			UpperTorso = { 1.9, -1.6, 0 },
+			Head = { -11.1, 0.9, 0 },
+			RightUpperArm = { 101.6, 4.4, 0.107 },
+			RightLowerArm = { 20, 0, 0 },
+			RightHand = { 7.5, 2.7, 8.2 },
+			LeftUpperArm = { 77.8, 0, 22.3 },
+			LeftLowerArm = { 44, 0, 0 },
+		} },
+		{ Time = 0.055, Ease = "InOut", Phase = "Contact", Markers = { "Contact" }, Poses = {
+			UpperTorso = { -7, 4, 0 },
+			Head = { -0.2, -8.7, 0 },
+			RightUpperArm = { 52, 8.3, -8.6 },
+			RightLowerArm = { 0.6, 0, 0 },
+			RightHand = { 3.6, 5.1, 15.5 },
+			LeftUpperArm = { 45, 0, 20 },
+			LeftLowerArm = { 30, 0, 0 },
+		} },
+		{ Time = 0.1, Ease = "Out", Phase = "End", Poses = {
+			UpperTorso = { -0.636, 0.1, 0 },
+			Head = { -8.5, 6.6, 0 },
+			RightUpperArm = { 88.8, 9.2, 9.1 },
+			RightLowerArm = { 14.3, 0, 0 },
+			RightHand = { 4.3, 4.8, 11.5 },
+			LeftUpperArm = { 71.7, 0, 24.8 },
+			LeftLowerArm = { 37.5, 0, 0 },
+		} },
+	},
+	HammerFastRight = {
+		{ Time = 0, Ease = "Out", Phase = "Ready", Poses = {
+			UpperTorso = { -0.636, 0.1, 0 },
+			Head = { -8.5, 6.6, 0 },
+			RightUpperArm = { 88.8, 9.2, 9.1 },
+			RightLowerArm = { 14.3, 0, 0 },
+			RightHand = { 4.3, 4.8, 11.5 },
+			LeftUpperArm = { 71.7, 0, 24.8 },
+			LeftLowerArm = { 37.5, 0, 0 },
+		} },
+		{ Time = 0.03, Ease = "In", Phase = "Top", Markers = { "StrikeStart" }, Poses = {
+			UpperTorso = { 1.5, -3.2, 0 },
+			Head = { -11.3, 11, 0 },
+			RightUpperArm = { 100.4, 7.6, 13.6 },
+			RightLowerArm = { 19, 0, 0 },
+			RightHand = { 5.7, 3.9, 9.4 },
+			LeftUpperArm = { 79.6, 0, 25.8 },
+			LeftLowerArm = { 40.7, 0, 0 },
+		} },
+		{ Time = 0.055, Ease = "InOut", Phase = "Contact", Markers = { "Contact" }, Poses = {
+			UpperTorso = { -7, 10, 0 },
+			Head = { -0.2, -6.4, 0 },
+			RightUpperArm = { 54.3, 14.3, -4.5 },
+			RightLowerArm = { 0.3, 0, 0 },
+			RightHand = { 0.1, 7.4, 17.8 },
+			LeftUpperArm = { 48, 0, 22 },
+			LeftLowerArm = { 28, 0, 0 },
+		} },
+		{ Time = 0.1, Ease = "Out", Phase = "End", Poses = {
+			UpperTorso = { -0.329, -0.213, 0 },
+			Head = { -8.4, -1.5, 0 },
+			RightUpperArm = { 89.2, 5.4, -2.1 },
+			RightLowerArm = { 15.1, 0, 0 },
+			RightHand = { 6.5, 3.3, 10.1 },
+			LeftUpperArm = { 69.6, 0, 21.8 },
+			LeftLowerArm = { 40.5, 0, 0 },
+		} },
+	},
 	-- Axe (strike distance 4) ---------------------------------------------------------------------------------------
 	ChopLeft = {
 		{ Time = 0, Ease = "Out", Phase = "Hold", Poses = HOLD.Axe },
@@ -733,6 +910,82 @@ local AUTHORED = {
 			RightFoot = { 5, -0.5, -9.1 },
 		} },
 		{ Time = 0.31, Ease = "Out", Phase = "End", Poses = STANCE_REST },
+	},
+	AxeFastLeft = {
+		{ Time = 0, Ease = "Out", Phase = "Ready", Poses = {
+			UpperTorso = { -1.1, 5.7, 0 },
+			Head = { -8.8, -19.1, 0 },
+			RightUpperArm = { 92.2, -5.1, -20.4 },
+			RightLowerArm = { 21.2, 0, 0 },
+			RightHand = { 4, -3.4, 2.2 },
+			LeftUpperArm = { 30, 0, -11.3 },
+			LeftLowerArm = { 34.2, 0, 0 },
+		} },
+		{ Time = 0.03, Ease = "In", Phase = "Top", Markers = { "StrikeStart" }, Poses = {
+			UpperTorso = { -0.106, 9.6, 0 },
+			Head = { -10, -22.4, 0 },
+			RightUpperArm = { 103.6, -6.3, -20.3 },
+			RightLowerArm = { 28, 0, 0 },
+			RightHand = { 6.7, -2.6, 1.6 },
+			LeftUpperArm = { 30, 0, -13.3 },
+			LeftLowerArm = { 35.6, 0, 0 },
+		} },
+		{ Time = 0.055, Ease = "InOut", Phase = "Contact", Markers = { "Contact" }, Poses = {
+			UpperTorso = { -4, -6, 0 },
+			Head = { -5, -9.2, 0 },
+			RightUpperArm = { 57.9, -1.6, -20.7 },
+			RightLowerArm = { 0.5, 0, 0 },
+			RightHand = { -3.8, -5.8, 3.7 },
+			LeftUpperArm = { 30, 0, -5 },
+			LeftLowerArm = { 30, 0, 0 },
+		} },
+		{ Time = 0.1, Ease = "Out", Phase = "End", Poses = {
+			UpperTorso = { -0.982, -4.9, 0 },
+			Head = { -7.8, 6.8, 0 },
+			RightUpperArm = { 85.8, 13.3, 21.4 },
+			RightLowerArm = { 16.5, 0, 0 },
+			RightHand = { 2.2, 8.1, 14.2 },
+			LeftUpperArm = { 48.6, 0, 23.6 },
+			LeftLowerArm = { 42.9, 0, 0 },
+		} },
+	},
+	AxeFastRight = {
+		{ Time = 0, Ease = "Out", Phase = "Ready", Poses = {
+			UpperTorso = { -0.982, -4.9, 0 },
+			Head = { -7.8, 6.8, 0 },
+			RightUpperArm = { 85.8, 13.3, 21.4 },
+			RightLowerArm = { 16.5, 0, 0 },
+			RightHand = { 2.2, 8.1, 14.2 },
+			LeftUpperArm = { 48.6, 0, 23.6 },
+			LeftLowerArm = { 42.9, 0, 0 },
+		} },
+		{ Time = 0.03, Ease = "In", Phase = "Top", Markers = { "StrikeStart" }, Poses = {
+			UpperTorso = { 0.024, -9.2, 0 },
+			Head = { -8.7, 11.6, 0 },
+			RightUpperArm = { 96.5, 9.9, 26.6 },
+			RightLowerArm = { 21.9, 0, 0 },
+			RightHand = { 4.7, 6.1, 10.6 },
+			LeftUpperArm = { 51.5, 0, 26.5 },
+			LeftLowerArm = { 47.2, 0, 0 },
+		} },
+		{ Time = 0.055, Ease = "InOut", Phase = "Contact", Markers = { "Contact" }, Poses = {
+			UpperTorso = { -4, 8, 0 },
+			Head = { -5, -7.7, 0 },
+			RightUpperArm = { 53.8, 23.3, 5.7 },
+			RightLowerArm = { 0.2, 0, 0 },
+			RightHand = { -5.2, 14.3, 24.9 },
+			LeftUpperArm = { 40, 0, 15 },
+			LeftLowerArm = { 30, 0, 0 },
+		} },
+		{ Time = 0.1, Ease = "Out", Phase = "End", Poses = {
+			UpperTorso = { -1.1, 5.7, 0 },
+			Head = { -8.8, -19.1, 0 },
+			RightUpperArm = { 92.2, -5.1, -20.4 },
+			RightLowerArm = { 21.2, 0, 0 },
+			RightHand = { 4, -3.4, 2.2 },
+			LeftUpperArm = { 30, 0, -11.3 },
+			LeftLowerArm = { 34.2, 0, 0 },
+		} },
 	},
 	-- Sword (strike distance 4.8) -------------------------------------------------------------------------------------
 	SlashRight = {
@@ -921,6 +1174,82 @@ local AUTHORED = {
 		} },
 		{ Time = 0.27, Ease = "Out", Phase = "End", Poses = STANCE_REST },
 	},
+	SwordFastLeft = {
+		{ Time = 0, Ease = "Out", Phase = "Ready", Poses = {
+			UpperTorso = { -0.107, 22.7, 0 },
+			Head = { -12.1, -25.6, 0 },
+			RightUpperArm = { 88.9, -13.7, -46.4 },
+			RightLowerArm = { 31.8, 0, 0 },
+			RightHand = { -28.1, -4.3, 5.3 },
+			LeftUpperArm = { 20, 0, -32.9 },
+			LeftLowerArm = { 27.9, 0, 0 },
+		} },
+		{ Time = 0.03, Ease = "In", Phase = "Top", Markers = { "StrikeStart" }, Poses = {
+			UpperTorso = { 0.857, 32.9, 0 },
+			Head = { -13.7, -32.6, 0 },
+			RightUpperArm = { 89.4, -18.9, -54.9 },
+			RightLowerArm = { 42.4, 0, 0 },
+			RightHand = { -26.7, -2.3, 2.9 },
+			LeftUpperArm = { 20, 0, -33.9 },
+			LeftLowerArm = { 28.9, 0, 0 },
+		} },
+		{ Time = 0.055, Ease = "InOut", Phase = "Contact", Markers = { "Contact" }, Poses = {
+			UpperTorso = { -3, -8, 0 },
+			Head = { -7.3, -4.7, 0 },
+			RightUpperArm = { 87.3, 1.8, -20.9 },
+			RightLowerArm = { 0, 0, 0 },
+			RightHand = { -32.4, -10.1, 12.5 },
+			LeftUpperArm = { 20, 0, -30 },
+			LeftLowerArm = { 25, 0, 0 },
+		} },
+		{ Time = 0.1, Ease = "Out", Phase = "End", Poses = {
+			UpperTorso = { -0.38, -8.3, 0 },
+			Head = { -8.4, 8, 0 },
+			RightUpperArm = { 93, 2.1, 28 },
+			RightLowerArm = { 18, 0, 0 },
+			RightHand = { -48, -12.2, 5.4 },
+			LeftUpperArm = { 32.9, 0, 3.8 },
+			LeftLowerArm = { 40.5, 0, 0 },
+		} },
+	},
+	SwordFastRight = {
+		{ Time = 0, Ease = "Out", Phase = "Ready", Poses = {
+			UpperTorso = { -0.38, -8.3, 0 },
+			Head = { -8.4, 8, 0 },
+			RightUpperArm = { 93, 2.1, 28 },
+			RightLowerArm = { 18, 0, 0 },
+			RightHand = { -48, -12.2, 5.4 },
+			LeftUpperArm = { 32.9, 0, 3.8 },
+			LeftLowerArm = { 40.5, 0, 0 },
+		} },
+		{ Time = 0.03, Ease = "In", Phase = "Top", Markers = { "StrikeStart" }, Poses = {
+			UpperTorso = { 0.493, -14.5, 0 },
+			Head = { -8.6, 13.6, 0 },
+			RightUpperArm = { 88.3, 1.4, 45.3 },
+			RightLowerArm = { 22.4, 0, 0 },
+			RightHand = { -41.4, -7.7, 3.4 },
+			LeftUpperArm = { 35.5, 0, 13.4 },
+			LeftLowerArm = { 44, 0, 0 },
+		} },
+		{ Time = 0.055, Ease = "InOut", Phase = "Contact", Markers = { "Contact" }, Poses = {
+			UpperTorso = { -3, 10, 0 },
+			Head = { -7.7, -9, 0 },
+			RightUpperArm = { 107.4, 4.5, -23.7 },
+			RightLowerArm = { 4.8, 0, 0 },
+			RightHand = { -67.9, -25.6, 11.3 },
+			LeftUpperArm = { 25, 0, -25 },
+			LeftLowerArm = { 30, 0, 0 },
+		} },
+		{ Time = 0.1, Ease = "Out", Phase = "End", Poses = {
+			UpperTorso = { -0.107, 22.7, 0 },
+			Head = { -12.1, -25.6, 0 },
+			RightUpperArm = { 88.9, -13.7, -46.4 },
+			RightLowerArm = { 31.8, 0, 0 },
+			RightHand = { -28.1, -4.3, 5.3 },
+			LeftUpperArm = { 20, 0, -32.9 },
+			LeftLowerArm = { 27.9, 0, 0 },
+		} },
+	},
 	-- Spear (strike distance 6.1) -------------------------------------------------------------------------------------
 	Thrust = {
 		{ Time = 0, Ease = "Out", Phase = "Hold", Poses = HOLD.Spear },
@@ -1046,6 +1375,82 @@ local AUTHORED = {
 		} },
 		{ Time = 0.295, Ease = "Out", Phase = "End", Poses = STANCE_REST },
 	},
+	SpearFastLeft = {
+		{ Time = 0, Ease = "Out", Phase = "Ready", Poses = {
+			UpperTorso = { 0.312, -12.5, 0 },
+			Head = { -7.4, 6.8, 0 },
+			RightUpperArm = { 16.3, 19.8, 6.6 },
+			RightLowerArm = { 75.2, 0, 0 },
+			RightHand = { -6.9, 1.2, -8.9 },
+			LeftUpperArm = { 35.6, 0, 17.8 },
+			LeftLowerArm = { 38.4, 0, 0 },
+		} },
+		{ Time = 0.03, Ease = "In", Phase = "Top", Markers = { "StrikeStart" }, Poses = {
+			UpperTorso = { 2.8, -20, 0 },
+			Head = { -9.5, 13.4, 0 },
+			RightUpperArm = { -12.1, 24.1, 5.9 },
+			RightLowerArm = { 98.7, 0, 0 },
+			RightHand = { -3.9, 0.675, -9.4 },
+			LeftUpperArm = { 37.5, 0, 18.8 },
+			LeftLowerArm = { 41.2, 0, 0 },
+		} },
+		{ Time = 0.055, Ease = "InOut", Phase = "Contact", Markers = { "Contact" }, Poses = {
+			UpperTorso = { -7, 10, 0 },
+			Head = { -1.2, -12.9, 0 },
+			RightUpperArm = { 101.6, 6.6, 8.6 },
+			RightLowerArm = { 4.7, 0, 0 },
+			RightHand = { -15.8, 2.7, -7.6 },
+			LeftUpperArm = { 30, 0, 15 },
+			LeftLowerArm = { 30, 0, 0 },
+		} },
+		{ Time = 0.1, Ease = "Out", Phase = "End", Poses = {
+			UpperTorso = { 0.188, -11.4, 0 },
+			Head = { -11.2, 5.7, 0 },
+			RightUpperArm = { 15.3, 18, 2 },
+			RightLowerArm = { 72.2, 0, 0 },
+			RightHand = { -12.2, 0.613, -9.5 },
+			LeftUpperArm = { 32.8, 0, 17.8 },
+			LeftLowerArm = { 38.4, 0, 0 },
+		} },
+	},
+	SpearFastRight = {
+		{ Time = 0, Ease = "Out", Phase = "Ready", Poses = {
+			UpperTorso = { 0.188, -11.4, 0 },
+			Head = { -11.2, 5.7, 0 },
+			RightUpperArm = { 15.3, 18, 2 },
+			RightLowerArm = { 72.2, 0, 0 },
+			RightHand = { -12.2, 0.613, -9.5 },
+			LeftUpperArm = { 32.8, 0, 17.8 },
+			LeftLowerArm = { 38.4, 0, 0 },
+		} },
+		{ Time = 0.03, Ease = "In", Phase = "Top", Markers = { "StrikeStart" }, Poses = {
+			UpperTorso = { 2.2, -18.5, 0 },
+			Head = { -12.6, 11.8, 0 },
+			RightUpperArm = { -10.6, 21, 1.1 },
+			RightLowerArm = { 94.8, 0, 0 },
+			RightHand = { -11.3, 0.35, -11.9 },
+			LeftUpperArm = { 33.8, 0, 18.8 },
+			LeftLowerArm = { 41.2, 0, 0 },
+		} },
+		{ Time = 0.055, Ease = "InOut", Phase = "Contact", Markers = { "Contact" }, Poses = {
+			UpperTorso = { -6, 10, 0 },
+			Head = { -7, -12.7, 0 },
+			RightUpperArm = { 92.8, 9, 4.6 },
+			RightLowerArm = { 4.3, 0, 0 },
+			RightHand = { -15.1, 1.4, -2.5 },
+			LeftUpperArm = { 30, 0, 15 },
+			LeftLowerArm = { 30, 0, 0 },
+		} },
+		{ Time = 0.1, Ease = "Out", Phase = "End", Poses = {
+			UpperTorso = { 0.312, -12.5, 0 },
+			Head = { -7.4, 6.8, 0 },
+			RightUpperArm = { 16.3, 19.8, 6.6 },
+			RightLowerArm = { 75.2, 0, 0 },
+			RightHand = { -6.9, 1.2, -8.9 },
+			LeftUpperArm = { 35.6, 0, 17.8 },
+			LeftLowerArm = { 38.4, 0, 0 },
+		} },
+	},
 }
 -- END GENERATED POSES
 
@@ -1055,8 +1460,7 @@ local AUTHORED = {
 -- made from the family's poses below), the time stretched (Stretch), a hang at the top of the wind-up (Hang seconds,
 -- carved from the stretched wind-up: the hammer's own hang grows to it), the wind-up's turn from the contact pose
 -- bigger (Arc: the same contact, so the tool still lands on the ice; the torso kept inside its Bend), the pelvis turning
--- further at the top (Hip), a stronger nudge (none with reduced effects: Effects.Nudge) and a bigger impact burst. Its
--- MaxSpeed grows with its length, so the quickest swing is as quick as the family's: tapping speed never changes.
+-- further at the top (Hip), a stronger nudge (none with reduced effects: Effects.Nudge) and a bigger impact burst.
 SwingConfig.Weights = {
 	Strong = { FromTier = 11, Nudge = 1.3, Impact = 1.25 },
 	Heavy = { FromTier = 14, Stretch = 1.45, Hang = 0.03, Arc = 1.08, Hip = 1.5, Nudge = 1.6, NudgeSeconds = 1.25,
@@ -1144,6 +1548,7 @@ local function boundaries(phases)
 	local contact = phases.WindUp + phases.Strike
 	return { 0, phases.WindUp - hang, phases.WindUp, contact, contact + phases.Rebound, contact + phases.Rebound + phases.Return }
 end
+local FAST_AUTHORED_AT = { 0, 0.03, 0.055, 0.1 } -- (the fast chops' keyframes as authored: tools/swing_design/fam.py FAST_T)
 local AUTHORED_AT = {} -- (as the poses were authored, before any tuning)
 for name, family in SwingConfig.Families do
 	AUTHORED_AT[name] = boundaries(family.Phases)
@@ -1233,13 +1638,21 @@ function SwingConfig.Rebuild()
 		heavy.Length = family.Length * w.Stretch
 		heavy.WindUpEnd = family.WindUpEnd * w.Stretch
 		heavy.ImpactAt = family.ImpactAt * w.Stretch
-		heavy.MaxSpeed = family.MaxSpeed * heavy.Length / family.Length
 		heavy.Nudge = { Strength = math.min(family.Nudge.Strength * w.Nudge, w.MaxNudge), Seconds = family.Nudge.Seconds * w.NudgeSeconds,
 			Roll = family.Nudge.Roll * w.Nudge }
 		heavy.Impact = { Chips = family.Impact.Chips * w.Impact.Chips, ChipSize = family.Impact.ChipSize * w.Impact.ChipSize,
 			Sparks = family.Impact.Sparks * w.Impact.Sparks }
 		heavy.Weight = "Heavy"
 		family.Heavy = heavy
+		-- the fast chops (Rhythm.Fast): authored at 30 ms / 55 ms / 100 ms, retimed to the tunable times
+		local fast = SwingConfig.Rhythm.Fast
+		local chopAt = { 0, fast.WindUp, fast.WindUp + fast.Strike, fast.Length }
+		family.Fast = { Left = familyName .. "FastLeft", Right = familyName .. "FastRight",
+			WindUpEnd = chopAt[2], ImpactAt = chopAt[3], Length = chopAt[4] }
+		for _, side in { "Left", "Right" } do
+			local name = family.Fast[side]
+			R15[name] = retime(AUTHORED[name], FAST_AUTHORED_AT, chopAt)
+		end
 		local strong = table.clone(family)
 		strong.Heavy = nil
 		strong.Nudge = { Strength = family.Nudge.Strength * SwingConfig.Weights.Strong.Nudge, Seconds = family.Nudge.Seconds,
@@ -1339,14 +1752,6 @@ function SwingConfig.NextVariant(family, previous: string?): string
 	return variants[(index % #variants) + 1]
 end
 
--- How fast to play a swing that starts `sinceLast` seconds after the previous one began: normal speed for an
--- unhurried tap, faster (up to the family's MaxSpeed) when taps come quicker than a full swing.
-function SwingConfig.SpeedFor(family, sinceLast: number?): number
-	if not sinceLast or sinceLast >= family.Length then
-		return 1
-	end
-	return math.clamp(family.Length / math.max(sinceLast, 0.01), 1, family.MaxSpeed)
-end
 
 -- The Swing Lab (SwingLab.client, Studio only: SWING_SPEC section 12) tunes these numbers live; its Save goes through
 -- tools/swing_lab_save.py into SwingTuning.Values ({ [Path] = value }), applied here at load. Each entry: Path (into
@@ -1379,9 +1784,23 @@ local TUNABLES = {
 	{ Path = "Weight.Smear.LifetimeGrowth", Group = "Trail", Label = "smear: longer by tier 18", Min = 0, Max = 0.2, Step = 0.01, Unit = "s" },
 	{ Path = "Smear.AfterContact", Group = "Trail", Label = "smear: on after the contact", Min = 0, Max = 0.1, Step = 0.005, Unit = "s" },
 	{ Path = "Smear.Base", Group = "Trail", Label = "smear: inner edge (x the tip's height)", Min = 0.2, Max = 0.95, Step = 0.05, Unit = "x" },
-	{ Path = "Families.%s.MaxSpeed", Group = "Rhythm", Label = "fastest playback", Min = 1, Max = 4, Step = 0.1, Unit = "x" },
 	{ Path = "Rhythm.BufferSize", Group = "Rhythm", Label = "click buffer", Min = 0, Max = 3, Step = 1, Unit = "" },
 	{ Path = "Rhythm.BufferMaxAge", Group = "Rhythm", Label = "buffer age", Min = 0.1, Max = 0.6, Step = 0.01, Unit = "s" },
+	{ Path = "Rhythm.CancelAfter", Group = "Rhythm", Label = "cancel window after the stop", Min = 0, Max = 0.1, Step = 0.005, Unit = "s" },
+	{ Path = "Rhythm.FollowBlend", Group = "Rhythm", Label = "blend into the next swing", Min = 0.02, Max = 0.12, Step = 0.005, Unit = "s" },
+	{ Path = "Rhythm.RateSmoothing", Group = "Rhythm", Label = "rate smoothing (per click)", Min = 0.1, Max = 1, Step = 0.05, Unit = "" },
+	{ Path = "Rhythm.HurryFrom", Group = "Rhythm", Label = "quicker swings from (taps/s)", Min = 1, Max = 6, Step = 0.25, Unit = "" },
+	{ Path = "Rhythm.MaxSpeed", Group = "Rhythm", Label = "quickest single swing", Min = 1, Max = 2.5, Step = 0.05, Unit = "x" },
+	{ Path = "Rhythm.Fast.EnterRate", Group = "Rhythm", Label = "fast chops from (taps/s)", Min = 3, Max = 10, Step = 0.25, Unit = "" },
+	{ Path = "Rhythm.Fast.LeaveRate", Group = "Rhythm", Label = "back to swings below (taps/s)", Min = 2, Max = 8, Step = 0.25, Unit = "" },
+	{ Path = "Rhythm.Fast.WindUp", Group = "Rhythm", Label = "chop: wind-up", Min = 0.01, Max = 0.06, Step = 0.005, Unit = "s", Poses = true },
+	{ Path = "Rhythm.Fast.Strike", Group = "Rhythm", Label = "chop: strike", Min = 0.01, Max = 0.05, Step = 0.005, Unit = "s", Poses = true },
+	{ Path = "Rhythm.Fast.Length", Group = "Rhythm", Label = "chop: length", Min = 0.07, Max = 0.16, Step = 0.005, Unit = "s", Poses = true },
+	{ Path = "Rhythm.Fast.HitStop", Group = "Rhythm", Label = "chop: hit-stop", Min = 0, Max = 0.04, Step = 0.005, Unit = "s" },
+	{ Path = "Rhythm.Fast.AccentStop", Group = "Rhythm", Label = "chop: accent's hit-stop", Min = 0, Max = 0.06, Step = 0.005, Unit = "s" },
+	{ Path = "Rhythm.Fast.AccentDb", Group = "Rhythm", Label = "chop: accent's volume (dB)", Min = 0, Max = 6, Step = 0.5, Unit = "" },
+	{ Path = "Rhythm.Fast.TierSlow", Group = "Rhythm", Label = "chop: slower by tier 18", Min = 0, Max = 0.5, Step = 0.05, Unit = "x" },
+	{ Path = "Rhythm.Fast.ReturnSeconds", Group = "Rhythm", Label = "after the last chop: back to the hold", Min = 0.1, Max = 0.4, Step = 0.01, Unit = "s" },
 	{ Path = "Weights.Strong.Nudge", Group = "Weight", Label = "strong (11-13): nudge", Min = 1, Max = 2, Step = 0.05, Unit = "x" },
 	{ Path = "Weights.Strong.Impact", Group = "Weight", Label = "strong (11-13): impact", Min = 1, Max = 2, Step = 0.05, Unit = "x" },
 	{ Path = "Weights.Heavy.Stretch", Group = "Weight", Label = "heavy (14-18): stretch", Min = 1, Max = 1.8, Step = 0.01, Unit = "x", Poses = true },

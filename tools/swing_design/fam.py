@@ -144,3 +144,88 @@ def run(spec, draw_keys=True):
                  T["reb"], T["reb"] + (T["end"] - T["reb"]) * 0.4, T["end"]]
         draw(draw_keys if isinstance(draw_keys, str) else F.lower() + "_keys.png", rows, face=spec["D"], times=times, cell=260, scale=32)
     return b, results
+
+
+# The fast chops (SWING_SPEC section 7): from 5.5 taps a second a chained pair of short chops, <Family>FastLeft and
+# <Family>FastRight, 100 ms each: a 30 ms wind-up from its ready pose, a 25 ms strike onto the ice (contact at 55 ms) and
+# up into the other chop's ready pose by 100 ms, so each chop starts where the last one ended. Upper body only (the legs
+# stay the idle's): each contact is its variant's, solved again standing at the idle. The wind-up is the variant's top
+# brought towards the contact until the arc is about FAST_ARC degrees (from the shoulders and chest); a chop's ready
+# pose is FAST_READY of the way from its contact up to its top.
+FAST_T = dict(top=0.03, hit=0.055, end=0.1)
+FAST_ARC = 80.0
+FAST_READY = 0.75
+FAST_PAIRS = {"Pick": ("FromLeft", "FromRight"), "Hammer": ("Slam", "SlamRight"), "Axe": ("ChopLeft", "ChopRight"),
+              "Sword": ("SlashLeft", "SlashRight"), "Spear": ("Thrust", "ThrustLow")}
+FAST_SPEAR_K = 0.75  # (a spear's jab: the draw-back cut to this share; its arc is small anyway)
+
+
+def scaled_pose(pose, base, k):
+    """A pose k times as far from base (each part's three angles)."""
+    out = {}
+    for part, e in pose.items():
+        b = base.get(part, [0, 0, 0])
+        out[part] = [b[i] + (e[i] - b[i]) * k for i in range(3)]
+    return out
+
+
+def fast_arc(spec, top, hit):
+    frames = [{"Time": 0, "Ease": "In", "Poses": merged(stance_pose(), top)},
+              {"Time": 0.025, "Ease": "Out", "Poses": merged(stance_pose(), hit)},
+              {"Time": 0.035, "Ease": "Out", "Poses": merged(stance_pose(), hit)}]  # (evaluate wants a moment after it)
+    res, _ = evaluate(frames, spec["F"], 0, 0.025, verbose=False)
+    return res["arc"]
+
+
+def build_fast(spec):
+    F = spec["F"]
+    T = FAST_T
+    sides = {}
+    for side, name in zip(("Left", "Right"), FAST_PAIRS[F]):
+        v = dict(spec["variants"][name])
+        v["stance"] = {"top": {}, "hit": {}, "reb": {}}
+        hit, err = contact_pose(spec, v)
+        full = top_pose(spec, spec["variants"][name])
+        if F == "Spear":
+            k = FAST_SPEAR_K
+        else:
+            lo, hi = 0.1, 1.0
+            if fast_arc(spec, full, hit) <= FAST_ARC:
+                k = 1.0
+            else:
+                for _ in range(14):
+                    mid = (lo + hi) / 2
+                    if fast_arc(spec, scaled_pose(full, hit, mid), hit) > FAST_ARC:
+                        hi = mid
+                    else:
+                        lo = mid
+                k = (lo + hi) / 2
+        top = scaled_pose(full, hit, k)
+        top["Head"] = full["Head"]
+        ready = scaled_pose(top, hit, FAST_READY)
+        sides[side] = dict(name=name, hit=hit, top=top, ready=ready, err=err, k=k)
+    out = {}
+    for side, other in (("Left", "Right"), ("Right", "Left")):
+        s, o = sides[side], sides[other]
+        out[F + "Fast" + side] = [
+            {"Time": 0, "Ease": "Out", "Poses": s["ready"], "Phase": "Ready"},
+            {"Time": T["top"], "Ease": "In", "Poses": s["top"], "Phase": "Top", "Markers": ["StrikeStart"]},
+            {"Time": T["hit"], "Ease": "InOut", "Poses": s["hit"], "Phase": "Contact", "Markers": ["Contact"]},
+            {"Time": T["end"], "Ease": "Out", "Poses": o["ready"], "Phase": "End"},
+        ]
+        out[F + "Fast" + side + "_info"] = s
+    return out
+
+
+def run_fast(spec, rows=None):
+    F = spec["F"]
+    b = build_fast(spec)
+    for side in ("Left", "Right"):
+        name = F + "Fast" + side
+        info = b[name + "_info"]
+        frames = [dict(f, Poses=merged(stance_pose(), f["Poses"])) for f in b[name]]
+        res, _ = evaluate(frames, F, FAST_T["top"], FAST_T["hit"], name=name)
+        print("   from %s: wind-up %.2f of the variant's, IK err %.3f" % (info["name"], info["k"], info["err"]))
+        if rows is not None:
+            rows.append((name, frames, F, FAST_T["top"], FAST_T["hit"]))
+    return b

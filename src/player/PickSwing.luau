@@ -9,11 +9,15 @@ replicate from its owner). The plan is store-assets/visual-review/swings/SWING_S
    Today's animations: the contact is the family's ImpactAt. PickSwing.ContactDelay() is a fresh swing's time to its
    contact (a dash is timed so the contact comes as it ends); PickSwing.ClearBuffer() drops the clicks waiting (a
    cancelled dash).
- * One click, one swing, one contact: a click while a swing hasn't reached its contact waits in the buffer
-   (SwingRules.Buffer: at most SwingConfig.Rhythm.BufferSize, none older than BufferMaxAge; a click with the buffer full
-   is dropped, no swing and no tap) and starts at that contact. Nothing cuts a swing before its contact. A swing that
-   follows another quickly plays faster (SwingConfig.SpeedFor, up to the family's MaxSpeed) and starts part way into
-   its wind-up, so its strike comes sooner.
+ * One click, one swing, one contact (section 7): a click while a swing hasn't reached its cancel window (its contact,
+   the hit-stop, then SwingConfig.Rhythm.CancelAfter) waits in the buffer (SwingRules.Buffer: at most BufferSize, none
+   older than BufferMaxAge; a click with the buffer full is dropped, no swing and no tap) and starts there, blending in
+   from the follow-through (FollowBlend). Nothing cuts a swing before its contact.
+ * The click rate (SwingRules.Rhythm, an average of the gaps): from HurryFrom taps a second a swing plays quicker, so it
+   reaches its cancel window as the next click comes (SwingRules.SwingSpeed, at most MaxSpeed); from Fast.EnterRate the
+   fast chops take over (the family's FastLeft and FastRight in turn, 100 ms each, upper body only, each from where the
+   last ended; SwingRules.ChopSpeed; every third the accent: a longer stop, louder), back to single swings below
+   Fast.LeaveRate; the last chop of a run eases back to the hold.
  * The legs and pelvis (the variant's <Variant>Stance: the pelvis turning into the swing, the knees dropping into the
    hit, the feet planted) only while the character is (nearly) standing still, so walking legs stay free.
  * The hold: while the tool is held, its family's <Family>Hold loops (the right arm only, Movement priority: over the
@@ -56,7 +60,6 @@ local player = Players.LocalPlayer
 local loaded = nil -- { character, tracks = { [name] = AnimationTrack } }
 local lastVariant: string? = nil
 local lastFamily: string? = nil
-local lastStart: number? = nil
 local current = nil -- the swing in progress: { onContact, tool, family?, contacted, free (its hit-stop is over) }
 -- (a click: { contact = onContact, start = onStart? })
 local buffer = SwingRules.Buffer(SwingConfig.Rhythm)
@@ -128,13 +131,34 @@ local function defaultSlash(tool: Tool)
 end
 
 local start
+local RHYTHM = SwingConfig.Rhythm
+local rhythm = SwingRules.Rhythm(RHYTHM)
 
--- The hit-stop is over: the swing (and its stance) play on, and the next click waiting, if any, starts.
-local function release(swing)
+-- The swing's cancel window opens: the next click waiting, if any, starts (blending in from the follow-through).
+local function cancelWindow(swing)
 	if swing.free then
 		return
 	end
 	swing.free = true
+	local clickedAt, click = buffer:Take(os.clock())
+	if clickedAt then
+		start(click)
+	end
+end
+
+-- (a timer for `due` (os.clock()): every step of a swing is timed from where it should have been, never from when the
+-- last timer fired, so a frame's lateness never adds up over a run of swings)
+local function at(due: number, callback, ...)
+	local wait = due - os.clock()
+	if wait <= 0 then
+		callback(...)
+	else
+		task.delay(wait, callback, ...)
+	end
+end
+
+-- The hit-stop is over: the swing (and its stance) play on; its cancel window opens CancelAfter later.
+local function release(swing)
 	if current == swing then
 		for _, track in { swing.track, swing.stance } do
 			if track and track.IsPlaying then
@@ -142,14 +166,11 @@ local function release(swing)
 			end
 		end
 	end
-	local clickedAt, click = buffer:Take(os.clock())
-	if clickedAt then
-		start(click)
-	end
+	at(swing.contactDue + swing.hitStop + RHYTHM.CancelAfter / timeScale, cancelWindow, swing)
 end
 
 -- The swing reaches its contact: the hit-stop freezes it on the contact pose, the hit lands (onContact) and the camera
--- kicks; the next click waiting starts once the stop is over.
+-- kicks; the next click waiting starts at the cancel window (the stop, then CancelAfter).
 local function contact(swing)
 	if swing.contacted then
 		return
@@ -161,12 +182,13 @@ local function contact(swing)
 		hitStop = swing.hitStop
 		for _, track in { swing.track, swing.stance } do
 			if track and track.IsPlaying then
-				track.TimePosition = swing.family.ImpactAt -- (exactly on the contact pose: the delay lands a frame late)
+				track.TimePosition = swing.contactAt -- (exactly on the contact pose: the delay lands a frame late)
 				track:AdjustSpeed(0)
 			end
 		end
 		local nudge = swing.family.Nudge
-		Effects.Nudge(nudge.Strength, nudge.Seconds / timeScale, swing.direction, (nudge.Roll or 0) * swing.rollSign)
+		local share = if swing.chop then RHYTHM.Fast.Nudge else 1
+		Effects.Nudge(nudge.Strength * share, nudge.Seconds / timeScale, swing.direction, (nudge.Roll or 0) * share * swing.rollSign)
 		ToolFX.SpinBit(tool)
 	end
 	local tip = tool and tool.Parent and tool:FindFirstChild("Tip", true)
@@ -174,22 +196,21 @@ local function contact(swing)
 		Tool = tool,
 		Tip = if tip and tip:IsA("Attachment") then tip.WorldPosition else nil,
 		HitStop = hitStop,
+		Chop = swing.chop,
+		Accent = swing.accent,
 	})
 	if not ok then
 		warn("[Swing] " .. tostring(err))
 	end
-	if hitStop > 0 then
-		task.delay(hitStop, release, swing)
-	else
-		release(swing)
-	end
+	swing.contactDue = swing.contactDue or os.clock()
+	at(swing.contactDue + hitStop, release, swing)
 end
 
 -- The strike's direction for the camera's kick (camera space) and the roll's side: a sideways strike rolls with it, an
 -- overhead one alternates.
 local rollSide = 1
-local function strikeOf(family, variant: string): (Vector3, number)
-	local base = string.gsub(variant, "Heavy$", "")
+local function strikeOf(family, key: string): (Vector3, number)
+	local base = string.gsub(key, "Heavy$", "")
 	local d = family.Strikes and family.Strikes[base]
 	local direction = if d then Vector3.new(d[1], d[2], d[3]).Unit else Vector3.new(0, -1, 0.5).Unit
 	rollSide = -rollSide
@@ -209,6 +230,7 @@ end
 function start(click)
 	local onContact = click.contact
 	local swing = { onContact = onContact, contacted = false, free = false, hitStop = 0, speed = 1 }
+	local previous = current
 	current = swing
 	local character = player.Character
 	local tool = character and character:FindFirstChild(PickSwing.ToolName)
@@ -219,72 +241,103 @@ function start(click)
 	end
 	swing.tool = tool
 	local tracks = tracksFor(character)
+	local familyKey = tool:GetAttribute("Family") or "Pick"
+	local base = SwingConfig.Family(familyKey)
 	-- (tiers 14-18: the heavy swing; an exclusive tool borrows a tier's swing: SwingTier)
-	local family = SwingConfig.Swing(tool:GetAttribute("Family"), tool:GetAttribute("SwingTier") or tool:GetAttribute("Tier"))
+	local tier = tool:GetAttribute("SwingTier") or tool:GetAttribute("Tier") or 1
+	local family = SwingConfig.Swing(familyKey, tier)
 	if tracks and not tracks[family.Variants[1]] then
-		family = SwingConfig.Family(tool:GetAttribute("Family")) -- (a heavy swing not uploaded yet: the family's own)
+		family = base -- (a heavy swing not uploaded yet: the family's own)
 	end
-	local familyName = (tool:GetAttribute("Family") or "Pick") .. family.Weight
 	local now = os.clock()
-	local sameFamily = lastFamily == familyName
-	local variant = SwingConfig.NextVariant(family, if sameFamily then lastVariant else nil)
-	local track = tracks and tracks[variant]
-	if forcedVariant then
-		local wanted = if family.Weight == "Heavy" then forcedVariant .. "Heavy" else forcedVariant
-		if table.find(family.Variants, wanted) and tracks and tracks[wanted] then
-			variant, track = wanted, tracks[wanted]
+	local waited = math.max(0, now - (click.at or now)) * timeScale
+	local gap = rhythm:Gap()
+	local following = previous ~= nil and previous.track ~= nil and previous.track.IsPlaying
+	local variant, track, stanceName, fade
+	local timeline -- { WindUpEnd, ImpactAt, Length } of what plays
+	local speed
+	local chopping = click.mode == "Fast" and tracks ~= nil and tracks[base.Fast.Left] ~= nil and tracks[base.Fast.Right] ~= nil
+	if chopping then
+		-- the fast chops: Left and Right in turn, each from where the last one ended; every third the accent
+		local side, accent = rhythm:Chop()
+		variant = base.Fast[side]
+		track = tracks[variant]
+		timeline = base.Fast
+		swing.chop, swing.accent = true, accent
+		local stop = if accent then RHYTHM.Fast.AccentStop else RHYTHM.Fast.HitStop
+		swing.hitStop = stop / timeScale
+		speed = SwingRules.ChopSpeed(SwingRules.Weight(tier), stop, gap, waited, RHYTHM) * timeScale
+		swing.direction, swing.rollSign = strikeOf(base, "Fast" .. side)
+		fade = RHYTHM.FollowBlend / timeScale
+	else
+		local familyName = familyKey .. family.Weight
+		local sameFamily = lastFamily == familyName
+		variant = SwingConfig.NextVariant(family, if sameFamily then lastVariant else nil)
+		track = tracks and tracks[variant]
+		if forcedVariant then
+			local wanted = if family.Weight == "Heavy" then forcedVariant .. "Heavy" else forcedVariant
+			if table.find(family.Variants, wanted) and tracks and tracks[wanted] then
+				variant, track = wanted, tracks[wanted]
+			end
 		end
-	end
-	if not track then
-		defaultSlash(tool)
-		began(click, SwingConfig.DefaultSlashContact)
-		task.delay(SwingConfig.DefaultSlashContact, contact, swing)
-		return
+		if not track then
+			defaultSlash(tool)
+			began(click, SwingConfig.DefaultSlashContact)
+			task.delay(SwingConfig.DefaultSlashContact, contact, swing)
+			return
+		end
+		lastVariant, lastFamily = variant, familyName
+		timeline = family
+		local stop = family.HitStop * SwingRules.Curve(tier).HitStop
+		swing.hitStop = stop / timeScale
+		speed = SwingRules.SwingSpeed(family.ImpactAt, stop, 1, gap, waited, RHYTHM) * timeScale
+		swing.direction, swing.rollSign = strikeOf(family, variant)
+		stanceName = SwingConfig.StanceOf(variant)
+		fade = (if following then RHYTHM.FollowBlend else SwingConfig.FadeIn) / timeScale
 	end
 	swing.family = family
-	local tier = tool:GetAttribute("SwingTier") or tool:GetAttribute("Tier") or 1
-	swing.hitStop = family.HitStop * SwingRules.Curve(tier).HitStop / timeScale
-	swing.direction, swing.rollSign = strikeOf(family, variant)
-	local since = if lastStart and sameFamily then (now - lastStart) * timeScale else nil
-	local speed = SwingConfig.SpeedFor(family, since) * timeScale
-	-- following a swing still going: start at the middle of the wind-up, so the strike comes sooner
-	local startAt = if since and since < family.Length then family.WindUpEnd * 0.5 else 0
-	local fade = SwingConfig.FadeIn / timeScale
+	swing.contactAt = timeline.ImpactAt
 	local root = character:FindFirstChild("HumanoidRootPart")
 	local standing = root and (root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude < SwingConfig.StanceWhenSlowerThan
-	local stanceName = SwingConfig.StanceOf(variant)
-	local stance = if standing then tracks[stanceName] else nil
+	local stance = if standing and stanceName then tracks[stanceName] else nil
 	for name, other in tracks do
 		if name ~= variant and name ~= stanceName and other.IsPlaying and not SwingConfig.IsHold(name) then
 			other:Stop(fade)
 		end
 	end
 	track:Play(fade, 1, speed)
-	track.TimePosition = startAt
+	track.TimePosition = 0
 	if stance then
 		stance:Play(fade, 1, speed)
-		stance.TimePosition = startAt
-	elseif tracks[stanceName] and tracks[stanceName].IsPlaying then
-		tracks[stanceName]:Stop(fade)
+		stance.TimePosition = 0
 	end
 	swing.track, swing.stance, swing.speed = track, stance, speed
-	lastVariant, lastFamily, lastStart = variant, familyName, now
 	local function isCurrent()
 		return current == swing -- (not when the next swing already followed it)
 	end
-	if ToolFX.HasTrail(tool, family) then
-		ToolFX.Trail(tool, family, startAt, speed, isCurrent)
+	local trailOf = { WindUpEnd = timeline.WindUpEnd, ImpactAt = timeline.ImpactAt, Trail = family.Trail }
+	if ToolFX.HasTrail(tool, trailOf) then
+		ToolFX.Trail(tool, trailOf, 0, speed, isCurrent)
 	end
-	ToolFX.Smear(tool, family, startAt, speed, isCurrent)
-	local toStrike = math.max(0, family.WindUpEnd - startAt) / speed
-	task.delay(toStrike, function()
+	ToolFX.Smear(tool, trailOf, 0, speed, isCurrent)
+	task.delay(timeline.WindUpEnd / speed, function()
 		if isCurrent() then
-			SwingSounds.Whoosh(tool:GetAttribute("Family"), tier)
+			SwingSounds.Whoosh(familyKey, tier, swing.chop)
 		end
 	end)
-	local toContact = math.max(0, family.ImpactAt - startAt) / speed
+	if swing.chop then
+		-- the last chop of a run ends on its ready pose: held there, then eased back to the hold
+		task.delay(timeline.Length / speed + swing.hitStop - 0.005, function()
+			if isCurrent() and track.IsPlaying then
+				track:AdjustSpeed(0)
+				track:Stop(RHYTHM.Fast.ReturnSeconds / timeScale)
+			end
+		end)
+	end
+	local toContact = timeline.ImpactAt / speed
+	swing.contactDue = now + toContact
 	began(click, toContact)
-	task.delay(toContact, contact, swing)
+	at(swing.contactDue, contact, swing)
 end
 
 -- The hold: the held tool's family's hold loops (its right arm), or none without a tool.
@@ -332,9 +385,10 @@ end
 -- A click: swing now, or wait for the swing in progress to reach its contact. onContact(hit) runs at this click's
 -- contact. Returns false when the click is dropped (the buffer is full: no swing, no tap).
 function PickSwing.Click(onContact: ({ Tool: Tool?, Tip: Vector3? }) -> (), onStart: ((number) -> ())?): boolean
-	local click = { contact = onContact, start = onStart }
+	local now = os.clock()
+	local click = { contact = onContact, start = onStart, at = now, mode = rhythm:Click(now) }
 	if current and not current.free then
-		return buffer:Push(os.clock(), click) -- (before its contact, or in its hit-stop)
+		return buffer:Push(now, click) -- (before its cancel window: its contact, its hit-stop, then CancelAfter)
 	end
 	start(click)
 	return true

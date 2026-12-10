@@ -120,6 +120,72 @@ return function(sources)
 	buffer:Clear()
 	check(buffer:Count() == 0, "Clear empties it")
 
+	-- The rhythm (section 7): the click rate, fast chops from 5.5 a second, back below 4 for two clicks, the accent
+	local fast = settings.Fast
+	check(settings.RateSmoothing == 0.35 and fast.EnterRate == 5.5 and fast.LeaveRate == 4 and fast.LeaveAfter == 2, "the spec's rhythm numbers")
+	check(fast.Length == 0.1 and fast.WindUp + fast.Strike == 0.055 and fast.HitStop == 0.015 and fast.AccentStop == 0.03, "a chop: 100 ms, contact at 55, 15 ms stop, 30 on the accent")
+	local rhythm = R.Rhythm(settings)
+	check(rhythm:Click(0) == "Single" and rhythm:Gap() == nil, "the first click: a single swing, no rate yet")
+	local now = 0
+	for _ = 1, 6 do
+		now += 0.4
+		check(rhythm:Click(now) == "Single", "2.5 taps a second: single swings")
+	end
+	check(near(rhythm:Gap(), 0.4, 1e-6), "...the gap averages 0.4 s")
+	local mode
+	for _ = 1, 12 do
+		now += 0.1
+		mode = rhythm:Click(now)
+	end
+	check(mode == "Fast", "10 taps a second: the fast chops")
+	local sides, accents = {}, 0
+	for i = 1, 6 do
+		local side, accent = rhythm:Chop()
+		sides[i] = side
+		if accent then
+			accents += 1
+			check(i % 3 == 0, "every third chop is the accent")
+		end
+	end
+	check(sides[1] ~= sides[2] and sides[2] ~= sides[3] and sides[1] == sides[3], "Left and Right in turn")
+	check(accents == 2, "two accents in six chops")
+	now += 0.3
+	check(rhythm:Click(now) == "Fast", "one slower click: still chopping")
+	now += 0.3
+	check(rhythm:Click(now) == "Fast" or rhythm:Gap() < 1 / fast.LeaveRate, "the average still above 4 a second: still chopping")
+	for _ = 1, 4 do
+		now += 0.35
+		mode = rhythm:Click(now)
+	end
+	check(mode == "Single", "slower than 4 a second for two clicks: single swings again")
+	for _ = 1, 12 do
+		now += 0.1
+		mode = rhythm:Click(now)
+	end
+	check(mode == "Fast", "fast again")
+	now += 1
+	check(rhythm:Click(now) == "Single" and rhythm:Gap() == nil, "a pause: single swings at once, the rate afresh")
+
+	-- Speeds: a swing hurries only from 3 taps a second, at most 1.5x; a chop is slower by tier but always fits
+	local pick = SwingConfig.Family("Pick")
+	check(R.SwingSpeed(pick.ImpactAt, pick.HitStop, 1, nil, 0, settings) == 1, "no rate: its own speed")
+	check(R.SwingSpeed(pick.ImpactAt, pick.HitStop, 1, 0.4, 0, settings) == 1, "2.5 taps a second: its own speed")
+	check(R.SwingSpeed(pick.ImpactAt, pick.HitStop, 1, 0.2, 0, settings) == 1, "5 a second: a pick still reaches its window")
+	local hurried = R.SwingSpeed(0.116, 0.06, 1, 0.185, 0, settings)
+	check(hurried > 1 and hurried <= settings.MaxSpeed, `a heavy pick at 5.4 a second plays quicker ({hurried})`)
+	check(R.SwingSpeed(0.116, 0.06, 1, 0.185, 0.03, settings) > hurried, "...quicker still after waiting in the buffer")
+	check(R.SwingSpeed(0.2, 0.06, 1, 0.12, 0.05, settings) == settings.MaxSpeed, "never past MaxSpeed")
+	check(near(R.ChopSpeed(0, fast.HitStop, nil, 0, settings), 1, 1e-9), "a tier-1 chop at speed 1")
+	check(near(R.ChopSpeed(1, fast.HitStop, 0.3, 0, settings), 1 / (1 + fast.TierSlow), 1e-9), "a tier-18 chop with time to spare: slower by tier")
+	for _, w in { 0, 0.5, 1, 1.12 } do
+		for _, stop in { fast.HitStop, fast.AccentStop } do
+			local speed = R.ChopSpeed(w, stop, 0.1, 0, settings)
+			check(speed <= fast.MaxSpeed, "a chop never past its MaxSpeed")
+			local cycle = (fast.WindUp + fast.Strike) / speed + stop + settings.CancelAfter
+			check(cycle <= 0.1 + 1e-6, `at 10 a second a chop reaches its cancel window in time (w {w}, stop {stop}: {cycle})`)
+		end
+	end
+
 	-- Predicted HP: each counted contact's damage shows at once; the server's answer (TapSeq) takes it over
 	local ledger = R.Ledger(SwingConfig.Predict)
 	check(ledger:Outstanding(0) == 0, "nothing predicted at first")

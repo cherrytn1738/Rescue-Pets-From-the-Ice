@@ -156,15 +156,27 @@ return function(sources)
 			check(seen[name], familyName .. ": " .. name .. " comes up in turn")
 		end
 
-		-- Fast tapping speeds the swing up instead of queueing; a slow tap plays at normal speed
-		check(SwingConfig.SpeedFor(family, nil) == 1 and SwingConfig.SpeedFor(family, family.Length + 1) == 1, familyName .. ": an unhurried tap, normal speed")
-		check(SwingConfig.SpeedFor(family, family.Length / 2) > 1, familyName .. ": a tap halfway through a swing, faster")
-		check(SwingConfig.SpeedFor(family, 0.01) == family.MaxSpeed and family.MaxSpeed <= 3, familyName .. ": very fast tapping is capped at MaxSpeed")
-		local last = 0
-		for _, gap in { 0.5, 0.3, 0.2, 0.1, 0.05 } do
-			local speed = SwingConfig.SpeedFor(family, gap)
-			check(speed >= last, familyName .. ": quicker taps never play slower")
-			last = speed
+		-- The fast chops (section 7): Left and Right, 100 ms, contact at 55 ms, upper body only; each ends on the other's
+		-- first pose (its Ready), so a run of chops never cuts in
+		local fastSettings = SwingConfig.Rhythm.Fast
+		check(family.Fast and family.Fast.Length == fastSettings.Length and family.Fast.ImpactAt == fastSettings.WindUp + fastSettings.Strike,
+			familyName .. ": the fast chops' timeline")
+		check(math.abs(family.Fast.ImpactAt - 0.055) < 1e-9 and math.abs(family.Fast.Length - 0.1) < 1e-9, familyName .. ": a chop's contact at 55 ms, 100 ms long")
+		for _, sides in { { "Left", "Right" }, { "Right", "Left" } } do
+			local name, otherName = family.Fast[sides[1]], family.Fast[sides[2]]
+			local chop, other = SwingConfig.R15[name], SwingConfig.R15[otherName]
+			check(chop ~= nil and other ~= nil and #chop == 4, name .. ": a chop (ready, top, contact, end)")
+			if chop and other then
+				check(same(chop[#chop].Poses.RightUpperArm, other[1].Poses.RightUpperArm) and same(chop[#chop].Poses.UpperTorso, other[1].Poses.UpperTorso),
+					name .. ": ends on " .. otherName .. "'s ready pose")
+				check(math.abs(phase(chop, "Contact").Time - family.Fast.ImpactAt) < 1e-9, name .. ": its Contact keyframe at the contact")
+				for _, frame in chop do
+					check(frame.Poses.LowerTorso == nil and frame.Poses.RightUpperLeg == nil, name .. ": upper body only (the legs stay free)")
+					local torso = frame.Poses.UpperTorso
+					check(torso[1] <= family.Bend.Back + 1e-6 and torso[1] >= -family.Bend.Forward - 1e-6, name .. ": the torso inside the family's bend")
+				end
+				check(table.find(phase(chop, "Contact").Markers or {}, "Contact") ~= nil, name .. ": a Contact marker")
+			end
 		end
 
 		for _, name in family.Variants do
@@ -220,8 +232,6 @@ return function(sources)
 			familyName .. ": the heavy swing winds up longer")
 		check(math.abs(heavy.ImpactAt - family.ImpactAt * weights.Heavy.Stretch) < 1e-9, familyName .. ": the heavy contact on the stretched timeline")
 		check(heavy.ImpactAt <= 0.145, `{familyName}: the heavy contact at most 145 ms after the click ({math.floor(heavy.ImpactAt * 1000 + 0.5)})`)
-		check(heavy.Length / heavy.MaxSpeed <= family.Length / family.MaxSpeed + 1e-6,
-			familyName .. ": the quickest heavy swing is as quick as the family's (tapping speed never changes)")
 		check(heavy.Nudge.Strength > strong.Nudge.Strength and heavy.Nudge.Strength <= weights.Heavy.MaxNudge, familyName .. ": the heavy nudge is the strongest, within its cap")
 		check(heavy.Impact.Chips > strong.Impact.Chips and heavy.Impact.ChipSize > family.Impact.ChipSize and heavy.Impact.Sparks > family.Impact.Sparks,
 			familyName .. ": the heavy impact burst is the biggest")

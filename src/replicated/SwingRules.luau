@@ -17,6 +17,20 @@ is store-assets/visual-review/swings/SWING_SPEC.md.
                                             seq), ledger:Ack(seq) (TapSeq: every batch up to seq is counted),
                                             ledger:Outstanding(now) (the damage still to come; a batch unanswered for
                                             settings.MaxAge seconds stops counting), ledger:Clear()
+ * SwingRules.Rhythm(settings) -> rhythm   the click rate and its mode (section 7; settings SwingConfig.Rhythm):
+                                            rhythm:Click(now) -> mode ("Single" or "Fast": the fast chops from
+                                            Fast.EnterRate taps a second, back to single swings after Fast.LeaveAfter
+                                            clicks below Fast.LeaveRate, or at once after a ResetGap pause);
+                                            rhythm:Gap() (the smoothed gap between clicks, seconds; nil: no rate yet);
+                                            rhythm:Chop() -> (side "Left"/"Right", accent) for the next chop (every
+                                            Fast.AccentEvery-th is the accent); rhythm:Reset()
+ * SwingRules.SwingSpeed(contact, stop, natural, gap, waited, settings) -> speed   a single swing's playback: its own
+                                            (natural) speed, quicker (up to MaxSpeed times) from HurryFrom taps a
+                                            second, so it reaches its cancel window (the contact at that speed, the
+                                            hit-stop, CancelAfter) as the next click arrives; `waited`: how long its
+                                            click waited in the buffer (made up for)
+ * SwingRules.ChopSpeed(w, stop, gap, waited, settings) -> speed   a fast chop's: slower by tier (1 / (1 + TierSlow
+                                            w)), but always fast enough to fit the gap (at most Fast.MaxSpeed)
  * SwingRules.ShownHp(serverHp, outstanding, heldHp) -> hp   the HP to show: the server's minus the damage still to
                                             come, never below the held sliver (heldHp) the final blow needs (the final
                                             blow's prediction is its own rule)
@@ -142,6 +156,71 @@ function SwingRules.Ledger(settings)
 		table.clear(self.batches)
 	end
 	return ledger
+end
+
+-- Rhythm (section 7; settings SwingConfig.Rhythm) -------------------------------------------------------------
+
+function SwingRules.Rhythm(settings)
+	local fast = settings.Fast
+	local rhythm = { gap = nil, last = nil, mode = "Single", slow = 0, chops = 0, side = "Right" }
+	function rhythm:Click(now: number): string
+		local gap = if self.last then now - self.last else nil
+		self.last = now
+		if not gap or gap >= settings.ResetGap then
+			self.gap, self.mode, self.slow, self.chops = nil, "Single", 0, 0 -- (a pause: afresh)
+			return self.mode
+		end
+		self.gap = if self.gap then self.gap + settings.RateSmoothing * (gap - self.gap) else gap
+		local rate = 1 / math.max(self.gap, 1e-3)
+		if self.mode == "Single" then
+			if rate >= fast.EnterRate then
+				self.mode, self.slow, self.chops = "Fast", 0, 0
+			end
+		elseif rate < fast.LeaveRate then
+			self.slow += 1
+			if self.slow >= fast.LeaveAfter then
+				self.mode, self.slow, self.chops = "Single", 0, 0
+			end
+		else
+			self.slow = 0
+		end
+		return self.mode
+	end
+	function rhythm:Gap(): number?
+		return self.gap
+	end
+	function rhythm:Chop(): (string, boolean)
+		self.chops += 1
+		self.side = if self.side == "Left" then "Right" else "Left"
+		return self.side, self.chops % fast.AccentEvery == 0
+	end
+	function rhythm:Reset()
+		self.gap, self.last, self.mode, self.slow, self.chops = nil, nil, "Single", 0, 0
+	end
+	return rhythm
+end
+
+-- (the playback that brings a contact `contact` track-seconds away to the time left: never slower than `slowest`)
+local function fitting(contact: number, left: number): number
+	return contact / math.max(left, 1e-3)
+end
+
+function SwingRules.SwingSpeed(contact: number, stop: number, natural: number, gap: number?, waited: number?, settings): number
+	if not gap or 1 / gap < settings.HurryFrom then
+		return natural
+	end
+	local needed = fitting(contact, gap - (waited or 0) - stop - settings.CancelAfter)
+	return natural * math.clamp(needed / natural, 1, settings.MaxSpeed)
+end
+
+function SwingRules.ChopSpeed(w: number, stop: number, gap: number?, waited: number?, settings): number
+	local fast = settings.Fast
+	local own = 1 / (1 + fast.TierSlow * w)
+	if not gap then
+		return own
+	end
+	local needed = fitting(fast.WindUp + fast.Strike, gap - (waited or 0) - stop - settings.CancelAfter)
+	return math.clamp(needed, own, fast.MaxSpeed)
 end
 
 -- Reach (section 6; settings SwingConfig.Reach) ---------------------------------------------------------------
