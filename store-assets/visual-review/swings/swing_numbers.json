@@ -17,12 +17,12 @@
    "waist_contact": 5,
    "limit_back": 12,
    "limit_forward": 6,
-   "hip_rest": -0.757,
+   "hip_rest": -0.752,
    "hip_rest_low": -0.758,
-   "hip_rest_high": -0.755,
+   "hip_rest_high": -0.745,
    "hip_windup": -0.766,
    "hip_contact": -0.796,
-   "hip_drop": 0.039
+   "hip_drop": 0.044
   },
   {
    "tier": 1,
@@ -41,12 +41,12 @@
    "waist_contact": 5,
    "limit_back": 12,
    "limit_forward": 6,
-   "hip_rest": -0.757,
+   "hip_rest": -0.752,
    "hip_rest_low": -0.758,
-   "hip_rest_high": -0.755,
+   "hip_rest_high": -0.745,
    "hip_windup": -0.766,
    "hip_contact": -0.796,
-   "hip_drop": 0.039
+   "hip_drop": 0.044
   },
   {
    "tier": 1,
@@ -54,8 +54,8 @@
    "family": "Pick",
    "variant": "FromRight",
    "blend": 0,
-   "strike": -0.05,
-   "tip": 0.034,
+   "strike": -0.17,
+   "tip": -0.086,
    "body": 0.505,
    "bend_rest": 0.5,
    "bend_windup": -8.9,
@@ -65,12 +65,12 @@
    "waist_contact": 5,
    "limit_back": 12,
    "limit_forward": 6,
-   "hip_rest": -0.757,
+   "hip_rest": -0.752,
    "hip_rest_low": -0.758,
-   "hip_rest_high": -0.755,
+   "hip_rest_high": -0.745,
    "hip_windup": -0.766,
    "hip_contact": -0.796,
-   "hip_drop": 0.039
+   "hip_drop": 0.044
   },
   {
    "tier": 2,
@@ -81,20 +81,20 @@
    "strike": -0.047,
    "tip": 0.128,
    "body": 0.274,
-   "bend_rest": 1.1,
+   "bend_rest": 0.9,
    "bend_windup": -13,
    "bend_contact": 7,
-   "waist_rest": 1.1,
+   "waist_rest": 0.9,
    "waist_windup": -13.1,
    "waist_contact": 7,
    "limit_back": 15,
    "limit_forward": 8,
-   "hip_rest": -0.745,
-   "hip_rest_low": -0.748,
-   "hip_rest_high": -0.744,
+   "hip_rest": -0.751,
+   "hip_rest_low": -0.755,
+   "hip_rest_high": -0.748,
    "hip_windup": -0.766,
    "hip_contact": -0.807,
-   "hip_drop": 0.062
+   "hip_drop": 0.056
   },
   {
    "tier": 2,
@@ -105,20 +105,20 @@
    "strike": -0.048,
    "tip": 0.101,
    "body": 0.199,
-   "bend_rest": 1.1,
+   "bend_rest": 0.9,
    "bend_windup": -12,
    "bend_contact": 7,
-   "waist_rest": 1.1,
+   "waist_rest": 0.9,
    "waist_windup": -12.1,
    "waist_contact": 7,
    "limit_back": 15,
    "limit_forward": 8,
-   "hip_rest": -0.745,
-   "hip_rest_low": -0.748,
-   "hip_rest_high": -0.744,
+   "hip_rest": -0.751,
+   "hip_rest_low": -0.755,
+   "hip_rest_high": -0.748,
    "hip_windup": -0.766,
    "hip_contact": -0.807,
-   "hip_drop": 0.062
+   "hip_drop": 0.056
   },
   {
    "tier": 3,
@@ -129,20 +129,20 @@
    "strike": -0.042,
    "tip": 0.228,
    "body": 0.141,
-   "bend_rest": 0.4,
+   "bend_rest": 0.7,
    "bend_windup": -2.9,
    "bend_contact": 4,
-   "waist_rest": 0.4,
+   "waist_rest": 0.7,
    "waist_windup": -3.1,
    "waist_contact": 4,
    "limit_back": 4,
    "limit_forward": 5,
-   "hip_rest": -0.757,
-   "hip_rest_low": -0.758,
-   "hip_rest_high": -0.754,
+   "hip_rest": -0.749,
+   "hip_rest_low": -0.756,
+   "hip_rest_high": -0.744,
    "hip_windup": -0.766,
    "hip_contact": -0.798,
-   "hip_drop": 0.041
+   "hip_drop": 0.049
   },
   {
    "tier": 3,
@@ -150,23 +150,23 @@
    "family": "Axe",
    "variant": "ChopRight",
    "blend": 0.118,
-   "strike": -0.047,
-   "tip": 0.144,
+   "strike": -0.185,
+   "tip": 0.006,
    "body": 0.616,
-   "bend_rest": 0.4,
+   "bend_rest": 0.7,
    "bend_windup": -2.9,
    "bend_contact": 4,
-   "waist_rest": 0.4,
+   "waist_rest": 0.7,
    "waist_windup": -3.1,
    "waist_contact": 4,
    "limit_back": 4,
    "limit_forward": 5,
-   "hip_rest": -0.757,
-   "hip_rest_low": -0.758,
-   "hip_rest_high": -0.754,
+   "hip_rest": -0.749,
+   "hip_rest_low": -0.756,
+   "hip_rest_high": -0.744,
    "hip_windup": -0.766,
    "hip_contact": -0.798,
-   "hip_drop": 0.041
+   "hip_drop": 0.049
   },
   {
    "tier": 4,
@@ -177,20 +177,20 @@
    "strike": -0.052,
    "tip": -0.033,
    "body": 0.475,
-   "bend_rest": 1,
+   "bend_rest": 0.7,
    "bend_windup": -10.1,
    "bend_contact": 5,
-   "waist_rest": 1,
+   "waist_rest": 0.7,
    "waist_windup": -10.2,
    "waist_contact": 5,
    "limit_back": 12,
    "limit_forward": 6,
-   "hip_rest": -0.75,
-   "hip_rest_low": -0.754,
-   "hip_rest_high": -0.747,
+   "hip_rest": -0.756,
+   "hip_rest_low": -0.758,
+   "hip_rest_high": -0.753,
    "hip_windup": -0.766,
    "hip_contact": -0.799,
-   "hip_drop": 0.049
+   "hip_drop": 0.043
   },
   {
    "tier": 4,
@@ -201,20 +201,20 @@
    "strike": -0.053,
    "tip": -0.035,
    "body": 0.334,
-   "bend_rest": 1,
+   "bend_rest": 0.7,
    "bend_windup": -8.1,
    "bend_contact": 5,
-   "waist_rest": 1,
+   "waist_rest": 0.7,
    "waist_windup": -8.2,
    "waist_contact": 5,
    "limit_back": 12,
    "limit_forward": 6,
-   "hip_rest": -0.75,
-   "hip_rest_low": -0.754,
-   "hip_rest_high": -0.747,
+   "hip_rest": -0.756,
+   "hip_rest_low": -0.758,
+   "hip_rest_high": -0.753,
    "hip_windup": -0.766,
    "hip_contact": -0.799,
-   "hip_drop": 0.049
+   "hip_drop": 0.043
   },
   {
    "tier": 4,
@@ -222,23 +222,23 @@
    "family": "Pick",
    "variant": "FromRight",
    "blend": 0.176,
-   "strike": -0.037,
-   "tip": -0.016,
+   "strike": -0.168,
+   "tip": -0.147,
    "body": 0.475,
-   "bend_rest": 1,
+   "bend_rest": 0.7,
    "bend_windup": -9.1,
    "bend_contact": 5,
-   "waist_rest": 1,
+   "waist_rest": 0.7,
    "waist_windup": -9.2,
    "waist_contact": 5,
    "limit_back": 12,
    "limit_forward": 6,
-   "hip_rest": -0.75,
-   "hip_rest_low": -0.754,
-   "hip_rest_high": -0.747,
+   "hip_rest": -0.756,
+   "hip_rest_low": -0.758,
+   "hip_rest_high": -0.753,
    "hip_windup": -0.766,
    "hip_contact": -0.799,
-   "hip_drop": 0.049
+   "hip_drop": 0.043
   },
   {
    "tier": 5,
@@ -246,23 +246,23 @@
    "family": "Sword",
    "variant": "SlashRight",
    "blend": 0.235,
-   "strike": -0.186,
-   "tip": 0.724,
+   "strike": -0.185,
+   "tip": 0.726,
    "body": 0.213,
-   "bend_rest": 0.4,
+   "bend_rest": 0.9,
    "bend_windup": -1.7,
-   "bend_contact": 2.4,
-   "waist_rest": 0.4,
+   "bend_contact": 2.3,
+   "waist_rest": 0.9,
    "waist_windup": -1.7,
-   "waist_contact": 2.4,
+   "waist_contact": 2.3,
    "limit_back": 3,
    "limit_forward": 4,
-   "hip_rest": -0.754,
-   "hip_rest_low": -0.758,
-   "hip_rest_high": -0.746,
+   "hip_rest": -0.745,
+   "hip_rest_low": -0.75,
+   "hip_rest_high": -0.744,
    "hip_windup": -0.764,
-   "hip_contact": -0.788,
-   "hip_drop": 0.034
+   "hip_contact": -0.787,
+   "hip_drop": 0.042
   },
   {
    "tier": 5,
@@ -270,23 +270,23 @@
    "family": "Sword",
    "variant": "SlashLeft",
    "blend": 0.235,
-   "strike": 0.083,
-   "tip": 0.95,
+   "strike": -0.02,
+   "tip": 0.848,
    "body": 0.144,
-   "bend_rest": 0.4,
+   "bend_rest": 0.9,
    "bend_windup": -1.4,
-   "bend_contact": 2.4,
-   "waist_rest": 0.4,
-   "waist_windup": -1.6,
-   "waist_contact": 2.4,
+   "bend_contact": 2.2,
+   "waist_rest": 0.9,
+   "waist_windup": -1.7,
+   "waist_contact": 2.2,
    "limit_back": 3,
    "limit_forward": 4,
-   "hip_rest": -0.754,
-   "hip_rest_low": -0.758,
-   "hip_rest_high": -0.746,
-   "hip_windup": -0.764,
-   "hip_contact": -0.787,
-   "hip_drop": 0.033
+   "hip_rest": -0.745,
+   "hip_rest_low": -0.75,
+   "hip_rest_high": -0.744,
+   "hip_windup": -0.765,
+   "hip_contact": -0.788,
+   "hip_drop": 0.043
   },
   {
    "tier": 5,
@@ -294,23 +294,23 @@
    "family": "Sword",
    "variant": "SlashOverhead",
    "blend": 0.235,
-   "strike": -0.048,
-   "tip": 0.878,
+   "strike": -0.128,
+   "tip": 0.797,
    "body": 0.406,
-   "bend_rest": 0.4,
+   "bend_rest": 0.9,
    "bend_windup": -2.4,
    "bend_contact": 3.1,
-   "waist_rest": 0.4,
+   "waist_rest": 0.9,
    "waist_windup": -2.4,
    "waist_contact": 3.1,
    "limit_back": 3,
    "limit_forward": 4,
-   "hip_rest": -0.754,
-   "hip_rest_low": -0.758,
-   "hip_rest_high": -0.746,
+   "hip_rest": -0.745,
+   "hip_rest_low": -0.75,
+   "hip_rest_high": -0.744,
    "hip_windup": -0.764,
-   "hip_contact": -0.786,
-   "hip_drop": 0.032
+   "hip_contact": -0.788,
+   "hip_drop": 0.043
   },
   {
    "tier": 6,
@@ -321,20 +321,20 @@
    "strike": -0.05,
    "tip": -0.05,
    "body": 0.113,
-   "bend_rest": 0.9,
+   "bend_rest": 0.7,
    "bend_windup": -5.8,
    "bend_contact": 7,
-   "waist_rest": 0.9,
+   "waist_rest": 0.7,
    "waist_windup": -6,
    "waist_contact": 7,
    "limit_back": 6,
    "limit_forward": 7,
-   "hip_rest": -0.751,
-   "hip_rest_low": -0.755,
-   "hip_rest_high": -0.747,
+   "hip_rest": -0.756,
+   "hip_rest_low": -0.758,
+   "hip_rest_high": -0.753,
    "hip_windup": -0.766,
    "hip_contact": -0.801,
-   "hip_drop": 0.05
+   "hip_drop": 0.045
   },
   {
    "tier": 6,
@@ -345,20 +345,20 @@
    "strike": -0.046,
    "tip": -0.046,
    "body": 0.124,
-   "bend_rest": 0.9,
+   "bend_rest": 0.7,
    "bend_windup": -5.1,
    "bend_contact": 6,
-   "waist_rest": 0.9,
+   "waist_rest": 0.7,
    "waist_windup": -5.3,
    "waist_contact": 6,
    "limit_back": 6,
    "limit_forward": 7,
-   "hip_rest": -0.751,
-   "hip_rest_low": -0.755,
-   "hip_rest_high": -0.747,
+   "hip_rest": -0.756,
+   "hip_rest_low": -0.758,
+   "hip_rest_high": -0.753,
    "hip_windup": -0.766,
    "hip_contact": -0.806,
-   "hip_drop": 0.055
+   "hip_drop": 0.05
   },
   {
    "tier": 7,
@@ -369,20 +369,20 @@
    "strike": -0.045,
    "tip": 0.262,
    "body": 0.309,
-   "bend_rest": 0.8,
+   "bend_rest": 0.6,
    "bend_windup": -13.4,
    "bend_contact": 7,
-   "waist_rest": 0.8,
+   "waist_rest": 0.6,
    "waist_windup": -13.6,
    "waist_contact": 7,
    "limit_back": 15,
    "limit_forward": 8,
-   "hip_rest": -0.747,
-   "hip_rest_low": -0.754,
-   "hip_rest_high": -0.744,
+   "hip_rest": -0.796,
+   "hip_rest_low": -0.796,
+   "hip_rest_high": -0.796,
    "hip_windup": -0.766,
    "hip_contact": -0.813,
-   "hip_drop": 0.066
+   "hip_drop": 0.017
   },
   {
    "tier": 7,
@@ -393,20 +393,20 @@
    "strike": -0.035,
    "tip": 0.26,
    "body": 0.308,
-   "bend_rest": 0.8,
+   "bend_rest": 0.6,
    "bend_windup": -12.4,
    "bend_contact": 7,
-   "waist_rest": 0.8,
+   "waist_rest": 0.6,
    "waist_windup": -12.5,
    "waist_contact": 7,
    "limit_back": 15,
    "limit_forward": 8,
-   "hip_rest": -0.747,
-   "hip_rest_low": -0.754,
-   "hip_rest_high": -0.744,
+   "hip_rest": -0.796,
+   "hip_rest_low": -0.796,
+   "hip_rest_high": -0.796,
    "hip_windup": -0.766,
    "hip_contact": -0.813,
-   "hip_drop": 0.066
+   "hip_drop": 0.017
   },
   {
    "tier": 8,
@@ -417,20 +417,20 @@
    "strike": -0.053,
    "tip": 0.327,
    "body": 0.166,
-   "bend_rest": 0.7,
+   "bend_rest": 0.6,
    "bend_windup": -3,
    "bend_contact": 4,
-   "waist_rest": 0.7,
+   "waist_rest": 0.6,
    "waist_windup": -3.2,
    "waist_contact": 4,
    "limit_back": 4,
    "limit_forward": 5,
-   "hip_rest": -0.756,
-   "hip_rest_low": -0.758,
-   "hip_rest_high": -0.753,
+   "hip_rest": -0.75,
+   "hip_rest_low": -0.757,
+   "hip_rest_high": -0.744,
    "hip_windup": -0.766,
    "hip_contact": -0.802,
-   "hip_drop": 0.046
+   "hip_drop": 0.052
   },
   {
    "tier": 8,
@@ -438,23 +438,23 @@
    "family": "Axe",
    "variant": "ChopRight",
    "blend": 0.412,
-   "strike": -0.035,
-   "tip": 0.242,
+   "strike": -0.192,
+   "tip": 0.085,
    "body": 0.601,
-   "bend_rest": 0.7,
+   "bend_rest": 0.6,
    "bend_windup": -3,
    "bend_contact": 4,
-   "waist_rest": 0.7,
+   "waist_rest": 0.6,
    "waist_windup": -3.2,
    "waist_contact": 4,
    "limit_back": 4,
    "limit_forward": 5,
-   "hip_rest": -0.756,
-   "hip_rest_low": -0.758,
-   "hip_rest_high": -0.753,
+   "hip_rest": -0.75,
+   "hip_rest_low": -0.757,
+   "hip_rest_high": -0.744,
    "hip_windup": -0.766,
    "hip_contact": -0.802,
-   "hip_drop": 0.046
+   "hip_drop": 0.052
   },
   {
    "tier": 9,
@@ -465,20 +465,20 @@
    "strike": -0.048,
    "tip": -0.052,
    "body": 0.066,
-   "bend_rest": 1.1,
+   "bend_rest": 0.8,
    "bend_windup": -5.7,
    "bend_contact": 7,
-   "waist_rest": 1.1,
+   "waist_rest": 0.8,
    "waist_windup": -6,
    "waist_contact": 7,
    "limit_back": 6,
    "limit_forward": 7,
-   "hip_rest": -0.746,
-   "hip_rest_low": -0.75,
-   "hip_rest_high": -0.744,
+   "hip_rest": -0.755,
+   "hip_rest_low": -0.758,
+   "hip_rest_high": -0.752,
    "hip_windup": -0.766,
    "hip_contact": -0.803,
-   "hip_drop": 0.057
+   "hip_drop": 0.048
   },
   {
    "tier": 9,
@@ -489,20 +489,20 @@
    "strike": -0.046,
    "tip": -0.05,
    "body": 0.085,
-   "bend_rest": 1.1,
+   "bend_rest": 0.8,
    "bend_windup": -5.2,
    "bend_contact": 6,
-   "waist_rest": 1.1,
+   "waist_rest": 0.8,
    "waist_windup": -5.4,
    "waist_contact": 6,
    "limit_back": 6,
    "limit_forward": 7,
-   "hip_rest": -0.746,
-   "hip_rest_low": -0.75,
-   "hip_rest_high": -0.744,
+   "hip_rest": -0.755,
+   "hip_rest_low": -0.758,
+   "hip_rest_high": -0.752,
    "hip_windup": -0.766,
    "hip_contact": -0.809,
-   "hip_drop": 0.063
+   "hip_drop": 0.054
   },
   {
    "tier": 10,
@@ -510,23 +510,23 @@
    "family": "Sword",
    "variant": "SlashRight",
    "blend": 0.529,
-   "strike": -0.186,
-   "tip": 1.09,
+   "strike": -0.185,
+   "tip": 1.091,
    "body": 0.195,
-   "bend_rest": 0.4,
+   "bend_rest": 1.1,
    "bend_windup": -1.7,
    "bend_contact": 2.4,
-   "waist_rest": 0.4,
+   "waist_rest": 1.1,
    "waist_windup": -1.8,
    "waist_contact": 2.4,
    "limit_back": 3,
    "limit_forward": 4,
-   "hip_rest": -0.754,
-   "hip_rest_low": -0.758,
-   "hip_rest_high": -0.748,
-   "hip_windup": -0.764,
-   "hip_contact": -0.791,
-   "hip_drop": 0.037
+   "hip_rest": -0.746,
+   "hip_rest_low": -0.75,
+   "hip_rest_high": -0.744,
+   "hip_windup": -0.763,
+   "hip_contact": -0.789,
+   "hip_drop": 0.043
   },
   {
    "tier": 10,
@@ -534,23 +534,23 @@
    "family": "Sword",
    "variant": "SlashLeft",
    "blend": 0.529,
-   "strike": 0.095,
-   "tip": 1.276,
+   "strike": -0.022,
+   "tip": 1.16,
    "body": 0.195,
-   "bend_rest": 0.4,
+   "bend_rest": 1.1,
    "bend_windup": -1.5,
-   "bend_contact": 2.4,
-   "waist_rest": 0.4,
+   "bend_contact": 2.2,
+   "waist_rest": 1.1,
    "waist_windup": -1.7,
-   "waist_contact": 2.4,
+   "waist_contact": 2.2,
    "limit_back": 3,
    "limit_forward": 4,
-   "hip_rest": -0.754,
-   "hip_rest_low": -0.758,
-   "hip_rest_high": -0.748,
+   "hip_rest": -0.746,
+   "hip_rest_low": -0.75,
+   "hip_rest_high": -0.744,
    "hip_windup": -0.764,
    "hip_contact": -0.79,
-   "hip_drop": 0.036
+   "hip_drop": 0.044
   },
   {
    "tier": 10,
@@ -558,95 +558,23 @@
    "family": "Sword",
    "variant": "SlashOverhead",
    "blend": 0.529,
-   "strike": -0.023,
-   "tip": 1.311,
+   "strike": -0.112,
+   "tip": 1.22,
    "body": 0.383,
-   "bend_rest": 0.4,
-   "bend_windup": -2.4,
-   "bend_contact": 3.1,
-   "waist_rest": 0.4,
-   "waist_windup": -2.4,
-   "waist_contact": 3.1,
+   "bend_rest": 1.1,
+   "bend_windup": -2.5,
+   "bend_contact": 3,
+   "waist_rest": 1.1,
+   "waist_windup": -2.5,
+   "waist_contact": 3,
    "limit_back": 3,
    "limit_forward": 4,
-   "hip_rest": -0.754,
-   "hip_rest_low": -0.758,
-   "hip_rest_high": -0.748,
-   "hip_windup": -0.763,
-   "hip_contact": -0.789,
-   "hip_drop": 0.035
-  },
-  {
-   "tier": 11,
-   "tool": "Flame Pick",
-   "family": "Pick",
-   "variant": "Overhead",
-   "blend": 0.588,
-   "strike": -0.026,
-   "tip": 0.145,
-   "body": 0.468,
-   "bend_rest": 0.9,
-   "bend_windup": -10.6,
-   "bend_contact": 5,
-   "waist_rest": 0.9,
-   "waist_windup": -10.7,
-   "waist_contact": 5,
-   "limit_back": 12,
-   "limit_forward": 6,
-   "hip_rest": -0.751,
-   "hip_rest_low": -0.754,
-   "hip_rest_high": -0.747,
-   "hip_windup": -0.766,
-   "hip_contact": -0.805,
-   "hip_drop": 0.054
-  },
-  {
-   "tier": 11,
-   "tool": "Flame Pick",
-   "family": "Pick",
-   "variant": "FromLeft",
-   "blend": 0.588,
-   "strike": -0.052,
-   "tip": 0.185,
-   "body": 0.382,
-   "bend_rest": 0.9,
-   "bend_windup": -8.5,
-   "bend_contact": 5,
-   "waist_rest": 0.9,
-   "waist_windup": -8.6,
-   "waist_contact": 5,
-   "limit_back": 12,
-   "limit_forward": 6,
-   "hip_rest": -0.751,
-   "hip_rest_low": -0.754,
-   "hip_rest_high": -0.747,
-   "hip_windup": -0.766,
-   "hip_contact": -0.805,
-   "hip_drop": 0.054
-  },
-  {
-   "tier": 11,
-   "tool": "Flame Pick",
-   "family": "Pick",
-   "variant": "FromRight",
-   "blend": 0.588,
-   "strike": -0.013,
-   "tip": 0.131,
-   "body": 0.468,
-   "bend_rest": 0.9,
-   "bend_windup": -9.5,
-   "bend_contact": 5,
-   "waist_rest": 0.9,
-   "waist_windup": -9.7,
-   "waist_contact": 5,
-   "limit_back": 12,
-   "limit_forward": 6,
-   "hip_rest": -0.751,
-   "hip_rest_low": -0.754,
-   "hip_rest_high": -0.747,
-   "hip_windup": -0.766,
-   "hip_contact": -0.805,
-   "hip_drop": 0.054
+   "hip_rest": -0.746,
+   "hip_rest_low": -0.75,
+   "hip_rest_high": -0.744,
+   "hip_windup": -0.765,
+   "hip_contact": -0.791,
+   "hip_drop": 0.045
   },
   {
    "tier": 12,
@@ -657,20 +585,20 @@
    "strike": -0.051,
    "tip": 0.338,
    "body": 0.308,
-   "bend_rest": 0.3,
+   "bend_rest": 1,
    "bend_windup": -13.8,
    "bend_contact": 7,
-   "waist_rest": 0.3,
+   "waist_rest": 1,
    "waist_windup": -14,
    "waist_contact": 7,
    "limit_back": 15,
    "limit_forward": 8,
-   "hip_rest": -0.811,
-   "hip_rest_low": -0.815,
-   "hip_rest_high": -0.777,
+   "hip_rest": -0.75,
+   "hip_rest_low": -0.754,
+   "hip_rest_high": -0.747,
    "hip_windup": -0.766,
    "hip_contact": -0.819,
-   "hip_drop": 0.008
+   "hip_drop": 0.069
   },
   {
    "tier": 12,
@@ -681,20 +609,20 @@
    "strike": -0.051,
    "tip": 0.333,
    "body": 0.304,
-   "bend_rest": 0.3,
+   "bend_rest": 1,
    "bend_windup": -12.8,
    "bend_contact": 7,
-   "waist_rest": 0.3,
+   "waist_rest": 1,
    "waist_windup": -13,
    "waist_contact": 7,
    "limit_back": 15,
    "limit_forward": 8,
-   "hip_rest": -0.811,
-   "hip_rest_low": -0.815,
-   "hip_rest_high": -0.777,
+   "hip_rest": -0.75,
+   "hip_rest_low": -0.754,
+   "hip_rest_high": -0.747,
    "hip_windup": -0.766,
    "hip_contact": -0.819,
-   "hip_drop": 0.008
+   "hip_drop": 0.069
   },
   {
    "tier": 13,
@@ -702,23 +630,23 @@
    "family": "Sword",
    "variant": "SlashRight",
    "blend": 0.706,
-   "strike": -0.155,
-   "tip": 0.999,
+   "strike": -0.151,
+   "tip": 1.002,
    "body": 0.236,
-   "bend_rest": 0.7,
-   "bend_windup": -1.7,
-   "bend_contact": 2.4,
-   "waist_rest": 0.7,
-   "waist_windup": -1.8,
-   "waist_contact": 2.4,
+   "bend_rest": 0.6,
+   "bend_windup": -1.9,
+   "bend_contact": 2.3,
+   "waist_rest": 0.6,
+   "waist_windup": -1.9,
+   "waist_contact": 2.3,
    "limit_back": 3,
    "limit_forward": 4,
-   "hip_rest": -0.756,
-   "hip_rest_low": -0.758,
-   "hip_rest_high": -0.753,
-   "hip_windup": -0.763,
-   "hip_contact": -0.791,
-   "hip_drop": 0.035
+   "hip_rest": -0.751,
+   "hip_rest_low": -0.757,
+   "hip_rest_high": -0.744,
+   "hip_windup": -0.764,
+   "hip_contact": -0.793,
+   "hip_drop": 0.042
   },
   {
    "tier": 13,
@@ -726,23 +654,23 @@
    "family": "Sword",
    "variant": "SlashLeft",
    "blend": 0.706,
-   "strike": 0.049,
-   "tip": 1.186,
+   "strike": -0.075,
+   "tip": 1.062,
    "body": 0.191,
-   "bend_rest": 0.7,
+   "bend_rest": 0.6,
    "bend_windup": -1.5,
-   "bend_contact": 2.5,
-   "waist_rest": 0.7,
-   "waist_windup": -1.7,
-   "waist_contact": 2.5,
+   "bend_contact": 2.4,
+   "waist_rest": 0.6,
+   "waist_windup": -1.8,
+   "waist_contact": 2.4,
    "limit_back": 3,
    "limit_forward": 4,
-   "hip_rest": -0.756,
-   "hip_rest_low": -0.758,
-   "hip_rest_high": -0.753,
-   "hip_windup": -0.763,
-   "hip_contact": -0.79,
-   "hip_drop": 0.034
+   "hip_rest": -0.751,
+   "hip_rest_low": -0.757,
+   "hip_rest_high": -0.744,
+   "hip_windup": -0.764,
+   "hip_contact": -0.793,
+   "hip_drop": 0.042
   },
   {
    "tier": 13,
@@ -750,23 +678,23 @@
    "family": "Sword",
    "variant": "SlashOverhead",
    "blend": 0.706,
-   "strike": 0.079,
-   "tip": 1.23,
-   "body": 0.383,
-   "bend_rest": 0.7,
-   "bend_windup": -2.3,
-   "bend_contact": 3.2,
-   "waist_rest": 0.7,
-   "waist_windup": -2.3,
-   "waist_contact": 3.2,
+   "strike": -0.019,
+   "tip": 1.133,
+   "body": 0.379,
+   "bend_rest": 0.6,
+   "bend_windup": -2.4,
+   "bend_contact": 3.1,
+   "waist_rest": 0.6,
+   "waist_windup": -2.4,
+   "waist_contact": 3.1,
    "limit_back": 3,
    "limit_forward": 4,
-   "hip_rest": -0.756,
-   "hip_rest_low": -0.758,
-   "hip_rest_high": -0.753,
-   "hip_windup": -0.762,
-   "hip_contact": -0.789,
-   "hip_drop": 0.033
+   "hip_rest": -0.751,
+   "hip_rest_low": -0.757,
+   "hip_rest_high": -0.744,
+   "hip_windup": -0.764,
+   "hip_contact": -0.792,
+   "hip_drop": 0.041
   },
   {
    "tier": 14,
@@ -777,20 +705,20 @@
    "strike": -0.055,
    "tip": 0.583,
    "body": 0.2,
-   "bend_rest": 1,
+   "bend_rest": 0.9,
    "bend_windup": -3.1,
    "bend_contact": 4,
-   "waist_rest": 1,
+   "waist_rest": 0.9,
    "waist_windup": -3.4,
    "waist_contact": 4,
    "limit_back": 4,
    "limit_forward": 5,
-   "hip_rest": -0.745,
-   "hip_rest_low": -0.748,
-   "hip_rest_high": -0.744,
+   "hip_rest": -0.753,
+   "hip_rest_low": -0.756,
+   "hip_rest_high": -0.75,
    "hip_windup": -0.766,
    "hip_contact": -0.808,
-   "hip_drop": 0.063
+   "hip_drop": 0.055
   },
   {
    "tier": 14,
@@ -798,23 +726,23 @@
    "family": "Axe",
    "variant": "ChopRight",
    "blend": 0.765,
-   "strike": 0.152,
-   "tip": 0.626,
+   "strike": -0.028,
+   "tip": 0.446,
    "body": 0.601,
-   "bend_rest": 1,
+   "bend_rest": 0.9,
    "bend_windup": -3.1,
    "bend_contact": 4,
-   "waist_rest": 1,
+   "waist_rest": 0.9,
    "waist_windup": -3.4,
    "waist_contact": 4,
    "limit_back": 4,
    "limit_forward": 5,
-   "hip_rest": -0.745,
-   "hip_rest_low": -0.748,
-   "hip_rest_high": -0.744,
+   "hip_rest": -0.753,
+   "hip_rest_low": -0.756,
+   "hip_rest_high": -0.75,
    "hip_windup": -0.766,
    "hip_contact": -0.808,
-   "hip_drop": 0.063
+   "hip_drop": 0.055
   },
   {
    "tier": 15,
@@ -825,20 +753,20 @@
    "strike": -0.05,
    "tip": -0.05,
    "body": 0.088,
-   "bend_rest": 0.4,
+   "bend_rest": 1,
    "bend_windup": -5.6,
    "bend_contact": 7,
-   "waist_rest": 0.4,
+   "waist_rest": 1,
    "waist_windup": -6,
    "waist_contact": 7,
    "limit_back": 6,
    "limit_forward": 7,
-   "hip_rest": -0.757,
-   "hip_rest_low": -0.758,
-   "hip_rest_high": -0.756,
+   "hip_rest": -0.745,
+   "hip_rest_low": -0.749,
+   "hip_rest_high": -0.744,
    "hip_windup": -0.766,
    "hip_contact": -0.809,
-   "hip_drop": 0.052
+   "hip_drop": 0.064
   },
   {
    "tier": 15,
@@ -849,20 +777,20 @@
    "strike": -0.046,
    "tip": -0.046,
    "body": 0.101,
-   "bend_rest": 0.4,
+   "bend_rest": 1,
    "bend_windup": -5.4,
    "bend_contact": 6,
-   "waist_rest": 0.4,
+   "waist_rest": 1,
    "waist_windup": -5.7,
    "waist_contact": 6,
    "limit_back": 6,
    "limit_forward": 7,
-   "hip_rest": -0.757,
-   "hip_rest_low": -0.758,
-   "hip_rest_high": -0.756,
+   "hip_rest": -0.745,
+   "hip_rest_low": -0.749,
+   "hip_rest_high": -0.744,
    "hip_windup": -0.766,
    "hip_contact": -0.816,
-   "hip_drop": 0.059
+   "hip_drop": 0.071
   },
   {
    "tier": 16,
@@ -873,20 +801,20 @@
    "strike": -0.053,
    "tip": 0.279,
    "body": 0.279,
-   "bend_rest": 1,
+   "bend_rest": 0.4,
    "bend_windup": -14.1,
    "bend_contact": 7,
-   "waist_rest": 1,
+   "waist_rest": 0.4,
    "waist_windup": -14.4,
    "waist_contact": 7,
    "limit_back": 15,
    "limit_forward": 8,
-   "hip_rest": -0.75,
-   "hip_rest_low": -0.754,
-   "hip_rest_high": -0.746,
+   "hip_rest": -0.757,
+   "hip_rest_low": -0.758,
+   "hip_rest_high": -0.756,
    "hip_windup": -0.766,
    "hip_contact": -0.824,
-   "hip_drop": 0.074
+   "hip_drop": 0.067
   },
   {
    "tier": 16,
@@ -897,20 +825,20 @@
    "strike": -0.039,
    "tip": 0.28,
    "body": 0.276,
-   "bend_rest": 1,
+   "bend_rest": 0.4,
    "bend_windup": -13.1,
    "bend_contact": 7,
-   "waist_rest": 1,
+   "waist_rest": 0.4,
    "waist_windup": -13.3,
    "waist_contact": 7,
    "limit_back": 15,
    "limit_forward": 8,
-   "hip_rest": -0.75,
-   "hip_rest_low": -0.754,
-   "hip_rest_high": -0.746,
+   "hip_rest": -0.757,
+   "hip_rest_low": -0.758,
+   "hip_rest_high": -0.756,
    "hip_windup": -0.766,
    "hip_contact": -0.824,
-   "hip_drop": 0.074
+   "hip_drop": 0.067
   },
   {
    "tier": 17,
@@ -921,20 +849,20 @@
    "strike": 0.041,
    "tip": 1.213,
    "body": 0.457,
-   "bend_rest": 0.6,
+   "bend_rest": 1.1,
    "bend_windup": -11,
    "bend_contact": 5,
-   "waist_rest": 0.6,
+   "waist_rest": 1.1,
    "waist_windup": -11.1,
    "waist_contact": 5,
    "limit_back": 12,
    "limit_forward": 6,
-   "hip_rest": -0.751,
-   "hip_rest_low": -0.757,
-   "hip_rest_high": -0.744,
+   "hip_rest": -0.748,
+   "hip_rest_low": -0.752,
+   "hip_rest_high": -0.745,
    "hip_windup": -0.766,
    "hip_contact": -0.81,
-   "hip_drop": 0.059
+   "hip_drop": 0.062
   },
   {
    "tier": 17,
@@ -945,20 +873,20 @@
    "strike": -0.048,
    "tip": 1.251,
    "body": 0.383,
-   "bend_rest": 0.6,
+   "bend_rest": 1.1,
    "bend_windup": -8.8,
    "bend_contact": 5,
-   "waist_rest": 0.6,
+   "waist_rest": 1.1,
    "waist_windup": -9,
    "waist_contact": 5,
    "limit_back": 12,
    "limit_forward": 6,
-   "hip_rest": -0.751,
-   "hip_rest_low": -0.757,
-   "hip_rest_high": -0.744,
+   "hip_rest": -0.748,
+   "hip_rest_low": -0.752,
+   "hip_rest_high": -0.745,
    "hip_windup": -0.766,
    "hip_contact": -0.81,
-   "hip_drop": 0.059
+   "hip_drop": 0.062
   },
   {
    "tier": 17,
@@ -966,23 +894,23 @@
    "family": "Pick",
    "variant": "FromRight",
    "blend": 0.941,
-   "strike": 0.144,
-   "tip": 1.188,
+   "strike": -0.032,
+   "tip": 1.011,
    "body": 0.451,
-   "bend_rest": 0.6,
+   "bend_rest": 1.1,
    "bend_windup": -9.9,
    "bend_contact": 5,
-   "waist_rest": 0.6,
+   "waist_rest": 1.1,
    "waist_windup": -10.1,
    "waist_contact": 5,
    "limit_back": 12,
    "limit_forward": 6,
-   "hip_rest": -0.751,
-   "hip_rest_low": -0.757,
-   "hip_rest_high": -0.744,
+   "hip_rest": -0.748,
+   "hip_rest_low": -0.752,
+   "hip_rest_high": -0.745,
    "hip_windup": -0.766,
    "hip_contact": -0.81,
-   "hip_drop": 0.059
+   "hip_drop": 0.062
   },
   {
    "tier": 18,
@@ -990,23 +918,23 @@
    "family": "Sword",
    "variant": "SlashRight",
    "blend": 1,
-   "strike": -0.188,
+   "strike": -0.187,
    "tip": 1.5,
    "body": 0.019,
-   "bend_rest": 0.9,
+   "bend_rest": 0.3,
    "bend_windup": -1.8,
-   "bend_contact": 2.6,
-   "waist_rest": 0.9,
+   "bend_contact": 2.4,
+   "waist_rest": 0.3,
    "waist_windup": -1.9,
-   "waist_contact": 2.6,
+   "waist_contact": 2.4,
    "limit_back": 3,
    "limit_forward": 4,
-   "hip_rest": -0.752,
-   "hip_rest_low": -0.756,
-   "hip_rest_high": -0.749,
-   "hip_windup": -0.763,
-   "hip_contact": -0.794,
-   "hip_drop": 0.042
+   "hip_rest": -0.756,
+   "hip_rest_low": -0.758,
+   "hip_rest_high": -0.752,
+   "hip_windup": -0.764,
+   "hip_contact": -0.796,
+   "hip_drop": 0.04
   },
   {
    "tier": 18,
@@ -1014,23 +942,23 @@
    "family": "Sword",
    "variant": "SlashLeft",
    "blend": 1,
-   "strike": 0.087,
-   "tip": 1.71,
+   "strike": -0.046,
+   "tip": 1.576,
    "body": -0.059,
-   "bend_rest": 0.9,
+   "bend_rest": 0.3,
    "bend_windup": -1.5,
    "bend_contact": 2.4,
-   "waist_rest": 0.9,
+   "waist_rest": 0.3,
    "waist_windup": -1.9,
    "waist_contact": 2.4,
    "limit_back": 3,
    "limit_forward": 4,
-   "hip_rest": -0.752,
-   "hip_rest_low": -0.756,
-   "hip_rest_high": -0.749,
-   "hip_windup": -0.762,
-   "hip_contact": -0.793,
-   "hip_drop": 0.041
+   "hip_rest": -0.756,
+   "hip_rest_low": -0.758,
+   "hip_rest_high": -0.752,
+   "hip_windup": -0.764,
+   "hip_contact": -0.795,
+   "hip_drop": 0.039
   },
   {
    "tier": 18,
@@ -1038,95 +966,95 @@
    "family": "Sword",
    "variant": "SlashOverhead",
    "blend": 1,
-   "strike": -0.019,
-   "tip": 1.694,
+   "strike": -0.129,
+   "tip": 1.585,
    "body": 0.054,
-   "bend_rest": 0.9,
-   "bend_windup": -2.4,
-   "bend_contact": 3.1,
-   "waist_rest": 0.9,
-   "waist_windup": -2.4,
-   "waist_contact": 3.1,
-   "limit_back": 3,
-   "limit_forward": 4,
-   "hip_rest": -0.752,
-   "hip_rest_low": -0.756,
-   "hip_rest_high": -0.749,
-   "hip_windup": -0.763,
-   "hip_contact": -0.794,
-   "hip_drop": 0.042
-  },
-  {
-   "tier": 19,
-   "tool": "Frostfang Twinblade",
-   "family": "Sword",
-   "variant": "SlashRight",
-   "blend": 1,
-   "strike": -0.182,
-   "tip": 1.205,
-   "body": 0.195,
-   "bend_rest": 0.6,
-   "bend_windup": -1.9,
-   "bend_contact": 2.3,
-   "waist_rest": 0.6,
-   "waist_windup": -2,
-   "waist_contact": 2.3,
-   "limit_back": 3,
-   "limit_forward": 4,
-   "hip_rest": -0.75,
-   "hip_rest_low": -0.757,
-   "hip_rest_high": -0.744,
-   "hip_windup": -0.764,
-   "hip_contact": -0.796,
-   "hip_drop": 0.046
-  },
-  {
-   "tier": 19,
-   "tool": "Frostfang Twinblade",
-   "family": "Sword",
-   "variant": "SlashLeft",
-   "blend": 1,
-   "strike": 0.092,
-   "tip": 1.365,
-   "body": 0.212,
-   "bend_rest": 0.6,
-   "bend_windup": -1.5,
-   "bend_contact": 2.4,
-   "waist_rest": 0.6,
-   "waist_windup": -1.9,
-   "waist_contact": 2.4,
-   "limit_back": 3,
-   "limit_forward": 4,
-   "hip_rest": -0.75,
-   "hip_rest_low": -0.757,
-   "hip_rest_high": -0.744,
-   "hip_windup": -0.764,
-   "hip_contact": -0.796,
-   "hip_drop": 0.046
-  },
-  {
-   "tier": 19,
-   "tool": "Frostfang Twinblade",
-   "family": "Sword",
-   "variant": "SlashOverhead",
-   "blend": 1,
-   "strike": -0.013,
-   "tip": 1.438,
-   "body": 0.406,
-   "bend_rest": 0.6,
+   "bend_rest": 0.3,
    "bend_windup": -2.4,
    "bend_contact": 3.2,
-   "waist_rest": 0.6,
+   "waist_rest": 0.3,
    "waist_windup": -2.4,
    "waist_contact": 3.2,
    "limit_back": 3,
    "limit_forward": 4,
-   "hip_rest": -0.75,
-   "hip_rest_low": -0.757,
-   "hip_rest_high": -0.744,
-   "hip_windup": -0.764,
-   "hip_contact": -0.796,
-   "hip_drop": 0.046
+   "hip_rest": -0.756,
+   "hip_rest_low": -0.758,
+   "hip_rest_high": -0.752,
+   "hip_windup": -0.763,
+   "hip_contact": -0.794,
+   "hip_drop": 0.038
+  },
+  {
+   "tier": 19,
+   "tool": "Frostfang Twinblade",
+   "family": "Sword",
+   "variant": "SlashRight",
+   "blend": 1,
+   "strike": -0.184,
+   "tip": 1.202,
+   "body": 0.195,
+   "bend_rest": 1,
+   "bend_windup": -1.8,
+   "bend_contact": 2.4,
+   "waist_rest": 1,
+   "waist_windup": -1.9,
+   "waist_contact": 2.4,
+   "limit_back": 3,
+   "limit_forward": 4,
+   "hip_rest": -0.749,
+   "hip_rest_low": -0.753,
+   "hip_rest_high": -0.745,
+   "hip_windup": -0.762,
+   "hip_contact": -0.792,
+   "hip_drop": 0.043
+  },
+  {
+   "tier": 19,
+   "tool": "Frostfang Twinblade",
+   "family": "Sword",
+   "variant": "SlashLeft",
+   "blend": 1,
+   "strike": 0.027,
+   "tip": 1.266,
+   "body": 0.212,
+   "bend_rest": 1,
+   "bend_windup": -2.2,
+   "bend_contact": 2.4,
+   "waist_rest": 1,
+   "waist_windup": -2.2,
+   "waist_contact": 2.4,
+   "limit_back": 3,
+   "limit_forward": 4,
+   "hip_rest": -0.749,
+   "hip_rest_low": -0.753,
+   "hip_rest_high": -0.745,
+   "hip_windup": -0.772,
+   "hip_contact": -0.81,
+   "hip_drop": 0.061
+  },
+  {
+   "tier": 19,
+   "tool": "Frostfang Twinblade",
+   "family": "Sword",
+   "variant": "SlashOverhead",
+   "blend": 1,
+   "strike": -0.082,
+   "tip": 1.369,
+   "body": 0.406,
+   "bend_rest": 1,
+   "bend_windup": -2.3,
+   "bend_contact": 2.9,
+   "waist_rest": 1,
+   "waist_windup": -2.4,
+   "waist_contact": 2.9,
+   "limit_back": 3,
+   "limit_forward": 4,
+   "hip_rest": -0.749,
+   "hip_rest_low": -0.753,
+   "hip_rest_high": -0.745,
+   "hip_windup": -0.774,
+   "hip_contact": -0.812,
+   "hip_drop": 0.063
   },
   {
    "tier": 20,
@@ -1137,20 +1065,20 @@
    "strike": -0.049,
    "tip": 0.948,
    "body": 0.224,
-   "bend_rest": 2,
+   "bend_rest": 0.5,
    "bend_windup": -3.2,
    "bend_contact": 4,
-   "waist_rest": 2,
+   "waist_rest": 0.5,
    "waist_windup": -3.6,
    "waist_contact": 4,
    "limit_back": 4,
    "limit_forward": 5,
-   "hip_rest": -0.807,
-   "hip_rest_low": -0.843,
-   "hip_rest_high": -0.796,
+   "hip_rest": -0.785,
+   "hip_rest_low": -0.815,
+   "hip_rest_high": -0.744,
    "hip_windup": -0.766,
    "hip_contact": -0.811,
-   "hip_drop": 0.004
+   "hip_drop": 0.026
   },
   {
    "tier": 20,
@@ -1158,31 +1086,127 @@
    "family": "Axe",
    "variant": "ChopRight",
    "blend": 1,
-   "strike": 0.122,
-   "tip": 0.806,
+   "strike": -0.073,
+   "tip": 0.611,
    "body": 0.601,
-   "bend_rest": 2,
+   "bend_rest": 0.5,
    "bend_windup": -3.2,
    "bend_contact": 4,
-   "waist_rest": 2,
+   "waist_rest": 0.5,
    "waist_windup": -3.6,
    "waist_contact": 4,
    "limit_back": 4,
    "limit_forward": 5,
-   "hip_rest": -0.807,
-   "hip_rest_low": -0.843,
-   "hip_rest_high": -0.796,
+   "hip_rest": -0.785,
+   "hip_rest_low": -0.815,
+   "hip_rest_high": -0.744,
    "hip_windup": -0.766,
    "hip_contact": -0.811,
-   "hip_drop": 0.004
+   "hip_drop": 0.026
+  },
+  {
+   "tier": 11,
+   "tool": "Flame Pick",
+   "family": "Pick",
+   "variant": "Overhead",
+   "blend": 0.588,
+   "strike": -0.026,
+   "tip": 0.145,
+   "body": 0.468,
+   "bend_rest": 0.5,
+   "bend_windup": -10.6,
+   "bend_contact": 5,
+   "waist_rest": 0.5,
+   "waist_windup": -10.7,
+   "waist_contact": 5,
+   "limit_back": 12,
+   "limit_forward": 6,
+   "hip_rest": -0.752,
+   "hip_rest_low": -0.758,
+   "hip_rest_high": -0.745,
+   "hip_windup": -0.766,
+   "hip_contact": -0.805,
+   "hip_drop": 0.053
+  },
+  {
+   "tier": 11,
+   "tool": "Flame Pick",
+   "family": "Pick",
+   "variant": "FromLeft",
+   "blend": 0.588,
+   "strike": -0.052,
+   "tip": 0.185,
+   "body": 0.382,
+   "bend_rest": 0.5,
+   "bend_windup": -8.5,
+   "bend_contact": 5,
+   "waist_rest": 0.5,
+   "waist_windup": -8.6,
+   "waist_contact": 5,
+   "limit_back": 12,
+   "limit_forward": 6,
+   "hip_rest": -0.752,
+   "hip_rest_low": -0.758,
+   "hip_rest_high": -0.745,
+   "hip_windup": -0.766,
+   "hip_contact": -0.805,
+   "hip_drop": 0.053
+  },
+  {
+   "tier": 11,
+   "tool": "Flame Pick",
+   "family": "Pick",
+   "variant": "FromRight",
+   "blend": 0.588,
+   "strike": -0.168,
+   "tip": -0.024,
+   "body": 0.468,
+   "bend_rest": 0.5,
+   "bend_windup": -9.5,
+   "bend_contact": 5,
+   "waist_rest": 0.5,
+   "waist_windup": -9.7,
+   "waist_contact": 5,
+   "limit_back": 12,
+   "limit_forward": 6,
+   "hip_rest": -0.752,
+   "hip_rest_low": -0.758,
+   "hip_rest_high": -0.745,
+   "hip_windup": -0.766,
+   "hip_contact": -0.805,
+   "hip_drop": 0.053
   }
  ],
  "timing": {
   "1": {
    "Singles": [
     {
-     "Ms": 83.1,
-     "Tip": 0.094,
+     "Ms": 83.4,
+     "Tip": 0.119,
+     "Reached": true,
+     "Variant": "Overhead",
+     "Counted": true,
+     "Off": 3.71
+    },
+    {
+     "Ms": 84,
+     "Tip": 0.155,
+     "Reached": true,
+     "Variant": "FromLeft",
+     "Counted": true,
+     "Off": 3.71
+    },
+    {
+     "Ms": 84.4,
+     "Tip": -0.02,
+     "Reached": true,
+     "Variant": "FromRight",
+     "Counted": true,
+     "Off": 3.71
+    },
+    {
+     "Ms": 84.6,
+     "Tip": 0.119,
      "Reached": true,
      "Variant": "Overhead",
      "Counted": true,
@@ -1190,31 +1214,7 @@
     },
     {
      "Ms": 83.6,
-     "Tip": 0.178,
-     "Reached": true,
-     "Variant": "FromLeft",
-     "Counted": true,
-     "Off": 3.71
-    },
-    {
-     "Ms": 84.1,
-     "Tip": 0.089,
-     "Reached": true,
-     "Variant": "FromRight",
-     "Counted": true,
-     "Off": 3.71
-    },
-    {
-     "Ms": 84.8,
-     "Tip": 0.143,
-     "Reached": true,
-     "Variant": "Overhead",
-     "Counted": true,
-     "Off": 3.71
-    },
-    {
-     "Ms": 82.8,
-     "Tip": 0.131,
+     "Tip": 0.155,
      "Reached": true,
      "Variant": "FromLeft",
      "Counted": true,
@@ -1222,28 +1222,28 @@
     },
     {
      "Ms": 83.8,
-     "Tip": 0.089,
+     "Tip": -0.02,
      "Reached": true,
      "Variant": "FromRight",
      "Counted": true,
      "Off": 3.71
     }
    ],
-   "FrameMs": 16.7,
+   "FrameMs": 66.8,
    "Tier": 1,
    "Family": "Pick",
    "Rate": {
     "SpacingMs": {
-     "Avg": 110.9,
-     "Max": 117.8
+     "Avg": 108.6,
+     "Max": 117.4
     },
-    "Clicks": 27,
+    "Clicks": 28,
     "PerSecond": 10,
-    "Contacts": 27,
-    "Counted": 27,
+    "Contacts": 28,
+    "Counted": 28,
     "TrailMs": {
-     "Avg": 70.3,
-     "Max": 100.6
+     "Avg": 69.6,
+     "Max": 84.4
     }
    },
    "HitStopMs": 35,
@@ -1252,7 +1252,7 @@
   "2": {
    "Singles": [
     {
-     "Ms": 100.7,
+     "Ms": 100.8,
      "Tip": 0.185,
      "Reached": true,
      "Variant": "Slam",
@@ -1260,7 +1260,7 @@
      "Off": 4.1
     },
     {
-     "Ms": 102.2,
+     "Ms": 100.4,
      "Tip": 0.16,
      "Reached": true,
      "Variant": "SlamRight",
@@ -1268,23 +1268,7 @@
      "Off": 4.1
     },
     {
-     "Ms": 100.5,
-     "Tip": 0.217,
-     "Reached": true,
-     "Variant": "Slam",
-     "Counted": true,
-     "Off": 4.1
-    },
-    {
-     "Ms": 100.9,
-     "Tip": 0.192,
-     "Reached": true,
-     "Variant": "SlamRight",
-     "Counted": true,
-     "Off": 4.1
-    },
-    {
-     "Ms": 100.9,
+     "Ms": 99.8,
      "Tip": 0.185,
      "Reached": true,
      "Variant": "Slam",
@@ -1292,7 +1276,23 @@
      "Off": 4.1
     },
     {
-     "Ms": 100.2,
+     "Ms": 99.3,
+     "Tip": 0.16,
+     "Reached": true,
+     "Variant": "SlamRight",
+     "Counted": true,
+     "Off": 4.1
+    },
+    {
+     "Ms": 99.8,
+     "Tip": 0.185,
+     "Reached": true,
+     "Variant": "Slam",
+     "Counted": true,
+     "Off": 4.1
+    },
+    {
+     "Ms": 100.6,
      "Tip": 0.16,
      "Reached": true,
      "Variant": "SlamRight",
@@ -1300,21 +1300,21 @@
      "Off": 4.1
     }
    ],
-   "FrameMs": 16.8,
+   "FrameMs": 66.6,
    "Tier": 2,
    "Family": "Hammer",
    "Rate": {
     "SpacingMs": {
-     "Avg": 109.3,
-     "Max": 124.5
+     "Avg": 109.2,
+     "Max": 118.2
     },
     "Clicks": 28,
     "PerSecond": 10,
     "Contacts": 28,
     "Counted": 28,
     "TrailMs": {
-     "Avg": 69.5,
-     "Max": 117.2
+     "Avg": 73.1,
+     "Max": 102.2
     }
    },
    "HitStopMs": 46.9,
@@ -1323,69 +1323,69 @@
   "3": {
    "Singles": [
     {
-     "Ms": 83.6,
-     "Tip": 0.273,
+     "Ms": 83.8,
+     "Tip": 0.252,
      "Reached": true,
      "Variant": "ChopLeft",
      "Counted": true,
      "Off": 3.96
     },
     {
-     "Ms": 84,
-     "Tip": 0.195,
+     "Ms": 83.9,
+     "Tip": 0.069,
      "Reached": true,
      "Variant": "ChopRight",
      "Counted": true,
      "Off": 3.96
     },
     {
-     "Ms": 84.1,
-     "Tip": 0.273,
+     "Ms": 83.8,
+     "Tip": 0.252,
      "Reached": true,
      "Variant": "ChopLeft",
      "Counted": true,
      "Off": 3.96
     },
     {
-     "Ms": 83.6,
-     "Tip": 0.195,
+     "Ms": 83.5,
+     "Tip": 0.04,
      "Reached": true,
      "Variant": "ChopRight",
-     "Counted": true,
-     "Off": 3.96
-    },
-    {
-     "Ms": 83.4,
-     "Tip": 0.273,
-     "Reached": true,
-     "Variant": "ChopLeft",
      "Counted": true,
      "Off": 3.96
     },
     {
      "Ms": 83.7,
-     "Tip": 0.195,
+     "Tip": 0.273,
+     "Reached": true,
+     "Variant": "ChopLeft",
+     "Counted": true,
+     "Off": 3.96
+    },
+    {
+     "Ms": 83.4,
+     "Tip": 0.069,
      "Reached": true,
      "Variant": "ChopRight",
      "Counted": true,
      "Off": 3.96
     }
    ],
-   "FrameMs": 16.7,
+   "FrameMs": 67.6,
    "Tier": 3,
    "Family": "Axe",
    "Rate": {
     "SpacingMs": {
-     "Avg": 109.3,
-     "Max": 132.1
+     "Avg": 108.6,
+     "Max": 119.5
     },
     "Clicks": 28,
     "PerSecond": 10,
     "Contacts": 28,
     "Counted": 28,
     "TrailMs": {
-     "Avg": 68.9,
-     "Max": 83.5
+     "Avg": 70.8,
+     "Max": 86.8
     }
    },
    "HitStopMs": 37.9,
@@ -1394,7 +1394,7 @@
   "4": {
    "Singles": [
     {
-     "Ms": 84,
+     "Ms": 84.4,
      "Tip": -0.023,
      "Reached": true,
      "Variant": "Overhead",
@@ -1402,7 +1402,7 @@
      "Off": 4.4
     },
     {
-     "Ms": 83.3,
+     "Ms": 83.8,
      "Tip": -0.026,
      "Reached": true,
      "Variant": "FromLeft",
@@ -1411,14 +1411,14 @@
     },
     {
      "Ms": 83.6,
-     "Tip": -0.006,
+     "Tip": -0.135,
      "Reached": true,
      "Variant": "FromRight",
      "Counted": true,
      "Off": 4.4
     },
     {
-     "Ms": 84.7,
+     "Ms": 83.2,
      "Tip": -0.023,
      "Reached": true,
      "Variant": "Overhead",
@@ -1434,21 +1434,21 @@
      "Off": 4.4
     },
     {
-     "Ms": 83.8,
-     "Tip": -0.006,
+     "Ms": 99.1,
+     "Tip": 0.02,
      "Reached": true,
      "Variant": "FromRight",
      "Counted": true,
      "Off": 4.4
     }
    ],
-   "FrameMs": 16.7,
+   "FrameMs": 66.7,
    "Tier": 4,
    "Family": "Pick",
    "Rate": {
     "SpacingMs": {
-     "Avg": 108.6,
-     "Max": 117.4
+     "Avg": 108,
+     "Max": 117.9
     },
     "Clicks": 28,
     "PerSecond": 10,
@@ -1456,7 +1456,7 @@
     "Counted": 28,
     "TrailMs": {
      "Avg": 70.7,
-     "Max": 100.5
+     "Max": 83.9
     }
    },
    "HitStopMs": 39.3,
@@ -1465,7 +1465,7 @@
   "5": {
    "Singles": [
     {
-     "Ms": 82.1,
+     "Ms": 83.6,
      "Tip": 0.99,
      "Reached": true,
      "Variant": "SlashRight",
@@ -1473,23 +1473,23 @@
      "Off": 4.83
     },
     {
-     "Ms": 84.4,
-     "Tip": 1.052,
+     "Ms": 84.9,
+     "Tip": 0.927,
      "Reached": true,
      "Variant": "SlashLeft",
      "Counted": true,
      "Off": 4.83
     },
     {
-     "Ms": 83.7,
-     "Tip": 0.884,
+     "Ms": 84.4,
+     "Tip": 0.789,
      "Reached": true,
      "Variant": "SlashOverhead",
      "Counted": true,
      "Off": 4.83
     },
     {
-     "Ms": 84.1,
+     "Ms": 84.7,
      "Tip": 0.99,
      "Reached": true,
      "Variant": "SlashRight",
@@ -1497,36 +1497,36 @@
      "Off": 4.83
     },
     {
-     "Ms": 84,
-     "Tip": 1.052,
+     "Ms": 83.6,
+     "Tip": 0.927,
      "Reached": true,
      "Variant": "SlashLeft",
      "Counted": true,
      "Off": 4.83
     },
     {
-     "Ms": 83.2,
-     "Tip": 0.884,
+     "Ms": 82.5,
+     "Tip": 0.789,
      "Reached": true,
      "Variant": "SlashOverhead",
      "Counted": true,
      "Off": 4.83
     }
    ],
-   "FrameMs": 16.7,
+   "FrameMs": 66.4,
    "Tier": 5,
    "Family": "Sword",
    "Rate": {
     "SpacingMs": {
-     "Avg": 109.9,
-     "Max": 117.5
+     "Avg": 108.6,
+     "Max": 117.7
     },
     "Clicks": 28,
     "PerSecond": 10,
     "Contacts": 28,
     "Counted": 28,
     "TrailMs": {
-     "Avg": 71.4,
+     "Avg": 69.5,
      "Max": 84.7
     }
    },
@@ -1536,7 +1536,7 @@
   "6": {
    "Singles": [
     {
-     "Ms": 84.1,
+     "Ms": 82.4,
      "Tip": -0.025,
      "Reached": true,
      "Variant": "Thrust",
@@ -1544,7 +1544,7 @@
      "Off": 6.06
     },
     {
-     "Ms": 84,
+     "Ms": 83.4,
      "Tip": -0.06,
      "Reached": true,
      "Variant": "ThrustLow",
@@ -1552,15 +1552,15 @@
      "Off": 6.06
     },
     {
-     "Ms": 82.7,
-     "Tip": -0.04,
+     "Ms": 84,
+     "Tip": -0.025,
      "Reached": true,
      "Variant": "Thrust",
      "Counted": true,
      "Off": 6.06
     },
     {
-     "Ms": 84.7,
+     "Ms": 84.3,
      "Tip": -0.059,
      "Reached": true,
      "Variant": "ThrustLow",
@@ -1568,7 +1568,7 @@
      "Off": 6.06
     },
     {
-     "Ms": 84,
+     "Ms": 82.8,
      "Tip": -0.025,
      "Reached": true,
      "Variant": "Thrust",
@@ -1576,7 +1576,7 @@
      "Off": 6.06
     },
     {
-     "Ms": 84.6,
+     "Ms": 82.8,
      "Tip": -0.06,
      "Reached": true,
      "Variant": "ThrustLow",
@@ -1584,21 +1584,21 @@
      "Off": 6.06
     }
    ],
-   "FrameMs": 16.7,
+   "FrameMs": 66.8,
    "Tier": 6,
    "Family": "Spear",
    "Rate": {
     "SpacingMs": {
-     "Avg": 109.9,
-     "Max": 118.2
+     "Avg": 108,
+     "Max": 119.1
     },
     "Clicks": 28,
     "PerSecond": 10,
     "Contacts": 28,
     "Counted": 28,
     "TrailMs": {
-     "Avg": 71,
-     "Max": 84.7
+     "Avg": 68.1,
+     "Max": 99.8
     }
    },
    "HitStopMs": 36.2,
@@ -1607,39 +1607,7 @@
   "7": {
    "Singles": [
     {
-     "Ms": 118.5,
-     "Tip": 0.34,
-     "Reached": true,
-     "Variant": "Slam",
-     "Counted": true,
-     "Off": 4.71
-    },
-    {
-     "Ms": 117.1,
-     "Tip": 0.304,
-     "Reached": true,
-     "Variant": "SlamRight",
-     "Counted": true,
-     "Off": 4.71
-    },
-    {
-     "Ms": 116.6,
-     "Tip": 0.305,
-     "Reached": true,
-     "Variant": "Slam",
-     "Counted": true,
-     "Off": 4.71
-    },
-    {
-     "Ms": 118.4,
-     "Tip": 0.339,
-     "Reached": true,
-     "Variant": "SlamRight",
-     "Counted": true,
-     "Off": 4.71
-    },
-    {
-     "Ms": 117.4,
+     "Ms": 116.5,
      "Tip": 0.305,
      "Reached": true,
      "Variant": "Slam",
@@ -1653,23 +1621,55 @@
      "Variant": "SlamRight",
      "Counted": true,
      "Off": 4.71
+    },
+    {
+     "Ms": 117.2,
+     "Tip": 0.34,
+     "Reached": true,
+     "Variant": "Slam",
+     "Counted": true,
+     "Off": 4.71
+    },
+    {
+     "Ms": 118.5,
+     "Tip": 0.373,
+     "Reached": true,
+     "Variant": "SlamRight",
+     "Counted": true,
+     "Off": 4.71
+    },
+    {
+     "Ms": 116.7,
+     "Tip": 0.34,
+     "Reached": true,
+     "Variant": "Slam",
+     "Counted": true,
+     "Off": 4.71
+    },
+    {
+     "Ms": 116.5,
+     "Tip": 0.339,
+     "Reached": true,
+     "Variant": "SlamRight",
+     "Counted": true,
+     "Off": 4.71
     }
    ],
-   "FrameMs": 16.7,
+   "FrameMs": 66.9,
    "Tier": 7,
    "Family": "Hammer",
    "Rate": {
     "SpacingMs": {
-     "Avg": 106.2,
-     "Max": 133.5
+     "Avg": 108.7,
+     "Max": 135.2
     },
     "Clicks": 28,
     "PerSecond": 10,
     "Contacts": 28,
     "Counted": 28,
     "TrailMs": {
-     "Avg": 79.7,
-     "Max": 150.7
+     "Avg": 76.7,
+     "Max": 135.8
     }
    },
    "HitStopMs": 56.1,
@@ -1678,7 +1678,7 @@
   "8": {
    "Singles": [
     {
-     "Ms": 100.2,
+     "Ms": 100.5,
      "Tip": 0.387,
      "Reached": true,
      "Variant": "ChopLeft",
@@ -1686,31 +1686,15 @@
      "Off": 5.25
     },
     {
-     "Ms": 101.6,
-     "Tip": 0.294,
+     "Ms": 101,
+     "Tip": 0.176,
      "Reached": true,
      "Variant": "ChopRight",
-     "Counted": true,
-     "Off": 5.25
-    },
-    {
-     "Ms": 102.3,
-     "Tip": 0.387,
-     "Reached": true,
-     "Variant": "ChopLeft",
      "Counted": true,
      "Off": 5.25
     },
     {
      "Ms": 100.5,
-     "Tip": 0.316,
-     "Reached": true,
-     "Variant": "ChopRight",
-     "Counted": true,
-     "Off": 5.25
-    },
-    {
-     "Ms": 100.8,
      "Tip": 0.387,
      "Reached": true,
      "Variant": "ChopLeft",
@@ -1718,518 +1702,37 @@
      "Off": 5.25
     },
     {
-     "Ms": 101.3,
-     "Tip": 0.316,
+     "Ms": 102,
+     "Tip": 0.176,
+     "Reached": true,
+     "Variant": "ChopRight",
+     "Counted": true,
+     "Off": 5.25
+    },
+    {
+     "Ms": 99.4,
+     "Tip": 0.387,
+     "Reached": true,
+     "Variant": "ChopLeft",
+     "Counted": true,
+     "Off": 5.25
+    },
+    {
+     "Ms": 98.7,
+     "Tip": 0.176,
      "Reached": true,
      "Variant": "ChopRight",
      "Counted": true,
      "Off": 5.25
     }
    ],
-   "FrameMs": 16.8,
+   "FrameMs": 66.5,
    "Tier": 8,
    "Family": "Axe",
    "Rate": {
     "SpacingMs": {
-     "Avg": 109.9,
-     "Max": 132.8
-    },
-    "Clicks": 28,
-    "PerSecond": 10,
-    "Contacts": 28,
-    "Counted": 28,
-    "TrailMs": {
-     "Avg": 72.7,
-     "Max": 100.7
-    }
-   },
-   "HitStopMs": 45.1,
-   "ExpectedMs": 85.9
-  },
-  "9": {
-   "Singles": [
-    {
-     "Ms": 83.7,
-     "Tip": -0.048,
-     "Reached": true,
-     "Variant": "Thrust",
-     "Counted": true,
-     "Off": 5.96
-    },
-    {
-     "Ms": 84.4,
-     "Tip": -0.054,
-     "Reached": true,
-     "Variant": "ThrustLow",
-     "Counted": true,
-     "Off": 5.96
-    },
-    {
-     "Ms": 84.9,
-     "Tip": -0.048,
-     "Reached": true,
-     "Variant": "Thrust",
-     "Counted": true,
-     "Off": 5.96
-    },
-    {
-     "Ms": 84.7,
-     "Tip": -0.054,
-     "Reached": true,
-     "Variant": "ThrustLow",
-     "Counted": true,
-     "Off": 5.96
-    },
-    {
-     "Ms": 84.5,
-     "Tip": -0.048,
-     "Reached": true,
-     "Variant": "Thrust",
-     "Counted": true,
-     "Off": 5.96
-    },
-    {
-     "Ms": 84,
-     "Tip": -0.054,
-     "Reached": true,
-     "Variant": "ThrustLow",
-     "Counted": true,
-     "Off": 5.96
-    }
-   ],
-   "FrameMs": 16.7,
-   "Tier": 9,
-   "Family": "Spear",
-   "Rate": {
-    "SpacingMs": {
-     "Avg": 109.2,
-     "Max": 117.7
-    },
-    "Clicks": 28,
-    "PerSecond": 10,
-    "Contacts": 28,
-    "Counted": 28,
-    "TrailMs": {
-     "Avg": 71.4,
-     "Max": 101
-    }
-   },
-   "HitStopMs": 39.9,
-   "ExpectedMs": 81.8
-  },
-  "10": {
-   "Singles": [
-    {
-     "Ms": 95.6,
-     "Tip": 1.47,
-     "Reached": true,
-     "Variant": "SlashRight",
-     "Counted": true,
-     "Off": 5.88
-    },
-    {
-     "Ms": 84,
-     "Tip": 1.247,
-     "Reached": true,
-     "Variant": "SlashLeft",
-     "Counted": true,
-     "Off": 5.88
-    },
-    {
-     "Ms": 85,
-     "Tip": 1.193,
-     "Reached": true,
-     "Variant": "SlashOverhead",
-     "Counted": true,
-     "Off": 5.88
-    },
-    {
-     "Ms": 85.5,
-     "Tip": 1.32,
-     "Reached": true,
-     "Variant": "SlashRight",
-     "Counted": true,
-     "Off": 5.88
-    },
-    {
-     "Ms": 84.1,
-     "Tip": 1.247,
-     "Reached": true,
-     "Variant": "SlashLeft",
-     "Counted": true,
-     "Off": 5.88
-    },
-    {
-     "Ms": 82.8,
-     "Tip": 1.193,
-     "Reached": true,
-     "Variant": "SlashOverhead",
-     "Counted": true,
-     "Off": 5.88
-    }
-   ],
-   "FrameMs": 16.8,
-   "Tier": 10,
-   "Family": "Sword",
-   "Rate": {
-    "SpacingMs": {
-     "Avg": 109.3,
+     "Avg": 108.6,
      "Max": 117.9
-    },
-    "Clicks": 28,
-    "PerSecond": 10,
-    "Contacts": 28,
-    "Counted": 28,
-    "TrailMs": {
-     "Avg": 72.5,
-     "Max": 84.6
-    }
-   },
-   "HitStopMs": 41.1,
-   "ExpectedMs": 77.5
-  },
-  "11": {
-   "Singles": [
-    {
-     "Ms": 100.7,
-     "Tip": 0.148,
-     "Reached": true,
-     "Variant": "Overhead",
-     "Counted": true,
-     "Off": 4.88
-    },
-    {
-     "Ms": 117.3,
-     "Tip": 0.246,
-     "Reached": true,
-     "Variant": "FromLeft",
-     "Counted": true,
-     "Off": 4.88
-    },
-    {
-     "Ms": 101.4,
-     "Tip": 0.134,
-     "Reached": true,
-     "Variant": "FromRight",
-     "Counted": true,
-     "Off": 4.88
-    },
-    {
-     "Ms": 101.2,
-     "Tip": 0.148,
-     "Reached": true,
-     "Variant": "Overhead",
-     "Counted": true,
-     "Off": 4.88
-    },
-    {
-     "Ms": 100.9,
-     "Tip": 0.188,
-     "Reached": true,
-     "Variant": "FromLeft",
-     "Counted": true,
-     "Off": 4.88
-    },
-    {
-     "Ms": 100.8,
-     "Tip": 0.134,
-     "Reached": true,
-     "Variant": "FromRight",
-     "Counted": true,
-     "Off": 4.88
-    }
-   ],
-   "FrameMs": 16.7,
-   "Tier": 11,
-   "Family": "Pick",
-   "Rate": {
-    "SpacingMs": {
-     "Avg": 109.3,
-     "Max": 132.8
-    },
-    "Clicks": 28,
-    "PerSecond": 10,
-    "Contacts": 28,
-    "Counted": 28,
-    "TrailMs": {
-     "Avg": 75.1,
-     "Max": 117.8
-    }
-   },
-   "HitStopMs": 49.4,
-   "ExpectedMs": 99.3
-  },
-  "12": {
-   "Singles": [
-    {
-     "Ms": 134.4,
-     "Tip": 0.417,
-     "Reached": true,
-     "Variant": "Slam",
-     "Counted": true,
-     "Off": 4.97
-    },
-    {
-     "Ms": 134.3,
-     "Tip": 0.441,
-     "Reached": true,
-     "Variant": "SlamRight",
-     "Counted": true,
-     "Off": 4.97
-    },
-    {
-     "Ms": 134.1,
-     "Tip": 0.417,
-     "Reached": true,
-     "Variant": "Slam",
-     "Counted": true,
-     "Off": 4.97
-    },
-    {
-     "Ms": 133.9,
-     "Tip": 0.413,
-     "Reached": true,
-     "Variant": "SlamRight",
-     "Counted": true,
-     "Off": 4.97
-    },
-    {
-     "Ms": 134.9,
-     "Tip": 0.444,
-     "Reached": true,
-     "Variant": "Slam",
-     "Counted": true,
-     "Off": 4.97
-    },
-    {
-     "Ms": 133.9,
-     "Tip": 0.413,
-     "Reached": true,
-     "Variant": "SlamRight",
-     "Counted": true,
-     "Off": 4.97
-    }
-   ],
-   "FrameMs": 16.7,
-   "Tier": 12,
-   "Family": "Hammer",
-   "Rate": {
-    "SpacingMs": {
-     "Avg": 107.4,
-     "Max": 133.9
-    },
-    "Clicks": 28,
-    "PerSecond": 10,
-    "Contacts": 28,
-    "Counted": 28,
-    "TrailMs": {
-     "Avg": 82.2,
-     "Max": 151.1
-    }
-   },
-   "HitStopMs": 65.4,
-   "ExpectedMs": 122
-  },
-  "13": {
-   "Singles": [
-    {
-     "Ms": 84.6,
-     "Tip": 1.187,
-     "Reached": true,
-     "Variant": "SlashRight",
-     "Counted": true,
-     "Off": 6.19
-    },
-    {
-     "Ms": 100.4,
-     "Tip": 1.267,
-     "Reached": true,
-     "Variant": "SlashLeft",
-     "Counted": true,
-     "Off": 6.19
-    },
-    {
-     "Ms": 100,
-     "Tip": 1.109,
-     "Reached": true,
-     "Variant": "SlashOverhead",
-     "Counted": true,
-     "Off": 6.19
-    },
-    {
-     "Ms": 100.4,
-     "Tip": 1.311,
-     "Reached": true,
-     "Variant": "SlashRight",
-     "Counted": true,
-     "Off": 6.19
-    },
-    {
-     "Ms": 84.7,
-     "Tip": 1.136,
-     "Reached": true,
-     "Variant": "SlashLeft",
-     "Counted": true,
-     "Off": 6.19
-    },
-    {
-     "Ms": 84.7,
-     "Tip": 2.022,
-     "Reached": true,
-     "Variant": "SlashOverhead",
-     "Counted": true,
-     "Off": 6.19
-    }
-   ],
-   "FrameMs": 16.8,
-   "Tier": 13,
-   "Family": "Sword",
-   "Rate": {
-    "SpacingMs": {
-     "Avg": 106.8,
-     "Max": 128.5
-    },
-    "Clicks": 28,
-    "PerSecond": 10,
-    "Contacts": 28,
-    "Counted": 28,
-    "TrailMs": {
-     "Avg": 72.9,
-     "Max": 101.4
-    }
-   },
-   "HitStopMs": 44.8,
-   "ExpectedMs": 83.3
-  },
-  "14": {
-   "Singles": [
-    {
-     "Ms": 117.2,
-     "Tip": 0.713,
-     "Reached": true,
-     "Variant": "ChopLeft",
-     "Counted": true,
-     "Off": 6.04
-    },
-    {
-     "Ms": 101,
-     "Tip": 0.631,
-     "Reached": true,
-     "Variant": "ChopRight",
-     "Counted": true,
-     "Off": 6.04
-    },
-    {
-     "Ms": 101.2,
-     "Tip": 0.587,
-     "Reached": true,
-     "Variant": "ChopLeft",
-     "Counted": true,
-     "Off": 6.04
-    },
-    {
-     "Ms": 100.8,
-     "Tip": 0.631,
-     "Reached": true,
-     "Variant": "ChopRight",
-     "Counted": true,
-     "Off": 6.04
-    },
-    {
-     "Ms": 117,
-     "Tip": 0.713,
-     "Reached": true,
-     "Variant": "ChopLeft",
-     "Counted": true,
-     "Off": 6.04
-    },
-    {
-     "Ms": 101.2,
-     "Tip": 0.631,
-     "Reached": true,
-     "Variant": "ChopRight",
-     "Counted": true,
-     "Off": 6.04
-    }
-   ],
-   "FrameMs": 16.7,
-   "Tier": 14,
-   "Family": "Axe",
-   "Rate": {
-    "SpacingMs": {
-     "Avg": 107.4,
-     "Max": 132.7
-    },
-    "Clicks": 28,
-    "PerSecond": 10,
-    "Contacts": 28,
-    "Counted": 28,
-    "TrailMs": {
-     "Avg": 73.9,
-     "Max": 116.6
-    }
-   },
-   "HitStopMs": 53.7,
-   "ExpectedMs": 99.4
-  },
-  "15": {
-   "Singles": [
-    {
-     "Ms": 100.8,
-     "Tip": -0.038,
-     "Reached": true,
-     "Variant": "Thrust",
-     "Counted": true,
-     "Off": 6.06
-    },
-    {
-     "Ms": 99.9,
-     "Tip": -0.057,
-     "Reached": true,
-     "Variant": "ThrustLow",
-     "Counted": true,
-     "Off": 6.06
-    },
-    {
-     "Ms": 100.6,
-     "Tip": -0.038,
-     "Reached": true,
-     "Variant": "Thrust",
-     "Counted": true,
-     "Off": 6.06
-    },
-    {
-     "Ms": 100.4,
-     "Tip": -0.057,
-     "Reached": true,
-     "Variant": "ThrustLow",
-     "Counted": true,
-     "Off": 6.06
-    },
-    {
-     "Ms": 101.2,
-     "Tip": -0.038,
-     "Reached": true,
-     "Variant": "Thrust",
-     "Counted": true,
-     "Off": 6.06
-    },
-    {
-     "Ms": 100.3,
-     "Tip": -0.057,
-     "Reached": true,
-     "Variant": "ThrustLow",
-     "Counted": true,
-     "Off": 6.06
-    }
-   ],
-   "FrameMs": 16.7,
-   "Tier": 15,
-   "Family": "Spear",
-   "Rate": {
-    "SpacingMs": {
-     "Avg": 108,
-     "Max": 117.7
     },
     "Clicks": 28,
     "PerSecond": 10,
@@ -2240,75 +1743,572 @@
      "Max": 116.1
     }
    },
-   "HitStopMs": 47.3,
-   "ExpectedMs": 94.4
+   "HitStopMs": 45.1,
+   "ExpectedMs": 85.9
   },
-  "16": {
+  "9": {
    "Singles": [
     {
-     "Ms": 150.4,
-     "Tip": 0.383,
+     "Ms": 83.9,
+     "Tip": -0.048,
      "Reached": true,
-     "Variant": "Slam",
+     "Variant": "Thrust",
      "Counted": true,
-     "Off": 5.19
+     "Off": 5.96
     },
     {
-     "Ms": 151.5,
-     "Tip": 0.385,
+     "Ms": 83.9,
+     "Tip": -0.054,
      "Reached": true,
-     "Variant": "SlamRight",
+     "Variant": "ThrustLow",
      "Counted": true,
-     "Off": 5.19
+     "Off": 5.96
     },
     {
-     "Ms": 150.5,
-     "Tip": 0.383,
+     "Ms": 84,
+     "Tip": -0.048,
      "Reached": true,
-     "Variant": "Slam",
+     "Variant": "Thrust",
      "Counted": true,
-     "Off": 5.19
+     "Off": 5.96
     },
     {
-     "Ms": 149.8,
-     "Tip": 0.385,
+     "Ms": 84,
+     "Tip": -0.054,
      "Reached": true,
-     "Variant": "SlamRight",
+     "Variant": "ThrustLow",
      "Counted": true,
-     "Off": 5.19
+     "Off": 5.96
     },
     {
-     "Ms": 150.8,
-     "Tip": 0.383,
+     "Ms": 83.4,
+     "Tip": -0.048,
      "Reached": true,
-     "Variant": "Slam",
+     "Variant": "Thrust",
      "Counted": true,
-     "Off": 5.19
+     "Off": 5.96
     },
     {
-     "Ms": 151.3,
-     "Tip": 0.385,
+     "Ms": 83.8,
+     "Tip": -0.054,
      "Reached": true,
-     "Variant": "SlamRight",
+     "Variant": "ThrustLow",
      "Counted": true,
-     "Off": 5.19
+     "Off": 5.96
     }
    ],
-   "FrameMs": 16.7,
-   "Tier": 16,
-   "Family": "Hammer",
+   "FrameMs": 66.6,
+   "Tier": 9,
+   "Family": "Spear",
    "Rate": {
     "SpacingMs": {
-     "Avg": 106.2,
-     "Max": 133.1
+     "Avg": 110.9,
+     "Max": 117.5
+    },
+    "Clicks": 27,
+    "PerSecond": 10,
+    "Contacts": 27,
+    "Counted": 27,
+    "TrailMs": {
+     "Avg": 70.7,
+     "Max": 83.7
+    }
+   },
+   "HitStopMs": 39.9,
+   "ExpectedMs": 81.8
+  },
+  "10": {
+   "Singles": [
+    {
+     "Ms": 83.6,
+     "Tip": 1.32,
+     "Reached": true,
+     "Variant": "SlashRight",
+     "Counted": true,
+     "Off": 5.88
+    },
+    {
+     "Ms": 83.8,
+     "Tip": 1.092,
+     "Reached": true,
+     "Variant": "SlashLeft",
+     "Counted": true,
+     "Off": 5.88
+    },
+    {
+     "Ms": 85.6,
+     "Tip": 1.075,
+     "Reached": true,
+     "Variant": "SlashOverhead",
+     "Counted": true,
+     "Off": 5.88
+    },
+    {
+     "Ms": 84.5,
+     "Tip": 1.32,
+     "Reached": true,
+     "Variant": "SlashRight",
+     "Counted": true,
+     "Off": 5.88
+    },
+    {
+     "Ms": 83.5,
+     "Tip": 1.092,
+     "Reached": true,
+     "Variant": "SlashLeft",
+     "Counted": true,
+     "Off": 5.88
+    },
+    {
+     "Ms": 84.6,
+     "Tip": 1.075,
+     "Reached": true,
+     "Variant": "SlashOverhead",
+     "Counted": true,
+     "Off": 5.88
+    }
+   ],
+   "FrameMs": 66.7,
+   "Tier": 10,
+   "Family": "Sword",
+   "Rate": {
+    "SpacingMs": {
+     "Avg": 108.6,
+     "Max": 118
     },
     "Clicks": 28,
     "PerSecond": 10,
     "Contacts": 28,
     "Counted": 28,
     "TrailMs": {
-     "Avg": 87.3,
-     "Max": 183.9
+     "Avg": 70.8,
+     "Max": 83.6
+    }
+   },
+   "HitStopMs": 41.1,
+   "ExpectedMs": 77.5
+  },
+  "11": {
+   "Singles": [
+    {
+     "Ms": 101.8,
+     "Tip": 0.148,
+     "Reached": true,
+     "Variant": "Overhead",
+     "Counted": true,
+     "Off": 4.88
+    },
+    {
+     "Ms": 100.7,
+     "Tip": 0.188,
+     "Reached": true,
+     "Variant": "FromLeft",
+     "Counted": true,
+     "Off": 4.88
+    },
+    {
+     "Ms": 101,
+     "Tip": -0.02,
+     "Reached": true,
+     "Variant": "FromRight",
+     "Counted": true,
+     "Off": 4.88
+    },
+    {
+     "Ms": 101,
+     "Tip": 0.148,
+     "Reached": true,
+     "Variant": "Overhead",
+     "Counted": true,
+     "Off": 4.88
+    },
+    {
+     "Ms": 117.2,
+     "Tip": 0.246,
+     "Reached": true,
+     "Variant": "FromLeft",
+     "Counted": true,
+     "Off": 4.88
+    },
+    {
+     "Ms": 101,
+     "Tip": -0.02,
+     "Reached": true,
+     "Variant": "FromRight",
+     "Counted": true,
+     "Off": 4.88
+    }
+   ],
+   "FrameMs": 66.8,
+   "Tier": 11,
+   "Family": "Pick",
+   "Rate": {
+    "SpacingMs": {
+     "Avg": 111.5,
+     "Max": 133.2
+    },
+    "Clicks": 27,
+    "PerSecond": 10,
+    "Contacts": 27,
+    "Counted": 27,
+    "TrailMs": {
+     "Avg": 75.1,
+     "Max": 133.3
+    }
+   },
+   "HitStopMs": 49.4,
+   "ExpectedMs": 99.3
+  },
+  "12": {
+   "Singles": [
+    {
+     "Ms": 134,
+     "Tip": 0.388,
+     "Reached": true,
+     "Variant": "Slam",
+     "Counted": true,
+     "Off": 4.97
+    },
+    {
+     "Ms": 134.3,
+     "Tip": 0.384,
+     "Reached": true,
+     "Variant": "SlamRight",
+     "Counted": true,
+     "Off": 4.97
+    },
+    {
+     "Ms": 134,
+     "Tip": 0.444,
+     "Reached": true,
+     "Variant": "Slam",
+     "Counted": true,
+     "Off": 4.97
+    },
+    {
+     "Ms": 133.8,
+     "Tip": 0.413,
+     "Reached": true,
+     "Variant": "SlamRight",
+     "Counted": true,
+     "Off": 4.97
+    },
+    {
+     "Ms": 133.9,
+     "Tip": 0.444,
+     "Reached": true,
+     "Variant": "Slam",
+     "Counted": true,
+     "Off": 4.97
+    },
+    {
+     "Ms": 133.5,
+     "Tip": 0.384,
+     "Reached": true,
+     "Variant": "SlamRight",
+     "Counted": true,
+     "Off": 4.97
+    }
+   ],
+   "FrameMs": 66.9,
+   "Tier": 12,
+   "Family": "Hammer",
+   "Rate": {
+    "SpacingMs": {
+     "Avg": 106.1,
+     "Max": 133.4
+    },
+    "Clicks": 28,
+    "PerSecond": 10,
+    "Contacts": 28,
+    "Counted": 28,
+    "TrailMs": {
+     "Avg": 82.1,
+     "Max": 166.5
+    }
+   },
+   "HitStopMs": 65.4,
+   "ExpectedMs": 122
+  },
+  "13": {
+   "Singles": [
+    {
+     "Ms": 84.3,
+     "Tip": 1.218,
+     "Reached": true,
+     "Variant": "SlashRight",
+     "Counted": true,
+     "Off": 6.19
+    },
+    {
+     "Ms": 101,
+     "Tip": 1.081,
+     "Reached": true,
+     "Variant": "SlashLeft",
+     "Counted": true,
+     "Off": 6.19
+    },
+    {
+     "Ms": 99,
+     "Tip": 0.997,
+     "Reached": true,
+     "Variant": "SlashOverhead",
+     "Counted": true,
+     "Off": 6.19
+    },
+    {
+     "Ms": 100.7,
+     "Tip": 1.362,
+     "Reached": true,
+     "Variant": "SlashRight",
+     "Counted": true,
+     "Off": 6.19
+    },
+    {
+     "Ms": 85,
+     "Tip": 0.96,
+     "Reached": true,
+     "Variant": "SlashLeft",
+     "Counted": true,
+     "Off": 6.19
+    },
+    {
+     "Ms": 100.7,
+     "Tip": 0.997,
+     "Reached": true,
+     "Variant": "SlashOverhead",
+     "Counted": true,
+     "Off": 6.19
+    }
+   ],
+   "FrameMs": 66.7,
+   "Tier": 13,
+   "Family": "Sword",
+   "Rate": {
+    "SpacingMs": {
+     "Avg": 108,
+     "Max": 117.3
+    },
+    "Clicks": 28,
+    "PerSecond": 10,
+    "Contacts": 28,
+    "Counted": 28,
+    "TrailMs": {
+     "Avg": 72.6,
+     "Max": 116.8
+    }
+   },
+   "HitStopMs": 44.8,
+   "ExpectedMs": 83.3
+  },
+  "14": {
+   "Singles": [
+    {
+     "Ms": 100.5,
+     "Tip": 2.124,
+     "Reached": true,
+     "Variant": "ChopLeft",
+     "Counted": true,
+     "Off": 6.04
+    },
+    {
+     "Ms": 100.9,
+     "Tip": 0.452,
+     "Reached": true,
+     "Variant": "ChopRight",
+     "Counted": true,
+     "Off": 6.04
+    },
+    {
+     "Ms": 101.3,
+     "Tip": 0.587,
+     "Reached": true,
+     "Variant": "ChopLeft",
+     "Counted": true,
+     "Off": 6.04
+    },
+    {
+     "Ms": 101.1,
+     "Tip": 0.452,
+     "Reached": true,
+     "Variant": "ChopRight",
+     "Counted": true,
+     "Off": 6.04
+    },
+    {
+     "Ms": 117.1,
+     "Tip": 0.713,
+     "Reached": true,
+     "Variant": "ChopLeft",
+     "Counted": true,
+     "Off": 6.04
+    },
+    {
+     "Ms": 117.3,
+     "Tip": 0.603,
+     "Reached": true,
+     "Variant": "ChopRight",
+     "Counted": true,
+     "Off": 6.04
+    }
+   ],
+   "FrameMs": 66.8,
+   "Tier": 14,
+   "Family": "Axe",
+   "Rate": {
+    "SpacingMs": {
+     "Avg": 110.3,
+     "Max": 134.5
+    },
+    "Clicks": 27,
+    "PerSecond": 10,
+    "Contacts": 27,
+    "Counted": 27,
+    "TrailMs": {
+     "Avg": 72.9,
+     "Max": 117.4
+    }
+   },
+   "HitStopMs": 53.7,
+   "ExpectedMs": 99.4
+  },
+  "15": {
+   "Singles": [
+    {
+     "Ms": 100.3,
+     "Tip": -0.038,
+     "Reached": true,
+     "Variant": "Thrust",
+     "Counted": true,
+     "Off": 6.06
+    },
+    {
+     "Ms": 98.9,
+     "Tip": -0.057,
+     "Reached": true,
+     "Variant": "ThrustLow",
+     "Counted": true,
+     "Off": 6.06
+    },
+    {
+     "Ms": 99.8,
+     "Tip": -0.038,
+     "Reached": true,
+     "Variant": "Thrust",
+     "Counted": true,
+     "Off": 6.06
+    },
+    {
+     "Ms": 99.8,
+     "Tip": -0.057,
+     "Reached": true,
+     "Variant": "ThrustLow",
+     "Counted": true,
+     "Off": 6.06
+    },
+    {
+     "Ms": 101.4,
+     "Tip": -0.038,
+     "Reached": true,
+     "Variant": "Thrust",
+     "Counted": true,
+     "Off": 6.06
+    },
+    {
+     "Ms": 100.6,
+     "Tip": -0.057,
+     "Reached": true,
+     "Variant": "ThrustLow",
+     "Counted": true,
+     "Off": 6.06
+    }
+   ],
+   "FrameMs": 66.8,
+   "Tier": 15,
+   "Family": "Spear",
+   "Rate": {
+    "SpacingMs": {
+     "Avg": 111.5,
+     "Max": 133.2
+    },
+    "Clicks": 27,
+    "PerSecond": 10,
+    "Contacts": 27,
+    "Counted": 27,
+    "TrailMs": {
+     "Avg": 73.9,
+     "Max": 115.6
+    }
+   },
+   "HitStopMs": 47.3,
+   "ExpectedMs": 94.4
+  },
+  "16": {
+   "Singles": [
+    {
+     "Ms": 150.7,
+     "Tip": 0.383,
+     "Reached": true,
+     "Variant": "Slam",
+     "Counted": true,
+     "Off": 5.19
+    },
+    {
+     "Ms": 134.8,
+     "Tip": 0.319,
+     "Reached": true,
+     "Variant": "SlamRight",
+     "Counted": true,
+     "Off": 5.19
+    },
+    {
+     "Ms": 151,
+     "Tip": 0.383,
+     "Reached": true,
+     "Variant": "Slam",
+     "Counted": true,
+     "Off": 5.19
+    },
+    {
+     "Ms": 151,
+     "Tip": 0.385,
+     "Reached": true,
+     "Variant": "SlamRight",
+     "Counted": true,
+     "Off": 5.19
+    },
+    {
+     "Ms": 150.6,
+     "Tip": 0.383,
+     "Reached": true,
+     "Variant": "Slam",
+     "Counted": true,
+     "Off": 5.19
+    },
+    {
+     "Ms": 134.9,
+     "Tip": 0.319,
+     "Reached": true,
+     "Variant": "SlamRight",
+     "Counted": true,
+     "Off": 5.19
+    }
+   ],
+   "FrameMs": 66.4,
+   "Tier": 16,
+   "Family": "Hammer",
+   "Rate": {
+    "SpacingMs": {
+     "Avg": 108.3,
+     "Max": 133.1
+    },
+    "Clicks": 27,
+    "PerSecond": 10,
+    "Contacts": 27,
+    "Counted": 27,
+    "TrailMs": {
+     "Avg": 84.3,
+     "Max": 167.2
     }
    },
    "HitStopMs": 72.8,
@@ -2317,7 +2317,7 @@
   "17": {
    "Singles": [
     {
-     "Ms": 118.2,
+     "Ms": 117.9,
      "Tip": 1.224,
      "Reached": true,
      "Variant": "Overhead",
@@ -2325,7 +2325,7 @@
      "Off": 5.23
     },
     {
-     "Ms": 118,
+     "Ms": 117,
      "Tip": 1.261,
      "Reached": true,
      "Variant": "FromLeft",
@@ -2333,15 +2333,15 @@
      "Off": 5.23
     },
     {
-     "Ms": 117.7,
-     "Tip": 1.405,
+     "Ms": 118.2,
+     "Tip": 1.027,
      "Reached": true,
      "Variant": "FromRight",
      "Counted": true,
      "Off": 5.23
     },
     {
-     "Ms": 116.3,
+     "Ms": 118.1,
      "Tip": 1.224,
      "Reached": true,
      "Variant": "Overhead",
@@ -2349,7 +2349,7 @@
      "Off": 5.23
     },
     {
-     "Ms": 119.4,
+     "Ms": 117.3,
      "Tip": 1.261,
      "Reached": true,
      "Variant": "FromLeft",
@@ -2357,29 +2357,29 @@
      "Off": 5.23
     },
     {
-     "Ms": 116.9,
-     "Tip": 1.2,
+     "Ms": 116.7,
+     "Tip": 1.027,
      "Reached": true,
      "Variant": "FromRight",
      "Counted": true,
      "Off": 5.23
     }
    ],
-   "FrameMs": 16.7,
+   "FrameMs": 66.8,
    "Tier": 17,
    "Family": "Pick",
    "Rate": {
     "SpacingMs": {
-     "Avg": 107.4,
-     "Max": 132.7
+     "Avg": 114,
+     "Max": 270.3
     },
-    "Clicks": 28,
+    "Clicks": 27,
     "PerSecond": 10,
-    "Contacts": 28,
-    "Counted": 28,
+    "Contacts": 26,
+    "Counted": 26,
     "TrailMs": {
-     "Avg": 79.7,
-     "Max": 151.1
+     "Avg": 227.7,
+     "Max": 384.6
     }
    },
    "HitStopMs": 58.1,
@@ -2388,31 +2388,7 @@
   "18": {
    "Singles": [
     {
-     "Ms": 100.7,
-     "Tip": 1.681,
-     "Reached": true,
-     "Variant": "",
-     "Counted": true,
-     "Off": 6.37
-    },
-    {
-     "Ms": 101.9,
-     "Tip": 1.706,
-     "Reached": true,
-     "Variant": "",
-     "Counted": true,
-     "Off": 6.37
-    },
-    {
-     "Ms": 100.8,
-     "Tip": 1.623,
-     "Reached": true,
-     "Variant": "",
-     "Counted": true,
-     "Off": 6.37
-    },
-    {
-     "Ms": 101.1,
+     "Ms": 101,
      "Tip": 1.708,
      "Reached": true,
      "Variant": "",
@@ -2420,37 +2396,61 @@
      "Off": 6.37
     },
     {
-     "Ms": 100.8,
-     "Tip": 1.706,
+     "Ms": 101.6,
+     "Tip": 1.561,
      "Reached": true,
      "Variant": "",
      "Counted": true,
      "Off": 6.37
     },
     {
-     "Ms": 101,
-     "Tip": 1.629,
+     "Ms": 101.1,
+     "Tip": 1.482,
+     "Reached": true,
+     "Variant": "",
+     "Counted": true,
+     "Off": 6.37
+    },
+    {
+     "Ms": 101.3,
+     "Tip": 1.708,
+     "Reached": true,
+     "Variant": "",
+     "Counted": true,
+     "Off": 6.37
+    },
+    {
+     "Ms": 101.5,
+     "Tip": 1.522,
+     "Reached": true,
+     "Variant": "",
+     "Counted": true,
+     "Off": 6.37
+    },
+    {
+     "Ms": 101.6,
+     "Tip": 1.493,
      "Reached": true,
      "Variant": "",
      "Counted": true,
      "Off": 6.37
     }
    ],
-   "FrameMs": 16.7,
+   "FrameMs": 66.5,
    "Tier": 18,
    "Family": "Sword",
    "Rate": {
     "SpacingMs": {
-     "Avg": 110.3,
-     "Max": 133.3
+     "Avg": 107.6,
+     "Max": 232.8
     },
     "Clicks": 27,
     "PerSecond": 10,
     "Contacts": 27,
     "Counted": 27,
     "TrailMs": {
-     "Avg": 79,
-     "Max": 133.1
+     "Avg": 112.2,
+     "Max": 269.1
     }
    },
    "HitStopMs": 51,
@@ -2459,32 +2459,24 @@
   "19": {
    "Singles": [
     {
-     "Ms": 101.1,
-     "Tip": 1.319,
+     "Ms": 101.4,
+     "Tip": 1.481,
      "Reached": true,
      "Variant": "",
      "Counted": true,
      "Off": 6.08
     },
     {
-     "Ms": 100.4,
-     "Tip": 1.289,
+     "Ms": 101,
+     "Tip": 1.132,
      "Reached": true,
      "Variant": "",
      "Counted": true,
      "Off": 6.08
     },
     {
-     "Ms": 100.5,
-     "Tip": 1.398,
-     "Reached": true,
-     "Variant": "",
-     "Counted": true,
-     "Off": 6.08
-    },
-    {
-     "Ms": 99.9,
-     "Tip": 1.315,
+     "Ms": 101,
+     "Tip": 1.146,
      "Reached": true,
      "Variant": "",
      "Counted": true,
@@ -2492,36 +2484,44 @@
     },
     {
      "Ms": 100.9,
-     "Tip": 1.29,
+     "Tip": 1.436,
      "Reached": true,
      "Variant": "",
      "Counted": true,
      "Off": 6.08
     },
     {
-     "Ms": 100.2,
-     "Tip": 1.398,
+     "Ms": 100.5,
+     "Tip": 1.132,
+     "Reached": true,
+     "Variant": "",
+     "Counted": true,
+     "Off": 6.08
+    },
+    {
+     "Ms": 100.9,
+     "Tip": 1.146,
      "Reached": true,
      "Variant": "",
      "Counted": true,
      "Off": 6.08
     }
    ],
-   "FrameMs": 16.7,
+   "FrameMs": 66.7,
    "Tier": 19,
    "Family": "Sword",
    "Rate": {
     "SpacingMs": {
-     "Avg": 108.7,
-     "Max": 133.6
+     "Avg": 112.8,
+     "Max": 232.1
     },
     "Clicks": 28,
     "PerSecond": 10,
-    "Contacts": 28,
-    "Counted": 28,
+    "Contacts": 27,
+    "Counted": 27,
     "TrailMs": {
-     "Avg": 79.7,
-     "Max": 117.6
+     "Avg": 199.8,
+     "Max": 317.5
     }
    },
    "HitStopMs": 52.2,
@@ -2530,23 +2530,7 @@
   "20": {
    "Singles": [
     {
-     "Ms": 117.1,
-     "Tip": 0.953,
-     "Reached": true,
-     "Variant": "",
-     "Counted": true,
-     "Off": 6.53
-    },
-    {
      "Ms": 117.5,
-     "Tip": 0.815,
-     "Reached": true,
-     "Variant": "",
-     "Counted": true,
-     "Off": 6.53
-    },
-    {
-     "Ms": 116.6,
      "Tip": 0.953,
      "Reached": true,
      "Variant": "",
@@ -2554,15 +2538,15 @@
      "Off": 6.53
     },
     {
-     "Ms": 116.9,
-     "Tip": 0.815,
+     "Ms": 118.1,
+     "Tip": 0.625,
      "Reached": true,
      "Variant": "",
      "Counted": true,
      "Off": 6.53
     },
     {
-     "Ms": 117.6,
+     "Ms": 116.8,
      "Tip": 0.953,
      "Reached": true,
      "Variant": "",
@@ -2571,42 +2555,49 @@
     },
     {
      "Ms": 116.5,
-     "Tip": 0.815,
+     "Tip": 0.625,
+     "Reached": true,
+     "Variant": "",
+     "Counted": true,
+     "Off": 6.53
+    },
+    {
+     "Ms": 118,
+     "Tip": 0.953,
+     "Reached": true,
+     "Variant": "",
+     "Counted": true,
+     "Off": 6.53
+    },
+    {
+     "Ms": 118,
+     "Tip": 0.625,
      "Reached": true,
      "Variant": "",
      "Counted": true,
      "Off": 6.53
     }
    ],
-   "FrameMs": 16.7,
+   "FrameMs": 66.7,
    "Tier": 20,
    "Family": "Axe",
    "Rate": {
     "SpacingMs": {
-     "Avg": 107.4,
-     "Max": 134.2
+     "Avg": 111.6,
+     "Max": 236.2
     },
     "Clicks": 28,
     "PerSecond": 10,
-    "Contacts": 28,
-    "Counted": 28,
+    "Contacts": 27,
+    "Counted": 27,
     "TrailMs": {
-     "Avg": 83.6,
-     "Max": 150.2
+     "Avg": 202.7,
+     "Max": 351
     }
    },
    "HitStopMs": 62.4,
    "ExpectedMs": 113
   }
  },
- "problems": [
-  "T5 Steel Sword SlashLeft: the tool stops 0.08 studs short of the ice at contact (target -0.25 to +0.05)",
-  "T10 Diamond Sword SlashLeft: the tool stops 0.10 studs short of the ice at contact (target -0.25 to +0.05)",
-  "T13 Aurora Blade SlashOverhead: the tool stops 0.08 studs short of the ice at contact (target -0.25 to +0.05)",
-  "T14 Lava Axe ChopRight: the tool stops 0.15 studs short of the ice at contact (target -0.25 to +0.05)",
-  "T17 Cosmic Pick FromRight: the tool stops 0.14 studs short of the ice at contact (target -0.25 to +0.05)",
-  "T18 Starbreaker SlashLeft: the tool stops 0.09 studs short of the ice at contact (target -0.25 to +0.05)",
-  "T19 Frostfang Twinblade SlashLeft: the tool stops 0.09 studs short of the ice at contact (target -0.25 to +0.05)",
-  "T20 Aurora Scythe ChopRight: the tool stops 0.12 studs short of the ice at contact (target -0.25 to +0.05)"
- ]
+ "problems": []
 }
