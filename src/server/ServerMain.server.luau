@@ -48,6 +48,7 @@ local SocialService = require(script.Parent.SocialService)
 local TapService = require(script.Parent.TapService)
 local TutorialService = require(script.Parent.TutorialService)
 local WelcomeBack = require(script.Parent.WelcomeBack)
+local WorldDressingService = require(script.Parent.WorldDressingService)
 
 -- Seasonal events first (EventConfig: the Christmas event's switch, saved by the admin window for every server), so
 -- every system that looks at them (blocks, decorations, the advent calendar, codes) knows from the start.
@@ -89,7 +90,8 @@ LuckService.Start() -- every player's luck (Lucky Ice, Luck Potion, Server Luck,
 IceBlockService.SetLuck(LuckService.Multiplier)
 SocialService.Start() -- the friend boost (+10% crystals a friend here) and invite referrals
 LightingService.Start() -- the warm winter sunset (LightingConfig) and the lamps at the gates, boards and plaza
-DecorService.Start() -- the Christmas decorations, only while the event is on (EventConfig)
+WorldDressingService.Start() -- the world's dressing (WorldDressingConfig) and the seasonal set's switch
+DecorService.Start() -- the Christmas decorations: the seasonal set, while it shows (WorldDressingConfig.Seasonal)
 PlayerHats.Start() -- a Santa hat on every avatar while the Christmas event is on
 AdventService.Start() -- the Christmas advent calendar (EventConfig.Christmas.Advent)
 

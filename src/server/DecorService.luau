@@ -1,17 +1,18 @@
 --[[
-DecorService: the Christmas decorations (docs/GAME_DESIGN.md, "Christmas event"). Server only. While the event is on
-(EventService), Workspace.Christmas holds:
+DecorService: the Christmas decorations (docs/GAME_DESIGN.md, "Christmas event"). Server only. They are the world's
+seasonal set (WorldDressingConfig.Seasonal): while it shows (WorldDressingService.SeasonalShown: the set is On and the
+event is on; one switch in the config takes them all down for the January update), Workspace.Christmas holds:
  - Plaza (a Persistent model, like the plaza): the giant tree in the middle (with an invisible collider), a candy cane
-   on each side of every path's entrance, present stacks and decorated pines round the rim (EventConfig.Christmas.Decor),
-   and the ribbons on the leaderboard boards, the codes kiosk and the daily chest (each in its model's own frame, so it
-   is pivoted to that model). The tree's star carries one PointLight and its base another (the event's only real
+   on each side of every path's entrance, present stacks and decorated pines round the rim (their places:
+   WorldDressingConfig.Seasonal.Christmas) and the ribbons on the leaderboard boards, the codes kiosk and the daily
+   chest (each in its model's own frame, so it is pivoted to that model). The tree's star carries one PointLight and its base another (the event's only real
    lights); ChristmasLights.client dims them, and every bulb, by day.
  - Plot<i> (one Atomic model per plot, streamed with distance): the string lights on the plot's walls and gate, and
    the gate's wreaths, each pivoted to the wall or arch look it belongs to.
- While the tree stands, the spawn moves out from under it (Decor.SpawnAt) and back when the event ends.
+ While the tree stands, the spawn moves out from under it (Seasonal.Christmas.SpawnAt) and back when the event ends.
  Templates: ServerStorage.ChristmasTemplates (tools/studio/build_templates.luau, ONLY = "Christmas", from
  tools/blender/christmas_decor.py). A missing one is skipped with a warning; without any, nothing is built.
- When the event ends, Workspace.Christmas is destroyed and the spawn goes back: nothing is left in the world.
+ When the set stops showing, Workspace.Christmas is destroyed and the spawn goes back: nothing is left in the world.
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
@@ -19,12 +20,13 @@ local Workspace = game:GetService("Workspace")
 
 local EventConfig = require(ReplicatedStorage.EventConfig)
 local MapConfig = require(ReplicatedStorage.MapConfig)
-local EventService = require(script.Parent.EventService)
+local WorldDressingConfig = require(ReplicatedStorage.WorldDressingConfig)
+local WorldDressingService = require(script.Parent.WorldDressingService)
 
 local DecorService = {}
 
 local EVENT = EventConfig.Christmas
-local DECOR = EVENT.Decor
+local DECOR = WorldDressingConfig.Seasonal.Christmas -- (where the props stand)
 local FOLDER_NAME = "Christmas"
 -- which decoration goes on which of the plot's looks (PlotService.dress names them)
 local PLOT_PIECES = {
@@ -230,16 +232,14 @@ end
 
 function DecorService.Start()
 	shareClientPieces()
-	EventService.OnChanged(function(eventId, on)
-		if eventId == EVENT.Id then
-			if on then
-				build()
-			else
-				clear()
-			end
+	WorldDressingService.OnSeasonalChanged(function(shown)
+		if shown then
+			build()
+		else
+			clear()
 		end
 	end)
-	if EventService.IsOn(EVENT.Id) then
+	if WorldDressingService.SeasonalShown() then
 		build()
 	end
 end

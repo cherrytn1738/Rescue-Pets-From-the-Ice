@@ -1,0 +1,278 @@
+--[[
+WorldDressingConfig: the world's dressing (docs/GAME_DESIGN.md, "World dressing"): what makes the plots and the plaza
+feel full and alive. Nothing here changes gameplay: no rewards, no physics, nothing anyone collides with that stands
+where they walk. Everything is built by code from these tables (nothing lives only in the place file):
+ - the server (src/server/WorldDressing/*, started by WorldDressingService) builds the still things into
+   Workspace.WorldDressing: the Hall of Fame's statues, the horizon, the ground, the little scenes, the pond and the
+   skyline, and publishes what the clients need (a plot's wandering pets, the pads' ghosts, the seasonal set);
+ - each client builds what moves or is only for it: the wandering pets (PlotPets.client), the pads' outlines, ghosts,
+   drifts and lights (PadDressing.client), the wildlife (WorldLife.client) and the snowfall, wind and twinkling
+   (WorldAmbience.client), near its camera only.
+
+Units: studs and degrees. Plaza points: Degrees round the plaza's centre (0 = +Z, the path to plot 1, 90 = +X; every
+path 45 degrees on: MapConfig.PlotCFrame) and Radius from its centre. Plot points: X, Z in plot space (MapConfig.
+PlotPoint: from the centre of the ice, +Z toward the plaza).
+
+Nothing may stand in the way of the paths, the gates, the ring round the ice, the tapping spot, the build pads, the
+leaderboards, the codes kiosk, the daily and group chests, the snow garden (where the VIP lounge stood), the spawn, the
+Christmas tree, the comet's crater or the showcase tower: WorldDressingRules says what each footprint overlaps, and
+tests/WorldDressing.spec.luau checks every placement here. Phones first: plain Parts in few colours, shapes reused,
+the far things (the horizon, the skyline) a handful of big parts; moving things on the client near the camera only.
+]]
+local WorldDressingConfig = {}
+
+-- The seasonal set: the props that belong to one event only (the giant tree and its ornaments, candy canes, presents,
+-- decorated pines, ribbons, the plots' string lights and wreaths: DecorService; and the dressing's own festive pieces).
+-- They show while the set is On AND its Event is on (EventService). The January update sets On = false: every
+-- seasonal prop goes, whatever the event's switch says. The debug menu can switch it for one test server
+-- ("World: the seasonal set on or off"). The server publishes the result as the Workspace attribute SeasonalSet.
+WorldDressingConfig.Seasonal = {
+	Event = "Christmas",
+	On = true,
+	-- DecorService's Christmas props (moved here from EventConfig.Christmas.Decor). The tree stands in the plaza's
+	-- middle; while it does, the spawn moves to SpawnAt (in front of it, facing it). TreeCollider: its invisible
+	-- cylinder (radius, height). A candy cane stands each side of every path's entrance.
+	Christmas = {
+		SpawnAt = Vector3.new(0, 0.5, 24),
+		TreeCollider = { Radius = 12, Height = 14 },
+		CaneRadius = 66,
+		CaneDegrees = 8, -- (from the path's middle line: the path is 12 studs wide)
+		Props = {
+			{ Model = "DecoratedPine", Radius = 65, Degrees = 22.5 }, -- behind the Hall of Fame
+			{ Model = "PresentStackA", Radius = 17, Degrees = 100, Turn = 30 }, -- under the tree
+			{ Model = "PresentStackB", Radius = 17, Degrees = 260, Turn = -20 }, -- under the tree
+			{ Model = "DecoratedPine", Radius = 63, Degrees = 67.5 }, -- behind the daily chest
+			{ Model = "PresentStackC", Radius = 50, Degrees = 59, Turn = 15 }, -- beside it
+			{ Model = "DecoratedPine", Radius = 63, Degrees = 112.5 }, -- behind the group chest
+			{ Model = "PresentStackA", Radius = 50, Degrees = 121, Turn = -35 },
+			{ Model = "PresentStackB", Radius = 61, Degrees = 302, Turn = 10 }, -- beside the codes kiosk
+			{ Model = "PresentStackC", Radius = 60, Degrees = 330, Turn = 40 }, -- by the snow garden
+		},
+	},
+}
+
+-- The dressing's wood (crates, posts, planks, the stall).
+WorldDressingConfig.Wood = Color3.fromRGB(140, 98, 64)
+WorldDressingConfig.DarkWood = Color3.fromRGB(96, 66, 46)
+
+-- ==== 1. Your best pets wander in your plot
+-- WorldDressing/PlotPets (server) publishes on each owned plot (attribute WanderPets, JSON: CreatureId, Golden,
+-- Variant) up to PerPlot of the owner's best pets that aren't following them (PetRules' order: the strongest first),
+-- and never more than MaxPerServer in the whole server: with many players each plot gets fewer
+-- (WorldDressingRules.WanderCount). PlotPets.client shows them walking, resting and playing in the plot's Zones
+-- (plot-space rectangles clear of the tapping spot, the footpath, the ice's mound and ring and the pads: the spec
+-- checks). Each client shows at most MaxShown at once (MaxShownPhone on a touch screen or with reduced effects), the
+-- nearest plots first (your own always), and none from a plot further than ShowDistance (ShowDistancePhone).
+WorldDressingConfig.PlotPets = {
+	PerPlot = 5,
+	MaxPerServer = 24,
+	PublishSeconds = 4,
+	Zones = {
+		{ MinX = 19, MaxX = 27, MinZ = -26, MaxZ = 28 }, -- right of the ice (seen from the tapping spot)
+		{ MinX = -30, MaxX = -19, MinZ = -26, MaxZ = 28 }, -- left of it
+		{ MinX = -14, MaxX = 14, MinZ = -30, MaxZ = -21 }, -- behind it
+	},
+	ShowDistance = 170,
+	ShowDistancePhone = 95,
+	MaxShown = 20,
+	MaxShownPhone = 10,
+	WalkSpeed = { 3.5, 6 }, -- studs a second, each pet its own
+	WalkAtLeast = 4, -- studs: a new spot is at least this far
+	RestSeconds = { 2.5, 8 },
+	PlayChance = 0.3, -- after a walk: a Cheer (the pet "playing")
+	FlyHeight = 2.5, -- flyers hover this high (plus a share of their size)
+	AnimateDistance = 90, -- beyond this a pet stands still (as PetFollow's)
+}
+
+-- ==== 2. Plaza Hall of Fame
+-- WorldDressing/HallOfFame: one ice statue per leaderboard (GameConfig.Leaderboards.Boards, in its order), of the
+-- player in THIS server with the most of that board's value (its Field in the save: ties go to whoever joined first),
+-- on a pedestal with the board's title and their name; checked every RefreshSeconds and rebuilt when the top player
+-- changes. Nobody with any yet: an empty pedestal with a frosted crystal and "Be the first!". The statue is the
+-- player's avatar (Players:CreateHumanoidModelFromUserIdAsync; their character as it is if that fails) turned to
+-- frosted ice, Scale times their size, standing on the pedestal facing the plaza's centre.
+WorldDressingConfig.HallOfFame = {
+	Statues = { -- one per board, in order
+		{ Degrees = 31, Radius = 56 },
+		{ Degrees = 22.5, Radius = 57 },
+		{ Degrees = 14, Radius = 56 },
+	},
+	RefreshSeconds = 10,
+	Scale = 1.45,
+	Pedestal = { Size = Vector3.new(4.6, 2.6, 4.6), Cap = 0.5 },
+	Ice = Color3.fromRGB(196, 232, 255),
+	IceTransparency = 0.18,
+	Stone = Color3.fromRGB(120, 150, 186),
+	Plate = { Size = Vector3.new(4.2, 1.8), Title = Color3.fromRGB(255, 224, 120), Name = Color3.fromRGB(255, 255, 255) },
+	Footprint = 3.2, -- studs round each statue's centre (the keep-out check)
+}
+
+-- ==== 3. A teaser on the horizon
+-- WorldDressing/Horizon: a huge creature nobody has met yet, frozen inside a glacier cliff beyond the hills, half
+-- hidden in mist. Its silhouette is dark shapes behind the cliff's frosted face; one eye glows faintly. A Persistent
+-- model of a few dozen parts, seen from the plaza and the plots.
+WorldDressingConfig.Horizon = {
+	Degrees = 202.5, -- (beyond the boards, to the right of the showcase as you face it from the spawn)
+	Radius = 560,
+	Width = 300, -- the cliff
+	Height = 170,
+	Depth = 60,
+	Face = Color3.fromRGB(176, 214, 240),
+	FaceTransparency = 0.32,
+	Rock = Color3.fromRGB(128, 168, 204),
+	Shadow = Color3.fromRGB(26, 40, 70), -- the creature
+	Eye = Color3.fromRGB(120, 230, 255),
+	Mist = { Color = Color3.fromRGB(232, 242, 255), Banks = 7, Rate = 1.2, Size = { 60, 110 }, Life = 18 },
+}
+
+-- ==== 4. Build pads
+-- PadDressing.client, near the camera (ShowDistance): every empty pad gets a frosty outline (a rim of ice strips and
+-- a frost crystal at each corner); on your own plot an empty pad also shows a faint ghost of its building's first
+-- look (ReplicatedStorage.PadGhosts, copied from BuildingTemplates.<Id>.T1 by WorldDressing/Pads), slowly breathing.
+-- A built pad gets snow drifts and two little lanterns at its back corners (away from the ice).
+WorldDressingConfig.Pads = {
+	ShowDistance = 150,
+	Outline = { Width = 0.45, Height = 0.18, Out = 0.35, Color = Color3.fromRGB(170, 226, 255), Transparency = 0.15, Crystal = 1.1 },
+	Ghost = { Transparency = 0.72, Color = Color3.fromRGB(176, 222, 255), Breathe = 0.08, Seconds = 3 },
+	Drift = { Size = Vector3.new(4.5, 1.5, 3), Out = 1.2 },
+	Lantern = { Height = 3.2, Out = 1.6, Bulb = Color3.fromRGB(255, 200, 120) },
+}
+
+-- ==== 5. Wildlife
+-- WorldLife.client, near the camera only (ShowDistance), plain parts:
+--  - penguins that belly-slide down a path near you every so often, then stand and waddle off to the side;
+--  - snow bunnies at Burrows that hop away when you come close (FleeDistance) and hop back once you've gone;
+--  - a seal on an ice floe bobbing on one of the world's ponds;
+--  - a few birds circling high over the plaza.
+WorldDressingConfig.Wildlife = {
+	ShowDistance = 220,
+	Penguins = { Every = { 14, 28 }, Slide = { 24, 40 }, Speed = 13, From = 74, Waddle = 2.2 },
+	Bunnies = {
+		Burrows = { { Degrees = 58, Radius = 110 }, { Degrees = 238, Radius = 112 }, { Degrees = 347, Radius = 112 } },
+		PerBurrow = 3,
+		FleeDistance = 13,
+		HopLength = 4,
+		HopSeconds = 0.42,
+		Home = 6, -- studs: how far from its burrow a bunny wanders when calm
+	},
+	Seal = { Degrees = 22.5, Radius = 252, Floe = 7 }, -- (the frozen pond between plots 1 and 2: build_world.luau)
+	Birds = { Count = 4, Height = { 58, 74 }, Radius = { 38, 62 }, Seconds = { 26, 40 } },
+}
+
+-- ==== 6. Ambient motion
+-- WorldAmbience.client: gentle snowfall round the camera (none with reduced effects on a phone; half on a PC), gusts of
+-- wind blowing powder off the snow drifts near you, the bulbs of the fairy lights twinkling, and the lanterns dimmed
+-- by day. The chimneys' smoke and the cocoa's steam are emitters on their props (the scenes, the skyline). The aurora
+-- at night is DayNight.client's (LightingConfig.Aurora).
+WorldDressingConfig.Ambient = {
+	Snowfall = { Rate = 28, RatePhone = 10, Area = 90, Above = 34, Speed = { 2.5, 4.5 }, Size = { 0.18, 0.4 }, Life = 12 },
+	Wind = { Every = { 6, 12 }, Gust = 1.3, Rate = 26, Distance = 110, Speed = { 6, 11 } },
+	Twinkle = { Every = 0.12, Share = 0.12, Dim = 0.45 },
+	Lanterns = { Day = 0.55 }, -- how much of a bulb's glow shows by day (full at dusk and night)
+	Smoke = { Rate = 2.5, Life = { 6, 9 }, Size = { 5, 16 }, Rise = 5, Color = Color3.fromRGB(214, 220, 232) }, -- (seen from far)
+	Steam = { Rate = 4, Life = { 1.6, 2.6 }, Size = { 0.6, 1.8 }, Rise = 2, Color = Color3.fromRGB(255, 255, 255) },
+}
+
+-- ==== 7. Ground
+-- WorldDressing/Ground: the paths get packed-snow banks along both sides and a plank boardwalk into each gate; trails
+-- of footprints and sled tracks cross the snow (flat parts, nothing to trip on); patches of blue ice; drifts against
+-- the plots' front walls (outside) and side walls (inside); snow-capped rocks in the gaps. Flat things lie on the
+-- snow (CanCollide off); rocks are small and stay clear of every keep-out.
+WorldDressingConfig.Ground = {
+	PathBanks = { Width = 1.6, Height = 0.55, Color = Color3.fromRGB(222, 234, 248) },
+	Boardwalk = { Length = 16, Plank = 1.1, Gap = 0.35, Color = Color3.fromRGB(150, 108, 72) },
+	Footprints = {
+		Step = 1.7,
+		Size = Vector3.new(0.55, 0.06, 0.9),
+		Color = Color3.fromRGB(196, 214, 236),
+		Trails = { -- plaza points, followed in order
+			{ { 38, 71 }, { 50, 82 }, { 62, 94 } },
+			{ { 252, 71 }, { 244, 84 }, { 248, 96 } },
+			{ { 196, 72 }, { 206, 82 }, { 200, 92 } },
+			{ { 326, 71 }, { 334, 84 }, { 342, 96 } },
+		},
+	},
+	SledTracks = {
+		Width = 0.28,
+		Apart = 1.5,
+		Color = Color3.fromRGB(188, 208, 232),
+		Trails = {
+			{ { 104, 94 }, { 118, 104 }, { 126, 112 } },
+			{ { 284, 92 }, { 296, 82 }, { 300, 72 } },
+		},
+	},
+	IcePatches = { -- plaza points and radius: flat blue ice
+		{ Degrees = 31, Radius = 112, Size = 6 },
+		{ Degrees = 76, Radius = 86, Size = 4 },
+		{ Degrees = 214, Radius = 112, Size = 5 },
+		{ Degrees = 257, Radius = 86, Size = 4 },
+		{ Degrees = 347, Radius = 88, Size = 4.5 },
+		{ Degrees = 124, Radius = 112, Size = 5 },
+	},
+	IceColor = Color3.fromRGB(150, 205, 245),
+	WallDrifts = { -- plot points (every plot): against the front walls outside, the side walls inside
+		{ X = -32, Z = 53.2, Size = Vector3.new(7, 2, 3.2) },
+		{ X = 32, Z = 53.2, Size = Vector3.new(7, 2, 3.2) },
+		{ X = -44, Z = 53, Size = Vector3.new(5, 1.6, 2.6) },
+		{ X = 44, Z = 53, Size = Vector3.new(5, 1.6, 2.6) },
+		{ X = -47, Z = -27, Size = Vector3.new(2.6, 1.8, 7) },
+		{ X = 47, Z = -27, Size = Vector3.new(2.6, 1.8, 7) },
+		{ X = -47, Z = 33, Size = Vector3.new(2.6, 1.6, 5) },
+	},
+	Rocks = { -- plaza points: snow-capped rocks in the gaps
+		{ Degrees = 12, Radius = 84, Size = 2.4 },
+		{ Degrees = 33, Radius = 86, Size = 2 },
+		{ Degrees = 78, Radius = 82, Size = 2.6 },
+		{ Degrees = 100, Radius = 85, Size = 1.8 },
+		{ Degrees = 192, Radius = 84, Size = 2.2 },
+		{ Degrees = 213, Radius = 86, Size = 2.6 },
+		{ Degrees = 236, Radius = 82, Size = 2 },
+		{ Degrees = 258, Radius = 85, Size = 2.4 },
+		{ Degrees = 282, Radius = 84, Size = 2.2 },
+		{ Degrees = 303, Radius = 86, Size = 2.6 },
+		{ Degrees = 326, Radius = 82, Size = 2 },
+		{ Degrees = 348, Radius = 84, Size = 2.4 },
+	},
+	Rock = Color3.fromRGB(112, 122, 138),
+}
+
+-- ==== 8. Little scenes
+-- WorldDressing/Scenes: small groups that tell a story, in the gaps between the paths beyond the plaza (none where the
+-- showcase tower stands). Each is built at its plaza point facing the plaza's centre, from its Kind's recipe; Footprint
+-- is the circle the keep-out check uses.
+WorldDressingConfig.Scenes = {
+	{ Kind = "PickaxeRock", Degrees = 22.5, Radius = 100, Footprint = 8 },
+	{ Kind = "WoodCamp", Degrees = 67.5, Radius = 100, Footprint = 10 },
+	{ Kind = "SupplyCrates", Degrees = 112.5, Radius = 100, Footprint = 9 },
+	{ Kind = "CocoaStand", Degrees = 202.5, Radius = 98, Footprint = 9 },
+	{ Kind = "PineGrove", Degrees = 247.5, Radius = 101, Footprint = 10 },
+	{ Kind = "SnowmanSled", Degrees = 292.5, Radius = 100, Footprint = 8 },
+	{ Kind = "CrystalRocks", Degrees = 337.5, Radius = 100, Footprint = 9 },
+}
+
+-- ==== 9. A frozen pond in the plaza
+-- WorldDressing/Pond: decoration only: a sheet of blue ice just above the plaza's snow, a snowy rim, rocks, reeds, an
+-- ice-fishing hole, a bench and a pair of skates. Nothing in it collides (you walk over it on the snow, so nothing
+-- slides and nobody is ever stopped by it). Between the tree and the third leaderboard, off the paths' lines.
+WorldDressingConfig.Pond = {
+	Degrees = 247.5,
+	Radius = 30,
+	Size = 8, -- the ice's radius
+	Ice = Color3.fromRGB(140, 200, 245),
+	Footprint = 10.5, -- the rim and its rocks
+}
+
+-- ==== 10. The skyline
+-- WorldDressing/Skyline: far things on the hills and mountains, each on the terrain where it stands (a ray down finds
+-- it): an igloo village with a hut's chimney smoking, ice cliffs, a frozen waterfall and a mountain observatory.
+-- A Persistent model of big plain parts.
+WorldDressingConfig.Skyline = {
+	IglooVillage = { Degrees = 67.5, Radius = 350, Igloos = 5, Spread = 28 },
+	IceCliffs = { Degrees = 247.5, Radius = 520, Slabs = 6, Spread = 120 },
+	Waterfall = { Degrees = 292.5, Radius = 500, Width = 110, Height = 105 },
+	Observatory = { Degrees = 112.5, Radius = 700, Search = 70 }, -- (the highest ground within Search studs)
+	Glacier = Color3.fromRGB(160, 206, 238),
+	Rock = Color3.fromRGB(96, 108, 128),
+}
+
+return WorldDressingConfig

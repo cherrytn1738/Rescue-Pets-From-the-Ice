@@ -47,6 +47,7 @@ local RobuxPerks = require(script.Parent.RobuxPerks)
 local LuckService = require(script.Parent.LuckService)
 local SocialService = require(script.Parent.SocialService)
 local DailyService = require(script.Parent.DailyService)
+local WorldDressingService = require(script.Parent.WorldDressingService)
 local DailyRules = require(ReplicatedStorage.DailyRules)
 local BlockRules = require(ReplicatedStorage.BlockRules)
 local RevealRules = require(ReplicatedStorage.RevealRules)
@@ -1375,6 +1376,59 @@ local ACTIONS = {
 		Run = function(target)
 			dataOf(target)
 			return `Closed {AdventService.Reset(target)} door(s) for {target.Name}`
+		end,
+	},
+
+	-- World (WorldDressingService): the world's dressing.
+	{
+		Id = "WorldSeasonal", Group = "World", Label = "World: the seasonal set on or off, this test server (Config = follow the config)",
+		NoTarget = true,
+		Params = { { Name = "State", Label = "State", Kind = "choice", Choices = {
+			{ Value = "On", Label = "On" }, { Value = "Off", Label = "Off" }, { Value = "Config", Label = "Config" },
+		}, Default = "Off" } },
+		Run = function(_, args)
+			studioOnly()
+			WorldDressingService.SetSeasonal(if args.State == "Config" then nil elseif args.State == "On" then true else false)
+			local shown = WorldDressingService.SeasonalShown()
+			return `The seasonal set is {if shown then "SHOWN" else "hidden"} ({string.lower(args.State)}; Christmas {if EventService.IsOn("Christmas") then "on" else "off"})`
+		end,
+	},
+	{
+		Id = "WorldBuilt", Group = "World", Label = "World: print what the dressing built",
+		NoTarget = true,
+		Run = function()
+			local lines = WorldDressingService.Built()
+			for _, line in lines do
+				print("[World]", line)
+			end
+			return `{#lines} builder model(s) (the list in Output)`
+		end,
+	},
+	{
+		Id = "WorldHallOfFame", Group = "World", Label = "World: refresh the Hall of Fame and print who stands on it",
+		NoTarget = true,
+		Run = function()
+			local fame = WorldDressingService.Builder("HallOfFame")
+			if not fame then
+				fail("The Hall of Fame isn't built")
+			end
+			fame.Refresh()
+			return table.concat(fame.Shown(), "; ")
+		end,
+	},
+	{
+		Id = "WorldWanderers", Group = "World", Label = "World: print the pets wandering in the target's plot",
+		Run = function(target)
+			local index = PlotService.IndexOf(target)
+			local pets = WorldDressingService.Builder("PlotPets")
+			if not (index and pets) then
+				fail(`{target.Name} has no plot (or the wandering pets aren't running)`)
+			end
+			local names = {}
+			for _, pet in pets.ListFor(index) do
+				table.insert(names, (if pet.Golden then "Golden " else "") .. (if pet.Variant then pet.Variant .. " " else "") .. pet.CreatureId)
+			end
+			return `Plot {index}: {if #names > 0 then table.concat(names, ", ") else "nobody wandering"}`
 		end,
 	},
 }
