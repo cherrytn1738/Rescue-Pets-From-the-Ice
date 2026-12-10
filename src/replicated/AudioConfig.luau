@@ -341,6 +341,9 @@ AudioConfig.Swing = {
 	-- WhooshDb and never within WhooshMinGap seconds of the last, the crackle CrackleDb quieter (the fast chops' accent,
 	-- every third, is SwingConfig.Rhythm.Fast.AccentDb louder: volume only)
 	Fast = { FromRate = 6, ImpactLength = 0.14, WhooshEvery = 2, WhooshDb = -6, WhooshMinGap = 0.07, CrackleDb = -3 },
+	-- other players' contacts (section 11): the impact only, Db under your own (until it's uploaded, the old Tap), as a
+	-- 3D sound at the contact, full within RollOffMin studs and gone by RollOffMax
+	Others = { Db = -10, RollOffMin = 8, RollOffMax = 60 },
 }
 -- the swing's files (make_sfx.py names), by cue: the cue's Ids are those that are in Files (none until uploaded)
 local SWING_CUES = {

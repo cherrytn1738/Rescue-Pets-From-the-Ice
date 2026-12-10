@@ -123,6 +123,18 @@ order", one commit per step; never merged into main by Claude.
      middle) in 0.1 s, holds 0.06 s and fades over 0.25 s. As a finisher it is 1.5 times bigger. Its contact has no
      hit-stop and no nudge.
    - Every Auto Pick contact plays the family's sounds 3 dB quieter (`AutoPick.Db`); a ride plays the tick.
+5. **Other players, as built (step 12).** Their swings are named by the animation's id: the uploaded ids, or in
+   Studio the builds' (`SwingAnimations.StudioBuilt`: a registered build's id is a hash of its content, the same on
+   every client). The `Contact` marker replicates; a swing whose marker never comes falls back to its ImpactAt + 0.15 s.
+   The tool's tip is read a frame after the marker: the marker fires during the animation step, before the tool's
+   parts have moved, and mid-swing that is more than 1.5 studs above the ice. A finisher's chips are twice the others'
+   share. The gate (`SoundRules.OtherSwings`) covers the chips and the sound together; their streak's note counts as 0
+   once their last contact shown is older than the break gap.
+   - Measured in a 2-player test: the marker replicates (28 of 31 contacts; the rest by the fallback). The hit-stop
+     replicates only roughly: the owner's speed change reaches the other screen late (about 120 ms after the swing
+     starts) and for one frame, on 3 of 6 swings, because the stop is shorter than Roblox's replication of a track's
+     speed. Making it exact would mean the other screens playing the stop themselves at the marker (and ignoring the
+     late replicated one); not done.
 
 The aim is a tool swing that feels fluid and satisfying. The tool really hits the ice, and the hit lands at contact, not
 on the click. The body swings rather than crunches. There's a rhythm when tapping fast, and every tier feels a little

@@ -21,6 +21,10 @@ plays them):
                                               WhooshEvery-th swing, quieter, never within WhooshMinGap of the last
  * SoundRules.Voices(max)                     voices:Start(now, length, key) -> the key of the oldest voice still
                                               sounding to fade out, when max already sound (else nil)
+ * SoundRules.OtherSwings(settings)           gate:Allow(now, key, chop, distance, maxDistance) -> boolean: another
+                                              player's contact (section 11) shows its chips and impact: none beyond
+                                              maxDistance; of a fast chop only every ChopEvery-th; at most PerPlayer a
+                                              second from one player (key) and Total from everyone. gate:Forget(key)
 ]]
 local SoundRules = {}
 
@@ -237,6 +241,47 @@ function SoundRules.Voices(max: number)
 		return steal
 	end
 	return voices
+end
+
+-- Other players' swing contacts (SWING_SPEC section 11; settings SwingConfig.Others): what shows, within a sliding
+-- second. A refused contact takes nothing from the budgets.
+function SoundRules.OtherSwings(settings)
+	local gate = { everyone = {}, players = {}, chops = {} }
+	local function prune(list, now: number)
+		while list[1] and now - list[1] >= 1 do
+			table.remove(list, 1)
+		end
+	end
+	function gate:Allow(now: number, key: any, chop: boolean?, distance: number, maxDistance: number): boolean
+		if type(distance) ~= "number" or distance ~= distance or distance > maxDistance then
+			return false
+		end
+		if chop then
+			local count = (self.chops[key] or 0) + 1
+			self.chops[key] = count
+			if count % settings.ChopEvery ~= 0 then
+				return false
+			end
+		end
+		local mine = self.players[key]
+		if not mine then
+			mine = {}
+			self.players[key] = mine
+		end
+		prune(mine, now)
+		prune(self.everyone, now)
+		if #mine >= settings.PerPlayer or #self.everyone >= settings.Total then
+			return false
+		end
+		table.insert(mine, now)
+		table.insert(self.everyone, now)
+		return true
+	end
+	function gate:Forget(key: any)
+		self.players[key] = nil
+		self.chops[key] = nil
+	end
+	return gate
 end
 
 return SoundRules

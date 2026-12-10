@@ -253,6 +253,12 @@ SwingConfig.AutoPick = {
 		Handle = Color3.fromRGB(170, 220, 245), Head = Color3.fromRGB(215, 248, 255), Transparency = 0.15 },
 }
 
+-- Other players' swings (SWING_SPEC section 11): at their swing's Contact marker, Chips times your own burst at their
+-- tool's tip (on their block, the tip within Reach studs of it: never a swing in the air), and the impact
+-- (AudioConfig.Swing.Others). At most PerPlayer a second from one player and Total from everyone (SoundRules.OtherSwings);
+-- of their fast chops every ChopEvery-th; none beyond EffectsConfig.Rules.OtherPlotDistance from your camera.
+SwingConfig.Others = { Chips = 0.5, Reach = 1.5, PerPlayer = 4, Total = 12, ChopEvery = 2 }
+
 -- Predicted HP (SWING_SPEC section 10): your block's bar and crack stages show each counted contact's damage at once,
 -- before the server has it. A sent batch the server hasn't answered (TapSeq) within MaxAge seconds stops counting.
 SwingConfig.Predict = { MaxAge = 2 }

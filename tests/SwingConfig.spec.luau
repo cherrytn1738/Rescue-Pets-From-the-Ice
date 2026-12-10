@@ -361,5 +361,14 @@ return function(sources)
 	check(math.abs(phase(lab.R15.OverheadHeavy, "Top").Poses.RightUpperArm[1] - contactArm) > math.abs(topHeavy - contactArm),
 		"Weights.Heavy.Arc: the Heavy set's wind-up is worked out again from it")
 
+	-- Other players' swings (section 11): half the chips, within reach of their block; 4 a second each, 12 in all,
+	-- every second fast chop (SoundRules.OtherSwings: tests/SoundRules.spec.luau)
+	local others = SwingConfig.Others
+	check(others.Chips == 0.5 and others.Reach == 1.5 and others.PerPlayer == 4 and others.Total == 12 and others.ChopEvery == 2,
+		"others' contacts: half the chips, 4 a second each, 12 in all, every second fast chop")
+	-- Auto Pick (section 11): quieter, the ride window and its wait, the face check
+	local auto = SwingConfig.AutoPick
+	check(auto.Db < 0 and auto.RideWait < auto.RideWindow and auto.FaceDot > 0 and auto.FaceDot < 1, "Auto Pick: quieter, rides wait less than the window, a facing check")
+
 	return passed
 end

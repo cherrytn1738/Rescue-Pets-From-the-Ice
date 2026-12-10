@@ -321,6 +321,55 @@ return function(sources)
 	check(maxSounding == 3 and stolenOldest, "at most 3 impacts at once, the oldest fading out for a new one")
 	check(MIX.Impact.VoiceFade == 0.025, "...over 25 ms")
 
+	-- Other players' contacts (SWING_SPEC section 11; SoundRules.OtherSwings, settings SwingConfig.Others: checked in
+	-- tests/SwingConfig.spec.luau): their impact only, quieter, 3D; capped per player, in total, and in fast chop
+	local others = MIX.Others
+	check(others and others.Db == -10 and others.RollOffMax == 60 and others.RollOffMin < others.RollOffMax, "others' impacts: -10 dB, gone by 60 studs")
+	local OTHERS = { PerPlayer = 4, Total = 12, ChopEvery = 2 }
+	local gate = SoundRules.OtherSwings(OTHERS)
+	check(not gate:Allow(0, "a", false, 71, 70), "none beyond the distance")
+	check(not gate:Allow(0, "a", false, 0 / 0, 70), "...nor at a distance that isn't a number")
+	local shown = 0
+	for i = 0, 99 do -- one player tapping 10 a second for 10 s
+		if gate:Allow(i / 10, "a", false, 20, 70) then
+			shown += 1
+		end
+	end
+	check(shown == 40, `one player at 10 a second: 4 a second shown ({shown} in 10 s)`)
+	local inWindow, worst = {}, 0
+	local everyone = SoundRules.OtherSwings(OTHERS)
+	for i = 0, 199 do -- six players tapping 10 a second each, 10 s
+		local now = i / 20
+		for p = 1, 6 do
+			if everyone:Allow(now + p * 0.001, p, false, 30, 70) then
+				table.insert(inWindow, now)
+			end
+		end
+		while inWindow[1] and now - inWindow[1] >= 1 - 1e-6 do -- (a sliding second: the step exactly 1 s back is out)
+			table.remove(inWindow, 1)
+		end
+		worst = math.max(worst, #inWindow)
+	end
+	check(worst <= 12, `six players: at most 12 a second from everyone (saw {worst})`)
+	local chops = SoundRules.OtherSwings(OTHERS)
+	local chopShown = 0
+	for i = 0, 9 do -- fast chops at 2.5 a second: under the cap, so only the every-other rule counts
+		if chops:Allow(i * 0.4, "c", true, 10, 70) then
+			chopShown += 1
+		end
+	end
+	check(chopShown == 5, `of a player's fast chops, every second one ({chopShown} of 10)`)
+	local single = SoundRules.OtherSwings(OTHERS)
+	local slowShown = 0
+	for i = 0, 9 do
+		if single:Allow(i * 0.5, "s", false, 10, 70) then
+			slowShown += 1
+		end
+	end
+	check(slowShown == 10, "single swings at 2 a second: every one")
+	single:Forget("s")
+	check(single.players.s == nil and single.chops.s == nil, "Forget (they left) drops their counts")
+
 	-- The hover tick (HoverClick.client): an uploaded sound, very quiet, at most one every 0.08 s
 	local hover = AudioConfig.Ui.Hover
 	check(hover ~= nil and type(hover.Id) == "string" and string.match(hover.Id, "^rbxassetid://%d+$") ~= nil, "Ui.Hover has an uploaded id")

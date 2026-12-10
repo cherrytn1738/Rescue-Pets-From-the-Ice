@@ -19,6 +19,9 @@ swing rules; the tier's pitch and body level: SwingRules.Curve. Each cue plays n
    (a hit's Db: every layer that much quieter: Auto Pick's own swing)
  * SwingSounds.Fizzle(tier, note)        the Rhythm Streak broke: three notes falling from the one it had (semitones)
  * SwingSounds.Chord(tier)               a final blow during a streak: the resolving chord in the streak's key
+ * SwingSounds.Other(familyName, tier, note?, at)   another player's contact (section 11): their family's impact only,
+                                          AudioConfig.Swing.Others.Db quieter, 3D at the contact (gone by its RollOffMax),
+                                          at the tier's pitch and their streak's note; the old Tap until it's uploaded
  * SwingSounds.Ready(familyName) -> boolean   the family's impact can play (uploaded)
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -122,6 +125,21 @@ function SwingSounds.Tick(): boolean
 	end
 	play("CrystalTink", MIX.Tink.Db - 3, SoundRules.Pitch(1.12, 0.02, math.random))
 	return true
+end
+
+function SwingSounds.Other(familyName: string?, tier: number?, note: number?, at: Vector3)
+	local others = MIX.Others
+	local options = { RollOffMin = others.RollOffMin, RollOffMax = others.RollOffMax }
+	local name = "Impact" .. (familyName or "Pick")
+	if ready(name) then
+		local speed = SwingRules.Curve(tier).ImpactPitch * (if note then SoundRules.Semitones(note) else 1)
+		options.Volume = SoundRules.Level(MIX.Impact.Db + others.Db, MIX, math.random) -- (the cue's Volume is 1)
+		options.Speed = SoundRules.Pitch(speed, if note then MIX.Impact.StreakJitter else MIX.Impact.Jitter, math.random)
+		Audio.PlayAt(name, at, options)
+	else
+		options.Volume = SoundRules.Gain(others.Db)
+		Audio.PlayAt("Tap", at, options)
+	end
 end
 
 function SwingSounds.FinisherWhoosh(tier: number?): boolean

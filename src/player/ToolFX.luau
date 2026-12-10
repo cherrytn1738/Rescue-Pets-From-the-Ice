@@ -5,6 +5,9 @@ ToolFX (client): the tools' extras (docs/GAME_DESIGN.md, "The tools' look"), on 
    magical tool, on top; in the tier's spark colour) and a drill's bit spinning on the hit. Your own swings call ToolFX.Trail / ToolFX.SpinBit from PickSwing; other players'
    swings are seen through their Animator (AnimationPlayed fires on every client for a character's animations, which
    replicate from its owner), so everyone sees them with no network traffic of ours.
+ * Their contact (SWING_SPEC section 11): the swing's "Contact" marker (or, if a marker never comes, its ImpactAt),
+   once per swing (its Heavy blend plays two tracks), hands the hit to ToolFX.OnOtherContact's callback (TapFeedback:
+   the chips and the impact): callback(character, tool, familyName, tier, chop, finisher).
  * The magical tiers (IceLooks.ToolMagic): a soft light in the tool's colour; tiers 6-18 a themed hit effect at the
    strike (ToolFX.Hit, from TapFeedback: IceLooks.MagicHits, IceLooks.ToolHit) and the held aura (ToolAura), which
    flares on every hit and on the "New tool!" moment.
@@ -21,6 +24,7 @@ local TweenService = game:GetService("TweenService")
 local EffectsConfig = require(ReplicatedStorage.EffectsConfig)
 local IceLooks = require(ReplicatedStorage.IceLooks)
 local SwingConfig = require(ReplicatedStorage.SwingConfig)
+local SwingAnimations = require(ReplicatedStorage.SwingAnimations)
 local SwingRules = require(ReplicatedStorage.SwingRules)
 local UpgradeConfig = require(ReplicatedStorage.UpgradeConfig)
 local Banners = require(script.Parent.Banners)
@@ -273,15 +277,49 @@ for name, id in SwingConfig.AnimationIds.R15 do
 		variantOf["rbxassetid://" .. id] = name
 	end
 end
+-- Studio: the animations every client builds from the poses (SwingAnimations.StudioBuilt: the same ids everywhere)
+local studioNamed = false
+local function nameOf(animation: Animation): string?
+	if not studioNamed then
+		studioNamed = true
+		for name, id in SwingAnimations.StudioBuilt() do
+			variantOf[id] = name
+		end
+	end
+	return variantOf[animation.AnimationId]
+end
 local swingOf = {} -- [variant] = the family it belongs to (its Heavy set and fast chops too: the same timeline as theirs)
 local chopOf = {} -- [fast chop] = its family's chop timeline
-for _, family in SwingConfig.Families do
+local finisherOf = {} -- [finisher] = its family, on the finisher's timeline
+local familyNameOf = {} -- [family or its timeline] = the family's name
+for familyName, family in SwingConfig.Families do
+	familyNameOf[family] = familyName
 	for _, swing in { family, family.Heavy } do
 		for _, variant in swing.Variants do
 			swingOf[variant] = family
 		end
 	end
 	chopOf[family.Fast.Left], chopOf[family.Fast.Right] = family.Fast, family.Fast
+	familyNameOf[family.Fast] = familyName
+	if family.Finisher then
+		local timeline = setmetatable({ WindUpEnd = family.Finisher.WindUpEnd, ImpactAt = family.Finisher.ImpactAt }, { __index = family })
+		finisherOf[family.Finisher.Name] = timeline
+		familyNameOf[timeline] = familyName
+	end
+end
+
+local otherContact = nil -- TapFeedback's: (character, tool, familyName, tier, chop, finisher)
+function ToolFX.OnOtherContact(callback)
+	otherContact = callback
+end
+local lastContact = {} -- [character] = os.clock() of its last contact handed on (one per swing: the Heavy blend's two tracks)
+-- Studio: a BindableEvent under this module, fired at each other player's contact (character name, variant, by its
+-- marker?, the track's speed just after: their hit-stop replicating), for the 2-player test.
+local contactProbe = nil
+if RunService:IsStudio() then
+	contactProbe = Instance.new("BindableEvent")
+	contactProbe.Name = "OtherContact"
+	contactProbe.Parent = script
 end
 
 local lastSwing = {} -- [character] = os.clock() of its latest swing
@@ -293,8 +331,9 @@ local function watchSwings(character: Model)
 	end
 	animator.AnimationPlayed:Connect(function(track: AnimationTrack)
 		local animation = track.Animation
-		local variant = animation and variantOf[animation.AnimationId]
-		local family = variant and (swingOf[variant] or chopOf[variant])
+		-- (by its uploaded id, or in Studio its build's; your own Animations, in the Studio stand-ins, by their name)
+		local variant = animation and (nameOf(animation) or animation.Name)
+		local family = variant and (swingOf[variant] or chopOf[variant] or finisherOf[variant])
 		local tool = character:FindFirstChild(ToolFX.ToolName)
 		if not family or not tool then
 			return
@@ -314,6 +353,42 @@ local function watchSwings(character: Model)
 			if current() then
 				ToolFX.SpinBit(tool)
 				ToolAura.Flare(tool, "Hit")
+			end
+		end)
+		-- the contact: at the marker (it comes with their hit-stop's timing), or ImpactAt plus a moment if none comes
+		local done = false
+		local function contact(byMarker: boolean)
+			if done then
+				return
+			end
+			done = true
+			local now = os.clock()
+			if now - (lastContact[character] or -math.huge) < 0.05 or not tool.Parent then
+				return
+			end
+			lastContact[character] = now
+			if otherContact then
+				local tier = tool:GetAttribute("Tier")
+				task.spawn(otherContact, character, tool, familyNameOf[family], if type(tier) == "number" then tier else 1,
+					chopOf[variant] ~= nil, finisherOf[variant] ~= nil)
+			end
+			if contactProbe then
+				task.delay(0.02, function()
+					contactProbe:Fire(character.Name, variant, byMarker, track.Speed)
+				end)
+			end
+		end
+		local marker
+		marker = track:GetMarkerReachedSignal("Contact"):Connect(function()
+			marker:Disconnect()
+			contact(true)
+		end)
+		task.delay(math.max(0, family.ImpactAt - startAt) / speed + 0.15, function()
+			if marker.Connected then
+				marker:Disconnect()
+			end
+			if track.IsPlaying or current() then -- (a swing cut off before its contact by the next: that one's contact)
+				contact(false)
 			end
 		end)
 	end)
@@ -496,6 +571,7 @@ function ToolFX.Start()
 	Players.PlayerRemoving:Connect(function(owner)
 		if owner.Character then
 			lastSwing[owner.Character] = nil
+			lastContact[owner.Character] = nil
 		end
 	end)
 	-- reduced effects on or off: every tool's light follows

@@ -11,7 +11,8 @@ name AudioConfig doesn't list, or an entry without an id, plays nothing.
  * Audio.Preload()             loads every sound up front (done when a client starts).
  * Audio.Stop(name, seconds?)  stops a playing 2D cue (fading over seconds).
  * Audio.Hush(seconds)         no sound effect starts for that long (the grand reveal's silence).
- * Audio.PlayAt(name, where)   a sound effect at a point or part in the world (3D; louder near).
+ * Audio.PlayAt(name, where, options?)   a sound effect at a point or part in the world (3D; louder near). options:
+                               Volume and Speed as for Play, RollOffMin / RollOffMax (studs) in place of the entry's.
  * Audio.Group(kind)           the "Music" or "SFX" SoundGroup.
  * Audio.Preview(setting, v)   a volume while its slider is dragged, before the server has it.
  * Audio.DuckMusic(db?)        turns the music down by db (the roulette reveal: -8), nil = back up;
@@ -308,7 +309,7 @@ function Audio.Preload()
 end
 
 -- where: a BasePart (the sound follows it) or a Vector3.
-function Audio.PlayAt(name: string, where: BasePart | Vector3)
+function Audio.PlayAt(name: string, where: BasePart | Vector3, options: { Volume: number?, Speed: number?, RollOffMin: number?, RollOffMax: number? }?)
 	if os.clock() < hushUntil then
 		return
 	end
@@ -328,9 +329,10 @@ function Audio.PlayAt(name: string, where: BasePart | Vector3)
 		holder.Parent = Workspace.Terrain
 	end
 	local sound = newSound(entry, name, soundId)
-	sound.PlaybackSpeed = speedOf(entry, nil)
-	sound.RollOffMinDistance = entry.RollOffMin or 12
-	sound.RollOffMaxDistance = entry.RollOffMax or 160
+	sound.Volume = (entry.Volume or 0.5) * (options and options.Volume or 1)
+	sound.PlaybackSpeed = speedOf(entry, options)
+	sound.RollOffMinDistance = options and options.RollOffMin or entry.RollOffMin or 12
+	sound.RollOffMaxDistance = options and options.RollOffMax or entry.RollOffMax or 160
 	sound.Parent = holder or where
 	sound.TimePosition = entry.StartAt or 0
 	sound:Play()

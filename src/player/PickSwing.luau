@@ -74,19 +74,11 @@ local buffer = SwingRules.Buffer(SwingConfig.Rhythm)
 local overrides = {} -- [animation name] = temporary id
 local timeScale = 1
 local forcedVariant: string? = nil
-local studioBuilt = nil -- (Studio, StudioBuildsPoses) [animation name] = the temporary id of its build
 local holdTrack: AnimationTrack? = nil
 
 -- Studio: every animation built from SwingConfig's poses, registered once (SwingConfig.StudioBuildsPoses).
 local function studioBuilds()
-	if studioBuilt or not (RunService:IsStudio() and SwingConfig.StudioBuildsPoses) then
-		return studioBuilt or {}
-	end
-	studioBuilt = {}
-	for name, frames in SwingConfig.R15 do
-		studioBuilt[name] = SwingAnimations.Register(name, frames)
-	end
-	return studioBuilt
+	return SwingAnimations.StudioBuilt()
 end
 
 local function tracksFor(character: Model)

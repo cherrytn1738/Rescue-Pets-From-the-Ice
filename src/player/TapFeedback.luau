@@ -294,14 +294,16 @@ end
 
 -- Ice chips off the point you hit, a little crystal spray and your tool's sparks (the doc's "Every hit"): the glint and
 -- a magical tool's burst at once, the pieces once the hit-stop (`hold` seconds) is over, ChipBoost times faster.
-local function chips(view, point: Vector3, normal: Vector3, hold: number?)
+local function chips(view, point: Vector3, normal: Vector3, hold: number?, other: { Crystal: Color3, Spark: Color3, Impact: any, Tier: number, Share: number }?)
 	local block = view.block
 	local camera = workspace.CurrentCamera
 	local toCamera = camera.CFrame.Position - point
 	toCamera = if toCamera.Magnitude > 0 then toCamera.Unit else normal
 	local out = (normal + toCamera * CHIPS.TowardCamera).Unit
 	local at = point + normal * 0.15
-	glint(at)
+	if not other then
+		glint(at)
+	end
 	local function direction(): Vector3
 		local stray = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 2 * CHIPS.Spread
 		return (out + stray + Vector3.new(0, 0.35, 0)).Unit
@@ -310,17 +312,23 @@ local function chips(view, point: Vector3, normal: Vector3, hold: number?)
 	local function speed(): number
 		return (CHIPS.Speed[1] + math.random() * (CHIPS.Speed[2] - CHIPS.Speed[1])) * boost
 	end
-	local crystal, spark, impact, tier = colours()
+	local crystal, spark, impact, tier
+	if other then
+		crystal, spark, impact, tier = other.Crystal, other.Spark, other.Impact, other.Tier
+	else
+		crystal, spark, impact, tier = colours()
+		ToolFX.Hit(tier, at, out) -- (a magical tool's themed burst: fire, lightning, stars...)
+	end
+	local share = if other then other.Share else 1
 	local colour = block.Color
-	ToolFX.Hit(tier, at, out) -- (a magical tool's themed burst: fire, lightning, stars...)
 	local function burst()
-		for _ = 1, Effects.Count(math.round(CHIPS.Chips * impact.Chips)) do
+		for _ = 1, Effects.Count(math.round(CHIPS.Chips * impact.Chips * share)) do
 			emit("Chip", at, direction() * speed(), Vector3.one * (0.25 + math.random() * 0.3) * impact.ChipSize, colour, Enum.Material.Ice)
 		end
-		for _ = 1, Effects.Count(CHIPS.Crystals) do
+		for _ = 1, Effects.Count(math.round(CHIPS.Crystals * share)) do
 			emit("Crystal", at, direction() * speed() * 0.8 + Vector3.new(0, 6, 0), Vector3.one * 0.32, crystal, Enum.Material.Neon)
 		end
-		for _ = 1, Effects.Count(math.round(CHIPS.Sparks * impact.Sparks)) do
+		for _ = 1, Effects.Count(math.round(CHIPS.Sparks * impact.Sparks * share)) do
 			emit("Spark", at, direction() * speed() * 1.4, Vector3.new(0.1, 0.1, 0.65), spark, Enum.Material.Neon)
 		end
 	end
@@ -672,6 +680,63 @@ function TapFeedback.AutoRide(id: number, hit)
 	end)
 	tapped:Fire()
 end
+
+-- Another player's swing contact (SWING_SPEC section 11; ToolFX hands it over at their Contact marker): on their own
+-- block, their tool's tip within SwingConfig.Others.Reach of it, through SoundRules.OtherSwings (distance, rates,
+-- fast chops): Others.Chips of the burst you'd see from their tool (a finisher's twice that), and the impact as a 3D
+-- sound at their streak's note.
+local OTHERS = SwingConfig.Others
+local otherGate = SoundRules.OtherSwings(OTHERS)
+local lastOtherContact = {} -- [player] = os.clock() of their last contact shown
+local function otherContact(character: Model, tool: Tool, familyName: string?, tier: number, chop: boolean, finisher: boolean)
+	-- (the marker fires during the animation step, while the tool's parts are still where the last frame left them:
+	-- read the tip once this frame's pose is applied)
+	RunService.PreRender:Wait()
+	local owner = Players:GetPlayerFromCharacter(character)
+	local plotIndex = owner and owner:GetAttribute("PlotIndex")
+	local view = type(plotIndex) == "number" and IceBlocks.View(plotIndex)
+	if not view or not view.present or not view.block then
+		return
+	end
+	local tipAttachment = tool:FindFirstChild("Tip", true)
+	local tip = if tipAttachment and tipAttachment:IsA("Attachment") then tipAttachment.WorldPosition else nil
+	if not tip then
+		return
+	end
+	local point, normal = TapFeedback.ContactPoint(view.block, tip)
+	if (tip - point).Magnitude > OTHERS.Reach then
+		return -- (a swing in the air: walking, or out of reach)
+	end
+	local camera = workspace.CurrentCamera
+	local distance = (camera.CFrame.Position - point).Magnitude
+	if not otherGate:Allow(os.clock(), owner, chop, distance, EffectsConfig.Rules.OtherPlotDistance) then
+		return
+	end
+	local look = UpgradeConfig.ToolLook(tier)
+	local swing = SwingConfig.Swing(familyName or (look and look.Family), tier)
+	local curve = SwingRules.Curve(tier)
+	chips(view, point, normal, nil, {
+		Crystal = IceLooks.CrystalColour(0),
+		Spark = IceLooks.ToolSparks[tier] or IceLooks.ToolSparks[1],
+		Impact = { Chips = swing.Impact.Chips * curve.ChipCount * (if finisher then 2 else 1), ChipSize = swing.Impact.ChipSize * curve.ChipSize, Sparks = swing.Impact.Sparks * curve.ChipCount },
+		Tier = tier,
+		Share = OTHERS.Chips,
+	})
+	-- their streak's note: the server's StreakStep, but 0 once their last contact is older than the break gap (the
+	-- server only updates it with their next batch)
+	local now = os.clock()
+	local step = owner:GetAttribute("StreakStep")
+	if type(step) ~= "number" or now - (lastOtherContact[owner] or -math.huge) > SwingConfig.Streak.BreakGap then
+		step = 0
+	end
+	lastOtherContact[owner] = now
+	SwingSounds.Other(familyName, tier, SwingRules.StreakNote(step, SwingConfig.Streak), point)
+end
+ToolFX.OnOtherContact(otherContact)
+Players.PlayerRemoving:Connect(function(owner)
+	otherGate:Forget(owner)
+	lastOtherContact[owner] = nil
+end)
 
 function TapFeedback.Streak(): number
 	return streak

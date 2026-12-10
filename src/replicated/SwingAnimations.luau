@@ -11,6 +11,10 @@ SwingAnimations: turns SwingConfig's pose tables into KeyframeSequences (R15). T
                                          in a frame's Markers. A hold (SwingConfig.IsHold) loops at Movement priority;
                                          the swings and stances play once at Action
  * SwingAnimations.Register(name, frames) -> string?   (Studio only) the temporary id of a fresh build, or nil
+ * SwingAnimations.StudioBuilt() -> { [name] = id }   (Studio, SwingConfig.StudioBuildsPoses) every animation built
+                                         from the poses and registered, once per client (PickSwing plays them). A
+                                         build's id is a hash of its content, the same on every client, so ToolFX
+                                         names other players' swings by it too.
 ]]
 local KeyframeSequenceProvider = game:GetService("KeyframeSequenceProvider")
 local RunService = game:GetService("RunService")
@@ -88,6 +92,18 @@ function SwingAnimations.Register(name: string, frames): string?
 		return nil
 	end
 	return id
+end
+
+local studioBuilt = nil
+function SwingAnimations.StudioBuilt(): { [string]: string }
+	if studioBuilt or not (RunService:IsStudio() and SwingConfig.StudioBuildsPoses) then
+		return studioBuilt or {}
+	end
+	studioBuilt = {}
+	for name, frames in SwingConfig.R15 do
+		studioBuilt[name] = SwingAnimations.Register(name, frames)
+	end
+	return studioBuilt
 end
 
 return SwingAnimations
