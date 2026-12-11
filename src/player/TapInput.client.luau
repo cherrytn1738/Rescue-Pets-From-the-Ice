@@ -195,6 +195,11 @@ local function autoContact(id: number)
 	return function(hit)
 		hit = hit or {}
 		hit.AutoId, hit.Db, hit.Multiplier = id, AUTO.Db, 1
+		if hit.Family == nil then
+			-- (the frost pick: the held tool's sounds, as every Auto Pick contact; the pick's with none in hand)
+			local family, tier = heldSwing()
+			hit.Family, hit.Tier = family or "Pick", tier or 1
+		end
 		TapFeedback.Contact(hit, true, true)
 		if contactEvent then
 			contactEvent:Fire(true, true, SwingReach.Distance(), if hit.Frost then "Frost" else "Auto")

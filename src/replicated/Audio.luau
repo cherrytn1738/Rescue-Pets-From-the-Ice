@@ -336,6 +336,12 @@ function Audio.Preload()
 		pcall(ContentProvider.PreloadAsync, ContentProvider, sounds, function(contentId: string, status: Enum.AssetFetchStatus)
 			fetched[assetNumber(contentId)] = status
 		end)
+		-- (and a file fetched but that can't play as a sound counts as failed too)
+		for _, sound in sounds do
+			if not sound.IsLoaded and fetched[assetNumber(sound.SoundId)] == Enum.AssetFetchStatus.Success then
+				fetched[assetNumber(sound.SoundId)] = Enum.AssetFetchStatus.Failure
+			end
+		end
 	end)
 end
 
