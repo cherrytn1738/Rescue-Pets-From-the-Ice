@@ -63,4 +63,6 @@ store-assets/launch/video/raw/
 
 # Review recordings and sound previews stay on disk, not in Git (their contact sheets and notes are committed)
 store-assets/visual-review/**/*.mp4
+# Every video stays on disk, out of Git (the store video too: store-assets/launch/video/, made by tools/make_store_video.py)
+*.mp4
 store-assets/visual-review/**/*.wav
