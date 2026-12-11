@@ -89,7 +89,7 @@ return function(sources)
 		modules[name] = chunk()
 		return modules[name]
 	end
-	for _, name in { "BuildingConfig", "CreatureConfig", "LayerConfig", "RebirthConfig", "UpgradeConfig", "GameConfig", "NumberFormat", "LuckConfig", "VariantConfig", "VariantRules", "TitleConfig", "TitleRules", "EconomyRules", "SwingConfig" } do
+	for _, name in { "BuildingConfig", "CreatureConfig", "LayerConfig", "RebirthConfig", "UpgradeConfig", "GameConfig", "NumberFormat", "LuckConfig", "VariantConfig", "VariantRules", "TitleConfig", "TitleRules", "EconomyRules", "SwingTuning", "SwingConfig" } do
 		loadPure(name)
 	end
 	local UpgradeConfig, SwingConfig = modules.UpgradeConfig, modules.SwingConfig
@@ -173,6 +173,19 @@ return function(sources)
 
 	PickService.Refresh(player)
 	check(heldTool(character) == tool, "refreshing again keeps the same tool (no flicker)")
+
+	-- The grip: Roblox's RightGrip weld goes on the hand's own RightGripAttachment (the swings are designed for it).
+	local hand = node("RightHand", "MeshPart", character)
+	local gripAt = node("RightGripAttachment", "Attachment", hand)
+	gripAt.CFrame = CFrame.new(-0.044, -0.042, -0.048) * CFrame.Angles(-math.pi / 2, 0, 0)
+	local weld = node("RightGrip", "Weld", hand)
+	weld.C0 = CFrame.new(0, -0.2, 0) * CFrame.Angles(-math.pi / 2, 0, 0)
+	PickService.Refresh(player)
+	check(weld.C0 == gripAt.CFrame and heldTool(character) == tool, "a grip weld off the hand's RightGripAttachment is put on it (the tool kept)")
+	weld.C0 = gripAt.CFrame
+	PickService.Refresh(player)
+	check(weld.C0 == gripAt.CFrame, "...and one on it is left alone")
+	hand:Destroy()
 
 	tool.Parent = player:FindFirstChildOfClass("Backpack")
 	PickService.Refresh(player)

@@ -427,10 +427,12 @@ function IceBlockLook.SetCreature(view)
 	look.revealed = -1
 end
 
--- A tap on this block: squash and recover (restarts, never stacks).
-function IceBlockLook.Hit(view)
+-- A tap on this block: squash and recover (restarts, never stacks). hold: the swing's hit-stop (seconds): the block
+-- squashes at once and holds it until the stop ends, then recovers.
+function IceBlockLook.Hit(view, hold: number?)
 	if view.look then
 		view.look.squashAt = os.clock()
+		view.look.squashHold = hold or 0
 	end
 end
 
@@ -488,6 +490,109 @@ function IceBlockLook.BreakChunks(view, stage: number)
 	end
 end
 
+-- The final blow's crack burst (SWING_SPEC section 10; IceBlocks.FinalBurst, at your predicted final blow's contact):
+-- the block flashes white, its crack lines glow and it splits along its pre-cut pieces, each IceLooks.New.Burst.Split
+-- studs out from the middle; they hold there, following the block (its tremble: Update), until the server's rescue
+-- flings them (Shatter) or doesn't come (CloseBurst). False: no kit look, or a burst already holds.
+local BURST = SETTINGS.Burst
+function IceBlockLook.CrackBurst(view): boolean
+	local look = view.look
+	local source = kit()
+	if not look or not source or look.burst then
+		return false
+	end
+	local pivot = view.block.CFrame * CFrame.new(0, -look.height / 2, 0)
+	local middle = Vector3.new(0, look.height / 2, 0) -- (the block's centre, in the pivot's space)
+	local folder = make("Folder", look.folder, { Name = "CrackBurst" })
+	local burst = { folder = folder, pieces = {}, at = os.clock(), closing = nil, glows = {} }
+	for _, template in source:GetChildren() do
+		if template:IsA("BasePart") and string.match(template.Name, "^IcePiece") then
+			local part = template:Clone()
+			part.Size = template.Size * look.scale * BURST.PieceScale
+			part.Transparency = 0
+			if part.TextureID ~= "" then
+				part.TextureID = look.atlas
+			end
+			part.Anchored = true
+			part.CanCollide, part.CanQuery, part.CanTouch = false, false, false
+			part.CastShadow = false
+			local offset = CFrame.new(template.Position * look.scale) * template.CFrame.Rotation
+			local out = offset.Position - middle
+			out = if out.Magnitude > 0.05 then out.Unit else Vector3.yAxis
+			part.CFrame = pivot * offset
+			part.Parent = folder
+			table.insert(burst.pieces, { part = part, offset = offset, out = out })
+		end
+	end
+	if #burst.pieces == 0 then
+		folder:Destroy()
+		return false
+	end
+	-- the crack lines, glowing (copies a hair bigger, so they show on the split pieces' faces)
+	for _, crack in look.cracks do
+		local glow = crack:Clone()
+		glow.Name = "CrackGlow"
+		glow.TextureID = ""
+		glow.Material = Enum.Material.Neon
+		glow.Color = BURST.CrackColour
+		glow.Transparency = 0
+		glow.Size = crack.Size * BURST.CrackGrow
+		glow.LocalTransparencyModifier = 0
+		glow.Parent = folder
+		local index = table.find(look.parts, crack)
+		table.insert(burst.glows, { part = glow, offset = if index then look.offsets[index] else CFrame.identity })
+	end
+	-- the white flash: a Highlight's fill over the pieces, fading
+	burst.flash = make("Highlight", folder, { Name = "BurstFlash", Adornee = folder, DepthMode = Enum.HighlightDepthMode.Occluded,
+		FillColor = Color3.new(1, 1, 1), FillTransparency = 0, OutlineTransparency = 1 })
+	look.burst = burst
+	look.lastPivot = nil -- (placed on the next Update)
+	return true
+end
+
+-- No rescue came for the burst: the pieces close back together over CloseSeconds and the block is whole again, with a
+-- frost shimmer (a pale Highlight fading).
+function IceBlockLook.CloseBurst(view)
+	local look = view.look
+	local burst = look and look.burst
+	if not burst or burst.closing then
+		return
+	end
+	burst.closing = os.clock()
+	task.delay(BURST.CloseSeconds, function()
+		if look.burst ~= burst then
+			return
+		end
+		look.burst = nil
+		burst.folder:Destroy()
+		look.hidden = nil -- (shown again on the next Update)
+		look.lastPivot = nil
+		if look.folder.Parent then
+			local shimmer = make("Highlight", look.folder, { Name = "FrostShimmer", Adornee = look.folder,
+				DepthMode = Enum.HighlightDepthMode.Occluded, FillColor = BURST.ShimmerColour, FillTransparency = 0.45,
+				OutlineColor = BURST.ShimmerColour, OutlineTransparency = 0.3 })
+			local started = os.clock()
+			local connection
+			connection = RunService.RenderStepped:Connect(function()
+				local t = (os.clock() - started) / BURST.ShimmerSeconds
+				if t >= 1 or not shimmer.Parent then
+					connection:Disconnect()
+					shimmer:Destroy()
+					return
+				end
+				shimmer.FillTransparency = 0.45 + 0.55 * t
+				shimmer.OutlineTransparency = 0.3 + 0.7 * t
+			end)
+		end
+	end)
+end
+
+-- Whether a crack burst holds (not closing).
+function IceBlockLook.Bursting(view): boolean
+	local look = view.look
+	return look ~= nil and look.burst ~= nil and look.burst.closing == nil
+end
+
 -- The rescue: the block breaks into its own pre-cut pieces, flung out and fading; a rare block bursts in its aura colour.
 -- The pre-cut pieces burst out. slow (optional, 0-1): in slow motion (the rescue reveal's Legendary and Mythic): the
 -- pieces start at that speed and ease back to full speed over SLOW_EASE seconds, moved here (anchored) instead of by
@@ -504,23 +609,43 @@ function IceBlockLook.Shatter(view, slow: number?)
 	local centre = view.block.Position
 	local pieces = SETTINGS.Pieces
 	local flying = {}
-	for _, template in source:GetChildren() do
-		if template:IsA("BasePart") and string.match(template.Name, "^IcePiece") then
-			local part = chunkFrom(look, template, pivot)
-			local out = part.Position - centre
-			out = if out.Magnitude > 0.1 then out.Unit else Vector3.yAxis
-			local speed = pieces.Speed[1] + math.random() * (pieces.Speed[2] - pieces.Speed[1])
-			local velocity = Vector3.new(out.X, 0, out.Z) * speed + Vector3.new(0, pieces.Up[1] + math.random() * (pieces.Up[2] - pieces.Up[1]), 0)
-			local spin = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 9
-			if slow then
-				part.Anchored = true
-				table.insert(flying, { part = part, velocity = velocity, spin = spin })
-				fadeAway(part, pieces.Life + SLOW_EASE, pieces.FadeFrom + SLOW_EASE)
-			else
-				part.AssemblyLinearVelocity = velocity
-				part.AssemblyAngularVelocity = spin
-				fadeAway(part, pieces.Life, pieces.FadeFrom)
+	local parts = {}
+	local burst = look.burst
+	if burst then
+		-- (the crack burst's pieces, already split: they fly from where they are)
+		look.burst = nil
+		for _, piece in burst.pieces do
+			local part = piece.part
+			part.Size *= 0.94 / BURST.PieceScale
+			part.Anchored = false
+			part.CanCollide = true
+			Effects.DebrisGroup(part)
+			part.Parent = Effects.Folder()
+			Effects.Flying(part)
+			table.insert(parts, part)
+		end
+		burst.folder:Destroy()
+	else
+		for _, template in source:GetChildren() do
+			if template:IsA("BasePart") and string.match(template.Name, "^IcePiece") then
+				table.insert(parts, chunkFrom(look, template, pivot))
 			end
+		end
+	end
+	for _, part in parts do
+		local out = part.Position - centre
+		out = if out.Magnitude > 0.1 then out.Unit else Vector3.yAxis
+		local speed = pieces.Speed[1] + math.random() * (pieces.Speed[2] - pieces.Speed[1])
+		local velocity = Vector3.new(out.X, 0, out.Z) * speed + Vector3.new(0, pieces.Up[1] + math.random() * (pieces.Up[2] - pieces.Up[1]), 0)
+		local spin = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 9
+		if slow then
+			part.Anchored = true
+			table.insert(flying, { part = part, velocity = velocity, spin = spin })
+			fadeAway(part, pieces.Life + SLOW_EASE, pieces.FadeFrom + SLOW_EASE)
+		else
+			part.AssemblyLinearVelocity = velocity
+			part.AssemblyAngularVelocity = spin
+			fadeAway(part, pieces.Life, pieces.FadeFrom)
 		end
 	end
 	if slow and #flying > 0 then
@@ -600,11 +725,23 @@ function IceBlockLook.Update(view, present: boolean, stage: number, now: number,
 	local pivot = view.block.CFrame * CFrame.new(0, -height / 2, 0)
 	local squash = 0
 	if look.squashAt then
-		local t = (now - look.squashAt) / SETTINGS.TapSquash.Seconds
-		if t < 1 then
-			squash = SETTINGS.TapSquash.Amount * math.sin(math.pi * t)
+		local hold = look.squashHold or 0
+		local elapsed = now - look.squashAt
+		if hold > 0 then
+			-- (the hit-stop: squashed at once and held, then the second half of the usual squash's recovery)
+			local t = if elapsed < hold then 0 else (elapsed - hold) / (SETTINGS.TapSquash.Seconds / 2)
+			if t < 1 then
+				squash = SETTINGS.TapSquash.Amount * math.cos(math.pi / 2 * t)
+			else
+				look.squashAt = nil
+			end
 		else
-			look.squashAt = nil
+			local t = elapsed / SETTINGS.TapSquash.Seconds
+			if t < 1 then
+				squash = SETTINGS.TapSquash.Amount * math.sin(math.pi * t)
+			else
+				look.squashAt = nil
+			end
 		end
 	end
 	if squash == 0 and view.awaitTap and present then
@@ -631,7 +768,35 @@ function IceBlockLook.Update(view, present: boolean, stage: number, now: number,
 			look.auraBox.CFrame = view.block.CFrame
 		end
 	end
-	local hidden = math.max(if present then 0 else 1, view.fadeHidden or 0) -- (fading in after a grand reveal)
+	local burst = look.burst
+	if burst then
+		-- the crack burst: the pieces split apart (closing back: easing in), following the block; the flash fading
+		local now2 = os.clock()
+		local split = BURST.Split
+		if burst.closing then
+			local t = math.clamp((now2 - burst.closing) / BURST.CloseSeconds, 0, 1)
+			split *= 1 - t * t
+		else
+			split *= math.clamp((now2 - burst.at) / 0.04, 0, 1) -- (out in a blink)
+		end
+		local moved, frames = {}, {}
+		for _, piece in burst.pieces do
+			table.insert(moved, piece.part)
+			table.insert(frames, pivot * CFrame.new(piece.offset.Position + piece.out * split) * piece.offset.Rotation)
+		end
+		for _, glow in burst.glows do
+			table.insert(moved, glow.part)
+			table.insert(frames, pivot * glow.offset)
+		end
+		Workspace:BulkMoveTo(moved, frames, Enum.BulkMoveMode.FireCFrameChanged)
+		local flash = math.clamp((now2 - burst.at) / BURST.FlashSeconds, 0, 1)
+		burst.flash.FillTransparency = flash
+		local glowShare = if burst.closing then 1 else BURST.CrackHold + (1 - BURST.CrackHold) * (1 - flash)
+		for _, glow in burst.glows do
+			glow.part.Transparency = 1 - glowShare
+		end
+	end
+	local hidden = math.max(if present and not burst then 0 else 1, view.fadeHidden or 0) -- (fading in after a grand reveal; the burst's pieces stand in for the block)
 	if look.hidden ~= hidden then
 		look.hidden = hidden
 		for _, part in look.parts do

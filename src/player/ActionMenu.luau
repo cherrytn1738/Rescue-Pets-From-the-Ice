@@ -36,6 +36,9 @@ local CONFIRM_SECONDS = 4
 
 local ActionMenu = {}
 
+-- The plain tool look, for other Studio tools built beside these (the Swing Lab).
+ActionMenu.Look = { Font = FONT, Background = BG, Card = CARD, Field = FIELD, Good = GOOD, Bad = BAD, Text = TEXT, Muted = MUTED }
+
 -- Every menu built on this client (the debug menu and the admin window share this module). The
 -- right-edge toggle buttons slide left of whichever right-side window is open, so a button never
 -- sits on top of an open window; on a screen too narrow for that, they hide until it closes.

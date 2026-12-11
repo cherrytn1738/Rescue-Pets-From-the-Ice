@@ -111,8 +111,8 @@ return function(sources)
 	-- Exclusive tools: never weaker or stronger, kept through a rebirth -----------------------------------
 	check(#UpgradeConfig.ExclusiveTools == 2 and UpgradeConfig.ExclusiveById.FrostfangTwinblade.Tier == 19 and UpgradeConfig.ExclusiveById.AuroraScythe.Tier == 20,
 		"two exclusive tools, look tiers 19 and 20")
-	check(UpgradeConfig.ExclusiveById.FrostfangTwinblade.Family == "Sword" and UpgradeConfig.ExclusiveById.AuroraScythe.Family == "Axe"
-		and UpgradeConfig.ExclusiveById.AuroraScythe.SwingTier >= 14, "the Twinblade swings as a sword, the Scythe with the heavy axe swing")
+	check(UpgradeConfig.ExclusiveById.FrostfangTwinblade.Family == "Sword" and UpgradeConfig.ExclusiveById.AuroraScythe.Family == "Axe",
+		"the Twinblade swings as a sword, the Scythe as an axe (their look tiers weigh them past tier 18: SwingConfig.Swing)")
 	check(UpgradeConfig.ToolLook(19).Name == "Frostfang Twinblade" and UpgradeConfig.ToolLook(5).Name == "Steel Sword" and UpgradeConfig.ToolLook(21) == nil,
 		"ToolLook finds any tool's look by its tier")
 	local data = { Upgrades = { "Tool2", "Tool3", "Tool4", "Tool5" }, Buildings = {}, Pets = {}, Equipped = {}, BookSeen = {}, ExclusiveTools = {} }

@@ -99,6 +99,24 @@
    "sha256": "265f1881222bbe57096bcf3906f1920142cdc56f64afcc0c73fe44c0bcc58368",
    "updated": "2026-11-25T11:47:14+00:00"
   },
+  "CrescendoBloom.ogg": {
+   "assetId": "87866886750781",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "cf98c43bc7298efc151e9418f8012436cc38509949ea1ca9fd4f3f1e8b01f529",
+   "updated": "2026-12-11T04:47:01+00:00"
+  },
+  "CrescendoShimmer.ogg": {
+   "assetId": "94608053673074",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "e57b71809be5a406464e483a00bdecde075f6e1ae5624300e2e19d614bf64a68",
+   "updated": "2026-12-11T04:47:03+00:00"
+  },
   "CrystalTick.ogg": {
    "assetId": "139889104044428",
    "creator": {
@@ -125,6 +143,24 @@
    "moderationState": "Approved",
    "sha256": "0496fe905b84130fbcc98b46c169e356d701f4a589af189e953be5874121cfa3",
    "updated": "2026-12-05T11:07:57+00:00"
+  },
+  "FinisherImpact.ogg": {
+   "assetId": "115036848295131",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "068e558f729e20f69eb17ddbecdedd0745ac39aa11cc418c98ebae08efffbc94",
+   "updated": "2026-12-11T04:47:05+00:00"
+  },
+  "FinisherWhoosh.ogg": {
+   "assetId": "98612203964779",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "df38a875982152fe7a3314a2163ea76d6e9dc2f8bc1215eba36511015969cb97",
+   "updated": "2026-12-11T04:47:07+00:00"
   },
   "GoldenAlarm.ogg": {
    "assetId": "78520467096529",
@@ -260,6 +296,141 @@
    "moderationState": "Approved",
    "sha256": "042bfa8b7137be32e30a75ba894f9c0a4cc895ad26e7db04eb50a5d4a4cc5d3a",
    "updated": "2026-11-27T10:00:28+00:00"
+  },
+  "ImpactAxe1.ogg": {
+   "assetId": "105272296779829",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "5c92faaa666c5a33114c67dd0c3f2b346cc4660c095a90fda998031ec3b14d8e",
+   "updated": "2026-12-11T04:47:09+00:00"
+  },
+  "ImpactAxe2.ogg": {
+   "assetId": "106726701146210",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "046356a40ba75bb01bbc69c8381752b6030c93883c127cafd225d3fb42f000a6",
+   "updated": "2026-12-11T04:47:11+00:00"
+  },
+  "ImpactAxe3.ogg": {
+   "assetId": "96638776937399",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "36ed483491ea4c4cad12dfd7c3a1fdddc6a26d9da0217aee010b192d825018b1",
+   "updated": "2026-12-11T04:47:14+00:00"
+  },
+  "ImpactHammer1.ogg": {
+   "assetId": "76315645136071",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "20da5e090cbcab296a23c00a4f887c4aab7ed146f89e8188e7c8c3d063428e9e",
+   "updated": "2026-12-11T04:47:16+00:00"
+  },
+  "ImpactHammer2.ogg": {
+   "assetId": "87339771866335",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "73d8bc2321ac556a2e16ad8df02ea6cf96f2829bb052f6f25910e1546205d0eb",
+   "updated": "2026-12-11T04:47:18+00:00"
+  },
+  "ImpactHammer3.ogg": {
+   "assetId": "75205443155960",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "9594cd19f02c80880a06531556b17cba88c230adf2468a7ac8bd4eacec80fd36",
+   "updated": "2026-12-11T04:47:20+00:00"
+  },
+  "ImpactPick1.ogg": {
+   "assetId": "89292533595660",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "1cbf2b6e4afb5be97cc6f11e470878dd03adc28d636c8dd474f2eaf5e18cce9a",
+   "updated": "2026-12-11T04:47:22+00:00"
+  },
+  "ImpactPick2.ogg": {
+   "assetId": "118605857801844",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "59328925349e394ed56fab1eb0126fa56b2e477ba68f33ed19f3afda4d93dab2",
+   "updated": "2026-12-11T04:47:24+00:00"
+  },
+  "ImpactPick3.ogg": {
+   "assetId": "121032052924169",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "b58d91c4c424c671da0297d67c5f1f3bc143cdb08c5fda6c8635c0a44c942987",
+   "updated": "2026-12-11T04:47:26+00:00"
+  },
+  "ImpactSpear1.ogg": {
+   "assetId": "111775881174732",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "f20d4185f7ccb9018c1955ba31646f6d1fb65f027378f2c9fb3bf5569d2bc26d",
+   "updated": "2026-12-11T04:47:28+00:00"
+  },
+  "ImpactSpear2.ogg": {
+   "assetId": "117382239526856",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "38e333a906bef1cb42218de47b3d5b10cca79ea2299c8bc437a4be640a479438",
+   "updated": "2026-12-11T04:47:30+00:00"
+  },
+  "ImpactSpear3.ogg": {
+   "assetId": "117005836795372",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "12be74cff71c842274937cf865bc006c93a20ad8ddc0735e7f033e11c854cb0b",
+   "updated": "2026-12-11T04:47:32+00:00"
+  },
+  "ImpactSword1.ogg": {
+   "assetId": "123514484975038",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "1b78742d3fc28c10ff78897ceb9e2fea031ddc913fabb54ddbe3f0df4fafee09",
+   "updated": "2026-12-11T04:47:34+00:00"
+  },
+  "ImpactSword2.ogg": {
+   "assetId": "118887150945039",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "c76bb1b20d9fc9fc5d3a4a58ca4b2626c79fa7cee5078d7663d843dcdaf08d9f",
+   "updated": "2026-12-11T04:47:37+00:00"
+  },
+  "ImpactSword3.ogg": {
+   "assetId": "115277883945744",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "c423feb2ad5e55c171978497c94d5147ba783e74a938457c7854ae57561d72df",
+   "updated": "2026-12-11T04:47:39+00:00"
   },
   "KeyA1.ogg": {
    "assetId": "89775708199501",
@@ -639,6 +810,51 @@
    "sha256": "d9510d9d8d58ba290ddab7e47c6f517e7d050eb111a6ef05175b370ed032baf0",
    "updated": "2026-11-25T11:47:20+00:00"
   },
+  "NoteAxe.ogg": {
+   "assetId": "101671070096722",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "a4593cc9dd4dfa4e8b6d98b86f678236c418fc032495dda6aa421284611384e3",
+   "updated": "2026-12-11T04:47:41+00:00"
+  },
+  "NoteHammer.ogg": {
+   "assetId": "126886245414247",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "590a04ca90c50421da00d6a799ddbcb9d6544c624d30fab4895eaf32c52aedb1",
+   "updated": "2026-12-11T04:47:43+00:00"
+  },
+  "NotePick.ogg": {
+   "assetId": "75828069684366",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "bbc882602298ece7750dc0f15d41d2edd5f81666e0dae03d51cc49e01f4ee153",
+   "updated": "2026-12-11T04:47:45+00:00"
+  },
+  "NoteSpear.ogg": {
+   "assetId": "127812339123700",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "68fdac623db658afd3632d024f2b5395f41a907b9781f28120f3f3f8364c865b",
+   "updated": "2026-12-11T04:47:47+00:00"
+  },
+  "NoteSword.ogg": {
+   "assetId": "85706401448861",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "f2df18e2bc691fcb48c3bcee9dfce2312b48131a6cf592e82bb775c20a924873",
+   "updated": "2026-12-11T04:47:49+00:00"
+  },
   "PresentOpen.ogg": {
    "assetId": "78347573352981",
    "creator": {
@@ -999,6 +1215,33 @@
    "sha256": "9be0e7d857cc0cc599c9fab91c86e8841a07629bbe5880f20a1ff081794f14cc",
    "updated": "2026-11-30T01:53:37+00:00"
   },
+  "SwingBody.ogg": {
+   "assetId": "75599504107671",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "75f6e2e9d6c8912db8b4eff654913f59909f6c576fe7c8a43efdc6287ab68fda",
+   "updated": "2026-12-11T04:47:51+00:00"
+  },
+  "SwingSparkle1.ogg": {
+   "assetId": "94103091702762",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "8abd531841c746741a766cb2564472b42370e38dc1f66d94c60e1084ad80b80c",
+   "updated": "2026-12-11T04:47:53+00:00"
+  },
+  "SwingSparkle2.ogg": {
+   "assetId": "104413633669335",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "e7e64f5fc0f2f6d8431818f39394180db39ae1b1b8a1a4bb9b42851134dc6484",
+   "updated": "2026-12-11T04:47:56+00:00"
+  },
   "TapIce1.ogg": {
    "assetId": "110301587734075",
    "creator": {
@@ -1074,6 +1317,51 @@
    "moderationState": "Approved",
    "sha256": "adeee97bf60aec5fc0b92fc969f50069e47236fda197070bcbf0f5e65581fe15",
    "updated": "2026-12-05T09:16:01+00:00"
+  },
+  "WhooshAxe.ogg": {
+   "assetId": "124401879857890",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "ecdcac879504cb4e44a7bfd8dd1b42bcbed282089c0ac91efaf1e7dee287ae12",
+   "updated": "2026-12-11T04:47:58+00:00"
+  },
+  "WhooshHammer.ogg": {
+   "assetId": "139478166471640",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "88e1796d7fdc6da78d66ac6115050d74a7af5ab5fdb4e2ea05d1dc894568f629",
+   "updated": "2026-12-11T04:48:00+00:00"
+  },
+  "WhooshPick.ogg": {
+   "assetId": "77521046049247",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "9915c0ca3a834de2cfd4d7a4e045db4cb6aec531d68c16ab96a4e85141aeafe4",
+   "updated": "2026-12-11T04:48:02+00:00"
+  },
+  "WhooshSpear.ogg": {
+   "assetId": "107422513057926",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "a4d9af3d5522e5ce1f371e42033c5321518170caea92a7483fa228a0b6bebe7e",
+   "updated": "2026-12-11T04:48:04+00:00"
+  },
+  "WhooshSword.ogg": {
+   "assetId": "140266210208069",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "5dd2ecdb14a8ec5210fa8bd1307ea891e6f65a6adaad61810aadcccc6ec6c1e8",
+   "updated": "2026-12-11T04:48:06+00:00"
   },
   "WindowClose.ogg": {
    "assetId": "123968088944203",

@@ -269,15 +269,16 @@ return function(sources)
 			check(math.abs(shape.X - pad.X) >= clear or math.abs(shape.Z - pad.Z) >= clear, where .. " is clear of the " .. building.Id .. " pad")
 		end
 	end
-	-- The invisible ring round the ice (IceBlocks): about 4 studs out from the biggest block, still on the mound, so it
-	-- never blocks the tap spot, the footpath or a pad; tall enough that nobody jumps over it.
+	-- The invisible ring round the ice (IceBlocks): about 1.5 studs out from the block (a character pressed against it
+	-- still stands within every tool's reach: SwingConfig.Reach), still on the mound, so it never blocks the tap spot,
+	-- the footpath or a pad; tall enough that nobody jumps over it.
 	local ring = MapConfig.BlockRing
 	loadPure("LuckConfig")
 	loadPure("LuckRules")
 	local tallest = loadPure("BlockRules").Height(500)
 	local biggest = tallest * loadPure("IceLooks").BlockWidthShare
 	local ringOut = biggest / 2 + ring.Gap + ring.Thickness
-	check(ring.Gap >= 3.5 and ring.Gap <= 5, "the ring stands about 4 studs out from the ice")
+	check(ring.Gap >= 1 and ring.Gap <= 2, "the ring stands about 1.5 studs out from the ice")
 	check(ringOut <= mound, "the ring stays on the mound, even round the biggest block")
 	check(ringOut + 2 < MapConfig.TapSpot.Z and ringOut < ground.Footpath.FromZ, "...clear of the tap spot and the footpath")
 	for _, building in modules.BuildingConfig.Buildings do

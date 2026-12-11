@@ -5,11 +5,17 @@ name AudioConfig doesn't list, or an entry without an id, plays nothing.
 
  * Audio.Play(name, options?)  a sound effect or UI sound, heard everywhere (2D). options: Volume (a
                                share of the entry's volume) and Speed (times the entry's speed). Returns
-                               whether it played (false in its Cooldown).
- * Audio.Preload()             loads every sound up front (done when a client starts).
+                               whether it played (false in its Cooldown), and the Sound (not for Layers).
+ * Audio.Fade(sound, seconds)  fades a Sound Audio.Play returned out and stops it (left alone if it has
+                               been played again meanwhile: the swing's voice cap and fast-rate cut-off).
+ * Audio.Preload()             loads every sound up front (done when a client starts). A file that fails to load (still
+                               in moderation, or refused) is never picked again: a cue plays its other files.
+ * Audio.Loaded(name) -> boolean   at least one of the cue's files has loaded (false until the preload has heard back):
+                               the swing's sounds check it, and play today's Tap in place of a cue that can't sound.
  * Audio.Stop(name, seconds?)  stops a playing 2D cue (fading over seconds).
  * Audio.Hush(seconds)         no sound effect starts for that long (the grand reveal's silence).
- * Audio.PlayAt(name, where)   a sound effect at a point or part in the world (3D; louder near).
+ * Audio.PlayAt(name, where, options?)   a sound effect at a point or part in the world (3D; louder near). options:
+                               Volume and Speed as for Play, RollOffMin / RollOffMax (studs) in place of the entry's.
  * Audio.Group(kind)           the "Music" or "SFX" SoundGroup.
  * Audio.Preview(setting, v)   a volume while its slider is dragged, before the server has it.
  * Audio.DuckMusic(db?)        turns the music down by db (the roulette reveal: -8), nil = back up;
@@ -95,12 +101,43 @@ local function idsOf(entry): { string }
 	return if type(entry.Id) == "string" and entry.Id ~= "" then { entry.Id } else {}
 end
 
+-- What the preload heard back for each file: [asset number] = Enum.AssetFetchStatus (Audio.Preload).
+local fetched = {}
+local function assetNumber(soundId: string): string
+	return string.match(soundId, "%d+") or soundId
+end
+local function failed(soundId: string): boolean
+	local status = fetched[assetNumber(soundId)]
+	return status == Enum.AssetFetchStatus.Failure or status == Enum.AssetFetchStatus.TimedOut
+end
+-- The variants that may play: every one but those that failed to load.
+local function playableIds(entry): { string }
+	local ids = idsOf(entry)
+	for _, soundId in ids do
+		if failed(soundId) then
+			local kept = {}
+			for _, other in ids do
+				if not failed(other) then
+					table.insert(kept, other)
+				end
+			end
+			return kept
+		end
+	end
+	return ids
+end
+
 local lastVariant = {} -- [name] = the variant played last (the next one differs)
 local shuffleBags = {} -- [cue name] = a SoundRules.ShuffleNext bag
 local function pickId(name: string, entry): string?
-	local ids = idsOf(entry)
+	local ids = playableIds(entry)
 	if #ids == 0 then
 		return nil
+	end
+	if entry.Bag then
+		-- (never among the last ones played: SoundRules.BagNext)
+		shuffleBags[name] = shuffleBags[name] or {}
+		return ids[SoundRules.BagNext(shuffleBags[name], #ids, math.random)]
 	end
 	if entry.Shuffle then
 		-- (a shuffled order: SoundRules.ShuffleNext)
@@ -172,17 +209,46 @@ function Audio.Mark(name: string, data)
 	logEvent({ Kind = "Mark", Name = name, Data = data })
 end
 
-local function playPooled(key: string, entry, options)
+local plays = setmetatable({}, { __mode = "k" }) -- [Sound] = how many times it has been played (Audio.Fade's guard)
+local fades = setmetatable({}, { __mode = "k" }) -- [Sound] = its fade-out tween in progress
+local function playPooled(key: string, entry, options): Sound?
 	local soundId = pickId(key, entry)
 	if not soundId then
-		return
+		return nil
 	end
 	local sound = voiceFor(key, entry, soundId)
+	if fades[sound] then
+		fades[sound]:Cancel()
+		fades[sound] = nil
+	end
+	plays[sound] = (plays[sound] or 0) + 1
 	sound.Volume = (entry.Volume or 0.5) * (options and options.Volume or 1)
 	sound.PlaybackSpeed = speedOf(entry, options)
 	sound.TimePosition = entry.StartAt or 0
 	sound:Play()
 	logEvent({ Kind = "Play", Name = key, Id = soundId, Volume = sound.Volume, Speed = sound.PlaybackSpeed, StartAt = entry.StartAt })
+	return sound
+end
+
+function Audio.Fade(sound: Sound, seconds: number)
+	local played = plays[sound]
+	if not sound.IsPlaying then
+		return
+	end
+	if fades[sound] then
+		fades[sound]:Cancel()
+	end
+	local tween = game:GetService("TweenService"):Create(sound, TweenInfo.new(math.max(seconds, 0.001)), { Volume = 0 })
+	fades[sound] = tween
+	tween.Completed:Connect(function(state)
+		if state == Enum.PlaybackState.Completed and plays[sound] == played then
+			sound:Stop()
+		end
+		if fades[sound] == tween then
+			fades[sound] = nil
+		end
+	end)
+	tween:Play()
 end
 
 -- A cue with Layers plays each layer together (a layer may start Delay seconds later), as one sound
@@ -226,13 +292,13 @@ function Audio.Stop(name: string, seconds: number?)
 	end
 end
 
-function Audio.Play(name: string, options: { Volume: number?, Speed: number? }?): boolean
+function Audio.Play(name: string, options: { Volume: number?, Speed: number? }?): (boolean, Sound?)
 	if os.clock() < hushUntil then
-		return false
+		return false, nil
 	end
 	local entry = cue(name)
 	if not entry or not allowed(name, entry) then
-		return false
+		return false, nil
 	end
 	if entry.Layers then
 		for index, layer in entry.Layers do
@@ -243,9 +309,9 @@ function Audio.Play(name: string, options: { Volume: number?, Speed: number? }?)
 			end
 		end
 	else
-		playPooled(name, entry, options)
+		return true, playPooled(name, entry, options)
 	end
-	return true
+	return true, nil
 end
 
 -- Loads every sound effect and UI sound up front, so the first tap or click isn't silent while it loads.
@@ -267,12 +333,33 @@ function Audio.Preload()
 		end
 	end
 	task.spawn(function()
-		pcall(ContentProvider.PreloadAsync, ContentProvider, sounds)
+		pcall(ContentProvider.PreloadAsync, ContentProvider, sounds, function(contentId: string, status: Enum.AssetFetchStatus)
+			fetched[assetNumber(contentId)] = status
+		end)
+		-- (and a file fetched but that can't play as a sound counts as failed too)
+		for _, sound in sounds do
+			if not sound.IsLoaded and fetched[assetNumber(sound.SoundId)] == Enum.AssetFetchStatus.Success then
+				fetched[assetNumber(sound.SoundId)] = Enum.AssetFetchStatus.Failure
+			end
+		end
 	end)
 end
 
+function Audio.Loaded(name: string): boolean
+	local entry = cue(name)
+	if not entry then
+		return false
+	end
+	for _, soundId in idsOf(entry) do
+		if fetched[assetNumber(soundId)] == Enum.AssetFetchStatus.Success then
+			return true
+		end
+	end
+	return false
+end
+
 -- where: a BasePart (the sound follows it) or a Vector3.
-function Audio.PlayAt(name: string, where: BasePart | Vector3)
+function Audio.PlayAt(name: string, where: BasePart | Vector3, options: { Volume: number?, Speed: number?, RollOffMin: number?, RollOffMax: number? }?)
 	if os.clock() < hushUntil then
 		return
 	end
@@ -292,9 +379,10 @@ function Audio.PlayAt(name: string, where: BasePart | Vector3)
 		holder.Parent = Workspace.Terrain
 	end
 	local sound = newSound(entry, name, soundId)
-	sound.PlaybackSpeed = speedOf(entry, nil)
-	sound.RollOffMinDistance = entry.RollOffMin or 12
-	sound.RollOffMaxDistance = entry.RollOffMax or 160
+	sound.Volume = (entry.Volume or 0.5) * (options and options.Volume or 1)
+	sound.PlaybackSpeed = speedOf(entry, options)
+	sound.RollOffMinDistance = options and options.RollOffMin or entry.RollOffMin or 12
+	sound.RollOffMaxDistance = options and options.RollOffMax or entry.RollOffMax or 160
 	sound.Parent = holder or where
 	sound.TimePosition = entry.StartAt or 0
 	sound:Play()

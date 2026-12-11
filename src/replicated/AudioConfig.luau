@@ -151,6 +151,40 @@ local Files = {
 	-- the daily calendar: the checkmark's stamp and the days 6-7 fanfare (make_sfx.py daily_stamp, daily_fanfare; original)
 	DailyStamp = id(72379580473229),
 	DailyFanfare = id(119771525811872),
+	-- the swings, style A (SWING_SPEC.md sections 13 and 14; AudioConfig.Swing below): synthesised by tools/make_sfx.py into
+	-- store-assets/audio/<Name>.ogg, uploaded as group 921449746 on 2026-12-10 (store-assets/audio/upload_manifest.json)
+	WhooshPick = id(77521046049247), -- make_sfx.py whoosh("Pick"); original, licence: the game's own
+	WhooshHammer = id(139478166471640), -- make_sfx.py whoosh("Hammer"); original, licence: the game's own
+	WhooshAxe = id(124401879857890), -- make_sfx.py whoosh("Axe"); original, licence: the game's own
+	WhooshSword = id(140266210208069), -- make_sfx.py whoosh("Sword"); original, licence: the game's own
+	WhooshSpear = id(107422513057926), -- make_sfx.py whoosh("Spear"); original, licence: the game's own
+	ImpactPick1 = id(89292533595660), -- make_sfx.py swing_impact("Pick", 1); original, licence: the game's own
+	ImpactPick2 = id(118605857801844), -- make_sfx.py swing_impact("Pick", 2); original, licence: the game's own
+	ImpactPick3 = id(121032052924169), -- make_sfx.py swing_impact("Pick", 3); original, licence: the game's own
+	ImpactHammer1 = id(76315645136071), -- make_sfx.py swing_impact("Hammer", 1); original, licence: the game's own
+	ImpactHammer2 = id(87339771866335), -- make_sfx.py swing_impact("Hammer", 2); original, licence: the game's own
+	ImpactHammer3 = id(75205443155960), -- make_sfx.py swing_impact("Hammer", 3); original, licence: the game's own
+	ImpactAxe1 = id(105272296779829), -- make_sfx.py swing_impact("Axe", 1); original, licence: the game's own
+	ImpactAxe2 = id(106726701146210), -- make_sfx.py swing_impact("Axe", 2); original, licence: the game's own
+	ImpactAxe3 = id(96638776937399), -- make_sfx.py swing_impact("Axe", 3); original, licence: the game's own
+	ImpactSword1 = id(123514484975038), -- make_sfx.py swing_impact("Sword", 1); original, licence: the game's own
+	ImpactSword2 = id(118887150945039), -- make_sfx.py swing_impact("Sword", 2); original, licence: the game's own
+	ImpactSword3 = id(115277883945744), -- make_sfx.py swing_impact("Sword", 3); original, licence: the game's own
+	ImpactSpear1 = id(111775881174732), -- make_sfx.py swing_impact("Spear", 1); original, licence: the game's own
+	ImpactSpear2 = id(117382239526856), -- make_sfx.py swing_impact("Spear", 2); original, licence: the game's own
+	ImpactSpear3 = id(117005836795372), -- make_sfx.py swing_impact("Spear", 3); original, licence: the game's own
+	NotePick = id(75828069684366), -- make_sfx.py swing_note("Pick"); original, licence: the game's own
+	NoteHammer = id(126886245414247), -- make_sfx.py swing_note("Hammer"); original, licence: the game's own
+	NoteAxe = id(101671070096722), -- make_sfx.py swing_note("Axe"); original, licence: the game's own
+	NoteSword = id(85706401448861), -- make_sfx.py swing_note("Sword"); original, licence: the game's own
+	NoteSpear = id(127812339123700), -- make_sfx.py swing_note("Spear"); original, licence: the game's own
+	SwingBody = id(75599504107671), -- make_sfx.py swing_body; original, licence: the game's own
+	SwingSparkle1 = id(94103091702762), -- make_sfx.py swing_sparkle(1); original, licence: the game's own
+	SwingSparkle2 = id(104413633669335), -- make_sfx.py swing_sparkle(2); original, licence: the game's own
+	FinisherWhoosh = id(98612203964779), -- make_sfx.py finisher_whoosh; original, licence: the game's own
+	FinisherImpact = id(115036848295131), -- make_sfx.py finisher_impact; original, licence: the game's own
+	CrescendoBloom = id(87866886750781), -- make_sfx.py crescendo_bloom; original, licence: the game's own
+	CrescendoShimmer = id(94608053673074), -- make_sfx.py crescendo_shimmer; original, licence: the game's own
 }
 AudioConfig.Files = Files
 
@@ -307,6 +341,83 @@ for _, style in { "A", "B" } do
 		AudioConfig.Sfx[`RevealBloom{style}{level}`] = { Id = Files[`RevealBloom{style}{level}`], Volume = BLOOM_VOLUMES[level], Cooldown = 0.2 }
 		AudioConfig.Sfx[`RevealQuick{style}{level}`] = { Id = Files[`RevealQuick{style}{level}`], Volume = QUICK_VOLUMES[level], Cooldown = 0.1 }
 	end
+end
+
+-- The swing's sounds (store-assets/visual-review/swings/SWING_SPEC.md, sections 13 and 14; SwingSounds plays them, the
+-- rules are SoundRules' swing rules; spec tests/SoundRules.spec.luau), in the palette's style A (chosen 2026-12-10 from
+-- store-assets/visual-review/swings-preview/sound-palette/): a crisp rounded "thock" and a short hard-candy crunch (the
+-- impact, unpitched), the family's marimba note (the only layer the Rhythm Streak's scale pitches), a soft low-mid
+-- thump on heavier tiers, a quiet tiny-bell sparkle after the hit. Original, made for this game by tools/make_sfx.py
+-- (swing_impact, swing_note, swing_body, swing_sparkle, finisher_whoosh, finisher_impact, crescendo_bloom,
+-- crescendo_shimmer; any layer can be a recording instead: store-assets/audio/recordings/README.md) into
+-- store-assets/audio/<Name>.ogg; licence: the game's own. Uploaded as the group on 2026-12-10 (their ids are in Files,
+-- each with its generator). A cue plays only the files that have loaded (Audio.Loaded: a file still in moderation, or
+-- refused, never plays); with none loaded, your contact plays today's Tap instead, so a swing is never silent.
+-- Every note is on C (do: each family's Note file is a C), so the streak's notes and the Crescendo's chords are the
+-- note file at 2^(semitones/12). Levels are dB from Reference (the Sound.Volume of 0 dB: the impact's -4 dB is today's
+-- tap, 0.4).
+AudioConfig.Swing = {
+	Reference = 0.63,
+	VolumeJitterDb = 1, -- every play: a random +-1 dB
+	-- at the strike's start; pitch jitter +-6%
+	Whoosh = { Db = -14, Jitter = 0.06 },
+	-- at contact: the family's 3 variants from a bag (never the last; with 4 or more, never the last two); +-3% pitch
+	-- (it never carries a note); at most Voices at once, a new one fades the oldest out over VoiceFade seconds
+	Impact = { Db = -4, Jitter = 0.03, Voices = 3, VoiceFade = 0.025 },
+	-- the family's marimba note at contact: the streak's note (do on a lone tap), no jitter; at most Voices at once
+	Note = { Db = -9, Voices = 3, VoiceFade = 0.025 },
+	-- a low-mid thump under the impact from the tier's weight SwingConfig.Weight.Body.From, its level from there
+	-- (FromDb) to tier 18 (ToDb); +-4% pitch
+	Body = { Jitter = 0.04 },
+	-- the tiny-bell sparkle DelayMin-DelayMax seconds after contact (in place of the old crackle); no pitch jitter (its
+	-- bells are tuned to C major)
+	Sparkle = { Db = -27, DelayMin = 0.008, DelayMax = 0.025 },
+	-- the final blow (section 10): a longer whoosh, then a big thock, a crunch, a thump and a cascade of tiny bells
+	Finisher = { Db = -2, Jitter = 0.04 },
+	-- the Crescendo's chord (and a final blow's during a streak): the family's note at each of the voicing's semitones,
+	-- strummed (SwingConfig.Streak.Strum), the bloom under it, the big one's shimmer; plus SwingConfig.Streak.Volume
+	Chord = { Db = -8, BloomDb = -11, ShimmerDb = -9 },
+	-- the streak breaks: the family's note falling (Fall semitones from the note it had), Gap seconds apart, each Step dB
+	-- quieter; plus SwingConfig.Streak.Volume
+	Fizzle = { Db = -12, Fall = { 0, -5, -8 }, Gap = 0.07, Step = -3 },
+	-- from FromRate taps a second: impacts cut off at ImpactLength seconds, the whoosh on every WhooshEvery-th swing at
+	-- WhooshDb and never within WhooshMinGap seconds of the last, the sparkle SparkleDb quieter (the fast chops' accent,
+	-- every third, is SwingConfig.Rhythm.Fast.AccentDb louder: volume only)
+	Fast = { FromRate = 6, ImpactLength = 0.12, WhooshEvery = 2, WhooshDb = -6, WhooshMinGap = 0.07, SparkleDb = -3 },
+	-- other players' contacts (section 11): the impact only, Db under your own (until it's uploaded, the old Tap), as a
+	-- 3D sound at the contact, full within RollOffMin studs and gone by RollOffMax
+	Others = { Db = -10, RollOffMin = 8, RollOffMax = 60 },
+}
+-- the swing's files (make_sfx.py names), by cue: the cue's Ids are those that are in Files (none until uploaded)
+local SWING_CUES = {
+	WhooshPick = { "WhooshPick" }, WhooshHammer = { "WhooshHammer" }, WhooshAxe = { "WhooshAxe" },
+	WhooshSword = { "WhooshSword" }, WhooshSpear = { "WhooshSpear" },
+	ImpactPick = { "ImpactPick1", "ImpactPick2", "ImpactPick3" },
+	ImpactHammer = { "ImpactHammer1", "ImpactHammer2", "ImpactHammer3" },
+	ImpactAxe = { "ImpactAxe1", "ImpactAxe2", "ImpactAxe3" },
+	ImpactSword = { "ImpactSword1", "ImpactSword2", "ImpactSword3" },
+	ImpactSpear = { "ImpactSpear1", "ImpactSpear2", "ImpactSpear3" },
+	NotePick = { "NotePick" }, NoteHammer = { "NoteHammer" }, NoteAxe = { "NoteAxe" },
+	NoteSword = { "NoteSword" }, NoteSpear = { "NoteSpear" },
+	SwingBody = { "SwingBody" },
+	SwingSparkle = { "SwingSparkle1", "SwingSparkle2" },
+	FinisherWhoosh = { "FinisherWhoosh" },
+	FinisherImpact = { "FinisherImpact" },
+	CrescendoBloom = { "CrescendoBloom" },
+	CrescendoShimmer = { "CrescendoShimmer" },
+}
+AudioConfig.SwingFiles = SWING_CUES
+for cueName, names in SWING_CUES do
+	local ids = {}
+	for _, fileName in names do
+		if Files[fileName] then
+			table.insert(ids, Files[fileName])
+		end
+	end
+	-- Volume 1: SwingSounds sets each play's level (AudioConfig.Swing) and pitch (SoundRules) itself
+	-- (a note cue plays chords: up to 6 at once; SwingSounds keeps the streak's notes to Note.Voices itself)
+	local voices = if string.sub(cueName, 1, 6) == "Impact" then 3 elseif string.sub(cueName, 1, 4) == "Note" then 8 else 2
+	AudioConfig.Sfx[cueName] = { Ids = ids, Volume = 1, Voices = voices, Cooldown = 0, Bag = true }
 end
 
 -- When sounds play (SoundRules; tests/SoundRules.spec.luau).

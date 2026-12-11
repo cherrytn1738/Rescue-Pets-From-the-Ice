@@ -22,10 +22,13 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
 
+local BlockRules = require(ReplicatedStorage.BlockRules)
 local BuildingConfig = require(ReplicatedStorage.BuildingConfig)
 local EconomyRules = require(ReplicatedStorage.EconomyRules)
 local GameConfig = require(ReplicatedStorage.GameConfig)
+local IceLooks = require(ReplicatedStorage.IceLooks)
 local MapConfig = require(ReplicatedStorage.MapConfig)
+local SwingRules = require(ReplicatedStorage.SwingRules)
 
 local PlotService = {}
 
@@ -347,7 +350,8 @@ function PlotService.Start()
 end
 
 -- Sends the player's character to their plot.
--- Moves the player to their plot's tapping spot, facing the ice (the PLOT button, debug "Send to their plot"). Their
+-- Moves the player to their plot, at their tool's strike distance from the ice, facing it (the PLOT button, debug
+-- "Send to their plot"; ArrivalCFrame). Their
 -- plot is streamed in around the spot first (it yields up to GameConfig.Teleport.StreamSeconds), so they never land in
 -- an empty area. False without a plot or a character (or if the character changed while streaming).
 function PlotService.SendHome(player: Player): boolean
@@ -356,7 +360,7 @@ function PlotService.SendHome(player: Player): boolean
 	if not index or not character then
 		return false
 	end
-	local arrival = PlotService.ArrivalCFrame(index)
+	local arrival = PlotService.ArrivalCFrame(index, player)
 	pcall(function()
 		player:RequestStreamAroundAsync(arrival.Position, GameConfig.Teleport.StreamSeconds)
 	end)
@@ -505,11 +509,48 @@ function PlotService.InOwnPlot(player: Player): boolean
 	return math.abs(localPos.X) <= half and math.abs(localPos.Z) <= half and localPos.Y > -10 and localPos.Y < 60
 end
 
--- Where a player arrives in their plot: in front of the ice, facing it.
-function PlotService.ArrivalCFrame(index: number): CFrame
-	local spot = MapConfig.PlotPoint(index, MapConfig.TapSpot.X, MapConfig.TapSpot.Z, 4)
-	local ice = MapConfig.PlotPoint(index, 0, 0, 4)
-	return CFrame.lookAt(spot, ice)
+-- Half the footprint of the player's block (its size follows their block level: IceBlocks builds it the same way).
+local function blockHalf(player: Player?): number
+	local level = player and player:GetAttribute("BlockLevel")
+	return BlockRules.Height(if type(level) == "number" then level else 1) * IceLooks.BlockWidthShare / 2
+end
+
+-- How far the player's character stands from their block's footprint, horizontally (SwingRules.FaceDistance): TapService
+-- counts taps only from near it. Nil without a plot or a character.
+function PlotService.BlockDistance(player: Player): number?
+	local index = PlotService.IndexOf(player)
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if not index or not root or not root:IsA("BasePart") then
+		return nil
+	end
+	local half = blockHalf(player)
+	return SwingRules.FaceDistance(MapConfig.BlockBase(index):PointToObjectSpace(root.Position), half, half)
+end
+
+-- Where a player arrives in their plot: their held tool's strike distance in front of the ice (SwingRules.StrikeDistance:
+-- the first tap swings in place), facing it, standing on the ground there.
+function PlotService.ArrivalCFrame(index: number, player: Player?): CFrame
+	local tool = player and player.Character and player.Character:FindFirstChild("IceTool")
+	local family = tool and tool:GetAttribute("Family")
+	local tier = tool and tool:GetAttribute("Tier")
+	local strike = SwingRules.StrikeDistance(if type(family) == "string" then family else nil, if type(tier) == "number" then tier else nil)
+	local z = blockHalf(player) + strike
+	local up = MapConfig.PlotCFrame(index).UpVector
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local characters = {}
+	for _, other in Players:GetPlayers() do
+		if other.Character then
+			table.insert(characters, other.Character)
+		end
+	end
+	params.FilterDescendantsInstances = characters
+	local above = MapConfig.PlotPoint(index, 0, z, 40)
+	local hit = Workspace:Raycast(above, -up * 60, params)
+	local ground = if hit then hit.Position else MapConfig.PlotPoint(index, 0, z, MapConfig.Mound.Height + 1)
+	local spot = ground + up * 3.2 -- (the root above the ground: the hips' height and half the root)
+	local ice = MapConfig.PlotPoint(index, 0, 0, 0)
+	return CFrame.lookAt(spot, Vector3.new(ice.X, spot.Y, ice.Z))
 end
 
 -- The stations ---------------------------------------------------------------------------------

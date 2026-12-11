@@ -54,6 +54,8 @@ local LayerConfig = require(ReplicatedStorage.LayerConfig)
 local LuckRules = require(ReplicatedStorage.LuckRules)
 local RevealRules = require(ReplicatedStorage.RevealRules)
 local RouletteConfig = require(ReplicatedStorage.RouletteConfig)
+local SwingConfig = require(ReplicatedStorage.SwingConfig)
+local SwingRules = require(ReplicatedStorage.SwingRules)
 local VariantRules = require(ReplicatedStorage.VariantRules)
 local TitleRules = require(ReplicatedStorage.TitleRules)
 local MapConfig = require(ReplicatedStorage.MapConfig)
@@ -77,7 +79,7 @@ local luckOf = function(_: Player): number -- the player's luck multiplier (Luck
 	return 1
 end
 local rescueListeners = {}
-local HELD_HP = 1 -- a block whose creature has no room waits with this much HP left
+local HELD_HP = LayerConfig.Block.HeldHp -- a block that waits for the player's hit (or for room) keeps this much HP
 local HELD_NOTICE_SECONDS = 20 -- at most one "delete a pet" notice this often
 local FULL_TEXT = "Too many pets! Delete a pet to free this creature."
 -- The player's own hits: only these deal the final blow (TapService: "Taps" through its range and rate checks, and the
@@ -431,7 +433,7 @@ end
 -- Hits the player's block for `amount` damage (before the damage multiplier) and pays the crystals. Returns the
 -- damage dealt (0 when there's no block on the mound). source: who hit it, for analytics ("Taps", "AutoPick",
 -- "Buildings"); only the player's own hits (PLAYER_HITS) deal the final blow.
-function IceBlockService.Damage(player: Player, data, amount: number, source: string?): number
+function IceBlockService.Damage(player: Player, data, amount: number, source: string?, iceExtra: number?): number
 	local state = states[player]
 	local block = data.CurrentBlock
 	if not state or not block or state.arriveAt or type(amount) ~= "number" or amount ~= amount or amount <= 0 then
@@ -443,6 +445,10 @@ function IceBlockService.Damage(player: Player, data, amount: number, source: st
 	end
 	source = source or "Taps"
 	Economy.Grant(player, data, amount * Economy.CrystalMultiplier(player, data), source)
+	-- iceExtra (the Rhythm Streak: TapService) hits the ice harder after the crystals are paid: crystals never change
+	if type(iceExtra) == "number" and iceExtra == iceExtra and iceExtra > 1 then
+		amount *= math.min(iceExtra, SwingRules.StreakCap(SwingConfig.Streak))
+	end
 	local playerHit = PLAYER_HITS[source] == true
 	if playerHit and state.awaitingTap then
 		amount = math.max(amount, block.HpLeft) -- (the block waits for this hit: it breaks whatever the hit's size)
@@ -468,6 +474,21 @@ function IceBlockService.Damage(player: Player, data, amount: number, source: st
 		rescue(player, data)
 	end
 	return amount
+end
+
+-- Debug (the Swing Lab's Final blow): the block on the mound waits on its last sliver for the player's next hit, as a
+-- building's hit would leave it. False: no block on the mound.
+function IceBlockService.HoldForFinalBlow(player: Player): boolean
+	local state = states[player]
+	local data = PlayerData.Edit(player)
+	local block = data and data.CurrentBlock
+	if not state or not block or state.arriveAt then
+		return false
+	end
+	block.HpLeft = math.min(block.HpLeft, HELD_HP)
+	state.awaitingTap = true
+	publish(player, data)
+	return true
 end
 
 -- Debug: the next block to roll holds this creature.
@@ -518,6 +539,14 @@ function IceBlockService.Reroll(player: Player, quiet: boolean?)
 end
 
 -- Shows the block the save holds now (after a change to it outside a rescue, e.g. a rebirth that kept a Mythic Block).
+-- Publishes the block's state now, not at the next tick (TapService: a tap batch's HP lands before its TapSeq).
+function IceBlockService.Publish(player: Player)
+	local data = PlayerData.Edit(player)
+	if data and states[player] then
+		publish(player, data)
+	end
+end
+
 function IceBlockService.Refresh(player: Player)
 	local data = PlayerData.Edit(player)
 	if not data or not states[player] then

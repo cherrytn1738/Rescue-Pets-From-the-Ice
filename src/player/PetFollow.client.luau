@@ -653,7 +653,7 @@ local function refreshBlocks(now: number)
 	for _, view in (if folder then folder:GetChildren() else {}) do
 		local block = view:FindFirstChild("IceBlock")
 		if block and block:IsA("BasePart") then
-			-- (the ring round the ice stands 4 studs out from each face: MapConfig.BlockRing)
+			-- (pets keep about 4 studs clear of each face: the ring round the ice and the striking spot)
 			table.insert(blocks, { centre = block.Position, reach = math.max(block.Size.X, block.Size.Z) * 0.72 + 4 })
 			blockOfPlot[string.sub(view.Name, 8)] = block
 			if view.Name == "IceView" .. tostring(mine) then

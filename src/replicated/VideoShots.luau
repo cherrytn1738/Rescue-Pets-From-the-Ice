@@ -102,7 +102,8 @@ function VideoShots.Away(n: number?): Vector3
 	return shot and shot.AwayAt or AWAY
 end
 
--- The character's spot at the ring round the ice (MapConfig.BlockRing: 4 studs out from the front face), facing the ice.
+-- The character's spot in front of the ice (5.7 studs out from the front face, outside the ring round it: the storyboard's
+-- framing), facing the ice.
 function VideoShots.RingSpot(blockSize: Vector3): Vector3
 	return Vector3.new(0, 0, blockSize.Z / 2 + 4 + 1.7)
 end

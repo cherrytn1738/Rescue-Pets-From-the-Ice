@@ -1,9 +1,14 @@
 --[[
 ToolFX (client): the tools' extras (docs/GAME_DESIGN.md, "The tools' look"), on every player's tool.
- * A swing's extras: the trail during the slash (the swords, and every magical tool; in the tier's spark colour) and a
-   drill's bit spinning on the hit. Your own swings call ToolFX.Trail / ToolFX.SpinBit from PickSwing; other players'
+ * A swing's extras: the smear on every tool (ToolFX.Smear: from the strike's start to just after the contact, between
+   the Tip and a point down the handle, stronger by tier), the ribbon trail during the slash (the swords, and every
+   magical tool, on top; in the tier's spark colour) and a drill's bit spinning on the hit. Your own swings call ToolFX.Trail / ToolFX.SpinBit from PickSwing; other players'
    swings are seen through their Animator (AnimationPlayed fires on every client for a character's animations, which
    replicate from its owner), so everyone sees them with no network traffic of ours.
+ * Their contact (SWING_SPEC section 11): the swing's "Contact" marker (or, if a marker never comes, its ImpactAt),
+   once per swing (its Heavy blend plays two tracks), hands the hit to ToolFX.OnOtherContact's callback (TapFeedback:
+   the chips and the impact): callback(character, tool, familyName, tier, chop, finisher). Their finisher's hit-stop
+   plays here too, at the marker (hitStop: the stop replicates late and short).
  * The magical tiers (IceLooks.ToolMagic): a soft light in the tool's colour; tiers 6-18 a themed hit effect at the
    strike (ToolFX.Hit, from TapFeedback: IceLooks.MagicHits, IceLooks.ToolHit) and the held aura (ToolAura), which
    flares on every hit and on the "New tool!" moment.
@@ -20,6 +25,8 @@ local TweenService = game:GetService("TweenService")
 local EffectsConfig = require(ReplicatedStorage.EffectsConfig)
 local IceLooks = require(ReplicatedStorage.IceLooks)
 local SwingConfig = require(ReplicatedStorage.SwingConfig)
+local SwingAnimations = require(ReplicatedStorage.SwingAnimations)
+local SwingRules = require(ReplicatedStorage.SwingRules)
 local UpgradeConfig = require(ReplicatedStorage.UpgradeConfig)
 local Banners = require(script.Parent.Banners)
 local ClientState = require(script.Parent.ClientState)
@@ -71,6 +78,68 @@ function ToolFX.Trail(tool: Instance, family, startAt: number, speed: number, cu
 	task.delay(off, function()
 		if current() and swingTrail.Parent then
 			swingTrail.Enabled = false
+		end
+	end)
+end
+
+-- The smear (SWING_SPEC section 5): every tool's downswing trail, made on the tool the first time it swings (so the
+-- place's templates don't change): a Trail between the Tip and SmearBase, a point on the handle's axis at
+-- SwingConfig.Smear.Base x the tip's height above the grip. On from the strike's start to AfterContact seconds after the
+-- contact, in the tool's spark colour; its start transparency and lifetime by the tier's weight (SwingRules.Curve).
+local smearTurn = {} -- [trail] = the swing that turned it on last (a newer swing's smear is never turned off early)
+local function smearOf(tool: Instance): Trail?
+	local handle = tool:FindFirstChild("Handle")
+	local tip = handle and handle:FindFirstChild("Tip")
+	if not tip or not tip:IsA("Attachment") then
+		return nil
+	end
+	local base = handle:FindFirstChild("SmearBase")
+	if not base then
+		base = Instance.new("Attachment")
+		base.Name = "SmearBase"
+		base.Parent = handle
+	end
+	base.Position = Vector3.new(0, tip.Position.Y * SwingConfig.Smear.Base, 0)
+	local trail = handle:FindFirstChild("Smear")
+	if not trail then
+		trail = Instance.new("Trail")
+		trail.Name = "Smear"
+		trail.Attachment0, trail.Attachment1 = tip, base
+		trail.Enabled = false
+		trail.MinLength = 0.03
+		trail.Parent = handle
+	end
+	return trail
+end
+
+function ToolFX.Smear(tool: Instance, family, startAt: number, speed: number, current: () -> boolean)
+	if Effects.Reduced() then
+		return
+	end
+	local trail = smearOf(tool)
+	if not trail then
+		return
+	end
+	local settings = SwingConfig.Smear
+	local curve = SwingRules.Curve(tierOf(tool))
+	trail.Color = ColorSequence.new(ToolFX.Colour(tool))
+	trail.Transparency = NumberSequence.new(math.clamp(curve.SmearTransparency, 0, 1), 1)
+	trail.Lifetime = curve.SmearLifetime
+	trail.WidthScale = NumberSequence.new(settings.WidthScale[1], settings.WidthScale[2])
+	trail.LightEmission = settings.LightEmission
+	local turn = {}
+	local on = math.max(0, family.WindUpEnd - startAt) / speed
+	local off = math.max(0, family.ImpactAt - startAt) / speed + settings.AfterContact
+	task.delay(on, function()
+		if current() and trail.Parent then
+			smearTurn[trail] = turn
+			trail.Enabled = true
+		end
+	end)
+	task.delay(off, function()
+		if smearTurn[trail] == turn and trail.Parent then
+			trail.Enabled = false
+			smearTurn[trail] = nil
 		end
 	end)
 end
@@ -203,19 +272,85 @@ end
 
 -- Other players' swings, through their Animator -------------------------------------------------------------
 
-local variantOf = {} -- [animation id] = variant name
-for name, id in SwingConfig.AnimationIds.R15 do
-	if id > 0 then
-		variantOf["rbxassetid://" .. id] = name
-	end
-end
-local swingOf = {} -- [variant] = the swing it belongs to (a family's own, or its Heavy swing)
-for _, family in SwingConfig.Families do
-	for _, swing in { family, family.Heavy } do
-		for _, variant in swing.Variants do
-			swingOf[variant] = swing
+local variantOf = {} -- [animation id] = variant name (the new uploads, and the old ones a player falls back on: PickSwing)
+for _, list in { SwingConfig.AnimationIds.Old, SwingConfig.AnimationIds.R15 } do
+	for name, id in list do
+		if id > 0 then
+			variantOf["rbxassetid://" .. id] = name
 		end
 	end
+end
+-- Studio: the animations every client builds from the poses (SwingAnimations.StudioBuilt: the same ids everywhere)
+local studioNamed = false
+local function nameOf(animation: Animation): string?
+	if not studioNamed then
+		studioNamed = true
+		for name, id in SwingAnimations.StudioBuilt() do
+			variantOf[id] = name
+		end
+	end
+	return variantOf[animation.AnimationId]
+end
+local swingOf = {} -- [variant] = the family it belongs to (its Heavy set and fast chops too: the same timeline as theirs)
+local chopOf = {} -- [fast chop] = its family's chop timeline
+local finisherOf = {} -- [finisher] = its family, on the finisher's timeline
+local familyNameOf = {} -- [family or its timeline] = the family's name
+for familyName, family in SwingConfig.Families do
+	familyNameOf[family] = familyName
+	for _, swing in { family, family.Heavy } do
+		for _, variant in swing.Variants do
+			swingOf[variant] = family
+		end
+	end
+	chopOf[family.Fast.Left], chopOf[family.Fast.Right] = family.Fast, family.Fast
+	familyNameOf[family.Fast] = familyName
+	if family.Finisher then
+		local timeline = setmetatable({ WindUpEnd = family.Finisher.WindUpEnd, ImpactAt = family.Finisher.ImpactAt }, { __index = family })
+		finisherOf[family.Finisher.Name] = timeline
+		familyNameOf[timeline] = familyName
+	end
+end
+
+local otherContact = nil -- TapFeedback's: (character, tool, familyName, tier, chop, finisher)
+function ToolFX.OnOtherContact(callback)
+	otherContact = callback
+end
+local lastContact = {} -- [character] = os.clock() of its last contact handed on (one per swing: the Heavy blend's two tracks)
+-- Studio: a BindableEvent under this module, fired at each other player's contact (character name, variant, by its
+-- marker?, the track's speed just after: their hit-stop replicating), for the 2-player test.
+local contactProbe = nil
+if RunService:IsStudio() then
+	contactProbe = Instance.new("BindableEvent")
+	contactProbe.Name = "OtherContact"
+	contactProbe.Parent = script
+end
+
+-- Another player's finisher: this screen plays its hit-stop itself at the Contact marker (their own AdjustSpeed(0)
+-- replicates late and for a frame at most): the finisher and its stance held still for the finisher's hit-stop at
+-- that tier (SwingRules.FinisherTiming), then back to the speed each had.
+local function hitStop(animator: Animator, timeline, tool: Instance)
+	local familyName = familyNameOf[timeline]
+	local family = familyName and SwingConfig.Families[familyName]
+	if not family or not family.Finisher then
+		return
+	end
+	local tier = tool:GetAttribute("Tier")
+	local seconds = SwingRules.FinisherTiming(familyName, if type(tier) == "number" then tier else 1).HitStop
+	local held = {}
+	for _, playing in animator:GetPlayingAnimationTracks() do
+		local name = playing.Animation and (nameOf(playing.Animation) or playing.Animation.Name)
+		if name == family.Finisher.Name or name == family.Finisher.Stance then
+			held[playing] = playing.Speed
+			playing:AdjustSpeed(0)
+		end
+	end
+	task.delay(seconds, function()
+		for playing, speed in held do
+			if playing.IsPlaying and playing.Speed == 0 then
+				playing:AdjustSpeed(if speed > 0 then speed else 1)
+			end
+		end
+	end)
 end
 
 local lastSwing = {} -- [character] = os.clock() of its latest swing
@@ -227,8 +362,9 @@ local function watchSwings(character: Model)
 	end
 	animator.AnimationPlayed:Connect(function(track: AnimationTrack)
 		local animation = track.Animation
-		local variant = animation and variantOf[animation.AnimationId]
-		local family = variant and swingOf[variant]
+		-- (by its uploaded id, or in Studio its build's; your own Animations, in the Studio stand-ins, by their name)
+		local variant = animation and (nameOf(animation) or animation.Name)
+		local family = variant and (swingOf[variant] or chopOf[variant] or finisherOf[variant])
 		local tool = character:FindFirstChild(ToolFX.ToolName)
 		if not family or not tool then
 			return
@@ -243,10 +379,50 @@ local function watchSwings(character: Model)
 		if ToolFX.HasTrail(tool, family) then
 			ToolFX.Trail(tool, family, startAt, speed, current)
 		end
+		ToolFX.Smear(tool, family, startAt, speed, current)
 		task.delay(math.max(0, family.ImpactAt - startAt) / speed, function()
 			if current() then
 				ToolFX.SpinBit(tool)
 				ToolAura.Flare(tool, "Hit")
+			end
+		end)
+		-- the contact: at the marker (it comes with their hit-stop's timing), or ImpactAt plus a moment if none comes
+		local done = false
+		local function contact(byMarker: boolean)
+			if done then
+				return
+			end
+			done = true
+			local now = os.clock()
+			if now - (lastContact[character] or -math.huge) < 0.05 or not tool.Parent then
+				return
+			end
+			lastContact[character] = now
+			if otherContact then
+				local tier = tool:GetAttribute("Tier")
+				task.spawn(otherContact, character, tool, familyNameOf[family], if type(tier) == "number" then tier else 1,
+					chopOf[variant] ~= nil, finisherOf[variant] ~= nil)
+			end
+			if contactProbe then
+				task.delay(0.02, function()
+					contactProbe:Fire(character.Name, variant, byMarker, track.Speed)
+				end)
+			end
+		end
+		local marker
+		marker = track:GetMarkerReachedSignal("Contact"):Connect(function()
+			marker:Disconnect()
+			contact(true)
+			if finisherOf[variant] then
+				hitStop(animator, finisherOf[variant], tool)
+			end
+		end)
+		task.delay(math.max(0, family.ImpactAt - startAt) / speed + 0.15, function()
+			if marker.Connected then
+				marker:Disconnect()
+			end
+			if track.IsPlaying or current() then -- (a swing cut off before its contact by the next: that one's contact)
+				contact(false)
 			end
 		end)
 	end)
@@ -429,6 +605,7 @@ function ToolFX.Start()
 	Players.PlayerRemoving:Connect(function(owner)
 		if owner.Character then
 			lastSwing[owner.Character] = nil
+			lastContact[owner.Character] = nil
 		end
 	end)
 	-- reduced effects on or off: every tool's light follows

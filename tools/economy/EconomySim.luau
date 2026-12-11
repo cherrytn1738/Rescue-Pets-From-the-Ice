@@ -44,6 +44,11 @@ return function(sources)
 	for _, name in { "GameConfig", "BuildingConfig", "CreatureConfig", "LayerConfig", "RebirthConfig", "UpgradeConfig", "NumberFormat", "LuckConfig", "VariantConfig", "VariantRules", "TitleConfig", "TitleRules", "EconomyRules", "LuckConfig", "LuckRules", "BlockRules", "PetRules", "MonetizationConfig" } do
 		load(name)
 	end
+	if sources.SimOnly == "streak" then
+		for _, name in { "SwingTuning", "SwingConfig", "SwingRules" } do
+			load(name)
+		end
+	end
 	local BuildingConfig, LayerConfig, RebirthConfig, UpgradeConfig = modules.BuildingConfig, modules.LayerConfig, modules.RebirthConfig, modules.UpgradeConfig
 	local EconomyRules, BlockRules, PetRules, CreatureConfig = modules.EconomyRules, modules.BlockRules, modules.PetRules, modules.CreatureConfig
 	local NumberFormat = modules.NumberFormat
@@ -160,6 +165,30 @@ return function(sources)
 	-- the Golden page's +10%: every player's; the default), "lucky" (free + Lucky Ice) or "potion" (lucky + a Luck Potion
 	-- drunk at the start of every run: 15 minutes of play).
 	local luckMode = sources.SimLuck or "free"
+	-- The Rhythm Streak (SwingConfig.Streak, SwingRules; --streak): streakOn, the player's own taps (never Auto Pick's)
+	-- climb its cycle (a note every HitsPerStep strikes, the cycle's last the Crescendo), the block's damage times the
+	-- strike's multiplier (SwingRules.StreakStrikeMultiplier); crystals stay the tap's
+	-- (IceBlockService pays them before the streak). It starts again at 0 with every rescue (the final blow resolves
+	-- it); a steady tapper never breaks it otherwise (BreakGap is 0.75 s).
+	local streakOn = false
+	local function strikeMultiplier(strike: number): number
+		local SwingRules, STREAK = modules.SwingRules, modules.SwingConfig.Streak
+		return SwingRules.StreakStrikeMultiplier(strike, STREAK)
+	end
+	-- the average multiplier of a block's first n strikes (the rebirth rule's estimate of a slow block)
+	local function streakAverage(n: number): number
+		if not streakOn or n < 1 then
+			return 1
+		end
+		local total, count = 0, math.floor(n)
+		for strike = 1, math.min(count, 2000) do
+			total += strikeMultiplier(strike)
+		end
+		if count > 2000 then
+			total += (count - 2000) * strikeMultiplier(2000)
+		end
+		return total / count
+	end
 	local LuckRules = modules.LuckRules
 	local function goldenPage(data)
 		local count = 0
@@ -224,6 +253,7 @@ return function(sources)
 			tools = {}, share = {}, pace = {}, lastRescue = 0, tiers = {}, held = 0 }
 		local target = nil
 		local tapCarry = 0
+		local strikes = 0 -- (the Rhythm Streak: this block's strikes so far)
 		local nextReview = 0
 		local limit = (scenario.minutes or MAX_RUN_MINUTES) * 60
 		local rebirthNow = false
@@ -231,6 +261,7 @@ return function(sources)
 		log.samples = {}
 
 		local function rescue()
+			strikes = 0
 			log.rescues += 1
 			log.byRarity = log.byRarity or {}
 			log.byRarity[creature.Rarity] = (log.byRarity[creature.Rarity] or 0) + 1
@@ -315,6 +346,11 @@ return function(sources)
 			creature, variant = rollNext(data, layer, rng, t)
 			if not scenario.minutes and data.BlockLevel >= RebirthConfig.RequiredLevel then
 				local damage = (EconomyRules.TapDamage(data) * taps + EconomyRules.TotalBuildingDps(data)) * damageMult(data)
+				if streakOn and damage > 0 then
+					-- (with the streak, the block that slow at its average multiplier)
+					local tapShare = EconomyRules.TapDamage(data) * taps * damageMult(data)
+					damage += tapShare * (streakAverage(taps * hp / damage) - 1)
+				end
 				if hp / damage > REBIRTH_WHEN_BLOCK_OVER then
 					rebirthNow = true
 				end
@@ -340,6 +376,15 @@ return function(sources)
 				local tapDamage = EconomyRules.TapDamage(data)
 				local buildingDps = EconomyRules.TotalBuildingDps(data)
 				local damage = (count * tapDamage + buildingDps * DT) * damageMult(data)
+				local strikeSum = count -- (the taps' multipliers added up: 1 each without the streak)
+				if streakOn and count > 0 then
+					strikeSum = 0
+					for _ = 1, count do
+						strikes += 1
+						strikeSum += strikeMultiplier(strikes)
+					end
+				end
+				local iceDamage = (strikeSum * tapDamage + buildingDps * DT) * damageMult(data)
 				-- the share of damage from taps, per layer (at the steady tap rate, not the tap carry)
 				local share = log.share[layer.Number] or { tool = 0, taps = 0, total = 0 }
 				log.share[layer.Number] = share
@@ -349,12 +394,12 @@ return function(sources)
 				local crystals = damage * crystalMult(data)
 				data.Crystals += crystals
 				data.CrystalsThisRun += crystals
-				if FINAL_BLOW and hp - damage <= 0 and count == 0 then
+				if FINAL_BLOW and hp - iceDamage <= 0 and count == 0 then
 					-- the buildings brought it to 0 without a tap this tick: it waits on its sliver for the player's own hit
 					hp = math.min(hp, HELD_HP)
 					log.held += DT
 				else
-					hp -= damage
+					hp -= iceDamage
 					if hp <= 0 then
 						rescue()
 					end
@@ -609,6 +654,68 @@ return function(sources)
 					if #variantCells > 0 then table.concat(variantCells, " ") else "-", table.concat(row.lengths, ", ")))
 			end
 			say(string.format("  %d runs in %.0f min", LUCK_RUNS, totalTime / 60))
+		end
+		return table.concat(lines, "\n")
+	end
+
+	-- The Rhythm Streak (--streak): a 5 and a 10 taps/s player, seeds 1-3, run after run, without and with the streak:
+	-- each run's length, deepest level and rescues, the time between rescues by layer, and the first rebirth.
+	if only == "streak" then
+		local STREAK_RUNS = tonumber(sources.SimRuns) or 6
+		local results = {}
+		local rates = if tonumber(sources.SimStreakTaps) then { tonumber(sources.SimStreakTaps) } else { 5, 10 }
+		for _, rate in rates do
+			for _, on in { false, true } do
+				streakOn = on
+				local rows, pace, firstRebirth = {}, {}, 0
+				for seed = 1, SEEDS do
+					local data = newSave()
+					local rng = seedRng(seed)
+					local clock = { uid = 1 }
+					for runNumber = 1, STREAK_RUNS do
+						local log = playRun(data, { name = "Streak", taps = rate }, rng, clock)
+						local row = rows[runNumber] or { length = 0, level = 0, rescues = 0 }
+						rows[runNumber] = row
+						row.length += log.length / SEEDS
+						row.level += log.level / SEEDS
+						row.rescues += log.rescues / SEEDS
+						if runNumber == 1 then
+							firstRebirth += (log.levelAt[RebirthConfig.RequiredLevel] or log.length) / SEEDS
+						end
+						for number, layerPace in log.pace do
+							local sum = pace[number] or { time = 0, count = 0 }
+							pace[number] = sum
+							sum.time += layerPace.time
+							sum.count += layerPace.count
+						end
+						if runNumber < STREAK_RUNS then
+							rebirth(data)
+						end
+					end
+				end
+				results[`{rate}{on}`] = { rows = rows, pace = pace, firstRebirth = firstRebirth }
+			end
+			local off, with = results[`{rate}false`], results[`{rate}true`]
+			say(`== Rhythm Streak: {rate} taps/s, without -> with (seeds 1-{SEEDS}, the average run) ==`)
+			say(`first run: the rebirth level ({RebirthConfig.RequiredLevel}) at {mmss(off.firstRebirth)} -> {mmss(with.firstRebirth)}`)
+			local totalOff, totalWith = 0, 0
+			for runNumber = 1, STREAK_RUNS do
+				local a, b = off.rows[runNumber], with.rows[runNumber]
+				totalOff += a.length
+				totalWith += b.length
+				say(string.format("run %d: %s, level %.0f, %.0f rescues -> %s, level %.0f, %.0f rescues", runNumber,
+					mmss(a.length), a.level, a.rescues, mmss(b.length), b.level, b.rescues))
+			end
+			say(string.format("  %d runs: %.0f min -> %.0f min", STREAK_RUNS, totalOff / 60, totalWith / 60))
+			local parts = {}
+			for number = 1, #LayerConfig.Layers do
+				local a, b = off.pace[number], with.pace[number]
+				if a and b and a.count > 0 and b.count > 0 then
+					local before, after = a.time / a.count, b.time / b.count
+					table.insert(parts, string.format("L%d %.0f s -> %.0f s (%+.0f%%)", number, before, after, (after / before - 1) * 100))
+				end
+			end
+			say("time between rescues by layer (the sled ride included): " .. table.concat(parts, ", "))
 		end
 		return table.concat(lines, "\n")
 	end

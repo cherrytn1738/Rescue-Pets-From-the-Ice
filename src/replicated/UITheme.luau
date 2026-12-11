@@ -555,6 +555,22 @@ UITheme.Hud = {
 	Round = { Size = 76, Icon = 52, Outline = 5, Lip = 5, Fill = { rgb(36, 57, 92), rgb(14, 28, 51) }, Gap = 12, MinPx = 44,
 		LuckIcon = 56, LuckText = 26, LuckOutline = 4, LuckColour = rgb(140, 255, 154) },
 	Chip = { Height = 52, Icon = 46, Text = 26, Outline = 4, Fill = rgb(14, 28, 51), FillTransparency = 0.1, Gap = 10 },
+	-- the Rhythm Streak's meter (StreakMeter): a dark pill hanging under the block bar (Hang), its 8 note pips rising like
+	-- the scale (Low to High), lit in turn as the streak climbs (Lit; Top at the top step, with the gold outline), and the
+	-- multiplier in gold; Pop: a new step's pip, Pulse: the pill on a step (TopPulse reaching the top); a break shatters
+	-- it into Shards of frost over ShatterSeconds, the final blow's chord flashes it over ResolveSeconds; a cycle's
+	-- Crescendo lights every pip gold and bursts them into sparkles
+	Streak = { Height = 56, Outline = 5, Lip = 5, PadLeft = 20, PadRight = 18, Gap = 14, Hang = 6,
+		Fill = { rgb(36, 57, 92), rgb(14, 28, 51) }, TopOutline = rgb(255, 211, 77),
+		Pip = { Width = 14, Gap = 6, Low = 14, High = 38, Corner = 4, Outline = 2 },
+		Off = rgb(48, 74, 112), Lit = { rgb(240, 253, 255), rgb(110, 214, 255) }, Top = { rgb(255, 244, 150), rgb(255, 176, 36) },
+		Text = 32, TextOutline = 5, TextColour = rgb(255, 214, 64), TextBox = Vector2.new(96, 46),
+		Pop = 1.6, Pulse = 1.12, TopPulse = 1.25, PulseSeconds = 0.28,
+		Shards = 7, ShardSize = 12, ShardColour = rgb(225, 248, 255), ShatterSeconds = 0.5, ResolveSeconds = 0.5,
+		-- the Crescendo: every pip lit gold at once, Sparkles bursting out of them over CrescendoSeconds (BigSparkles for
+		-- the big one), the pill pulsing CrescendoPulse (BigPulse), the multiplier showing the Crescendo's "x3"
+		CrescendoSeconds = 0.6, Sparkles = 14, BigSparkles = 24, SparkleSize = 10,
+		SparkleColours = { rgb(255, 230, 120), rgb(255, 255, 255), rgb(255, 190, 60) }, CrescendoPulse = 1.3, BigPulse = 1.45 },
 	-- offer buttons (Shatter Now): the price hangs under the bottom edge
 	Offer = {
 		Size = Vector2.new(340, 100),

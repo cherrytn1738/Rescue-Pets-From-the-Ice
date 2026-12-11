@@ -1103,8 +1103,280 @@ def voice_titan():
     return trim(reverb(lowpass(out, 6000), 0.3, 1.2, 1.2))
 
 
+# ------------------------------------------------------------------------------------- swings (SWING_SPEC section 13)
+# The layers of a swing's contact, per tool family: the whoosh (at the strike's start, soft and airy), the impact (the
+# thock and a short crunch, at contact, never pitched by the streak), the family's marimba note (its do: the Rhythm
+# Streak plays it at 2^(semitones/12), and the Crescendo's chord is that note at a voicing's semitones), the low-mid body
+# thump (heavier tools), the tiny-bell sparkle (just after) and the final blow's finisher; the Crescendo's bloom and the
+# big one's shimmer (section 14). Every tonal part is tuned to C (do). 32 files: the game varies them with pitch,
+# volume and a bag that never repeats the last ones.
+
+SWING_FAMILIES = ("Pick", "Hammer", "Axe", "Sword", "Spear")
+
+
+def swell(t, peak_at, length):
+    """Rises to 1 at peak_at, then falls to 0 at length (a whoosh: loudest at the contact)."""
+    rise = np.clip(t / peak_at, 0, 1) ** 2
+    fall = np.clip((length - t) / max(length - peak_at, 1e-3), 0, 1) ** 1.5
+    return np.where(t < peak_at, rise, fall)
+
+
+# family: seconds, loudest at, the band's centre from, to, its q, a low "whoom" (level), a ring (note, level)
+WHOOSHES = {
+    "Pick": (0.10, 0.032, 900, 2800, 2.2, 0.0, None),  # a short airy swish
+    "Hammer": (0.19, 0.045, 260, 950, 1.6, 0.55, None),  # low and slow: "whoom"
+    "Axe": (0.13, 0.036, 520, 2000, 2.0, 0.2, None),  # a chopping swish
+    "Sword": (0.12, 0.032, 1800, 5400, 3.5, 0.0, ("C7", 0.1)),  # thin and bright, with a ring
+    "Spear": (0.07, 0.024, 1300, 3800, 3.0, 0.0, None),  # a short dart
+}
+
+
+def whoosh(family):
+    seconds, peak, f_from, f_to, q, whoom, ring = WHOOSHES[family]
+    rng = np.random.default_rng(4000 + SWING_FAMILIES.index(family))
+    t = t_axis(seconds)
+    env = swell(t, peak, seconds)
+    out = sweep_band(rng, seconds, f_from, f_to, q) * env
+    if whoom:
+        freq = 65 + 55 * np.clip(t / seconds, 0, 1)
+        out = out + whoom * 0.3 * np.sin(TAU * np.cumsum(freq) / RATE) * env
+    if ring:
+        out = place(out, glass(note(ring[0]), 0.16, rng, partials=(1.0, 2.0, 3.01), bright=0.4) * ring[1], peak * 0.7)
+    return trim(out)
+
+
+# --- style A (chosen 2026-12-10 from store-assets/visual-review/swings-preview/sound-palette/): every layer is made from
+# tones (damped resonances, glides, tiny bell pings), never from noise, so nothing rasps in 3-6 kHz. Each family has its
+# own timbre inside the style (SWING_LOOK). Any layer can be a recording instead (recorded(): a WAV dropped into
+# store-assets/audio/recordings/<layer>/; see the README there): the generator then loads it in place of its synthesis.
+
+RECORDINGS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "store-assets", "audio", "recordings")
+
+
+def recorded(layer, variant, seconds, low=None, high=None, like=None):
+    """A recording of `layer` (store-assets/audio/recordings/<layer>/*.wav, taken in name order, the variant-th one,
+    cycling), made to fit: mono, 44.1 kHz, its silent head cut, at most `seconds` long with a short fade, band-limited
+    to low..high Hz, at the level of `like` (the synthesised layer it replaces). None if there's no recording."""
+    folder = os.path.join(RECORDINGS, layer)
+    if not os.path.isdir(folder):
+        return None
+    files = sorted(f for f in os.listdir(folder) if f.lower().endswith(".wav"))
+    if not files:
+        return None
+    data, rate = soundfile.read(os.path.join(folder, files[(variant - 1) % len(files)]), always_2d=True)
+    sound = data.mean(axis=1)
+    if rate != RATE:
+        sound = signal.resample_poly(sound, RATE, rate)
+    loud = np.nonzero(np.abs(sound) > np.abs(sound).max() * 0.05)[0]
+    sound = sound[max(0, loud[0] - int(0.002 * RATE)):] if len(loud) else sound
+    sound = sound[: int(seconds * RATE)]
+    if low:
+        sound = highpass(sound, low)
+    if high:
+        sound = lowpass(sound, high)
+    sound = fade_out(sound, 0.012)
+    if like is not None and np.abs(sound).max() > 0:
+        sound = sound * (np.sqrt(np.mean(like ** 2)) / max(np.sqrt(np.mean(sound ** 2)), 1e-9))
+    return sound
+
+
+def struck(freq, tau, amp=1.0, seconds=None, glide=0.0, glide_tau=0.01, attack_s=0.0008, at=0.0):
+    """One resonance of a struck object: a damped sine starting `glide` x higher and settling over glide_tau, with a
+    soft rounded onset (no click from a hard edge)."""
+    seconds = seconds or min(tau * 7, 2.0)
+    t = t_axis(seconds)
+    f = freq * (1 + glide * np.exp(-t / glide_tau))
+    out = amp * np.exp(-t / tau) * np.sin(TAU * np.cumsum(f) / RATE)
+    if attack_s > 0:
+        out *= np.clip(t / attack_s, 0, 1) ** 2
+    return np.concatenate([np.zeros(int(at * RATE)), out]) if at > 0 else out
+
+
+def summed(*parts):
+    n = max(len(p) for p in parts)
+    out = np.zeros(n)
+    for p in parts:
+        out[: len(p)] += p
+    return out
+
+
+def hard_cut(sound, seconds, fade=0.006):
+    n = min(len(sound), int(seconds * RATE))
+    sound = sound[:n].copy()
+    f = min(int(fade * RATE), n)
+    sound[n - f:] *= np.linspace(1, 0, f) ** 2
+    return sound
+
+
+def grains(rng, count, window, low, high, tau_low, tau_high, decay):
+    """A crunch of tiny damped resonances (each a 'tick' of something brittle): tonal grains, no noise."""
+    parts = []
+    for _ in range(count):
+        at = rng.uniform(0, window) ** 1.3 / window ** 0.3  # bunched towards the start
+        parts.append(struck(rng.uniform(low, high), rng.uniform(tau_low, tau_high), amp=np.exp(-at / decay) * rng.uniform(0.5, 1.0),
+                            seconds=0.03, attack_s=0.0002, at=at))
+    return summed(*parts)
+
+
+# Each family's timbre inside style A.
+#  thock: [(freq, tau, amp, glide, glide_tau)] modes (the body first), click (freq, tau, amp), cut (s)
+#  crunch: (grains, window s, low Hz, high Hz, tau low, tau high, decay, level dB, lowpass Hz)
+#  note: the marimba's do (C), its decay, the 4th partial's level, the mallet's thump, the length (s)
+#  ring: a hint of glassy ring on C (freq, tau, amp) or None
+SWING_LOOK = {
+    "Pick": dict(  # bright, as in the palette
+        thock=[(300, 0.026, 1.0, 0.4, 0.010), (810, 0.011, 0.45, 0.2, 0.006)], click=(1750, 0.0016, 0.35), cut=0.13,
+        crunch=(8, 0.045, 1300, 2800, 0.0010, 0.0024, 0.020, -9, 3200),
+        note=("C5", 0.22, 0.22, 0.12, 0.6), ring=None),
+    "Hammer": dict(  # a deeper, woodier thock, a lower marimba
+        thock=[(185, 0.040, 1.0, 0.35, 0.012), (470, 0.018, 0.55, 0.15, 0.008), (1050, 0.006, 0.22, 0.0, 0.01)], click=(1150, 0.0020, 0.28), cut=0.15,
+        crunch=(10, 0.060, 900, 2200, 0.0014, 0.0030, 0.026, -10, 2600),
+        note=("C4", 0.32, 0.15, 0.10, 0.8), ring=None),
+    "Axe": dict(  # a solid woody chop
+        thock=[(235, 0.030, 1.0, 0.3, 0.010), (610, 0.014, 0.6, 0.15, 0.006), (1350, 0.005, 0.3, 0.0, 0.01)], click=(1500, 0.0016, 0.32), cut=0.13,
+        crunch=(8, 0.050, 1100, 2500, 0.0012, 0.0026, 0.022, -9, 3000),
+        note=("C5", 0.24, 0.12, 0.10, 0.6), ring=None),
+    "Sword": dict(  # a glassier thock with a hint of ring
+        thock=[(330, 0.022, 1.0, 0.35, 0.008), (920, 0.010, 0.42, 0.15, 0.005)], click=(2000, 0.0012, 0.3), cut=0.13,
+        crunch=(6, 0.035, 1500, 3000, 0.0009, 0.0020, 0.016, -11, 3400),
+        note=("C6", 0.30, 0.18, 0.06, 0.6), ring=(note("C7"), 0.07, 0.16)),
+    "Spear": dict(  # a short, tight tick-thock
+        thock=[(360, 0.017, 1.0, 0.3, 0.006), (1000, 0.008, 0.4, 0.1, 0.004)], click=(2100, 0.0011, 0.38), cut=0.09,
+        crunch=(5, 0.030, 1400, 2800, 0.0008, 0.0018, 0.014, -11, 3200),
+        note=("C5", 0.15, 0.25, 0.10, 0.45), ring=None),
+}
+VARIANT_SHIFT = (1.0, 0.95, 1.05)  # each impact variant's modes a little apart, its crunch from its own seed
+
+
+def swing_thock(family, variant):
+    look = SWING_LOOK[family]
+    k = VARIANT_SHIFT[variant - 1]
+    modes = [struck(f * k, tau * (1.0 + 0.08 * (variant - 2)), amp, glide=glide, glide_tau=gtau, attack_s=0.0012 if i == 0 else 0.0008)
+             for i, (f, tau, amp, glide, gtau) in enumerate(look["thock"])]
+    cf, ctau, camp = look["click"]
+    modes.append(struck(cf * k, ctau, camp, attack_s=0.0003))
+    if look["ring"]:
+        rf, rtau, ramp = look["ring"]
+        modes.append(struck(rf, rtau, ramp, attack_s=0.0006))  # (the ring stays on C: no variant shift)
+    synth = hard_cut(summed(*modes), look["cut"])
+    found = recorded("thock_" + family.lower(), variant, look["cut"], low=80, high=4000, like=synth)
+    return synth if found is None else found
+
+
+def swing_crunch(family, variant):
+    count, window, low, high, tl, th, decay, _, lp = SWING_LOOK[family]["crunch"]
+    rng = np.random.default_rng(4100 + 10 * SWING_FAMILIES.index(family) + variant)
+    synth = hard_cut(lowpass(grains(rng, count, window, low, high, tl, th, decay), lp), 0.09)
+    found = recorded("crunch", variant + 3 * SWING_FAMILIES.index(family), 0.09, low=300, high=lp, like=synth)
+    return synth if found is None else found
+
+
+def swing_impact(family, variant):
+    """The hit at contact (never pitched by the streak): the family's thock and its short hard-candy crunch."""
+    level = 10 ** (SWING_LOOK[family]["crunch"][7] / 20)
+    return summed(swing_thock(family, variant), swing_crunch(family, variant) * level)
+
+
+def swing_note(family):
+    """The family's marimba do: the bar's fundamental, its 4th partial and the mallet's soft thump. The streak plays it
+    at 2^(semitones/12)."""
+    name, tau, fourth, mallet, length = SWING_LOOK[family]["note"]
+    f = note(name)
+    synth = hard_cut(summed(struck(f, tau, 1.0, seconds=length, attack_s=0.0015),
+                            struck(4 * f, tau * 0.22, fourth, seconds=length, attack_s=0.0008),
+                            struck(f * 0.5, 0.03, mallet, attack_s=0.002)), length, fade=0.05)
+    found = recorded("note_" + family.lower(), 1, length, like=synth)
+    return synth if found is None else found
+
+
+def swing_body():
+    """The heavier tiers' body: a soft low-mid thud (180 -> 120 Hz) with its 2nd and 3rd harmonics, so a phone speaker
+    still hears it (not sub-bass)."""
+    synth = hard_cut(summed(struck(120, 0.05, 1.0, glide=0.5, glide_tau=0.02, attack_s=0.002),
+                            struck(240, 0.035, 0.45, glide=0.5, glide_tau=0.02, attack_s=0.002),
+                            struck(360, 0.02, 0.15, glide=0.5, glide_tau=0.02, attack_s=0.002)), 0.15)
+    found = recorded("thump", 1, 0.15, low=60, high=1200, like=synth)
+    return synth if found is None else found
+
+
+SPARKLE_NOTES = ("C7", "D7", "E7", "G7", "A7")  # C major's pentatonic: a sparkle sits in any note of the scale
+
+
+def bell_pings(rng, count, spread, tau_low, tau_high, start=0.0, notes=SPARKLE_NOTES, octave_down=True):
+    parts = []
+    for i in range(count):
+        at = start + rng.uniform(0, spread) * (i + 1) / count
+        f = note(notes[rng.integers(len(notes))]) * (rng.choice((1.0, 1.0, 0.5)) if octave_down else 1.0)
+        parts.append(struck(f, rng.uniform(tau_low, tau_high), amp=0.8 ** i, attack_s=0.0015, at=at))
+    return summed(*parts)
+
+
+def swing_sparkle(variant):
+    """A quiet tiny-bell sparkle just after the hit (in place of the old noisy crackle): 2-3 pings, gone in ~0.1 s."""
+    rng = np.random.default_rng(4300 + variant)
+    synth = hard_cut(bell_pings(rng, 2 + variant % 2, 0.04, 0.02, 0.04), 0.3, fade=0.04)
+    found = recorded("sparkle", variant, 0.3, low=1500, like=synth)
+    return synth if found is None else found
+
+
+def finisher_whoosh():
+    """The final blow's swing: longer and deeper than any family's."""
+    rng = np.random.default_rng(4400)
+    seconds, peak = 0.3, 0.12
+    t = t_axis(seconds)
+    env = swell(t, peak, seconds)
+    freq = 55 + 70 * np.clip(t / seconds, 0, 1)
+    out = sweep_band(rng, seconds, 300, 2300, 1.8) * env + 0.25 * np.sin(TAU * np.cumsum(freq) / RATE) * env
+    return trim(out)
+
+
+def finisher_impact():
+    """The final blow: a big low thock, a longer crunch, a thump and a cascade of tiny bells (no noise), before the
+    shatter and the jingle."""
+    rng = np.random.default_rng(4401)
+    thock = summed(struck(170, 0.06, 1.0, glide=0.45, glide_tau=0.014, attack_s=0.0015),
+                   struck(430, 0.025, 0.6, glide=0.2, glide_tau=0.008), struck(980, 0.008, 0.3), struck(1400, 0.002, 0.3, attack_s=0.0003))
+    crunch = lowpass(grains(rng, 16, 0.09, 1000, 2600, 0.0012, 0.003, 0.04), 3000) * 0.45
+    boom = summed(struck(95, 0.12, 0.8, glide=0.6, glide_tau=0.03, attack_s=0.003), struck(190, 0.07, 0.35, glide=0.6, glide_tau=0.03))
+    bells = bell_pings(rng, 12, 0.35, 0.05, 0.12, start=0.02, notes=("C6", "E6", "G6", "C7", "E7", "G7"), octave_down=False) * 0.22
+    out = summed(thock, crunch, boom, bells)
+    return trim(reverb(out, 0.12, 0.9, 0.5))
+
+
+def crescendo_bloom():
+    """Under the Crescendo's chord: a soft swell of C major (a warm low pad of do and sol) and a rising cascade of tiny
+    bells from C6 to C8. On C: the chord always resolves to do."""
+    rng = np.random.default_rng(4800)
+    t = t_axis(1.1)
+    swell_env = np.clip(t / 0.06, 0, 1) * np.exp(-t / 0.45)
+    pad_tone = sum(a * np.sin(TAU * note(n) * t) for n, a in (("C4", 0.5), ("G4", 0.35), ("C5", 0.3), ("E5", 0.15))) * swell_env * 0.5
+    rising = ("C6", "E6", "G6", "C7", "E7", "G7", "C8")
+    bells = summed(*[struck(note(n), 0.12, 0.5 * 0.9 ** i, attack_s=0.0015, at=0.02 + 0.035 * i) for i, n in enumerate(rising)])
+    out = summed(pad_tone, bells * 0.6, bell_pings(rng, 6, 0.4, 0.06, 0.12, start=0.1, notes=("C7", "E7", "G7"), octave_down=False) * 0.25)
+    return trim(reverb(out, 0.2, 1.0, 0.8))
+
+
+def crescendo_shimmer():
+    """The big Crescendo's extra shimmer (every 4th in a row): a longer, brighter shower of tiny bells and a high glint
+    of C and G, under the bloom."""
+    rng = np.random.default_rng(4900)
+    shower = bell_pings(rng, 22, 0.9, 0.06, 0.16, start=0.03, notes=("C6", "G6", "C7", "E7", "G7", "A7"), octave_down=False)
+    t = t_axis(1.2)
+    glint = (np.sin(TAU * note("C7") * t) * 0.3 + np.sin(TAU * note("G6") * t) * 0.3) * np.clip(t / 0.15, 0, 1) * np.exp(-t / 0.5) * 0.4
+    return trim(reverb(summed(shower * 0.5, glint), 0.25, 1.1, 0.9))
+
+
 SOUNDS = {
     **{f"TapIce{v}": (lambda v=v: tap_ice(v)) for v in (1, 2, 3, 4)},
+    **{f"Whoosh{f}": (lambda f=f: whoosh(f)) for f in SWING_FAMILIES},
+    **{f"Impact{f}{v}": (lambda f=f, v=v: swing_impact(f, v)) for f in SWING_FAMILIES for v in (1, 2, 3)},
+    **{f"Note{f}": (lambda f=f: swing_note(f)) for f in SWING_FAMILIES},
+    "SwingBody": swing_body,
+    **{f"SwingSparkle{v}": (lambda v=v: swing_sparkle(v)) for v in (1, 2)},
+    "FinisherWhoosh": finisher_whoosh,
+    "FinisherImpact": finisher_impact,
+    "CrescendoBloom": crescendo_bloom,
+    "CrescendoShimmer": crescendo_shimmer,
     **{f"RevealBloom{s}{lv}": (lambda s=s, lv=lv: reveal_bloom(s, lv)) for s in ("A", "B") for lv in range(1, 8)},
     **{f"RevealQuick{s}{lv}": (lambda s=s, lv=lv: reveal_bloom(s, lv, short=True)) for s in ("A", "B") for lv in range(1, 8)},
     "ReadyChime": ready_chime,

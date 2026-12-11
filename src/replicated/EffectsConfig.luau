@@ -425,6 +425,18 @@ end
 -- Your tap's feedback at the cursor (TapFeedback): a white burst where you clicked or touched, and the crystals
 -- the tap earned ("+N") popping up near it. Numbers and bursts come from small pools: at most MaxNumbers and
 -- MaxBursts on screen at once (an autoclicker reuses the oldest).
+-- The Rhythm Streak's Crescendo (the cycle's 32nd strike; client Crescendo, SWING_SPEC section 14): a gold ring
+-- rippling out over the ground from the block (a CylinderHandleAdornment ring from the block's edge out to Reach times
+-- its half-width, Width studs wide), the tool flashing gold (a Highlight, and its aura's big flare), and the gold
+-- multiplier ("x3", the true one) popping out over the hit. The Big one (every BigEvery-th in a row): BigReach, a
+-- second ring Echo seconds later. Reduced effects: the ring and the number only.
+EffectsConfig.Crescendo = {
+	Colour = Color3.fromRGB(255, 205, 64),
+	RingSeconds = 0.6, Reach = 2.6, BigReach = 3.4, Width = 0.6, Echo = 0.14, Lift = 0.15, RingTransparency = 0.15,
+	FlashSeconds = 0.35, FlashTransparency = 0.25,
+	Text = 54, TextColour = Color3.fromRGB(255, 214, 64), TextSeconds = 0.9, TextRise = 70, TextPop = 1.6, BigText = 1.25,
+}
+
 EffectsConfig.ClickBurst = {
 	BurstSeconds = 0.25, -- the flash and its streaks
 	FlashSize = { 10, 46 }, -- px, start and end

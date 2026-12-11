@@ -1,16 +1,34 @@
 --[[
-TapFeedback (client): what a tap on the ice shows at once (docs/GAME_DESIGN.md, "Every hit"):
- * in the world: the block shudders, and ice chips, crystal bits and your tool's sparks burst out of the spot you
-   hit (where the click's ray meets the block, along the face's normal and towards the camera; EffectsConfig.TapChips,
-   from a small pool of parts this script moves itself);
- * the tap sound, capped (AudioConfig.Rules.Tap, SoundRules.TapLimiter) so an autoclicker can't stack dozens; a
-   fast streak lifts its pitch a little;
- * at the cursor (EffectsConfig.ClickBurst): a small white flash with short streaks shooting out where you
-   clicked or touched (the streaks are left out with reduced effects), and "+N" popping up 30-70 px away at a
-   random angle, with a little jiggle, floating up and fading. With a gamepad both show at the ice block.
+TapFeedback (client): what your tap on the ice shows, at your swing's contact, not on the click (contact first:
+store-assets/visual-review/swings/SWING_SPEC.md, section 3; docs/GAME_DESIGN.md, "Every hit"). PickSwing calls
+TapInput's contact, which calls TapFeedback.Contact(hit, counted):
+ * in the world: the block shudders and squashes (holding the squash through the swing's hit-stop), a glint flashes,
+   and as the hit-stop ends ice chips, crystal bits and your tool's sparks burst out of the point your tool's tip
+   strikes (its Tip snapped to the block's surface: TapFeedback.ContactPoint), along the face's normal and towards the
+   camera, a little faster for the wait (SwingConfig.HitStop.ChipBoost; EffectsConfig.TapChips, from a small pool of
+   parts this script moves itself);
+ * the swing's sounds at contact (SwingSounds.Contact: the family's impact, the body thump, the note (the streak's) or
+   the chord, the sparkle; SWING_SPEC section 13); until they're uploaded, today's tap sound, capped (AudioConfig.Rules.Tap,
+   SoundRules.TapLimiter) so an autoclicker can't stack dozens, a fast streak lifting its pitch a little;
+ * at the hit on screen (EffectsConfig.ClickBurst): a small white flash with short streaks shooting out (the streaks
+   are left out with reduced effects), and "+N" popping up 30-70 px away at a random angle, with a little jiggle,
+   floating up and fading;
+ * predicted HP (section 10): each counted contact's damage (the server's TapDamage attribute, times the Rhythm
+   Streak's multiplier: hit.Multiplier) goes in the ledger (SwingRules.Ledger) until the server counts its batch
+   (TapSeq); IceBlocks shows your block's HP and crack stages with it (view.shownHp, view.shownStage), and the HUD's bar
+   too. The streak's Crescendo (hit.Crescendo) adds the gold ring, the tool's flash and the gold "x3" (Crescendo). A
+   strike that will break the block (SwingRules.FinalBlow, its multiplied damage) resolves the streak (the chord:
+   SwingStreak.Resolve) and, with room for the creature, splits the block (IceBlocks.FinalBurst: the crack
+   burst, held until the server's rescue); hit.Final tells TapInput to send the batch at once.
+ * TapFeedback.FinalNext() -> boolean: whether the swing starting now should be the finisher (PickSwing; section 10):
+   its contact is predicted to break your block (SwingRules.FinisherNext: the next strike's damage with the streak's
+   next multiplier, the plot's AwaitTap, room for the creature: PetRules.Admit), and no burst is waiting already.
 N is what the tap earns: the server's TapValue attribute (Economy.TapValue, the tap's damage times every
 multiplier), so it matches the crystal counter. The client never sends an amount: it only counts taps.
-Auto Pick's taps happen on the server and show nothing here. Bursts and numbers come from small pools (at most
+Auto Pick (section 11): the server sends each auto tap before it lands it (TapInput): its contact comes here with
+hit.AutoId (a real swing's or the frost pick's), or TapFeedback.AutoRide(id, hit) adds it to your own contact (an extra
+chip burst, a tick and its "+N"); its damage is predicted (the ledger's Expect) until the server's AutoSeq passes it.
+hit.Db: the sounds that much quieter (Auto Pick's swing: SwingConfig.AutoPick.Db). Bursts and numbers come from small pools (at most
 MaxBursts and MaxNumbers at once, the oldest reused) driven by one per-frame update, so fast tapping stays cheap.
 ]]
 local Players = game:GetService("Players")
@@ -24,12 +42,17 @@ local EconomyRules = require(ReplicatedStorage.EconomyRules)
 local EffectsConfig = require(ReplicatedStorage.EffectsConfig)
 local IceLooks = require(ReplicatedStorage.IceLooks)
 local NumberFormat = require(ReplicatedStorage.NumberFormat)
+local PetRules = require(ReplicatedStorage.PetRules)
 local SoundRules = require(ReplicatedStorage.SoundRules)
 local SwingConfig = require(ReplicatedStorage.SwingConfig)
+local SwingRules = require(ReplicatedStorage.SwingRules)
 local UIKit = require(ReplicatedStorage.UIKit)
 local UITheme = require(ReplicatedStorage.UITheme)
 local UpgradeConfig = require(ReplicatedStorage.UpgradeConfig)
 local ClientState = require(script.Parent.ClientState)
+local SwingSounds = require(script.Parent.SwingSounds)
+local SwingStreak = require(script.Parent.SwingStreak)
+local Crescendo = require(script.Parent.Crescendo)
 local Effects = require(script.Parent.Effects)
 local IceBlocks = require(script.Parent.IceBlocks)
 local ToolFX = require(script.Parent.ToolFX)
@@ -71,17 +94,36 @@ function TapFeedback.TapValue(): number
 	return if ok then estimate else 1
 end
 
+-- One tap's damage, after every multiplier: the server's figure (TapDamage), or this client's estimate until it arrives.
+function TapFeedback.TapDamage(): number
+	local value = player:GetAttribute("TapDamage")
+	if type(value) == "number" and value == value then
+		return value
+	end
+	local data = ClientState.Data()
+	if not data then
+		return 0
+	end
+	local ok, estimate = pcall(function()
+		return EconomyRules.TapDamage(data) * EconomyRules.DamageMultiplier(data)
+	end)
+	return if ok then estimate else 0
+end
+
 -- Your crystal and spark colours (ice upgrades, tool tier), your tool family's impact (SwingConfig: a hammer's
--- chunkier burst, a sword's extra sparks) and your tool's tier.
+-- chunkier burst, a sword's extra sparks), more and bigger chips by the tier's weight (SwingRules.Curve), and your
+-- tool's tier.
 local function colours(): (Color3, Color3, { Chips: number, ChipSize: number, Sparks: number }, number)
 	local data = ClientState.Data()
 	if not data then
 		return IceLooks.CrystalColour(0), IceLooks.ToolSparks[1], SwingConfig.Family("Pick").Impact, 1
 	end
-	local tier = EconomyRules.ToolLookTier(data) -- (an exclusive tool: its own look, 19 or 20, and its borrowed swing)
+	local tier = EconomyRules.ToolLookTier(data) -- (an exclusive tool: its own look, 19 or 20, a little past tier 18's weight)
 	local tool = UpgradeConfig.ToolLook(tier)
+	local impact = SwingConfig.Swing(tool and tool.Family, tier).Impact
+	local curve = SwingRules.Curve(tier)
 	return IceLooks.CrystalColour(EconomyRules.IceTiersTotal(data)), IceLooks.ToolSparks[tier] or IceLooks.ToolSparks[1],
-		SwingConfig.Swing(tool and tool.Family, tool and tool.SwingTier or tier).Impact, tier
+		{ Chips = impact.Chips * curve.ChipCount, ChipSize = impact.ChipSize * curve.ChipSize, Sparks = impact.Sparks * curve.ChipCount }, tier
 end
 
 -- Ice chips, crystal bits and pick sparks out of the spot you hit ---------------------------------------------
@@ -225,38 +267,78 @@ local function glint(at: Vector3)
 	glintEmitter:Emit(1)
 end
 
--- Ice chips off the spot you hit, a little crystal spray and your pick's sparks (the doc's "Every hit").
-local function chips(index: number, screenPosition: Vector2?)
-	local view = IceBlocks.View(index)
-	if not view or not view.present then
-		return
+-- Where your tool strikes the block at contact: its tip snapped to the block's surface (the nearest point of the box;
+-- a tip inside it goes out through the nearest face), and that face's outward normal. No tip: the middle of the face
+-- towards the camera.
+function TapFeedback.ContactPoint(block: BasePart, tip: Vector3?): (Vector3, Vector3)
+	if not tip then
+		return TapFeedback.StrikePoint(block, nil)
 	end
+	local cf, half = block.CFrame, block.Size / 2
+	local q = cf:PointToObjectSpace(tip)
+	local axes = { Vector3.xAxis, Vector3.yAxis, Vector3.zAxis }
+	local coords = { q.X, q.Y, q.Z }
+	local halves = { half.X, half.Y, half.Z }
+	local best, bestValue = 1, -math.huge
+	for i = 1, 3 do
+		local outside = math.abs(coords[i]) - halves[i] -- (> 0: outside this pair of faces; the largest is the face)
+		if outside > bestValue then
+			best, bestValue = i, outside
+		end
+	end
+	local sign = if coords[best] >= 0 then 1 else -1
+	local snapped = {}
+	for i = 1, 3 do
+		snapped[i] = if i == best then sign * halves[i] else math.clamp(coords[i], -halves[i], halves[i])
+	end
+	return cf:PointToWorldSpace(Vector3.new(snapped[1], snapped[2], snapped[3])), cf:VectorToWorldSpace(axes[best] * sign)
+end
+
+-- Ice chips off the point you hit, a little crystal spray and your tool's sparks (the doc's "Every hit"): the glint and
+-- a magical tool's burst at once, the pieces once the hit-stop (`hold` seconds) is over, ChipBoost times faster.
+local function chips(view, point: Vector3, normal: Vector3, hold: number?, other: { Crystal: Color3, Spark: Color3, Impact: any, Tier: number, Share: number }?)
 	local block = view.block
-	local point, normal = TapFeedback.StrikePoint(block, screenPosition)
 	local camera = workspace.CurrentCamera
 	local toCamera = camera.CFrame.Position - point
 	toCamera = if toCamera.Magnitude > 0 then toCamera.Unit else normal
 	local out = (normal + toCamera * CHIPS.TowardCamera).Unit
 	local at = point + normal * 0.15
-	glint(at)
+	if not other then
+		glint(at)
+	end
 	local function direction(): Vector3
 		local stray = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 2 * CHIPS.Spread
 		return (out + stray + Vector3.new(0, 0.35, 0)).Unit
 	end
+	local boost = if hold and hold > 0 then SwingConfig.HitStop.ChipBoost else 1
 	local function speed(): number
-		return CHIPS.Speed[1] + math.random() * (CHIPS.Speed[2] - CHIPS.Speed[1])
+		return (CHIPS.Speed[1] + math.random() * (CHIPS.Speed[2] - CHIPS.Speed[1])) * boost
 	end
-	local crystal, spark, impact, tier = colours()
-	for _ = 1, Effects.Count(math.round(CHIPS.Chips * impact.Chips)) do
-		emit("Chip", at, direction() * speed(), Vector3.one * (0.25 + math.random() * 0.3) * impact.ChipSize, block.Color, Enum.Material.Ice)
+	local crystal, spark, impact, tier
+	if other then
+		crystal, spark, impact, tier = other.Crystal, other.Spark, other.Impact, other.Tier
+	else
+		crystal, spark, impact, tier = colours()
+		ToolFX.Hit(tier, at, out) -- (a magical tool's themed burst: fire, lightning, stars...)
 	end
-	for _ = 1, Effects.Count(CHIPS.Crystals) do
-		emit("Crystal", at, direction() * speed() * 0.8 + Vector3.new(0, 6, 0), Vector3.one * 0.32, crystal, Enum.Material.Neon)
+	local share = if other then other.Share else 1
+	local colour = block.Color
+	local function burst()
+		for _ = 1, Effects.Count(math.round(CHIPS.Chips * impact.Chips * share)) do
+			emit("Chip", at, direction() * speed(), Vector3.one * (0.25 + math.random() * 0.3) * impact.ChipSize, colour, Enum.Material.Ice)
+		end
+		for _ = 1, Effects.Count(math.round(CHIPS.Crystals * share)) do
+			emit("Crystal", at, direction() * speed() * 0.8 + Vector3.new(0, 6, 0), Vector3.one * 0.32, crystal, Enum.Material.Neon)
+		end
+		for _ = 1, Effects.Count(math.round(CHIPS.Sparks * impact.Sparks * share)) do
+			emit("Spark", at, direction() * speed() * 1.4, Vector3.new(0.1, 0.1, 0.65), spark, Enum.Material.Neon)
+		end
 	end
-	for _ = 1, Effects.Count(math.round(CHIPS.Sparks * impact.Sparks)) do
-		emit("Spark", at, direction() * speed() * 1.4, Vector3.new(0.1, 0.1, 0.65), spark, Enum.Material.Neon)
+	if hold and hold > 0 then
+		task.delay(hold, burst)
+	else
+		burst()
 	end
-	ToolFX.Hit(tier, at, out) -- (a magical tool's themed burst: fire, lightning, stars...)
 end
 
 -- The click burst and the "+N" ---------------------------------------------------------------------
@@ -440,38 +522,220 @@ function TapFeedback.Float(screenPosition: Vector2?, text: string, color: Color3
 	end)
 end
 
+-- Predicted HP: the damage of your counted contacts the server hasn't counted yet. Cleared for a new block (its level
+-- or rescue count changed).
+local ledger = SwingRules.Ledger(SwingConfig.Predict)
+local ledgerKey = nil
+local function blockKey(view): string
+	return `{view.attrs:GetAttribute("Level")}:{view.attrs:GetAttribute("RescueCount")}`
+end
+IceBlocks.SetPredictor(function(view): number
+	local key = blockKey(view)
+	if key ~= ledgerKey then
+		ledger:Clear()
+		ledgerKey = key
+		return 0
+	end
+	return ledger:Outstanding(os.clock())
+end)
+player:GetAttributeChangedSignal("AutoSeq"):Connect(function()
+	local id = player:GetAttribute("AutoSeq")
+	if type(id) == "number" then
+		ledger:AckAuto(id)
+	end
+end)
+player:GetAttributeChangedSignal("TapSeq"):Connect(function()
+	local seq = player:GetAttribute("TapSeq")
+	if type(seq) == "number" then
+		ledger:Ack(seq)
+	end
+end)
+
+local function syncLedger(view)
+	local key = blockKey(view)
+	if key ~= ledgerKey then
+		ledger:Clear()
+		ledgerKey = key
+	end
+end
+
+-- Room for the block's creature (PetRules.Admit, as the server decides): a full inventory holds the block on its last
+-- sliver, so no final blow is predicted then.
+local function hasRoom(view): boolean
+	local data = ClientState.Data()
+	local creatureId = view.attrs:GetAttribute("CreatureId")
+	if not data or type(data.Pets) ~= "table" or type(creatureId) ~= "string" then
+		return true
+	end
+	local ok, verdict = pcall(PetRules.Admit, data.Pets, data.Equipped or {}, creatureId)
+	return not ok or verdict ~= "Full"
+end
+
+local function ownView()
+	local index = player:GetAttribute("PlotIndex")
+	local view = type(index) == "number" and IceBlocks.View(index) or nil
+	return view, index
+end
+
+function TapFeedback.FinalNext(): boolean
+	local view = ownView()
+	if not view or not view.present or view.reveal or IceBlocks.Bursting(view) then
+		return false
+	end
+	local hp = view.attrs:GetAttribute("Hp")
+	if type(hp) ~= "number" then
+		return false
+	end
+	syncLedger(view)
+	local damage = TapFeedback.TapDamage() * SwingStreak.NextMultiplier()
+	return SwingRules.FinisherNext(hp, ledger:Outstanding(os.clock()), damage, view.attrs:GetAttribute("AwaitTap") == true, hasRoom(view))
+end
+
+-- TapInput sent the taps counted so far in batch `seq` (TapBatch's second argument).
+function TapFeedback.Sent(seq: number)
+	ledger:Sent(seq, os.clock())
+end
+
 local streak, lastTapAt = 0, 0
 local tapSounds = SoundRules.TapLimiter(AudioConfig.Rules.Tap)
--- Your tap on your own block. screenPosition: where you clicked or touched (nil: a gamepad button). counted: false
--- for a click past the tap cap (TapInput): the chips and the sound, but no burst or "+N", since it earns nothing.
--- Fires on every tap of yours that counts (the block bar shakes and flashes on it during Comet Power).
+-- Fires on every contact of yours that counts (the block bar chips, and shakes and flashes during Comet Power).
 local tapped = Instance.new("BindableEvent")
 TapFeedback.Tapped = tapped.Event
 
-function TapFeedback.Tap(screenPosition: Vector2?, counted: boolean?)
+-- Your swing's contact on your own block (PickSwing, through TapInput). hit: { Tip = the tool's Tip then?, Multiplier =
+-- the Rhythm Streak's (SwingStreak), ... }. counted: false for a contact past the tap cap (TapInput): the chips and the
+-- sound, but no burst or "+N" and no predicted damage, since it earns nothing.
+function TapFeedback.Contact(hit: { Tip: Vector3?, HitStop: number?, Multiplier: number? }?, counted: boolean?, reached: boolean?)
+	if reached == false then
+		return -- (the tool didn't reach the ice: a swing in the air, no hit, nothing counted)
+	end
+	local view, index = ownView()
+	local point
+	if view and view.present then
+		if counted ~= false then
+			syncLedger(view)
+			local damage = TapFeedback.TapDamage() * (hit and hit.Multiplier or 1)
+			local hp = view.attrs:GetAttribute("Hp")
+			if type(hp) == "number" and not IceBlocks.Bursting(view)
+				and SwingRules.FinalBlow(hp, ledger:Outstanding(os.clock()), damage, view.attrs:GetAttribute("AwaitTap") == true)
+			then
+				SwingStreak.Resolve(hit)
+				if hasRoom(view) then
+					IceBlocks.FinalBurst(index)
+					if hit then
+						hit.Final = true -- (TapInput sends the batch at once)
+					end
+				end
+			end
+			if hit and type(hit.AutoId) == "number" then
+				ledger:Expect(hit.AutoId, damage, os.clock()) -- (Auto Pick's: the server lands it, AutoSeq)
+			else
+				ledger:Add(damage)
+			end
+		end
+		local hold = hit and hit.HitStop or 0
+		IceBlocks.Hit(index, 0.3, hold)
+		local normal
+		point, normal = TapFeedback.ContactPoint(view.block, hit and hit.Tip)
+		chips(view, point, normal, hold)
+	end
 	if counted ~= false then
 		tapped:Fire()
 	end
-	local index = player:GetAttribute("PlotIndex")
-	local view = type(index) == "number" and IceBlocks.View(index) or nil
-	if type(index) == "number" then
-		IceBlocks.Hit(index, 0.3)
-		chips(index, screenPosition)
-	end
-	-- the tap sound (capped), a little higher during a fast streak
+	-- the swing's sounds at contact (SwingSounds); until they're uploaded, today's tap sound (capped), a little higher
+	-- during a fast streak
 	local now = os.clock()
 	streak = if now - lastTapAt < 0.35 then math.min(streak + 1, 20) else 0
 	lastTapAt = now
-	if tapSounds:Allow(now) then
-		Audio.Play("Tap", { Speed = SoundRules.TapSpeed(streak, AudioConfig.Rules.Tap) })
+	local played = hit ~= nil and hit.Family ~= nil and SwingSounds.Contact(hit)
+	if not played and tapSounds:Allow(now) then
+		Audio.Play("Tap", { Speed = SoundRules.TapSpeed(streak, AudioConfig.Rules.Tap), Volume = if hit and hit.Db then 10 ^ (hit.Db / 20) else nil })
 	end
-	-- the burst and "+N" (only while there is a block to earn from: none while the next one slides in)
-	if view and view.present and counted ~= false then
-		local at = screenPosition or blockOnScreen(index)
+	-- the burst and "+N" at the hit (only while there is a block to earn from: none while the next one slides in)
+	if point and counted ~= false then
+		local onScreen, visible = workspace.CurrentCamera:WorldToScreenPoint(point)
+		local at = if visible then Vector2.new(onScreen.X, onScreen.Y) else blockOnScreen(index)
 		showBurst(at, Effects.Reduced())
 		showNumber(at, "+" .. NumberFormat.Short(math.max(1, TapFeedback.TapValue())))
+		-- the Rhythm Streak's Crescendo: the ring, the tool's flash and the true multiplier over the hit
+		if hit and hit.Crescendo then
+			Crescendo.Play(view and view.block, at, SwingRules.StreakLabel(hit.Multiplier or SwingConfig.Streak.Crescendo), hit.Big, screen())
+		end
 	end
 end
+
+-- An Auto Pick tap riding on your own contact (section 11; TapInput): its damage predicted until AutoSeq passes id, an
+-- extra chip burst where your tool struck, a tick and its "+N".
+function TapFeedback.AutoRide(id: number, hit)
+	local view = ownView()
+	if not view or not view.present then
+		return
+	end
+	syncLedger(view)
+	ledger:Expect(id, TapFeedback.TapDamage(), os.clock())
+	local point, normal = TapFeedback.ContactPoint(view.block, hit and hit.Tip)
+	task.delay(0.04, function()
+		chips(view, point, normal, 0)
+		local onScreen, visible = workspace.CurrentCamera:WorldToScreenPoint(point)
+		if visible then
+			showNumber(Vector2.new(onScreen.X, onScreen.Y), "+" .. NumberFormat.Short(math.max(1, TapFeedback.TapValue())))
+		end
+		if not SwingSounds.Tick() then
+			Audio.Play("Tap", { Speed = 1.25, Volume = 0.45 })
+		end
+	end)
+	tapped:Fire()
+end
+
+-- Another player's swing contact (SWING_SPEC section 11; ToolFX hands it over at their Contact marker): on their own
+-- block, their tool's tip within SwingConfig.Others.Reach of it, through SoundRules.OtherSwings (distance, rates,
+-- fast chops): Others.Chips of the burst you'd see from their tool (a finisher's twice that), and the impact as a 3D
+-- sound (never their streak's notes: those are theirs).
+local OTHERS = SwingConfig.Others
+local otherGate = SoundRules.OtherSwings(OTHERS)
+local lastOtherContact = {} -- [player] = os.clock() of their last contact shown
+local function otherContact(character: Model, tool: Tool, familyName: string?, tier: number, chop: boolean, finisher: boolean)
+	-- (the marker fires during the animation step, while the tool's parts are still where the last frame left them:
+	-- read the tip once this frame's pose is applied)
+	RunService.PreRender:Wait()
+	local owner = Players:GetPlayerFromCharacter(character)
+	local plotIndex = owner and owner:GetAttribute("PlotIndex")
+	local view = type(plotIndex) == "number" and IceBlocks.View(plotIndex)
+	if not view or not view.present or not view.block then
+		return
+	end
+	local tipAttachment = tool:FindFirstChild("Tip", true)
+	local tip = if tipAttachment and tipAttachment:IsA("Attachment") then tipAttachment.WorldPosition else nil
+	if not tip then
+		return
+	end
+	local point, normal = TapFeedback.ContactPoint(view.block, tip)
+	if (tip - point).Magnitude > OTHERS.Reach then
+		return -- (a swing in the air: walking, or out of reach)
+	end
+	local camera = workspace.CurrentCamera
+	local distance = (camera.CFrame.Position - point).Magnitude
+	if not otherGate:Allow(os.clock(), owner, chop, distance, EffectsConfig.Rules.OtherPlotDistance) then
+		return
+	end
+	local look = UpgradeConfig.ToolLook(tier)
+	local swing = SwingConfig.Swing(familyName or (look and look.Family), tier)
+	local curve = SwingRules.Curve(tier)
+	chips(view, point, normal, nil, {
+		Crystal = IceLooks.CrystalColour(0),
+		Spark = IceLooks.ToolSparks[tier] or IceLooks.ToolSparks[1],
+		Impact = { Chips = swing.Impact.Chips * curve.ChipCount * (if finisher then 2 else 1), ChipSize = swing.Impact.ChipSize * curve.ChipSize, Sparks = swing.Impact.Sparks * curve.ChipCount },
+		Tier = tier,
+		Share = OTHERS.Chips,
+	})
+	lastOtherContact[owner] = os.clock()
+	SwingSounds.Other(familyName, tier, point)
+end
+ToolFX.OnOtherContact(otherContact)
+Players.PlayerRemoving:Connect(function(owner)
+	otherGate:Forget(owner)
+	lastOtherContact[owner] = nil
+end)
 
 function TapFeedback.Streak(): number
 	return streak

@@ -25,7 +25,7 @@ return function(sources)
 		modules[name] = chunk()
 		return modules[name]
 	end
-	for _, name in { "BuildingConfig", "CreatureConfig", "LayerConfig", "RebirthConfig", "UpgradeConfig", "GameConfig", "NumberFormat", "LuckConfig", "VariantConfig", "VariantRules", "TitleConfig", "TitleRules", "EconomyRules", "LuckConfig", "LuckRules", "BlockRules", "PetRules" } do
+	for _, name in { "BuildingConfig", "CreatureConfig", "LayerConfig", "RebirthConfig", "UpgradeConfig", "GameConfig", "NumberFormat", "LuckConfig", "VariantConfig", "VariantRules", "TitleConfig", "TitleRules", "EconomyRules", "LuckConfig", "LuckRules", "BlockRules", "PetRules", "SwingConfig", "SwingRules" } do
 		loadPure(name)
 	end
 	local R, B = modules.EconomyRules, modules.BlockRules
@@ -167,10 +167,19 @@ return function(sources)
 	-- The tap cap (TapService) against a fake clock ---------------------------------------------------
 	local clock = 0
 	local warnings = {}
+	local landed = 0 -- taps that reached the block
+	local lastExtra, onRescue -- the last batch's streak extra (IceBlockService.Damage's iceExtra); the rescue hook
+	local heartbeat -- the server's per-frame sampler (TapService.Start connects it)
+	local playersHere = {}
 	local fakeServer = {
-		Economy = { RecordTaps = function() end },
-		IceBlockService = { Damage = function(_, _, amount)
+		Economy = { RecordTaps = function(_, count)
+			landed += count
+		end },
+		IceBlockService = { Damage = function(_, _, amount, _, iceExtra)
+			lastExtra = iceExtra
 			return amount
+		end, OnRescue = function(callback)
+			onRescue = callback
 		end },
 		PlayerData = { Edit = function()
 			return save()
@@ -179,13 +188,43 @@ return function(sources)
 			return true
 		end },
 	}
+	local delays = {} -- the fake task.delay's queue: { at, callback }
+	local function runDelays(untilTime) -- (runs every delayed callback due by then, in time order)
+		while true do
+			table.sort(delays, function(a, b)
+				return a.at < b.at
+			end)
+			local first = delays[1]
+			if not first or first.at > untilTime then
+				return
+			end
+			table.remove(delays, 1)
+			clock = math.max(clock, first.at)
+			first.callback()
+		end
+	end
+	local fakeTask = setmetatable({ delay = function(seconds, callback)
+		table.insert(delays, { at = clock + seconds, callback = callback })
+	end }, { __index = task })
 	local chunk = assert(loadstring(sources.TapService, "TapService"))
 	setfenv(chunk, setmetatable({
+		task = fakeTask,
 		game = { GetService = function(_, name)
 			if name == "ReplicatedStorage" then
 				return modules
 			end
-			return { PlayerRemoving = { Connect = function() end } }
+			return {
+				PlayerRemoving = { Connect = function() end },
+				Heartbeat = { Connect = function(_, callback)
+					heartbeat = callback
+				end },
+				GetPlayers = function()
+					return playersHere
+				end,
+				IsStudio = function()
+					return false
+				end,
+			}
 		end },
 		script = { Parent = fakeServer },
 		require = function(module)
@@ -213,6 +252,176 @@ return function(sources)
 	end
 	check(total <= 10 * 10 + 1, "an autoclicker never beats 10 taps a second")
 	check(#warnings == 0, "...and still nothing logged")
+
+	-- A batch's sequence number (TapBatch's second argument): the block's HP is published first, then TapSeq answers it
+	-- (the client's predicted HP of those taps ends there), whatever became of the taps
+	local onBatch
+	local order = {}
+	modules.WaitForChild = function(_, name)
+		assert(name == "TapBatch", name)
+		return { OnServerEvent = { Connect = function(_, callback)
+			onBatch = callback
+		end } }
+	end
+	fakeServer.IceBlockService.Publish = function()
+		table.insert(order, "Publish")
+	end
+	local inPlot, distance = true, 3
+	fakeServer.PlotService.InOwnPlot = function()
+		return inPlot
+	end
+	fakeServer.PlotService.BlockDistance = function()
+		return distance
+	end
+	TapService.Start()
+	modules.WaitForChild = nil
+	check(type(heartbeat) == "function", "the server samples where players stand every frame")
+	local attributes = {}
+	local seqPlayer = { Name = "Seq", UserId = 6, SetAttribute = function(_, key, value)
+		attributes[key] = value
+		table.insert(order, key)
+	end }
+	playersHere = { seqPlayer }
+	local function step(seconds) -- (the clock moves on, the sampler runs)
+		clock += seconds
+		heartbeat()
+	end
+	clock = 100
+	onBatch(seqPlayer, 3, 1)
+	check(attributes.TapSeq == 1 and order[#order] == "TapSeq" and order[#order - 1] == "Publish", "a batch is answered with its TapSeq, after the HP is published")
+	check(table.find(order, "Streak") ~= nil and table.find(order, "Streak") < #order, "...and the streak's count before it (the client reads both with the answer)")
+	check(landed == 3, "...and its taps land")
+	onBatch(seqPlayer, 2)
+	check(attributes.TapSeq == 1 and landed == 5, "a batch without a sequence number is counted, unanswered (an old client)")
+	for _, bad in { 0, -1, 2.5, 0 / 0, math.huge, "7", 2 ^ 40 } do
+		onBatch(seqPlayer, 1, bad)
+		check(attributes.TapSeq == 1, "a sequence number that isn't a whole number from 1 is ignored (" .. tostring(bad) .. ")")
+	end
+	onBatch(seqPlayer, 0, 3)
+	check(attributes.TapSeq == 1, "a batch that isn't a tap count isn't answered")
+
+	-- Range (GameConfig.Taps.MaxDistance, from PlotService.BlockDistance): lag-proof, never a tap from far away
+	local TAPS = modules.GameConfig.Taps
+	check(TAPS.MaxDistance == 9 and TAPS.RangeGrace == 1 and TAPS.RangeWait == 0.3, "taps count within 9 studs, with a 1 s grace and a 0.3 s wait")
+	step(0.2)
+	distance = 12 -- walked off after the contact: the batch arrives with the player out of range
+	landed = 0
+	onBatch(seqPlayer, 2, 2)
+	check(attributes.TapSeq == 2 and landed == 2, "a batch from a player in range within the last second counts (lag: they walked off since)")
+	step(1.5) -- (out of range for more than the grace)
+	landed = 0
+	onBatch(seqPlayer, 2, 3)
+	check(attributes.TapSeq == 2 and landed == 0, "a batch from a player not seen in range waits (their position may be on its way)")
+	step(0.15)
+	check(attributes.TapSeq == 2 and landed == 0, "...still waiting")
+	distance = 5.6 -- the dash's end reaches the server
+	step(0.12)
+	check(attributes.TapSeq == 3 and landed == 2, "...and lands once they're seen in range")
+	distance = 30
+	step(1.5)
+	landed = 0
+	onBatch(seqPlayer, 1, 4)
+	onBatch(seqPlayer, 1, 5)
+	step(0.15)
+	check(attributes.TapSeq == 3 and landed == 0, "far from the block: the batches wait...")
+	step(0.2)
+	check(attributes.TapSeq == 5 and landed == 0, "...and are dropped after RangeWait, still answered in order")
+	step(1.5)
+	onBatch(seqPlayer, 1, 6)
+	onBatch(seqPlayer, 2, 7)
+	distance = 4
+	step(0.15)
+	check(attributes.TapSeq == 7 and landed == 3, "waiting batches land in order once in range")
+	inPlot = false
+	distance = 4
+	step(1.5)
+	landed = 0
+	onBatch(seqPlayer, 2, 8)
+	step(0.4)
+	check(attributes.TapSeq == 8 and landed == 0, "taps from outside the plot aren't counted, but the batch is still answered")
+	inPlot = true
+
+	-- The Rhythm Streak on the server (SWING_SPEC section 14): the batch's claim, bounded by what it counted
+	local STREAK = modules.SwingConfig.Streak
+	local SwingRules = modules.SwingRules
+	check(type(onRescue) == "function", "a rescue resets the server's streak (IceBlockService.OnRescue)")
+	onRescue(seqPlayer)
+	check(attributes.Streak == 0 and attributes.StreakStep == 0, "...to 0, published")
+	step(2)
+	local sentSeq, strikes, extras = 8, 0, {}
+	for batch = 1, 10 do -- 10 taps a second, in 0.25 s batches of 2-3 (the client's count rides along)
+		local count = if batch % 2 == 0 then 2 else 3
+		strikes += count
+		sentSeq += 1
+		onBatch(seqPlayer, count, sentSeq, strikes)
+		table.insert(extras, lastExtra)
+		step(0.25)
+	end
+	check(attributes.Streak == strikes and attributes.StreakStep == SwingRules.StreakStep(strikes, STREAK), "the server's count follows the client's strikes")
+	local last = 0
+	for i = 1, 2 do -- (the 10th batch: 2 taps)
+		last += SwingRules.StreakStrikeMultiplier(strikes - 2 + i, STREAK)
+	end
+	check(math.abs(extras[#extras] - last / 2) < 1e-9, "the last batch's extra: its taps' multipliers, averaged")
+	check(extras[1] == 1, "the first strikes get no bonus (the first note, do)")
+	sentSeq += 1
+	onBatch(seqPlayer, 2, sentSeq, 9999)
+	check(attributes.Streak == strikes + 2, "a claim above what the server counted is held to its count plus the batch")
+	strikes = strikes + 2
+	step(0.25)
+	sentSeq += 1
+	onBatch(seqPlayer, 3, sentSeq, 1)
+	check(attributes.Streak == 1, "a lower claim (the client saw a break inside the batch) is taken")
+	check(math.abs(lastExtra * 3 - (SwingRules.StreakStrikeMultiplier(strikes + 1, STREAK)
+		+ SwingRules.StreakStrikeMultiplier(strikes + 2, STREAK) + 1)) < 1e-9,
+		"...its first taps finishing the old streak, its last starting the new one")
+	step(STREAK.BreakGap + modules.GameConfig.Taps.BatchSeconds + STREAK.ServerLag + 0.1)
+	sentSeq += 1
+	onBatch(seqPlayer, 2, sentSeq, 50)
+	check(attributes.Streak == 2, "a long gap with no batch: the server starts again from 0 (a claim past it is held)")
+	sentSeq += 1
+	onBatch(seqPlayer, 2, sentSeq, "lots")
+	check(attributes.Streak == 0 and lastExtra == 1, "a claim that isn't a number: no streak, no bonus")
+	check(attributes.TapSeq == sentSeq, "...and every batch still answered")
+
+	-- Auto Pick's swings (SWING_SPEC section 11): each shown first (GameEvent "AutoSwing"), landing AutoPickLead later, then
+	-- AutoSeq; from the same 10-a-second bucket as the player's own taps
+	local fired = {}
+	modules.FindFirstChild = function(_, name)
+		if name == "GameEvent" then
+			return { FireClient = function(_, who, kind, payload)
+				table.insert(fired, { who = who, kind = kind, id = payload and payload.Id, at = clock })
+			end }
+		end
+		return nil
+	end
+	local autoAttributes = {}
+	local autoPlayer = { Name = "Auto", UserId = 7, Parent = "Players", SetAttribute = function(_, key, value)
+		autoAttributes[key] = value
+		autoAttributes[key .. "At"] = clock
+	end }
+	landed = 0
+	clock += 10
+	local start = clock
+	TapService.AutoSwings(autoPlayer, 2, 0.5)
+	runDelays(start + 0.05)
+	check(#fired == 1 and fired[1].kind == "AutoSwing" and fired[1].id == 1 and fired[1].who == autoPlayer, "the first auto tap is shown at once (id 1)")
+	check(landed == 0 and autoAttributes.AutoSeq == nil, "...and hasn't landed yet")
+	runDelays(start + TAPS.AutoPickLead + 0.01)
+	check(landed == 1 and autoAttributes.AutoSeq == 1, "it lands AutoPickLead later, then AutoSeq = 1")
+	check(math.abs(autoAttributes.AutoSeqAt - start - TAPS.AutoPickLead) < 1e-9, "...AutoPickLead after it was shown")
+	runDelays(start + 2)
+	check(#fired == 2 and fired[2].id == 2 and math.abs(fired[2].at - start - 0.5) < 1e-9, "the second shown 0.5 s later (id 2)")
+	check(landed == 2 and autoAttributes.AutoSeq == 2, "...and landed")
+	TapService.Allow(autoPlayer, 1000) -- (the player's own taps used the whole bucket)
+	TapService.AutoSwings(autoPlayer, 1, 0.5)
+	runDelays(clock)
+	check(#fired == 2 and landed == 2, "an empty bucket: no auto tap, nothing shown")
+	TapService.AutoSwings(autoPlayer, 1, 0.5)
+	autoPlayer.Parent = nil
+	runDelays(clock + 1)
+	check(#fired == 2, "a player who left gets none")
+	modules.FindFirstChild = nil
 
 	-- Steady income (Economy.SteadyIncome: crystal bundles and the daily chest): the HUD's rate with the
 	-- permanent bonuses but no rushes, taps at least MonetizationConfig.BundleTapsPerSecond --------------------
