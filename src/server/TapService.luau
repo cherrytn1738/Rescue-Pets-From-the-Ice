@@ -214,11 +214,31 @@ local function flush(player: Player, now: number)
 	waiting[player] = nil
 end
 
+-- At most BatchesPerSecond TapBatch events a player (a burst of BatchBurst): a flood is dropped before any work.
+local batchTokens = {} -- [player] = { tokens, at }
+local function batchAllowed(player: Player, now: number): boolean
+	local bucket = batchTokens[player]
+	if not bucket then
+		bucket = { tokens = TAPS.BatchBurst, at = now }
+		batchTokens[player] = bucket
+	end
+	bucket.tokens = math.min(TAPS.BatchBurst, bucket.tokens + (now - bucket.at) * TAPS.BatchesPerSecond)
+	bucket.at = now
+	if bucket.tokens < 1 then
+		return false
+	end
+	bucket.tokens -= 1
+	return true
+end
+
 local function onBatch(player: Player, count, seq, claim)
 	if type(count) ~= "number" or count ~= count or count % 1 ~= 0 or count < 1 or count > MAX_BATCH then
 		return
 	end
 	local now = os.clock()
+	if not batchAllowed(player, now) then
+		return -- (a flood of events: not even answered)
+	end
 	local queue = waiting[player] or {}
 	waiting[player] = queue
 	if #queue >= 20 then
@@ -259,6 +279,7 @@ function TapService.Start()
 	end)
 	Players.PlayerRemoving:Connect(function(player)
 		buckets[player] = nil
+		batchTokens[player] = nil
 		nearAt[player] = nil
 		waiting[player] = nil
 		streaks[player] = nil

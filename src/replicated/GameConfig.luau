@@ -1,6 +1,11 @@
 -- Game-wide settings shared by the server and clients (docs/GAME_DESIGN.md, "Technical design").
 return {
 	Version = 1,
+	-- The save's content version (PlayerData): BUMP IT whenever a creature, building, upgrade, tool, variant or title
+	-- id is added, in the same commit (tests/ContentVersion.spec.luau fails until you do). Every save records it, and a
+	-- server whose number is lower (one still running the old version after an update) refuses to load that record
+	-- instead of dropping the ids it doesn't know and writing the rest back (the player's new pets would be lost).
+	SaveContentVersion = 1,
 	GameName = "Rescue Pets From the Ice",
 
 	-- Tapping: the client counts taps and sends the total every BatchSeconds; the server allows up to
@@ -8,6 +13,11 @@ return {
 	-- the rest (Auto Pick's taps count inside the same cap). Faster clicking helps up to the cap, not past it.
 	Taps = {
 		BatchSeconds = 0.25,
+		-- TapBatch events themselves, whatever their taps: the client sends 4 a second and one more at a finisher's
+		-- contact, so more than BatchesPerSecond (a burst of BatchBurst) is a flood, dropped unanswered (each answer
+		-- sets attributes every client receives)
+		BatchesPerSecond = 8,
+		BatchBurst = 16,
 		MaxPerSecond = 10,
 		BurstSeconds = 1,
 		RateWindowSeconds = 5, -- the HUD's crystals/s counts taps over this window

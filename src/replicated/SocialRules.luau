@@ -85,7 +85,13 @@ function SocialRules.CleanEntry(entry)
 	if type(entry) ~= "table" or not SocialRules.IsUserId(entry.Id) or not isInteger(entry.At, 0, math.huge) then
 		return nil
 	end
-	local name = if type(entry.Name) == "string" and #entry.Name > 0 then string.sub(entry.Name, 1, MAX_NAME) else "A friend"
+	local name = "A friend"
+	if type(entry.Name) == "string" and #entry.Name > 0 and utf8.len(entry.Name) then
+		-- (cut by characters, never inside one: a display name can be any script, and a broken character would make the
+		-- whole save unwritable)
+		local stop = utf8.offset(entry.Name, MAX_NAME + 1)
+		name = if stop then string.sub(entry.Name, 1, stop - 1) else entry.Name
+	end
 	return { Id = entry.Id, Name = name, At = entry.At }
 end
 

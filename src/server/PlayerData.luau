@@ -39,6 +39,7 @@ local MonetizationConfig = require(ReplicatedStorage.MonetizationConfig)
 local MonetizationRules = require(ReplicatedStorage.MonetizationRules)
 local UpgradeConfig = require(ReplicatedStorage.UpgradeConfig)
 local DailyRules = require(ReplicatedStorage.DailyRules)
+local GameConfig = require(ReplicatedStorage.GameConfig)
 local SocialRules = require(ReplicatedStorage.SocialRules)
 local WelcomeBackRules = require(ReplicatedStorage.WelcomeBackRules)
 
@@ -47,6 +48,7 @@ local STUDIO_STORE = "IcePets_PlayerData_Studio" -- Studio's default: test progr
 local STUDIO_FRESH_STORE = "IcePets_PlayerData_StudioFresh" -- a brand-new throwaway record every Play
 
 local SCHEMA_VERSION = 1
+local CONTENT_VERSION = GameConfig.SaveContentVersion -- (the ids this code knows: a newer record fails closed)
 local AUTOSAVE_SECONDS = 60
 -- MarkImportant saves on the next tick, but at most once every IMPORTANT_GAP_SECONDS per player: gameplay
 -- marks many things important (a rescue, a build, a pet), and one DataStore key shouldn't be written more
@@ -91,6 +93,7 @@ PlayerData.SCHEMA_VERSION = SCHEMA_VERSION
 
 local sessions = {} -- [player] = session; session.data is the real state (server only)
 local started, shuttingDown = false, false
+local closeBy = nil -- (os.clock(): the time the shutdown gave its saves; no request runs past it)
 local savedListener, giftListener, referralListener
 local loadedListeners = {}
 local beforeCloseListeners = {} -- PlayerData.BeforeClose
@@ -254,6 +257,11 @@ local function validate(record)
 	-- fails: never rewrite data you can't read.
 	if not isInteger(version, 1, SCHEMA_VERSION) then
 		return nil, "unsupported schema version " .. tostring(version)
+	end
+	-- The same for content: a record saved by a server that knows more ids (a newer creature, tool, variant...) would
+	-- lose them here (unknown ids are dropped below), so it isn't loaded at all.
+	if data.ContentVersion ~= nil and not isInteger(data.ContentVersion, 1, CONTENT_VERSION) then
+		return nil, "saved by a newer version of the game (content " .. tostring(data.ContentVersion) .. ")"
 	end
 
 	-- Crystals: amounts. Missing starts at 0; anything else that isn't an amount fails closed.
@@ -581,6 +589,7 @@ local function validate(record)
 	end
 
 	data.SchemaVersion = SCHEMA_VERSION
+	data.ContentVersion = CONTENT_VERSION
 	return data
 end
 
@@ -700,6 +709,18 @@ local function fail(player, session, reason)
 	warn(string.format("[PlayerData] FAILED %d: %s. No save will be written.", player.UserId, reason))
 	if player.Parent == Players then
 		player:Kick("Your data couldn't be loaded safely. Please rejoin in a few minutes.")
+	end
+	-- A session that held the lease gives it back (that alone: the record is otherwise untouched), so the player can
+	-- rejoin at once instead of waiting out LEASE_SECONDS.
+	if session.loaded then
+		task.spawn(update, session.storeName, session.key, function(current)
+			if not owns(current, session) then
+				return nil
+			end
+			local released = table.clone(current)
+			released.Session = nil
+			return released
+		end, os.clock() + REQUEST_SECONDS)
 	end
 end
 
@@ -833,6 +854,11 @@ local function snapshot(session)
 	return copy
 end
 
+-- The saved fields that may be absent (nil = none), which the session clears during play: a rescue's CurrentBlock
+-- (the next block is rolled when the sled brings it), the tool choices, a spent Welcome Back offer, the debug menu's
+-- ReferredBy, and the old DailyClaimDay the load drops. save() writes these even when nil.
+local CLEARABLE_FIELDS = { "CurrentBlock", "EquippedTool", "EquippedExclusive", "WelcomeBack", "ReferredBy", "DailyClaimDay" }
+
 -- Writes the session's data. release = true is the final save: it also gives up the lease.
 -- Returns whether the write is confirmed.
 local function save(player, session, release)
@@ -864,6 +890,11 @@ local function save(player, session, release)
 		for field, value in data do
 			updated[field] = value
 		end
+		-- (a field the session cleared leaves the record too: copying only the fields with a value kept a rescued
+		-- block's CurrentBlock, so leaving in the 4 s before the next block brought the rescued block back)
+		for _, field in CLEARABLE_FIELDS do
+			updated[field] = data[field]
+		end
 		-- Other players' gifts are added to the stored inbox (UpdateRecord): keep what is there, minus
 		-- the gifts this session has given. Whatever is left hasn't been given yet: it "arrives".
 		local kept = {}
@@ -888,7 +919,7 @@ local function save(player, session, release)
 			updated.Session = { Id = session.id, ExpiresAt = os.time() + LEASE_SECONDS }
 		end
 		return updated
-	end, os.clock() + REQUEST_SECONDS)
+	end, math.min(os.clock() + REQUEST_SECONDS, closeBy or math.huge))
 	session.saving = false
 	if ok and type(record) == "table" and record.LastWriteId == writeId then
 		if not release then
@@ -1179,7 +1210,14 @@ end
 -- the changed table, or nil to cancel; it must not yield and may run more than once. Only write fields
 -- the owner's own saves merge instead of overwriting (GiftInbox). Returns true when it committed. Yields.
 function PlayerData.UpdateRecord(storeName: string, key: string, transform): boolean
-	return (update(storeName, key, transform, os.clock() + REQUEST_SECONDS))
+	return (update(storeName, key, function(record)
+		-- (a record from a newer version: never rewritten by code that can't read it; the caller tries again later)
+		if type(record) == "table" and (not isInteger(record.SchemaVersion or 1, 1, SCHEMA_VERSION)
+			or (record.ContentVersion ~= nil and not isInteger(record.ContentVersion, 1, CONTENT_VERSION))) then
+			return nil
+		end
+		return transform(record)
+	end, os.clock() + REQUEST_SECONDS))
 end
 
 -- Whether this player's save was created by this join (no record before): a brand-new player. False while not ready.
@@ -1247,6 +1285,8 @@ end
 -- (SoftShutdown calls it before teleporting players, and BindToClose again).
 function PlayerData.CloseAll(seconds: number): boolean
 	shuttingDown = true
+	-- (a save still waiting on a slow request must not take the final save past Roblox's 30 s: each request ends by then)
+	closeBy = math.min(closeBy or math.huge, os.clock() + seconds - 1)
 	local pending = {}
 	for player, session in sessions do
 		table.insert(pending, session)

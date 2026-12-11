@@ -49,7 +49,7 @@ return function(sources)
 		"MonetizationConfig", "MonetizationRules", "AnalyticsConfig", "AnalyticsRules", "WelcomeBackRules", "LuckConfig",
 		-- the game configs PlayerData checks saved ids against
 		"LayerConfig", "CreatureConfig", "BuildingConfig", "UpgradeConfig", "EventConfig", "EventRules",
-		"DailyConfig", "DailyRules", "SocialConfig", "SocialRules",
+		"DailyConfig", "DailyRules", "SocialConfig", "SocialRules", "GameConfig",
 	} do
 		loadPure(name)
 	end

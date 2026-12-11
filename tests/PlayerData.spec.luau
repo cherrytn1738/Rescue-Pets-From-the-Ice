@@ -78,6 +78,7 @@ return function(sources)
 	testReplicated.TitleRules = loadShared("TitleRules")
 	testReplicated.DailyConfig = loadShared("DailyConfig")
 	testReplicated.DailyRules = loadShared("DailyRules")
+	testReplicated.GameConfig = loadShared("GameConfig")
 	testReplicated.SocialConfig = loadShared("SocialConfig")
 	testReplicated.SocialRules = loadShared("SocialRules")
 	-- The game's real configs (the save checks ids against them).
@@ -316,6 +317,17 @@ return function(sources)
 	check(data.Crystals == 1234.5 and data.CrystalsThisRun == 2000 and data.BlockLevel == 24 and data.CurrentBlock.HpLeft == 31.25,
 		"rejoining loads the crystals, level and block")
 	check(data.CurrentBlock.OneIn == 1200 and data.CurrentBlock.OneInLucky == true, "...with its 1 in X")
+	-- A field the session clears leaves the record: a rescue clears CurrentBlock (the next one is rolled 4 s later), and
+	-- leaving in between must not bring the rescued block back.
+	do
+		local cleared = PlayerData.Edit(starter)
+		cleared.CurrentBlock, cleared.EquippedExclusive = nil, nil
+		check(PlayerData.SaveNow(starter) and record(30).CurrentBlock == nil and record(30).EquippedExclusive == nil,
+			"a cleared block and tool choice are gone from the record after a save (no rescued block coming back)")
+		local again = PlayerData.Edit(starter)
+		again.CurrentBlock = { CreatureId = "FrostDragonHatchling", HpLeft = 31.25, OneIn = 1200, OneInLucky = true }
+		again.EquippedExclusive = "AuroraScythe"
+	end
 	check(data.Buildings.HeatLamp == 3 and data.Upgrades[2] == "IcePickPostUpgrade1" and #data.Pets == 2 and data.Pets[2].Golden == true,
 		"...the buildings, upgrades and pets")
 	check(data.Equipped[1] == "pet-2" and data.BookSeen.SnowBunny == 6 and data.FrostCores == 7 and data.Rebirths == 3
@@ -691,6 +703,27 @@ return function(sources)
 	check(not PlayerData.IsReady(future) and future.KickReason ~= nil, "a newer schema than this server knows fails closed")
 	leave(future)
 	check(record(3).SchemaVersion == 99 and record(3).Session == nil and record(3).ExtraField == "future", "...and is left exactly as it was")
+	-- A record saved by a newer version (more ids: GameConfig.SaveContentVersion) is never loaded, so its new pets
+	-- can't be dropped and written back by an old server.
+	local contentVersion = testReplicated.GameConfig.SaveContentVersion
+	put(1301, { SchemaVersion = 1, ContentVersion = contentVersion + 1, Pets = { { Uid = "n", CreatureId = "NextYearsDragon" } } })
+	local newer = join(1301)
+	check(not PlayerData.IsReady(newer) and newer.KickReason ~= nil, "a record from a newer content version fails closed")
+	leave(newer)
+	check(record(1301).ContentVersion == contentVersion + 1 and record(1301).Pets[1].CreatureId == "NextYearsDragon",
+		"...and its unknown pets are kept, untouched")
+	local ran = false
+	PlayerData.UpdateRecord(LIVE, "Player_1301", function(r)
+		ran = true
+		r.Touched = true
+		return r
+	end)
+	check(not ran and record(1301).Touched == nil, "...and UpdateRecord (gifts, referrals) never rewrites it (their transform doesn't run)")
+	put(1302, { SchemaVersion = 1, Crystals = 5 })
+	local current = join(1302)
+	check(PlayerData.IsReady(current) and PlayerData.Get(current).ContentVersion == contentVersion, "a record without a content version loads and gets this one")
+	leave(current)
+	check(record(1302).ContentVersion == contentVersion, "...which its saves write")
 	put(4, "not a table")
 	local junkRecord = join(4)
 	leave(junkRecord)

@@ -134,6 +134,7 @@ function LightingService.Start()
 	-- a random point in the day look
 	local day = LightingConfig.Cycle.Minutes[LightingConfig.Cycle.Order[1]] * 60
 	Workspace:SetAttribute("DayCycleSpeed", 1)
+	Workspace:SetAttribute("DayCycleLook", nil) -- (a debug-forced look saved into the place by mistake would stop the cycle)
 	Workspace:SetAttribute("DayCycleStart", Workspace:GetServerTimeNow() - math.random() * day)
 end
 
