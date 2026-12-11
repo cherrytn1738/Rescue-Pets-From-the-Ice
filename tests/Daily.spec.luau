@@ -136,6 +136,7 @@ return function(sources)
 
 	-- The service, with fakes -------------------------------------------------------------------------------
 	local given = {}
+	local dailyEvents = {} -- Analytics.Custom's events
 	local function record(name)
 		return function(_, ...)
 			table.insert(given, { name = name, args = { ... } })
@@ -144,7 +145,9 @@ return function(sources)
 	local saves = {}
 	local income = 100
 	local server = {
-		Analytics = { Progress = record("Progress") },
+		Analytics = { Progress = record("Progress"), Custom = function(_, key, value, field)
+			table.insert(dailyEvents, `{key} {value} {field}`)
+		end },
 		Economy = {
 			SteadyIncome = function()
 				return income
@@ -201,13 +204,16 @@ return function(sources)
 		clock += 86400
 		return result
 	end
+	table.clear(dailyEvents)
 	claimDay(1)
+	check(#dailyEvents == 1 and dailyEvents[1] == "DailyClaimed 1 Crystals", "a claim sends DailyClaimed once: the day and its rewards (analytics)")
 	check(given[1].name == "Grant" and given[1].args[1] == 5 * 60 * 100 and given[1].args[2] == "DailyReward" and given[1].args[3] == "Day1",
 		"day 1 pays 5 minutes of income (the DailyReward source, sku Day1)")
 	local again = DailyService.Claim(player)
 	check(again.ok and again.Day == 2, "the next UTC day: day 2")
 	local refused = DailyService.Claim(player) -- (the same UTC day as day 2's claim)
 	check(not refused.ok and string.find(refused.message, "Come back in", 1, true), "a second claim the same day is refused with the countdown")
+	check(#dailyEvents == 2, "...and a refused claim sends nothing")
 	clock += 86400
 	claimDay(3)
 	claimDay(4)

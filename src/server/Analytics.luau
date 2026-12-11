@@ -128,6 +128,7 @@ end
 
 local ECONOMY = AnalyticsConfig.Economy
 local pending = {} -- [player] = { [flow .. key .. sku] = { flow, key, sku, amount } } (batched flows)
+local counts = {} -- [player] = { [key|field] = { key, field, count } }: counted custom events waiting for the flush
 
 local function sendEconomy(player: Player, flow: string, key: string, sku: string, amount: number, balance: number)
 	local config = if flow == "Source" then ECONOMY.Sources[key] else ECONOMY.Sinks[key]
@@ -174,35 +175,70 @@ function Analytics.CrystalsSpent(player: Player, sink: string, amount: number, b
 	addFlow(player, "Sink", sink, amount, sku, balance)
 end
 
--- Sends the player's batched crystal flows now (every FlushSeconds, when they leave, at shutdown and
--- from the debug menu).
+-- Sends the player's batched crystal flows and counted custom events now (every FlushSeconds, when they leave, at
+-- shutdown and from the debug menu). Returns how many events.
 function Analytics.FlushEconomy(player: Player)
 	local list = pending[player]
-	pending[player] = nil
-	if not list then
-		return 0
-	end
-	local balance = player:GetAttribute("Crystals") or 0
+	local counted = counts[player]
+	pending[player], counts[player] = nil, nil
 	local sent = 0
-	for _, entry in list do
-		sendEconomy(player, entry.flow, entry.key, entry.sku, entry.amount, balance)
-		sent += 1
+	if list then
+		local balance = player:GetAttribute("Crystals") or 0
+		for _, entry in list do
+			sendEconomy(player, entry.flow, entry.key, entry.sku, entry.amount, balance)
+			sent += 1
+		end
+	end
+	for _, entry in counted or {} do
+		if isPlayer(player) then
+			Analytics.Custom(player, entry.key, entry.count, entry.field)
+			sent += 1
+		end
 	end
 	return sent
 end
 
 -- Custom events ----------------------------------------------------------------------------------
 
--- A custom event (AnalyticsConfig.Custom key), with an optional value and CustomField01 text.
+-- A custom event (AnalyticsConfig.Custom key), with an optional value and CustomField01 text. CustomField02 is always
+-- the player's days-since-joining bucket (AnalyticsConfig.DaysSinceJoin).
 function Analytics.Custom(player: Player, key: string, value: number?, field: string?)
 	local name = AnalyticsConfig.Custom[key]
 	if not name or not isPlayer(player) then
 		return
 	end
-	local fields = if field then { [Enum.AnalyticsCustomFieldKeys.CustomField01.Name] = field } else nil
-	send(player, `Custom {name} {tostring(value or 1)}{if field then " (" .. field .. ")" else ""}`, function()
-		AnalyticsService:LogCustomEvent(player, name, value or 1, fields)
+	local fields = {}
+	if field then
+		fields[Enum.AnalyticsCustomFieldKeys.CustomField01.Name] = string.sub(field, 1, 50)
+	end
+	local days = AnalyticsRules.DaysBucket(PlayerData.DaysSinceJoin and PlayerData.DaysSinceJoin(player), AnalyticsConfig.DaysSinceJoin)
+	if days then
+		fields[Enum.AnalyticsCustomFieldKeys.CustomField02.Name] = days
+	end
+	send(player, `Custom {name} {tostring(value or 1)}{if field then " (" .. field .. ")" else ""}{if days then " [" .. days .. "]" else ""}`, function()
+		AnalyticsService:LogCustomEvent(player, name, value or 1, if next(fields) then fields else nil)
 	end)
+end
+
+-- A counted custom event (Crescendo, Finisher): added up per player (by key and field) and sent with the batched
+-- crystal flows (Analytics.FlushEconomy), value = how many. amount: how many happened now (default 1).
+function Analytics.Count(player: Player, key: string, field: string?, amount: number?)
+	amount = amount or 1
+	if not AnalyticsConfig.Custom[key] or not isPlayer(player) or type(amount) ~= "number" or amount ~= amount or amount < 1 or amount == math.huge then
+		return
+	end
+	local list = counts[player]
+	if not list then
+		list = {}
+		counts[player] = list
+	end
+	local id = key .. "|" .. (field or "")
+	local entry = list[id]
+	if entry then
+		entry.count += math.floor(amount)
+	else
+		list[id] = { key = key, field = field, count = math.floor(amount) }
+	end
 end
 
 -- Shops ------------------------------------------------------------------------------------------

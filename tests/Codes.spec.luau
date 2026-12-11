@@ -170,6 +170,10 @@ return function(sources)
 	table.insert(CodesConfig.Codes, { Code = "BUNDLETEST", Reward = { Kind = "Bundle", Seconds = 600 }, Active = true })
 	modules.PlayerData = fakeData
 	modules.PurchaseRewards = fakeRewards
+	local codeEvents = {} -- Analytics.Custom's events
+	modules.Analytics = { Custom = function(_, key, value, field)
+		table.insert(codeEvents, `{key} {value} {field}`)
+	end }
 	local christmasOn = false
 	modules.EventService = { IsOn = function(id)
 		return id == "Christmas" and christmasOn
@@ -190,6 +194,7 @@ return function(sources)
 		"...the reply says Success and lists the reward it gave (the window's tiles)")
 	check(given[1].Key == "Code_RELEASE" and given[1].Name == "reward" and given[1].Reward.Kind == "Test", "the reward goes through PurchaseRewards as product Code_<CODE>")
 	check(important >= 1 and published >= 1 and string.find(reply.message, "5 points", 1, true), "...an important save is asked for, and the message says what it gave")
+	check(#codeEvents == 1 and codeEvents[1] == "CodeRedeemed 1 RELEASE", "a redeemed code sends CodeRedeemed once, with the code (analytics)")
 	reply = redeem(" Release ")
 	check(not reply.ok and reply.message == CodeRules.Messages.Used and dataOf[player].Points == 5 and #dataOf[player].Codes == 1, "the same code again: already redeemed, nothing given")
 	check(reply.result == "AlreadyUsed" and reply.rewards == nil, "...result AlreadyUsed, no rewards")
@@ -206,6 +211,7 @@ return function(sources)
 	check(not reply.ok and reply.message == CodeRules.Messages.Unknown and reply.result == "NotFound", "an unknown code: clear message, result NotFound")
 	reply = redeem("OLDCODE")
 	check(not reply.ok and reply.message == CodeRules.Messages.Expired and #dataOf[player].Codes == 2, "an expired code: clear message, nothing given")
+	check(#codeEvents == 2 and codeEvents[2] == "CodeRedeemed 1 ROOMTEST", "...refused, unknown and expired codes send nothing (never what a player typed)")
 	check(reply.result == "Expired", "...result Expired")
 	reply = redeem("BUNDLETEST")
 	check(reply.ok and reply.rewards[1].Kind == "Crystals" and reply.rewards[1].Amount == 1234,

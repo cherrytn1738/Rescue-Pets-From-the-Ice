@@ -585,19 +585,24 @@ end
 -- count starts from 0. The batch's count is the lower of the claim and the count plus the taps allowed (a lower claim
 -- only loses damage: it's how the client reports a break inside a batch). Each tap gets its strike number: the batch's
 -- last taps end on that count; when the count is smaller than the batch, its first taps continue the old streak.
--- Returns the sum of the allowed taps' multipliers.
-function SwingRules.ServerStreak(state, now: number, allowed: number, claim, settings, batchSeconds: number): number
+-- Returns the sum of the allowed taps' multipliers, each tap's multiplier (in the order struck) and how many of them
+-- were a Crescendo (analytics).
+function SwingRules.ServerStreak(state, now: number, allowed: number, claim, settings, batchSeconds: number): (number, { number }, number)
 	if state.LastAt and now - state.LastAt > settings.BreakGap + batchSeconds + settings.ServerLag then
 		state.Count = 0
 	end
 	if allowed <= 0 then
-		return 0
+		return 0, {}, 0
 	end
 	state.LastAt = now
 	local previous = state.Count or 0
+	local crescendos = 0
 	local bound = previous + allowed
 	local count = if type(claim) == "number" and claim == claim then math.clamp(math.floor(claim), 0, bound) else 0
 	local function multiplier(strike: number): number
+		if SwingRules.StreakCrescendo(strike, settings) then
+			crescendos += 1
+		end
 		return SwingRules.StreakStrikeMultiplier(strike, settings)
 	end
 	local total = 0
@@ -621,7 +626,7 @@ function SwingRules.ServerStreak(state, now: number, allowed: number, claim, set
 		end
 	end
 	state.Count = count
-	return total, hits
+	return total, hits, crescendos
 end
 
 -- One hit's damage to the ice: the tap's damage (the TapDamage attribute: the tool, Frost Touch, pets and every damage

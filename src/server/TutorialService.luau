@@ -8,7 +8,7 @@ TutorialGuide shows the arrow and the words.
   4 Equip your new pet       -> 5 once a pet is equipped
   5 Done: the tutorial code is shown (GameEvent "TutorialDone")
 Funnel steps (Analytics.Onboarding): FirstTap, FirstBuilding, FirstRescue, FirstPetEquipped,
-TutorialDone (Joined is Analytics' own; FirstRebirth is RebirthService's).
+TutorialDone, FirstUpgrade (Joined is Analytics' own; FirstRebirth is RebirthService's).
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -65,6 +65,8 @@ function TutorialService.Start()
 	ShopService.OnBought(function(player, data, kind)
 		if kind == "Building" then
 			Analytics.Onboarding(player, "FirstBuilding")
+		elseif kind == "Upgrade" then
+			Analytics.Onboarding(player, "FirstUpgrade")
 		end
 		TutorialService.Advance(player, data)
 	end)

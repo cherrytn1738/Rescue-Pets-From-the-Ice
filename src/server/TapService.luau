@@ -42,6 +42,7 @@ local EconomyRules = require(ReplicatedStorage.EconomyRules)
 local GameConfig = require(ReplicatedStorage.GameConfig)
 local SwingConfig = require(ReplicatedStorage.SwingConfig)
 local SwingRules = require(ReplicatedStorage.SwingRules)
+local Analytics = require(script.Parent.Analytics)
 local Economy = require(script.Parent.Economy)
 local IceBlockService = require(script.Parent.IceBlockService)
 local PlayerData = require(script.Parent.PlayerData)
@@ -193,7 +194,10 @@ local function flush(player: Player, now: number)
 			local allowed = TapService.Allow(player, batch.count)
 			local streak = streaks[player] or { Count = 0 }
 			streaks[player] = streak
-			local multipliers, hits = SwingRules.ServerStreak(streak, batch.at, allowed, batch.claim, SwingConfig.Streak, TAPS.BatchSeconds)
+			local multipliers, hits, crescendos = SwingRules.ServerStreak(streak, batch.at, allowed, batch.claim, SwingConfig.Streak, TAPS.BatchSeconds)
+			if crescendos > 0 then
+				Analytics.Count(player, "Crescendo", nil, crescendos)
+			end
 			if allowed > 0 then
 				local damage = TapService.AddTaps(player, allowed, "Taps", multipliers / allowed)
 				if damage > 0 and multipliers > 0 then

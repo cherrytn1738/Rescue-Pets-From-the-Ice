@@ -17,14 +17,15 @@ Nothing personal is sent: the player object (which Roblox needs), step numbers a
 ]]
 local AnalyticsConfig = {}
 
--- The onboarding funnel: EMPTY until the game's first-session steps are designed
--- (docs/GAME_DESIGN.md). Step numbers are the list order. Each step:
+-- The onboarding funnel. Step numbers are the list order. Each step:
 --   { Key = "Joined", Name = "Joined" }   Key: what code passes to Analytics.Onboarding;
 --                                         Name: what the Creator Hub chart shows (short, stable).
 -- A step with Key "Joined" is logged by Analytics itself when a player's data loads; the game logs
 -- every other step with Analytics.Onboarding(player, key).
 -- The game's first-session funnel (docs/GAME_DESIGN.md, "Technical design": Joined, First tap, First
--- building, First rescue, First pet equipped, Tutorial done, First rebirth).
+-- building, First rescue, First pet equipped, Tutorial done, First upgrade, First rebirth). First upgrade (a tool,
+-- Frost Touch, a building or ice upgrade) usually comes after the tutorial; one bought earlier waits for it.
+-- docs/ANALYTICS.md lists every event.
 AnalyticsConfig.Onboarding = {
 	{ Key = "Joined", Name = "Joined" },
 	{ Key = "FirstTap", Name = "First tap" },
@@ -32,6 +33,7 @@ AnalyticsConfig.Onboarding = {
 	{ Key = "FirstRescue", Name = "First rescue" },
 	{ Key = "FirstPetEquipped", Name = "First pet equipped" },
 	{ Key = "TutorialDone", Name = "Tutorial done" },
+	{ Key = "FirstUpgrade", Name = "First upgrade" },
 	{ Key = "FirstRebirth", Name = "First rebirth" },
 }
 
@@ -111,7 +113,18 @@ AnalyticsConfig.Custom = {
 	ReferralJoined = "ReferralJoined", -- a brand-new player joined from a friend's invite (logged on the new player)
 	ReferralRewarded = "ReferralRewarded", -- an inviter's referral counted (logged on the inviter): value = referrals counted (1-5)
 	TitleRolled = "TitleRolled", -- a rescue rolled an Epic or Mythic title: value = the title's tier (3 Epic, 4 Mythic)
+	-- Counted (Analytics.Count): added up per player and sent with the batched crystal flows (every FlushSeconds, on
+	-- leaving, at shutdown), value = how many since the last send.
+	Crescendo = "Crescendo", -- the Rhythm Streak's Crescendo, as the server counts the streak (TapService)
+	Finisher = "Finisher", -- the player's own hit broke their block (IceBlockService): CustomField01 "Taps" or "AutoPick"
+	-- Sent at once:
+	CodeRedeemed = "CodeRedeemed", -- a promo code paid out (CodeService): CustomField01 the code (only CodesConfig's codes)
+	DailyClaimed = "DailyClaimed", -- the daily calendar paid a day (DailyService): value = the day (1-7), CustomField01 its rewards
 }
+
+-- Every custom event also carries CustomField02, how long ago the player joined, in these buckets (AnalyticsRules.DaysBucket:
+-- "Day 0", "Day 1", "Days 2-6", "Days 7-13", "Days 14-29", "Days 30+"; from PlayerData.DaysSinceJoin).
+AnalyticsConfig.DaysSinceJoin = { 0, 1, 2, 7, 14, 30 }
 
 -- The ShopVisit RemoteEvent (the Robux shop window says it opened, closed, or an INFO was tapped).
 AnalyticsConfig.VisitRate = { MinSeconds = 0.2, PerMinute = 40 }

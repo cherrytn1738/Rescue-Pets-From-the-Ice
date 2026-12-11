@@ -81,14 +81,16 @@ function DailyService.Claim(player: Player, force: boolean?)
 		return { ok = false, message = `Come back in {left // 3600}h {(left % 3600) // 60}m!` }
 	end
 	local entry = DailyRules.Entry(day, weeks, data.ExclusiveTools)
-	local given, words = {}, {}
+	local given, words, kinds = {}, {}, {}
 	for _, reward in entry.Rewards do
 		local result = give(player, data, reward, day)
 		if result then
 			table.insert(given, result)
 			table.insert(words, if result.Amount then `{NumberFormat.Short(result.Amount)} crystals` else result.Kind)
+			table.insert(kinds, result.Kind)
 		end
 	end
+	Analytics.Custom(player, "DailyClaimed", day, table.concat(kinds, "+"))
 	PlayerData.MarkImportant(player)
 	PlayerData.Publish(player)
 	PickService.Refresh(player)

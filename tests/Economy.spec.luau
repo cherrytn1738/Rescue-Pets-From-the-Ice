@@ -171,7 +171,11 @@ return function(sources)
 	local lastExtra, onRescue -- the last batch's streak extra (IceBlockService.Damage's iceExtra); the rescue hook
 	local heartbeat -- the server's per-frame sampler (TapService.Start connects it)
 	local playersHere = {}
+	local counted = {} -- Analytics.Count's events: [key] = how many
 	local fakeServer = {
+		Analytics = { Count = function(_, key, _, amount)
+			counted[key] = (counted[key] or 0) + (amount or 1)
+		end },
 		Economy = { RecordTaps = function(_, count)
 			landed += count
 		end },
@@ -360,6 +364,7 @@ return function(sources)
 	local sentSeq, strikes, extras = 8, 0, {}
 	local perHitWorst, perHitCount, bonusHits = 0, 0, 0
 	local cycle = STREAK.HitsPerStep * STREAK.Steps
+	table.clear(counted)
 	for batch = 1, 14 do -- 10 taps a second, in 0.25 s batches of 2-3 (the client's count rides along), past a Crescendo
 		local count = if batch % 2 == 0 then 2 else 3
 		strikes += count
@@ -385,6 +390,7 @@ return function(sources)
 	end
 	check(strikes >= cycle and perHitWorst < 1e-12, `every hit's damage is the number the client shows ({perHitCount} hits, the notes' bonus and the Crescendo included)`)
 	check(bonusHits > 0, "...hits above do were worth more than a plain tap")
+	check(counted.Crescendo == strikes // cycle and strikes // cycle == 1, "analytics counts each Crescendo once (Analytics.Count)")
 	check(attributes.Streak == strikes and attributes.StreakStep == SwingRules.StreakStep(strikes, STREAK), "the server's count follows the client's strikes")
 	local last = 0
 	for i = 1, 2 do -- (the 14th batch: 2 taps)

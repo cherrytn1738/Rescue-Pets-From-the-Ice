@@ -169,4 +169,26 @@ function AnalyticsRules.RushShares(rushes)
 	return shares
 end
 
+-- The CustomField02 bucket of a player's days since joining (bounds: AnalyticsConfig.DaysSinceJoin, each a bucket's
+-- first day, ascending). nil for an unreadable day count.
+function AnalyticsRules.DaysBucket(days: number?, bounds: { number }): string?
+	if type(days) ~= "number" or days ~= days or days < 0 or #bounds == 0 then
+		return nil
+	end
+	days = math.floor(days)
+	for index = #bounds, 1, -1 do
+		local first = bounds[index]
+		if days >= first then
+			local nextFirst = bounds[index + 1]
+			if not nextFirst then
+				return `Days {first}+`
+			elseif nextFirst - first == 1 then
+				return `Day {first}`
+			end
+			return `Days {first}-{nextFirst - 1}`
+		end
+	end
+	return nil
+end
+
 return AnalyticsRules

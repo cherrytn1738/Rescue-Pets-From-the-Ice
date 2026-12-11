@@ -471,6 +471,7 @@ function IceBlockService.Damage(player: Player, data, amount: number, source: st
 	end
 	block.HpLeft = math.max(0, block.HpLeft - amount)
 	if block.HpLeft <= 0 then
+		require(script.Parent.Analytics).Count(player, "Finisher", source) -- (a player's hit: "Taps" or "AutoPick")
 		rescue(player, data)
 	end
 	return amount

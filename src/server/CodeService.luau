@@ -16,6 +16,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local Analytics = require(script.Parent.Analytics)
 local CodeRules = require(script.Parent.CodeRules)
 local CodesConfig = require(script.Parent.CodesConfig)
 local EventService = require(script.Parent.EventService)
@@ -88,6 +89,7 @@ function CodeService.Redeem(player: Player, text)
 	PlayerData.MarkImportant(player)
 	PlayerData.Publish(player)
 	log(`{player.Name} redeemed {code}: {given}`)
+	Analytics.Custom(player, "CodeRedeemed", 1, code) -- (a code from CodesConfig: never what a player typed that wasn't one)
 	return { ok = true, result = "Success", message = `Code redeemed: {given}!`, rewards = { CodeRules.Item(entry.Reward, granted[1]) } }
 end
 

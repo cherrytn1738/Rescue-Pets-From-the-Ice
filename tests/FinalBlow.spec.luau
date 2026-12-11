@@ -54,9 +54,12 @@ return function(sources)
 			return blockAttrs[key]
 		end,
 	} }
+	local finishers = {} -- Analytics.Count's events
 	local server = {
 		Announcements = { Broadcast = function() end },
-		Analytics = { Custom = function() end },
+		Analytics = { Custom = function() end, Count = function(_, key, field)
+			table.insert(finishers, `{key} {field}`)
+		end },
 		Economy = {
 			DamageMultiplier = function()
 				return 1
@@ -174,8 +177,10 @@ return function(sources)
 	check(crystals.Buildings > hp * 3 + 1e5, "...and still pay their crystals")
 
 	-- A tap rescues it (even a tiny one: the block was waiting for it)
+	check(#finishers == 0, "buildings' hits count no finisher (analytics)")
 	IceBlockService.Damage(player, save, 0.01, "Taps")
 	check(rescued == 1 and save.CurrentBlock == nil, "the player's tap deals the final blow")
+	check(#finishers == 1 and finishers[1] == "Finisher Taps", "...counted once as a Finisher (analytics, field Taps)")
 	check(save.BlockLevel == 6, "the level goes up")
 	publish()
 	check(blockAttrs.AwaitTap == false, "after the rescue nothing waits")
@@ -186,6 +191,7 @@ return function(sources)
 	check(rescued == 1 and block.HpLeft <= 1, "held again by the buildings")
 	IceBlockService.Damage(player, save, 0.5, "AutoPick")
 	check(rescued == 2, "an Auto Pick tap rescues it (the pass taps for the player)")
+	check(#finishers == 2 and finishers[2] == "Finisher AutoPick", "...counted as a Finisher with field AutoPick")
 
 	-- Taps alone break a block as before
 	block = newBlock()

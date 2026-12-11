@@ -17,8 +17,31 @@ return function(sources)
 	local Rules = assert(loadstring(sources.AnalyticsRules))()
 
 	-- The shipped definitions ---------------------------------------------------------------------------
-	check(type(Config.Onboarding) == "table" and #Config.Onboarding == 7 and Config.Onboarding[1].Key == "Joined" and Config.Onboarding[7].Key == "FirstRebirth",
-		"the onboarding funnel has the doc's seven steps, Joined first and First rebirth last")
+	local onboardingKeys = {}
+	for _, step in Config.Onboarding do
+		table.insert(onboardingKeys, step.Key)
+	end
+	check(table.concat(onboardingKeys, ",") == "Joined,FirstTap,FirstBuilding,FirstRescue,FirstPetEquipped,TutorialDone,FirstUpgrade,FirstRebirth",
+		"the onboarding funnel has the doc's eight steps, in order: Joined first, First upgrade after the tutorial, First rebirth last")
+	for _, step in Config.Onboarding do
+		check(Config.OnboardingStep[step.Key] ~= nil, `onboarding step {step.Key} has its number`)
+	end
+	for _, key in { "Crescendo", "Finisher", "CodeRedeemed", "DailyClaimed" } do
+		check(type(Config.Custom[key]) == "string", `custom event {key} is in the config`)
+	end
+	local customCount = 0
+	for _ in Config.Custom do
+		customCount += 1
+	end
+	check(customCount <= 100, "custom event names stay within Roblox's 100")
+
+	-- Days since joining (CustomField02)
+	local B = Config.DaysSinceJoin
+	check(Rules.DaysBucket(0, B) == "Day 0" and Rules.DaysBucket(1, B) == "Day 1" and Rules.DaysBucket(2, B) == "Days 2-6"
+		and Rules.DaysBucket(6.9, B) == "Days 2-6" and Rules.DaysBucket(7, B) == "Days 7-13" and Rules.DaysBucket(29, B) == "Days 14-29"
+		and Rules.DaysBucket(30, B) == "Days 30+" and Rules.DaysBucket(4000, B) == "Days 30+", "days since joining fall in their buckets")
+	check(Rules.DaysBucket(nil, B) == nil and Rules.DaysBucket(-1, B) == nil and Rules.DaysBucket(0 / 0, B) == nil and Rules.DaysBucket("3", B) == nil,
+		"...and an unreadable day count has none")
 	local function shortStableName(name)
 		return type(name) == "string" and #name > 0 and #name <= 24 and string.match(name, "^[%w ]+$") ~= nil
 	end
@@ -172,7 +195,8 @@ return function(sources)
 		table.insert(events, `{player.Name} economy {flowType.Name} {currency} {amount} {balance} {transactionType} {sku}`)
 	end
 	function fakeAnalytics:LogCustomEvent(player, name, value, fields)
-		table.insert(events, `{player.Name} custom {name} {value} {fields and fields.CustomField01 or "-"}`)
+		local days = if fields and fields.CustomField02 then ` [{fields.CustomField02}]` else ""
+		table.insert(events, `{player.Name} custom {name} {value} {fields and fields.CustomField01 or "-"}{days}`)
 	end
 	local function listeners()
 		local list = {}
@@ -218,6 +242,7 @@ return function(sources)
 		},
 	}
 	local datas = {}
+	local daysOf = {} -- [player] = days since joining (PlayerData.DaysSinceJoin)
 	local loadedList, loadedSignal = listeners()
 	local parent = {
 		PlayerData = {
@@ -226,6 +251,9 @@ return function(sources)
 			end,
 			Edit = function(player)
 				return datas[player]
+			end,
+			DaysSinceJoin = function(player)
+				return daysOf[player]
 			end,
 		},
 	}
@@ -386,6 +414,31 @@ return function(sources)
 	Analytics.Custom(dan, "CometSpawned", 3, "Plaza")
 	Analytics.Custom(dan, "NotAnEvent")
 	check(take() == "Dan custom IceCometTapped 2 - | Dan custom IceCometSpawned 3 Plaza", "custom events by their config key; unknown keys send nothing")
+	daysOf[dan] = 3
+	Analytics.Custom(dan, "CodeRedeemed", 1, "THAWED")
+	Analytics.Custom(dan, "DailyClaimed", 6, "MythicBlock+LuckPotion")
+	check(take() == "Dan custom CodeRedeemed 1 THAWED [Days 2-6] | Dan custom DailyClaimed 6 MythicBlock+LuckPotion [Days 2-6]",
+		"custom events carry the days-since-joining bucket in CustomField02")
+
+	-- Counted custom events: added up until the flush, one event per key and field
+	Analytics.Count(dan, "Crescendo")
+	Analytics.Count(dan, "Crescendo", nil, 2)
+	Analytics.Count(dan, "Finisher", "Taps")
+	Analytics.Count(dan, "Finisher", "Taps")
+	Analytics.Count(dan, "Finisher", "AutoPick")
+	Analytics.Count(dan, "NotAnEvent")
+	Analytics.Count(dan, "Crescendo", nil, 0 / 0)
+	Analytics.Count(dan, "Crescendo", nil, -4)
+	Analytics.Count({ Name = "Dummy" }, "Crescendo")
+	check(take() == "", "counted events wait for the flush")
+	check(Analytics.FlushEconomy(dan) == 3, "the flush sends one event per counted key and field")
+	local countedEvents = table.clone(events)
+	table.sort(countedEvents)
+	table.clear(events)
+	check(table.concat(countedEvents, " | ") == "Dan custom Crescendo 3 - [Days 2-6] | Dan custom Finisher 1 AutoPick [Days 2-6] | Dan custom Finisher 2 Taps [Days 2-6]",
+		"...each with how many happened (bad amounts, unknown keys and non-players counted nothing)")
+	check(Analytics.FlushEconomy(dan) == 0 and take() == "", "...once")
+	daysOf[dan] = nil
 
 	-- The shipped funnel: the real config's first step (Joined) is logged as step 1.
 	services.ReplicatedStorage.AnalyticsConfig = Config
@@ -398,6 +451,50 @@ return function(sources)
 	check(string.find(take(), "onboarding 1 Joined", 1, true) ~= nil and datas[cara].Funnels.Onboarding == 1, "with the shipped funnel, Joined is step 1")
 	EmptyAnalytics.Onboarding(cara, "FirstRebirth")
 	check(datas[cara].Funnels.Onboarding == 1, "...and a later step reached early waits for the ones before it")
+	for _, key in { "FirstTap", "FirstBuilding", "FirstRescue", "FirstPetEquipped", "TutorialDone" } do
+		EmptyAnalytics.Onboarding(cara, key)
+	end
+	check(datas[cara].Funnels.Onboarding == 6 and #datas[cara].Funnels.Waiting == 1, "the tutorial's steps log; First rebirth still waits for First upgrade")
+	take()
+	EmptyAnalytics.Onboarding(cara, "FirstUpgrade")
+	check(take() == "Cara onboarding 7 First upgrade | Cara onboarding 8 First rebirth", "First upgrade is step 7, then the waiting First rebirth (step 8)")
+	EmptyAnalytics.Onboarding(cara, "FirstUpgrade")
+	check(take() == "", "...each once")
+
+	-- Studio: nothing ever reaches AnalyticsService (each event prints an [Analytics] line instead)
+	local printed = {}
+	services.RunService = { IsStudio = function()
+		return true
+	end }
+	env.print = function(line)
+		table.insert(printed, line)
+	end
+	local studioChunk = assert(loadstring(sources.Analytics, "Analytics"))
+	setfenv(studioChunk, env)
+	local StudioAnalytics = studioChunk()
+	local eve = newPlayer("Eve")
+	datas[eve] = { Funnels = Rules.New(), BlockLevel = 25, MaxLayerOpened = 5, Rebirths = 2 }
+	daysOf[eve] = 0
+	for _, key in { "Joined", "FirstTap", "FirstBuilding", "FirstRescue", "FirstPetEquipped", "TutorialDone", "FirstUpgrade", "FirstRebirth" } do
+		StudioAnalytics.Onboarding(eve, key)
+	end
+	StudioAnalytics.Progress(eve)
+	StudioAnalytics.CrystalsEarned(eve, "Taps", 10, 10)
+	StudioAnalytics.CrystalsEarned(eve, "Code", 250, 260, "THAWED")
+	StudioAnalytics.CrystalsSpent(eve, "Upgrade", 100, 160, "StonePick")
+	StudioAnalytics.Custom(eve, "DailyClaimed", 1, "Crystals")
+	StudioAnalytics.Count(eve, "Crescendo")
+	StudioAnalytics.ShopOpened(eve, "Robux")
+	StudioAnalytics.FlushEconomy(eve)
+	check(take() == "", "in Studio nothing is sent to AnalyticsService")
+	local studioLines = 0
+	for _, line in printed do
+		if string.sub(line, 1, 12) == "[Analytics] " then
+			studioLines += 1
+		end
+	end
+	check(studioLines >= 18 and datas[eve].Funnels.Onboarding == 8, "...each event prints an [Analytics] line instead (and the funnel progress still counts)")
+	env.print = function() end
 
 	return passed
 end
