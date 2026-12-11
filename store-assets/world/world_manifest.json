@@ -1,48 +1,62 @@
 {
  "exportScale": 0.01,
  "models": {
+  "DressingShapes": {
+   "bottom": -0.35,
+   "meshes": {
+    "DressingDisc": 46,
+    "DressingMound": 158
+   },
+   "size": [
+    2.0,
+    1.35,
+    2.0
+   ],
+   "top": 1.0,
+   "triangles": 204
+  },
   "FrozenWaterfall": {
    "bottom": -3.0,
    "meshes": {
-    "FrozenWaterfallIce": 1096,
-    "FrozenWaterfallRock": 2516
+    "FrozenWaterfallIce": 700,
+    "FrozenWaterfallRock": 1416
    },
    "size": [
-    233.57,
-    111.17,
-    81.91
+    233.77,
+    111.18,
+    81.73
    ],
-   "top": 108.17,
-   "triangles": 3612
+   "top": 108.18,
+   "triangles": 2116
   },
   "GlacierTeaser": {
    "bottom": -3.02,
    "meshes": {
-    "GlacierTeaserBody": 1964,
-    "GlacierTeaserCreature": 1680,
+    "GlacierTeaserBody": 860,
+    "GlacierTeaserCreature": 1028,
     "GlacierTeaserEyeGlow": 40,
-    "GlacierTeaserShell": 1050
+    "GlacierTeaserShell": 452
    },
    "size": [
     300.0,
-    175.58,
-    115.42
+    175.18,
+    115.23
    ],
-   "top": 172.56,
-   "triangles": 4734
+   "top": 172.16,
+   "triangles": 2380
   },
   "IceCliffs": {
    "bottom": -3.0,
    "meshes": {
-    "IceCliffsIce": 5220
+    "IceCliffsIce": 2932
    },
    "size": [
-    263.1,
+    260.58,
     126.8,
-    72.52
+    71.32
    ],
    "top": 123.8,
-   "triangles": 5220
+   "triangles": 2932
   }
  }
 }

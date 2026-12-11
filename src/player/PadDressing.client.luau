@@ -142,6 +142,8 @@ local function build(index: number, plot: Model)
 	shown[index] = { model = model, key = keyOf(plot), ghosts = ghosts }
 end
 
+-- (the drifts are WorldShapes mounds: give the server's small stand-in shapes a moment to arrive, or they are whole balls)
+ReplicatedStorage:WaitForChild("DressingShapes", 10)
 local plotsFolder = Workspace:WaitForChild("Plots")
 
 local function update()

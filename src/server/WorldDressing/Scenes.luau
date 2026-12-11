@@ -30,7 +30,7 @@ local Scenes = {}
 local WOOD, DARK = WorldDressingConfig.Wood, WorldDressingConfig.DarkWood
 local ICE = Color3.fromRGB(170, 222, 255)
 local ROCK = WorldDressingConfig.Ground.Rock
-local Part, Ball, Cylinder, Post, Wedge = WorldShapes.Part, WorldShapes.Ball, WorldShapes.Cylinder, WorldShapes.Post, WorldShapes.Wedge
+local Part, Cylinder, Post, Wedge = WorldShapes.Part, WorldShapes.Cylinder, WorldShapes.Post, WorldShapes.Wedge
 
 local function crystals(model: Model, at: CFrame, scale: number)
 	for k, shard in { { 1.2, 3.8, 0, 0, 6 }, { 0.9, 2.6, 0.9, 0.3, -24 }, { 0.8, 2.2, -0.8, 0.4, 28 } } do
@@ -59,7 +59,7 @@ function RECIPES.PickaxeRock(model: Model, f: CFrame)
 	WorldShapes.Rock(model, f * CFrame.new(-3, -0.2, 3.4) * CFrame.Angles(0, 1, 0), 1.4, ROCK)
 	crystals(model, f * CFrame.new(3.6, 0, -1.4), 0.9)
 	Post(model, "Stump", 1.1, 1.6, f * CFrame.new(-5.2, 0, 1.6), DARK, Enum.Material.Wood, true)
-	WorldShapes.Ellipsoid(model, "StumpSnow", Vector3.new(1.5, 0.3, 1.5), f * CFrame.new(-5.2, 1.15, 1.6), WorldShapes.Snow, Enum.Material.Snow)
+	WorldShapes.Mound(model, "StumpSnow", Vector3.new(1.5, 0.3, 1.5), f * CFrame.new(-5.2, 1.15, 1.6), WorldShapes.Snow, Enum.Material.Snow)
 end
 
 function RECIPES.WoodCamp(model: Model, f: CFrame)
@@ -125,7 +125,8 @@ local function wreath(seasonal: boolean)
 	local at = seasonalFrame * CFrame.new(0, 1.4, -1.55) -- on the counter's front
 	for k = 0, 9 do
 		local a = k / 10 * math.pi * 2
-		Ball(holder, "Leaf", 0.55, at * CFrame.new(math.cos(a) * 0.55, math.sin(a) * 0.55, 0), Color3.fromRGB(40, 120, 60), Enum.Material.SmoothPlastic)
+		-- (chunky leaves: cubes turned each a little, about 400 triangles fewer each than a ball)
+		Part(holder, "Leaf", Vector3.one * 0.46, at * CFrame.new(math.cos(a) * 0.55, math.sin(a) * 0.55, 0) * CFrame.Angles(0, 0, a + math.rad(20)), Color3.fromRGB(40, 120, 60), Enum.Material.SmoothPlastic)
 	end
 	Part(holder, "Bow", Vector3.new(0.6, 0.35, 0.15), at * CFrame.new(0, -0.6, -0.1), Color3.fromRGB(210, 40, 40), Enum.Material.SmoothPlastic)
 	holder.Parent = (seasonalFrame and Scenes.Stall) or nil
@@ -146,7 +147,7 @@ function RECIPES.CocoaStand(model: Model, f: CFrame)
 		local colour = if k % 2 == 0 then Color3.fromRGB(200, 60, 60) else Color3.fromRGB(250, 246, 240)
 		Part(model, "Canopy", Vector3.new(1.1, 0.15, 3.8), f * CFrame.new(-2.75 + k * 1.1, 5.7, 0.15) * CFrame.Angles(math.rad(-14), 0, 0), colour, Enum.Material.Fabric)
 	end
-	WorldShapes.Ellipsoid(model, "CanopySnow", Vector3.new(6.4, 0.35, 3.4), f * CFrame.new(0, 6.05, 0.4) * CFrame.Angles(math.rad(-14), 0, 0), WorldShapes.Snow, Enum.Material.Snow)
+	WorldShapes.Mound(model, "CanopySnow", Vector3.new(6.4, 0.35, 3.4), f * CFrame.new(0, 6.05, 0.4) * CFrame.Angles(math.rad(-14), 0, 0), WorldShapes.Snow, Enum.Material.Snow)
 	-- the sign
 	local sign = Part(model, "Sign", Vector3.new(4.2, 1, 0.2), f * CFrame.new(0, 4.85, -1.95), Color3.fromRGB(70, 46, 32), Enum.Material.Wood)
 	local gui = Instance.new("SurfaceGui")
@@ -177,7 +178,8 @@ function RECIPES.CocoaStand(model: Model, f: CFrame)
 	for k = 0, 9 do
 		local x = -2.8 + k * 0.62
 		local sag = math.sin(k / 9 * math.pi) * 0.35
-		local bulb = Ball(model, "Bulb", 0.3, f * CFrame.new(x, 5.15 - sag, -1.85), WARM, Enum.Material.Neon)
+		-- (each bulb a little cube on its corner: a Ball is about 400 triangles, a cube 12)
+		local bulb = Part(model, "Bulb", Vector3.one * 0.26, f * CFrame.new(x, 5.15 - sag, -1.85) * CFrame.Angles(math.rad(45), math.rad(45), 0), WARM, Enum.Material.Neon)
 		bulb.CastShadow = false
 		bulb:SetAttribute("Twinkle", true)
 		table.insert(stallLights, bulb)
@@ -219,7 +221,7 @@ local function bench(model: Model, f: CFrame)
 	for _, x in { -2.1, 2.1 } do
 		Part(model, "Leg", Vector3.new(0.3, 1.2, 1), f * CFrame.new(x, 0.6, 0), DARK, Enum.Material.Wood)
 	end
-	WorldShapes.Ellipsoid(model, "SeatSnow", Vector3.new(1.8, 0.25, 0.9), f * CFrame.new(1.2, 1.42, 0), WorldShapes.Snow, Enum.Material.Snow)
+	WorldShapes.Mound(model, "SeatSnow", Vector3.new(1.8, 0.25, 0.9), f * CFrame.new(1.2, 1.42, 0), WorldShapes.Snow, Enum.Material.Snow)
 end
 
 -- The pond's scene: each piece at its point in the pond's frame, on the plaza's snow, facing the pond's centre.

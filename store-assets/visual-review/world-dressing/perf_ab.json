@@ -2,45 +2,45 @@
  "Views": [
   {
    "With": {
-    "Drawcalls": 445,
-    "Triangles": 506633
+    "Drawcalls": 454,
+    "Triangles": 522416
    },
    "Without": {
-    "Drawcalls": 416,
-    "Triangles": 494031
+    "Drawcalls": 434,
+    "Triangles": 499960
    },
    "Name": "plaza_crowd"
   },
   {
    "With": {
     "Drawcalls": 553,
-    "Triangles": 714281
+    "Triangles": 666138
    },
    "Without": {
-    "Drawcalls": 501,
-    "Triangles": 629216
+    "Drawcalls": 499,
+    "Triangles": 616449
    },
    "Name": "plaza_from_rim"
   },
   {
    "With": {
-    "Drawcalls": 267,
-    "Triangles": 148973
+    "Drawcalls": 258,
+    "Triangles": 143382
    },
    "Without": {
-    "Drawcalls": 229,
-    "Triangles": 126457
+    "Drawcalls": 218,
+    "Triangles": 124822
    },
    "Name": "plot_tapping"
   },
   {
    "With": {
-    "Drawcalls": 496,
-    "Triangles": 298401
+    "Drawcalls": 539,
+    "Triangles": 291597
    },
    "Without": {
-    "Drawcalls": 447,
-    "Triangles": 260803
+    "Drawcalls": 483,
+    "Triangles": 256915
    },
    "Name": "plots_across"
   }

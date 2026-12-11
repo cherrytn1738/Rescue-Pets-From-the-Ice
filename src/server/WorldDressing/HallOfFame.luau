@@ -41,7 +41,9 @@ local function spotOf(i: number): CFrame
 end
 
 -- Turns a built pet into frosted ice: every part that shows anchored, opaque Ice in one pale shade (the eyes a deeper
--- blue, so the face still reads), textures, glow, effects and anything hidden gone; nothing touches it.
+-- blue, so the face still reads), textures, glow, effects and anything hidden gone; nothing touches it. A mesh pet (the
+-- giants) is carved from its far version (Set "Far": bricks 2.2x bigger, a quarter of the triangles; PetLooks) and
+-- keeps only its eyes of its glow: three of them in the plaza were 26k triangles and 26 draw calls in full detail.
 local REMOVE = { SurfaceAppearance = true, Decal = true, Texture = true, Script = true, LocalScript = true, Sound = true,
 	ParticleEmitter = true, Fire = true, Smoke = true, Sparkles = true, Trail = true, Beam = true, PointLight = true,
 	SpotLight = true, SurfaceLight = true, Highlight = true, BillboardGui = true }
@@ -53,7 +55,27 @@ local function frost(statue: Model)
 			d:Destroy()
 		end
 	end
+	local far = false
 	for _, d in statue:GetDescendants() do
+		if d:IsA("BasePart") and d:GetAttribute("Set") == "Far" then
+			far = true
+			break
+		end
+	end
+	for _, d in statue:GetDescendants() do
+		if d:IsA("BasePart") and far then
+			local set = d:GetAttribute("Set")
+			local eye = set == "Glow" and d:GetAttribute("GlowKey") == "Eye"
+			if set == "Far" or eye then
+				d.Transparency = 0
+				if eye then
+					d.Name = "EY"
+				end
+			elseif set then
+				d:Destroy()
+				continue
+			end
+		end
 		if d:IsA("BasePart") then
 			if d.Transparency >= 1 and d ~= statue.PrimaryPart then
 				d:Destroy()
@@ -79,7 +101,8 @@ end
 -- The frozen statue of a creature (one carving per creature: every pedestal with it shares the meshes).
 local function statueOf(creatureId: string): Model?
 	if carved[creatureId] == nil then
-		local ok, built = pcall(PetLooks.Build, creatureId, CFrame.identity, "Silhouette", { Strip = true })
+		-- (the normal look: Strip keeps a mesh pet's far version and glow for it, which frost carves from)
+		local ok, built = pcall(PetLooks.Build, creatureId, CFrame.identity, "Normal", { Strip = true })
 		if ok and built then
 			frost(built)
 			-- sized to the pedestal: Statue.Height tall at most, Statue.Width across at most

@@ -32,7 +32,7 @@ ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 EXPORT = globals().get("EXPORT", True)
 ONLY = globals().get("ONLY", None)
 RENDER = "render" in ARGS or globals().get("RENDER", False)
-MAX_TRIS = 6000  # per mesh: far scenery, drawn on phones
+MAX_TRIS = 3000  # per mesh: far scenery, drawn on phones (the three together about 7k)
 
 
 # ---------- pieces ----------
@@ -77,15 +77,16 @@ def outward(points):
     return normals
 
 
-def loaf(bm, points, z0, height, round_top, top_scale=1.0, bulge=0.0, seg=3, at=(0, 0)):
+def loaf(bm, points, z0, height, round_top, top_scale=1.0, bulge=0.0, seg=3, at=(0, 0), mid=True):
     """A solid standing on z0 with a blobby outline, its sides leaning in (top_scale), bulging out a little at
-    mid-height (bulge, a share of its size) and its top edge rounded (round_top): ledges, buttes, snow pillows."""
+    mid-height (bulge, a share of its size) and its top edge rounded (round_top): ledges, buttes, snow pillows.
+    mid=False leaves out the two rings up its side (a thin snow pillow needs none)."""
     normals = outward(points)
     centre = sum(points, Vector((0, 0))) / len(points)
     top = z0 + height
     round_top = min(round_top, height * 0.6)
     levels = [(z0, 0.0)]
-    for share in (0.35, 0.7):
+    for share in ((0.35, 0.7) if mid else ()):
         levels.append((z0 + (height - round_top) * share, 0.0))
     levels.append((top - round_top, 0.0))
     for k in range(1, seg + 1):
@@ -172,7 +173,7 @@ def glacier_section(x, front, back, height, n=22, power=0.55, sink=3.0):
         t = math.pi * k / (n - 1)
         depth = front if t < math.pi / 2 else back
         y = -math.cos(t) * depth
-        z = height * (math.sin(t) ** power)
+        z = height * (max(0.0, math.sin(t)) ** power)
         loop.append(Vector((x, y, z)))
     loop.append(Vector((x, back, -sink)))
     loop.append(Vector((x, -front, -sink)))
@@ -185,13 +186,13 @@ def glacier_creature(creature, glow, rng):
     spine = [(-142, 15, 2.2), (-127, 11, 5), (-112, 18, 8), (-96, 32, 11), (-76, 46, 13), (-52, 52, 14.5), (-28, 46, 15),
              (-6, 34, 15.5), (16, 28, 15.5), (38, 34, 15), (56, 50, 14.5), (66, 72, 13.5), (64, 96, 12.5), (52, 116, 11.5), (34, 128, 11)]
     controls = [Vector((x, y0 + 5 * math.sin(i * 0.9), z - 8)) for i, (x, z, _) in enumerate(spine)]
-    points = catmull(controls, 3)
-    radius_at = catmull([Vector((r, 0, 0)) for _, _, r in spine], 3)
+    points = catmull(controls, 2)
+    radius_at = catmull([Vector((r, 0, 0)) for _, _, r in spine], 2)
     bm = bmesh.new()
-    tube(bm, points, [r.x for r in radius_at], segments=10)
+    tube(bm, points, [r.x for r in radius_at], segments=8)
     take_painted(creature, bm, solid("NavyIce"))
     # fins along its back: on the outside of each bend, every few points
-    for i in range(4, len(points) - 4, 4):
+    for i in range(3, len(points) - 3, 3):
         p, prev, nxt = points[i], points[i - 1], points[i + 1]
         tangent = (nxt - prev).normalized()
         up = Vector((-tangent.z, 0, tangent.x))
@@ -206,7 +207,7 @@ def glacier_creature(creature, glow, rng):
         hip, foot = Vector(hip), Vector(foot)
         knee = (hip + foot) / 2 + Vector((0, -6, 6))
         bm = bmesh.new()
-        tube(bm, catmull([hip, knee, foot], 3), [7, 6.5, 6, 5.5, 5, 4.6, 4.2], segments=8)
+        tube(bm, catmull([hip, knee, foot], 2), [7, 6.2, 5.4, 4.8, 4.2], segments=6)
         take_painted(creature, bm, solid("NavyIce"))
         for k in (-1, 0, 1):
             bm = bmesh.new()
@@ -227,16 +228,16 @@ def glacier_creature(creature, glow, rng):
             v.co = centre + turn @ Vector((v.co.x * radii[0], v.co.y * radii[1], v.co.z * radii[2]))
         take_painted(creature, bm, solid("NavyIce"))
     blob_at(head, (15, 21, 12.5))  # skull
-    blob_at(head + forward * 19 + up * 0.5, (10, 15, 7.5))  # upper snout
-    blob_at(head + forward * 14 - up * 10, (10.5, 16, 5))  # lower jaw, a little open
+    blob_at(head + forward * 19 + up * 0.5, (10, 15, 7.5), 1)  # upper snout
+    blob_at(head + forward * 14 - up * 10, (10.5, 16, 5), 1)  # lower jaw, a little open
     blob_at(head - side * 11 - up * 5, (5, 9, 7.5), 1)  # cheeks
     blob_at(head + side * 11 - up * 5, (5, 9, 7.5), 1)
     for s in (-1, 1):  # horns swept back and up
         bm = bmesh.new()
-        spike(bm, head - forward * 6 + up * 9 + side * s * 8, -forward * 0.85 + up * 0.5 + side * s * 0.3, 34, 4.4, segments=6)
+        spike(bm, head - forward * 6 + up * 9 + side * s * 8, -forward * 0.85 + up * 0.5 + side * s * 0.3, 34, 4.4, segments=5)
         take_painted(creature, bm, solid("NavyIce"))
         bm = bmesh.new()  # a small second horn
-        spike(bm, head - forward * 2 + up * 4 + side * s * 11, -forward * 0.7 + up * 0.2 + side * s * 0.6, 18, 3, segments=5)
+        spike(bm, head - forward * 2 + up * 4 + side * s * 11, -forward * 0.7 + up * 0.2 + side * s * 0.6, 18, 3, segments=4)
         take_painted(creature, bm, solid("NavyIce"))
         bm = bmesh.new()  # the eye, glowing
         sphere = bmesh.ops.create_icosphere(bm, subdivisions=1, radius=1.0)
@@ -253,19 +254,19 @@ def glacier_teaser(seed=31):
     creature = Part("GlacierTeaserCreature")
     glow = Part("GlacierTeaserEyeGlow", glow=True)
     # the glacier behind: lofted along x, its sections a steep front, a round crest and a long back slope
-    count = 40
+    count = 26
     sections = []
     for k in range(count + 1):
         x = -GLACIER_W / 2 + GLACIER_W * k / count
         u = abs(x) / (GLACIER_W / 2)
         end = math.sqrt(max(0.0, 1 - u ** 6))  # the ends round off
         h = glacier_height(x) * (0.35 + 0.65 * end)
-        sections.append(glacier_section(x, 14 + 8 * end, 30 + 26 * end, h))
+        sections.append(glacier_section(x, 14 + 8 * end, 30 + 26 * end, h, n=14))
     bm = bmesh.new()
     loft(bm, sections)
     take_painted(body, bm, zones(0.5, ((30, "GlacierBlue"), (110, "IceBlue"), (999, "FrostLight"))))
     # the clear ice in front: one smooth, thick lens bulging toward the plaza, its top rounded back into the glacier
-    count = 30
+    count = 18
     sections = []
     for k in range(count + 1):
         x = -GLACIER_W * 0.47 + GLACIER_W * 0.94 * k / count
@@ -273,7 +274,7 @@ def glacier_teaser(seed=31):
         end = math.sqrt(max(0.0, 1 - u ** 4))
         top = glacier_height(x) * (0.35 + 0.65 * end) * 0.96
         front = 50 + 7 * end + 2.5 * math.sin(x * 0.07)
-        n = 14  # from the bottom of the face up and over its rounded top, back into the glacier
+        n = 9  # from the bottom of the face up and over its rounded top, back into the glacier
         loop = [Vector((x, -front + (front - 10) * (1 - math.cos(t)) ** 3, top * math.sin(t) ** 0.75))
                 for t in ((math.pi / 2) * i / (n - 1) for i in range(n))]
         loop.append(Vector((x, -8, top * 0.97)))
@@ -303,23 +304,23 @@ def ice_cliffs(seed=41):
         for k in range(layers):
             last = k == layers - 1
             top = -3 + (height + 3) * (k + 1) / layers * rng.uniform(0.94, 1.0) if not last else height
-            points = outline(rx * sx, ry * sy, 12, rng, wobble=0.1, front_flat=0.8)
+            points = outline(rx * sx, ry * sy, 10, rng, wobble=0.1, front_flat=0.8)
             # the front (y = by - ry) stays nearly where it was: each layer sets back 2.5 studs there
             at = (bx + rng.uniform(-2, 2), by - ry + ry * sy + k * 2.5)
             bm = bmesh.new()
             loaf(bm, points, z, top - z, round_top=min(9.0 if last else 4.0, (top - z) * 0.4), top_scale=0.9 if last else 0.97,
-                 bulge=0.03, at=at)
+                 bulge=0.03, seg=2, at=at)
             take_painted(ice, bm, zones(0.6, ((999, colours[min(k, len(colours) - 1)] if not last else "FrostLight"),)))
             # the snow on the ledge (and the top): a thin pillow just inside the layer's top
             bm = bmesh.new()
-            loaf(bm, [p * 0.93 for p in points], top - 1.6, 3.4 if last else 2.6, round_top=1.6, top_scale=0.9, seg=2, at=at)
+            loaf(bm, [p * 0.93 for p in points], top - 1.6, 3.4 if last else 2.6, round_top=1.6, top_scale=0.9, seg=1, at=at, mid=False)
             take_painted(ice, bm, solid("SnowWhite"))
             if not last:  # icicles under the lip's front
-                for i in range(3):
-                    a = math.pi * (1.3 + 0.4 * (i + rng.uniform(0.15, 0.85)) / 3)
+                for i in range(2):
+                    a = math.pi * (1.3 + 0.4 * (i + rng.uniform(0.15, 0.85)) / 2)
                     lip = Vector((at[0] + math.cos(a) * rx * sx * 0.9, at[1] + math.sin(a) * ry * sy * 0.92, top - 2))
                     bm = bmesh.new()
-                    spike(bm, lip, (0, 0, -1), rng.uniform(6, 12), rng.uniform(1.4, 2.1), segments=5)
+                    spike(bm, lip, (0, 0, -1), rng.uniform(6, 12), rng.uniform(1.4, 2.1), segments=4)
                     take_painted(ice, bm, solid("FrostLight"))
             z = top - 2
             sx *= rng.uniform(0.84, 0.9)
@@ -337,32 +338,32 @@ def frozen_waterfall(seed=51):
     height = 104.0
     # the cliff: a back wall behind the fall and rounded rock shoulders stepping down either side
     bm = bmesh.new()
-    loaf(bm, outline(40, 22, 14, rng, wobble=0.1, front_flat=0.8), -3, height + 3, round_top=16, top_scale=0.78, bulge=0.06, at=(0, 20))
+    loaf(bm, outline(40, 22, 12, rng, wobble=0.1, front_flat=0.8), -3, height + 3, round_top=16, top_scale=0.78, bulge=0.06, at=(0, 20))
     take_painted(rock, bm, rock_paint)
     for side in (-1, 1):
         for k, (dx, share, rx, ry) in enumerate(((40, 0.9, 30, 26), (68, 0.6, 28, 24), (92, 0.34, 24, 20))):
             top = height * share
-            points = outline(rx, ry, 12, rng, wobble=0.16, front_flat=0.4)
+            points = outline(rx, ry, 10, rng, wobble=0.16, front_flat=0.4)
             at = (side * dx + rng.uniform(-3, 3), 6 + k * 5)
             bm = bmesh.new()
-            loaf(bm, points, -3, top + 3, round_top=top * 0.32, top_scale=0.72, bulge=0.1, at=at)
+            loaf(bm, points, -3, top + 3, round_top=top * 0.32, top_scale=0.72, bulge=0.1, seg=2, at=at)
             take_painted(rock, bm, rock_paint)
             bm = bmesh.new()
-            loaf(bm, [p * 0.62 for p in points], top - 2.5, 5, round_top=2.4, top_scale=0.85, seg=2, at=at)
+            loaf(bm, [p * 0.62 for p in points], top - 2.5, 5, round_top=2.4, top_scale=0.85, seg=1, at=at, mid=False)
             take_painted(rock, bm, solid("SnowWhite"))
     for x in (-26, -9, 9, 26):  # lumps of snow along the top of the back wall
         bm = bmesh.new()
-        blob(bm, (x + rng.uniform(-2, 2), 20 + rng.uniform(-3, 3), height - 1), (rng.uniform(11, 14), rng.uniform(13, 16), rng.uniform(4, 5.5)), subdivisions=2)
+        blob(bm, (x + rng.uniform(-2, 2), 20 + rng.uniform(-3, 3), height - 1), (rng.uniform(11, 14), rng.uniform(13, 16), rng.uniform(4, 5.5)), subdivisions=1)
         take_painted(rock, bm, solid("SnowWhite"))
     # the fall: a solid lofted down from the lip, wider at the foot, its front in bulging columns
-    count = 14
+    count = 10
     sections = []
     for k in range(count + 1):
         t = k / count
         z = height - 2 - t * (height - 4)
         half = 15 + 9 * t ** 1.5
         loop = []
-        n = 20
+        n = 14
         for i in range(n):
             u = -1 + 2 * i / (n - 1)
             x = u * half
@@ -384,14 +385,14 @@ def frozen_waterfall(seed=51):
         x = k * 4.6
         lip_y = -6 if abs(x) > 16 else -12
         bm = bmesh.new()
-        spike(bm, (x, lip_y, height - 3), (0, 0, -1), rng.uniform(8, 20) * (1.3 if abs(x) < 22 else 1.0), rng.uniform(1.4, 2.4), segments=5)
+        spike(bm, (x, lip_y, height - 3), (0, 0, -1), rng.uniform(8, 20) * (1.3 if abs(x) < 22 else 1.0), rng.uniform(1.4, 2.4), segments=4)
         take_painted(ice, bm, solid("FrostLight" if k % 2 else "IceBlue"))
     # the frozen pool at its foot, with a snowy rim
     bm = bmesh.new()
-    lathe(bm, [(0, -1), (30, -1), (31, 0.6), (28, 1.6), (0, 1.6)], 20, Matrix.Translation((0, -20, 0)) @ Matrix.Diagonal((1.0, 0.55, 1.0, 1.0)))
+    lathe(bm, [(0, -1), (30, -1), (31, 0.6), (28, 1.6), (0, 1.6)], 16, Matrix.Translation((0, -20, 0)) @ Matrix.Diagonal((1.0, 0.55, 1.0, 1.0)))
     take_painted(ice, bm, lambda c, n: "IceBlue" if n.z > 0.5 else "GlacierBlue")
-    for k in range(9):
-        a = math.pi * (1.05 + 0.9 * k / 8)
+    for k in range(7):
+        a = math.pi * (1.05 + 0.9 * k / 6)
         bm = bmesh.new()
         blob(bm, (math.cos(a) * 31, -20 + math.sin(a) * 31 * 0.55, 0.6), (rng.uniform(4, 7), rng.uniform(3, 4.5), rng.uniform(1.6, 2.6)), subdivisions=1)
         take_painted(rock, bm, solid("SnowWhite"))

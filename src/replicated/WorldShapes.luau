@@ -1,11 +1,18 @@
 --[[
-WorldShapes: the world dressing's small shapes, built from plain Parts (original, no meshes to upload), shared by the
+WorldShapes: the world dressing's small shapes, built from plain Parts and two small meshes of its own, shared by the
 server's builders (src/server/WorldDressing) and the clients (PadDressing, WorldLife). Every part is anchored, not
 queryable (the tap's and the hover's rays pass through) and not touchable; it collides only where a builder says so.
 
   WorldShapes.Part(parent, name, size, cframe, color, material?, collide?)      a block
   WorldShapes.Ball(...) / Ellipsoid(...) / Cylinder(...) / Wedge(...)          the same, other shapes (a cylinder's
                                                                               axis is its X, as Roblox's)
+  WorldShapes.Mound(parent, name, size, cframe, color, material?)   an Ellipsoid's top half (and a little below its
+                                                        middle), for snow whose lower half is hidden: 158 triangles
+                                                        where the whole ball is 432
+  WorldShapes.Disc(parent, name, diameter, thickness, cframe, color, material?)   a flat 16-sided disc, 46 triangles
+  (Mound and Disc clone ReplicatedStorage.DressingShapes, which the server publishes before it builds the dressing:
+  tools/blender/dressing_shapes.py, MeshModels.PublishShapes. Until it's there, or if it didn't load, they are a
+  sphere-meshed Part and a cylinder, as before.)
   WorldShapes.Rock(parent, cframe, size, color?)        two rough stones and a cap of snow
   WorldShapes.Drift(parent, cframe, size)               a mound of snow, half in the ground
   WorldShapes.Crate(parent, cframe, size) / Barrel(parent, cframe) / Sled(parent, cframe)
@@ -64,9 +71,48 @@ function WorldShapes.Ellipsoid(parent, name, size: Vector3, cframe, color, mater
 	return p
 end
 
--- A flat round disc lying in cframe's XZ plane: a cylinder, about 100 triangles where an Ellipsoid is about 430, for the
--- many small flat things (footprints). (Roblox's cylinders stay round: no mesh or Scale stretches them to an oval.)
+-- The dressing's own shape `name` (ReplicatedStorage.DressingShapes), or nil while it isn't there.
+local function shapeTemplate(name: string): MeshPart?
+	local folder = ReplicatedStorage:FindFirstChild("DressingShapes")
+	local found = folder and folder:FindFirstChild(name)
+	return if found and found:IsA("MeshPart") then found else nil
+end
+
+local function fromShape(template: MeshPart, parent, name, size: Vector3, cframe: CFrame, color, material): MeshPart
+	local p = template:Clone()
+	p.Name = name
+	p.Anchored = true
+	p.CanCollide, p.CanQuery, p.CanTouch = false, false, false
+	p.CastShadow = true
+	p.Transparency, p.Reflectance = 0, 0
+	p.Size = size
+	p.CFrame = cframe
+	p.Color = color
+	p.Material = material or Enum.Material.SmoothPlastic
+	p.Parent = parent
+	return p
+end
+
+-- The top half of an Ellipsoid of this size and centre, and a little below its middle (so a mound sunk on a slope
+-- shows no gap), closed by a flat bottom: a drift, a bank, a cap of snow on a rock, a crate or a sign.
+function WorldShapes.Mound(parent, name, size: Vector3, cframe, color, material)
+	local template = shapeTemplate("DressingMound")
+	if not template then
+		return WorldShapes.Ellipsoid(parent, name, size, cframe, color, material)
+	end
+	-- (the mesh runs from 0.35 of the half-height below the middle to the top: its box's middle is 0.325 of it up)
+	local half = size.Y / 2
+	return fromShape(template, parent, name, Vector3.new(size.X, half * 1.35, size.Z), cframe * CFrame.new(0, half * 0.325, 0), color, material)
+end
+
+-- A flat round disc lying in cframe's XZ plane, centred on it: the many small flat things (footprints, trodden snow,
+-- ice patches). (Round only: neither a mesh's nor a cylinder's size stretches it to an oval without flattening its
+-- edge, so an oval is a few discs.)
 function WorldShapes.Disc(parent, name, diameter: number, thickness: number, cframe, color, material)
+	local template = shapeTemplate("DressingDisc")
+	if template then
+		return fromShape(template, parent, name, Vector3.new(diameter, thickness, diameter), cframe, color, material)
+	end
 	local p = WorldShapes.Part(parent, name, Vector3.new(thickness, diameter, diameter), cframe * CFrame.Angles(0, 0, math.rad(90)), color, material)
 	p.Shape = Enum.PartType.Cylinder
 	return p
@@ -102,13 +148,13 @@ function WorldShapes.Rock(parent, cframe: CFrame, size: number, color: Color3?):
 	local stone = color or Color3.fromRGB(112, 122, 138)
 	WorldShapes.Part(rock, "Stone", Vector3.new(size, size * 0.7, size * 0.85), cframe * CFrame.new(0, size * 0.22, 0) * CFrame.Angles(math.rad(8), math.rad(20), math.rad(-6)), stone, Enum.Material.Slate, true)
 	WorldShapes.Part(rock, "Stone2", Vector3.new(size * 0.6, size * 0.55, size * 0.6), cframe * CFrame.new(size * 0.42, size * 0.12, size * 0.2) * CFrame.Angles(math.rad(-10), math.rad(40), math.rad(12)), stone:Lerp(Color3.new(0, 0, 0), 0.12), Enum.Material.Slate)
-	WorldShapes.Ellipsoid(rock, "SnowCap", Vector3.new(size * 0.95, size * 0.3, size * 0.8), cframe * CFrame.new(-size * 0.03, size * 0.58, 0) * CFrame.Angles(math.rad(6), math.rad(20), math.rad(-5)), WorldShapes.Snow, Enum.Material.Snow)
+	WorldShapes.Mound(rock, "SnowCap", Vector3.new(size * 0.95, size * 0.3, size * 0.8), cframe * CFrame.new(-size * 0.03, size * 0.58, 0) * CFrame.Angles(math.rad(6), math.rad(20), math.rad(-5)), WorldShapes.Snow, Enum.Material.Snow)
 	return rock
 end
 
 -- A mound of snow, its lower half in the ground (size: width, height above the ground, depth).
 function WorldShapes.Drift(parent, cframe: CFrame, size: Vector3): BasePart
-	local p = WorldShapes.Ellipsoid(parent, "Drift", Vector3.new(size.X, size.Y * 2, size.Z), cframe, WorldShapes.Snow, Enum.Material.Snow)
+	local p = WorldShapes.Mound(parent, "Drift", Vector3.new(size.X, size.Y * 2, size.Z), cframe, WorldShapes.Snow, Enum.Material.Snow)
 	p.CastShadow = false
 	return p
 end
@@ -120,7 +166,7 @@ function WorldShapes.Crate(parent, cframe: CFrame, size: number): Model
 	for _, x in { -1, 1 } do -- dark edge boards on two faces
 		WorldShapes.Part(crate, "Edge", Vector3.new(size * 0.12, size * 1.02, size * 1.04), cframe * CFrame.new(x * size * 0.44, size / 2, 0), dark, Enum.Material.Wood)
 	end
-	WorldShapes.Ellipsoid(crate, "SnowTop", Vector3.new(size * 0.9, size * 0.22, size * 0.85), cframe * CFrame.new(0, size + 0.02, 0), WorldShapes.Snow, Enum.Material.Snow)
+	WorldShapes.Mound(crate, "SnowTop", Vector3.new(size * 0.9, size * 0.22, size * 0.85), cframe * CFrame.new(0, size + 0.02, 0), WorldShapes.Snow, Enum.Material.Snow)
 	return crate
 end
 
@@ -130,7 +176,7 @@ function WorldShapes.Barrel(parent, cframe: CFrame): Model
 	for _, y in { 0.5, 2.5 } do
 		WorldShapes.Post(barrel, "Hoop", 0.2, 2.3, cframe * CFrame.new(0, y - 0.1, 0), Color3.fromRGB(70, 70, 78), Enum.Material.Metal)
 	end
-	WorldShapes.Ellipsoid(barrel, "SnowTop", Vector3.new(2, 0.35, 2), cframe * CFrame.new(0, 3.02, 0), WorldShapes.Snow, Enum.Material.Snow)
+	WorldShapes.Mound(barrel, "SnowTop", Vector3.new(2, 0.35, 2), cframe * CFrame.new(0, 3.02, 0), WorldShapes.Snow, Enum.Material.Snow)
 	return barrel
 end
 
@@ -199,12 +245,14 @@ function WorldShapes.Snowman(parent, cframe: CFrame, height: number): Model
 	WorldShapes.Ball(snowman, "Bottom", 2.6 * s, cframe * CFrame.new(0, 1.2 * s, 0), WorldShapes.Snow, Enum.Material.Snow, true)
 	WorldShapes.Ball(snowman, "Middle", 2 * s, cframe * CFrame.new(0, 3 * s, 0), WorldShapes.Snow, Enum.Material.Snow)
 	WorldShapes.Ball(snowman, "Head", 1.45 * s, cframe * CFrame.new(0, 4.5 * s, 0), WorldShapes.Snow, Enum.Material.Snow)
+	-- (the coal: little cubes turned on a corner; a Ball is about 400 triangles, a cube 12)
 	local coal = Color3.fromRGB(34, 34, 40)
+	local lump = CFrame.Angles(math.rad(45), math.rad(45), 0)
 	for _, x in { -0.25, 0.25 } do
-		WorldShapes.Ball(snowman, "Eye", 0.2 * s, cframe * CFrame.new(x * s, 4.7 * s, -0.66 * s), coal, Enum.Material.SmoothPlastic)
+		WorldShapes.Part(snowman, "Eye", Vector3.one * 0.17 * s, cframe * CFrame.new(x * s, 4.7 * s, -0.66 * s) * lump, coal, Enum.Material.SmoothPlastic)
 	end
 	for i = 0, 2 do
-		WorldShapes.Ball(snowman, "Button", 0.2 * s, cframe * CFrame.new(0, (2.6 + i * 0.45) * s, -0.97 * s), coal, Enum.Material.SmoothPlastic)
+		WorldShapes.Part(snowman, "Button", Vector3.one * 0.17 * s, cframe * CFrame.new(0, (2.6 + i * 0.45) * s, -0.97 * s) * lump, coal, Enum.Material.SmoothPlastic)
 	end
 	-- (a wedge's tall face is its back, +Z, against the head; its point toward the front)
 	WorldShapes.Wedge(snowman, "Nose", Vector3.new(0.2, 0.2, 0.8) * s, cframe * CFrame.new(0, 4.5 * s, -1.05 * s), Color3.fromRGB(255, 140, 40), Enum.Material.SmoothPlastic)

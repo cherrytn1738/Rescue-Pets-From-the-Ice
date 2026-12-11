@@ -2,7 +2,8 @@
 WorldDressingService: the world's dressing (WorldDressingConfig; docs/GAME_DESIGN.md, "World dressing"). Server only.
  - Start() builds Workspace.WorldDressing (a Folder) with each builder in WorldDressing/ (each its own model: they
    stream by distance, the far ones are Persistent) and starts the ones that keep working (the wandering pets'
-   publishing, the Hall of Fame).
+   publishing, the Hall of Fame): in a thread of its own, after publishing the small stand-in shapes
+   (MeshModels.PublishShapes: WorldShapes' cheap mounds and discs).
  - The seasonal set (WorldDressingConfig.Seasonal): its props show while the set is On and its event is on
    (EventService). SeasonalShown() says whether they do now; OnSeasonalChanged(callback) calls callback(shown) when that
    changes (DecorService builds or takes down the Christmas props with it). The result is published as the Workspace
@@ -103,12 +104,26 @@ function WorldDressingService.Start()
 	for _, name in { "PlotPets", "HallOfFame", "Horizon", "Pads", "Ground", "Scenes", "Pond", "Skyline" } do
 		register(name)
 	end
-	for _, builder in builders do
-		local ok, err = pcall(builder.Module.Start, folder)
-		if not ok then
-			warn(`[World] {builder.Name} failed to build: {err}`)
+	-- (in a thread of its own: the small stand-in shapes load first, WorldDressing/MeshModels, and the services
+	-- started after this one needn't wait for them)
+	task.spawn(function()
+		local meshes = script.Parent:FindFirstChild("WorldDressing")
+		meshes = meshes and meshes:FindFirstChild("MeshModels")
+		if meshes then
+			local ok, err = pcall(function()
+				return require(meshes).PublishShapes()
+			end)
+			if not ok or not err then
+				warn(`[World] the stand-in shapes didn't load (Roblox's ball and cylinder instead): {err}`)
+			end
 		end
-	end
+		for _, builder in builders do
+			local ok, err = pcall(builder.Module.Start, folder)
+			if not ok then
+				warn(`[World] {builder.Name} failed to build: {err}`)
+			end
+		end
+	end)
 	EventService.OnChanged(function(eventId)
 		if eventId == SEASONAL.Event then
 			publishSeasonal()

@@ -201,17 +201,15 @@ WorldDressingConfig.Ground = {
 		-- place vary.
 		Layers = {
 			{ Name = "PackedSnow", Shape = "Block", Width = 10.6, Spacing = 7, Wander = 0.7, Turn = 2, Lift = 0.46, Color = Color3.fromRGB(206, 219, 237), Material = Enum.Material.Snow },
-			{ Name = "TroddenSnow", Shape = "Disc", Width = 6.4, Spacing = 3.2, Wander = 0.8, Lift = 0.5, Color = Color3.fromRGB(190, 206, 228), Material = Enum.Material.Salt },
+			{ Name = "TroddenSnow", Shape = "Disc", Width = 6.4, Spacing = 4.6, Wander = 0.8, Lift = 0.5, Color = Color3.fromRGB(190, 206, 228), Material = Enum.Material.Salt },
 		},
 		Prints = { -- footprints along some paths: the path, the stretch (shares of its length) and how far off its middle
 			Color = Color3.fromRGB(176, 194, 220),
 			Lift = 0.52,
 			Along = {
-				{ Path = 1, From = 0.12, To = 0.62, Off = -1.4 },
-				{ Path = 3, From = 0.3, To = 0.85, Off = 1.2 },
-				{ Path = 4, From = 0.1, To = 0.45, Off = 1.6 },
-				{ Path = 6, From = 0.4, To = 0.9, Off = -1.2 },
-				{ Path = 7, From = 0.15, To = 0.55, Off = 1.4 },
+				{ Path = 1, From = 0.15, To = 0.5, Off = -1.4 },
+				{ Path = 4, From = 0.1, To = 0.4, Off = 1.6 },
+				{ Path = 7, From = 0.2, To = 0.55, Off = 1.4 },
 			},
 		},
 	},
@@ -317,15 +315,19 @@ WorldDressingConfig.Skyline = {
 	Observatory = { Degrees = 112.5, Radius = 700, Search = 70 }, -- (the highest ground within Search studs)
 }
 
--- ==== The meshes (the horizon's glacier, the skyline's cliffs and waterfall)
--- Made in Blender by tools/blender/horizon_ice.py (original, low poly: 3.6-5.2k triangles each), exported to
--- store-assets/world/ and uploaded as models by the group 921449746 (python tools/upload_models.py
--- store-assets/world/*.fbx; store-assets/world/upload_manifest.json). WorldDressing/MeshModels loads them at run time
--- (Height: the model's top in studs, from store-assets/world/world_manifest.json, to check the import's scale).
+-- ==== The meshes (the horizon's glacier, the skyline's cliffs and waterfall, the small stand-in shapes)
+-- Made in Blender by tools/blender/horizon_ice.py (original, low poly: 2.1-2.9k triangles each, 7.4k together) and
+-- tools/blender/dressing_shapes.py, exported to store-assets/world/ and uploaded as models by the group 921449746
+-- (python tools/upload_models.py store-assets/world/*.fbx; store-assets/world/upload_manifest.json).
+-- WorldDressing/MeshModels loads them at run time (Height: the model's top in studs, from
+-- store-assets/world/world_manifest.json, to check the import's scale). DressingShapes: a snow mound (the top of a
+-- ball, 158 triangles where Roblox's ball is 432) and a 16-sided disc (46, a cylinder is 96), published to
+-- ReplicatedStorage.DressingShapes for WorldShapes.Mound and WorldShapes.Disc on the server and the clients.
 WorldDressingConfig.Meshes = {
-	GlacierTeaser = { Id = 84441583223166, Height = 172.56 },
+	GlacierTeaser = { Id = 84441583223166, Height = 172.16 },
 	IceCliffs = { Id = 89189607098905, Height = 123.8 },
-	FrozenWaterfall = { Id = 74330901028434, Height = 108.17 },
+	FrozenWaterfall = { Id = 74330901028434, Height = 108.18 },
+	DressingShapes = { Id = 116227961351906, Height = 1 },
 }
 
 -- How the game draws each mesh, by its name: Palette = the buildings' palette texture (BuildingConfig.
@@ -338,6 +340,8 @@ WorldDressingConfig.MeshStyles = {
 	IceCliffsIce = { Palette = true },
 	FrozenWaterfallRock = { Palette = true },
 	FrozenWaterfallIce = { Palette = true, Reflectance = 0.08 },
+	DressingMound = { Color = Color3.fromRGB(238, 245, 252), Material = Enum.Material.Snow },
+	DressingDisc = { Color = Color3.fromRGB(238, 245, 252), Material = Enum.Material.Snow },
 }
 
 return WorldDressingConfig

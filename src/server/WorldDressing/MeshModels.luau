@@ -9,6 +9,10 @@ store-assets/world/upload_manifest.json). Nothing about them lives in the place 
                           coarsest level, and these are only ever seen from far), styles each by its name
                           (WorldDressingConfig.MeshStyles) and returns a copy: a Model pivoted on the ground under its
                           centre, its front toward the pivot's -Z (LookVector). nil, with a warning, if it doesn't load.
+ * PublishShapes() -> boolean
+                          puts the small stand-in shapes (DressingShapes: DressingMound, DressingDisc) in
+                          ReplicatedStorage.DressingShapes, where WorldShapes finds them on the server and every client;
+                          false if they didn't load (WorldShapes then draws Roblox's own ball and cylinder).
 It yields (the first load of each asset): call it from a spawned thread.
 ]]
 local AssetService = game:GetService("AssetService")
@@ -103,6 +107,21 @@ function MeshModels.Load(name: string): Model?
 	end
 	local template = templates[name]
 	return if template then template:Clone() else nil
+end
+
+function MeshModels.PublishShapes(): boolean
+	local model = MeshModels.Load("DressingShapes")
+	if not model then
+		return false
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = "DressingShapes"
+	for _, part in model:GetChildren() do
+		part.Parent = folder
+	end
+	model:Destroy()
+	folder.Parent = ReplicatedStorage
+	return true
 end
 
 return MeshModels

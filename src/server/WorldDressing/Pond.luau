@@ -14,7 +14,7 @@ local WorldShapes = require(ReplicatedStorage.WorldShapes)
 
 local Pond = {}
 
-local Part, Ball, Post, Ellipsoid, Cylinder = WorldShapes.Part, WorldShapes.Ball, WorldShapes.Post, WorldShapes.Ellipsoid, WorldShapes.Cylinder
+local Part, Post, Mound, Cylinder = WorldShapes.Part, WorldShapes.Post, WorldShapes.Mound, WorldShapes.Cylinder
 
 -- A flat disc lying on the ground at `cframe` (a cylinder's axis turned up).
 local function disc(model, name, diameter: number, thickness: number, cframe: CFrame, colour: Color3, material: Enum.Material)
@@ -46,12 +46,15 @@ function Pond.Build(): Model
 		Part(model, "Crack" .. k, Vector3.new(0.12, 0.02, crack[3] * spread), f * CFrame.new(crack[1] * spread, 0.155, crack[2] * spread) * CFrame.Angles(0, math.rad(crack[4]), 0), Color3.fromRGB(226, 242, 255), Enum.Material.SmoothPlastic)
 	end
 
-	-- the snowy rim: low mounds round the ice
-	local rimCount = math.round(14 * spread)
+	-- the snowy rim: a flat ring of snow round the ice (one disc under it, a hair lower) and six low mounds on it, every
+	-- other one longer (a dozen whole balls were 5.5k triangles)
+	disc(model, "RimSnow", (size + 2.2) * 2, 0.12, f * CFrame.new(0, 0.06, 0), WorldShapes.Snow, Enum.Material.Snow).CastShadow = false
+	local rimCount = 6
 	for k = 0, rimCount - 1 do
-		local a = k / rimCount * math.pi * 2
-		local r = size + 0.6
-		local mound = Ellipsoid(model, "Rim", Vector3.new(4.2, 1.1, 2.2), f * CFrame.new(math.cos(a) * r, 0.05, math.sin(a) * r) * CFrame.Angles(0, -a + math.pi / 2, 0), WorldShapes.Snow, Enum.Material.Snow)
+		local a = (k + 0.5) / rimCount * math.pi * 2
+		local r = size + 1
+		local long = if k % 2 == 0 then 0.75 else 0.55
+		local mound = Mound(model, "Rim", Vector3.new(2 * math.pi * r / rimCount * long, 1.1, 2.4), f * CFrame.new(math.cos(a) * r, 0.05, math.sin(a) * r) * CFrame.Angles(0, -a + math.pi / 2, 0), WorldShapes.Snow, Enum.Material.Snow)
 		mound.CastShadow = false
 	end
 
@@ -91,7 +94,7 @@ function Pond.Build(): Model
 		Part(model, "Boot", Vector3.new(0.5, 0.55, 1.05), skate * CFrame.new(0, 0.42, 0.05), Color3.fromRGB(250, 250, 252), Enum.Material.SmoothPlastic)
 		Part(model, "Shaft", Vector3.new(0.5, 0.45, 0.55), skate * CFrame.new(0, 0.9, 0.3), Color3.fromRGB(250, 250, 252), Enum.Material.SmoothPlastic)
 		Part(model, "Blade", Vector3.new(0.08, 0.14, 1.25), skate * CFrame.new(0, 0.07, 0), Color3.fromRGB(176, 186, 200), Enum.Material.Metal)
-		Ball(model, "Pompom", 0.3, skate * CFrame.new(0, 1.2, 0.45), Color3.fromRGB(220, 70, 70), Enum.Material.Fabric)
+		Part(model, "Pompom", Vector3.one * 0.26, skate * CFrame.new(0, 1.2, 0.45) * CFrame.Angles(math.rad(45), math.rad(45), 0), Color3.fromRGB(220, 70, 70), Enum.Material.Fabric)
 	end
 
 	-- a little sign
@@ -113,7 +116,7 @@ function Pond.Build(): Model
 	text.TextStrokeTransparency = 0.3
 	text.Text = "FROZEN POND"
 	text.Parent = gui
-	Ellipsoid(model, "SignSnow", Vector3.new(2.6, 0.28, 0.4), signAt * CFrame.new(0, 2.95, 0), WorldShapes.Snow, Enum.Material.Snow)
+	Mound(model, "SignSnow", Vector3.new(2.6, 0.28, 0.4), signAt * CFrame.new(0, 2.95, 0), WorldShapes.Snow, Enum.Material.Snow)
 
 	-- nothing in the pond collides (WorldShapes.Rock's stone would)
 	for _, part in model:GetDescendants() do

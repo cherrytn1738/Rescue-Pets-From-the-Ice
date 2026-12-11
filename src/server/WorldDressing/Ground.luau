@@ -69,7 +69,7 @@ local function paths(model: Model)
 		local length = (to - from).Magnitude
 		local frame = CFrame.lookAt(from, to)
 		for _, side in { -1, 1 } do
-			local bank = WorldShapes.Ellipsoid(model, "PathBank", Vector3.new(banks.Width, banks.Height * 2, length),
+			local bank = WorldShapes.Mound(model, "PathBank", Vector3.new(banks.Width, banks.Height * 2, length),
 				frame * CFrame.new(side * (half + banks.Width / 2 - banks.Inset), MapConfig.Ground, -length / 2), banks.Color, Enum.Material.Snow)
 			flat(bank)
 		end
@@ -156,8 +156,8 @@ local function trails(model: Model)
 		-- a few overlapping discs: an uneven patch
 		for k, disc in { { 0, 0, 1 }, { 0.45, 0.2, 0.7 }, { -0.4, 0.35, 0.6 }, { 0.1, -0.5, 0.65 } } do
 			local size = patch.Size * disc[3] * 2
-			local ice = WorldShapes.Cylinder(model, "IcePatch", 0.12, size,
-				CFrame.new(centre + Vector3.new(disc[1] * patch.Size, 0.04 + k * 0.004, disc[2] * patch.Size)) * CFrame.Angles(0, 0, math.rad(90)), SETTINGS.IceColor, Enum.Material.Ice)
+			local ice = WorldShapes.Disc(model, "IcePatch", size, 0.12,
+				CFrame.new(centre + Vector3.new(disc[1] * patch.Size, 0.04 + k * 0.004, disc[2] * patch.Size)), SETTINGS.IceColor, Enum.Material.Ice)
 			ice.Reflectance = 0.15
 			flat(ice)
 		end
