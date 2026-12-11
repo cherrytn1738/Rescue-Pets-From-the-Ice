@@ -15,7 +15,9 @@ each layer, and the first rebirth), checked against the design doc's targets.
     python tools/economy_sim.py --luck     the normal player run after run with no luck, the free luck (ranks, the
                                            Golden page), Lucky Ice, and Lucky Ice + a Luck Potion every run: run
                                            times, depth and rescues by rarity (--runs=N, 8 by default)
-    python tools/economy_sim.py --streak   the Rhythm Streak: a 5 and a 10 taps/s player run after run, without and
+    python tools/economy_sim.py --first2h --out=PATH   the first 2 hours at 4, 6 and 10 taps/s, without and with
+                                           Auto Pick, the streak on and off (JSON for tools/economy_charts.py)
+    python tools/economy_sim.py --streak  the Rhythm Streak: a 5 and a 10 taps/s player run after run, without and
                                            with it (run times, depth, rescues, time between rescues by layer;
                                            --runs=N, 6 by default; --streak-taps=N: one tap rate only)
 
@@ -48,6 +50,8 @@ def main():
         sources["SimOnly"] = "luck"
     if "--streak" in sys.argv:
         sources["SimOnly"] = "streak"
+    if "--first2h" in sys.argv:
+        sources["SimOnly"] = "first2h"
     if "--no-rank-blocks" in sys.argv:
         sources["SimNoRankBlocks"] = "1"
     if "--no-final-blow" in sys.argv:
@@ -91,15 +95,30 @@ return "STARTED"
         while time.time() < deadline:
             try:
                 output = client.call("execute_luau", {"datamodel_type": "Edit",
-                                                      "code": 'return _G.EconomySimResult or "RUNNING"'}, 600) or ""
+                                                      "code": 'return if _G.EconomySimResult then "DONE " .. #_G.EconomySimResult else "RUNNING"'}, 600) or ""
             except SystemExit as error:
                 output = "RUNNING (" + str(error) + ")"
             if not output.lstrip('"').startswith("RUNNING"):
                 break
             time.sleep(10)
+        # (the result in pieces of 60,000 characters: MCP cuts a long answer off)
+        done = re.match(r'"?DONE (\d+)', output)
+        if done:
+            total, pieces = int(done.group(1)), []
+            for start in range(1, total + 1, 60000):
+                piece = client.call("execute_luau", {"datamodel_type": "Edit", "code":
+                    f'return "<<" .. string.sub(_G.EconomySimResult, {start}, {start + 59999}) .. ">>"'}, 600) or ""
+                pieces.append(piece[piece.index("<<") + 2:piece.rindex(">>")])
+            output = "".join(pieces)
     finally:
         client.close()
     text = output.strip().strip('"').replace("\\n", "\n")
+    out = next((arg.split("=", 1)[1] for arg in sys.argv[1:] if arg.startswith("--out=")), None)
+    if out and text.startswith("SIM_OK"):
+        # (--out=PATH: the result alone, written to a file: --first2h's JSON for tools/economy_charts.py)
+        pathlib.Path(out).write_text(text[len("SIM_OK"):].strip(), encoding="utf-8")
+        print(f"SIM_OK: {len(text)} characters written to {out}")
+        return 0
     print(text)
     return 0 if "SIM_OK" in text else 1
 

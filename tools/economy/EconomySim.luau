@@ -44,7 +44,7 @@ return function(sources)
 	for _, name in { "GameConfig", "BuildingConfig", "CreatureConfig", "LayerConfig", "RebirthConfig", "UpgradeConfig", "NumberFormat", "LuckConfig", "VariantConfig", "VariantRules", "TitleConfig", "TitleRules", "EconomyRules", "LuckConfig", "LuckRules", "BlockRules", "PetRules", "MonetizationConfig" } do
 		load(name)
 	end
-	if sources.SimOnly == "streak" then
+	if sources.SimOnly == "streak" or sources.SimOnly == "first2h" then
 		for _, name in { "SwingTuning", "SwingConfig", "SwingRules" } do
 			load(name)
 		end
@@ -241,9 +241,20 @@ return function(sources)
 	end
 
 	-- One run, from a fresh run (level 1, nothing bought) until the rebirth (or `scenario.minutes`).
+	-- scenario: { taps (the player's own a second), auto (Auto Pick's a second: under the server's cap with the player's,
+	-- never in the streak; optional), minutes (a run that long, no rebirth) or limitSeconds (stop by then, rebirth still
+	-- allowed), events (a list to fill with the run's firsts: --first2h), sampleEvery (seconds, 60 by default) }
 	local function playRun(data, scenario, rng, clock)
 		local taps = scenario.taps
+		local auto = math.min(scenario.auto or 0, math.max(0, modules.GameConfig.Taps.MaxPerSecond - taps))
+		local autoCarry = 0
 		local t = 0
+		local events = scenario.events
+		local function event(kind, detail)
+			if events then
+				table.insert(events, { t = math.floor(t + 0.5), kind = kind, detail = detail })
+			end
+		end
 		local afk = false
 		local hp = LayerConfig.BlockHp(1)
 		local layer = LayerConfig.LayerForLevel(1, data.MaxLayerOpened)
@@ -255,7 +266,12 @@ return function(sources)
 		local tapCarry = 0
 		local strikes = 0 -- (the Rhythm Streak: this block's strikes so far)
 		local nextReview = 0
-		local limit = (scenario.minutes or MAX_RUN_MINUTES) * 60
+		local limit = scenario.limitSeconds or (scenario.minutes or MAX_RUN_MINUTES) * 60
+		local sampleEvery = scenario.sampleEvery or 60
+		local seenHere = {} -- (--first2h: the creatures rescued so far, for "a new creature")
+		for id in data.BookSeen do
+			seenHere[id] = true
+		end
 		local rebirthNow = false
 		local nextSample = 0
 		log.samples = {}
@@ -266,7 +282,15 @@ return function(sources)
 			log.byRarity = log.byRarity or {}
 			log.byRarity[creature.Rarity] = (log.byRarity[creature.Rarity] or 0) + 1
 			log.firstRescue = log.firstRescue or t
-			local burst = EconomyRules.BurstSeconds(data) * (EconomyRules.TapDamage(data) * taps + EconomyRules.TotalBuildingDps(data)) * damageMult(data) * crystalMult(data)
+			clock.rescues = (clock.rescues or 0) + 1
+			if clock.rescues == 1 then
+				event("FirstRescue", creature.Id)
+			end
+			if not seenHere[creature.Id] then
+				seenHere[creature.Id] = true
+				event("NewCreature", creature.Id)
+			end
+			local burst = EconomyRules.BurstSeconds(data) * (EconomyRules.TapDamage(data) * (taps + auto) + EconomyRules.TotalBuildingDps(data)) * damageMult(data) * crystalMult(data)
 			-- the time since the last rescue (the sled ride included), under the layer this block was in
 			local pace = log.pace[layer.Number] or { time = 0, count = 0 }
 			log.pace[layer.Number] = pace
@@ -340,12 +364,16 @@ return function(sources)
 			layer = LayerConfig.LayerForLevel(data.BlockLevel, data.MaxLayerOpened)
 			if not log.layers[layer.Number] then
 				log.layers[layer.Number] = t
+				event("Layer", layer.Number)
+			end
+			if data.BlockLevel == RebirthConfig.RequiredLevel then
+				event("RebirthReady", data.BlockLevel)
 			end
 			sledLeft = EconomyRules.SledSeconds(data)
 			hp = LayerConfig.BlockHp(data.BlockLevel)
 			creature, variant = rollNext(data, layer, rng, t)
 			if not scenario.minutes and data.BlockLevel >= RebirthConfig.RequiredLevel then
-				local damage = (EconomyRules.TapDamage(data) * taps + EconomyRules.TotalBuildingDps(data)) * damageMult(data)
+				local damage = (EconomyRules.TapDamage(data) * (taps + auto) + EconomyRules.TotalBuildingDps(data)) * damageMult(data)
 				if streakOn and damage > 0 then
 					-- (with the streak, the block that slow at its average multiplier)
 					local tapShare = EconomyRules.TapDamage(data) * taps * damageMult(data)
@@ -372,10 +400,13 @@ return function(sources)
 				tapCarry += taps * DT
 				local count = math.floor(tapCarry)
 				tapCarry -= count
+				autoCarry += auto * DT
+				local autoCount = math.floor(autoCarry)
+				autoCarry -= autoCount
 				local toolDamage = UpgradeConfig.Tools[EconomyRules.BestToolTier(data)].TapDamage
 				local tapDamage = EconomyRules.TapDamage(data)
 				local buildingDps = EconomyRules.TotalBuildingDps(data)
-				local damage = (count * tapDamage + buildingDps * DT) * damageMult(data)
+				local damage = ((count + autoCount) * tapDamage + buildingDps * DT) * damageMult(data)
 				local strikeSum = count -- (the taps' multipliers added up: 1 each without the streak)
 				if streakOn and count > 0 then
 					strikeSum = 0
@@ -384,7 +415,7 @@ return function(sources)
 						strikeSum += strikeMultiplier(strikes)
 					end
 				end
-				local iceDamage = (strikeSum * tapDamage + buildingDps * DT) * damageMult(data)
+				local iceDamage = ((strikeSum + autoCount) * tapDamage + buildingDps * DT) * damageMult(data)
 				-- the share of damage from taps, per layer (at the steady tap rate, not the tap carry)
 				local share = log.share[layer.Number] or { tool = 0, taps = 0, total = 0 }
 				log.share[layer.Number] = share
@@ -394,7 +425,7 @@ return function(sources)
 				local crystals = damage * crystalMult(data)
 				data.Crystals += crystals
 				data.CrystalsThisRun += crystals
-				if FINAL_BLOW and hp - iceDamage <= 0 and count == 0 then
+				if FINAL_BLOW and hp - iceDamage <= 0 and count + autoCount == 0 then
 					-- the buildings brought it to 0 without a tap this tick: it waits on its sliver for the player's own hit
 					hp = math.min(hp, HELD_HP)
 					log.held += DT
@@ -406,14 +437,14 @@ return function(sources)
 				end
 			end
 			if t >= nextSample then
-				nextSample += 60
-				table.insert(log.samples, { t = t, level = data.BlockLevel, buildingDps = EconomyRules.TotalBuildingDps(data),
-					tapDamage = EconomyRules.TapDamage(data), mult = damageMult(data) * crystalMult(data), income = income(data, taps) })
+				nextSample += sampleEvery
+				table.insert(log.samples, { t = t, level = data.BlockLevel, crystals = data.Crystals, earned = data.CrystalsThisRun, layer = layer.Number, buildingDps = EconomyRules.TotalBuildingDps(data),
+					tapDamage = EconomyRules.TapDamage(data), mult = damageMult(data) * crystalMult(data), income = income(data, taps + auto) })
 			end
 			-- shopping: the plan is reviewed every few seconds (income changes with rescues and pets)
 			if t >= nextReview then
 				nextReview = t + 5
-				target = bestBuy(data, taps)
+				target = bestBuy(data, taps + auto)
 			end
 			if not log.firstBuilding then
 				-- the tutorial's step 2: "At 15 crystals, build an Ice Pick Post"
@@ -425,6 +456,18 @@ return function(sources)
 			while target and data.Crystals >= target.cost do
 				data.Crystals -= target.cost
 				target.apply(data)
+				if scenario.purchases then
+					table.insert(scenario.purchases, math.floor(t + 0.5))
+				end
+				if target.kind == "Building" and data.Buildings[target.id] == 1 then
+					event("NewBuilding", target.id)
+				end
+				local bought = target.kind == "Upgrade" and UpgradeConfig.Get(target.id)
+				if bought and bought.Kind == "Tool" then
+					event("Tool", bought.Tier)
+				elseif bought then
+					event("Upgrade", target.id)
+				end
 				if target.kind == "Building" and not log.firstBuilding then
 					log.firstBuilding = t
 				end
@@ -435,6 +478,9 @@ return function(sources)
 						if owned == milestone then
 							log.tiers[target.id] = log.tiers[target.id] or {}
 							log.tiers[target.id][tier] = t
+							if tier >= 2 then
+								event("StationTier", `{target.id} T{tier}`)
+							end
 						end
 					end
 				end
@@ -445,12 +491,12 @@ return function(sources)
 					log.touches = log.touches or {}
 					table.insert(log.touches, `{upgrade.Name} {mmss(t)} (L{data.BlockLevel})`)
 				end
-				target = bestBuy(data, taps)
+				target = bestBuy(data, taps + auto)
 			end
 		end
 		log.length = t
 		log.level = data.BlockLevel
-		log.income = income(data, taps)
+		log.income = income(data, taps + auto)
 		log.petBonus = EconomyRules.PetBonus(data)
 		log.crystalsThisRun = data.CrystalsThisRun
 		log.toolTier = EconomyRules.BestToolTier(data)
@@ -521,6 +567,71 @@ return function(sources)
 	local SEEDS = 3
 	local function seedRng(seed)
 		return Random.new(seed * 101)
+	end
+
+	-- --first2h: the first 2 hours of play (run after run, rebirths included) at 4, 6 and 10 taps a second, without and
+	-- with Auto Pick (+2 a second, under the server's cap, outside the streak), with the Rhythm Streak on (the game) and
+	-- off (to compare), seeds 1-3. Returns JSON: per player, every first (building, station tier, tool, upgrade, layer,
+	-- creature, rebirth ready, rebirth), the purchase gaps over 3 minutes, and (streak on) a sample every minute.
+	-- tools/economy_charts.py draws it (docs/ECONOMY_FIRST_2_HOURS.md).
+	if only == "first2h" then
+		local HttpService = game:GetService("HttpService")
+		local HORIZON = 2 * 3600
+		local players = {}
+		for _, streak in { true, false } do
+			for _, rate in { 4, 6, 10 } do
+				for _, autoRate in { 0, 2 } do
+					for seed = 1, SEEDS do
+						streakOn = streak
+						local data = newSave()
+						local rng = seedRng(seed)
+						local clock = { uid = 1 }
+						local elapsed = 0
+						local events, samples, purchases = {}, {}, {}
+						while elapsed < HORIZON - 1 do
+							local scenario = { taps = rate, auto = autoRate, limitSeconds = HORIZON - elapsed, events = {},
+								purchases = {}, sampleEvery = 60 }
+							local log = playRun(data, scenario, rng, clock)
+							for _, e in scenario.events do
+								e.t += elapsed
+								table.insert(events, e)
+							end
+							for _, at in scenario.purchases do
+								table.insert(purchases, at + elapsed)
+							end
+							if streak then
+								for _, s in log.samples do
+									table.insert(samples, { math.floor(s.t + elapsed), s.level, s.layer, s.crystals, s.earned, s.income, data.Rebirths })
+								end
+							end
+							elapsed += log.length
+							if elapsed < HORIZON - 1 and data.BlockLevel >= RebirthConfig.RequiredLevel then
+								rebirth(data)
+								table.insert(events, { t = math.floor(elapsed + 0.5), kind = "Rebirth", detail = data.Rebirths })
+							else
+								break
+							end
+						end
+						-- (every stretch over 3 minutes without buying anything)
+						local gaps, last = {}, 0
+						for _, at in purchases do
+							if at - last > 180 then
+								table.insert(gaps, { last, at })
+							end
+							last = at
+						end
+						if HORIZON - last > 180 then
+							table.insert(gaps, { last, HORIZON })
+						end
+						table.insert(players, { rate = rate, auto = autoRate, streak = streak, seed = seed, events = events,
+							samples = samples, gaps = gaps, purchases = #purchases, rescues = clock.rescues or 0,
+							rebirths = data.Rebirths, level = data.BlockLevel })
+					end
+				end
+			end
+		end
+		streakOn = false
+		return HttpService:JSONEncode(players)
 	end
 
 	-- 0. Building tiers: when a normal (4 taps/s) and a fast (7 taps/s) player first reach each station tier (1, 10, 25,
