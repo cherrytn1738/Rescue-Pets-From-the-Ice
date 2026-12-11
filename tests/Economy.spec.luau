@@ -177,6 +177,10 @@ return function(sources)
 		end },
 		IceBlockService = { Damage = function(_, _, amount, _, iceExtra)
 			lastExtra = iceExtra
+			-- (as the real one: the streak's extra hits the ice harder, capped; the damage multiplier is left out here)
+			if type(iceExtra) == "number" and iceExtra > 1 then
+				amount *= math.min(iceExtra, modules.SwingRules.StreakCap(modules.SwingConfig.Streak))
+			end
 			return amount
 		end, OnRescue = function(callback)
 			onRescue = callback
@@ -288,7 +292,12 @@ return function(sources)
 	end
 	clock = 100
 	onBatch(seqPlayer, 3, 1)
-	check(attributes.TapSeq == 1 and order[#order] == "TapSeq" and order[#order - 1] == "Publish", "a batch is answered with its TapSeq, after the HP is published")
+	check(attributes.TapSeq == 1 and order[#order] == "TapSeq" and order[#order - 1] == "TapHits" and order[#order - 2] == "Publish",
+		"a batch is answered with its TapSeq, after the HP and its hits' damage (TapHits) are published")
+	local hitSeq, hitDamages = modules.SwingRules.DecodeHits(attributes.TapHits)
+	local tapDamage = modules.EconomyRules.TapDamage(save())
+	check(hitSeq == 1 and #hitDamages == 3 and math.abs(hitDamages[1] - tapDamage) < 1e-9 * tapDamage,
+		"TapHits: the batch's seq and each hit's damage to the ice (no streak yet: one tap's damage each)")
 	check(table.find(order, "Streak") ~= nil and table.find(order, "Streak") < #order, "...and the streak's count before it (the client reads both with the answer)")
 	check(landed == 3, "...and its taps land")
 	onBatch(seqPlayer, 2)
@@ -349,17 +358,36 @@ return function(sources)
 	check(attributes.Streak == 0 and attributes.StreakStep == 0, "...to 0, published")
 	step(2)
 	local sentSeq, strikes, extras = 8, 0, {}
-	for batch = 1, 10 do -- 10 taps a second, in 0.25 s batches of 2-3 (the client's count rides along)
+	local perHitWorst, perHitCount, bonusHits = 0, 0, 0
+	local cycle = STREAK.HitsPerStep * STREAK.Steps
+	for batch = 1, 14 do -- 10 taps a second, in 0.25 s batches of 2-3 (the client's count rides along), past a Crescendo
 		local count = if batch % 2 == 0 then 2 else 3
 		strikes += count
 		sentSeq += 1
 		onBatch(seqPlayer, count, sentSeq, strikes)
 		table.insert(extras, lastExtra)
+		-- the damage numbers: each hit's damage as the server applied it, equal to what the client shows for that strike
+		local seqHit, damages = SwingRules.DecodeHits(attributes.TapHits)
+		check(seqHit == sentSeq and #damages == count, "every batch's TapHits: one damage per hit taken")
+		for i, damage in damages do
+			local strike = strikes - count + i
+			local shown = SwingRules.HitDamage(modules.EconomyRules.TapDamage(save()), SwingRules.StreakStrikeMultiplier(strike, STREAK), STREAK)
+			perHitWorst = math.max(perHitWorst, math.abs(damage - shown) / shown)
+			perHitCount += 1
+			if damage > shown / SwingRules.StreakStrikeMultiplier(strike, STREAK) * 1.0001 then
+				bonusHits += 1
+			end
+			if strike % cycle == 0 then
+				check(math.abs(damage / modules.EconomyRules.TapDamage(save()) - STREAK.Crescendo) < 1e-9, "the Crescendo's hit: x3 damage to the ice")
+			end
+		end
 		step(0.25)
 	end
+	check(strikes >= cycle and perHitWorst < 1e-12, `every hit's damage is the number the client shows ({perHitCount} hits, the notes' bonus and the Crescendo included)`)
+	check(bonusHits > 0, "...hits above do were worth more than a plain tap")
 	check(attributes.Streak == strikes and attributes.StreakStep == SwingRules.StreakStep(strikes, STREAK), "the server's count follows the client's strikes")
 	local last = 0
-	for i = 1, 2 do -- (the 10th batch: 2 taps)
+	for i = 1, 2 do -- (the 14th batch: 2 taps)
 		last += SwingRules.StreakStrikeMultiplier(strikes - 2 + i, STREAK)
 	end
 	check(math.abs(extras[#extras] - last / 2) < 1e-9, "the last batch's extra: its taps' multipliers, averaged")
@@ -409,6 +437,9 @@ return function(sources)
 	check(landed == 0 and autoAttributes.AutoSeq == nil, "...and hasn't landed yet")
 	runDelays(start + TAPS.AutoPickLead + 0.01)
 	check(landed == 1 and autoAttributes.AutoSeq == 1, "it lands AutoPickLead later, then AutoSeq = 1")
+	local autoId, autoDamages = SwingRules.DecodeHits(autoAttributes.AutoHit)
+	check(autoId == 1 and #autoDamages == 1 and math.abs(autoDamages[1] - modules.EconomyRules.TapDamage(save())) < 1e-9 * autoDamages[1]
+		and autoAttributes.AutoHitAt <= autoAttributes.AutoSeqAt, "...its damage published first (AutoHit \"id d\": the auto number's figure, no streak)")
 	check(math.abs(autoAttributes.AutoSeqAt - start - TAPS.AutoPickLead) < 1e-9, "...AutoPickLead after it was shown")
 	runDelays(start + 2)
 	check(#fired == 2 and fired[2].id == 2 and math.abs(fired[2].at - start - 0.5) < 1e-9, "the second shown 0.5 s later (id 2)")
@@ -472,7 +503,7 @@ return function(sources)
 	check(near(Economy.SteadyIncome(earner, save), tapping), "tapping 10 a second: the HUD's tap rate counts")
 	check(Economy.SteadyIncome(earner, save) < Economy.CrystalsPerSecond(earner, save), "...still below the HUD's rate while a rush runs")
 
-	-- The click's "+N" (TapValue, published for TapFeedback): what one tap pays, rushes and passes included
+	-- One tap's crystals (TapValue, still published; the hits show their damage now): what one tap pays, rushes and passes included
 	check(near(Economy.TapValue(earner, save), modules.EconomyRules.TapDamage(save) * Economy.DamageMultiplier(earner, save) * Economy.CrystalMultiplier(earner, save)),
 		"TapValue is one tap's damage times both multipliers (what IceBlockService.Damage pays per tap)")
 	check(Economy.TapValue(earner, save) > modules.EconomyRules.TapDamage(save) * permanent, "...and counts the rush running")

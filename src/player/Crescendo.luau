@@ -1,18 +1,15 @@
 --[[
 Crescendo (client): the Rhythm Streak's Crescendo on your own block (store-assets/visual-review/swings/SWING_SPEC.md,
 section 14; settings EffectsConfig.Crescendo): at the cycle's 32nd strike TapFeedback calls
- * Crescendo.Play(block, screenAt, label, big, gui)   a gold ring ripples out over the ground from the block, your tool
-                                          flashes gold, and the true multiplier (label: "x3") pops out over the hit; the
-                                          big one (every BigEvery-th in a row) rings wider, twice. With reduced effects:
-                                          the ring and the number only.
+ * Crescendo.Play(block, big)   a gold ring ripples out over the ground from the block and your tool flashes gold; the
+                                big one (every BigEvery-th in a row) rings wider, twice. With reduced effects: the ring
+                                only. The hit's number is TapFeedback's: big and gold, with the true "x3" beside it.
 The meter's pips light up together and burst (StreakMeter); the chord is SwingSounds'.
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local EffectsConfig = require(ReplicatedStorage.EffectsConfig)
-local UIKit = require(ReplicatedStorage.UIKit)
-local UITheme = require(ReplicatedStorage.UITheme)
 local Effects = require(script.Parent.Effects)
 local ToolAura = require(script.Parent.ToolAura)
 
@@ -79,38 +76,7 @@ local function flashTool()
 	task.delay(SETTINGS.FlashSeconds + 0.05, glow.Destroy, glow)
 end
 
--- The gold multiplier popping out over the hit, rising and fading.
-local function number(gui: Instance, screenAt: Vector2, label: string, big: boolean)
-	local size = math.floor(SETTINGS.Text * UIKit.HudScale() * (if big then SETTINGS.BigText else 1))
-	local text = UIKit.Label(gui, "CrescendoNumber", label, size, SETTINGS.TextColour)
-	text.AnchorPoint = Vector2.new(0.5, 0.5)
-	text.Size = UDim2.fromOffset(size * 4, size + 12)
-	text.Position = UDim2.fromOffset(screenAt.X, screenAt.Y)
-	text.TextXAlignment = Enum.TextXAlignment.Center
-	text.TextTruncate = Enum.TextTruncate.None
-	text.ZIndex = 3
-	if text:FindFirstChild("Outline") then
-		text.Outline.Color = UITheme.Hud.Outline
-	end
-	local scale = Instance.new("UIScale")
-	scale.Scale = 0.4
-	scale.Parent = text
-	tween(scale, 0.12, { Scale = SETTINGS.TextPop }, Enum.EasingStyle.Back)
-	task.delay(0.12, function()
-		tween(scale, 0.18, { Scale = 1.15 })
-	end)
-	local rise = SETTINGS.TextRise * UIKit.HudScale()
-	tween(text, SETTINGS.TextSeconds, { Position = UDim2.fromOffset(screenAt.X, screenAt.Y - rise) })
-	task.delay(SETTINGS.TextSeconds * 0.5, function()
-		tween(text, SETTINGS.TextSeconds * 0.5, { TextTransparency = 1 })
-		if text:FindFirstChild("Outline") then
-			tween(text.Outline, SETTINGS.TextSeconds * 0.5, { Transparency = 1 })
-		end
-	end)
-	task.delay(SETTINGS.TextSeconds + 0.05, text.Destroy, text)
-end
-
-function Crescendo.Play(block: BasePart?, screenAt: Vector2?, label: string, big: boolean?, gui: Instance?)
+function Crescendo.Play(block: BasePart?, big: boolean?)
 	if block then
 		ring(block, if big then SETTINGS.BigReach else SETTINGS.Reach, 0)
 		if big then
@@ -119,9 +85,6 @@ function Crescendo.Play(block: BasePart?, screenAt: Vector2?, label: string, big
 	end
 	if not Effects.Reduced() then
 		flashTool()
-	end
-	if screenAt and gui then
-		number(gui, screenAt, label, big == true)
 	end
 end
 

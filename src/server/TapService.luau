@@ -20,7 +20,9 @@ server:
    damage to the ice only: crystals per tap never change (IceBlockService.Damage's iceExtra). Auto Pick neither builds
    nor keeps it;
  - answers each batch's sequence number (TapBatch's second argument, a whole number from 1): the block's HP is
-   published at once, then the player attribute TapSeq says the batch is counted. The client shows its own taps' damage
+   published at once, and the batch's real damage to the ice per hit (TapHits: SwingRules.EncodeHits, "seq d1 d2 ...",
+   in the order they were struck: the client's damage numbers are corrected by it; none for taps it didn't take), then
+   the player attribute TapSeq says the batch is counted. The client shows its own taps' damage
    at their contact, before the server has them (SwingRules.ShownHp), and drops that prediction once TapSeq passes the
    batch, whatever the server made of it (taps over the cap, out of range). The client never counts a contact from
    further than its tool reaches (SwingRules.Counts: well inside MaxDistance), so a tap shown as a full hit is one the
@@ -30,7 +32,7 @@ Auto Pick pass's taps through the same bucket (so with your own taps they never 
 AutoSwings(player, count, spacing): Auto Pick's taps shown first (SWING_SPEC section 11): each, `spacing` seconds
 apart, takes its token from the bucket, tells the owner (GameEvent "AutoSwing", { Id }: their client swings, rides it on
 their own next contact, or strikes with the frost pick) and lands GameConfig.Taps.AutoPickLead seconds later; then the
-player attribute AutoSeq = its Id (the client's predicted HP for it ends there).
+player attribute AutoHit (its real damage, "id d") and AutoSeq = its Id (the client's predicted HP for it ends there).
 ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -113,7 +115,8 @@ function TapService.AutoSwings(player: Player, count: number, spacing: number)
 			end
 			task.delay(TAPS.AutoPickLead, function()
 				if player.Parent then
-					TapService.AddTaps(player, 1, "AutoPick")
+					local damage = TapService.AddTaps(player, 1, "AutoPick")
+					player:SetAttribute("AutoHit", SwingRules.EncodeHits(id, if damage > 0 then { damage } else {}))
 					player:SetAttribute("AutoSeq", id)
 				end
 			end)
@@ -170,10 +173,11 @@ local function publishStreak(player: Player)
 	player:SetAttribute("StreakStep", SwingRules.StreakStep(count, SwingConfig.Streak))
 end
 
-local function answer(player: Player, seq)
+local function answer(player: Player, seq, damages: { number }?)
 	publishStreak(player)
 	if validSeq(seq) then
 		IceBlockService.Publish(player) -- (the HP first: the client's prediction ends with TapSeq)
+		player:SetAttribute("TapHits", SwingRules.EncodeHits(seq, damages or {}))
 		player:SetAttribute("TapSeq", seq)
 	end
 end
@@ -184,13 +188,19 @@ local function flush(player: Player, now: number)
 	local queue = waiting[player]
 	while queue and queue[1] do
 		local batch = queue[1]
+		local damages = {} -- each hit's damage to the ice, in the order struck (the client's numbers: TapHits)
 		if nearEnough(player, now) then
 			local allowed = TapService.Allow(player, batch.count)
 			local streak = streaks[player] or { Count = 0 }
 			streaks[player] = streak
-			local multipliers = SwingRules.ServerStreak(streak, batch.at, allowed, batch.claim, SwingConfig.Streak, TAPS.BatchSeconds)
+			local multipliers, hits = SwingRules.ServerStreak(streak, batch.at, allowed, batch.claim, SwingConfig.Streak, TAPS.BatchSeconds)
 			if allowed > 0 then
-				TapService.AddTaps(player, allowed, "Taps", multipliers / allowed)
+				local damage = TapService.AddTaps(player, allowed, "Taps", multipliers / allowed)
+				if damage > 0 and multipliers > 0 then
+					for i, m in hits do
+						damages[i] = damage * m / multipliers -- (the batch's damage shared by each hit's multiplier)
+					end
+				end
 			end
 		elseif now < batch.waitUntil then
 			return
@@ -199,7 +209,7 @@ local function flush(player: Player, now: number)
 				player.Name, PlotService.BlockDistance(player) or -1, TAPS.MaxDistance))
 		end
 		table.remove(queue, 1)
-		answer(player, batch.seq)
+		answer(player, batch.seq, damages)
 	end
 	waiting[player] = nil
 end

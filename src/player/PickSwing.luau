@@ -3,7 +3,7 @@ PickSwing (client): the swing of the tool you hold (SwingConfig: its family's va
 Sword or Spear). Played with the local character's Animator, so every player sees it (a character's animations
 replicate from its owner). The plan is store-assets/visual-review/swings/SWING_SPEC.md.
  * Contact first (section 3): a click starts a swing and nothing else. Everything the hit shows (the chips, the sound,
-   the "+N", the block's squash, the camera nudge) and the counted tap come at the swing's contact:
+   the damage number, the block's squash, the camera nudge) and the counted tap come at the swing's contact:
    PickSwing.Click(onContact, onStart) calls onContact there with { Tool, Tip } (the tool's Tip attachment's position
    then); onStart(secondsToContact), if given, as the swing starts (SwingReach turns you to face the ice).
    Today's animations: the contact is the family's ImpactAt. PickSwing.ContactDelay() is a fresh swing's time to its

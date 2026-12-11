@@ -50,7 +50,14 @@ is store-assets/visual-review/swings/SWING_SPEC.md.
    rounded down, never more than it is). SwingRules.Streak(settings): the client's count (streak:Strike(now),
    :Check(now) for a break, :Sent(), :Correct(server, sent), :Reset()). SwingRules.ServerStreak(state, now, allowed,
    claim, settings, batchSeconds) -> the sum of the allowed taps' multipliers (TapService: the batch's damage to the
-   ice is TapDamage times it).
+   ice is TapDamage times it), and each tap's multiplier in the order they were struck.
+ * The damage numbers (each hit's damage to the ice, popping up at its contact: TapFeedback; settings
+   EffectsConfig.DamageNumbers): SwingRules.HitDamage(tapDamage, multiplier, settings) (one hit's damage: the TapDamage
+   attribute times its streak multiplier, capped by StreakCap, as IceBlockService.Damage applies it);
+   SwingRules.EncodeHits(seq, damages) / DecodeHits(text) (a batch's real per-hit damages, the server's TapHits
+   attribute: "seq d1 d2 ..."; Auto Pick's AutoHit: "id d"); SwingRules.DamageLook(hit, settings) (the number's size,
+   colour, pop and badge: warmer and a little bigger up the streak's 8 notes, the Crescendo's big gold with its "x3",
+   the finisher's the biggest, Auto Pick's smaller and dimmer).
  * SwingRules.FinalBlow(serverHp, outstanding, hitDamage, awaitTap) -> boolean   the next contact breaks the block: it
    waits for your hit, or the HP shown minus that hit's damage (its streak multiplier in) reaches 0
 ]]
@@ -594,19 +601,104 @@ function SwingRules.ServerStreak(state, now: number, allowed: number, claim, set
 		return SwingRules.StreakStrikeMultiplier(strike, settings)
 	end
 	local total = 0
+	local hits = {} -- each tap's multiplier, in the order they were struck
 	if count == 0 then
 		total = allowed
+		for i = 1, allowed do
+			hits[i] = 1
+		end
 	else
 		local tail = math.min(count, allowed)
-		for strike = count - tail + 1, count do
-			total += multiplier(strike)
-		end
 		for strike = previous + 1, previous + (allowed - tail) do
-			total += multiplier(strike) -- (a break inside the batch: the old streak's tail first)
+			local m = multiplier(strike) -- (a break inside the batch: the old streak's tail first)
+			total += m
+			table.insert(hits, m)
+		end
+		for strike = count - tail + 1, count do
+			local m = multiplier(strike)
+			total += m
+			table.insert(hits, m)
 		end
 	end
 	state.Count = count
-	return total
+	return total, hits
+end
+
+-- One hit's damage to the ice: the tap's damage (the TapDamage attribute: the tool, Frost Touch, pets and every damage
+-- extra) times its Rhythm Streak multiplier (a note's bonus, or the Crescendo's x3), never past StreakCap: what
+-- IceBlockService.Damage applies (iceExtra).
+function SwingRules.HitDamage(tapDamage: number, multiplier: number?, settings): number
+	local m = if type(multiplier) == "number" and multiplier == multiplier then math.max(1, multiplier) else 1
+	return tapDamage * math.min(m, SwingRules.StreakCap(settings))
+end
+
+-- A batch's real per-hit damages, as the server publishes them (TapHits: "seq d1 d2 ..."; AutoHit: "id d").
+function SwingRules.EncodeHits(seq: number, damages: { number }): string
+	local parts = { string.format("%d", seq) }
+	for _, damage in damages do
+		table.insert(parts, string.format("%.17g", damage))
+	end
+	return table.concat(parts, " ")
+end
+
+function SwingRules.DecodeHits(text: any): (number?, { number })
+	if type(text) ~= "string" then
+		return nil, {}
+	end
+	local seq, damages = nil, {}
+	for word in string.gmatch(text, "%S+") do
+		local value = tonumber(word)
+		if seq == nil then
+			seq = value
+		elseif value and value == value and value >= 0 and value < math.huge then
+			table.insert(damages, value)
+		end
+	end
+	return seq, damages
+end
+
+local function mix(a: Color3, b: Color3, t: number): Color3
+	return a:Lerp(b, math.clamp(t, 0, 1))
+end
+
+-- How a damage number looks (settings: EffectsConfig.DamageNumbers). hit: { Step (the streak's note, 1-8; 0: none), StepUp,
+-- Crescendo, Final or Finisher, Auto or AutoId (Auto Pick's: smaller and dimmer, unless it's the finisher) }. Returns { Size (px at 1080p), Colour, Pop (its overshoot), Transparency,
+-- Badge ("x3" beside it, or nil), Kind }.
+function SwingRules.DamageLook(hit, settings)
+	hit = hit or {}
+	if (hit.Auto or type(hit.AutoId) == "number") and not (hit.Final or hit.Finisher) then
+		local auto = settings.Auto
+		return { Kind = "Auto", Size = auto.Size, Colour = auto.Colour, Pop = settings.Pop, Transparency = auto.Transparency }
+	end
+	local steps = settings.Steps
+	local step = math.clamp(if type(hit.Step) == "number" then hit.Step else 0, 0, steps)
+	local t = math.max(0, step - 1) / math.max(1, steps - 1) -- (do: the plain number; high do: the warmest and biggest)
+	-- the colour warms along the keyframes, step by step
+	local keys = settings.Warmth
+	local colour = keys[1]
+	local span = (#keys - 1) * t
+	local index = math.min(#keys - 1, math.floor(span) + 1)
+	colour = mix(keys[index], keys[index + 1], span - (index - 1))
+	local look = {
+		Kind = "Streak",
+		Size = settings.Size * (1 + settings.Grow * t),
+		Colour = colour,
+		Pop = if hit.StepUp and step > 1 then settings.StepPop else settings.Pop,
+		Transparency = 0,
+	}
+	if hit.Crescendo then
+		look.Kind, look.Size, look.Colour, look.Pop = "Crescendo", settings.Crescendo.Size, settings.Crescendo.Colour, settings.Crescendo.Pop
+		look.Badge = SwingRules.StreakLabel(hit.Multiplier or SwingConfig.Streak.Crescendo)
+	end
+	if hit.Final or hit.Finisher then
+		look.Kind = if hit.Crescendo then "Crescendo" else "Finisher"
+		look.Size = math.max(look.Size, settings.Finisher.Size)
+		look.Pop = math.max(look.Pop, settings.Finisher.Pop)
+		if not hit.Crescendo then
+			look.Colour = mix(look.Colour, settings.Finisher.Colour, 0.6)
+		end
+	end
+	return look
 end
 
 return SwingRules

@@ -268,13 +268,13 @@ moves to code.
 - chips, crystal bits and sparks, at the tool tip's contact point on the ice: the tip's position, snapped to the block's
   surface. They burst along the surface's normal, mixed with the strike's direction.
 - the impact sound layers (section 13);
-- the "+N";
+- the hit's damage number (its damage to the ice; it was the "+N" crystals before 2026-12-11);
 - the block's squash and a white flash;
 - the camera nudge;
 - the hit-stop.
 
 The tap is also counted for the server at contact, not on the click (section 7). So one click is one swing, one contact,
-one counted tap and one "+N".
+one counted tap and one damage number.
 
 **Timing at tier 1**, in ms from the click at playback speed 1. The Light animation is authored at these times; higher
 tiers play slower (section 8).
@@ -434,8 +434,8 @@ the hold.
 
 - **One click, one swing, one contact, one tap.**
   - The client queues clicks and counts each tap for the server at its contact.
-  - The client's token bucket (10 a second) is checked at contact, so a counted tap always has a visible hit, and the
-    "+N" matches it.
+  - The client's token bucket (10 a second) is checked at contact, so a counted tap always has a visible hit, and its
+    damage number matches it.
 - **Input buffer:**
   - It holds at most `BufferSize` = 2 clicks.
   - A click older than `BufferMaxAge` = 0.35 s is dropped, so no stale swings.
@@ -499,7 +499,7 @@ the hold.
 - **Prediction.** The next contact is predicted to break the block when the plot's `AwaitTap` is true, or when the
   predicted HP (below) minus one tap's damage reaches 0.
   - The server publishes one tap's damage, after every multiplier, as a new player attribute `TapDamage`, next to
-    `TapValue`.
+    `TapValue` (one tap's crystals).
   - Never predicted while the inventory is full (the `PetsFull` notice).
 - **The finisher swing.** That swing plays the family's `Finisher` animation in place of the next variant, even in fast
   chop.
@@ -688,7 +688,8 @@ note layer (section 13) plays it; nothing else is pitched by the streak. The fas
 - its note's: `1 + BonusPerStep × (step − 1)` (×1 at do, +8% a note, ×1.56 at high do), or `Crescendo` (×3) on the
   Crescendo. It resets with the cycle.
 - Crystals per tap don't change: the server pays crystals from the damage without the streak (`IceBlockService.Damage`'s
-  ice-only extra), and the "+N" (`TapValue`) stays the same.
+  ice-only extra). The hit's damage number shows the note's bonus and the Crescendo's x3 (2026-12-11: `TapHits`, the
+  server's damage per hit, corrects the client's prediction; the crystal counter pulses as crystals come in).
 - The server caps a batch's multiplier at `SwingRules.StreakCap` (the larger of the Crescendo and the top note).
 
 **A final blow.**
@@ -786,7 +787,7 @@ second: 196 → 184 min (the old 187).
 | `src/replicated/SwingConfig.luau` | Families: Light/Heavy poses with the stance layer, ready-stance hold, FastLeft/FastRight, Finisher, markers. Rhythm and weight settings; the torso and elbow limits. The Strong/Heavy steps go. |
 | `src/player/PickSwing.luau` | Rewritten: the buffer, cancel windows, fast chop and finisher; the blended Light/Heavy tracks with tier speed; markers; hit-stop. |
 | `src/player/TapInput.client.luau` | Clicks go to PickSwing. Taps are counted at contact (the bucket checked there), with a sequence number. Final blow sent at once; dash cancel on move input. |
-| `src/player/TapFeedback.luau` | `Tap` becomes `Contact(point, normal, weight, …)`: chips at the tip's contact point, launched after the hit-stop; "+N" at contact. |
+| `src/player/TapFeedback.luau` | `Tap` becomes `Contact(point, normal, weight, …)`: chips at the tip's contact point, launched after the hit-stop; the hit's damage number at contact. |
 | `src/player/ToolFX.luau` | The smear on every tool; others' impacts on their `Contact` marker, throttled; the drill bit and aura flare moved to the marker. |
 | `src/player/Effects.luau` | The directional nudge, roll kick and FOV punch. |
 | `src/player/IceBlocks.luau`, `src/player/IceBlockLook.luau` | Squash and flash at contact, held through the hit-stop; predicted HP and stages; the final blow's crack burst, confirm or close back. |

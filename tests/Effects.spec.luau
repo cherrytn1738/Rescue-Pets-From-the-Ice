@@ -304,16 +304,32 @@ return function(sources)
 	check(tapChips ~= nil and tapChips.MaxParts >= tapChips.Chips + tapChips.Crystals + tapChips.Sparks and tapChips.MaxParts <= 64,
 		"a small pool of parts, enough for one tap")
 	check(tapChips ~= nil and tapChips.Speed[1] < tapChips.Speed[2] and tapChips.Life.Spark < tapChips.Life.Chip, "pieces fly at a range of speeds; sparks die first")
-	-- The click burst and "+N" at the cursor (TapFeedback)
+	-- The click burst at the hit (TapFeedback)
 	local burst = Effects.ClickBurst
 	check(burst ~= nil, "EffectsConfig.ClickBurst exists")
 	if burst then
 		check(math.abs(burst.BurstSeconds - 0.25) < 0.05, "the burst lasts about 0.25 s")
-		check(math.abs(burst.NumberSeconds - 0.7) < 0.1, "the number lasts about 0.7 s")
-		check(burst.NumberDistance[1] == 30 and burst.NumberDistance[2] == 70, "the number appears 30-70 px from the click")
-		check(burst.MaxNumbers >= 1 and burst.MaxNumbers <= 12, "at most about 12 numbers at once (a reused pool)")
 		check(burst.MaxBursts >= 1 and burst.MaxBursts <= 12 and burst.Streaks >= 3, "a small pool of bursts, each with a few streaks")
-		check(burst.PopScale > 1 and burst.Wobble > 0, "the number pops past full size and wobbles")
+		check(burst.NumberSeconds == nil and burst.MaxNumbers == nil, "the number's settings live in DamageNumbers, not here")
+	end
+	-- The hit's damage number (TapFeedback; the look: SwingRules.DamageLook)
+	local numbers = Effects.DamageNumbers
+	check(numbers ~= nil, "EffectsConfig.DamageNumbers exists")
+	if numbers then
+		check(math.abs(numbers.Seconds - 0.7) < 0.1, "a number lasts about 0.7 s, floating up and fading")
+		check(numbers.MaxShown >= 2 and numbers.MaxShown <= 5, "only a few numbers on screen at once (10 taps a second stays readable)")
+		check(numbers.FadeSeconds > 0 and numbers.FadeSeconds <= 0.2, "a number pushed out fades quickly")
+		check(numbers.MinPx >= 13, "never drawn under 13 px")
+		local floor = 0.48 -- (UIKit.HudPx's floor: 844x390 and 667x375 phones)
+		for _, size in { numbers.Size, numbers.Auto.Size, numbers.Crescendo.Size, numbers.Finisher.Size } do
+			check(math.floor(size * floor + 0.5) >= 13, `{size} px at 1080p is still 13 px or more on a phone`)
+		end
+		check(numbers.Finisher.Size > numbers.Crescendo.Size and numbers.Crescendo.Size > numbers.Size * (1 + numbers.Grow),
+			"the finisher's number is the biggest, then the Crescendo's, then the top of the streak")
+		check(numbers.Auto.Size < numbers.Size and numbers.Auto.Transparency > 0, "Auto Pick's numbers are smaller and dimmer")
+		check(numbers.Steps == 8, "the number warms over the streak's 8 notes (SwingConfig.Streak.Steps)")
+		check(numbers.Pop > 1 and numbers.StepPop > numbers.Pop and numbers.Wobble > 0, "it pops, more on a step up, and wobbles")
+		check(numbers.Rise > 0 and numbers.HudGap >= 0, "it floats up, never over the HUD's top band")
 	end
 
 	return passed

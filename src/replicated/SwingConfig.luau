@@ -17,7 +17,7 @@ frontmost point on the ice at the family's strike distance, the elbow nearly str
 return to exactly the hold. Phases: how long each part takes at tier 1 and speed 1 (WindUp, the hammer's Hang inside
 it, Strike, Rebound, Return); SwingConfig.Rebuild works out WindUpEnd, ImpactAt (the contact) and Length (the track's
 times) and the runtime Timing (with the HitStop: SwingRules.Timing), and retimes the poses (authored on the defaults),
-so the Swing Lab can tune them. Contact first: the click only starts the swing; the hit's effects, its sound, the "+N",
+so the Swing Lab can tune them. Contact first: the click only starts the swing; the hit's effects, its sound, its damage number,
 the camera nudge and the counted tap all come at the contact (PickSwing). Markers: "StrikeStart" (the wind-up ends)
 and "Contact" on their keyframes, for other players' copies of the effects (a later step).
 
@@ -255,7 +255,7 @@ SwingConfig.Reach = {
 -- Auto Pick (SWING_SPEC section 11): the server sends each auto tap first (GameEvent "AutoSwing") and lands it
 -- GameConfig.Taps.AutoPickLead later. Your client shows it: standing in reach and facing your block (within FaceDot),
 -- a real swing (never moving you: no dash, no turn), its sounds Db quieter; when you clicked within RideWindow seconds
--- (tapping by hand), it rides on your own next contact (an extra chip burst, a tick and its "+N"), or on none within
+-- (tapping by hand), it rides on your own next contact (an extra chip burst, a tick and its damage number), or on none within
 -- RideWait the frost pick shows it; out of reach (or walking, or facing away), a small frost pick strikes your block's
 -- face itself (FrostPick: Length studs, raised Back degrees, the strike Strike seconds, held Hold, fading over Fade;
 -- the final blow's FinisherScale times as big).

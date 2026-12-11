@@ -176,7 +176,7 @@ function Economy.CrystalsPerSecond(player: Player, data): number
 end
 
 -- The crystals one tap earns right now: what IceBlockService.Damage pays for a tap (the tap's damage times
--- both multipliers, rushes included). Published as the TapValue attribute for the click's "+N" (TapFeedback).
+-- both multipliers, rushes included). Published as the TapValue attribute (nothing on screen shows it since the hits show their damage).
 function Economy.TapValue(player: Player, data): number
 	return EconomyRules.TapDamage(data) * Economy.DamageMultiplier(player, data) * Economy.CrystalMultiplier(player, data)
 end

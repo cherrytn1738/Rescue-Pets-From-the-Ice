@@ -70,7 +70,7 @@ end
 local askedComet, askedAt = nil, 0 -- the comet this client last asked about, and when (one ask per comet; again after
 -- a second if the server didn't answer: a request can be dropped while the character is still walking in)
 -- The server's tap cap, mirrored here (TapService: MaxPerSecond, with BurstSeconds' worth in hand), checked at each
--- contact: a contact past it still chips the ice, but it isn't sent and shows no "+N" (the server would ignore it).
+-- contact: a contact past it still chips the ice, but it isn't sent and shows no damage number (the server would ignore it).
 local tokens = TAPS.MaxPerSecond * TAPS.BurstSeconds
 local tokensAt = os.clock()
 local function takeToken(): boolean
@@ -166,6 +166,7 @@ local function onBlockContact(hit)
 		hit = hit or {}
 		local strike = SwingStreak.Strike(tier, hit.Family or family)
 		hit.Multiplier, hit.Note, hit.Crescendo, hit.Big = strike.Multiplier, strike.Note, strike.Crescendo, strike.Big
+		hit.Step, hit.StepUp = strike.Step, strike.StepUp -- (the damage number's look: TapFeedback)
 	end
 	TapFeedback.Contact(hit, counted, reached)
 	if reached and #rides > 0 then

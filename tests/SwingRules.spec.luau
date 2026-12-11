@@ -448,6 +448,82 @@ return function(sources)
 		check(math.abs(applied - predicted) < 1e-9, `at {rate} a second: the server applies exactly the multipliers the client showed`)
 		check(server.Count == c:Sent().Count, `...and ends on the same count`)
 	end
+	-- The damage numbers: each hit's number is the server's damage for that hit (TapService shares a batch's damage by
+	-- each hit's multiplier, ServerStreak's second result), the per-note bonus and the Crescendo's x3 included
+	for _, rate in { 4, 10 } do
+		local c = R.Streak(ST)
+		local server = { Count = 0 }
+		local base = 1234.5 -- (one tap's damage: TapDamage x the damage multiplier)
+		local shown, pending = {}, {}
+		local worst, hits, crescendos, bumped = 0, 0, 0, false
+		local function send(now)
+			if #pending == 0 then
+				return
+			end
+			local total, perHit = R.ServerStreak(server, now + 0.1, #pending, c:Sent().Count, ST, 0.25)
+			check(#perHit == #pending, `at {rate} a second: one multiplier per hit taken`)
+			local damage = #pending * base * math.min(total / #pending, R.StreakCap(ST)) -- (IceBlockService.Damage's iceExtra)
+			for i, m in perHit do
+				local serverHit = damage * m / total
+				worst = math.max(worst, math.abs(serverHit - pending[i]) / serverHit)
+				hits += 1
+			end
+			pending = {}
+		end
+		local nextSend = 0.25
+		for i = 1, rate * 10 do
+			local at = i / rate
+			while nextSend <= at do
+				send(nextSend)
+				nextSend += 0.25
+			end
+			local strike = c:Strike(at)
+			local number = R.HitDamage(base, strike.Multiplier, ST)
+			table.insert(pending, number)
+			if strike.Crescendo then
+				crescendos += 1
+				check(near(number, base * ST.Crescendo, 1e-6), "the Crescendo's number is x3 the tap")
+			elseif strike.Step > 1 then
+				bumped = bumped or number > base
+			end
+		end
+		send(nextSend)
+		check(worst < 1e-12, `at {rate} a second: every number shown equals the server's damage for that hit ({hits} hits)`)
+		check(crescendos >= 1 and bumped, "...through notes above do and a Crescendo")
+	end
+	check(R.HitDamage(100, nil, ST) == 100 and R.HitDamage(100, 0 / 0, ST) == 100 and R.HitDamage(100, 0.5, ST) == 100,
+		"no multiplier (or a bad one): the tap's own damage")
+	check(R.HitDamage(100, 99, ST) == 100 * R.StreakCap(ST), "never past the server's cap")
+	local seq, decoded = R.DecodeHits(R.EncodeHits(17, { 1 / 3, 2.5e30, 0 }))
+	check(seq == 17 and #decoded == 3 and decoded[1] == 1 / 3 and decoded[2] == 2.5e30 and decoded[3] == 0,
+		"TapHits round-trips exactly (seq, then each hit's damage)")
+	local seq2, decoded2 = R.DecodeHits("5 nan -1 inf 7")
+	check(seq2 == 5 and #decoded2 == 1 and decoded2[1] == 7, "...and drops anything that isn't a real damage")
+	check(R.DecodeHits(nil) == nil, "...or no answer at all")
+	-- the number's look (EffectsConfig.DamageNumbers' shape; the spec's own numbers)
+	local settings = {
+		Size = 40, Grow = 0.25, Steps = 8, Pop = 1.3, StepPop = 1.6,
+		Warmth = { Color3.new(1, 1, 1), Color3.new(1, 0.8, 0.3) },
+		Crescendo = { Size = 64, Colour = Color3.new(1, 0.8, 0.2), Pop = 1.7 },
+		Finisher = { Size = 76, Colour = Color3.new(1, 0.9, 0.5), Pop = 1.8 },
+		Auto = { Size = 28, Colour = Color3.new(0.8, 0.9, 1), Transparency = 0.35 },
+	}
+	local lastSize, lastWarm = 0, 2
+	for step = 1, 8 do
+		local look = R.DamageLook({ Step = step }, settings)
+		check(look.Size > lastSize and look.Colour.B < lastWarm or step == 1, `note {step}: a little bigger and warmer than the last`)
+		lastSize, lastWarm = look.Size, look.Colour.B
+	end
+	check(R.DamageLook({ Step = 3, StepUp = true }, settings).Pop > R.DamageLook({ Step = 3 }, settings).Pop, "a step up pops more")
+	local crescendo = R.DamageLook({ Step = 8, Crescendo = true, Multiplier = ST.Crescendo }, settings)
+	check(crescendo.Badge == "x3" and crescendo.Size == 64 and crescendo.Kind == "Crescendo", "the Crescendo: big and gold with \"x3\" beside it")
+	local finisher = R.DamageLook({ Step = 2, Final = true }, settings)
+	check(finisher.Size >= crescendo.Size and finisher.Size >= R.DamageLook({ Step = 8 }, settings).Size and finisher.Kind == "Finisher",
+		"the finisher's is the biggest")
+	local auto = R.DamageLook({ AutoId = 4 }, settings)
+	check(auto.Kind == "Auto" and auto.Size < R.DamageLook({}, settings).Size and auto.Transparency > 0, "Auto Pick's: smaller and dimmer")
+	check(R.DamageLook({ AutoId = 4, Final = true }, settings).Kind == "Finisher", "...but its final blow is the finisher's")
+
 	-- a dropped batch (the server took fewer taps) and a lag break are corrected through the published count
 	local c2 = R.Streak(ST)
 	local server2 = { Count = 0 }

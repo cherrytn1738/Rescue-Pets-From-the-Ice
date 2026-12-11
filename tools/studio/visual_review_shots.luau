@@ -2391,9 +2391,9 @@ shot("effects/tap_feedback", function()
 	end
 	return { Wait = 0.1, TapWhileShooting = true }
 end)
--- Your click on the ice: the white burst and the "+N" popping up near it (real mouse clicks on the block).
+-- Your click on the ice: the white burst and the hit's damage number popping out of it (real mouse clicks on the block).
 shot("effects/click_burst", function()
-	dbg("SetToolTier", { Tier = 10 }) -- (a bigger "+N")
+	dbg("SetToolTier", { Tier = 10 }) -- (a bigger number)
 	freshBlock(400, "SnowBunny")
 	home()
 	blockShot(true)

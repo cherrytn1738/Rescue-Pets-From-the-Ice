@@ -11,8 +11,12 @@ TapInput's contact, which calls TapFeedback.Contact(hit, counted):
    the chord, the sparkle; SWING_SPEC section 13); until they're uploaded, today's tap sound, capped (AudioConfig.Rules.Tap,
    SoundRules.TapLimiter) so an autoclicker can't stack dozens, a fast streak lifting its pitch a little;
  * at the hit on screen (EffectsConfig.ClickBurst): a small white flash with short streaks shooting out (the streaks
-   are left out with reduced effects), and "+N" popping up 30-70 px away at a random angle, with a little jiggle,
-   floating up and fading;
+   are left out with reduced effects), and the hit's damage number (EffectsConfig.DamageNumbers) popping out of the
+   contact point with a little jiggle, floating up and fading: the hit's real damage to the ice (SwingRules.HitDamage:
+   the TapDamage attribute times its streak multiplier), short like the HP bar ("1.2K"); warmer and a little bigger up
+   the streak's notes, a bigger pop on a step up, the Crescendo's big and gold with its "x3", the finisher's the
+   biggest, Auto Pick's smaller and dimmer (SwingRules.DamageLook). At most MaxShown at once (a new one fades the
+   oldest), never over the block's bar, the streak meter or the chips (TapFeedback.SetHudFloor: HUD.client);
  * predicted HP (section 10): each counted contact's damage (the server's TapDamage attribute, times the Rhythm
    Streak's multiplier: hit.Multiplier) goes in the ledger (SwingRules.Ledger) until the server counts its batch
    (TapSeq); IceBlocks shows your block's HP and crack stages with it (view.shownHp, view.shownStage), and the HUD's bar
@@ -23,13 +27,14 @@ TapInput's contact, which calls TapFeedback.Contact(hit, counted):
  * TapFeedback.FinalNext() -> boolean: whether the swing starting now should be the finisher (PickSwing; section 10):
    its contact is predicted to break your block (SwingRules.FinisherNext: the next strike's damage with the streak's
    next multiplier, the plot's AwaitTap, room for the creature: PetRules.Admit), and no burst is waiting already.
-N is what the tap earns: the server's TapValue attribute (Economy.TapValue, the tap's damage times every
-multiplier), so it matches the crystal counter. The client never sends an amount: it only counts taps.
+The number is what the server applies: each batch's answer carries its real per-hit damages (the TapHits attribute,
+before TapSeq; Auto Pick's AutoHit before AutoSeq), and a number still on screen that differs takes the server's. The
+client never sends an amount: it only counts taps. (Crystals aren't shown here: the counter pulses as they come in.)
 Auto Pick (section 11): the server sends each auto tap before it lands it (TapInput): its contact comes here with
 hit.AutoId (a real swing's or the frost pick's), or TapFeedback.AutoRide(id, hit) adds it to your own contact (an extra
-chip burst, a tick and its "+N"); its damage is predicted (the ledger's Expect) until the server's AutoSeq passes it.
-hit.Db: the sounds that much quieter (Auto Pick's swing: SwingConfig.AutoPick.Db). Bursts and numbers come from small pools (at most
-MaxBursts and MaxNumbers at once, the oldest reused) driven by one per-frame update, so fast tapping stays cheap.
+chip burst, a tick and its number); its damage is predicted (the ledger's Expect) until the server's AutoSeq passes it.
+hit.Db: the sounds that much quieter (Auto Pick's swing: SwingConfig.AutoPick.Db). Bursts and numbers come from small
+pools driven by one per-frame update, so fast tapping stays cheap.
 ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -76,22 +81,6 @@ local function screen()
 	gui.DisplayOrder = 3
 	gui.Parent = player:WaitForChild("PlayerGui")
 	return gui
-end
-
--- The crystals one tap earns: the server's figure (TapValue), or this client's estimate until it arrives.
-function TapFeedback.TapValue(): number
-	local value = player:GetAttribute("TapValue")
-	if type(value) == "number" and value == value then
-		return value
-	end
-	local data = ClientState.Data()
-	if not data then
-		return 1
-	end
-	local ok, estimate = pcall(function()
-		return EconomyRules.TapDamage(data) * EconomyRules.DamageMultiplier(data) * EconomyRules.CrystalMultiplier(data)
-	end)
-	return if ok then estimate else 1
 end
 
 -- One tap's damage, after every multiplier: the server's figure (TapDamage), or this client's estimate until it arrives.
@@ -341,10 +330,14 @@ local function chips(view, point: Vector3, normal: Vector3, hold: number?, other
 	end
 end
 
--- The click burst and the "+N" ---------------------------------------------------------------------
+-- The click burst and the damage number ----------------------------------------------------------
 
-local bursts, numbers = {}, {} -- pools: { frame, parts..., startedAt (nil = free) }
-local nextBurst, nextNumber = 1, 1
+local bursts = {} -- the pool: { frame, parts..., startedAt (nil = free) }
+local nextBurst = 1
+local NUMBERS = EffectsConfig.DamageNumbers
+local numbers = {} -- the pool: { label, badge, scale, startedAt (nil = free), at, tilt, fadeAt, serial, look, px }
+local serials = 0
+local hudFloor = nil -- () -> the lowest y (this gui's coordinates) of the block's bar, the streak meter and the chips
 
 local function lerp(a: number, b: number, t: number): number
 	return a + (b - a) * t
@@ -379,16 +372,39 @@ local function newBurst()
 end
 
 local function newNumber()
-	local label = UIKit.Label(screen(), "TapNumber", "", SETTINGS.NumberHeight, WHITE)
+	local label = UIKit.Label(screen(), "DamageNumber", "", NUMBERS.Size, WHITE)
 	label.AnchorPoint = Vector2.new(0.5, 0.5)
-	label.Size = UDim2.fromOffset(220, SETTINGS.NumberHeight + 8)
 	label.TextXAlignment = Enum.TextXAlignment.Center
 	label.TextTruncate = Enum.TextTruncate.None
 	label.Visible = false
 	label.ZIndex = 2
+	label.Outline.Color = NUMBERS.Outline
+	-- the Crescendo's "x3", just right of the number
+	local badge = UIKit.Label(label, "Badge", "", NUMBERS.Size, NUMBERS.Crescendo.Colour)
+	badge.AnchorPoint = Vector2.new(0, 0.5)
+	badge.TextXAlignment = Enum.TextXAlignment.Left
+	badge.TextTruncate = Enum.TextTruncate.None
+	badge.Visible = false
+	badge.ZIndex = 3
+	badge.Outline.Color = NUMBERS.Outline
 	local scale = Instance.new("UIScale")
 	scale.Parent = label
-	return { label = label, scale = scale, outline = label.Outline, startedAt = nil, at = Vector2.zero, tilt = 0 }
+	return { label = label, badge = badge, scale = scale, startedAt = nil, at = Vector2.zero, tilt = 0, serial = 0 }
+end
+
+-- The number's text, and its badge just after it.
+local function setNumber(entry, damage: number)
+	local label = entry.label
+	label.Text = NumberFormat.Short(math.max(0, damage))
+	local badge = entry.badge
+	if badge.Visible then
+		badge.Position = UDim2.new(0.5, label.TextBounds.X / 2 + 4, 0.5, 0)
+	end
+end
+
+-- HUD.client: where the HUD's top band ends (the numbers stay below it).
+function TapFeedback.SetHudFloor(callback: () -> number?)
+	hudFloor = callback
 end
 
 local function showBurst(at: Vector2, plain: boolean)
@@ -408,20 +424,67 @@ local function showBurst(at: Vector2, plain: boolean)
 	burst.startedAt = os.clock()
 end
 
-local function showNumber(at: Vector2, text: string)
-	if #numbers < SETTINGS.MaxNumbers then
-		table.insert(numbers, newNumber())
+-- A damage number popping out of `at` (the contact point on screen). Returns a reference for the server's correction.
+local function showNumber(at: Vector2, damage: number, look)
+	local now = os.clock()
+	-- at most MaxShown at once: the oldest one still up fades out quickly
+	local alive, oldest = 0, nil
+	for _, entry in numbers do
+		if entry.startedAt and not entry.fadeAt then
+			alive += 1
+			if not oldest or entry.startedAt < oldest.startedAt then
+				oldest = entry
+			end
+		end
 	end
-	local number = numbers[nextNumber] or numbers[1]
-	nextNumber = (nextNumber % SETTINGS.MaxNumbers) + 1
-	local angle = math.random() * math.pi * 2
-	local distance = lerp(SETTINGS.NumberDistance[1], SETTINGS.NumberDistance[2], math.random())
-	number.at = at + Vector2.new(math.cos(angle), math.sin(angle)) * distance * UIKit.HudScale()
-	number.tilt = (if math.random() < 0.5 then -1 else 1) * SETTINGS.Wobble
-	number.label.Text = text
-	number.label.TextSize = math.floor(SETTINGS.NumberHeight * UIKit.HudScale())
-	number.label.Visible = true
-	number.startedAt = os.clock()
+	if oldest and alive >= NUMBERS.MaxShown then
+		oldest.fadeAt = now
+	end
+	local entry = nil
+	for _, candidate in numbers do
+		if not candidate.startedAt then
+			entry = candidate
+			break
+		end
+	end
+	if not entry then
+		if #numbers < NUMBERS.MaxShown + 2 then
+			entry = newNumber()
+			table.insert(numbers, entry)
+		else
+			for _, candidate in numbers do
+				if not entry or candidate.startedAt < entry.startedAt then
+					entry = candidate
+				end
+			end
+		end
+	end
+	serials += 1
+	entry.serial = serials
+	entry.look = look
+	entry.fadeAt = nil
+	local px = math.max(NUMBERS.MinPx, math.floor(look.Size * UIKit.HudPx() + 0.5))
+	entry.px = px
+	local label = entry.label
+	label.TextSize = px
+	label.Size = UDim2.fromOffset(px * 8, px + 8)
+	label.TextColor3 = look.Colour
+	label.Outline.Thickness = math.clamp(px / 10, 1.5, 5)
+	local badge = entry.badge
+	badge.Visible = look.Badge ~= nil
+	badge.Text = look.Badge or ""
+	badge.TextSize = math.max(NUMBERS.MinPx, math.floor(px * NUMBERS.Crescendo.Badge + 0.5))
+	badge.Size = UDim2.fromOffset(px * 3, px + 8)
+	badge.Outline.Thickness = math.clamp(badge.TextSize / 10, 1.5, 5)
+	setNumber(entry, damage)
+	-- out of the contact point, a little up and to one side
+	local angle = math.rad(-90 + (math.random() - 0.5) * 120)
+	local distance = lerp(NUMBERS.Offset[1], NUMBERS.Offset[2], math.random()) * UIKit.HudPx()
+	entry.at = at + Vector2.new(math.cos(angle), math.sin(angle)) * distance
+	entry.tilt = (if math.random() < 0.5 then -1 else 1) * NUMBERS.Wobble
+	label.Visible = true
+	entry.startedAt = now
+	return { entry = entry, serial = serials, value = damage }
 end
 
 local function update()
@@ -452,31 +515,50 @@ local function update()
 			end
 		end
 	end
+	local floor, px1080, width = nil, UIKit.HudPx(), workspace.CurrentCamera.ViewportSize.X
 	for _, number in numbers do
 		if number.startedAt then
 			local seconds = now - number.startedAt
-			local t = seconds / SETTINGS.NumberSeconds
-			if t >= 1 then
+			local t = seconds / NUMBERS.Seconds
+			local fade = math.clamp((t - 0.5) / 0.5, 0, 1)
+			if number.fadeAt then
+				fade = math.max(fade, (now - number.fadeAt) / NUMBERS.FadeSeconds)
+			end
+			if t >= 1 or fade >= 1 then
 				number.startedAt = nil
 				number.label.Visible = false
 			else
-				-- pop: up past full size, then settle back; a rotate wobble that dies away
+				-- pop: up past full size, then settle back (never drawn under MinPx); a rotate wobble that dies away
+				local look = number.look
+				local from = math.max(0.6, NUMBERS.MinPx / number.px)
 				local scale
 				if seconds < 0.08 then
-					scale = lerp(0.4, SETTINGS.PopScale, seconds / 0.08)
-				elseif seconds < 0.22 then
-					local s = (seconds - 0.08) / 0.14
-					scale = lerp(SETTINGS.PopScale, 1, 1 - (1 - s) ^ 2)
+					scale = lerp(from, look.Pop, seconds / 0.08)
+				elseif seconds < 0.24 then
+					local s = (seconds - 0.08) / 0.16
+					scale = lerp(look.Pop, 1, 1 - (1 - s) ^ 2)
 				else
 					scale = 1
 				end
 				number.scale.Scale = scale
 				number.label.Rotation = number.tilt * math.exp(-seconds * 7) * math.cos(seconds * 38)
-				local rise = SETTINGS.NumberRise * hud * (1 - (1 - t) ^ 2)
-				number.label.Position = UDim2.fromOffset(number.at.X, number.at.Y - rise)
-				local fade = math.clamp((t - 0.5) / 0.5, 0, 1)
-				number.label.TextTransparency = fade
-				number.outline.Transparency = fade
+				local rise = NUMBERS.Rise * px1080 * (1 - (1 - t) ^ 2)
+				local y = number.at.Y - rise
+				-- never over the block's bar, the streak meter or the chips under them
+				if floor == nil then
+					floor = (if hudFloor then hudFloor() else nil) or -math.huge
+				end
+				y = math.max(y, floor + NUMBERS.HudGap + number.px * scale * 0.55)
+				local halfWidth = number.px * 2
+				local x = math.clamp(number.at.X, halfWidth, math.max(halfWidth, width - halfWidth))
+				number.label.Position = UDim2.fromOffset(x, y)
+				local shown = look.Transparency + (1 - look.Transparency) * fade
+				number.label.TextTransparency = shown
+				number.label.Outline.Transparency = shown
+				if number.badge.Visible then
+					number.badge.TextTransparency = shown
+					number.badge.Outline.Transparency = shown
+				end
 			end
 		end
 	end
@@ -591,9 +673,90 @@ function TapFeedback.FinalNext(): boolean
 	return SwingRules.FinisherNext(hp, ledger:Outstanding(os.clock()), damage, view.attrs:GetAttribute("AwaitTap") == true, hasRoom(view))
 end
 
+-- The damage numbers waiting for the server's figure: one entry per counted contact (its number's reference, or false
+-- when none showed), in the order struck. Your taps' go with their batch (TapHits, matched from the end: the server
+-- takes the batch's last taps when it caps one); Auto Pick's by its id (AutoHit, which can come before the contact).
+local DAMAGE_NUMBERS = EffectsConfig.DamageNumbers
+local unsent = {}
+local batches = {} -- [seq] = { refs }
+local autoRefs = {} -- [id] = ref
+local autoDamage = {} -- [id] = the server's damage, arrived before its number
+
+local function correct(ref, damage: number?)
+	if not ref or type(damage) ~= "number" then
+		return
+	end
+	local entry = ref.entry
+	-- (the pooled label may show a newer number by now: only the one it was)
+	if entry.serial == ref.serial and entry.startedAt and math.abs(damage - ref.value) > 1e-9 * math.max(1, damage) then
+		ref.value = damage
+		setNumber(entry, damage)
+	end
+end
+
+player:GetAttributeChangedSignal("TapHits"):Connect(function()
+	local seq, damages = SwingRules.DecodeHits(player:GetAttribute("TapHits"))
+	if not seq then
+		return
+	end
+	local refs = batches[seq]
+	if refs then
+		local offset = #damages - #refs
+		for i, ref in refs do
+			correct(ref, damages[i + offset])
+		end
+	end
+	for old in batches do
+		if old <= seq then
+			batches[old] = nil
+		end
+	end
+end)
+player:GetAttributeChangedSignal("AutoHit"):Connect(function()
+	local id, damages = SwingRules.DecodeHits(player:GetAttribute("AutoHit"))
+	if not id or damages[1] == nil then
+		return
+	end
+	if autoRefs[id] then
+		correct(autoRefs[id], damages[1])
+		autoRefs[id] = nil
+	else
+		autoDamage[id] = damages[1]
+	end
+	for old in autoRefs do
+		if old < id - 50 then
+			autoRefs[old] = nil
+		end
+	end
+	for old in autoDamage do
+		if old < id - 50 then
+			autoDamage[old] = nil
+		end
+	end
+end)
+
+-- Shows a hit's damage number at `at` and keeps it for the server's figure.
+local function damageNumber(at: Vector2?, hit, damage: number, autoId: number?)
+	local look = SwingRules.DamageLook(hit or {}, DAMAGE_NUMBERS)
+	if autoId and autoDamage[autoId] then
+		damage = autoDamage[autoId]
+		autoDamage[autoId] = nil
+		autoId = nil
+	end
+	local ref = if at then showNumber(at, damage, look) else false
+	if autoId then
+		autoRefs[autoId] = ref or nil
+	end
+	return ref
+end
+
 -- TapInput sent the taps counted so far in batch `seq` (TapBatch's second argument).
 function TapFeedback.Sent(seq: number)
 	ledger:Sent(seq, os.clock())
+	if #unsent > 0 then
+		batches[seq] = unsent
+		unsent = {}
+	end
 end
 
 local streak, lastTapAt = 0, 0
@@ -604,17 +767,17 @@ TapFeedback.Tapped = tapped.Event
 
 -- Your swing's contact on your own block (PickSwing, through TapInput). hit: { Tip = the tool's Tip then?, Multiplier =
 -- the Rhythm Streak's (SwingStreak), ... }. counted: false for a contact past the tap cap (TapInput): the chips and the
--- sound, but no burst or "+N" and no predicted damage, since it earns nothing.
+-- sound, but no burst, no damage number and no predicted damage, since the server won't take it.
 function TapFeedback.Contact(hit: { Tip: Vector3?, HitStop: number?, Multiplier: number? }?, counted: boolean?, reached: boolean?)
 	if reached == false then
 		return -- (the tool didn't reach the ice: a swing in the air, no hit, nothing counted)
 	end
 	local view, index = ownView()
-	local point
+	local point, damage = nil, nil
 	if view and view.present then
 		if counted ~= false then
 			syncLedger(view)
-			local damage = TapFeedback.TapDamage() * (hit and hit.Multiplier or 1)
+			damage = SwingRules.HitDamage(TapFeedback.TapDamage(), hit and hit.Multiplier, SwingConfig.Streak)
 			local hp = view.attrs:GetAttribute("Hp")
 			if type(hp) == "number" and not IceBlocks.Bursting(view)
 				and SwingRules.FinalBlow(hp, ledger:Outstanding(os.clock()), damage, view.attrs:GetAttribute("AwaitTap") == true)
@@ -651,35 +814,39 @@ function TapFeedback.Contact(hit: { Tip: Vector3?, HitStop: number?, Multiplier:
 	if not played and tapSounds:Allow(now) then
 		Audio.Play("Tap", { Speed = SoundRules.TapSpeed(streak, AudioConfig.Rules.Tap), Volume = if hit and hit.Db then 10 ^ (hit.Db / 20) else nil })
 	end
-	-- the burst and "+N" at the hit (only while there is a block to earn from: none while the next one slides in)
-	if point and counted ~= false then
+	-- the burst and the hit's damage number (only while there is a block to hit: none while the next one slides in)
+	local autoId = hit and type(hit.AutoId) == "number" and hit.AutoId or nil
+	local ref = false
+	if point and counted ~= false and damage then
 		local onScreen, visible = workspace.CurrentCamera:WorldToScreenPoint(point)
 		local at = if visible then Vector2.new(onScreen.X, onScreen.Y) else blockOnScreen(index)
 		showBurst(at, Effects.Reduced())
-		showNumber(at, "+" .. NumberFormat.Short(math.max(1, TapFeedback.TapValue())))
-		-- the Rhythm Streak's Crescendo: the ring, the tool's flash and the true multiplier over the hit
+		ref = damageNumber(at, hit, damage, autoId)
+		-- the Rhythm Streak's Crescendo: the ring and the tool's flash (its "x3" sits beside the number)
 		if hit and hit.Crescendo then
-			Crescendo.Play(view and view.block, at, SwingRules.StreakLabel(hit.Multiplier or SwingConfig.Streak.Crescendo), hit.Big, screen())
+			Crescendo.Play(view and view.block, hit.Big)
 		end
+	end
+	if counted ~= false and not autoId then
+		table.insert(unsent, ref) -- (kept in step with the batch's taps, a number shown or not)
 	end
 end
 
 -- An Auto Pick tap riding on your own contact (section 11; TapInput): its damage predicted until AutoSeq passes id, an
--- extra chip burst where your tool struck, a tick and its "+N".
+-- extra chip burst where your tool struck, a tick and its damage number (Auto Pick's look: smaller and dimmer).
 function TapFeedback.AutoRide(id: number, hit)
 	local view = ownView()
 	if not view or not view.present then
 		return
 	end
 	syncLedger(view)
-	ledger:Expect(id, TapFeedback.TapDamage(), os.clock())
+	local damage = TapFeedback.TapDamage()
+	ledger:Expect(id, damage, os.clock())
 	local point, normal = TapFeedback.ContactPoint(view.block, hit and hit.Tip)
 	task.delay(0.04, function()
 		chips(view, point, normal, 0)
 		local onScreen, visible = workspace.CurrentCamera:WorldToScreenPoint(point)
-		if visible then
-			showNumber(Vector2.new(onScreen.X, onScreen.Y), "+" .. NumberFormat.Short(math.max(1, TapFeedback.TapValue())))
-		end
+		damageNumber(if visible then Vector2.new(onScreen.X, onScreen.Y) else nil, { AutoId = id }, damage, id)
 		if not SwingSounds.Tick() then
 			Audio.Play("Tap", { Speed = 1.25, Volume = 0.45 })
 		end

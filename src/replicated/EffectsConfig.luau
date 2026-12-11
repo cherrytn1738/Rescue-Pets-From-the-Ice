@@ -422,19 +422,17 @@ function EffectsConfig.LiveParticles(set): number
 end
 
 -- The texture to use for a key: its uploaded id, or the placeholder.
--- Your tap's feedback at the cursor (TapFeedback): a white burst where you clicked or touched, and the crystals
--- the tap earned ("+N") popping up near it. Numbers and bursts come from small pools: at most MaxNumbers and
--- MaxBursts on screen at once (an autoclicker reuses the oldest).
+-- Your hit's white burst where the tool strikes (TapFeedback), from a small pool: at most MaxBursts on screen at once
+-- (an autoclicker reuses the oldest). The number beside it is EffectsConfig.DamageNumbers.
 -- The Rhythm Streak's Crescendo (the cycle's 32nd strike; client Crescendo, SWING_SPEC section 14): a gold ring
 -- rippling out over the ground from the block (a CylinderHandleAdornment ring from the block's edge out to Reach times
--- its half-width, Width studs wide), the tool flashing gold (a Highlight, and its aura's big flare), and the gold
--- multiplier ("x3", the true one) popping out over the hit. The Big one (every BigEvery-th in a row): BigReach, a
--- second ring Echo seconds later. Reduced effects: the ring and the number only.
+-- its half-width, Width studs wide) and the tool flashing gold (a Highlight, and its aura's big flare); the hit's
+-- damage number is big and gold with the true multiplier ("x3") beside it (EffectsConfig.DamageNumbers). The Big one
+-- (every BigEvery-th in a row): BigReach, a second ring Echo seconds later. Reduced effects: the ring only.
 EffectsConfig.Crescendo = {
 	Colour = Color3.fromRGB(255, 205, 64),
 	RingSeconds = 0.6, Reach = 2.6, BigReach = 3.4, Width = 0.6, Echo = 0.14, Lift = 0.15, RingTransparency = 0.15,
 	FlashSeconds = 0.35, FlashTransparency = 0.25,
-	Text = 54, TextColour = Color3.fromRGB(255, 214, 64), TextSeconds = 0.9, TextRise = 70, TextPop = 1.6, BigText = 1.25,
 }
 
 EffectsConfig.ClickBurst = {
@@ -444,13 +442,36 @@ EffectsConfig.ClickBurst = {
 	StreakReach = { 8, 40 }, -- px from the click, start and end
 	StreakLength = { 16, 5 }, -- px, start and end
 	MaxBursts = 6,
-	NumberSeconds = 0.7, -- the "+N": pops in, wobbles, floats up and fades
-	NumberDistance = { 30, 70 }, -- px from the click, at a random angle
-	NumberHeight = 40, -- px tall
-	NumberRise = 34, -- px it floats up
-	PopScale = 1.3, -- it overshoots to this, then settles at 1
-	Wobble = 10, -- degrees of the first rotate wobble
-	MaxNumbers = 12,
+}
+
+-- The damage number (TapFeedback; docs/GAME_DESIGN.md "Every hit"): each hit's real damage to the ice (the tool,
+-- upgrades, pets, the Rhythm Streak's note bonus and the Crescendo's x3: SwingRules.HitDamage, the server's own figure
+-- once its batch is answered), short like the HP bar ("1.2K", "9.06Dd"), popping out of the tool's contact point and
+-- floating up a little. Sizes are px at 1080p (times UIKit.HudPx(), never under MinPx); colours from UI_STYLE.md.
+-- SwingRules.DamageLook picks the look: up the streak's 8 notes it grows by Grow and warms along Warmth (white, the amber
+-- pill's text, the reward gold, the amber), with a bigger pop (StepPop) on the strike that steps a note up; the
+-- Crescendo's is big and gold with its "x3" beside it; the finisher's the biggest; Auto Pick's smaller and dimmer.
+-- Fast tapping: at most MaxShown at once (a new one fades the oldest out over FadeSeconds), and none over the block's
+-- bar, the streak meter or the chips under them (kept HudGap px below the lowest).
+EffectsConfig.DamageNumbers = {
+	Size = 38,
+	Grow = 0.3,
+	Steps = 8,
+	Warmth = { Color3.fromRGB(255, 255, 255), Color3.fromRGB(255, 235, 194), Color3.fromRGB(255, 226, 122), Color3.fromRGB(255, 181, 71) },
+	Pop = 1.3, -- it overshoots to this, then settles at 1
+	StepPop = 1.6, -- the strike that steps the streak up a note
+	Crescendo = { Size = 64, Colour = Color3.fromRGB(255, 211, 77), Pop = 1.7, Badge = 0.6 }, -- (Badge: the "x3"'s size)
+	Finisher = { Size = 76, Colour = Color3.fromRGB(255, 226, 122), Pop = 1.8 },
+	Auto = { Size = 27, Colour = Color3.fromRGB(220, 235, 255), Transparency = 0.35 },
+	MinPx = 13,
+	Seconds = 0.7, -- pops in, wobbles, floats up and fades
+	Offset = { 4, 16 }, -- px from the contact point, a little up
+	Rise = 30, -- px it floats up
+	Wobble = 8, -- degrees of the first rotate wobble
+	MaxShown = 4,
+	FadeSeconds = 0.1,
+	HudGap = 6,
+	Outline = Color3.fromRGB(11, 21, 38), -- UI_STYLE's Outline
 }
 
 -- Your tap's ice chips, crystal bits and pick sparks (TapFeedback): they burst out of the spot you clicked (where

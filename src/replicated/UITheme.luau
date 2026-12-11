@@ -542,7 +542,12 @@ UITheme.Hud = {
 	},
 	Progress = { Size = 26, Outline = 4, Height = 34, Top = 2 }, -- "50%" just inside a tile's top edge
 	Counter = { Width = 460, Height = 104, Icon = 92, NumberX = 100, Number = 72, NumberOutline = 7, NumberHeight = 74,
-		NumberFade = { WHITE, rgb(155, 232, 255) }, RateX = 104, Rate = 30, RateOutline = 4, RateColour = rgb(255, 211, 77) },
+		-- the number's own box: tall enough for its text (drawn about 84 tall), centred where a NumberHeight box would be, so
+		-- Roblox's TextFits holds while it pulses
+		NumberBox = 92,
+		NumberFade = { WHITE, rgb(155, 232, 255) }, RateX = 104, Rate = 30, RateOutline = 4, RateColour = rgb(255, 211, 77),
+		-- a small pulse as crystals come in (the icon most, the number a little), at most once every Every seconds
+		Pulse = { Icon = 0.16, Number = 0.06, Seconds = 0.25, Every = 0.12 } },
 	-- the friend boost line: the Friends icon, the big "+N%" over a small "Friend Boost", and the green "+" (invite)
 	Friends = { Height = 92, Icon = 84, Gap = 8, Number = 52, NumberOutline = 6, NumberHeight = 58, Caption = 26,
 		CaptionOutline = 4, Idle = rgb(235, 244, 255), Active = rgb(255, 170, 225), CaptionColour = rgb(200, 225, 255),

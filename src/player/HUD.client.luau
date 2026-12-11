@@ -14,7 +14,8 @@
 --     inventory warning comes first). BOOK shows its % along its top edge (BookMoment.client).
 --   Crystal counter (top left on PC, above the menu; beside the menu on touch screens, above the thumbstick): a big
 --     crystal, the amount, "+N/s" under it, counting smoothly toward the server's display copies (the Crystals and
---     CrystalsPerSecond attributes). Hidden while a window is open.
+--     CrystalsPerSecond attributes), the crystal and the amount pulsing a little as crystals come in (UITheme.Hud.Counter
+--     Pulse: the hits' numbers show their damage to the ice, so this is where earning shows). Hidden while a window is open.
 --   Friend boost (bottom left; beside the counter on touch screens): the friends' crystal boost, "+0%" when none, and a
 --     green "+" that opens Roblox's invite prompt.
 --   Block bar (top centre, under Roblox's top bar): only while you're in your own plot. "Too many pets!" (a red pill)
@@ -173,8 +174,13 @@ counterScale.Parent = counter
 local crystalIcon = ShowcaseKit.Picture(counter, "Icon", "Crystal")
 crystalIcon.Position = UDim2.new(0, C.Icon / 2, 0.5, 0)
 crystalIcon.Size = UDim2.fromOffset(C.Icon, C.Icon)
+local crystalIconPulse = Instance.new("UIScale")
+crystalIconPulse.Parent = crystalIcon
 local crystalsLabel = UIKit.Label(counter, "Crystals", "0", ShowcaseKit.HudText(C.Number))
-crystalsLabel.Position, crystalsLabel.Size = UDim2.fromOffset(C.NumberX, -6), UDim2.new(1, -C.NumberX, 0, C.NumberHeight)
+local crystalsPulse = Instance.new("UIScale")
+crystalsPulse.Parent = crystalsLabel
+crystalsLabel.Position = UDim2.fromOffset(C.NumberX, -6 + (C.NumberHeight - C.NumberBox) / 2)
+crystalsLabel.Size = UDim2.new(1, -C.NumberX, 0, C.NumberBox)
 crystalsLabel.TextTruncate = Enum.TextTruncate.None
 crystalsLabel.Outline.Thickness, crystalsLabel.Outline.Color = C.NumberOutline, H.Outline
 UIKit.Gradient(crystalsLabel, C.NumberFade[1], C.NumberFade[2])
@@ -367,6 +373,27 @@ local function tapWord(): (string, string?)
 	return if UIKit.TouchLayout() then "TAP!" else "CLICK!", nil
 end
 
+-- The bottom of the HUD's top band as shown (the block's bar, the streak meter, "Too many pets!" and the chips), in
+-- screen pixels under the top bar: the TAP! prompt and the hits' damage numbers (TapFeedback) stay below it.
+local function topBandBottom(): number?
+	local bottom = nil
+	local function add(frame: GuiObject)
+		if frame.Visible then
+			bottom = math.max(bottom or -math.huge, frame.AbsolutePosition.Y + frame.AbsoluteSize.Y)
+		end
+	end
+	add(bar.frame)
+	add(streakMeter.frame)
+	add(petsWarning)
+	for _, chip in chips:GetChildren() do
+		if chip:IsA("GuiObject") then
+			add(chip)
+		end
+	end
+	return bottom
+end
+TapFeedback.SetHudFloor(topBandBottom)
+
 -- The prompt just above your block's top, never over the bar and its chips (above) or PLOT (below)
 local function placeTapPrompt(view, word: string, image: string?)
 	local camera = Workspace.CurrentCamera
@@ -389,18 +416,7 @@ local function placeTapPrompt(view, word: string, image: string?)
 	local origin = root.AbsolutePosition
 	local area = root.AbsoluteSize
 	local bounce = math.abs(math.sin(os.clock() * 5))
-	local top = bar.frame.AbsolutePosition.Y + bar.frame.AbsoluteSize.Y
-	if streakMeter.frame.Visible then
-		top = math.max(top, streakMeter.frame.AbsolutePosition.Y + streakMeter.frame.AbsoluteSize.Y)
-	end
-	if petsWarning.Visible then
-		top = math.max(top, petsWarning.AbsolutePosition.Y + petsWarning.AbsoluteSize.Y)
-	end
-	for _, chip in chips:GetChildren() do
-		if chip:IsA("GuiObject") and chip.Visible then
-			top = math.max(top, chip.AbsolutePosition.Y + chip.AbsoluteSize.Y)
-		end
-	end
+	local top = math.max(bar.frame.AbsolutePosition.Y + bar.frame.AbsoluteSize.Y, topBandBottom() or -math.huge)
 	top = top - origin.Y + 10 + height * 1.12 -- (its bottom edge: room for the whole prompt, bounced, under the bar)
 	local bottom = plotHolder.AbsolutePosition.Y - origin.Y - 10
 	local y = point.Y - GuiService:GetGuiInset().Y - origin.Y - 8 -- (the HUD starts under Roblox's top bar)
@@ -516,6 +532,7 @@ plotButton.Activated:Connect(function()
 end)
 
 local shown = nil
+local lastTarget, pulseAt, pulseKick, pulseSwell = nil, -math.huge, 0, 0
 RunService.RenderStepped:Connect(function(dt)
 	local windowOpen = UIKit.AnyWindowOpen()
 	counter.Visible = not windowOpen
@@ -530,6 +547,18 @@ RunService.RenderStepped:Connect(function(dt)
 			shown = math.min(target, shown + math.max((target - shown) * math.min(1, dt * 8), rate * dt))
 		end
 		crystalsLabel.Text = NumberFormat.Short(shown)
+		-- crystals coming in: a small pulse on the counter (the hits' numbers show damage, so this is where earning shows)
+		-- (a kick that dies away over Pulse.Seconds, eased in: taps in a row keep it up instead of jerking it)
+		local now = os.clock()
+		if lastTarget and target > lastTarget and now - pulseAt >= C.Pulse.Every then
+			pulseAt = now
+			pulseKick = 1
+		end
+		lastTarget = target
+		pulseKick *= math.exp(-dt * 3 / C.Pulse.Seconds)
+		pulseSwell += (pulseKick - pulseSwell) * math.min(1, dt * 30)
+		crystalIconPulse.Scale = 1 + C.Pulse.Icon * pulseSwell
+		crystalsPulse.Scale = 1 + C.Pulse.Number * pulseSwell
 		rateLabel.Text = "+" .. NumberFormat.Rate(rate) .. "/s"
 	end
 

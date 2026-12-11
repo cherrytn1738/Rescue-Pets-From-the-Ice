@@ -356,7 +356,7 @@ Design text for every visual is in `docs/GAME_DESIGN.md`, in these sections: "Th
 |---|---|---|
 | Menu buttons | `src/player/HUD.client.luau` `MENU` {Name, Icon, Text, Palette}: Build Orange, Upgrades Green, Pets Pink, Book Teal, Rebirth Purple, Plot Ice (the igloo icon `Home`), Shop Glacier, Codes Slate. `BUTTON` 104, `GAP` 14, `TOP_ROOM` 20, `COLUMNS` 2. Left edge on desktop; top left on touch and pretend phone screens. | SYNC |
 | Crystal counter block (top centre, 420x230, hidden while a window is open) | `HUD.client`: Crystals label (56, "💎"), Rate (30, `Colors.Gold`), Badge (24, `Colors.Muted`; rarity in `RarityColors` from crack stage 2), IceBar (`UIKit.ProgressBar` 340x28, only in your own plot), FrostRush label (28, (140,230,255)), RebirthGoal ((205,160,255); when ready it pulses gold ↔ purple). Settings gear: `UIKit.Button(..., "Frost")`. Scale: `UIKit.HudScale()`. | SYNC |
-| "+N" float on tap | `TapFeedback.Float`: `UITheme.Font`, (190,240,255), 160x44, rises 90 px in 0.7 s | SYNC |
+| Damage number on each hit | `TapFeedback` `showNumber`: `EffectsConfig.DamageNumbers` (38 px at 1080p x `UIKit.HudPx()`, never under 13; warmer and up to 1.3x bigger up the streak, the Crescendo 64 px gold with "x3", the finisher 76, Auto Pick 27 and dimmer; at most 4 at once; rises 30 px in 0.7 s; kept under the HUD's top band); the look `SwingRules.DamageLook` | SYNC |
 | Ice chips, crystal spray, sparks on tap | `TapFeedback.chips` (4 chips in the block colour, 2 Neon crystals in `IceLooks.CrystalColour`, 3 sparks in `PickSparks`) through `src/player/Effects.luau` `Debris` | SYNC |
 
 ### Icons and pictures
