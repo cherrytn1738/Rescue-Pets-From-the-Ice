@@ -208,8 +208,8 @@ return function(sources)
 
 	-- Test items (ids given here; the real config has none).
 	for index, pass in {
-		{ Key = "PassA", Name = "Pass A", Id = 101, ExpectedPrice = 99 },
-		{ Key = "PassB", Name = "Pass B", Id = 102, ExpectedPrice = 199 },
+		{ Key = "PassA", Name = "Pass A", Id = 101, ExpectedPrice = 99, Reward = { Kind = "Pass", Pass = "PassA" } },
+		{ Key = "PassB", Name = "Pass B", Id = 102, ExpectedPrice = 199, Reward = { Kind = "Pass", Pass = "PassB" } },
 	} do
 		Config.Passes[index] = pass
 	end
@@ -747,6 +747,17 @@ return function(sources)
 	end)
 	D.PlayerData.SaveNow(awayD)
 	check(#record(12).GiftInbox == 0 and D.coins(awayD) == 100, "a queued gift for a product that no longer exists is dropped")
+	-- A gifted pass the recipient already owns (bought it themselves after the gift was sent) is
+	-- delivered, not left waiting in the inbox for ever.
+	D.PlayerData.Edit(awayD).GiftedPasses.PassA = true
+	C.PlayerData.UpdateRecord(STORE, "Player_12", function(saved)
+		table.insert(saved.GiftInbox, { Id = "gift-owned", Product = "PassA", From = 10, FromName = "Giver" })
+		return saved
+	end)
+	D.PlayerData.SaveNow(awayD)
+	check(#record(12).GiftInbox == 0 and table.find(record(12).ReceivedGifts, "gift-owned") and D.GamePasses.Owns(awayD, "PassA"),
+		"a gifted pass the recipient already owns is delivered (saved as received), not left in the inbox")
+	D.PlayerData.Edit(awayD).GiftedPasses.PassA = nil
 
 	-- Shutdown -------------------------------------------------------------------------------------
 	local coinsAtClose = C.coins(friend)

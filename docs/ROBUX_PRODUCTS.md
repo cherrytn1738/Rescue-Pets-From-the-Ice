@@ -6,7 +6,7 @@ All items belong to the game (universe 10778596196, owned by group 921449746). I
 
 ## Created
 
-All 28 items were created through Open Cloud on 2026-11-26 by `python tools/create_products.py` (on sale, icons from `store-assets/icons/`); their ids are in the tables below, in `MonetizationConfig.luau` and in `store-assets/icons/products_manifest.json`. The script is safe to re-run: it matches existing items by name and never makes duplicates (`--dry-run` lists without creating or changing).
+The first 28 items were created through Open Cloud on 2026-11-26 by `python tools/create_products.py`, and the rest the same way later (33 now); on 2026-12-11 a `--dry-run` found every one on Roblox with the price and description below (on sale, icons from `store-assets/icons/`); their ids are in the tables below, in `MonetizationConfig.luau` and in `store-assets/icons/products_manifest.json`. The script is safe to re-run: it matches existing items by name and never makes duplicates (`--dry-run` lists without creating or changing).
 
 **Changing a price:** edit the price in the table below and `ExpectedPrice` in `MonetizationConfig.luau` (they must agree), run `python tools/create_products.py --dry-run` to see what would change, then without `--dry-run`. It PATCHes the price of the item and its gift twin, then reads every item back and prints the price Roblox shows. The prices were last set this way on 2026-11-26 (Phase 4 of `OVERNIGHT_FINAL_REPORT.md`).
 
@@ -20,10 +20,10 @@ All 28 items were created through Open Cloud on 2026-11-26 by `python tools/crea
 4. **Gifts.** Every pass and every product can be bought for another player in the server, through a second **developer product** at the same price, named "Gift: <name>". Its id goes in the item's `GiftId` (passes too: a gifted pass is saved in the recipient's data, since Roblox has no record of it).
 5. Every item's `Reward.Kind` already has a handler (`src/server/RobuxPerks.luau`).
 6. The Mythic Block and the Mythic Block x3 are paid random items (`PaidRandom = true`, with `Odds`): the shop shows its odds behind an INFO button before purchase, and players where paid random items are restricted can't buy it or be gifted it (PolicyService).
-7. Start a Play in Studio: `[PriceCheck] 29 items checked, 0 problems, 0 hidden` in Output means every id and price matches (15 items and 14 gift products; Double Welcome Back has no gift twin).
+7. Start a Play in Studio: `[PriceCheck] 33 items checked, 0 problems, 0 hidden` in Output means every id and price matches (17 items and 16 gift products; Double Welcome Back has no gift twin).
 8. Before launch: one real test purchase of a pass and of a product (`docs/LAUNCH_CHECKLIST.md`).
 
-## Items (29: 6 passes, 9 products, 14 gift products)
+## Items (33: 6 passes, 11 products, 16 gift products)
 
 Copy the name, description and price straight onto the Creator Hub. Paste each id into `MonetizationConfig.luau` (the Key column finds the entry).
 
@@ -59,7 +59,7 @@ Gift product description (the same for each): "A gift: <name> for another player
 ## What each item does (as built)
 
 - **Passes** count the moment they're bought (no rejoin), and gifted passes count the moment the gift arrives.
-- **2x Crystals** and **VIP** multiply every crystal (x2 and x1.2). **Auto Pick** taps 2 times a second on the server while you stand in your own plot; with your own taps it stays inside the 10-taps-a-second cap. **Lucky Ice** is +100% luck, forever (docs/GAME_DESIGN.md, "Luck": variants and rare titles x2, Rare and rarer creatures x1.41 (the rarities get the square root), the extra taken from Common, then Uncommon; never on a Mythic Block, a Present Block or the first run's guaranteed Rare). It is a paid random item (a luck boost). **VIP** also turns your name tag gold and opens the lounge door in the plaza. The pet-slot passes add equip slots.
+- **2x Crystals** and **VIP** multiply every crystal (x2 and x1.2). **Auto Pick** taps 2 times a second on the server while you stand in your own plot; with your own taps it stays inside the 10-taps-a-second cap. **Lucky Ice** is +100% luck, forever (docs/GAME_DESIGN.md, "Luck": variants and rare titles x2, Rare and rarer creatures x1.41 (the rarities get the square root), the extra taken from Common, then Uncommon; never on a Mythic Block, a Present Block or the first run's guaranteed Rare). It is a paid random item (a luck boost). **VIP** also turns your name tag gold (the plaza's VIP lounge was removed on 2026-11-29). The pet-slot passes add equip slots.
 - **Crystal bundles** pay 10 min / 1 h / 6 h / 24 h of your income (Pouch, Sack, Chest, Giant Crystal Chest): the HUD's crystals per second with the permanent bonuses but no rushes, your taps counted at least 4 a second (`Economy.SteadyIncome`).
 - **Shatter Now** breaks the block on your mound. It can't be bought while the next block is still on its sled (the button hides then, and the server refuses). Its HUD button grows, turns gold and pulses when a Rare or better creature is inside.
 - **Server Frost Rush** gives x2 crystals to everyone in the server for 15 minutes and announces the buyer; another one while it runs adds 15 minutes. It isn't saved, so it ends if the server shuts down.

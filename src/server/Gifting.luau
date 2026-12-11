@@ -24,6 +24,7 @@ meanwhile is never lost.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local GamePasses = require(script.Parent.GamePasses)
 local PaidRandomPolicy = require(script.Parent.PaidRandomPolicy)
 local PlayerData = require(script.Parent.PlayerData)
 local PurchaseRewards = require(script.Parent.PurchaseRewards)
@@ -66,6 +67,10 @@ function Gifting.Prepare(buyer: Player, product, recipient: Player?): (boolean, 
 		elseif not PaidRandomPolicy.IsAllowed(recipient) then
 			return false, `{recipient.DisplayName} can't get random items bought with Robux in their region.`
 		end
+	end
+	-- A pass: until Roblox has said which passes the recipient owns, "doesn't own it" isn't known yet.
+	if product.Reward and product.Reward.Kind == "Pass" and not GamePasses.IsLookedUp(recipient) then
+		return false, `{recipient.DisplayName} is still loading. Try again soon.`
 	end
 	local ok, problem = PurchaseRewards.CanGive(recipient, product)
 	if not ok then
@@ -147,7 +152,8 @@ function Gifting.ClaimGift(buyer: Player, receipt, product)
 	if MonetizationRules.FindReceipt(data.Receipts, receipt.PurchaseId) then
 		return (if PlayerData.SaveNow(buyer) then Decision.PurchaseGranted else Decision.NotProcessedYet), "already granted, nothing given"
 	end
-	if MonetizationConfig.IsPaidRandom(product) and not PaidRandomPolicy.IsAllowed(buyer) then
+	-- (a receipt retried at join arrives before Roblox's policy answer: wait for it rather than refuse)
+	if MonetizationConfig.IsPaidRandom(product) and not PaidRandomPolicy.WaitForAnswer(buyer, DATA_WAIT_SECONDS) then
 		return Decision.NotProcessedYet, "paid random items are restricted for the buyer; nothing given"
 	end
 	local intent = data.PendingGifts[product.Key]
@@ -209,6 +215,13 @@ function Gifting.Apply(player: Player, entries)
 		local product = type(entry) == "table" and type(entry.Id) == "string" and MonetizationConfig.GetGiftable(entry.Product)
 		if product and not table.find(data.ReceivedGifts, entry.Id) then
 			local given, problem = PurchaseRewards.Give(player, product, { giftFrom = entry.FromName })
+			local reward = product.Reward
+			if not given and reward and reward.Kind == "Pass" and GamePasses.Owns(player, reward.Pass) then
+				-- They own it already (bought it themselves after the gift was sent): saved as a gift too,
+				-- and delivered, so it doesn't wait in the inbox for ever.
+				GamePasses.GiveGifted(player, data, reward.Pass)
+				given = `the {product.Name} pass (already owned)`
+			end
 			if given then
 				MonetizationRules.RememberGift(data.ReceivedGifts, entry.Id)
 				table.insert(applied, { product = product, entry = entry, given = given })

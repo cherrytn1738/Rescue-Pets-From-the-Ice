@@ -23,6 +23,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
+local LayerConfig = require(ReplicatedStorage.LayerConfig)
 local MonetizationConfig = require(ReplicatedStorage.MonetizationConfig)
 local MonetizationRules = require(ReplicatedStorage.MonetizationRules)
 local NumberFormat = require(ReplicatedStorage.NumberFormat)
@@ -129,6 +130,9 @@ Kinds.CrystalBundle = {
 }
 
 Kinds.ShatterNow = {
+	-- (a block broken while the prompt was open, by Auto Pick or taps already sent: the receipt waits for the next one
+	-- to arrive on its sled instead of answering NotProcessedYet, which Roblox retries only when the player rejoins)
+	WaitSeconds = LayerConfig.Block.ArriveSeconds + 2,
 	CanGive = function(player)
 		local can, why = IceBlockService.CanShatter(player)
 		if not can then

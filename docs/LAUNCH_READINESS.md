@@ -76,6 +76,54 @@ access first; the Swing Lab and video tools stop outside Studio. Every `Studio*`
 universe ids (`SoftShutdown` uses `game.PlaceId`); MessagingService topics "Announcement" and "EventOverride", live only;
 DataStores `IcePets_PlayerData` (+ `_Studio`, `_StudioFresh`), `IcePets_LiveOps`, `IcePets_Board_*` (+ `_Studio`).
 
+### 1.2-1.6 What was fixed
+
+| # | Fix | Commit |
+|---|---|---|
+| S1 | `save()` writes the fields a session clears (`CurrentBlock`, `EquippedTool`, `EquippedExclusive`, `WelcomeBack`, `ReferredBy`), so a cleared one is gone from the store. Spec: a cleared block and exclusive tool are gone after a save. | f7a3fe0 |
+| S2 | A content version (`GameConfig.SaveContentVersion`, saved as `ContentVersion`): a record saved by a newer version of the game fails closed (the player is told, nothing is written), so an old server can't drop new ids. `tests/ContentVersion.spec.luau` fingerprints every saved id (162 now) and fails, with instructions, when one is added without bumping the version. | f7a3fe0 |
+| S3 | A session that fails after loading releases its lease (the rejoin isn't blocked). Not done: naming the bad field. | f7a3fe0 |
+| S4 | `UpdateRecord` won't touch a record with a newer schema or content version (the gift or referral stays queued for a retry). | f7a3fe0 |
+| S5 | Every save after `BindToClose` starts keeps to its deadline (Roblox's 30 s). | f7a3fe0 |
+| S6 | Names cut by characters (`utf8.offset`), not bytes. | f7a3fe0 |
+| T1 | `TapBatch` events also go through a token bucket (8 a second, bursts of 16: `GameConfig.Taps.BatchesPerSecond`, `BatchBurst`); past it they are dropped unanswered. | f7a3fe0 |
+| T2 | `LightingService` clears `DayCycleLook` at start. | f7a3fe0 |
+| P1 | A receipt whose reward will be possible in a moment waits for it (a kind's `WaitSeconds`: Shatter Now, the sled's 4 s + 2) before the no-yield grant. | (P commit) |
+| P2 | A pass gift waits until the recipient's passes are looked up; a gifted pass the recipient already owns is delivered (saved as a gift too), not left in the inbox. Spec check added. | (P commit) |
+| P3 | A gift receipt for a paid random item waits (10 s) for PolicyService's answer, like a normal receipt. | (P commit) |
+| P4 | The odds panels say "the odds of every normal block (not Mythic or Present Blocks)". | (P commit) |
+| P5 | **Not changed: needs you.** `docs/GAME_DESIGN.md` settles it ("the first run's guaranteed Rare its normal odds"), so it stays; but it isn't the real chance of that roll. To match the rule "1 in X is the real odds", `RevealRules.Chance("Guarantee")` would add the Common and Uncommon shares to the Rare's (Blue Ice about 1 in 3 instead of 1 in 30). Your call. | - |
+| P6 | `docs/ROBUX_PRODUCTS.md`: 33 items (6 passes, 11 products, 16 gift products), the PriceCheck line, no lounge. | (P commit) |
+
+### 1.3 Every item, as on Roblox
+
+Checked on 2026-12-11 with `python tools/create_products.py --dry-run` (reads every item from Roblox): all 33 found, each
+with the price and description in `docs/ROBUX_PRODUCTS.md`; no change needed.
+
+| Key | Kind | Price (Robux) | Id | Gift id |
+|---|---|---|---|---|
+| DoubleCrystals | pass | 349 | 2102063611 | 3736501716 |
+| AutoPick | pass | 199 | 2100372547 | 3736501737 |
+| VIP | pass | 299 | 2098692454 | 3736501753 |
+| ExtraPetSlot | pass | 399 | 2099292504 | 3736501769 |
+| PetSquad | pass | 699 | 2101811657 | 3736501785 |
+| LuckyIce | pass (paid random) | 349 | 2100576395 | 3736501801 |
+| CrystalPouch | product | 29 | 3736501812 | 3736501820 |
+| CrystalSack | product | 99 | 3736501831 | 3736501841 |
+| CrystalChest | product | 499 | 3736501853 | 3736501858 |
+| GiantCrystalChest | product | 999 | 3736773791 | 3736773801 |
+| ShatterNow | product | 29 | 3736501870 | 3736501879 |
+| ServerFrostRush | product | 99 | 3736501890 | 3736501900 |
+| LuckPotion | product (paid random) | 49 | 3739490580 | 3739490595 |
+| ServerLuck | product (paid random) | 99 | 3739490611 | 3739490632 |
+| MythicBlock | product (paid random) | 199 | 3736501911 | 3736501923 |
+| MythicBlock3 | product (paid random) | 499 | 3736773813 | 3736773819 |
+| DoubleWelcomeBack | product | 19 | 3737277177 | none (not giftable) |
+
+Exactly once: every receipt is recorded by `PurchaseId` in the same data as its reward, saved before `PurchaseGranted`;
+a rejoin mid-purchase, a duplicate receipt and a shutdown are each checked in `tests/Monetization.spec.luau` (a receipt
+during shutdown answers NotProcessedYet and is granted by the next server; a duplicate gives nothing more).
+
 ### 1.8 The Banners warning
 
 "Maximum event re-entrancy depth exceeded for Object.AbsoluteSizeChanged when calling shrink" (after a rescue banner):

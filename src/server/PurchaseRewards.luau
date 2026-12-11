@@ -104,6 +104,12 @@ function PurchaseRewards.Close(player: Player, product): (boolean, string?)
 	return kind.OnClose(player, product.Reward)
 end
 
+-- How long a receipt for this product may wait for its reward to become possible (a kind's WaitSeconds; 0: none).
+function PurchaseRewards.WaitSeconds(product): number
+	local kind = kindOf(product)
+	return if kind and type(kind.WaitSeconds) == "number" then kind.WaitSeconds else 0
+end
+
 function PurchaseRewards.Give(player: Player, product, context): (string?, string?)
 	-- (Key: the product's key, for analytics; a caller's context may name its own Source and Sku)
 	context = table.clone(context or {})

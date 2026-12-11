@@ -246,7 +246,7 @@ local function showOdds(key: string, opener: GuiObject?)
 		table.insert(lines, product.Description)
 	end
 	table.insert(lines, yours)
-	table.insert(lines, `{layer.Name}: the odds of every block.`)
+	table.insert(lines, `{layer.Name}: the odds of every normal block (not Mythic or Present Blocks).`)
 	oddsPanel.Show({ Title = `{product.Name} odds`, Lines = lines, Sections = LuckOdds.Sections(layer, now, with), Note = LuckOdds.NOTE }, opener)
 end
 

@@ -296,7 +296,7 @@ local function showOdds(entry, opener)
 				else " (You already have this boost: another one adds time, not more luck.)"
 		end
 		table.insert(lines, yours)
-		table.insert(lines, `{layer.Name}: the odds of every block.`)
+		table.insert(lines, `{layer.Name}: the odds of every normal block (not Mythic or Present Blocks).`)
 		sections = LuckOdds.Sections(layer, now, with)
 	else
 		if entry.Description then

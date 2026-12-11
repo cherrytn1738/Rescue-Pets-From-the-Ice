@@ -75,6 +75,12 @@ local function grantProduct(player: Player, receipt, product)
 		return Decision.NotProcessedYet, "paid random items are restricted for this player; nothing given"
 	end
 
+	-- A reward that can't apply this moment but soon will (Shatter Now while the next block is on its sled): wait for it.
+	local waitUntil = os.clock() + PurchaseRewards.WaitSeconds(product)
+	while os.clock() < waitUntil and player.Parent ~= nil and not PurchaseRewards.CanGive(player, product) do
+		task.wait(0.25)
+	end
+
 	-- From here to RememberReceipt nothing yields.
 	data = PlayerData.Edit(player)
 	if not data then
