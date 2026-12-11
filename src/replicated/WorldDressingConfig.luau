@@ -115,8 +115,8 @@ WorldDressingConfig.HallOfFame = {
 		{ Degrees = 14, Radius = 56 },
 	},
 	RefreshSeconds = 10,
-	Statue = { Height = 6, Width = 4.6 },
-	Pedestal = { Size = Vector3.new(4.6, 2.6, 4.6), Cap = 0.5 },
+	Statue = { Height = 9, Width = 6.9 }, -- (1.5x the first size: the pets read from across the plaza)
+	Pedestal = { Size = Vector3.new(4.6, 3.3, 4.6), Cap = 0.5 },
 	Ice = Color3.fromRGB(200, 234, 255),
 	Eyes = Color3.fromRGB(70, 120, 180),
 	Stone = Color3.fromRGB(120, 150, 186),
