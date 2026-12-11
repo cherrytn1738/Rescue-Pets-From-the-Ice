@@ -170,13 +170,35 @@ WorldDressingConfig.Ambient = {
 }
 
 -- ==== 7. Ground
--- WorldDressing/Ground: the paths get packed-snow banks along both sides and a plank boardwalk into each gate; trails
--- of footprints and sled tracks cross the snow (flat parts, nothing to trip on); patches of blue ice; drifts against
--- the plots' front walls (outside) and side walls (inside); snow-capped rocks in the gaps. Flat things lie on the
--- snow (CanCollide off); rocks are small and stay clear of every keep-out.
+-- WorldDressing/Ground: every path is packed snow from the plaza to its plot's gate: a band a little darker than the
+-- snow over PlazaService's path and a smoother, darker trodden middle, both laid in short overlapping pieces turned a
+-- little each way so their edges wander (soft, never ruled lines), low snow banks heaped along both sides, and a few
+-- footprints along some of them; trails of footprints and sled tracks cross the snow (flat parts, nothing to trip
+-- on); patches of blue ice; drifts against the plots' front walls (outside) and side walls (inside); snow-capped rocks
+-- in the gaps. Flat things lie on the snow (CanCollide off); rocks are small and stay clear of every keep-out.
 WorldDressingConfig.Ground = {
-	PathBanks = { Width = 1.6, Height = 0.55, Color = Color3.fromRGB(222, 234, 248) },
-	Boardwalk = { Length = 16, Plank = 1.1, Gap = 0.35, Color = Color3.fromRGB(150, 108, 72) },
+	PathBanks = { Width = 4.4, Height = 0.5, Inset = 1.6, Color = Color3.fromRGB(232, 240, 250) },
+	PackedPath = {
+		-- lowest first; Lift is the top's height above the ground (PlazaService's path tops out at 0.4, the plaza's snow
+		-- at 0.6). Blocks: pieces of Spacing studs, each overlapping the next by a third and turned up to Turn degrees.
+		-- Discs: round pieces every Spacing studs, so the edge is soft scallops. Wander: how much each piece's width and
+		-- place vary.
+		Layers = {
+			{ Name = "PackedSnow", Shape = "Block", Width = 10.6, Spacing = 7, Wander = 0.7, Turn = 2, Lift = 0.46, Color = Color3.fromRGB(206, 219, 237), Material = Enum.Material.Snow },
+			{ Name = "TroddenSnow", Shape = "Disc", Width = 6.4, Spacing = 3.2, Wander = 0.8, Lift = 0.5, Color = Color3.fromRGB(190, 206, 228), Material = Enum.Material.Salt },
+		},
+		Prints = { -- footprints along some paths: the path, the stretch (shares of its length) and how far off its middle
+			Color = Color3.fromRGB(176, 194, 220),
+			Lift = 0.52,
+			Along = {
+				{ Path = 1, From = 0.12, To = 0.62, Off = -1.4 },
+				{ Path = 3, From = 0.3, To = 0.85, Off = 1.2 },
+				{ Path = 4, From = 0.1, To = 0.45, Off = 1.6 },
+				{ Path = 6, From = 0.4, To = 0.9, Off = -1.2 },
+				{ Path = 7, From = 0.15, To = 0.55, Off = 1.4 },
+			},
+		},
+	},
 	Footprints = {
 		Step = 1.7,
 		Diameter = 0.75, -- (round dents: a cylinder is a quarter of an oval's triangles, and there are 80-odd prints)

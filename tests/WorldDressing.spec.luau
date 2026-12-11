@@ -91,6 +91,20 @@ return function(sources)
 		local x, z = Rules.PlazaPoint(patch.Degrees, patch.Radius)
 		clear("ice patch " .. i, x, z, patch.Size)
 	end
+	-- the packed-snow paths: inside the path, lying on it, and their footprints in the trodden middle
+	check(Config.Ground.Boardwalk == nil, "no plank boardwalk on the paths")
+	local packed = Config.Ground.PackedPath
+	local trodden = packed.Layers[#packed.Layers]
+	for _, layer in packed.Layers do
+		check(layer.Width + layer.Wander * 1.5 <= Rules.PathWidth, `{layer.Name} stays inside the path`)
+		check(layer.Lift > 0.4 and layer.Lift < 0.6, `{layer.Name} lies over the path and under the plaza's snow`)
+	end
+	for i, stretch in packed.Prints.Along do
+		check(stretch.Path >= 1 and stretch.Path <= MapConfig.PlotCount, `path footprints {i} are on a path`)
+		check(stretch.From >= 0 and stretch.From < stretch.To and stretch.To <= 1, `path footprints {i} have a stretch`)
+		check(math.abs(stretch.Off) + 0.35 + Config.Ground.Footprints.Diameter / 2 <= (trodden.Width - trodden.Wander) / 2,
+			`path footprints {i} are in the trodden middle`)
+	end
 	for i, drift in Config.Ground.WallDrifts do
 		local blocking = Rules.PlotBlocking(drift.X, drift.Z, math.max(drift.Size.X, drift.Size.Z) / 2)
 		check(blocking == nil, `wall drift {i} is in the way of {blocking}`)

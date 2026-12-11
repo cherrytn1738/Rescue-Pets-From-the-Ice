@@ -1,7 +1,8 @@
 --[[
 Ground (server, WorldDressingService): the ground's dressing (WorldDressingConfig.Ground).
- - Each path from the plaza to a gate gets low banks of packed snow along both sides (outside its 12 studs) and a plank
-   boardwalk over its last stretch into the gate.
+ - Each path from the plaza to a gate is packed snow all the way: a band a little darker than the snow and a smoother,
+   darker trodden middle (short overlapping pieces, each turned and shifted a little, so the edges wander softly), low
+   banks of snow heaped along both sides, and footprints along some of them.
  - Trails of footprints and sled tracks across the snow; patches of blue ice. All flat, lying on the snow, CanCollide
    off: nothing to trip on or slide on.
  - Drifts against every plot's front walls (outside) and side walls (inside), and snow-capped rocks in the gaps
@@ -48,33 +49,76 @@ local function along(points, step: number): { { at: Vector3, way: Vector3 } }
 	return out
 end
 
+-- A footprint pressed into the snow at `at`, its toe towards `way`.
+local function footprint(model: Model, at: Vector3, way: Vector3, color: Color3)
+	local prints = SETTINGS.Footprints
+	flat(WorldShapes.Disc(model, "Footprint", prints.Diameter, prints.Thickness, CFrame.lookAt(at, at + way), color, Enum.Material.Snow))
+end
+
 local function paths(model: Model)
 	local banks = SETTINGS.PathBanks
-	local walk = SETTINGS.Boardwalk
+	local packed = SETTINGS.PackedPath
 	local half = WorldDressingRules.PathWidth / 2
 	for index = 1, MapConfig.PlotCount do
+		local random = Random.new(index * 7919)
 		local front = MapConfig.PlotPoint(index, 0, MapConfig.PlotSize / 2, 0)
 		local direction = Vector3.new(front.X, 0, front.Z).Unit
-		local from = direction * (MapConfig.PlazaRadius + 1)
-		local to = Vector3.new(front.X, 0, front.Z) - direction * 2
+		-- (from just inside the plaza's rim, under its snow, to the gate)
+		local from = direction * (MapConfig.PlazaRadius - 1)
+		local to = Vector3.new(front.X, 0, front.Z)
 		local length = (to - from).Magnitude
 		local frame = CFrame.lookAt(from, to)
 		for _, side in { -1, 1 } do
-			local bank = WorldShapes.Ellipsoid(model, "PathBank", Vector3.new(banks.Width, banks.Height * 2, length - walk.Length),
-				frame * CFrame.new(side * (half + banks.Width / 2), MapConfig.Ground, -(length - walk.Length) / 2), banks.Color, Enum.Material.Snow)
+			local bank = WorldShapes.Ellipsoid(model, "PathBank", Vector3.new(banks.Width, banks.Height * 2, length),
+				frame * CFrame.new(side * (half + banks.Width / 2 - banks.Inset), MapConfig.Ground, -length / 2), banks.Color, Enum.Material.Snow)
 			flat(bank)
 		end
-		-- the boardwalk: planks across the path's last stretch, just above it
-		local count = math.floor(walk.Length / (walk.Plank + walk.Gap))
-		for k = 0, count - 1 do
-			local z = length - k * (walk.Plank + walk.Gap) - walk.Plank / 2
-			local plank = WorldShapes.Part(model, "Plank", Vector3.new(WorldDressingRules.PathWidth - 1 + (k % 2) * 0.6, 0.18, walk.Plank),
-				frame * CFrame.new((k % 3 - 1) * 0.15, MapConfig.Ground + 0.45, -z), walk.Color, Enum.Material.WoodPlanks)
-			flat(plank)
+		-- the packed snow: each layer in overlapping pieces, each a little shifted and narrower or wider (and the blocks
+		-- a little turned), every other one a hair higher so the overlaps never flicker
+		for _, layer in packed.Layers do
+			if layer.Shape == "Disc" then
+				-- round pieces from under the plaza's snow to the gate (the last one's edge on the gate line)
+				local last = length - layer.Width / 2
+				local count = math.ceil(last / layer.Spacing)
+				for k = 0, count do
+					local d = math.min(k * layer.Spacing, last)
+					local width = layer.Width + random:NextNumber(-1, 1) * layer.Wander
+					local shift = random:NextNumber(-1, 1) * layer.Wander * 0.5
+					flat(WorldShapes.Disc(model, layer.Name, width, 0.2,
+						frame * CFrame.new(shift, MapConfig.Ground + layer.Lift - 0.1 + (k % 2) * 0.006, -d), layer.Color, layer.Material))
+				end
+			else
+				local count = math.ceil(length / layer.Spacing)
+				local step = length / count
+				for k = 0, count - 1 do
+					local width = layer.Width + random:NextNumber(-1, 1) * layer.Wander
+					local shift = random:NextNumber(-1, 1) * layer.Wander * 0.5
+					-- (the last piece ends at the gate, square to it; the rest overlap the next by a third)
+					local long = if k == count - 1 then step else step * 1.33
+					local turn = if k == count - 1 then 0 else random:NextNumber(-1, 1) * layer.Turn
+					flat(WorldShapes.Part(model, layer.Name, Vector3.new(math.min(width, WorldDressingRules.PathWidth), 0.2, long),
+						frame * CFrame.new(shift, MapConfig.Ground + layer.Lift - 0.1 + (k % 2) * 0.006, -(k * step + long / 2)) * CFrame.Angles(0, math.rad(turn), 0),
+						layer.Color, layer.Material))
+				end
+			end
 		end
-		for _, side in { -1, 1 } do -- the boardwalk's rails
-			local rail = WorldShapes.Part(model, "Rail", Vector3.new(0.4, 0.3, walk.Length), frame * CFrame.new(side * (half - 0.3), MapConfig.Ground + 0.55, -(length - walk.Length / 2)), WorldDressingConfig.DarkWood, Enum.Material.Wood)
-			flat(rail)
+	end
+	-- footprints along some paths, in the trodden middle
+	local prints = SETTINGS.Footprints
+	for _, stretch in packed.Prints.Along do
+		local front = MapConfig.PlotPoint(stretch.Path, 0, MapConfig.PlotSize / 2, 0)
+		local direction = Vector3.new(front.X, 0, front.Z).Unit
+		local across = Vector3.new(-direction.Z, 0, direction.X)
+		local from = direction * MapConfig.PlazaRadius
+		local length = (Vector3.new(front.X, 0, front.Z) - from).Magnitude
+		local k = 0
+		for d = stretch.From * length, stretch.To * length, prints.Step do
+			local side = if k % 2 == 0 then 1 else -1
+			local at = from + direction * d + across * (stretch.Off + side * 0.35)
+			-- (outward and back: every other stretch walks towards the plaza)
+			local way = if stretch.Path % 2 == 0 then -direction else direction
+			footprint(model, Vector3.new(at.X, MapConfig.Ground + packed.Prints.Lift, at.Z), way, packed.Prints.Color)
+			k += 1
 		end
 	end
 end
@@ -86,9 +130,7 @@ local function trails(model: Model)
 			local side = if k % 2 == 0 then 1 else -1
 			local across = Vector3.new(-step.way.Z, 0, step.way.X)
 			local at = step.at + across * side * 0.35
-			at = Vector3.new(at.X, WorldShapes.GroundAt(at.X, at.Z) + 0.03, at.Z)
-			local footprint = WorldShapes.Disc(model, "Footprint", prints.Diameter, prints.Thickness, CFrame.lookAt(at, at + step.way), prints.Color, Enum.Material.Snow)
-			flat(footprint)
+			footprint(model, Vector3.new(at.X, WorldShapes.GroundAt(at.X, at.Z) + 0.03, at.Z), step.way, prints.Color)
 		end
 	end
 	local sled = SETTINGS.SledTracks
