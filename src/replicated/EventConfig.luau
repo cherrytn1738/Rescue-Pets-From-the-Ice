@@ -89,26 +89,7 @@ EventConfig.Christmas = {
 		Base = { Brightness = 1.2, Range = 24, DayBrightness = 0, Color = Color3.fromRGB(255, 196, 140) },
 	},
 
-	-- Where the decorations stand (DecorService; studs, the plaza's centre at the origin; degrees as the plaza's: 0 =
-	-- +Z, the path to plot 1, every path 45 degrees on). The tree stands in the middle; while it does, the spawn moves to
-	-- SpawnAt (in front of it, facing the tree). Collider: the tree's invisible cylinder (radius, height).
-	Decor = {
-		SpawnAt = Vector3.new(0, 0.5, 24),
-		TreeCollider = { Radius = 12, Height = 14 },
-		CaneRadius = 66, -- a candy cane on each side of every path's entrance
-		CaneDegrees = 8, -- (from the path's middle line: the path is 12 studs wide)
-		Props = {
-			{ Model = "DecoratedPine", Radius = 62, Degrees = 22.5 },
-			{ Model = "PresentStackA", Radius = 55, Degrees = 17, Turn = 30 },
-			{ Model = "PresentStackB", Radius = 56, Degrees = 29, Turn = -20 },
-			{ Model = "DecoratedPine", Radius = 63, Degrees = 67.5 }, -- behind the daily chest
-			{ Model = "PresentStackC", Radius = 50, Degrees = 59, Turn = 15 }, -- beside it
-			{ Model = "DecoratedPine", Radius = 63, Degrees = 112.5 }, -- behind the group chest
-			{ Model = "PresentStackA", Radius = 50, Degrees = 121, Turn = -35 },
-			{ Model = "PresentStackB", Radius = 61, Degrees = 302, Turn = 10 }, -- beside the codes kiosk
-			{ Model = "PresentStackC", Radius = 60, Degrees = 330, Turn = 40 }, -- by the snow garden
-		},
-	},
+	-- (The decorations' places are the world's seasonal set: WorldDressingConfig.Seasonal.Christmas.)
 }
 
 EventConfig.Events = { EventConfig.Christmas }

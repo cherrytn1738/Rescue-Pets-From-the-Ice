@@ -1,0 +1,53 @@
+{
+ "Label": "before",
+ "Views": [
+  {
+   "RenderGpuMs": 0,
+   "GraphicsMb": 222,
+   "MemoryMb": 3032,
+   "Instances": 16003,
+   "RenderCpuMs": 0,
+   "Name": "plaza_crowd",
+   "Drawcalls": 747,
+   "FrameMs": 17.1,
+   "Triangles": 554543,
+   "Scene": "parts 4583, dressing none"
+  },
+  {
+   "RenderGpuMs": 0,
+   "GraphicsMb": 222,
+   "MemoryMb": 3034,
+   "Instances": 16451,
+   "RenderCpuMs": 0,
+   "Name": "plaza_from_rim",
+   "Drawcalls": 803,
+   "FrameMs": 16.8,
+   "Triangles": 627555,
+   "Scene": "parts 4583, dressing none"
+  },
+  {
+   "RenderGpuMs": 0,
+   "GraphicsMb": 223,
+   "MemoryMb": 3046,
+   "Instances": 14538,
+   "RenderCpuMs": 0,
+   "Name": "plot_tapping",
+   "Drawcalls": 232,
+   "FrameMs": 16.8,
+   "Triangles": 92252,
+   "Scene": "parts 4678, dressing none"
+  },
+  {
+   "RenderGpuMs": 0,
+   "GraphicsMb": 221,
+   "MemoryMb": 3046,
+   "Instances": 14534,
+   "RenderCpuMs": 0,
+   "Name": "plots_across",
+   "Drawcalls": 471,
+   "FrameMs": 16.7,
+   "Triangles": 211641,
+   "Scene": "parts 4678, dressing none"
+  }
+ ]
+}
