@@ -124,9 +124,130 @@ Exactly once: every receipt is recorded by `PurchaseId` in the same data as its 
 a rejoin mid-purchase, a duplicate receipt and a shutdown are each checked in `tests/Monetization.spec.luau` (a receipt
 during shutdown answers NotProcessedYet and is granted by the next server; a duplicate gives nothing more).
 
-### 1.8 The Banners warning
+### 1.7 Performance (fixed: f132ea1)
+
+Measured on this PC in a solo Play, in a busy scene: your plot and seven maxed dummy plots (every building Legendary,
+debug "Fill every empty plot"), seven stand-in players with pets (`StudioCrowd`), night, Christmas on. All windows closed
+(the Welcome Back screen's blur doubles the draw calls). The MicroProfiler was read with `LibMP` (256 frames a view,
+three rounds), so the time is split by script, not guessed.
+
+**Where the frame went.** Tapping 10 a second didn't add 3 ms because of the taps themselves: the busy scene was already
+over budget while idle, and most of it was one script.
+
+| Main-thread work a frame (ms) | Before | After |
+|---|---|---|
+| At your plot, idle | 17.5 | 11.0 |
+| At your plot, tapping 10 a second | 18.5 | 12.9 |
+| The plaza | 17.9 | 11.8 |
+
+| Frame time (ms; vsync caps it at 16.67) | Before | After |
+|---|---|---|
+| At your plot, idle | 17.3-18.5 | 16.67 |
+| At your plot, tapping 10 a second | 18.9-19.2 | 16.67 |
+| The plaza | 18.2 | 16.67 |
+
+- **The fix:** `BuildingEffects.client` moved every orbit point of every building aura every frame, on far plots too,
+  where their emitters are off (1,266 points). That cost 4.1 ms of script and 4.0 ms of the engine's part updates
+  (`updateInvalidParts`) a frame. Now orbit points move only while their emitters emit, and a far station's light is
+  held still instead of pulsing: 0.24 ms and about 0.2 ms. Nothing you can see changed (the far plots' particles were
+  already off).
+- **What tapping 10 a second costs now:** about 1.8 ms of main-thread work: `TapFeedback` 0.42 ms (chips, the damage
+  number, the burst: already pooled and moved with one BulkMoveTo), `TapInput`/`PickSwing` 0.34, the HUD's bar and
+  counter 0.22, UI layout and text 0.47, 2D drawing 0.2. Sounds run on the audio threads, off the frame. Nothing else
+  was cheap to trim without losing feel, so it stays.
+- **Scene size** (the same busy scene, `tools/world_dressing_perf.py run launch_pc`):
+
+| View | Draw calls | Triangles |
+|---|---|---|
+| The plaza, in the crowd | 537 | 576K |
+| The plaza from its rim | 737 | 685K |
+| At your plot, tapping spot | 283 | 153K |
+| Across the plots | 545 | 298K |
+
+- **The server:** heartbeat 59.8 Hz idle and while tapping, after the fix (56 and 50 Hz before: Studio runs the server in
+  the same process as the busy client). Server scripts: 0.058 ms a frame idle, 0.093 ms with one player tapping 10 a
+  second, so a full server of 8 tappers is about 0.3 ms. 66K instances. No `[Tap] dropped` line in the whole session.
+- **Server memory: needs you.** Studio's memory figure is the whole Studio process (about 3.9 GB) and says nothing about a
+  live server. Read it live: Developer Console (F9) > Memory > Server, in a full server after 30 minutes.
+
+**For phones** (flags, nothing broken): the remaining client work is 11-13 ms on this PC with Studio's server and the
+profiler in the same process. A phone's CPU is several times slower than this PC's, so a busy server will probably drop
+below 60 fps there (not measured: Studio can't time a phone's CPU).
+The biggest steady costs after the fix: `ClientMain` (the ice blocks) 1.2 ms, `NameTags` 0.37, `WorldLife` 0.33,
+`PlotPets` 0.28, `PetFollow` 0.2. The last phone measurements (2026-12-10, the A/B in AGENTS.md "World dressing") ran at
+the 60 fps cap. Check on a real phone before launch: a full server at the plaza, Reduced effects off and on.
+
+### 1.8 The Banners warning (fixed, dcc73d1)
 
 "Maximum event re-entrancy depth exceeded for Object.AbsoluteSizeChanged when calling shrink" (after a rescue banner):
 a toast pill is auto-sized and carries its own UIScale, so each fit changed the size it was measured from. Now the pill's
 natural width is worked out once from its parts (TextService for the words, the pictures' sizes, the paddings and gaps)
-and the scale set once, with no size signal.
+and the scale set once, with no size signal. The 15-minute playthrough (12 rescue banners, toasts, a Book card) printed
+no warning.
+
+## Part 2: a new player's first 15 minutes (a02ceb4)
+
+[`docs/FIRST_15_MINUTES.md`](FIRST_15_MINUTES.md): Fresh Player mode, a scripted player at 4-6 taps a second with
+pauses, following the tutorial. First tap 0:06.5, first Crescendo 0:12, first rescue 0:20, first building 0:32, tutorial
+done 0:53 (the Shatter Now offer appears then: the first Robux offer; no purchase prompt opened by itself), first daily
+reward and first upgrade 1:11, layer 2 at 10:12, level 13 at 15:00; the rebirth offer (level 31) wasn't reached (the sim:
+about 30 minutes). No errors or warnings in the Output.
+
+The top 5 friction points (all with suggested fixes in the doc; nothing changed):
+
+1. Nothing on the HUD says when something new is worth buying (BUILD and UPGRADES never show a "!"): a cautious player
+   who buys the cheapest thing ended with 18K crystals unspent and reached layer 2 at 10:12 (a best-value player: 4:05).
+2. The tutorial never points at Upgrades, though tools are the biggest early boost (tap damage 1, 2, 3, then 10).
+3. On PC the avatar stands right in front of the frozen creature (touch screens frame it; PC doesn't).
+4. Waits with nothing new at levels 8-13: rescues every 90-115 s, and the Iron Pick locked behind level 10 (6 minutes
+   without a new tool).
+5. The DAILY and ADVENT "!" bob during the tutorial, and Shatter Now (R$29) appears the moment it ends, when a block
+   still breaks in about 30 s.
+
+## Part 3: the economy over the first 2 hours (09851a6)
+
+[`docs/ECONOMY_FIRST_2_HOURS.md`](ECONOMY_FIRST_2_HOURS.md), charts in `docs/economy_first_2h/` (the real config and
+rules in Studio; 4, 6 and 10 taps a second, with and without Auto Pick, the streak on and off, 3 seeds each). Findings:
+
+- The early game meets every design target: first rescue 0:07-0:20, first building 0:02-0:04, a new tool every 2.1-2.5
+  minutes in the first run.
+- The rebirth level: 29:47 at 4 taps a second (target 30-40 minutes: at its low edge, as the design doc already notes),
+  25:09 at 6, 19:21 at 10; the first rebirth 5-9 minutes later.
+- Before the rebirth level something is always affordable. Every stretch of 3+ minutes with nothing to buy starts at
+  level 31 or deeper, past REBIRTH's "!": walls of up to 14-17 minutes for a player who keeps going instead of rebirthing.
+- The Rhythm Streak and Crescendo don't break the pacing: the rebirth level 3-7% sooner, less than the spread between seeds.
+- Auto Pick is worth +2 taps a second to a 4-a-second tapper (the rebirth level 4 minutes sooner) and nothing while a
+  player taps 10 a second (the same cap); its store description doesn't say so.
+- The Lava Pump and Sun Mirror Tower are mostly second-run goals.
+
+Suggested (nothing changed): make the moment to rebirth obvious once nothing is affordable (a nudge with the Frost Cores
+a rebirth gives now); a "!" on BUILD/UPGRADES for something new; "inside the 10-taps-a-second cap" in Auto Pick's
+description.
+
+## Part 4: analytics (5eb2411)
+
+[`docs/ANALYTICS.md`](ANALYTICS.md) lists every event, Roblox's limits and where to see each on the Creator Hub.
+Added tonight:
+
+- The onboarding funnel's **First upgrade** step (now: Joined, First tap, First building, First rescue, First pet
+  equipped, Tutorial done, First upgrade, First rebirth). The request's list (joined, first tap, first rescue, first
+  upgrade, first building, tutorial done, first rebirth) was already there apart from First upgrade.
+- Custom events **Crescendo** and **Finisher** (counted per player and sent with the 5-minute crystal flush, so 10 taps
+  a second never floods the budget; Finisher's field says Taps or AutoPick), **CodeRedeemed** (field: the code) and
+  **DailyClaimed** (value: the day; field: its reward kinds).
+- Every custom event's CustomField02 is the player's days-since-joining bucket (Day 0, Day 1, Days 2-6, 7-13, 14-29, 30+),
+  from the new saved `JoinedAt`.
+- Already there and kept: crystals earned and spent by source and sink (currency "Crystals": taps, Auto Pick, buildings,
+  rescues, Comet Power, the Server Frost Rush, daily, offline, codes, bundles, advent; sinks: buildings, upgrades), the
+  Robux shop funnel, the layers, ranks and daily-streak funnels. Robux purchases by product are recorded by Roblox itself
+  (Creator Hub > Monetization > Developer Products / Passes), so no custom event duplicates them.
+
+A full 8-player server sends about 30 of its 280 allowed requests a minute. Specs (`tests/Analytics.spec.luau` and checks
+in Codes, Daily, Economy, FinalBlow): each event fires once at its moment, nothing for a refused claim or code, and in
+Studio nothing is sent (an `[Analytics]` line is printed instead).
+
+## Part 5: store page drafts (61246e1)
+
+[`docs/STORE_PAGE_DRAFT.md`](STORE_PAGE_DRAFT.md): a tagline, three descriptions (short, medium, longer), genre and tags,
+and a "what's new" note. Every fact checked against the game; the only odds mentioned are the variants' base odds from
+`VariantConfig`. Nothing uploaded or set.
