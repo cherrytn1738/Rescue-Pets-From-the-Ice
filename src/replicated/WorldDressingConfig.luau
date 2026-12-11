@@ -31,22 +31,38 @@ WorldDressingConfig.Seasonal = {
 	On = true,
 	-- DecorService's Christmas props (moved here from EventConfig.Christmas.Decor). The tree stands in the plaza's
 	-- middle; while it does, the spawn moves to SpawnAt (in front of it, facing it). TreeCollider: its invisible
-	-- cylinder (radius, height). A candy cane stands each side of every path's entrance.
+	-- cylinder (radius, height). The presents and candy canes stand in a few clusters, never alone: a pile under the
+	-- tree, round each decorated pine at the plaza's rim, and by the pond's cocoa stand. Each prop: its model, its
+	-- plaza point, Turn (degrees more than facing the plaza's middle) and Scale (1 = the template's size).
 	Christmas = {
 		SpawnAt = Vector3.new(0, 0.5, 24),
 		TreeCollider = { Radius = 12, Height = 14 },
-		CaneRadius = 66,
-		CaneDegrees = 8, -- (from the path's middle line: the path is 12 studs wide)
 		Props = {
-			{ Model = "DecoratedPine", Radius = 65, Degrees = 22.5 }, -- behind the Hall of Fame
-			{ Model = "PresentStackA", Radius = 17, Degrees = 100, Turn = 30 }, -- under the tree
-			{ Model = "PresentStackB", Radius = 17, Degrees = 260, Turn = -20 }, -- under the tree
-			{ Model = "DecoratedPine", Radius = 63, Degrees = 67.5 }, -- behind the daily chest
-			{ Model = "PresentStackC", Radius = 50, Degrees = 59, Turn = 15 }, -- beside it
-			{ Model = "DecoratedPine", Radius = 63, Degrees = 112.5 }, -- behind the group chest
-			{ Model = "PresentStackA", Radius = 50, Degrees = 121, Turn = -35 },
-			{ Model = "PresentStackB", Radius = 61, Degrees = 302, Turn = 10 }, -- beside the codes kiosk
-			{ Model = "PresentStackC", Radius = 60, Degrees = 330, Turn = 40 }, -- by the snow garden
+			-- under the tree, on the side the spawn looks at
+			{ Model = "PresentStackA", Radius = 18.5, Degrees = 40, Turn = 30 },
+			{ Model = "PresentStackB", Radius = 17.5, Degrees = 54, Turn = -20 },
+			{ Model = "PresentStackC", Radius = 19, Degrees = 68, Turn = 45 },
+			{ Model = "CandyCane", Radius = 19.5, Degrees = 30, Turn = 70 },
+			{ Model = "CandyCane", Radius = 18.5, Degrees = 80, Turn = -70 },
+			-- behind the Hall of Fame
+			{ Model = "DecoratedPine", Radius = 65, Degrees = 22.5 },
+			{ Model = "PresentStackA", Radius = 63.5, Degrees = 15, Turn = 20 },
+			{ Model = "CandyCane", Radius = 62, Degrees = 28.5, Turn = 60 },
+			{ Model = "CandyCane", Radius = 68, Degrees = 18, Turn = -40, Scale = 0.8 },
+			-- behind the daily chest
+			{ Model = "DecoratedPine", Radius = 63, Degrees = 67.5 },
+			{ Model = "PresentStackC", Radius = 61.5, Degrees = 59.5, Turn = -15 },
+			{ Model = "CandyCane", Radius = 61, Degrees = 75, Turn = -60 },
+			{ Model = "CandyCane", Radius = 66, Degrees = 62, Turn = 40, Scale = 0.8 },
+			-- behind the group chest
+			{ Model = "DecoratedPine", Radius = 63, Degrees = 112.5 },
+			{ Model = "PresentStackB", Radius = 61.5, Degrees = 120.5, Turn = 25 },
+			{ Model = "CandyCane", Radius = 61, Degrees = 105, Turn = 60 },
+			{ Model = "CandyCane", Radius = 66, Degrees = 118, Turn = -40, Scale = 0.8 },
+			-- by the pond's cocoa stand (WorldDressingConfig.Pond.Side)
+			{ Model = "PresentStackA", Radius = 47.7, Degrees = 264.6, Turn = -25, Scale = 0.6 },
+			{ Model = "CandyCane", Radius = 44.4, Degrees = 264.1, Turn = 80, Scale = 0.7 },
+			{ Model = "CandyCane", Radius = 50.2, Degrees = 261.4, Turn = -60, Scale = 0.7 },
 		},
 	},
 }
@@ -258,12 +274,11 @@ WorldDressingConfig.Ground = {
 -- ==== 8. Little scenes
 -- WorldDressing/Scenes: small groups that tell a story, in the gaps between the paths beyond the plaza (none where the
 -- showcase tower stands). Each is built at its plaza point facing the plaza's centre, from its Kind's recipe; Footprint
--- is the circle the keep-out check uses.
+-- is the circle the keep-out check uses. (The cocoa stand is the pond's now: Pond.Side.)
 WorldDressingConfig.Scenes = {
 	{ Kind = "PickaxeRock", Degrees = 22.5, Radius = 100, Footprint = 8 },
 	{ Kind = "WoodCamp", Degrees = 67.5, Radius = 100, Footprint = 10 },
 	{ Kind = "SupplyCrates", Degrees = 112.5, Radius = 100, Footprint = 9 },
-	{ Kind = "CocoaStand", Degrees = 202.5, Radius = 98, Footprint = 9 },
 	{ Kind = "PineGrove", Degrees = 247.5, Radius = 101, Footprint = 10 },
 	{ Kind = "SnowmanSled", Degrees = 292.5, Radius = 100, Footprint = 8 },
 	{ Kind = "CrystalRocks", Degrees = 337.5, Radius = 100, Footprint = 9 },
@@ -271,14 +286,24 @@ WorldDressingConfig.Scenes = {
 
 -- ==== 9. A frozen pond in the plaza
 -- WorldDressing/Pond: decoration only: a sheet of blue ice just above the plaza's snow, a snowy rim, rocks, reeds, an
--- ice-fishing hole, a bench and a pair of skates. Nothing in it collides (you walk over it on the snow, so nothing
--- slides and nobody is ever stopped by it). Between the tree and the third leaderboard, off the paths' lines.
+-- ice-fishing hole and a pair of skates. Nothing in it collides (you walk over it on the snow, so nothing slides and
+-- nobody is ever stopped by it). Near the plaza's middle, between the tree and the third leaderboard. Side: the little
+-- scene on its outer rim (Scenes builds it): the cocoa stand (with its steam, and its seasonal lights and wreath), two
+-- benches looking over the ice and a snowman, clear of the boards, the spawn's and the tree's ways to the paths
+-- (WorldDressingRules.PondPoint: X, Z in the pond's frame, -Z toward the plaza's middle; each faces the pond's
+-- centre; Footprint: its circle for the keep-out check). The benches don't collide (people cross the plaza here).
 WorldDressingConfig.Pond = {
-	Degrees = 247.5,
-	Radius = 30,
-	Size = 8, -- the ice's radius
+	Degrees = 250,
+	Radius = 28.5,
+	Size = 11, -- the ice's radius
 	Ice = Color3.fromRGB(140, 200, 245),
-	Footprint = 10.5, -- the rim and its rocks
+	Footprint = 13.4, -- the rim and its rocks
+	Side = {
+		{ Kind = "CocoaStand", X = 6.2, Z = 16.8, Footprint = 4 },
+		{ Kind = "Bench", X = -9.4, Z = 13.5, Footprint = 2.6 },
+		{ Kind = "Bench", X = -13.8, Z = 9.7, Footprint = 2.6 },
+		{ Kind = "Snowman", X = -1, Z = 16, Footprint = 1.8, Height = 6 },
+	},
 }
 
 -- ==== 10. The skyline

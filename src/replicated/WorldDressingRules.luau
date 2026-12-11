@@ -4,6 +4,8 @@ shared by the server, the clients and tests/WorldDressing.spec.luau. Flat positi
 round its centre (its footprint).
 
  * PlazaPoint(degrees, radius) -> x, z            a plaza point (0 = +Z, 90 = +X) in the world
+ * PondPoint(x, z) -> x, z                        a point in the pond's frame (WorldDressingConfig.Pond: -Z toward the
+                                                  plaza's middle, as Pond.FrameOf) in the world
  * KeepOuts()                                     every place kept clear round the plaza:
      - each path to a gate: a strip from the plaza's rim to the gate, the path's width and PathMargin each side;
      - each plot's square and TapMargin round it (a plot's own dressing is checked with the plot rules below);
@@ -43,6 +45,15 @@ WorldDressingRules.RingClear = 4 -- ...round the ice's mound (the ring round the
 function WorldDressingRules.PlazaPoint(degrees: number, radius: number): (number, number)
 	local a = math.rad(degrees)
 	return math.sin(a) * radius, math.cos(a) * radius
+end
+
+function WorldDressingRules.PondPoint(x: number, z: number): (number, number)
+	local pond = WorldDressingConfig.Pond
+	local cx, cz = WorldDressingRules.PlazaPoint(pond.Degrees, pond.Radius)
+	-- the pond's frame looks at the plaza's middle: its -Z is (-cx, -cz) / radius, its +X that turned (CFrame.lookAt)
+	local lx, lz = -cx / pond.Radius, -cz / pond.Radius
+	local rx, rz = -lz, lx
+	return cx + rx * x - lx * z, cz + rz * x - lz * z
 end
 
 -- The plaza's things (PlazaService: boards at 58 studs, 157.5 + 45 * i; the codes kiosk at 58, 292.5; the chests at

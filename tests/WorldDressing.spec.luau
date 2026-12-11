@@ -74,13 +74,35 @@ return function(sources)
 		clear("the scene " .. scene.Kind, x, z, scene.Footprint)
 		kinds[scene.Kind] = true
 	end
-	for _, kind in { "PickaxeRock", "WoodCamp", "SupplyCrates", "CocoaStand", "PineGrove", "SnowmanSled", "CrystalRocks" } do
+	for _, kind in { "PickaxeRock", "WoodCamp", "SupplyCrates", "PineGrove", "SnowmanSled", "CrystalRocks" } do
 		check(kinds[kind], `the scenes include {kind}`)
 	end
 	local pondX, pondZ = Rules.PlazaPoint(Config.Pond.Degrees, Config.Pond.Radius)
 	clear("the pond", pondX, pondZ, Config.Pond.Footprint)
 	check(Config.Pond.Size + 2 < Config.Pond.Footprint, "the pond's footprint covers its rim")
 	check(math.sqrt(pondX ^ 2 + pondZ ^ 2) + Config.Pond.Footprint < MapConfig.PlazaRadius, "the pond is in the plaza")
+	check(Config.Pond.Size >= 10 and Config.Pond.Radius <= 29, "the pond is big and near the plaza's middle")
+	-- the pond's scene: on its rim (not on the ice), in the plaza, clear of everything and of each other
+	local cx, cz = Rules.PondPoint(0, 0)
+	check(math.abs(cx - pondX) < 1e-6 and math.abs(cz - pondZ) < 1e-6, "PondPoint(0, 0) is the pond's centre")
+	local fx2, fz2 = Rules.PondPoint(0, -1)
+	check(math.abs(math.sqrt(fx2 ^ 2 + fz2 ^ 2) - (Config.Pond.Radius - 1)) < 1e-6, "the pond's -Z is toward the plaza's middle")
+	local sideKinds, placed = {}, {}
+	for i, piece in Config.Pond.Side do
+		local x, z = Rules.PondPoint(piece.X, piece.Z)
+		clear(`the pond's {piece.Kind} {i}`, x, z, piece.Footprint)
+		local fromPond = math.sqrt((x - pondX) ^ 2 + (z - pondZ) ^ 2)
+		check(fromPond >= Config.Pond.Footprint + piece.Footprint and fromPond <= Config.Pond.Footprint + piece.Footprint + 4,
+			`the pond's {piece.Kind} {i} stands on its rim, beside it`)
+		check(math.sqrt(x ^ 2 + z ^ 2) + piece.Footprint < MapConfig.PlazaRadius, `the pond's {piece.Kind} {i} is in the plaza`)
+		for _, other in placed do
+			check(math.sqrt((x - other.X) ^ 2 + (z - other.Z) ^ 2) >= piece.Footprint + other.Footprint,
+				`the pond's {piece.Kind} {i} is clear of its {other.Kind}`)
+		end
+		table.insert(placed, { X = x, Z = z, Kind = piece.Kind, Footprint = piece.Footprint })
+		sideKinds[piece.Kind] = (sideKinds[piece.Kind] or 0) + 1
+	end
+	check(sideKinds.CocoaStand == 1 and sideKinds.Bench == 2 and sideKinds.Snowman == 1, "the pond's scene: the cocoa stand, two benches, a snowman")
 
 	-- 7. the ground's rocks and ice patches
 	for i, rock in Config.Ground.Rocks do
@@ -119,19 +141,27 @@ return function(sources)
 	local sealX, sealZ = Rules.PlazaPoint(Config.Wildlife.Seal.Degrees, Config.Wildlife.Seal.Radius)
 	clear("the seal's floe", sealX, sealZ, Config.Wildlife.Seal.Floe)
 
-	-- the seasonal set's Christmas props (presents under the tree and beside the chests, kiosk and snow garden on
-	-- purpose: those are left out) and the candy canes at every path
+	-- the seasonal set's Christmas props (the pile under the tree and the pines behind the chests on purpose: those are
+	-- left out), in clusters: no candy cane or present stands alone
 	local christmas = Config.Seasonal.Christmas
-	local beside = { ChristmasTree = true, DailyChest = true, GroupChest = true, CodesKiosk = true, SnowGarden = true }
+	check(christmas.CaneRadius == nil and christmas.CaneDegrees == nil, "no candy canes at the paths' entrances")
+	local beside = { ChristmasTree = true, DailyChest = true, GroupChest = true }
+	local spots = {}
 	for i, prop in christmas.Props do
 		local x, z = Rules.PlazaPoint(prop.Degrees, prop.Radius)
-		clear(`Christmas prop {i} ({prop.Model})`, x, z, 2, beside)
+		clear(`Christmas prop {i} ({prop.Model})`, x, z, 2 * (prop.Scale or 1), beside)
+		check(prop.Scale == nil or (prop.Scale > 0.4 and prop.Scale <= 1), `Christmas prop {i} keeps a sensible size`)
+		table.insert(spots, { X = x, Z = z })
 	end
-	for index = 1, MapConfig.PlotCount do
-		for _, side in { -1, 1 } do
-			local x, z = Rules.PlazaPoint((index - 1) * 360 / MapConfig.PlotCount + side * christmas.CaneDegrees, christmas.CaneRadius)
-			clear(`plot {index}'s candy cane`, x, z, 0.8)
+	for i, prop in christmas.Props do
+		local neighbours = 0
+		for j, other in spots do
+			if j ~= i and (spots[i].X - other.X) ^ 2 + (spots[i].Z - other.Z) ^ 2 < 10 ^ 2 then
+				neighbours += 1
+			end
 		end
+		local nearTree = spots[i].X ^ 2 + spots[i].Z ^ 2 < 22 ^ 2
+		check(neighbours >= 1 or nearTree, `Christmas prop {i} ({prop.Model}) is in a cluster`)
 	end
 	check(Config.Seasonal.Event == "Christmas" and type(Config.Seasonal.On) == "boolean", "the seasonal set has its event and its switch")
 

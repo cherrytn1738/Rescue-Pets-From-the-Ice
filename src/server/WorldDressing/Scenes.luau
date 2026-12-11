@@ -5,12 +5,17 @@ plaza's centre (in a scene's frame -Z is toward the plaza), as its own Atomic mo
   PickaxeRock   a big rock with a pickaxe stuck in it, a lantern, ice crystals and a stump
   WoodCamp      pines, a woodpile, a chopping block with its axe, a crate
   SupplyCrates  stacked crates, a barrel, a sled leaning on a crate, a lantern
-  CocoaStand    a wooden stall with a striped canopy, a steaming pot, mugs, a bench and twinkling lights (red, green
-                and gold while the seasonal set shows, with a wreath; warm white otherwise)
   PineGrove     a grove of pines, rocks and drifts
   SnowmanSled   a snowman, a sled and a crate
   CrystalRocks  rocks, ice crystal clusters and a pine
-The crates, rocks, stall and snowman collide; nothing stands where anyone needs to walk (WorldDressingRules; the spec).
+And the pond's (WorldDressingConfig.Pond.Side, the folder PondSide: each piece its own Atomic model, so the pets
+steer round each one, PetFollow.client), on its rim, each piece facing the ice:
+  CocoaStand    a wooden stall with a striped canopy, a steaming pot, mugs and twinkling lights (red, green and gold
+                while the seasonal set shows, with a wreath; warm white otherwise)
+  Bench         a bench looking over the ice (it doesn't collide: people cross the plaza here)
+  Snowman       a snowman
+The crates, rocks, stall and snowmen collide; nothing stands where anyone needs to walk (WorldDressingRules; the
+spec).
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -18,6 +23,7 @@ local WorldDressingConfig = require(ReplicatedStorage.WorldDressingConfig)
 local WorldDressingRules = require(ReplicatedStorage.WorldDressingRules)
 local WorldShapes = require(ReplicatedStorage.WorldShapes)
 local WorldDressingService = require(script.Parent.Parent.WorldDressingService)
+local Pond = require(script.Parent.Pond)
 
 local Scenes = {}
 
@@ -166,11 +172,6 @@ function RECIPES.CocoaStand(model: Model, f: CFrame)
 	for k, x in { -2.2, -1.4, -0.6 } do
 		Post(model, "Mug", 0.55, 0.5, f * CFrame.new(x, 2.62, -1 + (k % 2) * 0.3), if k == 2 then Color3.fromRGB(80, 140, 220) else Color3.fromRGB(230, 90, 80), Enum.Material.SmoothPlastic)
 	end
-	-- a bench in front, to the side
-	Part(model, "Bench", Vector3.new(3.4, 0.35, 1), f * CFrame.new(4.4, 1.1, -2.8) * CFrame.Angles(0, math.rad(-20), 0), WOOD, Enum.Material.WoodPlanks, true)
-	for _, x in { -1.3, 1.3 } do
-		Part(model, "BenchLeg", Vector3.new(0.3, 1, 0.8), f * CFrame.new(4.4, 0, -2.8) * CFrame.Angles(0, math.rad(-20), 0) * CFrame.new(x, 0.5, 0), DARK, Enum.Material.Wood)
-	end
 	-- string lights along the canopy's front edge, twinkling
 	table.clear(stallLights)
 	for k = 0, 9 do
@@ -211,6 +212,38 @@ function RECIPES.CrystalRocks(model: Model, f: CFrame)
 	WorldShapes.Pine(model, f * CFrame.new(-5.5, 0, 5), 17, true)
 end
 
+-- The pond's benches: looking over the ice (-Z), not colliding (like the pond).
+local function bench(model: Model, f: CFrame)
+	Part(model, "Seat", Vector3.new(5, 0.35, 1.2), f * CFrame.new(0, 1.2, 0), WOOD, Enum.Material.WoodPlanks)
+	Part(model, "Back", Vector3.new(5, 1.2, 0.25), f * CFrame.new(0, 2.1, 0.55) * CFrame.Angles(math.rad(-10), 0, 0), WOOD, Enum.Material.WoodPlanks)
+	for _, x in { -2.1, 2.1 } do
+		Part(model, "Leg", Vector3.new(0.3, 1.2, 1), f * CFrame.new(x, 0.6, 0), DARK, Enum.Material.Wood)
+	end
+	WorldShapes.Ellipsoid(model, "SeatSnow", Vector3.new(1.8, 0.25, 0.9), f * CFrame.new(1.2, 1.42, 0), WorldShapes.Snow, Enum.Material.Snow)
+end
+
+-- The pond's scene: each piece at its point in the pond's frame, on the plaza's snow, facing the pond's centre.
+local function pondSide(folder: Folder)
+	local pond = Pond.FrameOf()
+	for k, piece in WorldDressingConfig.Pond.Side do
+		local model = Instance.new("Model")
+		model.Name = piece.Kind .. k
+		model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+		local at = (pond * CFrame.new(piece.X, 0, piece.Z)).Position
+		local f = CFrame.lookAt(at, Vector3.new(pond.Position.X, at.Y, pond.Position.Z))
+		if piece.Kind == "CocoaStand" then
+			RECIPES.CocoaStand(model, f)
+		elseif piece.Kind == "Bench" then
+			bench(model, f)
+		elseif piece.Kind == "Snowman" then
+			WorldShapes.Snowman(model, f * CFrame.Angles(0, math.rad(-20), 0), piece.Height)
+		else
+			warn(`[World] the pond's scene has no {piece.Kind}`)
+		end
+		model.Parent = folder
+	end
+end
+
 -- A scene's frame: its plaza point on the snow, facing the plaza's centre.
 function Scenes.FrameOf(scene): CFrame
 	local x, z = WorldDressingRules.PlazaPoint(scene.Degrees, scene.Radius)
@@ -233,6 +266,10 @@ function Scenes.Start(root: Folder)
 		recipe(model, Scenes.FrameOf(scene))
 		model.Parent = folder
 	end
+	local side = Instance.new("Folder")
+	side.Name = "PondSide"
+	pondSide(side)
+	side.Parent = folder
 	folder.Parent = root
 	local function seasonal(shown: boolean)
 		paintLights(shown)

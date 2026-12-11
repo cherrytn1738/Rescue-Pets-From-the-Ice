@@ -1,9 +1,10 @@
 --[[
 Pond (server, WorldDressingService): the frozen pond in the plaza (WorldDressingConfig.Pond). Decoration only: a sheet
 of blue ice a hair above the plaza's snow with a lighter sheen and a few cracks, a ring of snow round it, rocks and
-reeds on its rim, an ice-fishing hole with a rod stuck in the snow beside it, a bench facing the plaza's middle and a
-pair of skates left on the ice. Nothing in it collides or can be touched: you walk over it on the snow, so it changes
-no physics and stands in nobody's way. One Atomic model (it streams in whole).
+reeds on its rim, an ice-fishing hole with a rod stuck in the snow beside it and a pair of skates left on the ice
+(the benches, the cocoa stand and the snowman beside it are a scene: Scenes, WorldDressingConfig.Pond.Side). Nothing
+in it collides or can be touched: you walk over it on the snow, so it changes no physics and stands in nobody's way.
+One Atomic model (it streams in whole). Its details are laid out for a pond of radius 8 and spread with its Size.
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -32,6 +33,7 @@ function Pond.Build(): Model
 	local settings = WorldDressingConfig.Pond
 	local size = settings.Size
 	local f = Pond.FrameOf()
+	local spread = size / 8 -- (the details' places were laid out on a pond of radius 8)
 	local model = Instance.new("Model")
 	model.Name = "FrozenPond"
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
@@ -40,12 +42,12 @@ function Pond.Build(): Model
 	local ice = disc(model, "Ice", size * 2, 0.14, f * CFrame.new(0, 0.07, 0), settings.Ice, Enum.Material.Ice)
 	ice.Reflectance = 0.12
 	disc(model, "Sheen", size * 1.25, 0.15, f * CFrame.new(1.2, 0.075, -0.8), settings.Ice:Lerp(Color3.new(1, 1, 1), 0.35), Enum.Material.Ice)
-	for k, crack in { { -2.5, 1.5, 3.6, 25 }, { 2.8, -1.8, 2.8, -40 }, { -0.5, -3.6, 2.2, 75 }, { 3.6, 2.4, 1.8, 10 } } do
-		Part(model, "Crack" .. k, Vector3.new(0.12, 0.02, crack[3]), f * CFrame.new(crack[1], 0.155, crack[2]) * CFrame.Angles(0, math.rad(crack[4]), 0), Color3.fromRGB(226, 242, 255), Enum.Material.SmoothPlastic)
+	for k, crack in { { -2.5, 1.5, 3.6, 25 }, { 2.8, -1.8, 2.8, -40 }, { -0.5, -3.6, 2.2, 75 }, { 3.6, 2.4, 1.8, 10 }, { -4.4, -2.2, 2.4, -15 } } do
+		Part(model, "Crack" .. k, Vector3.new(0.12, 0.02, crack[3] * spread), f * CFrame.new(crack[1] * spread, 0.155, crack[2] * spread) * CFrame.Angles(0, math.rad(crack[4]), 0), Color3.fromRGB(226, 242, 255), Enum.Material.SmoothPlastic)
 	end
 
 	-- the snowy rim: low mounds round the ice
-	local rimCount = 14
+	local rimCount = math.round(14 * spread)
 	for k = 0, rimCount - 1 do
 		local a = k / rimCount * math.pi * 2
 		local r = size + 0.6
@@ -75,7 +77,7 @@ function Pond.Build(): Model
 	-- the ice-fishing hole and its rod, stuck in the snow at the rim
 	disc(model, "Hole", 1.8, 0.17, f * CFrame.new(-3, 0.08, 2.4), Color3.fromRGB(24, 52, 92), Enum.Material.SmoothPlastic)
 	disc(model, "HoleRim", 2.4, 0.16, f * CFrame.new(-3, 0.08, 2.4), Color3.fromRGB(214, 236, 255), Enum.Material.Snow)
-	local rodBase = f * CFrame.new(-6.8, 0, 5.2)
+	local rodBase = f * CFrame.new(-6.8 * spread, 0, 5.2 * spread)
 	local rod = rodBase * CFrame.Angles(math.rad(-38), math.rad(-35), 0)
 	Part(model, "Rod", Vector3.new(0.14, 5, 0.14), rod * CFrame.new(0, 2.2, 0), WorldDressingConfig.DarkWood, Enum.Material.Wood)
 	local tip = (rod * CFrame.new(0, 4.7, 0)).Position
@@ -83,18 +85,9 @@ function Pond.Build(): Model
 	local line = Part(model, "Line", Vector3.new(0.04, 0.04, (tip - hole).Magnitude), CFrame.lookAt((tip + hole) / 2, hole), Color3.fromRGB(240, 240, 240), Enum.Material.SmoothPlastic)
 	line.CastShadow = false
 
-	-- the bench on the far side, facing the plaza's middle
-	local bench = f * CFrame.new(0, 0, size + 2.6)
-	Part(model, "Seat", Vector3.new(5, 0.35, 1.2), bench * CFrame.new(0, 1.2, 0), WorldDressingConfig.Wood, Enum.Material.WoodPlanks)
-	Part(model, "Back", Vector3.new(5, 1.2, 0.25), bench * CFrame.new(0, 2.1, 0.55) * CFrame.Angles(math.rad(-10), 0, 0), WorldDressingConfig.Wood, Enum.Material.WoodPlanks)
-	for _, x in { -2.1, 2.1 } do
-		Part(model, "Leg", Vector3.new(0.3, 1.2, 1), bench * CFrame.new(x, 0.6, 0), WorldDressingConfig.DarkWood, Enum.Material.Wood)
-	end
-	Ellipsoid(model, "SeatSnow", Vector3.new(1.8, 0.25, 0.9), bench * CFrame.new(1.2, 1.42, 0), WorldShapes.Snow, Enum.Material.Snow)
-
-	-- a pair of skates on the ice by the bench
+	-- a pair of skates on the ice, by the benches
 	for k, x in { -0.5, 0.5 } do
-		local skate = f * CFrame.new(1.8 + x, 0.15, size - 2) * CFrame.Angles(0, math.rad(15 + k * 20), 0)
+		local skate = f * CFrame.new(-4 + x, 0.15, size - 2.5) * CFrame.Angles(0, math.rad(15 + k * 20), 0)
 		Part(model, "Boot", Vector3.new(0.5, 0.55, 1.05), skate * CFrame.new(0, 0.42, 0.05), Color3.fromRGB(250, 250, 252), Enum.Material.SmoothPlastic)
 		Part(model, "Shaft", Vector3.new(0.5, 0.45, 0.55), skate * CFrame.new(0, 0.9, 0.3), Color3.fromRGB(250, 250, 252), Enum.Material.SmoothPlastic)
 		Part(model, "Blade", Vector3.new(0.08, 0.14, 1.25), skate * CFrame.new(0, 0.07, 0), Color3.fromRGB(176, 186, 200), Enum.Material.Metal)

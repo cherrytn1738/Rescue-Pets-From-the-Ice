@@ -2,9 +2,9 @@
 DecorService: the Christmas decorations (docs/GAME_DESIGN.md, "Christmas event"). Server only. They are the world's
 seasonal set (WorldDressingConfig.Seasonal): while it shows (WorldDressingService.SeasonalShown: the set is On and the
 event is on; one switch in the config takes them all down for the January update), Workspace.Christmas holds:
- - Plaza (a Persistent model, like the plaza): the giant tree in the middle (with an invisible collider), a candy cane
-   on each side of every path's entrance, present stacks and decorated pines round the rim (their places:
-   WorldDressingConfig.Seasonal.Christmas) and the ribbons on the leaderboard boards, the codes kiosk and the daily
+ - Plaza (a Persistent model, like the plaza): the giant tree in the middle (with an invisible collider), presents and
+   candy canes in a few clusters (a pile under the tree, round each decorated pine at the rim, by the pond's cocoa
+   stand; their places: WorldDressingConfig.Seasonal.Christmas) and the ribbons on the leaderboard boards, the codes kiosk and the daily
    chest (each in its model's own frame, so it is pivoted to that model). The tree's star carries one PointLight and its base another (the event's only real
    lights); ChristmasLights.client dims them, and every bulb, by day.
  - Plot<i> (one Atomic model per plot, streamed with distance): the string lights on the plot's walls and gate, and
@@ -114,15 +114,13 @@ local function buildPlaza(root: Folder)
 		base.Parent = tree
 		light(base, EVENT.Lights.Base, "BaseLight")
 	end
-	-- the candy canes: one each side of every path's entrance
-	for index = 1, MapConfig.PlotCount do
-		local pathDegrees = (index - 1) * 360 / MapConfig.PlotCount
-		for _, side in { -1, 1 } do
-			place("CandyCane", spot(DECOR.CaneRadius, pathDegrees + side * DECOR.CaneDegrees, side * 70), plaza)
-		end
-	end
+	-- the presents, candy canes and decorated pines, in their clusters
 	for _, prop in DECOR.Props do
-		place(prop.Model, spot(prop.Radius, prop.Degrees, prop.Turn), plaza)
+		local copy = place(prop.Model, spot(prop.Radius, prop.Degrees, prop.Turn), plaza)
+		if copy and prop.Scale then
+			copy:ScaleTo(copy:GetScale() * prop.Scale)
+			-- (ScaleTo scales about the pivot: still standing on the snow where the template's pivot is its foot)
+		end
 	end
 	-- the ribbons, each pivoted to its model
 	local plazaFolder = Workspace:FindFirstChild("Plaza")
