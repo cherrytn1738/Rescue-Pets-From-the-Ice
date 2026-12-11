@@ -165,7 +165,11 @@ order", one commit per step; never merged into main by Claude.
      marker (27 of 29; 2 by the fallback) and every finisher by marker, with its own hit-stop (the track at speed 0
      20 ms after the marker).
    - The cost of tapping on a busy server (the plot view, seven maxed dummy plots, seven stand-ins, night; idle and
-     tapping 10 a second, one session): draw calls 253 -> 259-260 (+2.6%), triangles about +1%.
+     tapping 10 a second, one session): draw calls 253 -> 259-263 (+2.6%), triangles about +1%. With Studio in front
+     (2026-12-11, the PC): 16.9 ms a frame idle (the 60 fps cap), 19.5-20.4 ms tapping. The MicroProfiler in a quiet
+     scene (both at the cap there) puts the extra in render preparation (PrepareBound +1.8 ms, PreRender +1.4) and the
+     client's scripts, about 1.5 ms a frame: TapFeedback 0.41, TapInput 0.33, UI layout 0.44, HUD 0.23, text shaping
+     0.17. Not yet optimised; to look at before a phone check.
 
 The aim is a tool swing that feels fluid and satisfying. The tool really hits the ice, and the hit lands at contact, not
 on the click. The body swings rather than crunches. There's a rhythm when tapping fast, and every tier feels a little
