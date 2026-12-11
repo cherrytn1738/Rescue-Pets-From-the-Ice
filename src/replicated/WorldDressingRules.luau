@@ -22,6 +22,8 @@ round its centre (its footprint).
                                                   { CreatureId, Golden?, Variant? } each
  * TopEntry(entries) -> entry?                    the Hall of Fame's choice among { UserId, Value, Joined }: the most,
                                                   ties to the earliest joined; nobody above 0: nil
+ * StatuePet(pets) -> creature id?                the pet their statue shows: their best (PetRules' order, the
+                                                  strongest first); nil with none
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -208,6 +210,17 @@ function WorldDressingRules.WanderPets(pets, equipped, count: number)
 		end
 	end
 	return list
+end
+
+function WorldDressingRules.StatuePet(pets): string?
+	local list = {}
+	for _, pet in (if type(pets) == "table" then pets else {}) do
+		if type(pet) == "table" and type(pet.CreatureId) == "string" and type(pet.Uid) == "string" then
+			table.insert(list, pet)
+		end
+	end
+	local best = PetRules.Sorted(list)[1]
+	return if best then best.CreatureId else nil
 end
 
 function WorldDressingRules.TopEntry(entries)

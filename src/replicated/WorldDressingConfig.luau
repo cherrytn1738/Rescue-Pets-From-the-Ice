@@ -85,12 +85,13 @@ WorldDressingConfig.PlotPets = {
 }
 
 -- ==== 2. Plaza Hall of Fame
--- WorldDressing/HallOfFame: one ice statue per leaderboard (GameConfig.Leaderboards.Boards, in its order), of the
+-- WorldDressing/HallOfFame: one ice statue per leaderboard (GameConfig.Leaderboards.Boards, in its order), for the
 -- player in THIS server with the most of that board's value (its Field in the save: ties go to whoever joined first),
--- on a pedestal with the board's title and their name; checked every RefreshSeconds and rebuilt when the top player
--- changes. Nobody with any yet: an empty pedestal with a frosted crystal and "Be the first!". The statue is the
--- player's avatar (Players:CreateHumanoidModelFromUserIdAsync; their character as it is if that fails) turned to
--- frosted ice, Scale times their size, standing on the pedestal facing the plaza's centre.
+-- on a pedestal with the board's title and their name; checked every RefreshSeconds and rebuilt when the top player or
+-- their best pet changes. The statue is their best pet (WorldDressingRules.StatuePet), the real pet model carved in
+-- frosted ice (opaque Ice: Ice, its eyes Eyes), at most Statue.Height tall and Statue.Width across, standing on the
+-- pedestal facing the plaza's centre. No pet yet, or nobody with any of the value: a frosted crystal (and "Be the
+-- first!" for nobody).
 WorldDressingConfig.HallOfFame = {
 	Statues = { -- one per board, in order
 		{ Degrees = 31, Radius = 56 },
@@ -98,10 +99,10 @@ WorldDressingConfig.HallOfFame = {
 		{ Degrees = 14, Radius = 56 },
 	},
 	RefreshSeconds = 10,
-	Scale = 1.45,
+	Statue = { Height = 6, Width = 4.6 },
 	Pedestal = { Size = Vector3.new(4.6, 2.6, 4.6), Cap = 0.5 },
-	Ice = Color3.fromRGB(196, 232, 255),
-	IceTransparency = 0.18,
+	Ice = Color3.fromRGB(200, 234, 255),
+	Eyes = Color3.fromRGB(70, 120, 180),
 	Stone = Color3.fromRGB(120, 150, 186),
 	Plate = { Size = Vector3.new(4.2, 1.8), Title = Color3.fromRGB(255, 224, 120), Name = Color3.fromRGB(255, 255, 255) },
 	Footprint = 3.2, -- studs round each statue's centre (the keep-out check)

@@ -1,13 +1,15 @@
 --[[
-HallOfFame (server, WorldDressingService): ice statues of this server's top players in the plaza
+HallOfFame (server, WorldDressingService): ice statues of this server's top players' best pets in the plaza
 (WorldDressingConfig.HallOfFame; docs/GAME_DESIGN.md, "World dressing"). One pedestal per leaderboard
 (GameConfig.Leaderboards.Boards, in order), in the gap between the paths to plots 1 and 2, facing the plaza's centre.
 Every RefreshSeconds each board's top player here is the one with the most of its Field in their save
-(WorldDressingRules.TopEntry: ties go to whoever joined first); when that changes the statue is rebuilt: their avatar
-as an R6 rig (their HumanoidDescription, from Roblox or their character; their character as it is if neither comes)
-frozen into frosted ice, Scale times their size. R6 on purpose: its body is plain parts, drawn together, where an R15
-body is 15 meshes of its own (the three statues were 95 draw calls and 32k triangles from the plaza's rim). The pedestal's plate shows the board's title, their name and the value. With nobody above 0: a frosted crystal
-and "Be the first!". Workspace.WorldDressing.HallOfFame, an Atomic model (it streams in whole).
+(WorldDressingRules.TopEntry: ties go to whoever joined first); on their pedestal stands their best pet
+(WorldDressingRules.StatuePet: the strongest, PetRules' order) carved in frosted ice: the real pet model (PetLooks,
+part-built or the giants' mesh) in one opaque ice shade, sized to the pedestal (HallOfFame.Statue), and the plate
+shows the board's title, their name and the value. It's rebuilt when the top player or their best pet changes.
+Opaque ice on purpose: same-material parts draw together, where see-through parts are drawn one by one. A top player
+with no pet yet: a frosted crystal and their name; nobody above 0: the crystal and "Be the first!".
+Workspace.WorldDressing.HallOfFame, an Atomic model (it streams in whole).
 ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,6 +19,7 @@ local NumberFormat = require(ReplicatedStorage.NumberFormat)
 local WorldDressingConfig = require(ReplicatedStorage.WorldDressingConfig)
 local WorldDressingRules = require(ReplicatedStorage.WorldDressingRules)
 local WorldShapes = require(ReplicatedStorage.WorldShapes)
+local PetLooks = require(ReplicatedStorage.Pets.PetLooks)
 local PlayerData = require(script.Parent.Parent.PlayerData)
 
 local HallOfFame = {}
@@ -26,8 +29,8 @@ local BOARDS = GameConfig.Leaderboards.Boards
 local model: Model? = nil
 local joined = {} -- [player] = order they joined in
 local joinCount = 0
-local shown = {} -- [board index] = { UserId, Text }
-local avatars = {} -- [user id] = a frozen statue to clone (one fetch per player)
+local shown = {} -- [board index] = { UserId, Text, Pet }
+local carved = {} -- [creature id] = a frozen statue to clone
 
 -- Where statue i stands: its ground frame, facing the plaza's centre.
 local function spotOf(i: number): CFrame
@@ -37,96 +40,60 @@ local function spotOf(i: number): CFrame
 	return CFrame.lookAt(position, Vector3.new(0, WorldShapes.PlazaTop, 0))
 end
 
--- Turns an avatar into frosted ice: every part anchored and see-through ice blue, textures and clothes gone, the face
--- kept faintly (a frosted carving), nothing that moves, sounds or scripts.
-local REMOVE = { Shirt = true, Pants = true, ShirtGraphic = true, SurfaceAppearance = true, Script = true, LocalScript = true,
-	Sound = true, ParticleEmitter = true, Fire = true, Smoke = true, Sparkles = true, Trail = true, Beam = true,
-	PointLight = true, SpotLight = true, SurfaceLight = true, ForceField = true, BillboardGui = true }
-local function frost(avatar: Model)
-	for _, d in avatar:GetDescendants() do
+-- Turns a built pet into frosted ice: every part that shows anchored, opaque Ice in one pale shade (the eyes a deeper
+-- blue, so the face still reads), textures, glow, effects and anything hidden gone; nothing touches it.
+local REMOVE = { SurfaceAppearance = true, Decal = true, Texture = true, Script = true, LocalScript = true, Sound = true,
+	ParticleEmitter = true, Fire = true, Smoke = true, Sparkles = true, Trail = true, Beam = true, PointLight = true,
+	SpotLight = true, SurfaceLight = true, Highlight = true, BillboardGui = true }
+local EYES = { EY = true, PU = true, IR = true }
+local SMOOTH = { "TopSurface", "BottomSurface", "FrontSurface", "BackSurface", "LeftSurface", "RightSurface" }
+local function frost(statue: Model)
+	for _, d in statue:GetDescendants() do
 		if REMOVE[d.ClassName] then
 			d:Destroy()
 		end
 	end
-	-- an accessory's handle onto the body by its weld (a model built from a description, out of the Workspace, has the
-	-- welds but its handles where they were made: anchored as they are, they'd float hundreds of studs away)
-	for _, weld in avatar:GetDescendants() do
-		if weld:IsA("Weld") and weld.Part0 and weld.Part1 then
-			if weld.Part0.Parent and weld.Part0.Parent:IsA("Accessory") then
-				weld.Part0.CFrame = weld.Part1.CFrame * weld.C1 * weld.C0:Inverse()
-			elseif weld.Part1.Parent and weld.Part1.Parent:IsA("Accessory") then
-				weld.Part1.CFrame = weld.Part0.CFrame * weld.C0 * weld.C1:Inverse()
-			end
-		end
-	end
-	for _, d in avatar:GetDescendants() do
+	for _, d in statue:GetDescendants() do
 		if d:IsA("BasePart") then
+			if d.Transparency >= 1 and d ~= statue.PrimaryPart then
+				d:Destroy()
+				continue
+			end
 			d.Anchored = true
 			d.CanCollide, d.CanQuery, d.CanTouch = false, false, false
-			d.Material = Enum.Material.Glass
-			d.Color = SETTINGS.Ice
-			d.Transparency = if d.Name == "HumanoidRootPart" then 1 else SETTINGS.IceTransparency
-			d.Reflectance = 0.08
+			d.Material = Enum.Material.Ice
+			d.Color = if EYES[d.Name] then SETTINGS.Eyes else SETTINGS.Ice
+			d.Reflectance = 0.05
 			if d:IsA("MeshPart") then
 				d.TextureID = ""
+			else
+				for _, face in SMOOTH do
+					d[face] = Enum.SurfaceType.Smooth
+				end
 			end
-		elseif d:IsA("SpecialMesh") then
-			d.TextureId = ""
-			d.VertexColor = Vector3.new(SETTINGS.Ice.R, SETTINGS.Ice.G, SETTINGS.Ice.B)
-		elseif d:IsA("Decal") then
-			d.Color3 = Color3.fromRGB(70, 110, 160) -- (the face: a frosted carving)
-			d.Transparency = 0.35
 		end
 	end
-	local humanoid = avatar:FindFirstChildOfClass("Humanoid")
-	if humanoid then
-		humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
-		humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
-		humanoid:Destroy() -- (every part is anchored: the statue holds its shape)
-	end
-	avatar.Name = "Statue"
+	statue.Name = "Statue"
 end
 
-local function avatarOf(player: Player): Model?
-	local userId = player.UserId
-	if avatars[userId] then
-		return avatars[userId]:Clone()
-	end
-	-- their avatar's description: from Roblox, else the one their character wears (Studio's test players)
-	local description = nil
-	local found, fromRoblox = pcall(Players.GetHumanoidDescriptionFromUserIdAsync, Players, userId)
-	if found then
-		description = fromRoblox
-	else
-		local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-		local applied, worn = false, nil
-		if humanoid then
-			applied, worn = pcall(humanoid.GetAppliedDescription, humanoid)
+-- The frozen statue of a creature (one carving per creature: every pedestal with it shares the meshes).
+local function statueOf(creatureId: string): Model?
+	if carved[creatureId] == nil then
+		local ok, built = pcall(PetLooks.Build, creatureId, CFrame.identity, "Silhouette", { Strip = true })
+		if ok and built then
+			frost(built)
+			-- sized to the pedestal: Statue.Height tall at most, Statue.Width across at most
+			local _, size = built:GetBoundingBox()
+			local fit = math.min(SETTINGS.Statue.Height / size.Y, SETTINGS.Statue.Width / math.max(size.X, size.Z))
+			built:ScaleTo(built:GetScale() * fit)
+			carved[creatureId] = built
+		else
+			warn(`[World] Hall of Fame: no statue for {creatureId}: {built}`)
+			carved[creatureId] = false
 		end
-		description = if applied then worn else nil
 	end
-	local avatar = nil
-	if description then
-		local made, model = pcall(Players.CreateHumanoidModelFromDescriptionAsync, Players, description, Enum.HumanoidRigType.R6)
-		avatar = if made then model else nil
-	end
-	if not avatar then
-		-- (a failed request: their character as it is)
-		local character = player.Character
-		if not character then
-			return nil
-		end
-		local archivable = character.Archivable
-		character.Archivable = true
-		avatar = character:Clone()
-		character.Archivable = archivable
-	end
-	if not avatar then
-		return nil
-	end
-	frost(avatar)
-	avatars[userId] = avatar
-	return avatar:Clone()
+	local statue = carved[creatureId]
+	return if statue then statue:Clone() else nil
 end
 
 local function plate(pedestal: BasePart, title: string, name: string, value: string?)
@@ -167,7 +134,17 @@ local function pedestalOf(i: number): (Model, BasePart)
 	return holder, holder:FindFirstChild("Pedestal") :: BasePart
 end
 
-local function setStatue(i: number, player: Player?, value: number)
+local function crystal(holder: Model, top: CFrame)
+	local model = Instance.new("Model")
+	model.Name = "Crystal"
+	for k, shard in { { 1.4, 4.4, 0, 0 }, { 1, 3, 0.9, 28 }, { 0.9, 2.6, -0.9, -30 } } do
+		WorldShapes.Part(model, "Shard" .. k, Vector3.new(shard[1], shard[2], shard[1]),
+			top * CFrame.new(shard[3], shard[2] / 2 - 0.2, 0) * CFrame.Angles(0, math.rad(40 * k), math.rad(shard[4])), SETTINGS.Ice, Enum.Material.Ice)
+	end
+	model.Parent = holder
+end
+
+local function setStatue(i: number, player: Player?, value: number, creatureId: string?)
 	local holder, pedestal = pedestalOf(i)
 	local board = BOARDS[i]
 	for _, child in holder:GetChildren() do
@@ -176,25 +153,20 @@ local function setStatue(i: number, player: Player?, value: number)
 		end
 	end
 	local top = spotOf(i) * CFrame.new(0, SETTINGS.Pedestal.Size.Y + SETTINGS.Pedestal.Cap, 0)
-	local avatar = player and avatarOf(player)
-	if player and avatar then
-		avatar:ScaleTo(avatar:GetScale() * SETTINGS.Scale)
-		-- feet on the pedestal: the avatar's pivot (its root) at the right height over the bottom of its box
-		avatar:PivotTo(top)
-		local box, size = avatar:GetBoundingBox()
+	local statue = creatureId and statueOf(creatureId)
+	if statue then
+		-- standing on the pedestal, facing the plaza: its pivot moved so the bottom of its box is on the top
+		statue:PivotTo(top)
+		local box, size = statue:GetBoundingBox()
 		local bottom = box.Position.Y - size.Y / 2
-		avatar:PivotTo(top + Vector3.new(0, top.Position.Y - bottom, 0))
-		avatar.Parent = holder
+		statue:PivotTo(top + Vector3.new(0, top.Position.Y - bottom, 0))
+		statue.Parent = holder
+	else
+		crystal(holder, top)
+	end
+	if player then
 		plate(pedestal, board.Title, player.DisplayName, NumberFormat.Short(value))
 	else
-		local crystal = Instance.new("Model")
-		crystal.Name = "Crystal"
-		for k, shard in { { 1.4, 4.4, 0, 0 }, { 1, 3, 0.9, 28 }, { 0.9, 2.6, -0.9, -30 } } do
-			local p = WorldShapes.Part(crystal, "Shard" .. k, Vector3.new(shard[1], shard[2], shard[1]),
-				top * CFrame.new(shard[3], shard[2] / 2 - 0.2, 0) * CFrame.Angles(0, math.rad(40 * k), math.rad(shard[4])), SETTINGS.Ice, Enum.Material.Glass)
-			p.Transparency = 0.15
-		end
-		crystal.Parent = holder
 		plate(pedestal, board.Title, "Be the first!", nil)
 	end
 end
@@ -228,21 +200,24 @@ function HallOfFame.Refresh()
 		end
 		local entries = {}
 		local byId = {}
+		local pets = {} -- [user id] = their best pet's creature id
 		for _, player in Players:GetPlayers() do
 			local data = PlayerData.IsReady(player) and PlayerData.Get(player)
 			if data then
 				local value = tonumber(data[board.Field]) or 0
 				table.insert(entries, { UserId = player.UserId, Value = value, Joined = joined[player] or math.huge })
 				byId[player.UserId] = player
+				pets[player.UserId] = WorldDressingRules.StatuePet(data.Pets)
 			end
 		end
 		local top = WorldDressingRules.TopEntry(entries)
 		local userId = if top then top.UserId else 0
 		local text = if top then NumberFormat.Short(top.Value) else ""
+		local pet = if top then pets[top.UserId] else nil
 		local now = shown[i]
-		if not now or now.UserId ~= userId then
-			shown[i] = { UserId = userId, Text = text }
-			setStatue(i, top and byId[top.UserId], if top then top.Value else 0)
+		if not now or now.UserId ~= userId or now.Pet ~= pet then
+			shown[i] = { UserId = userId, Text = text, Pet = pet }
+			setStatue(i, top and byId[top.UserId], if top then top.Value else 0, pet)
 		elseif now.Text ~= text and top then
 			now.Text = text
 			local _, pedestal = pedestalOf(i)
@@ -257,7 +232,7 @@ function HallOfFame.Shown(): { string }
 	for i, board in BOARDS do
 		local entry = shown[i]
 		local player = entry and Players:GetPlayerByUserId(entry.UserId)
-		table.insert(lines, `{board.Id}: {if player then player.DisplayName .. " (" .. entry.Text .. ")" else "nobody yet"}`)
+		table.insert(lines, `{board.Id}: {if player then player.DisplayName .. " (" .. entry.Text .. "), their " .. tostring(entry.Pet or "no pet yet") else "nobody yet"}`)
 	end
 	return lines
 end
@@ -274,10 +249,12 @@ function HallOfFame.Start(root: Folder)
 	end
 	Players.PlayerRemoving:Connect(function(player)
 		joined[player] = nil
-		avatars[player.UserId] = nil
 		task.delay(1, HallOfFame.Refresh) -- (gone: the next best takes the pedestal)
 	end)
 	task.spawn(function()
+		-- (the giants' templates: PetService copies them to ReplicatedStorage at start; without them a giant's statue
+		-- would be its old part-built stand-in)
+		ReplicatedStorage:WaitForChild("PetTemplates", 10)
 		while true do
 			local ok, err = pcall(HallOfFame.Refresh)
 			if not ok then

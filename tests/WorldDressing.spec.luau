@@ -197,6 +197,11 @@ return function(sources)
 	check(#Rules.WanderPets(pets, {}, 0) == 0, "a count of 0: nobody")
 
 	-- the Hall of Fame's pick
+	-- the statue: their best pet (PetRules' order)
+	check(Rules.StatuePet({}) == nil and Rules.StatuePet(nil) == nil, "no pets: no pet statue")
+	check(Rules.StatuePet({ { Uid = "a", CreatureId = "SnowBunny" }, { Uid = "b", CreatureId = "SpiritWhale" }, { Uid = "c", CreatureId = "SnowBunny" } }) == "SpiritWhale",
+		"the statue is their strongest pet (the Glacier Titan over a Snow Bunny)")
+	check(Rules.StatuePet({ { Uid = "a", CreatureId = "SnowBunny" }, "junk", { CreatureId = 5 } }) == "SnowBunny", "unreadable pets are skipped")
 	check(Rules.TopEntry({}) == nil, "nobody: no statue")
 	check(Rules.TopEntry({ { UserId = 1, Value = 0, Joined = 1 } }) == nil, "nobody above 0: no statue")
 	local top = Rules.TopEntry({ { UserId = 1, Value = 10, Joined = 5 }, { UserId = 2, Value = 30, Joined = 9 }, { UserId = 3, Value = 30, Joined = 2 } })
