@@ -311,7 +311,21 @@ return function(sources)
 	end
 	for name, id in beside.SwingTuning.AnimationIds do
 		check(type(id) == "number" and id > 0 and id % 1 == 0, `SwingTuning: {name}'s animation id is an asset id`)
+		check(SwingConfig.R15[name] ~= nil, `SwingTuning: {name} is one of the swings' animations`)
 	end
+	-- step 13 (2026-12-10): every animation uploaded; the 24 variants keep their old upload as the fallback
+	local animations, olds = 0, 0
+	for name in SwingConfig.R15 do
+		animations += 1
+		check((beside.SwingTuning.AnimationIds[name] or 0) > 0 and SwingConfig.AnimationIds.R15[name] == beside.SwingTuning.AnimationIds[name],
+			`{name}: its upload is the one SwingConfig plays`)
+	end
+	for name, id in SwingConfig.AnimationIds.Old do
+		olds += 1
+		check(id > 0 and id ~= SwingConfig.AnimationIds.R15[name], `{name}: its old upload is a fallback, not the new one`)
+	end
+	check(animations == 73 and olds == 24, `73 animations uploaded (the variants Light and Heavy, chops, finishers, stances, holds), 24 old fallbacks ({animations}, {olds})`)
+	check(SwingConfig.StudioBuildsPoses == false, "Studio plays the uploads (the poses are uploaded)")
 
 	-- Apply: a change moves the swing's times and retimes its poses; the rest of the swing stays as it was
 	local lab = loadSwingConfig()

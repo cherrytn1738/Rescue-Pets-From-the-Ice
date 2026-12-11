@@ -8,7 +8,10 @@ name AudioConfig doesn't list, or an entry without an id, plays nothing.
                                whether it played (false in its Cooldown), and the Sound (not for Layers).
  * Audio.Fade(sound, seconds)  fades a Sound Audio.Play returned out and stops it (left alone if it has
                                been played again meanwhile: the swing's voice cap and fast-rate cut-off).
- * Audio.Preload()             loads every sound up front (done when a client starts).
+ * Audio.Preload()             loads every sound up front (done when a client starts). A file that fails to load (still
+                               in moderation, or refused) is never picked again: a cue plays its other files.
+ * Audio.Loaded(name) -> boolean   at least one of the cue's files has loaded (false until the preload has heard back):
+                               the swing's sounds check it, and play today's Tap in place of a cue that can't sound.
  * Audio.Stop(name, seconds?)  stops a playing 2D cue (fading over seconds).
  * Audio.Hush(seconds)         no sound effect starts for that long (the grand reveal's silence).
  * Audio.PlayAt(name, where, options?)   a sound effect at a point or part in the world (3D; louder near). options:
@@ -98,10 +101,36 @@ local function idsOf(entry): { string }
 	return if type(entry.Id) == "string" and entry.Id ~= "" then { entry.Id } else {}
 end
 
+-- What the preload heard back for each file: [asset number] = Enum.AssetFetchStatus (Audio.Preload).
+local fetched = {}
+local function assetNumber(soundId: string): string
+	return string.match(soundId, "%d+") or soundId
+end
+local function failed(soundId: string): boolean
+	local status = fetched[assetNumber(soundId)]
+	return status == Enum.AssetFetchStatus.Failure or status == Enum.AssetFetchStatus.TimedOut
+end
+-- The variants that may play: every one but those that failed to load.
+local function playableIds(entry): { string }
+	local ids = idsOf(entry)
+	for _, soundId in ids do
+		if failed(soundId) then
+			local kept = {}
+			for _, other in ids do
+				if not failed(other) then
+					table.insert(kept, other)
+				end
+			end
+			return kept
+		end
+	end
+	return ids
+end
+
 local lastVariant = {} -- [name] = the variant played last (the next one differs)
 local shuffleBags = {} -- [cue name] = a SoundRules.ShuffleNext bag
 local function pickId(name: string, entry): string?
-	local ids = idsOf(entry)
+	local ids = playableIds(entry)
 	if #ids == 0 then
 		return nil
 	end
@@ -304,8 +333,23 @@ function Audio.Preload()
 		end
 	end
 	task.spawn(function()
-		pcall(ContentProvider.PreloadAsync, ContentProvider, sounds)
+		pcall(ContentProvider.PreloadAsync, ContentProvider, sounds, function(contentId: string, status: Enum.AssetFetchStatus)
+			fetched[assetNumber(contentId)] = status
+		end)
 	end)
+end
+
+function Audio.Loaded(name: string): boolean
+	local entry = cue(name)
+	if not entry then
+		return false
+	end
+	for _, soundId in idsOf(entry) do
+		if fetched[assetNumber(soundId)] == Enum.AssetFetchStatus.Success then
+			return true
+		end
+	end
+	return false
 end
 
 -- where: a BasePart (the sound follows it) or a Vector3.

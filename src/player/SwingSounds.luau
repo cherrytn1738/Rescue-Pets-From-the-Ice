@@ -3,8 +3,10 @@ SwingSounds (client): your swing's sounds (store-assets/visual-review/swings/SWI
 Audio so the Sound effects volume applies. Style A (AudioConfig.Swing): an unpitched impact (the family's thock and
 crunch), the family's marimba note (the only layer the Rhythm Streak's scale pitches), a low-mid thump on heavier
 tiers, a quiet tiny-bell sparkle. Levels, pitches and the fast-rate rules: AudioConfig.Swing and SoundRules' swing
-rules; the tier's pitch and body level: SwingRules.Curve. Each cue plays nothing until its files are uploaded
-(AudioConfig.SwingFiles); until the family's impact is, Contact answers false and TapFeedback plays today's Tap.
+rules; the tier's pitch and body level: SwingRules.Curve. Each cue plays only once one of its files has loaded
+(AudioConfig.SwingFiles, Audio.Loaded: not before the preload has heard back, never one still in moderation or
+refused); until the family's impact can, Contact answers false and TapFeedback plays today's Tap, so a swing is
+never silent.
  * SwingSounds.Whoosh(familyName, tier, chop?, rate?)   at the strike's start (PickSwing): the family's whoosh, lower
                                           and longer by the tier's weight; from the fast rate only every other swing,
                                           quieter (SoundRules.WhooshGate); a fast chop's a little higher and quieter
@@ -22,8 +24,8 @@ rules; the tier's pitch and body level: SwingRules.Curve. Each cue plays nothing
                                           with the bloom (and the big one's shimmer)
  * SwingSounds.Other(familyName, tier, at)   another player's contact (section 11): their family's impact only,
                                           AudioConfig.Swing.Others.Db quieter, 3D at the contact (gone by its RollOffMax);
-                                          the old Tap until it's uploaded
- * SwingSounds.Ready(familyName) -> boolean   the family's impact can play (uploaded)
+                                          the old Tap until it can play
+ * SwingSounds.Ready(familyName) -> boolean   the family's impact can play (uploaded and loaded)
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -42,7 +44,7 @@ local noteVoices = SoundRules.Voices(MIX.Note.Voices)
 
 local function ready(cueName: string): boolean
 	local entry = AudioConfig.Sfx[cueName]
-	return entry ~= nil and entry.Ids ~= nil and #entry.Ids > 0
+	return entry ~= nil and entry.Ids ~= nil and #entry.Ids > 0 and Audio.Loaded(cueName)
 end
 
 function SwingSounds.Ready(familyName: string?): boolean

@@ -45,9 +45,13 @@ into the generated block below by `python tools/swing_design/specs.py luau`. Eas
 Cubic runs In and Out the wrong way round).
 
 AnimationIds: the uploaded Animation assets (group 921449746), made from these poses by
-tools/make_swing_animations.py and uploaded with tools/upload_models.py; 0 = not uploaded yet. The uploads are still the
-old poses until they're uploaded again: in Studio, StudioBuildsPoses plays every animation built from the poses here
-(SwingAnimations.Register, your screen only). An R6 avatar or a missing id plays the default tool slash instead.
+tools/make_swing_animations.py and uploaded with tools/upload_models.py. The swings' uploads (every one of the 73,
+2026-12-10) are in SwingTuning.AnimationIds, which replace AnimationIds.R15's entries at load; AnimationIds.Old keeps
+the earlier uploads (the old poses of the 24 variants) as each one's fallback, played if its new upload fails to load
+(PickSwing, ToolFX: ContentProvider's preload). An R6 avatar, or a variant with neither, plays the default tool slash;
+a missing fast chop, finisher, Heavy set, stance or hold leaves it out (a single swing, the Light set, no stance).
+In Studio, StudioBuildsPoses (off) plays every animation built from the poses here instead (SwingAnimations.Register,
+your screen only): for poses changed since the last upload.
 ]]
 local SwingConfig = {}
 
@@ -56,9 +60,9 @@ SwingConfig.DefaultSlashContact = 0.15 -- an R6 avatar's default tool slash (no 
 SwingConfig.StanceWhenSlowerThan = 0.5 -- studs/s: the stance (pelvis and knees) plays only while (nearly) standing still
 SwingConfig.HoldFade = 0.15 -- the hold's blend in and out as a tool is taken out or put away
 SwingConfig.EasingStyle = "CubicV2" -- Enum.PoseEasingStyle for every keyframe (SwingAnimations.Build)
--- Studio: play the animations built from these poses (registered, your screen only) in place of the uploads, which are
--- the old poses until the swings are uploaded again.
-SwingConfig.StudioBuildsPoses = true
+-- Studio: play the animations built from these poses (registered, your screen only) in place of the uploads: only
+-- while poses changed since the last upload are being tried (the uploads of 2026-12-10 are the poses here).
+SwingConfig.StudioBuildsPoses = false
 -- the swing trail (a sword's slash): mostly plain colour, the tier's spark colour (added light vanishes against snow)
 SwingConfig.Trail = { Lifetime = 0.16, Transparency = { 0.1, 1 }, WidthScale = { 1, 0.3 }, LightEmission = 0.1, AfterImpact = 0.08 }
 SwingConfig.BitSpin = { Speed = 40, Seconds = 0.45 } -- a drill bit's spin on the hit (radians/s, slowing to a stop)
@@ -1781,7 +1785,8 @@ SwingConfig.R15Parents = {
 }
 
 SwingConfig.AnimationIds = {
-	-- store-assets/animations/upload_manifest.json (group 921449746): the OLD poses, until the swings are uploaded again
+	-- the OLD poses (uploaded by 2026-12-03, group 921449746): SwingTuning.AnimationIds replaces them at load with the
+	-- swings' uploads, and AnimationIds.Old keeps them as the fallback
 	R15 = {
 		Overhead = 106668462275845, FromLeft = 110464574897720, FromRight = 111143080137346,
 		Slam = 112147726668578, SlamRight = 82847729121210,
@@ -1795,7 +1800,7 @@ SwingConfig.AnimationIds = {
 		SlashRightHeavy = 130658263772823, SlashLeftHeavy = 107713744184930,
 		SlashOverheadHeavy = 73633798246627, ThrustHeavy = 94581749513310,
 		ThrustLowHeavy = 133898367206247,
-		-- (the holds <Family>Hold and the stances <Variant>Stance, <Variant>HeavyStance: not uploaded yet)
+		-- (the holds, stances, fast chops and finishers: only in SwingTuning.AnimationIds)
 	},
 }
 
@@ -1989,6 +1994,7 @@ local tuningModule = if typeof(parent) == "Instance" then parent:FindFirstChild(
 	elseif type(parent) == "table" then parent.SwingTuning -- (a spec's stand-in for ReplicatedStorage)
 	else nil
 local SwingTuning = if tuningModule then require(tuningModule) else { Values = {}, AnimationIds = {} }
+SwingConfig.AnimationIds.Old = table.clone(SwingConfig.AnimationIds.R15) -- (each one's fallback: see AnimationIds)
 for name, id in SwingTuning.AnimationIds or {} do
 	SwingConfig.AnimationIds.R15[name] = id -- (an animation rebuilt from tuned poses: its new upload)
 end

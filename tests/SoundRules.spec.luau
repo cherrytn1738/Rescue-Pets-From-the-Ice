@@ -230,6 +230,9 @@ return function(sources)
 		end
 	end
 	check(impacts == 5 and files == 32, "32 uploads: 5 families' impacts, whooshes and notes, and the shared layers")
+	for cueName, names in AudioConfig.SwingFiles do
+		check(#AudioConfig.Sfx[cueName].Ids == #names, `{cueName}: every file uploaded (an id each)`)
+	end
 	for _, family in { "Pick", "Hammer", "Axe", "Sword", "Spear" } do
 		check(AudioConfig.SwingFiles["Whoosh" .. family] and AudioConfig.SwingFiles["Impact" .. family] and AudioConfig.SwingFiles["Note" .. family],
 			`{family}: its own whoosh, impact and marimba note`)

@@ -151,6 +151,40 @@ local Files = {
 	-- the daily calendar: the checkmark's stamp and the days 6-7 fanfare (make_sfx.py daily_stamp, daily_fanfare; original)
 	DailyStamp = id(72379580473229),
 	DailyFanfare = id(119771525811872),
+	-- the swings, style A (SWING_SPEC.md sections 13 and 14; AudioConfig.Swing below): synthesised by tools/make_sfx.py into
+	-- store-assets/audio/<Name>.ogg, uploaded as group 921449746 on 2026-12-10 (store-assets/audio/upload_manifest.json)
+	WhooshPick = id(77521046049247), -- make_sfx.py whoosh("Pick"); original, licence: the game's own
+	WhooshHammer = id(139478166471640), -- make_sfx.py whoosh("Hammer"); original, licence: the game's own
+	WhooshAxe = id(124401879857890), -- make_sfx.py whoosh("Axe"); original, licence: the game's own
+	WhooshSword = id(140266210208069), -- make_sfx.py whoosh("Sword"); original, licence: the game's own
+	WhooshSpear = id(107422513057926), -- make_sfx.py whoosh("Spear"); original, licence: the game's own
+	ImpactPick1 = id(89292533595660), -- make_sfx.py swing_impact("Pick", 1); original, licence: the game's own
+	ImpactPick2 = id(118605857801844), -- make_sfx.py swing_impact("Pick", 2); original, licence: the game's own
+	ImpactPick3 = id(121032052924169), -- make_sfx.py swing_impact("Pick", 3); original, licence: the game's own
+	ImpactHammer1 = id(76315645136071), -- make_sfx.py swing_impact("Hammer", 1); original, licence: the game's own
+	ImpactHammer2 = id(87339771866335), -- make_sfx.py swing_impact("Hammer", 2); original, licence: the game's own
+	ImpactHammer3 = id(75205443155960), -- make_sfx.py swing_impact("Hammer", 3); original, licence: the game's own
+	ImpactAxe1 = id(105272296779829), -- make_sfx.py swing_impact("Axe", 1); original, licence: the game's own
+	ImpactAxe2 = id(106726701146210), -- make_sfx.py swing_impact("Axe", 2); original, licence: the game's own
+	ImpactAxe3 = id(96638776937399), -- make_sfx.py swing_impact("Axe", 3); original, licence: the game's own
+	ImpactSword1 = id(123514484975038), -- make_sfx.py swing_impact("Sword", 1); original, licence: the game's own
+	ImpactSword2 = id(118887150945039), -- make_sfx.py swing_impact("Sword", 2); original, licence: the game's own
+	ImpactSword3 = id(115277883945744), -- make_sfx.py swing_impact("Sword", 3); original, licence: the game's own
+	ImpactSpear1 = id(111775881174732), -- make_sfx.py swing_impact("Spear", 1); original, licence: the game's own
+	ImpactSpear2 = id(117382239526856), -- make_sfx.py swing_impact("Spear", 2); original, licence: the game's own
+	ImpactSpear3 = id(117005836795372), -- make_sfx.py swing_impact("Spear", 3); original, licence: the game's own
+	NotePick = id(75828069684366), -- make_sfx.py swing_note("Pick"); original, licence: the game's own
+	NoteHammer = id(126886245414247), -- make_sfx.py swing_note("Hammer"); original, licence: the game's own
+	NoteAxe = id(101671070096722), -- make_sfx.py swing_note("Axe"); original, licence: the game's own
+	NoteSword = id(85706401448861), -- make_sfx.py swing_note("Sword"); original, licence: the game's own
+	NoteSpear = id(127812339123700), -- make_sfx.py swing_note("Spear"); original, licence: the game's own
+	SwingBody = id(75599504107671), -- make_sfx.py swing_body; original, licence: the game's own
+	SwingSparkle1 = id(94103091702762), -- make_sfx.py swing_sparkle(1); original, licence: the game's own
+	SwingSparkle2 = id(104413633669335), -- make_sfx.py swing_sparkle(2); original, licence: the game's own
+	FinisherWhoosh = id(98612203964779), -- make_sfx.py finisher_whoosh; original, licence: the game's own
+	FinisherImpact = id(115036848295131), -- make_sfx.py finisher_impact; original, licence: the game's own
+	CrescendoBloom = id(87866886750781), -- make_sfx.py crescendo_bloom; original, licence: the game's own
+	CrescendoShimmer = id(94608053673074), -- make_sfx.py crescendo_shimmer; original, licence: the game's own
 }
 AudioConfig.Files = Files
 
@@ -316,9 +350,9 @@ end
 -- thump on heavier tiers, a quiet tiny-bell sparkle after the hit. Original, made for this game by tools/make_sfx.py
 -- (swing_impact, swing_note, swing_body, swing_sparkle, finisher_whoosh, finisher_impact, crescendo_bloom,
 -- crescendo_shimmer; any layer can be a recording instead: store-assets/audio/recordings/README.md) into
--- store-assets/audio/<Name>.ogg; licence: the game's own. NOT UPLOADED YET (the swings' step 13, after the developer
--- approves the preview pack in store-assets/visual-review/swings-preview/sound-final/): until a cue's files are in
--- Files, it plays nothing and your contact plays today's Tap instead.
+-- store-assets/audio/<Name>.ogg; licence: the game's own. Uploaded as the group on 2026-12-10 (their ids are in Files,
+-- each with its generator). A cue plays only the files that have loaded (Audio.Loaded: a file still in moderation, or
+-- refused, never plays); with none loaded, your contact plays today's Tap instead, so a swing is never silent.
 -- Every note is on C (do: each family's Note file is a C), so the streak's notes and the Crescendo's chords are the
 -- note file at 2^(semitones/12). Levels are dB from Reference (the Sound.Volume of 0 dB: the impact's -4 dB is today's
 -- tap, 0.4).

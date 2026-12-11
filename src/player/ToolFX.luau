@@ -272,10 +272,12 @@ end
 
 -- Other players' swings, through their Animator -------------------------------------------------------------
 
-local variantOf = {} -- [animation id] = variant name
-for name, id in SwingConfig.AnimationIds.R15 do
-	if id > 0 then
-		variantOf["rbxassetid://" .. id] = name
+local variantOf = {} -- [animation id] = variant name (the new uploads, and the old ones a player falls back on: PickSwing)
+for _, list in { SwingConfig.AnimationIds.Old, SwingConfig.AnimationIds.R15 } do
+	for name, id in list do
+		if id > 0 then
+			variantOf["rbxassetid://" .. id] = name
+		end
 	end
 end
 -- Studio: the animations every client builds from the poses (SwingAnimations.StudioBuilt: the same ids everywhere)

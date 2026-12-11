@@ -22,8 +22,11 @@ replicate from its owner). The plan is store-assets/visual-review/swings/SWING_S
    hit, the feet planted) only while the character is (nearly) standing still, so walking legs stay free.
  * The hold: while the tool is held, its family's <Family>Hold loops (the right arm only, Movement priority: over the
    default tool hold, under the swings), so every swing starts and ends exactly where the arm already is.
- * Studio: with SwingConfig.StudioBuildsPoses every animation is built from SwingConfig's poses and registered
-   (SwingAnimations.Register, your screen only) in place of the uploads, which are the old poses until uploaded again.
+ * The uploads (SwingConfig.AnimationIds): each animation's new upload, unless ContentProvider's preload says it failed
+   to load (still in moderation, or refused): then its old upload (AnimationIds.Old: the 24 variants' old poses), or
+   none (see below). A failure heard after the tracks were made rebuilds them, so a swing never plays blank.
+ * Studio: with SwingConfig.StudioBuildsPoses (off) every animation is built from SwingConfig's poses and registered
+   (SwingAnimations.Register, your screen only) in place of the uploads: for poses changed since the last upload.
  * At the contact: the hit-stop (section 5: the swing and its stance freeze on the contact pose for the family's
    HitStop, longer by tier: SwingRules.Curve; the next click waiting starts once it's over), the camera nudge along the
    variant's strike direction with a roll kick (Effects.Nudge: none with reduced effects) and a drill's bit spinning
@@ -41,13 +44,15 @@ replicate from its owner). The plan is store-assets/visual-review/swings/SWING_S
    and hit.Finisher = true; its own whoosh (SwingSounds.FinisherWhoosh) at the strike's start.
  * Swords and the magical tools draw a trail during the slash (ToolFX.Trail: the tool's SwingTrail, in the tier's
    spark colour; not with reduced effects). Other players see both through ToolFX too.
- * An R6 avatar, or a variant with no uploaded animation, gets the default tool slash instead (its contact
-   SwingConfig.DefaultSlashContact after the click).
+ * An R6 avatar, or a variant with no animation that loads, gets the default tool slash instead (its contact
+   SwingConfig.DefaultSlashContact after the click); a missing Heavy set plays the Light one, missing fast chops play
+   single swings, a missing finisher the next variant, a missing stance or hold nothing.
  * Studio only, for the Swing Lab (SwingLab.client): PickSwing.SetAnimations({ [name] = temporary id }) plays those
    animations in place of the uploaded ones (poses being tuned: SwingAnimations.Register); PickSwing.SetTimeScale(k)
    plays everything k times as fast (0.25: slow motion: the swing, its contact, the nudge and the trail);
    PickSwing.ForceVariant(name?) plays only that variant (blended with its Heavy set by the tier; nil: they take turns).
 ]]
+local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -81,6 +86,22 @@ local function studioBuilds()
 	return SwingAnimations.StudioBuilt()
 end
 
+-- What the preload heard back for each uploaded animation: [asset number] = Enum.AssetFetchStatus.
+local fetched = {}
+local function failed(id: number?): boolean
+	local status = id and fetched[tostring(id)]
+	return status == Enum.AssetFetchStatus.Failure or status == Enum.AssetFetchStatus.TimedOut
+end
+-- An animation's upload to play: its new one, else its old one, unless the preload heard it failed (nil: none).
+local function uploadedId(name: string): number?
+	for _, id in { SwingConfig.AnimationIds.R15[name], SwingConfig.AnimationIds.Old[name] } do
+		if id and id > 0 and not failed(id) then
+			return id
+		end
+	end
+	return nil
+end
+
 local function tracksFor(character: Model)
 	if loaded and loaded.character == character then
 		return loaded.tracks
@@ -91,8 +112,9 @@ local function tracksFor(character: Model)
 		return nil
 	end
 	local ids = {}
-	for name, id in SwingConfig.AnimationIds.R15 do
-		if id > 0 then
+	for name in SwingConfig.AnimationIds.R15 do
+		local id = uploadedId(name)
+		if id then
 			ids[name] = "rbxassetid://" .. id
 		end
 	end
@@ -432,6 +454,35 @@ player.CharacterAdded:Connect(watchCharacter)
 if player.Character then
 	watchCharacter(player.Character)
 end
+
+-- Every upload (new and old) preloaded once; one that fails to load is left out from then on (uploadedId), and the
+-- tracks made before the preload heard back are made again without it.
+task.spawn(function()
+	local animations = {}
+	for _, list in { SwingConfig.AnimationIds.R15, SwingConfig.AnimationIds.Old } do
+		for _, id in list do
+			if id > 0 then
+				local animation = Instance.new("Animation")
+				animation.AnimationId = "rbxassetid://" .. id
+				table.insert(animations, animation)
+			end
+		end
+	end
+	pcall(ContentProvider.PreloadAsync, ContentProvider, animations, function(contentId: string, status: Enum.AssetFetchStatus)
+		fetched[string.match(contentId, "%d+") or contentId] = status
+	end)
+	local any = false
+	for name, id in SwingConfig.AnimationIds.R15 do
+		if failed(id) then
+			any = true
+			warn(`[Swing] the {name} animation didn't load (in moderation?): {if uploadedId(name) then "its old upload" else "left out"} meanwhile`)
+		end
+	end
+	if any then
+		loaded = nil -- (the tracks are made again, without the ones that failed)
+		refreshHold()
+	end
+end)
 
 -- A click: swing now, or wait for the swing in progress to reach its contact. onContact(hit) runs at this click's
 -- contact. final(), if given, is asked as the swing starts: true plays the finisher. options.Auto: Auto Pick's swing
