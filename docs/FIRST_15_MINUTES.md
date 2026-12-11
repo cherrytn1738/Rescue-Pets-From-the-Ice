@@ -1,0 +1,92 @@
+# A new player's first 15 minutes
+
+A report only: no gameplay was changed. Played on 2026-12-11 in Studio, as a brand-new player.
+
+## How it was played
+
+- **Fresh Player mode** (`StudioFreshPlayer`): a new save, the account's owned passes ignored, and no debug or admin windows.
+- **The Christmas event was on** and the calendar was on 11 December, so Present Blocks, Santa hats and the advent calendar's "!" were all live.
+- **The player was a script in the Play client**, following the tutorial as a player would. Its habits:
+  - **Tapping:** at 4-6 taps a second through TapInput's Studio-only `VideoTap` (the real tap path: swing, contact, the 10-a-second cap). It tapped in stretches of 8-20 s with 1-4 s pauses, and a 6-12 s pause every fourth stretch.
+  - **Tutorial:** it pressed PLOT at the start, bought the Ice Pick Post when the tutorial asked, and equipped the pet when asked.
+  - **Rewards:** it claimed the daily reward 15 s after the tutorial and pressed GO! for the first Ice Comet.
+  - **Shopping:** roughly every 45-60 s it bought up to 4 things, tools first, then the cheapest. This is a cautious player who never presses x10 or Max, and it is the main limit of this playthrough (see the end).
+- I looked at three screenshots by eye; they are in [`first_15_minutes/`](first_15_minutes/).
+
+## Timeline
+
+| Time | What happened |
+|---|---|
+| 0:00 | Joined. The tutorial's first step lights PLOT (a new player spawns facing the tree). |
+| 0:04 | Pressed PLOT and arrived at the ice. The spotlight lights the block: "Tap the ice to crack it!" |
+| **0:06.5** | **First tap.** The server acknowledged it 0.2 s later. |
+| 0:09 | 15 crystals: the step "Build an Ice Pick Post" lights BUILD. |
+| **0:12** | **First Crescendo** (the 32nd strike of the Rhythm Streak). |
+| **0:20** | **First rescue:** Ice Hedgehog, with the full roulette reveal ("Lucky!", 1 in 706). The player was still tapping, so this came before the building and the tutorial's "free a creature" step was skipped cleanly. |
+| **0:32** | **First building:** Ice Pick Post. The tutorial moves to "Equip your new pet". |
+| 0:53 | Pet equipped. **Tutorial done:** the code THAWED is shown. |
+| 0:53 | **First Robux offer on screen:** the Shatter Now button ("ONLY R$29"), the moment the tutorial ends. No purchase prompt opened by itself in the whole 15 minutes. |
+| 0:57 | First Present Block: Gingerbread Penguin (holiday creature), auto-equipped with a toast. |
+| **1:11** | **First daily reward:** day 1, 1.62K crystals. The DAILY "!" had been up since joining. |
+| **1:11** | **First upgrade:** Stone Hammer (Tool 2). |
+| 1:32, 2:07, 3:03, 3:59 | Rescues 3-6, every 35-56 s (all Commons). |
+| 3:17 | Copper Axe (Tool 3). |
+| 5:23 | The first Ice Comet landed. GO! took the player beside the crater; the player's taps there didn't reach the comet (it lands you a short walk away), so no Comet Power. |
+| 5:15-9:30 | More Ice Pick Posts and Heat Lamps, the first Ice Pick Post upgrade (6:29); rescues at 5:10, 6:52 and 8:43. |
+| 9:26 | Iron Pick (Tool 4). It unlocks at block level 10, reached at 8:43: **6 minutes after the previous tool.** |
+| **10:12** | **Layer 2 (Blue Ice)** at level 11. |
+| 11:45 | A Frosted Frost Mouse: the first variant (1 in 7,040 with its title), a two-rung ladder reveal. |
+| 13:39 | Narwhal Calf: the first Rare, on the 12th rescue, as the first run's guarantee promises (1 in 1,320 with its title). From 12:30 the Shatter Now button had shown "RARE inside!". |
+| 14:33 | Chisel Mill: the first new building in 14 minutes, because this player always bought the cheapest thing. |
+| 15:00 | Level 13. 18.3K crystals unspent, 142 crystals a second, 51 buildings (Ice Pick Posts and Heat Lamps, one Chisel Mill), tool 4, 12 pets, 63 Crescendos, 57 purchases. |
+| not reached | **First rebirth offer:** the rebirth needs level 31. The economy sim puts it at about 30 minutes for a 4-taps-a-second player who buys well ([ECONOMY_FIRST_2_HOURS.md](ECONOMY_FIRST_2_HOURS.md)). |
+
+The Output showed no errors and no warnings: no Banners re-entrancy warning and no dropped taps. Every analytics step fired once, in order:
+- the onboarding steps Joined, First tap, First building, First rescue, First pet equipped, Tutorial done and First upgrade (First rescue was logged after First building, as the funnel requires);
+- the daily funnel's day 1;
+- the layer funnel's layers 1 and 2.
+
+## Friction points, worst first
+
+1. **Nothing on the HUD says when something new is worth buying, so a cautious player falls far behind.**
+   - What happened: BUILD and UPGRADES never show an alert; the HUD's alerts are only REBIRTH, PETS, DAILY and ADVENT. The Build window does mark the best building you can afford in gold, but only once it's open.
+   - The cost: this player bought the cheapest thing each time and ended with 18K crystals unspent. It reached layer 2 at 10:12; the sim's player, who buys the best value, gets there at 4:05. Its first new building after the Heat Lamp came at 14:33, against the sim's Chisel Mill at 1:19 and Ice Drill at 5:20.
+   - Fix: a "!" on BUILD when a building the player doesn't own yet, or a new station tier, becomes affordable, and on UPGRADES when a new tool does. Optionally a pulse on the crystal counter when it holds more than the best building's price.
+2. **The tutorial never points at Upgrades, though tools are the biggest early boost.** Tap damage goes 1, 2, 3, then 10 with the Iron Pick. The tutorial teaches tapping, Build and Pets; this player found Upgrades only because it was told to buy tools first.
+   - Fix: one more pointer after the tutorial's code. When the Stone Hammer (50 crystals) is affordable, light UPGRADES once ("Better tools hit harder!"). The `FirstUpgrade` onboarding step will show how many players find it alone.
+3. **On PC the avatar stands right in front of the frozen creature.** It is the thing a player watches, and the hat and tool cover it at every level (all three screenshots). Touch screens frame the block with `PlotCamera`; PC is left alone.
+   - Fix: on PC, after PLOT, ease the camera a little higher, or offset it a few studs to the side, so the creature's outline shows beside the avatar rather than behind it.
+4. **Waits with nothing new at levels 8-13.**
+   - Rescues slowed from every 35-56 s (levels 2-7) to every 90-115 s (levels 9-12).
+   - The Iron Pick waits behind block level 10: 6 minutes without a new tool, against the design's "a new tool every 2-3 minutes" in the first run. The Upgrades window says why ("Reach level 10"), but only inside the window.
+   - This mostly follows from point 1: a player who buys well reaches level 10 near minute 5.
+   - Fix: point 1, plus "Iron Pick at level 10" near the block bar's level badge when the next tool is locked by level. No number changes needed.
+5. **Alerts and an offer compete with the tutorial and the first minute.**
+   - The DAILY and ADVENT "!" bob from the first second, while the spotlight asks for the ice or BUILD.
+   - The Shatter Now button (R$29) appears the moment the tutorial ends, when a block still breaks in about 30 s, so the offer is poor value right then.
+   - Fix: hold the DAILY and ADVENT alerts until the tutorial is done, and show Shatter Now only from the first block that takes more than about a minute at the player's own rate (or after the first few minutes).
+6. **A big pet sits in the foreground.**
+   - At 3:30 and 12:30 the equipped Gingerbread Penguin stood between the camera and the plot's front edge, filling the bottom of the screen above PLOT.
+   - `PetFade` fades pets across your view of yourself or the block, and pets within 4 studs of the camera, but this one was neither.
+   - Fix: keep pets out of the bottom third of the screen near the camera, or fade a pet that covers more than a set share of the screen.
+7. **The Ice Comet's GO! lands outside the tap radius.**
+   - It lands a short walk away by design, and tapping there only shows "Walk up to the comet, then tap it!".
+   - This player missed Comet Power twice. A new player who taps as soon as they arrive will at least see the toast.
+   - Fix: land within the 12-stud radius, or keep the landing spot and add an arrow on the ground to the comet.
+8. **Every rescue in the first 15 minutes was a full reveal.**
+   - All 12 rescues played the 3.7-5.8 s reveal with letterbox bars and the HUD hidden. That includes repeats of Commons already owned (Puffin Pal, Penguin Chick and Snow Bunny twice each), because the rule plays a full reveal when 20 s have passed since the last one, and early rescues come 35-115 s apart.
+   - A tap skips a reveal, so this is a matter of pace.
+   - Fix: use the quick reveal for a Common or Uncommon the player already owns, unless it has a variant or a title worth showing.
+
+What went well:
+- The first tap at 6.5 s and the first rescue at 20 s (target: 60 s). The first building came at 32 s (target: 30 s) only because this player finished its tap stretch first; one who follows the spotlight builds at about 10 s.
+- The tutorial took 53 s and handled the rescue coming before the building.
+- The first Present Block came within the first minute, as designed.
+- Auto-equip took over after the tutorial with a clear toast.
+- The streak's meter and first Crescendo came in the first 12 seconds.
+
+## The limits of this playthrough
+
+- **It shops like a cautious child.** Up to 4 buys every 45-60 s, cheapest first, never x10 or Max, and it ignores the Build window's gold "best" card. It is slower than a player who follows the gold card; the sim's best-value player is the fast end. Real players will fall between the two.
+- **It taps without aiming.** `VideoTap` sends no screen point, so the tutorial's spotlight never blocks a tap. It never walks, so it couldn't reach the comet.
+- **What it didn't do:** open windows, read text or press a Robux button. Popups covering things were judged from the three screenshots only. Nothing popped up over the HUD in them; the rescue banners and reveals took turns as designed.
