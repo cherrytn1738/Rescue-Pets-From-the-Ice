@@ -539,6 +539,11 @@ return function(sources)
 	A.GamePasses.SetStudioOverride(buyer, "PassA", true)
 	check(A.GamePasses.Owns(buyer, "PassA"), "...and the debug menu can still give one")
 	A.GamePasses.SetStudioOverride(buyer, "PassA", nil)
+	A.workspaceAttributes.StudioIgnoreOwnedPasses = nil
+	A.workspaceAttributes.StudioFreshPlayer = true
+	check(not A.GamePasses.Owns(buyer, "PassA") and A.GamePasses.Owns(buyer, "PassB"), "Fresh Player mode ignores owned passes too")
+	A.workspaceAttributes.StudioFreshPlayer = nil
+	A.workspaceAttributes.StudioIgnoreOwnedPasses = true
 	A.inStudio = false
 	check(A.GamePasses.Owns(buyer, "PassA"), "the switch is ignored outside Studio")
 	A.workspaceAttributes.StudioIgnoreOwnedPasses = nil

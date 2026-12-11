@@ -83,7 +83,9 @@ function AdminService.Start()
 	remote.OnServerInvoke = onRequest
 
 	local function onPlayerAdded(player: Player)
-		if access(player) then
+		-- (Studio's Fresh Player mode: no window, as a new player sees the game; requests still answer)
+		local freshPlayer = RunService:IsStudio() and workspace:GetAttribute("StudioFreshPlayer") == true
+		if access(player) and not freshPlayer then
 			player:SetAttribute("AdminAccess", true)
 		end
 	end

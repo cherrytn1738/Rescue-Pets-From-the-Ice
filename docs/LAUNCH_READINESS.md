@@ -15,9 +15,9 @@ The morning report of the overnight launch check (Parts 1-5). Updated after ever
 
 | Item | Before | After |
 |---|---|---|
-| Fresh Player mode (Studio) | not as one switch: `StudioFreshSave` and `StudioIgnoreOwnedPasses` existed separately; the debug and admin UI always showed in Studio; no days-since-join | (pending) |
+| Fresh Player mode (Studio) | not as one switch: `StudioFreshSave` and `StudioIgnoreOwnedPasses` existed separately; the debug and admin UI always showed in Studio; no days-since-join | added: `StudioFreshPlayer` (a fresh save every Play, owned passes ignored, no debug or admin window, F2/F3/F4 or edge buttons; the remotes still answer in Studio for MCP) and `StudioDaysSinceJoin` (with a new saved `JoinedAt`, `PlayerData.DaysSinceJoin`); debug switches for both; spec checks in PlayerData, Monetization and Debug |
 | `CLAUDE.md` importing `AGENTS.md` | missing | added (`@AGENTS.md`) |
-| `docs/STATUS.md` | missing | (pending) |
+| `docs/STATUS.md` | missing | added |
 
 ### 1.2-1.6 What the audits found (before any fix)
 
@@ -88,12 +88,12 @@ DataStores `IcePets_PlayerData` (+ `_Studio`, `_StudioFresh`), `IcePets_LiveOps`
 | S6 | Names cut by characters (`utf8.offset`), not bytes. | f7a3fe0 |
 | T1 | `TapBatch` events also go through a token bucket (8 a second, bursts of 16: `GameConfig.Taps.BatchesPerSecond`, `BatchBurst`); past it they are dropped unanswered. | f7a3fe0 |
 | T2 | `LightingService` clears `DayCycleLook` at start. | f7a3fe0 |
-| P1 | A receipt whose reward will be possible in a moment waits for it (a kind's `WaitSeconds`: Shatter Now, the sled's 4 s + 2) before the no-yield grant. | (P commit) |
-| P2 | A pass gift waits until the recipient's passes are looked up; a gifted pass the recipient already owns is delivered (saved as a gift too), not left in the inbox. Spec check added. | (P commit) |
-| P3 | A gift receipt for a paid random item waits (10 s) for PolicyService's answer, like a normal receipt. | (P commit) |
-| P4 | The odds panels say "the odds of every normal block (not Mythic or Present Blocks)". | (P commit) |
+| P1 | A receipt whose reward will be possible in a moment waits for it (a kind's `WaitSeconds`: Shatter Now, the sled's 4 s + 2) before the no-yield grant. | cc341a2 |
+| P2 | A pass gift waits until the recipient's passes are looked up; a gifted pass the recipient already owns is delivered (saved as a gift too), not left in the inbox. Spec check added. | cc341a2 |
+| P3 | A gift receipt for a paid random item waits (10 s) for PolicyService's answer, like a normal receipt. | cc341a2 |
+| P4 | The odds panels say "the odds of every normal block (not Mythic or Present Blocks)". | cc341a2 |
 | P5 | **Not changed: needs you.** `docs/GAME_DESIGN.md` settles it ("the first run's guaranteed Rare its normal odds"), so it stays; but it isn't the real chance of that roll. To match the rule "1 in X is the real odds", `RevealRules.Chance("Guarantee")` would add the Common and Uncommon shares to the Rare's (Blue Ice about 1 in 3 instead of 1 in 30). Your call. | - |
-| P6 | `docs/ROBUX_PRODUCTS.md`: 33 items (6 passes, 11 products, 16 gift products), the PriceCheck line, no lounge. | (P commit) |
+| P6 | `docs/ROBUX_PRODUCTS.md`: 33 items (6 passes, 11 products, 16 gift products), the PriceCheck line, no lounge. | cc341a2 |
 
 ### 1.3 Every item, as on Roblox
 

@@ -47,7 +47,8 @@ local function fireChanged(player: Player, passKey: string)
 end
 
 local function ignoringOwned(): boolean
-	return RunService:IsStudio() and Workspace:GetAttribute("StudioIgnoreOwnedPasses") == true
+	return RunService:IsStudio()
+		and (Workspace:GetAttribute("StudioIgnoreOwnedPasses") == true or Workspace:GetAttribute("StudioFreshPlayer") == true)
 end
 
 -- The one ownership check every perk uses. Anything that isn't a real Player owns nothing.

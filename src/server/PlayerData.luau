@@ -548,6 +548,11 @@ local function validate(record)
 	if not SocialRules.IsUserId(data.ReferredBy) then
 		data.ReferredBy = nil
 	end
+	-- JoinedAt: when this player's record was made (the server's os.time()), for the days since they joined
+	-- (PlayerData.DaysSinceJoin). One that can't be read, or a record from before it was saved, counts from now.
+	if not isInteger(data.JoinedAt, 1, os.time() + 86400) then
+		data.JoinedAt = os.time()
+	end
 	-- Advent: the Christmas advent calendar's opened doors ({ Year, Opened = { day, ... } }). It stops a door paying
 	-- twice, so this year's calendar that can't be read fails closed; another year's starts empty (a new calendar);
 	-- days out of range and repeats drop.
@@ -604,7 +609,7 @@ local function storeFor(userId)
 		warn("[PlayerData] Studio is using LIVE saves (StudioUseLiveSaves)")
 		return LIVE_STORE, key
 	end
-	if workspace:GetAttribute("StudioFreshSave") == true then
+	if workspace:GetAttribute("StudioFreshSave") == true or workspace:GetAttribute("StudioFreshPlayer") == true then
 		return STUDIO_FRESH_STORE, "Fresh_" .. userId .. "_" .. os.time()
 	end
 	return STUDIO_STORE, key
@@ -1218,6 +1223,30 @@ function PlayerData.UpdateRecord(storeName: string, key: string, transform): boo
 		end
 		return transform(record)
 	end, os.clock() + REQUEST_SECONDS))
+end
+
+-- Studio's Fresh Player mode (the Workspace attribute StudioFreshPlayer, set before Play): the game as a brand-new
+-- player sees it. A throwaway new record each Play (as StudioFreshSave), the passes the account owns ignored (as
+-- StudioIgnoreOwnedPasses: GamePasses) and no debug or admin window, F2/F3/F4 or edge buttons (DebugService and
+-- AdminService don't mark the player; their remotes still answer in Studio, for tests through MCP).
+function PlayerData.FreshPlayerMode(): boolean
+	return RunService:IsStudio() and workspace:GetAttribute("StudioFreshPlayer") == true
+end
+
+-- Whole days since this player's record was made (0 on their first day), or nil while not ready. In Studio the
+-- Workspace attribute StudioDaysSinceJoin (a number of days) pretends.
+function PlayerData.DaysSinceJoin(player): number?
+	if RunService:IsStudio() then
+		local pretend = workspace:GetAttribute("StudioDaysSinceJoin")
+		if type(pretend) == "number" and pretend == pretend and pretend >= 0 then
+			return math.floor(pretend)
+		end
+	end
+	local session = sessions[player]
+	if not session or not session.loaded or type(session.data.JoinedAt) ~= "number" then
+		return nil
+	end
+	return math.max(0, math.floor((os.time() - session.data.JoinedAt) / 86400))
 end
 
 -- Whether this player's save was created by this join (no record before): a brand-new player. False while not ready.

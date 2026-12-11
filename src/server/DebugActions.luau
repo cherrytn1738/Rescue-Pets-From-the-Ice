@@ -1280,6 +1280,26 @@ local ACTIONS = {
 		end,
 	},
 	{
+		-- (Fresh Player mode hides this menu from the next join: switch it off again in Edit, Workspace > Attributes)
+		Id = "FreshPlayer", Group = "Testing switches",
+		Label = "Fresh Player mode on the next join: a fresh save, owned passes ignored, no debug or admin window",
+		NoTarget = true,
+		Params = { stateParam() },
+		Run = function(_, args)
+			return studioSwitch("StudioFreshPlayer", "Fresh Player mode on the next join", args.State)
+		end,
+	},
+	{
+		Id = "DaysSinceJoin", Group = "Testing switches", Label = "Pretend every player joined N days ago (-1 = off)",
+		NoTarget = true,
+		Params = { amountParam("Days", "Days since joining", -1, 3650, 1) },
+		Run = function(_, args)
+			studioOnly()
+			Workspace:SetAttribute("StudioDaysSinceJoin", if args.Days >= 0 then args.Days else nil)
+			return if args.Days >= 0 then `Every player counts as joined {args.Days} days ago` else "Days since joining: real"
+		end,
+	},
+	{
 		Id = "UseLiveSaves", Group = "Testing switches", Label = "Use LIVE saves on the next join (only on purpose!)",
 		NoTarget = true, Confirm = true,
 		Params = { { Name = "State", Label = "State", Kind = "choice", Choices = onOff, Default = "Off" } },
