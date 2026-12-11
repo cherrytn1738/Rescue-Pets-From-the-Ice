@@ -47,6 +47,40 @@ def play_studio(mcp):
     return playing[0]["id"]
 
 
+# Before measuring: Auto Pick's swings would play into the frozen poses and the timing (owned passes are ignored for the
+# run: the Studio switch StudioIgnoreOwnedPasses, put back after), and an open window (the Welcome Back screen on
+# joining) swallows the clicks, so the run stops if one is open.
+PREPARE = """
+local Players = game:GetService("Players")
+if SIDE == "Server" then
+	local before = workspace:GetAttribute("StudioIgnoreOwnedPasses")
+	workspace:SetAttribute("StudioIgnoreOwnedPasses", if RESTORE == nil then true elseif RESTORE == "nil" then nil else RESTORE == "true")
+	return tostring(before)
+end
+local me = Players.LocalPlayer
+local open = {}
+for _, gui in me.PlayerGui:GetChildren() do
+	local root = gui:IsA("ScreenGui") and gui.Enabled and gui:FindFirstChild("Root")
+	if root and root:IsA("GuiObject") and root.Visible and string.find(gui.Name, "Window") then
+		table.insert(open, gui.Name)
+	end
+end
+return table.concat(open, ",")
+"""
+
+
+def prepare(mcp, studio):
+    """Owned passes off for the run (no Auto Pick); stops if a window is open. Returns the switch's value before."""
+    def run(side, restore=None):
+        prefix = 'SIDE = "%s"\nRESTORE = %s\n' % (side, "nil" if restore is None else '"%s"' % restore)
+        return (mcp.call("execute_luau", {"code": prefix + PREPARE, "datamodel_type": side, "studio_id": studio}, 60) or "").strip()
+    windows = run("Client")
+    if windows:
+        sys.exit("Close the open window(s) first (they swallow the clicks): " + windows)
+    before = run("Server")
+    return lambda: run("Server", before if before in ("true", "false") else "nil")
+
+
 def timing(mcp, studio, tier):
     script = open(os.path.join(HERE, "studio", "swing_timing_check.luau"), encoding="utf-8").read()
     text = mcp.call("execute_luau", {"code": "TIER = %d\n" % tier + script, "datamodel_type": "Client", "studio_id": studio}, 300)
@@ -105,15 +139,19 @@ def main():
         last = json.load(open(os.path.join(OUT, "swing_numbers.json"), encoding="utf-8"))
         times = {int(k): v for k, v in last["timing"].items() if int(k) in tiers}
     else:
-        print(f"freezing the swings of {len(tiers)} tier(s)...", flush=True)
-        records = tool_reach.collect(tiers)
-        times = {}
-        if with_timing:
-            mcp = StudioMcp()
-            studio = play_studio(mcp)
-            for t in tiers:
-                print(f"timing tier {t}...", flush=True)
-                times[t] = timing(mcp, studio, t)
+        mcp = StudioMcp()
+        studio = play_studio(mcp)
+        restore = prepare(mcp, studio)
+        try:
+            print(f"freezing the swings of {len(tiers)} tier(s)...", flush=True)
+            records = tool_reach.collect(tiers)
+            times = {}
+            if with_timing:
+                for t in tiers:
+                    print(f"timing tier {t}...", flush=True)
+                    times[t] = timing(mcp, studio, t)
+        finally:
+            restore()
 
     rows, problems, bad = pose_checks(records, points, manifest)
     retried = []
@@ -122,7 +160,12 @@ def main():
         # frozen once more, and the second measure stands)
         retried = sorted(bad)
         print(f"measuring tier(s) {retried} again...", flush=True)
-        again = tool_reach.collect(retried)
+        mcp = StudioMcp()
+        restore = prepare(mcp, play_studio(mcp))
+        try:
+            again = tool_reach.collect(retried)
+        finally:
+            restore()
         records = [r for r in records if r["Tier"] not in bad] + again
         json.dump(records, open(os.path.join(tool_reach.TOOLS, "views", "reach_poses.json"), "w", encoding="utf-8"),
                   separators=(",", ":"))
