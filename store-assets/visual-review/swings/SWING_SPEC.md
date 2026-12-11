@@ -97,7 +97,7 @@ order", one commit per step; never merged into main by Claude.
    - Like the hips, the shift plays only while standing.
    - Every one of the 47 swings must land within −0.25/+0.05.
 2. **Then steps 10–12, and a stop before step 13**, with the same checks. Nothing is uploaded until the developer has
-   approved the sound pack.
+   approved the sound pack (approved, all of it, on 2026-12-10).
 3. **The finisher, as built (step 10).** Measured offline (`specs.py built`, every tier with its own tool), two
    families can't take the ×1.4 wind-up of their first variant without the tool going into the body:
    - the spear's wind-up is a draw-back, so scaling it turns the shaft and its butt end reaches the chest (0.40–0.45
@@ -144,6 +144,28 @@ order", one commit per step; never merged into main by Claude.
      Starbreaker's pommel went 0.06 into the chest there in the game; now 0.01 clear, its contact 0.05 into the ice.
    - Re-measured (`tools/swing_numbers.py`, 49 swings, a fresh save without owned passes and the block at level 400):
      no problems; every contact within 0.19 into and 0.04 short of the ice.
+7. **Uploads and the final checks, as built (steps 13 and 14).**
+   - Uploaded as group 921449746 on 2026-12-10: the 73 animations (`SwingTuning.AnimationIds`, manifest
+     `store-assets/animations/upload_manifest.json`) and the 32 style-A sounds (`AudioConfig.Files`, manifest
+     `store-assets/audio/upload_manifest.json`). Moderation re-checked: every one approved.
+   - Nothing is ever blank or silent while an upload can't load (still in moderation, or refused):
+     - `PickSwing` preloads every upload and plays an animation's new upload unless the preload says it failed, then
+       its old one (`SwingConfig.AnimationIds.Old`: the 24 variants' earlier uploads), else none (a variant with
+       neither plays the default tool slash). `ToolFX` names other players' swings by both ids.
+     - A sound cue plays only the files that loaded (`Audio.Loaded`: what ContentProvider heard back, and a file
+       fetched but not playable counts as failed); a contact with none plays the old `Tap`. Auto Pick's frost pick
+       plays the held tool's sounds.
+     - Tested in Studio with a made-up id in place of an upload: the old animation played, and the contact played
+       the old `Tap`.
+   - Re-measured with the uploads (`swing_numbers.py`, 49 swings, tiers 1-20): no problems.
+   - `tool_reach.py`, tiers 1-20 (2026-12-11): every tool at most 0.19 studs into the ice, at least 0.01 clear of
+     the body (the Starbreaker).
+   - 2-player test (2026-12-11, a tier-18 sword): the server saw every swing the tapper played, variants, fast chops
+     (29 of 29 at 10 taps a second) and finishers (3 of 3). The watching screen got the fast chops' contacts by
+     marker (27 of 29; 2 by the fallback) and every finisher by marker, with its own hit-stop (the track at speed 0
+     20 ms after the marker).
+   - The cost of tapping on a busy server (the plot view, seven maxed dummy plots, seven stand-ins, night; idle and
+     tapping 10 a second, one session): draw calls 253 -> 259-260 (+2.6%), triangles about +1%.
 
 The aim is a tool swing that feels fluid and satisfying. The tool really hits the ice, and the hit lands at contact, not
 on the click. The body swings rather than crunches. There's a rhythm when tapping fast, and every tier feels a little
@@ -618,8 +640,8 @@ refuses an audio upload, the uploader stops and the message gets reported.
     - the sparkle drops 3 dB;
     - an accent pattern (strong, weak, weak: +2 dB on the strong one, volume only) makes a rhythm instead of a buzz.
 - **32 files to upload:** 5 whooshes, 15 impacts, 5 notes, the body, 2 sparkles, the finisher's whoosh and impact, the
-  Crescendo's bloom and shimmer. The chords and the fizzle reuse the notes. Until they are uploaded, a contact plays the
-  old `Tap`.
+  Crescendo's bloom and shimmer. The chords and the fizzle reuse the notes. All 32 uploaded on 2026-12-10; a cue plays
+  only the files that loaded (`Audio.Loaded`), and a contact with none plays the old `Tap`.
 - **Recordings later:** a WAV in `store-assets/audio/recordings/<layer>/` (`crunch`, `thock_<family>`, `note_<family>`,
   `sparkle`, `thump`; that folder's README) replaces that synthesised layer the next time `make_sfx.py` runs: trimmed to
   the layer's length, band-limited to its range, set to its level.
