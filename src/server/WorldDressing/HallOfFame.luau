@@ -5,7 +5,7 @@ HallOfFame (server, WorldDressingService): ice statues of this server's top play
 Every RefreshSeconds each board's top player here is the one with the most of its Field in their save
 (WorldDressingRules.TopEntry: ties go to whoever joined first); on their pedestal stands their best pet
 (WorldDressingRules.StatuePet: the strongest, PetRules' order) carved in frosted ice: the real pet model (PetLooks,
-part-built or the giants' mesh) in one opaque ice shade, sized to the pedestal (HallOfFame.Statue), and the plate
+part-built, or a giant's far version) in one opaque ice shade, sized to the pedestal (HallOfFame.Statue), and the plate
 shows the board's title, their name and the value. It's rebuilt when the top player or their best pet changes.
 Opaque ice on purpose: same-material parts draw together, where see-through parts are drawn one by one. A top player
 with no pet yet: a frosted crystal and their name; nobody above 0: the crystal and "Be the first!".
