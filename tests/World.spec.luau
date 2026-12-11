@@ -296,7 +296,15 @@ return function(sources)
 	check(string.find(cometText, "Ice Comet", 1, true) ~= nil and string.find(cometText, "Golden Glacier", 1, true) == nil,
 		"the design doc tells of the Ice Comet, not the Golden Glacier")
 	check(GameConfig.Group.Bonus == 0.10 and GameConfig.Group.Id == 921449746, "the group reward: +10% for the game's group")
-	check(#modules.AnalyticsConfig.Onboarding == 7, "the onboarding funnel has the doc's seven steps")
+	-- the onboarding funnel: the doc's steps, in its order ("**Analytics funnels:** Joined, First tap, ..., plus a shop funnel")
+	local funnelLine = string.match(cometText, "%*%*Analytics funnels:%*%* ([^\n]-), plus a shop funnel") or ""
+	local docSteps = string.split(funnelLine, ", ")
+	local onboarding = modules.AnalyticsConfig.Onboarding
+	local sameSteps = funnelLine ~= "" and #onboarding == #docSteps
+	for index, step in onboarding do
+		sameSteps = sameSteps and docSteps[index] == step.Name
+	end
+	check(sameSteps, "the onboarding funnel has the doc's steps, in its order")
 
 	-- the showcase dark tower: a dark tower building, beyond the plaza, clear of every path, plot, the tree and the crater
 	local show = MapConfig.Showcase

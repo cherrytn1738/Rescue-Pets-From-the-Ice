@@ -1,13 +1,45 @@
 # Launch readiness: the overnight check of 2026-12-11
 
 The morning report of the overnight launch check (Parts 1-5). Updated after every step; each step is committed to `main`
-(pushed, never published, nothing uploaded). Status: **in progress**.
+(pushed, never published, nothing uploaded). Status: **done** (the end of the run, 2026-12-11).
+
+## The readiness checklist
+
+Pass: already right, checked. Fixed: wrong, fixed tonight (commit). Needs you: only you can do or decide it.
+
+| # | Check | Result | Commit |
+|---|---|---|---|
+| 1.1 | Fresh Player mode (Studio: fresh save, no debug/admin UI, days since joining) | fixed (added) | 5a20429 |
+| 1.1 | `CLAUDE.md` importing `AGENTS.md`; `docs/STATUS.md` | fixed (added) | 61246e1, 5a20429 |
+| 1.2 | Saves on leave and in BindToClose; bounded retries; session lease | pass | - |
+| 1.2 | Nothing can wipe or roll back a save | fixed: a cleared field came back on rejoin (S1: a rescued block rescued again); an old server could drop new ids (S2) | f7a3fe0 |
+| 1.2 | Studio never touches live DataStores | pass | - |
+| 1.2 | Data versioning | pass (schema 1) and fixed: a content version, so an old server never overwrites a newer save | f7a3fe0 |
+| 1.3 | Every pass and product's id and price match the Creator Hub | pass (all 33 read from Roblox) | - |
+| 1.3 | Exactly once: rejoin mid-purchase, shutdown, duplicate receipts | pass; fixed: Shatter Now's receipt during the sled ride (P1) | cc341a2 |
+| 1.3 | Gifts | fixed: a pass gift to a just-joined player (P2), a paid random gift's policy wait (P3) | cc341a2 |
+| 1.3 | Nothing granted on the client | pass | - |
+| 1.4 | True odds shown, the effect in numbers before purchase, PolicyService hides them where required | pass; fixed: the odds panels' wording (P4) | cc341a2 |
+| 1.4 | The "1 in X" shown equals the real odds | pass, except the first run's guaranteed Rare (P5) | **needs you** |
+| 1.5 | Every remote validates on the server (types, rates, distance, ownership, 10 taps a second, codes, purchases, debug) | pass; fixed: TapBatch's event rate (T1), a saved debug day look (T2) | f7a3fe0 |
+| 1.5 | Debug allowlist empty, admin only 11704150663, F2/F3/F4 and the Swing Lab unreachable live | pass | - |
+| 1.5 | No Studio switches on, no test-only codes | pass (the switches are read only in Studio; the Edit Workspace's `StudioIgnoreOwnedPasses` removed at the end) | - |
+| 1.6 | `WorldDressingConfig.Seasonal.On = true`; codes; no test places or universes | pass | - |
+| 1.7 | Client frame time in a busy server, tapping 10 a second | fixed: 17.5-18.5 ms of main-thread work down to 11-13 | f132ea1 |
+| 1.7 | Server heartbeat and script time | pass (59.8 Hz; 0.09 ms a frame with a tapper) | - |
+| 1.7 | Server memory; a real phone in a full server | **needs you** (live only) | - |
+| 1.8 | The Banners re-entrancy warning | fixed | dcc73d1 |
+| End | Every spec, the gamepad and text-size audits | pass (44/44 specs after one fix: the World spec still expected seven onboarding steps) | see below |
 
 ## Choices made on the way
 
 - Worked on `main`, as asked (AGENTS.md's "work on a branch" for long runs is overridden by the request).
 - The read-only audits (saving, purchases and paid random items, remote security) were done by reading every handler;
   their findings were checked against the code before any fix.
+- Reports only where asked (Parts 2, 3): no gameplay numbers or rules changed. P5 left as the design doc says.
+- The performance fix (1.7) changes almost nothing you can see: orbit points stop only where their particles were
+  already off, and the lights of plots beyond 70 studs hold still at their middle brightness instead of pulsing.
+- Nothing uploaded, published or set on the Creator Hub; the item check read Roblox only (`create_products.py --dry-run`).
 
 ## Part 1: launch readiness
 
@@ -251,3 +283,62 @@ Studio nothing is sent (an `[Analytics]` line is printed instead).
 [`docs/STORE_PAGE_DRAFT.md`](STORE_PAGE_DRAFT.md): a tagline, three descriptions (short, medium, longer), genre and tags,
 and a "what's new" note. Every fact checked against the game; the only odds mentioned are the variants' base odds from
 `VariantConfig`. Nothing uploaded or set.
+
+## The final checks
+
+At the end of the run, with Studio in front and on `main`'s code (checked: Studio's scripts carry the last code commit,
+f132ea1; Rojo running):
+
+- **Every spec:** `python tools/run_specs.py`: **44/44 passed, 37,801 checks.** The first run failed one check: the World
+  spec still expected the onboarding funnel's seven steps, and tonight's analytics commit (5eb2411) added First upgrade.
+  The spec now reads the steps from the design doc's own list, in order, so the two can't drift apart again.
+- **Gamepad audit:** `python tools/gamepad_audit.py` (solo Play): **all 15 screens, 0 problems** (every control reached
+  with the D-pad, B closes each window; the HUD 17 controls, Upgrades 57, Shop 37, Advent 26, Debug 180, ...).
+- **Text-size audit:** `python tools/text_size_audit.py --min 13` (844x390 and 667x375): **68 screens, tabs and odds
+  panels, 0 texts under 13 px or spilling out** (the smallest 13.5 px).
+- **Shatter Now, once more after the receipt change (P1):** a simulated purchase gave the block and shattered it (block
+  level 400 to 401); the same receipt again: "already granted, nothing given".
+- **Studio switches:** the Edit Workspace's `StudioIgnoreOwnedPasses` removed; no `Studio*` attribute, `DayCycleLook` or
+  test attribute left. `ProximityPromptService.Enabled` is on. The place was not saved: save it yourself (step 1 below).
+
+## Before launch: what only you can do
+
+In order. `docs/LAUNCH_CHECKLIST.md` has the details of each step; this is tonight's list on top of it.
+
+**In Studio**
+
+1. Pull `main`, check `rojo serve` is running and the plugin connected, and **save the place and back it up** (the
+   templates live only in the place file). Workspace > Attributes must hold none of the `Studio*` switches (removed
+   tonight; check after any test of your own).
+2. Decide P5 (the first run's guaranteed Rare shows the Rare's normal "1 in 30", while the guarantee makes it about 1 in
+   3). Keep it (the design doc's rule) or change `RevealRules.Chance("Guarantee")`.
+3. Optional, from Parts 2 and 3 (nothing was changed): a "!" on BUILD/UPGRADES when something new is worth buying, a
+   tutorial step for Upgrades, the PC camera on the frozen creature, a rebirth nudge once nothing is affordable.
+
+**On the Creator Hub**
+
+4. **Robux items:** look at each of the 33 (Monetization > Passes / Developer Products): name, price, icon, On Sale.
+   Their ids and prices already match (checked tonight). Optional: add "inside the 10-taps-a-second cap" to Auto Pick's
+   description (edit `docs/ROBUX_PRODUCTS.md`, then `python tools/create_products.py --dry-run` and without it).
+5. **Experience settings** (the game > Configure): server size **8**; genre Simulation; devices Computer, Phone, Tablet,
+   Console; private servers (decide).
+6. **Maturity & Compliance questionnaire:** fill it in, and answer **Paid random items: YES** (the Mythic Block and
+   Mythic Block x3, and the luck boosts Lucky Ice, the Luck Potion and Server Luck, which Roblox counts as probability
+   modifiers).
+7. **Store page:** the icon and thumbnails (the festive set while Christmas is on: `store-assets/launch/`, lead with
+   `thumb_xmas_4_tower_skyline.png`), the title and a description from `docs/STORE_PAGE_DRAFT.md`, with the code
+   **ICELAUNCH** in it.
+8. **Publish** to the start place 88645847284794 (File > Publish to Roblox, Rojo connected), then set the game
+   **Public** when ready.
+
+**Live, after publishing**
+
+9. **One real test purchase:** a pass with a second account (your own owns every pass), and Shatter Now or the Crystal
+   Pouch (29). Rejoin: both still there. Server log: `[Purchase] ... PurchaseGranted`.
+10. **Server memory:** Developer Console (F9) > Memory > Server, in a full server after about 30 minutes. Studio can't
+    measure it.
+11. **A real phone in a busy server:** the plaza and your plot while tapping, Reduced effects off and on.
+12. **Analytics after the first day:** the Onboarding funnel (now with First upgrade), RobuxShop, LayersReached,
+    RebirthRanks and DailyStreak funnels, the Crystals economy, the custom events split by days since joining
+    (`docs/ANALYTICS.md`).
+13. **When Christmas ends:** F3 > Events > Christmas event in EVERY server > Off, and the normal store art back.
