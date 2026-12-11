@@ -29,6 +29,7 @@ dropped (the same server message three times used to stack over the Welcome Back
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TextService = game:GetService("TextService")
 local TweenService = game:GetService("TweenService")
 
 local UIKit = require(ReplicatedStorage.UIKit)
@@ -292,18 +293,22 @@ local function toastPill(text: string, look, parts, width: number, scale: number
 			label.LayoutOrder = order
 		end
 	end
-	local function shrink()
-		-- (AbsoluteSize is in screen pixels: back to the toast list's own units, before this pill's fit)
-		local natural = pill.AbsoluteSize.X / math.max(fit.Scale * toastScale.Scale, 0.01)
-		local scale = if natural > width then width / natural else 1
-		-- (only a real change: the new scale changes AbsoluteSize by a rounding pixel, which called this again until
-		-- Roblox's re-entrancy limit, an error in Output)
-		if math.abs(scale - fit.Scale) > 0.01 then
-			fit.Scale = scale
+	-- Shrunk once, from its parts' own widths in the toast list's units. (It used to measure its AbsoluteSize on every
+	-- change, but an auto-sized frame doesn't scale in step with its own UIScale, so each fit changed the size it was
+	-- measured from: "Maximum event re-entrancy depth exceeded" in Output after a rescue banner.)
+	local natural = padding.PaddingLeft.Offset + padding.PaddingRight.Offset
+	local count = 0
+	for _, child in pill:GetChildren() do
+		if child:IsA("TextLabel") then
+			natural += TextService:GetTextSize(child.ContentText, child.TextSize, child.Font, Vector2.new(1e5, 1e5)).X
+			count += 1
+		elseif child:IsA("GuiObject") then
+			natural += child.Size.X.Offset
+			count += 1
 		end
 	end
-	pill:GetPropertyChangedSignal("AbsoluteSize"):Connect(shrink)
-	task.defer(shrink)
+	natural += layout.Padding.Offset * math.max(count - 1, 0)
+	fit.Scale = if natural > width then width / natural else 1
 	return line
 end
 
