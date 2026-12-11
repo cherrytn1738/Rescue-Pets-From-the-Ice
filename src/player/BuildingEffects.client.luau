@@ -101,6 +101,7 @@ local function clear(station)
 	end
 	station.folder, station.attachments = nil, {}
 	station.emitters, station.hits, station.lights, station.beams, station.orbits, station.glow = {}, {}, {}, {}, {}, {}
+	station.pulses, station.lightsStill, station.emitting = {}, false, true -- (until the next check decides)
 	station.live, station.aura = 0, nil
 end
 
@@ -203,6 +204,9 @@ local function build(station)
 			light:SetAttribute("Pulse", spec.Pulse or 0)
 			light.Parent = att
 			table.insert(station.lights, light)
+			if (spec.Pulse or 0) > 0 then
+				table.insert(station.pulses, { light = light, base = spec.Brightness, seconds = spec.Pulse })
+			end
 		end
 	end
 	for _, spec in set.Beams do
@@ -694,16 +698,20 @@ RunService.Heartbeat:Connect(function(dt)
 				emitter.Rate = (emitter:GetAttribute("BaseRate") or 0) * rate
 				emitter.Enabled = rate > 0
 			end
+			station.emitting = rate > 0
 			for _, beam in station.beams do
 				beam.Enabled = scale > 0
 			end
 			station.folder:SetAttribute("Scale", scale)
 			station.storm = station.dark ~= nil and stormHere(station.plot, station.id) -- (lightning: the plot's tallest tower)
 		end
-		-- orbiting emitters turn slowly round their centre
-		for _, orbit in station.orbits do
-			orbit.angle += dt * 0.6
-			orbit.att.CFrame = orbit.base.CFrame * CFrame.new(math.cos(orbit.angle) * orbit.radius, orbit.lift, math.sin(orbit.angle) * orbit.radius)
+		-- orbiting emitters turn slowly round their centre, only while they emit: an orbit point carries nothing else, and
+		-- moving the 1,000+ of a busy server's far plots every frame cost about 2.5 ms (2026-12-11, MicroProfiler)
+		if station.emitting then
+			for _, orbit in station.orbits do
+				orbit.angle += dt * 0.6
+				orbit.att.CFrame = orbit.base.CFrame * CFrame.new(math.cos(orbit.angle) * orbit.radius, orbit.lift, math.sin(orbit.angle) * orbit.radius)
+			end
 		end
 		-- the aura's glow breathes (from Aura.Pulse.From) and flares on each hit (Aura.HitPulse)
 		local aura = station.aura
@@ -725,12 +733,18 @@ RunService.Heartbeat:Connect(function(dt)
 				end
 			end
 		end
-		-- pulsing lights (and a flash on each hit)
-		for _, light in station.lights do
-			local pulse = light:GetAttribute("Pulse")
-			if pulse and pulse > 0 then
-				light.Brightness = light:GetAttribute("BaseBrightness") * (0.6 + 0.4 * math.sin(now * 2 * math.pi / pulse))
-					* (if now - (station.hitAt or -100) < 0.3 then 1.6 else 1)
+		-- pulsing lights (and a flash on each hit), where you'd see them move, like the glow (station.animate); elsewhere
+		-- held at the pulse's middle
+		if station.animate then
+			station.lightsStill = false
+			local flash = if now - (station.hitAt or -100) < 0.3 then 1.6 else 1
+			for _, item in station.pulses do
+				item.light.Brightness = item.base * (0.6 + 0.4 * math.sin(now * 2 * math.pi / item.seconds)) * flash
+			end
+		elseif not station.lightsStill then
+			station.lightsStill = true
+			for _, item in station.pulses do
+				item.light.Brightness = item.base * 0.6
 			end
 		end
 		-- a dark tower's lightning (the plot's tallest only: DarkTower.TallestOnly), shards and cracks, while it shows in
