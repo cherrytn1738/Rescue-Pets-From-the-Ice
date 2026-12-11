@@ -1,0 +1,43 @@
+{
+ "assets": {
+  "DressingShapes.fbx": {
+   "assetId": "116227961351906",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "a2e9bf2cb06857e7d2dacc23bb20d91f86f58f841f0feaf7f783990ac45bd959",
+   "updated": "2026-12-11T01:24:03+00:00"
+  },
+  "FrozenWaterfall.fbx": {
+   "assetId": "74330901028434",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "46935e3455b020189bf558a24b241086e42a6b943158da84ae0178eedd210b76",
+   "updated": "2026-12-11T01:08:44+00:00"
+  },
+  "GlacierTeaser.fbx": {
+   "assetId": "84441583223166",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "c4c06890a6f63bbf6d54a5c65344310fe26dafca67190f10474a38a51496388a",
+   "updated": "2026-12-11T01:08:57+00:00"
+  },
+  "IceCliffs.fbx": {
+   "assetId": "89189607098905",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "693aa22d19a0c95a2b47814c7bb3256863a3ac97d71b2354995e655bc2d14512",
+   "updated": "2026-12-11T01:09:05+00:00"
+  }
+ },
+ "creator": {
+  "groupId": "921449746"
+ }
+}

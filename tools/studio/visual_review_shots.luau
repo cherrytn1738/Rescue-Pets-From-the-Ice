@@ -462,6 +462,20 @@ end
 
 -- Starting states per category.
 local PREPARE = {
+	["world-dressing"] = function()
+		dbg("SetTutorialStep", { Step = 5 })
+		dbg("SetBlockLevel", { Level = 400 }) -- (no rescues between the shots)
+		dbg("PetsSample") -- (one pet follows you; five wander in your plot)
+		-- three stations built, the other five pads empty (their outlines; your plot's ghosts)
+		local keep = { IcePickPost = true, HeatLamp = true, ChiselMill = true }
+		onlyBuildings(keep)
+		for _, id in { "IcePickPost", "HeatLamp", "ChiselMill" } do
+			dbg("SetBuilding", { Building = id, Count = 10, Upgrades = 0 })
+		end
+		workspace:SetAttribute("VisualReviewSeasonal", nil)
+		home()
+		task.wait(2)
+	end,
 	buildings = function()
 		dbg("ResetSave")
 		task.wait(3)
@@ -1539,6 +1553,79 @@ for _, look in require(ReplicatedStorage.LightingConfig).Cycle.Order do
 		hold(plotPoint(-30, 75, 55), plotPoint(0, -5, 4), 60)
 		return { Wait = 4 }
 	end)
+end
+
+-- World dressing (docs/GAME_DESIGN.md "World dressing"): the world/ views (the same cameras) in each look, with the
+-- seasonal set on and off, and a phone's view of the plaza and of your plot. Opt-in (`python tools/visual_review.py
+-- world-dressing --out DIR`): the before and after sets in store-assets/visual-review/world-dressing/. Before the
+-- dressing (no "World: the seasonal set" debug action) the Christmas event's switch stands in for the set.
+local function setSeasonal(on: boolean)
+	if workspace:GetAttribute("VisualReviewSeasonal") == on then
+		return
+	end
+	dbg("ChristmasSwitch", { State = "On" })
+	local result = dbg("WorldSeasonal", { State = if on then "On" else "Off" })
+	if not on and (type(result) ~= "table" or result.ok == false) then
+		dbg("ChristmasSwitch", { State = "Off" })
+	end
+	waitFor(function()
+		return (workspace:FindFirstChild("Christmas") ~= nil) == on
+	end, 8)
+	task.wait(2)
+	workspace:SetAttribute("VisualReviewSeasonal", on)
+end
+local DRESSING_VIEWS = {
+	{ "overview_plaza", function()
+		standAt(Vector3.new(0, 6, 30), Vector3.zero)
+		hold(Vector3.new(0, 55, 95), Vector3.new(0, 4, 0), 65)
+		return 4
+	end },
+	{ "overview_ring", function()
+		hold(Vector3.new(0, 260, 330), Vector3.new(0, 0, 0), 60)
+		return 5
+	end },
+	{ "plot_walls_and_stage", function()
+		hold(plotPoint(-72, 78, 40), plotPoint(-10, 0, 2), 60)
+		return 3
+	end },
+	{ "plot_gate_and_name_boards", function()
+		hold(plotPoint(10, 92, 16), plotPoint(0, 50, 9), 55)
+		return 3
+	end },
+	{ "terrain_pines_sky", function()
+		hold(Vector3.new(120, 80, 260), Vector3.new(0, 20, 0), 70)
+		return 4
+	end },
+}
+for _, seasonal in { false, true } do
+	local tag = if seasonal then "seasonal_on" else "seasonal_off"
+	for _, look in require(ReplicatedStorage.LightingConfig).Cycle.Order do
+		local name = string.lower(look)
+		for _, view in DRESSING_VIEWS do
+			shot(`world-dressing/{view[1]}_{name}_{tag}`, function()
+				staging.hud = false
+				setSeasonal(seasonal)
+				setLook(look)
+				return { Wait = view[2]() }
+			end)
+		end
+		shot(`world-dressing/phone_plaza_{name}_{tag}`, function()
+			setSeasonal(seasonal)
+			setLook(look)
+			staging.hud = true
+			standAt(Vector3.new(0, 6, 44), Vector3.zero)
+			hold(Vector3.new(-6, 16, 66), Vector3.new(0, 6, 0), 70)
+			return { Wait = 4 }
+		end, { "844x390" })
+		shot(`world-dressing/phone_plot_{name}_{tag}`, function()
+			setSeasonal(seasonal)
+			setLook(look)
+			staging.hud = true
+			home()
+			hold(plotPoint(6, 74, 22), plotPoint(0, 0, 4), 65)
+			return { Wait = 4 }
+		end, { "844x390" })
+	end
 end
 
 -- UI: the HUD, every window and tab (desktop and both phone sizes), popups and moments.

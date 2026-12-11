@@ -664,11 +664,18 @@ local function refreshBlocks(now: number)
 end
 
 -- The plaza's props (the boards, the codes kiosk, the chests, the snow garden's pines and drifts, the lamps, the
--- Christmas tree, candy canes and presents, the showcase tower and its sign), as circles on the ground, gathered now
--- and then (an event switched on or off adds or removes some). A pet's spot keeps clear of them like an ice block, so
--- a giant never stands inside a pine or a board. A model wider than PROP_SPLIT is a group: its parts count one by one.
--- (The plots' walls, gates and stations need none: the layout keeps the pets beside you, inside the plot.)
-local PROP_FOLDERS = { { "Plaza" }, { "Christmas", "Plaza" }, { "Showcase" }, { "Lamps" } }
+-- Christmas tree, candy canes and presents, the showcase tower and its sign, the pond's cocoa stand, benches and
+-- snowman), as circles on the ground, gathered now and then (an event switched on or off adds or removes some). A
+-- pet's spot keeps clear of them like an ice block, so a giant never stands inside a pine or a board. A model wider
+-- than PROP_SPLIT is a group: its parts count one by one. (The plots' walls, gates and stations need none: the layout
+-- keeps the pets beside you, inside the plot.)
+local PROP_FOLDERS = {
+	{ "Plaza" },
+	{ "Christmas", "Plaza" },
+	{ "Showcase" },
+	{ "Lamps" },
+	{ "WorldDressing", "Scenes", "PondSide" },
+}
 local PROP_SPLIT = 40 -- studs
 local PROP_LOW = 1.5 -- studs: anything lower (paths, the ground, flat ice) isn't in a pet's way
 local PROP_NEAR = 60 -- studs from the group's middle: only props this near are in the layout (a giant's spots reach ~55)
