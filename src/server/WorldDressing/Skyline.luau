@@ -1,12 +1,12 @@
 --[[
 Skyline (server, WorldDressingService): far things on the hills and mountains, so the horizon isn't bare dunes
-(WorldDressingConfig.Skyline). Each stands on the terrain where it is (WorldShapes.GroundAt), built from a few big
-plain parts:
-  IglooVillage  igloos round a wooden hut whose chimney smokes, lanterns and a woodpile, on the hills
-  IceCliffs     tall slabs of glacier ice with snow on their tops, leaning together, far out
-  Waterfall     a dark rock cliff with a waterfall frozen down its middle, icicles on the lip and a frozen pool
+(WorldDressingConfig.Skyline). Each stands on the terrain where it is (WorldShapes.GroundAt):
+  IglooVillage  igloos round a wooden hut whose chimney smokes, lanterns and a woodpile, on the hills (plain parts)
+  IceCliffs     a ridge of rounded, layered ice cliffs with snow on every ledge, far out (a mesh: MeshModels)
+  Waterfall     a rounded rock cliff with a waterfall frozen down its middle in bulging columns, icicles along the
+                lip and a frozen pool (a mesh: MeshModels)
   Observatory   on the highest mountain ground near its spot: a stone drum, a white dome with its slit and telescope,
-                a lit window
+                a lit window (plain parts)
 One Persistent model: a client has it at any distance (StreamingEnabled would otherwise drop it past 240 studs).
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,6 +14,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local WorldDressingConfig = require(ReplicatedStorage.WorldDressingConfig)
 local WorldDressingRules = require(ReplicatedStorage.WorldDressingRules)
 local WorldShapes = require(ReplicatedStorage.WorldShapes)
+local MeshModels = require(script.Parent.MeshModels)
 
 local Skyline = {}
 
@@ -82,72 +83,14 @@ local function iglooVillage(parent: Instance)
 	village.Parent = parent
 end
 
-local function iceCliffs(parent: Instance)
-	local settings = WorldDressingConfig.Skyline.IceCliffs
-	local cliffs = Instance.new("Model")
-	cliffs.Name = "IceCliffs"
-	local centre = spot(settings.Degrees, settings.Radius, 6)
-	local glacier = WorldDressingConfig.Skyline.Glacier
-	local random = Random.new(7)
-	for k = 1, settings.Slabs do
-		local along = (k - (settings.Slabs + 1) / 2) / settings.Slabs * settings.Spread * 2
-		local height = random:NextNumber(60, 115)
-		local width = random:NextNumber(30, 50)
-		local at = centre * CFrame.new(along, 0, random:NextNumber(-12, 12)) * CFrame.Angles(math.rad(random:NextNumber(-6, 6)), math.rad(random:NextNumber(-25, 25)), math.rad(random:NextNumber(-8, 8)))
-		local slab = Part(cliffs, "Slab", Vector3.new(width, height, random:NextNumber(18, 30)), at * CFrame.new(0, height / 2, 0), glacier:Lerp(Color3.new(1, 1, 1), random:NextNumber(0.25, 0.5)), Enum.Material.Ice)
-		slab.CastShadow = false
-		-- a sheer face toward the plaza and a snow cap (Ice, pale: Glacier draws far darker than its colour, as dark-blue boards)
-		local face = Wedge(cliffs, "Face", Vector3.new(width * 0.9, height * 0.5, 8), at * CFrame.new(0, height * 0.25, -slab.Size.Z / 2 - 3.5), glacier:Lerp(Color3.new(1, 1, 1), 0.3), Enum.Material.Glacier)
-		face.CastShadow = false
-		-- a slanted, shard-like top (a wedge turned to slope across the slab; flat tops read as pillars), snow on its low side
-		local shard = random:NextNumber(14, 28)
-		Wedge(cliffs, "Shard", Vector3.new(slab.Size.Z, shard, width), at * CFrame.new(0, height + shard / 2, 0) * CFrame.Angles(0, if k % 2 == 0 then math.pi / 2 else -math.pi / 2, 0),
-			slab.Color:Lerp(Color3.new(1, 1, 1), 0.3), Enum.Material.Ice).CastShadow = false
-		Ellipsoid(cliffs, "Cap", Vector3.new(width * 0.6, 6, slab.Size.Z * 1.05), at * CFrame.new(if k % 2 == 0 then -width * 0.25 else width * 0.25, height + 1, 0), WorldShapes.Snow, Enum.Material.Snow)
+-- The ice cliffs and the frozen waterfall: meshes (WorldDressing/MeshModels), each on the terrain at its spot, sunk a
+-- little into the slope.
+local function meshAt(parent: Instance, name: string, settings)
+	local model = MeshModels.Load(name)
+	if model then
+		model:PivotTo(spot(settings.Degrees, settings.Radius, settings.Sink))
+		model.Parent = parent
 	end
-	cliffs.Parent = parent
-end
-
-local function waterfall(parent: Instance)
-	local settings = WorldDressingConfig.Skyline.Waterfall
-	local fall = Instance.new("Model")
-	fall.Name = "FrozenWaterfall"
-	local base = spot(settings.Degrees, settings.Radius, 4)
-	local w, h = settings.Width, settings.Height
-	local rock = WorldDressingConfig.Skyline.Rock
-	-- the cliff: the back wall the fall runs down, and either side of it rock stepping down into the hills (tilted
-	-- blocks with snow on top, paler further out: one flat block each side read as a dam's towers)
-	local random = Random.new(5) -- (the same cliff every server)
-	local pale = Color3.fromRGB(200, 214, 232)
-	Part(fall, "Wall", Vector3.new(w, h, 34), base * CFrame.new(0, h / 2, 14), rock:Lerp(pale, 0.2), Enum.Material.Slate)
-	for _, side in { -1, 1 } do
-		for j, step in { { 0.3, 0.95, 28 }, { 0.47, 0.74, 24 }, { 0.63, 0.5, 22 }, { 0.78, 0.28, 20 } } do
-			local bh = h * step[2]
-			local at = base * CFrame.new(side * w * step[1], bh / 2 - 2, 2 + j * 3)
-				* CFrame.Angles(math.rad(random:NextNumber(-4, 4)), side * math.rad(6 + j * 5), side * math.rad(-2 - j * 2))
-			Part(fall, "Shoulder", Vector3.new(step[3], bh, 34), at, rock:Lerp(pale, 0.25 + j * 0.07), Enum.Material.Slate)
-			Part(fall, "ShoulderSnow", Vector3.new(step[3] + 1, 3, 35), at * CFrame.new(0, bh / 2 + 1, 0), WorldShapes.Snow, Enum.Material.Snow)
-		end
-	end
-	Ellipsoid(fall, "TopSnow", Vector3.new(w * 1.1, 12, 40), base * CFrame.new(0, h, 14), WorldShapes.Snow, Enum.Material.Snow)
-	-- the frozen fall: pale ice columns down the middle, a little apart, catching the light
-	local ice = Color3.fromRGB(196, 232, 255)
-	for k, column in { { 0, 22, 0 }, { -12, 14, 4 }, { 12, 15, 3 }, { -22, 8, 9 }, { 21, 9, 8 } } do
-		local height = h * (0.95 - column[3] / 40)
-		local part = Part(fall, "Fall" .. k, Vector3.new(column[2], height, 5), base * CFrame.new(column[1], h - height / 2, -3.5 + k * 0.4), ice:Lerp(Color3.fromRGB(150, 210, 250), (k % 2) * 0.4), Enum.Material.Ice)
-		part.Reflectance = 0.15
-		part.CastShadow = false
-	end
-	-- icicles hanging from the lip either side of the fall
-	for k = -5, 5 do
-		local length = 10 + (k * 37 % 7) * 2
-		local icicle = Wedge(fall, "Icicle", Vector3.new(3, length, 2.6), base * CFrame.new(k * 4.5 + (if k >= 0 then 18 else -18), h - length / 2 - 2, -2.8) * CFrame.Angles(math.pi, 0, 0), ice, Enum.Material.Ice)
-		icicle.CastShadow = false
-	end
-	-- the frozen pool at its foot
-	WorldShapes.Cylinder(fall, "Pool", 1, w * 0.7, base * CFrame.new(0, 3.6, -14) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(150, 205, 245), Enum.Material.Ice)
-	Ellipsoid(fall, "PoolIce", Vector3.new(30, 12, 14), base * CFrame.new(0, 4, -6), ice, Enum.Material.Ice)
-	fall.Parent = parent
 end
 
 -- The highest terrain within `search` studs of a plaza point (a coarse grid of rays down).
@@ -199,13 +142,18 @@ function Skyline.Start(root: Folder)
 	local skyline = Instance.new("Model")
 	skyline.Name = "Skyline"
 	skyline.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
-	for _, build in { iglooVillage, iceCliffs, waterfall, observatory } do
+	for _, build in { iglooVillage, observatory } do
 		local ok, problem = pcall(build, skyline)
 		if not ok then
 			warn("[World] the skyline:", problem)
 		end
 	end
 	skyline.Parent = root
+	-- (the meshes load in their own thread: an asset's first load yields)
+	task.spawn(function()
+		meshAt(skyline, "IceCliffs", WorldDressingConfig.Skyline.IceCliffs)
+		meshAt(skyline, "FrozenWaterfall", WorldDressingConfig.Skyline.Waterfall)
+	end)
 end
 
 return Skyline

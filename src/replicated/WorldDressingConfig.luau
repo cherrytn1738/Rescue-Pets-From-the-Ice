@@ -108,21 +108,15 @@ WorldDressingConfig.HallOfFame = {
 }
 
 -- ==== 3. A teaser on the horizon
--- WorldDressing/Horizon: a huge creature nobody has met yet, frozen inside a glacier cliff beyond the hills, half
--- hidden in mist. Its silhouette is dark shapes behind the cliff's frosted face; one eye glows faintly. A Persistent
--- model of a few dozen parts, seen from the plaza and the plots.
+-- WorldDressing/Horizon: a huge creature nobody has met yet, frozen inside a glacier beyond the hills, half hidden in
+-- mist: the GlacierTeaser mesh (Meshes below): a smooth, rounded glacier wall with a giant horned serpent coiled
+-- inside its clear ice, its head and glowing eyes turned toward the plaza. A Persistent model, seen from the plaza and
+-- the plots.
 WorldDressingConfig.Horizon = {
 	Degrees = 202.5, -- (beyond the boards, to the right of the showcase as you face it from the spawn)
 	Radius = 560,
-	Width = 300, -- the cliff
-	Height = 170,
-	Depth = 60,
-	Slabs = 7, -- the face's slabs of clear ice
-	Face = Color3.fromRGB(190, 226, 248),
-	FaceTransparency = 0.55,
-	Rock = Color3.fromRGB(168, 204, 232), -- the glacier behind (pale, so the creature reads dark against it)
-	Shadow = Color3.fromRGB(26, 40, 70), -- the creature
-	Eye = Color3.fromRGB(120, 230, 255),
+	Sink = 8, -- studs into the hill
+	Width = 300, -- (the mist along its foot)
 	Mist = { Color = Color3.fromRGB(236, 244, 255), Rate = 3, Size = { 36, 64 }, Life = 16, Transparency = 0.66 },
 }
 
@@ -266,15 +260,36 @@ WorldDressingConfig.Pond = {
 
 -- ==== 10. The skyline
 -- WorldDressing/Skyline: far things on the hills and mountains, each on the terrain where it stands (a ray down finds
--- it): an igloo village with a hut's chimney smoking, ice cliffs, a frozen waterfall and a mountain observatory.
--- A Persistent model of big plain parts.
+-- it): an igloo village with a hut's chimney smoking and a mountain observatory (plain parts), and the IceCliffs and
+-- FrozenWaterfall meshes (Meshes below). Sink: studs into the slope, so no edge floats. A Persistent model.
 WorldDressingConfig.Skyline = {
 	IglooVillage = { Degrees = 67.5, Radius = 350, Igloos = 5, Spread = 28 },
-	IceCliffs = { Degrees = 247.5, Radius = 520, Slabs = 6, Spread = 120 },
-	Waterfall = { Degrees = 292.5, Radius = 500, Width = 110, Height = 105 },
+	IceCliffs = { Degrees = 247.5, Radius = 520, Sink = 7 },
+	Waterfall = { Degrees = 292.5, Radius = 500, Sink = 6 },
 	Observatory = { Degrees = 112.5, Radius = 700, Search = 70 }, -- (the highest ground within Search studs)
-	Glacier = Color3.fromRGB(160, 206, 238),
-	Rock = Color3.fromRGB(96, 108, 128),
+}
+
+-- ==== The meshes (the horizon's glacier, the skyline's cliffs and waterfall)
+-- Made in Blender by tools/blender/horizon_ice.py (original, low poly: 3.6-5.2k triangles each), exported to
+-- store-assets/world/ and uploaded as models by the group 921449746 (python tools/upload_models.py
+-- store-assets/world/*.fbx; store-assets/world/upload_manifest.json). WorldDressing/MeshModels loads them at run time
+-- (Height: the model's top in studs, from store-assets/world/world_manifest.json, to check the import's scale).
+WorldDressingConfig.Meshes = {
+	GlacierTeaser = { Id = 84441583223166, Height = 172.56 },
+	IceCliffs = { Id = 89189607098905, Height = 123.8 },
+	FrozenWaterfall = { Id = 74330901028434, Height = 108.17 },
+}
+
+-- How the game draws each mesh, by its name: Palette = the buildings' palette texture (BuildingConfig.
+-- PaletteTextureId: the colours painted in Blender), else Color; Material, Transparency, Reflectance, CastShadow.
+WorldDressingConfig.MeshStyles = {
+	GlacierTeaserBody = { Palette = true },
+	GlacierTeaserShell = { Color = Color3.fromRGB(206, 238, 255), Material = Enum.Material.Glass, Transparency = 0.42, Reflectance = 0.06, CastShadow = false },
+	GlacierTeaserCreature = { Color = Color3.fromRGB(26, 42, 78), CastShadow = false },
+	GlacierTeaserEyeGlow = { Color = Color3.fromRGB(120, 230, 255), Material = Enum.Material.Neon, CastShadow = false },
+	IceCliffsIce = { Palette = true },
+	FrozenWaterfallRock = { Palette = true },
+	FrozenWaterfallIce = { Palette = true, Reflectance = 0.08 },
 }
 
 return WorldDressingConfig

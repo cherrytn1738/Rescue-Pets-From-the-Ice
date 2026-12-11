@@ -150,7 +150,14 @@ return function(sources)
 
 	-- 3, 10: the far things are far (beyond the plots and their hills' foot)
 	local beyond = MapConfig.RingRadius + MapConfig.PlotSize / 2 + 80
-	check(Config.Horizon.Radius - Config.Horizon.Depth > beyond, "the horizon's glacier is beyond the plots")
+	check(Config.Horizon.Radius - 70 > beyond, "the horizon's glacier is beyond the plots (its mesh is 115 deep)")
+	-- every mesh has an id and a height, and every mesh part name the builder makes has a style
+	for name, entry in Config.Meshes do
+		check(type(entry.Id) == "number" and entry.Id > 0 and type(entry.Height) == "number" and entry.Height > 0, `the mesh model {name} has an id and a height`)
+	end
+	for _, part in { "GlacierTeaserBody", "GlacierTeaserShell", "GlacierTeaserCreature", "GlacierTeaserEyeGlow", "IceCliffsIce", "FrozenWaterfallRock", "FrozenWaterfallIce" } do
+		check(Config.MeshStyles[part] ~= nil, `the mesh {part} has a style`)
+	end
 	local skyline = Config.Skyline
 	check(skyline.IglooVillage.Radius - skyline.IglooVillage.Spread - 12 > beyond, "the igloo village is beyond the plots")
 	check(skyline.IceCliffs.Radius - 40 > beyond and skyline.Waterfall.Radius - 40 > beyond, "the cliffs and the waterfall are beyond the plots")
