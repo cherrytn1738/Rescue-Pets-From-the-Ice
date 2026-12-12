@@ -15,6 +15,8 @@ first note to Warm gold at the top, peaking at the Crescendo.
    gold near the top), fades when it breaks, flares full gold at a Crescendo and drops back. Reduced effects: no flare.
  * speed lines: while you're in the fast chops (PickSwing.Chopping), thin lines streak in from the screen's edges,
    never past SpeedLines.Depth of the way to the middle. Reduced effects: none.
+ * the trail: while you tap fast (Trail.Rate a second), a short rainbow sparkle trail follows the cursor or finger,
+   fading quickly. Reduced effects (and a gamepad): none.
  * Juice.CrescendoBurst(at?, big)  the Crescendo (TapFeedback, with Crescendo's ring on the ground): a gold shockwave
                                    ring across the screen from `at` (the block on screen), a quick bloom pulse and a
                                    shower of snowflake confetti; the edge glow flares full gold. Reduced effects: the ring.
@@ -33,6 +35,7 @@ local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local EffectsConfig = require(ReplicatedStorage.EffectsConfig)
@@ -147,6 +150,14 @@ end
 function Juice.Rainbow(position: number): Color3
 	return JuiceRules.Rainbow(position, J.Rainbow.Colours)
 end
+
+-- Where the cursor or finger is (the trail), in this screen's coordinates (like the click's: below the top bar).
+local pointer: Vector2? = nil
+UserInputService.InputChanged:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+		pointer = Vector2.new(input.Position.X, input.Position.Y)
+	end
+end)
 
 -- Pools -------------------------------------------------------------------------------------------------------------
 
@@ -292,6 +303,9 @@ function Juice.Ripple(screenPosition: Vector2?)
 	end
 	local started = os.clock()
 	local mine = clickHue(started) -- (this click's colour round the rainbow, for its number and its stars)
+	if screenPosition then
+		pointer = screenPosition -- (the trail: the click is where the pointer is)
+	end
 	local at = screenPosition or blockOnScreen()
 	if not at then
 		return
@@ -601,6 +615,61 @@ local function stepSpeedLines(now: number, dt: number)
 	end
 end
 
+-- 13. The trail ----------------------------------------------------------------------------------------------------
+
+-- While you tap fast (Trail.Rate a second, and Linger after), rainbow sparkles follow the cursor or finger: one every
+-- Spacing px it moves, a few a second while it holds still. A jump (a finger lifted and put down elsewhere) starts
+-- afresh, never drawing a line across the screen.
+local trailFrom: Vector2? = nil
+local trailCarry, idleCarry, trailUntil, trailHue = 0, 0, -math.huge, 0
+
+local function stepTrail(now: number, dt: number)
+	local T = J.Trail
+	if Effects.Reduced() or not pointer or UIKit.UsingGamepad() then
+		trailFrom = nil
+		return
+	end
+	if tapRate(now) >= T.Rate then
+		trailUntil = now + T.Linger
+	end
+	if now > trailUntil then
+		trailFrom = nil
+		return
+	end
+	local px = UIKit.HudPx()
+	local to = pointer :: Vector2
+	local from = trailFrom or to
+	trailFrom = to
+	local size = root.AbsoluteSize
+	local moved = (to - from).Magnitude
+	if moved > math.min(size.X, size.Y) * 0.4 then
+		from, trailCarry, moved = to, 0, 0
+	end
+	local phone = UIKit.TouchLayout()
+	local spacing = (if phone then math.max(J.Phone.TrailSpacing, T.Spacing) else T.Spacing) * px
+	local points
+	points, trailCarry = JuiceRules.TrailPoints(from, to, spacing, trailCarry, T.PerFrame)
+	if #points == 0 and moved < 1 then
+		-- holding still: a few a second, fewer on a phone (as its spacing is wider)
+		idleCarry = math.min(idleCarry + dt * T.Idle * T.Spacing * px / spacing, 1.5)
+		if idleCarry >= 1 then
+			idleCarry -= 1
+			points = { to + Vector2.new(math.random() - 0.5, math.random() - 0.5) * 16 * px }
+		end
+	end
+	for _, point in points do
+		trailHue = (trailHue + spacing / px / 100 * T.Hue) % #J.Rainbow.Colours
+		local spark = T.Size * px * (0.8 + math.random() * 0.4)
+		fly(point, Vector2.new(math.random() - 0.5, math.random() - 0.5) * 40 * px, {
+			Colour = JuiceRules.Rainbow(hue + trailHue, J.Rainbow.Colours),
+			Size = spark,
+			EndSize = spark * 0.2,
+			Life = T.Seconds * (0.8 + math.random() * 0.4),
+			FadeFrom = 0.25,
+		})
+	end
+end
+
 -- 9. The Crescendo burst -------------------------------------------------------------------------------------------
 
 -- The bloom pulse: the Lighting's own BloomEffect, its Intensity raised by our share and lowered again; only our share
@@ -683,6 +752,7 @@ RunService.RenderStepped:Connect(function(dt)
 	stepShards(started)
 	stepEdgeGlow(started, dt)
 	stepSpeedLines(started, dt)
+	stepTrail(started, dt)
 	stepBloom(started)
 	Juice.Spend(started)
 	publishCost()
