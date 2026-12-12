@@ -8,7 +8,9 @@ them into sparkles and shows the Crescendo's "x3", then the pips start again fro
 pips tumble and fade, with a burst of frost shards: none with reduced effects); the final blow's chord flashes it gold
 as it goes. Shown from the cycle's second note (SwingRules.StreakShown), and moves only when the streak has news.
 Juice (SwingConfig.Juice.Meter): each pip hops as it lights and bounces back, and a few sparkles run from it to the next
-pip (more up the notes; none with reduced effects).
+pip (more up the notes; none with reduced effects). The hit counter (SwingConfig.Juice.Counter): "x24", your hits in a
+row, just left of the pill while it shows, popping on each hit and turning from white to the rainbow as it grows; it
+goes when the streak breaks.
  * StreakMeter.new(parent) -> meter   meter.frame: anchored at its top centre (HUD.client places it and sets
                                       meter.scale to the HUD's scale)
  * meter:Wanted() -> boolean           something to show: a step, or the shatter or flash still playing
@@ -130,6 +132,18 @@ function StreakMeter.new(parent: Instance)
 	self.shown = false -- this streak got past its first note (it stays shown through its later cycles)
 	self.shards = {}
 	self.row, self.trailPool = row, {}
+
+	-- the hit counter (SwingConfig.Juice.Counter): "x24", your hits in a row, just left of the pill
+	local hits = UIKit.Label(frame, "Hits", "", math.floor(SwingConfig.Juice.Counter.Text * H.FontScale + 0.5), Color3.new(1, 1, 1))
+	hits.AnchorPoint = Vector2.new(1, 0.5)
+	hits.Size = UDim2.fromOffset(120, M.Height + 12)
+	hits.TextXAlignment = Enum.TextXAlignment.Right
+	hits.TextTruncate = Enum.TextTruncate.None
+	hits.Outline.Thickness, hits.Outline.Color = M.TextOutline, H.Outline
+	hits.Visible = false
+	local hitsPop = Instance.new("UIScale")
+	hitsPop.Parent = hits
+	self.hitsLabel, self.hitsPop, self.hits = hits, hitsPop, 0
 	SwingStreak.Changed:Connect(function(info)
 		self:changed(info)
 	end)
@@ -399,7 +413,35 @@ function StreakMeter:hop(step: number)
 	end
 end
 
+-- The hit counter: your hits in a row (the streak's strikes, not just this cycle's), from Counter.From, popping on each
+-- hit and turning from white to the rainbow as it grows; gone when the streak breaks or ends.
+function StreakMeter:countHits(info)
+	local kind, label = info.Kind, self.hitsLabel
+	local strikes = if type(info.Strikes) == "number" then info.Strikes else 0
+	if kind == "Break" or kind == "Reset" or kind == "Resolve" or not Juice.Enabled() then
+		self.hits = 0
+		label.Visible = false
+		return
+	end
+	local C = SwingConfig.Juice.Counter
+	local more = strikes > self.hits and kind ~= "Correct"
+	self.hits = strikes
+	label.Visible = strikes >= C.From
+	if not label.Visible then
+		return
+	end
+	label.Text = "x" .. strikes
+	label.TextColor3 = JuiceRules.CounterColour(strikes, SwingConfig.Juice)
+	label.TextSize = math.floor(C.Text * H.FontScale + 0.5)
+	label.Position = UDim2.new(0, -C.Gap, 0, M.Height / 2)
+	if more then
+		self.hitsPop.Scale = C.Pop
+		tween(self.hitsPop, C.PopSeconds, { Scale = 1 })
+	end
+end
+
 function StreakMeter:changed(info)
+	self:countHits(info)
 	local kind, step = info.Kind, info.Step
 	local before = self.step
 	if kind == "Break" then
