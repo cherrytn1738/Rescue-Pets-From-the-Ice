@@ -1,0 +1,73 @@
+-- Juice spec: JuiceRules (the effects while you tap grow with the Rhythm Streak) and SwingConfig.Juice (every number a
+-- Swing Lab slider, inside its range).
+-- Run: python tools/run_specs.py Juice
+return function(sources)
+	local passed = 0
+	local function check(condition, message)
+		assert(condition, message)
+		passed += 1
+	end
+
+	local beside = { SwingTuning = assert(loadstring(sources.SwingTuning, "SwingTuning"))() }
+	local chunk = assert(loadstring(sources.SwingConfig, "SwingConfig"))
+	setfenv(chunk, setmetatable({
+		script = { Parent = beside },
+		require = function(module)
+			return module
+		end,
+	}, { __index = getfenv(1) }))
+	local SwingConfig = chunk()
+	local JuiceRules = assert(loadstring(sources.JuiceRules, "JuiceRules"))()
+	local J = SwingConfig.Juice
+	local steps = SwingConfig.Streak.Steps
+
+	-- Heat: nothing before the streak and at its first note, the top note 1, rising in between
+	check(JuiceRules.Heat(0, steps) == 0 and JuiceRules.Heat(nil, steps) == 0, "no streak: no heat")
+	check(JuiceRules.Heat(1, steps) == 0, "the first note: cold")
+	check(JuiceRules.Heat(steps, steps) == 1, "the top note: full heat")
+	for step = 2, steps do
+		check(JuiceRules.Heat(step, steps) > JuiceRules.Heat(step - 1, steps), `note {step} is hotter than note {step - 1}`)
+	end
+	check(JuiceRules.Heat(99, steps) == 1, "never past full heat")
+
+	-- Colour: blue at the first note, gold at the top, warmer (more red, less blue) as the notes climb
+	local function near(a, b)
+		return math.abs(a.R - b.R) + math.abs(a.G - b.G) + math.abs(a.B - b.B) < 1e-4
+	end
+	check(near(JuiceRules.Colour(0, J), J.Cold) and near(JuiceRules.Colour(1, J), J.Warm), "Cold at 0, Warm at 1")
+	check(J.Cold.B > J.Cold.R and J.Warm.R > J.Warm.B, "Cold is blue, Warm is gold")
+	local last = JuiceRules.Colour(0, J)
+	for step = 2, steps do
+		local colour = JuiceRules.Colour(JuiceRules.Heat(step, steps), J)
+		check(colour.R >= last.R and colour.B <= last.B, `note {step}: warmer than the note before`)
+		last = colour
+	end
+
+	-- Scale and Count: bigger and more up the notes; reduced effects drop the extras
+	check(JuiceRules.Scale(10, 0, J) == 10, "no heat: the base size")
+	check(math.abs(JuiceRules.Scale(10, 1, J) - 10 * (1 + J.Grow)) < 1e-9, "the top note: 1 + Grow times")
+	check(JuiceRules.Count(4, 1, J) >= JuiceRules.Count(4, 0, J), "more at the top than at the first note")
+	check(JuiceRules.Count(4, 1, J, true) == 0 and JuiceRules.Count(4, 1, J, true, 1) == 1, "reduced effects: none, or the count it keeps")
+
+	-- The ripple: a ring that grows, sparkles that fly
+	check(J.Ripple.Size > J.Ripple.Start and J.Ripple.Seconds > 0 and J.Ripple.Max >= 1, "the ripple grows, takes time and is pooled")
+
+	-- The Lab tunes every juice number; each group has sliders, every value is inside its slider's range
+	local groups = {}
+	for _, entry in SwingConfig.Tunables do
+		groups[entry.Group] = (groups[entry.Group] or 0) + 1
+		if string.sub(entry.Path, 1, 6) == "Juice." then
+			local value = SwingConfig.Defaults[entry.Path]
+			check(string.sub(entry.Group, 1, 5) == "Juice", `{entry.Path}: in a Juice group`)
+			check(value >= entry.Min and value <= entry.Max, `{entry.Path}: {value} inside {entry.Min}..{entry.Max}`)
+		end
+	end
+	for _, group in SwingConfig.LabGroups do
+		check((groups[group] or 0) > 0, `the Lab's {group} group has sliders`)
+	end
+	for _, path in { "Juice.Grow", "Juice.Ripple.Seconds", "Juice.Ripple.Size", "Juice.Ripple.Sparkles" } do
+		check(SwingConfig.TunableByPath[path] ~= nil, `the Lab tunes {path}`)
+	end
+
+	return passed
+end

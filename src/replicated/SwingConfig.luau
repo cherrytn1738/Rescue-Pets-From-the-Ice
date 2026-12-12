@@ -214,6 +214,23 @@ SwingConfig.Streak = {
 	Strum = 0.018,
 }
 
+-- Juice (client Juice and the pieces it feeds; pure rules JuiceRules; docs/GAME_DESIGN.md "Juice"): extra on-screen
+-- effects while you tap. Everything grows with the Rhythm Streak: its heat goes from 0 at the first note to 1 at the top
+-- note (JuiceRules.Heat), and an effect is Grow times bigger, more and warmer (Cold blue to Warm gold) at the top; the
+-- Crescendo is the peak. Sizes are px at 1080p (times UIKit.HudPx()). Reduced effects: no shake, no flashes, most
+-- particles off (each item says what stays). Drawn beneath the HUD and the damage numbers (the Juice screen's
+-- DisplayOrder), hidden while a window is open or the HUD is hidden; every effect comes from a pool with a cap.
+-- Every number here is a Swing Lab slider (the "Juice:" groups).
+SwingConfig.Juice = {
+	Cold = Color3.fromRGB(150, 220, 255), -- the first note's colour
+	Warm = Color3.fromRGB(255, 205, 64), -- the top note's (the Crescendo's gold)
+	Grow = 1, -- at the top note an effect is 1 + Grow times its size and count
+	-- 1. the tap ripple: at the click or touch point (a gamepad: the block's middle), the moment you click: a frosty ring
+	-- growing from Start to Size px across, Thickness px, and Sparkles little sparkles flying SparkleReach px out.
+	-- Reduced effects: the ring only.
+	Ripple = { Seconds = 0.32, Start = 12, Size = 74, Thickness = 4, Transparency = 0.2, Sparkles = 4, SparkleSize = 16, SparkleReach = 44, Max = 4 },
+}
+
 -- Reach (SWING_SPEC section 6): the tool really reaches the ice. Distances are horizontal, from the character's root to
 -- the nearest point of the block's footprint (SwingRules.FaceDistance).
 --  * Measured: where each tier's tool lands on the ice's surface at contact (its frontmost point, the furthest variant
@@ -1911,7 +1928,20 @@ local TUNABLES = {
 	{ Path = "Streak.BaseNote", Group = "Streak", Label = "the scale's base note (semitones)", Min = -12, Max = 12, Step = 1, Unit = "" },
 	{ Path = "Streak.Strum", Group = "Streak", Label = "the chord's strum", Min = 0, Max = 0.06, Step = 0.002, Unit = "s" },
 	{ Path = "Streak.Volume", Group = "Streak", Label = "chord and fizzle volume (dB)", Min = -20, Max = 6, Step = 0.5, Unit = "" },
+	-- Juice (SwingConfig.Juice): the effects while you tap
+	{ Path = "Juice.Grow", Group = "Juice", Label = "bigger and more at the top note (x 1 + this)", Min = 0, Max = 3, Step = 0.05, Unit = "x" },
+	{ Path = "Juice.Ripple.Seconds", Group = "Juice: ripple", Label = "time", Min = 0.1, Max = 0.8, Step = 0.01, Unit = "s" },
+	{ Path = "Juice.Ripple.Start", Group = "Juice: ripple", Label = "start size (px)", Min = 0, Max = 60, Step = 1, Unit = "" },
+	{ Path = "Juice.Ripple.Size", Group = "Juice: ripple", Label = "end size (px)", Min = 20, Max = 200, Step = 1, Unit = "" },
+	{ Path = "Juice.Ripple.Thickness", Group = "Juice: ripple", Label = "ring thickness (px)", Min = 1, Max = 12, Step = 0.5, Unit = "" },
+	{ Path = "Juice.Ripple.Transparency", Group = "Juice: ripple", Label = "ring start transparency", Min = 0, Max = 0.9, Step = 0.05, Unit = "" },
+	{ Path = "Juice.Ripple.Sparkles", Group = "Juice: ripple", Label = "sparkles", Min = 0, Max = 10, Step = 1, Unit = "" },
+	{ Path = "Juice.Ripple.SparkleSize", Group = "Juice: ripple", Label = "sparkle size (px)", Min = 4, Max = 40, Step = 1, Unit = "" },
+	{ Path = "Juice.Ripple.SparkleReach", Group = "Juice: ripple", Label = "sparkle reach (px)", Min = 10, Max = 140, Step = 2, Unit = "" },
 }
+
+-- The Lab's slider groups, in its order (a tunable's Group is one of these).
+SwingConfig.LabGroups = { "Timing", "Body", "Hit", "Trail", "Rhythm", "Weight", "Finisher", "Streak", "Juice", "Juice: ripple" }
 
 local function pathKeys(path: string)
 	local keys = {}

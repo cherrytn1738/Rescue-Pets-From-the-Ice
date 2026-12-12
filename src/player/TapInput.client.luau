@@ -40,6 +40,7 @@ local UIKit = require(ReplicatedStorage.UIKit)
 local CometView = require(script.Parent.CometView)
 local FrostPick = require(script.Parent.FrostPick)
 local IceBlocks = require(script.Parent.IceBlocks)
+local Juice = require(script.Parent.Juice)
 local PickSwing = require(script.Parent.PickSwing)
 local Spotlight = require(script.Parent.Spotlight)
 local SwingReach = require(script.Parent.SwingReach)
@@ -327,7 +328,9 @@ local function tap(screenPosition: Vector2?)
 		end)
 		return
 	end
-	-- the tap is counted at the swing's contact (a click with the swing buffer full is dropped: no swing, no tap)
+	-- the ripple shows on the click itself (Juice); the tap is counted at the swing's contact (a click with the swing
+	-- buffer full is dropped: no swing, no tap)
+	Juice.Ripple(screenPosition)
 	tapBlock()
 end
 

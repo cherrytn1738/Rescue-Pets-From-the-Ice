@@ -538,7 +538,7 @@ local function makeSlider(entry, order: number)
 	table.insert(sliders, { entry = entry, set = set })
 end
 
-local GROUPS = { "Timing", "Body", "Hit", "Trail", "Rhythm", "Weight", "Finisher", "Streak" }
+local GROUPS = SwingConfig.LabGroups -- (the Juice groups too: SwingConfig.Juice)
 buildSliders = function()
 	for _, child in list:GetChildren() do
 		if child:IsA("GuiObject") then
