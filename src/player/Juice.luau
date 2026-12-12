@@ -5,6 +5,9 @@ Rhythm Streak (SwingStreak): its heat (JuiceRules.Heat) makes each effect bigger
 first note to Warm gold at the top, peaking at the Crescendo.
  * Juice.Ripple(screenPosition?)   the tap ripple: a frosty ring and a few sparkles where you clicked or touched, the
                                    moment you click (TapInput; a gamepad: the block's middle). Reduced effects: the ring.
+ * Juice.Crystals(at, hit)         crystal shards burst off your hit (`at`, on screen) and fly in an arc into the crystal
+                                   counter, which bumps as each lands (HUD.client: Juice.SetCounter); past Crystals.Max
+                                   in the air a new one merges into one already flying. Reduced effects: one a hit.
  * Juice.Heat() -> number          the streak's heat now (0..1)
  * Juice.Enabled() -> boolean      false while Studio's StudioNoJuice is set (the "before" of the cost measure)
  * Juice.Spend(startedAt)          adds the time since os.clock() startedAt to the juice's cost (the pieces in other
@@ -237,6 +240,122 @@ function Juice.Ripple(screenPosition: Vector2?)
 	Juice.Spend(started)
 end
 
+-- 2. Crystals to the counter ---------------------------------------------------------------------------------------
+
+local counterIcon: GuiObject? = nil
+local counterBump: ((number) -> ())? = nil
+-- HUD.client: the counter's crystal (where the shards land) and its bump (strength: how much bigger it swells).
+function Juice.SetCounter(icon: GuiObject, bump: (number) -> ())
+	counterIcon, counterBump = icon, bump
+end
+
+local CRYSTAL = UIKit.IconImage("Crystal")
+local shards = {} -- { obj, born, from, out, weight, turn }; born = nil when free
+local function counterAt(): Vector2?
+	if not counterIcon or not counterIcon.Parent then
+		return nil
+	end
+	-- (the HUD and this screen share the same coordinates: neither ignores the top bar's inset)
+	return counterIcon.AbsolutePosition + counterIcon.AbsoluteSize / 2
+end
+
+function Juice.Crystals(at: Vector2, hit)
+	if not Juice.Enabled() or not gui.Enabled or not CRYSTAL or not counterAt() then
+		return
+	end
+	local started = os.clock()
+	local C = J.Crystals
+	local wanted = JuiceRules.Count(C.PerHit, heat, J, Effects.Reduced(), 1)
+	if hit and (hit.Crescendo or hit.Finisher) then
+		wanted += C.PerHit -- (the peak: twice the shards)
+	end
+	local flying = 0
+	for _, shard in shards do
+		if shard.born then
+			flying += 1
+		end
+	end
+	local new, merged = JuiceRules.Merge(flying, wanted, C.Max)
+	local px = UIKit.HudPx()
+	for _ = 1, new do
+		local entry = nil
+		for _, shard in shards do
+			if not shard.born then
+				entry = shard
+				break
+			end
+		end
+		if not entry then
+			local image = Instance.new("ImageLabel")
+			image.Name = "CrystalShard"
+			image.BackgroundTransparency = 1
+			image.AnchorPoint = Vector2.new(0.5, 0.5)
+			image.Image = CRYSTAL
+			image.ZIndex = 3
+			image.Parent = root
+			entry = { obj = image }
+			table.insert(shards, entry)
+		end
+		local angle = -math.pi / 2 + (math.random() - 0.5) * 2.4 -- (mostly up and to the sides)
+		entry.born, entry.from = started, at
+		entry.out = at + Vector2.new(math.cos(angle), math.sin(angle)) * C.BurstReach * px * (0.6 + math.random() * 0.6)
+		entry.weight, entry.turn = 1, (math.random() - 0.5) * 540
+		entry.obj.ImageColor3 = Color3.new(1, 1, 1):Lerp(JuiceRules.Colour(heat, J), 0.25 * heat)
+		entry.obj.Visible = true
+	end
+	-- (past the cap: the youngest shards in the air take the rest, a little bigger each)
+	for _ = 1, merged do
+		local youngest = nil
+		for _, shard in shards do
+			if shard.born and shard.weight < C.MergeGrow and (not youngest or shard.born > youngest.born) then
+				youngest = shard
+			end
+		end
+		if not youngest then
+			break
+		end
+		youngest.weight = math.min(C.MergeGrow, youngest.weight + 0.2)
+	end
+	Juice.Spend(started)
+end
+
+local function stepShards(now: number)
+	local C = J.Crystals
+	local target = nil
+	local px = UIKit.HudPx()
+	for _, entry in shards do
+		local born = entry.born
+		if born then
+			target = target or counterAt() or entry.out
+			local age = now - born
+			local image = entry.obj
+			local size = JuiceRules.Scale(C.Size, heat, J) * px * (1 + (entry.weight - 1) * 0.6)
+			local at, scale
+			if age < C.Burst then
+				local t = age / math.max(C.Burst, 1e-3)
+				at = entry.from:Lerp(entry.out, 1 - (1 - t) ^ 2)
+				scale = 0.5 + 0.5 * t
+			else
+				local t = (age - C.Burst) / math.max(C.Seconds, 1e-3)
+				if t >= 1 then
+					entry.born = nil
+					image.Visible = false
+					if counterBump then
+						counterBump(C.Bump * entry.weight)
+					end
+					continue
+				end
+				local eased = t * t * (3 - 2 * t)
+				at = JuiceRules.Arc(entry.out, target, C.Arc, eased)
+				scale = 1 + (C.EndSize - 1) * eased
+			end
+			image.Position = UDim2.fromOffset(at.X, at.Y)
+			image.Size = UDim2.fromOffset(size * scale, size * scale)
+			image.Rotation = entry.turn * age
+		end
+	end
+end
+
 -- The frame ---------------------------------------------------------------------------------------------------------
 
 local function hudShown(): boolean
@@ -249,6 +368,7 @@ RunService.RenderStepped:Connect(function()
 	gui.Enabled = Juice.Enabled() and not UIKit.AnyWindowOpen() and hudShown()
 	stepSprites(started)
 	stepRings(started)
+	stepShards(started)
 	Juice.Spend(started)
 	publishCost()
 end)

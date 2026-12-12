@@ -52,6 +52,21 @@ return function(sources)
 	-- The ripple: a ring that grows, sparkles that fly
 	check(J.Ripple.Size > J.Ripple.Start and J.Ripple.Seconds > 0 and J.Ripple.Max >= 1, "the ripple grows, takes time and is pooled")
 
+	-- Crystals to the counter: never more than Max in the air, the rest merge; the flight starts and ends where it should
+	-- and bows upwards on the way
+	local C = J.Crystals
+	local new, merged = JuiceRules.Merge(0, 3, C.Max)
+	check(new == 3 and merged == 0, "room in the air: every shard flies")
+	new, merged = JuiceRules.Merge(C.Max - 1, 3, C.Max)
+	check(new == 1 and merged == 2, "one place left: one flies, two merge")
+	new, merged = JuiceRules.Merge(C.Max + 4, 2, C.Max)
+	check(new == 0 and merged == 2, "over the cap: all merge")
+	local from, to = Vector2.new(800, 600), Vector2.new(100, 80)
+	check((JuiceRules.Arc(from, to, C.Arc, 0) - from).Magnitude < 1e-6 and (JuiceRules.Arc(from, to, C.Arc, 1) - to).Magnitude < 1e-6, "the flight starts at the hit and ends on the counter")
+	local middle = JuiceRules.Arc(from, to, 0.3, 0.5)
+	check(middle.Y < (from.Y + to.Y) / 2, "the flight bows upwards")
+	check(C.Max >= 1 and C.PerHit >= 1 and C.MergeGrow >= 1, "shards a hit, a cap, merged shards grow")
+
 	-- The Lab tunes every juice number; each group has sliders, every value is inside its slider's range
 	local groups = {}
 	for _, entry in SwingConfig.Tunables do

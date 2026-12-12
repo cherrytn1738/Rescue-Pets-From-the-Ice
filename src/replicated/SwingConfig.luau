@@ -229,6 +229,12 @@ SwingConfig.Juice = {
 	-- growing from Start to Size px across, Thickness px, and Sparkles little sparkles flying SparkleReach px out.
 	-- Reduced effects: the ring only.
 	Ripple = { Seconds = 0.32, Start = 12, Size = 74, Thickness = 4, Transparency = 0.2, Sparkles = 4, SparkleSize = 16, SparkleReach = 44, Max = 4 },
+	-- 2. crystals to the counter: on each counted hit PerHit crystal shards burst BurstReach px off the contact point for
+	-- Burst seconds, then fly in an arc (bowed up by Arc x the distance) into the crystal counter over Seconds, shrinking
+	-- to EndSize of Size; each one landing bumps the counter (its icon Bump bigger). At most Max fly at once: past it a
+	-- new shard merges into one already flying (it grows, up to MergeGrow, and bumps harder), so fast tapping stays
+	-- clean. Reduced effects: one shard a hit.
+	Crystals = { PerHit = 2, Max = 10, Burst = 0.12, BurstReach = 46, Seconds = 0.5, Arc = 0.3, Size = 30, EndSize = 0.6, Bump = 0.18, MergeGrow = 1.6 },
 }
 
 -- Reach (SWING_SPEC section 6): the tool really reaches the ice. Distances are horizontal, from the character's root to
@@ -1938,10 +1944,20 @@ local TUNABLES = {
 	{ Path = "Juice.Ripple.Sparkles", Group = "Juice: ripple", Label = "sparkles", Min = 0, Max = 10, Step = 1, Unit = "" },
 	{ Path = "Juice.Ripple.SparkleSize", Group = "Juice: ripple", Label = "sparkle size (px)", Min = 4, Max = 40, Step = 1, Unit = "" },
 	{ Path = "Juice.Ripple.SparkleReach", Group = "Juice: ripple", Label = "sparkle reach (px)", Min = 10, Max = 140, Step = 2, Unit = "" },
+	{ Path = "Juice.Crystals.PerHit", Group = "Juice: crystals", Label = "shards a hit", Min = 0, Max = 6, Step = 1, Unit = "" },
+	{ Path = "Juice.Crystals.Max", Group = "Juice: crystals", Label = "flying at once (then they merge)", Min = 1, Max = 30, Step = 1, Unit = "" },
+	{ Path = "Juice.Crystals.Burst", Group = "Juice: crystals", Label = "burst off the ice", Min = 0, Max = 0.4, Step = 0.01, Unit = "s" },
+	{ Path = "Juice.Crystals.BurstReach", Group = "Juice: crystals", Label = "burst reach (px)", Min = 0, Max = 150, Step = 2, Unit = "" },
+	{ Path = "Juice.Crystals.Seconds", Group = "Juice: crystals", Label = "flight to the counter", Min = 0.15, Max = 1.5, Step = 0.01, Unit = "s" },
+	{ Path = "Juice.Crystals.Arc", Group = "Juice: crystals", Label = "arc (x the distance)", Min = 0, Max = 0.8, Step = 0.02, Unit = "x" },
+	{ Path = "Juice.Crystals.Size", Group = "Juice: crystals", Label = "shard size (px)", Min = 8, Max = 70, Step = 1, Unit = "" },
+	{ Path = "Juice.Crystals.EndSize", Group = "Juice: crystals", Label = "size at the counter", Min = 0.2, Max = 1.5, Step = 0.05, Unit = "x" },
+	{ Path = "Juice.Crystals.Bump", Group = "Juice: crystals", Label = "counter bump", Min = 0, Max = 0.6, Step = 0.01, Unit = "x" },
+	{ Path = "Juice.Crystals.MergeGrow", Group = "Juice: crystals", Label = "a merged shard grows up to", Min = 1, Max = 3, Step = 0.05, Unit = "x" },
 }
 
 -- The Lab's slider groups, in its order (a tunable's Group is one of these).
-SwingConfig.LabGroups = { "Timing", "Body", "Hit", "Trail", "Rhythm", "Weight", "Finisher", "Streak", "Juice", "Juice: ripple" }
+SwingConfig.LabGroups = { "Timing", "Body", "Hit", "Trail", "Rhythm", "Weight", "Finisher", "Streak", "Juice", "Juice: ripple", "Juice: crystals" }
 
 local function pathKeys(path: string)
 	local keys = {}

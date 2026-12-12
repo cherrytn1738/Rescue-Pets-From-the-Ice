@@ -60,6 +60,7 @@ local SwingStreak = require(script.Parent.SwingStreak)
 local Crescendo = require(script.Parent.Crescendo)
 local Effects = require(script.Parent.Effects)
 local IceBlocks = require(script.Parent.IceBlocks)
+local Juice = require(script.Parent.Juice)
 local ToolFX = require(script.Parent.ToolFX)
 
 local TapFeedback = {}
@@ -822,6 +823,9 @@ function TapFeedback.Contact(hit: { Tip: Vector3?, HitStop: number?, Multiplier:
 		local at = if visible then Vector2.new(onScreen.X, onScreen.Y) else blockOnScreen(index)
 		showBurst(at, Effects.Reduced())
 		ref = damageNumber(at, hit, damage, autoId)
+		if visible then
+			Juice.Crystals(at, hit) -- (shards off the hit into the crystal counter)
+		end
 		-- the Rhythm Streak's Crescendo: the ring and the tool's flash (its "x3" sits beside the number)
 		if hit and hit.Crescendo then
 			Crescendo.Play(view and view.block, hit.Big)

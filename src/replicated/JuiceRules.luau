@@ -6,6 +6,11 @@ docs/GAME_DESIGN.md "Juice"; spec tests/Juice.spec.luau). Everything grows with 
  * JuiceRules.Scale(base, heat, juice) -> number  base x (1 + Grow x heat): bigger at the top
  * JuiceRules.Count(base, heat, juice, reduced?, reducedCount?) -> integer   how many of something: grows like Scale,
                                                   rounded; with reduced effects reducedCount (default 0)
+ * JuiceRules.Merge(flying, wanted, max) -> (new, merged)   of `wanted` crystal shards with `flying` already in the air:
+                                                  how many fly as new ones (never past max) and how many merge into
+                                                  shards already flying
+ * JuiceRules.Arc(from, to, arc, t) -> Vector2    a point on the shard's flight: a curve from `from` to `to` bowed up
+                                                  by arc x the distance (t 0..1)
 ]]
 local JuiceRules = {}
 
@@ -29,6 +34,17 @@ function JuiceRules.Count(base: number, heat: number, juice, reduced: boolean?, 
 		return reducedCount or 0
 	end
 	return math.max(0, math.floor(JuiceRules.Scale(base, heat, juice) + 0.5))
+end
+
+function JuiceRules.Merge(flying: number, wanted: number, max: number): (number, number)
+	local new = math.clamp(max - flying, 0, wanted)
+	return new, wanted - new
+end
+
+function JuiceRules.Arc(from: Vector2, to: Vector2, arc: number, t: number): Vector2
+	local middle = (from + to) / 2 - Vector2.new(0, (to - from).Magnitude * arc)
+	local u = 1 - t
+	return from * (u * u) + middle * (2 * u * t) + to * (t * t)
 end
 
 return JuiceRules
