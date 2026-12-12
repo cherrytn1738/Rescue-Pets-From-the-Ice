@@ -225,6 +225,10 @@ SwingConfig.Juice = {
 	Cold = Color3.fromRGB(150, 220, 255), -- the first note's colour
 	Warm = Color3.fromRGB(255, 205, 64), -- the top note's (the Crescendo's gold)
 	Grow = 1, -- at the top note an effect is 1 + Grow times its size and count
+	-- every flying sparkle, crystal glint and snowflake on screen comes from one pool of Sprites pictures (the oldest is
+	-- reused past it). Phones (the touch layout) draw lighter: Phone.Sprites at most, and Phone.Shards x the shards and puffs.
+	Sprites = 48,
+	Phone = { Sprites = 28, Shards = 0.5 },
 	-- 1. the tap ripple: at the click or touch point (a gamepad: the block's middle), the moment you click: a frosty ring
 	-- growing from Start to Size px across, Thickness px, and Sparkles little sparkles flying SparkleReach px out.
 	-- Reduced effects: the ring only.
@@ -1977,6 +1981,9 @@ local TUNABLES = {
 	{ Path = "Streak.Volume", Group = "Streak", Label = "chord and fizzle volume (dB)", Min = -20, Max = 6, Step = 0.5, Unit = "" },
 	-- Juice (SwingConfig.Juice): the effects while you tap
 	{ Path = "Juice.Grow", Group = "Juice", Label = "bigger and more at the top note (x 1 + this)", Min = 0, Max = 3, Step = 0.05, Unit = "x" },
+	{ Path = "Juice.Sprites", Group = "Juice", Label = "sparkles on screen at most", Min = 8, Max = 96, Step = 1, Unit = "" },
+	{ Path = "Juice.Phone.Sprites", Group = "Juice", Label = "on a phone: sparkles at most", Min = 8, Max = 96, Step = 1, Unit = "" },
+	{ Path = "Juice.Phone.Shards", Group = "Juice", Label = "on a phone: shards and puffs x", Min = 0, Max = 1, Step = 0.05, Unit = "x" },
 	{ Path = "Juice.Ripple.Seconds", Group = "Juice: ripple", Label = "time", Min = 0.1, Max = 0.8, Step = 0.01, Unit = "s" },
 	{ Path = "Juice.Ripple.Start", Group = "Juice: ripple", Label = "start size (px)", Min = 0, Max = 60, Step = 1, Unit = "" },
 	{ Path = "Juice.Ripple.Size", Group = "Juice: ripple", Label = "end size (px)", Min = 20, Max = 200, Step = 1, Unit = "" },

@@ -87,4 +87,13 @@ function JuiceRules.Shards(weight: number, heat: number, heavy: boolean, shards)
 	return math.clamp(math.floor(count + 0.5), 0, shards.Max)
 end
 
+-- What a phone draws (the touch layout): the sprite cap and the shards a hit, lighter than a PC's.
+function JuiceRules.SpriteCap(juice, phone: boolean): number
+	return math.max(1, math.floor(if phone then math.min(juice.Phone.Sprites, juice.Sprites) else juice.Sprites))
+end
+
+function JuiceRules.PhoneShards(count: number, juice, phone: boolean): number
+	return if phone then math.floor(count * math.clamp(juice.Phone.Shards, 0, 1) + 0.5) else count
+end
+
 return JuiceRules

@@ -97,7 +97,6 @@ end
 
 -- Little pictures that fly, spin and fade (sparkles): { obj, born, life, at, velocity, gravity, size, endSize, spin,
 -- turn, fadeFrom }; born = nil when free.
-local SPRITES_MAX = 48
 local sprites = {}
 local function sprite()
 	local oldest = nil
@@ -109,7 +108,7 @@ local function sprite()
 			oldest = entry
 		end
 	end
-	if #sprites < SPRITES_MAX then
+	if #sprites < JuiceRules.SpriteCap(J, UIKit.TouchLayout()) then
 		local image = Instance.new("ImageLabel")
 		image.Name = "Sprite"
 		image.BackgroundTransparency = 1

@@ -378,6 +378,7 @@ local function shards(view, point: Vector3, normal: Vector3, hit, hold: number?)
 	local weight = (tier - 1) / (SwingConfig.WeightTier - 1)
 	local heavy = hit ~= nil and (hit.Finisher == true or hit.Crescendo ~= nil or hit.Accent == true)
 	local count = JuiceRules.Shards(weight, Juice.Heat(), heavy, settings)
+	count = JuiceRules.PhoneShards(count, SwingConfig.Juice, UIKit.TouchLayout())
 	if count <= 0 then
 		return
 	end

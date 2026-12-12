@@ -127,6 +127,14 @@ return function(sources)
 	check(JuiceRules.Shards(1.12, 1, true, Sh) == Sh.Max, "never past Max")
 	check(Sh.Near >= 2, "shards fade before they reach the camera")
 
+	-- Phones draw lighter: fewer sprites at once, fewer shards a hit; a PC keeps its own
+	check(JuiceRules.SpriteCap(J, false) == J.Sprites, "a PC: the whole sprite pool")
+	check(JuiceRules.SpriteCap(J, true) < J.Sprites, "a phone: a smaller sprite pool")
+	check(JuiceRules.SpriteCap({ Sprites = 10, Phone = { Sprites = 40 } }, true) == 10, "a phone never more than a PC")
+	check(JuiceRules.PhoneShards(Sh.Max, J, false) == Sh.Max, "a PC: every shard")
+	check(JuiceRules.PhoneShards(Sh.Max, J, true) < Sh.Max, "a phone: fewer shards")
+	check(JuiceRules.PhoneShards(0, J, true) == 0, "none stays none")
+
 	-- The Crescendo burst: a gentle bloom (no strong flash), confetti within the sprites' pool of 48
 	local Cb = J.Crescendo
 	check(Cb.Bloom <= 1 and Cb.BloomSeconds <= 0.6, "the bloom pulse is quick and gentle")
