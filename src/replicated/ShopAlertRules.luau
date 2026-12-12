@@ -22,11 +22,17 @@ affordable, in either window (not even another copy of a building).
   ShopAlertRules.RebirthGain(data) -> number?            the crystal bonus a rebirth now would add, as a share
                                                          (0.35 = +35%): the Frost Cores it gives x RebirthConfig's
                                                          bonus per core; nil when it gives none
+  ShopAlertRules.GainText(gain) -> string                "+35%", "+1,670%", "+12.5K%" (the tile's top edge)
+  ShopAlertRules.StepNudge(state, data, ready, rebirthOpen) -> (show, chime)
+      once a frame: state is the caller's own table ({} to start). The nudge shows while Nudge says so, until the
+      Rebirth window is opened while it's ready (then not again this run); something affordable pauses it. The chime
+      plays once a run: the first frame it shows. A new run (Rebirths changed) starts over.
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BuildingConfig = require(ReplicatedStorage.BuildingConfig)
 local EconomyRules = require(ReplicatedStorage.EconomyRules)
+local NumberFormat = require(ReplicatedStorage.NumberFormat)
 local RebirthConfig = require(ReplicatedStorage.RebirthConfig)
 local UpgradeConfig = require(ReplicatedStorage.UpgradeConfig)
 
@@ -115,6 +121,41 @@ function ShopAlertRules.RebirthGain(data): number?
 		return nil
 	end
 	return cores * RebirthConfig.FrostCoreBonus
+end
+
+local function commas(whole: number): string
+	local text = tostring(whole)
+	while true do
+		local replaced, count = string.gsub(text, "^(-?%d+)(%d%d%d)", "%1,%2")
+		text = replaced
+		if count == 0 then
+			return text
+		end
+	end
+end
+
+function ShopAlertRules.GainText(gain: number): string
+	local percent = math.floor(gain * 100 + 0.5)
+	return "+" .. (if percent < 10_000 then commas(percent) else NumberFormat.Short(percent)) .. "%"
+end
+
+function ShopAlertRules.StepNudge(state, data, ready: boolean, rebirthOpen: boolean): (boolean, boolean)
+	local run = if type(data) == "table" then tonumber(data.Rebirths) or 0 else 0
+	if state.run ~= run then
+		state.run, state.dismissed, state.chimed = run, false, false
+	end
+	if rebirthOpen then
+		if ready then
+			state.dismissed = true
+		end
+		return false, false
+	end
+	if state.dismissed or not ShopAlertRules.Nudge(data, ready) then
+		return false, false
+	end
+	local chime = not state.chimed
+	state.chimed = true
+	return true, chime
 end
 
 return ShopAlertRules

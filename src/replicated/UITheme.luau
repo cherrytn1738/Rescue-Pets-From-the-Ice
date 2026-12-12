@@ -542,6 +542,9 @@ UITheme.Hud = {
 		},
 	},
 	Progress = { Size = 26, Outline = 4, Height = 34, Top = 2 }, -- "50%" just inside a tile's top edge
+	-- REBIRTH's nudge (ready, nothing to buy): its outline pulses to gold and Grow px thicker, its icon Icon bigger,
+	-- Speed radians a second (about one pulse every 2.6 s); its gain in gold on the top edge
+	Nudge = { Glow = rgb(255, 211, 77), Grow = 3, Icon = 0.08, Speed = 2.4 },
 	Counter = { Width = 460, Height = 104, Icon = 92, NumberX = 100, Number = 72, NumberOutline = 7, NumberHeight = 74,
 		-- the number's own box: tall enough for its text (drawn about 84 tall), centred where a NumberHeight box would be, so
 		-- Roblox's TextFits holds while it pulses

@@ -248,6 +248,8 @@ AudioConfig.Ui = {
 	Close = { Id = Files.WindowClose, Volume = 0.3 },
 	Invalid = { Id = Files.Nope, Volume = 0.4, Cooldown = 0.3 },
 	Reward = { Id = Files.BookNew, Volume = 0.5 },
+	-- REBIRTH's nudge (HUD.client: the rebirth ready and nothing to buy), once a run: the ready chime, soft and a little low
+	RebirthNudge = { Id = Files.ReadyChime, Volume = 0.2, Speed = 0.85, Cooldown = 5 },
 }
 
 -- Sound effects.

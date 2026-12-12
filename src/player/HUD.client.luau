@@ -159,6 +159,36 @@ local function windowShown(name: string): boolean
 	local gui = localPlayer.PlayerGui:FindFirstChild(name)
 	return gui ~= nil and gui:IsA("ScreenGui") and gui.Enabled
 end
+-- REBIRTH's nudge (ShopAlertRules.StepNudge: the rebirth ready and nothing at all to buy): the tile's outline pulses gold,
+-- the bonus a rebirth now would add shows on its top edge ("+1,670%"), and a soft chime plays once a run. Opening Rebirth
+-- ends it for the run; something affordable pauses it.
+local N = H.Nudge
+local rebirthTile = grid:WaitForChild("RebirthButton")
+local rebirthStroke = rebirthTile:WaitForChild("Visual"):WaitForChild("UIStroke") :: UIStroke
+local rebirthIcon = rebirthTile.Visual:WaitForChild("Icon") :: ImageLabel
+local rebirthStrokeLook = { Color = rebirthStroke.Color, Thickness = rebirthStroke.Thickness }
+local rebirthIconSize = rebirthIcon.Size
+local nudgeState, nudgeShown = {}, false
+local function showNudge(on: boolean, gain: number?)
+	if on then
+		local wave = 0.5 + 0.5 * math.sin(os.clock() * N.Speed)
+		rebirthStroke.Color = rebirthStrokeLook.Color:Lerp(N.Glow, wave)
+		rebirthStroke.Thickness = rebirthStrokeLook.Thickness + N.Grow * wave
+		local grow = 1 + N.Icon * wave
+		rebirthIcon.Size = UDim2.fromOffset(rebirthIconSize.X.Offset * grow, rebirthIconSize.Y.Offset * grow)
+		ShowcaseKit.SetHudProgress(rebirthTile, if gain then ShopAlertRules.GainText(gain) else nil)
+		local label = rebirthTile:FindFirstChild("Progress") :: TextLabel?
+		if label then
+			label.TextColor3 = N.Glow
+		end
+	elseif nudgeShown then
+		rebirthStroke.Color, rebirthStroke.Thickness = rebirthStrokeLook.Color, rebirthStrokeLook.Thickness
+		rebirthIcon.Size = rebirthIconSize
+		ShowcaseKit.SetHudProgress(rebirthTile, nil)
+	end
+	nudgeShown = on
+end
+
 ClientState.Changed(function(data)
 	for which, entry in shopAlerts do
 		entry.keys = ShopAlertRules.Keys(data, which)
@@ -684,8 +714,17 @@ RunService.RenderStepped:Connect(function(dt)
 	-- REBIRTH's "!"
 	local aim = data and RebirthConfig.Goal(data.BlockLevel or localPlayer:GetAttribute("BlockLevel") or 1, data.CrystalsThisRun)
 	local ready = aim ~= nil and aim.Ready
-	rebirthAlert.Visible = ready
-	if ready then
+	-- REBIRTH's nudge (it takes the "!"'s place: the gain shows along the tile's top edge)
+	local nudging, chime = false, false
+	if ClientState.TutorialDone() then
+		nudging, chime = ShopAlertRules.StepNudge(nudgeState, data, ready, windowShown("RebirthWindow"))
+	end
+	if chime then
+		Audio.Play("RebirthNudge")
+	end
+	showNudge(nudging, if nudging then ShopAlertRules.RebirthGain(data) else nil)
+	rebirthAlert.Visible = ready and not nudging
+	if rebirthAlert.Visible then
 		ShowcaseKit.BobAlert(rebirthAlert, 0)
 	end
 	-- BUILD's and UPGRADES' "!"

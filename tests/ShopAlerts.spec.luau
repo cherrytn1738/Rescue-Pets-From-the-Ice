@@ -100,6 +100,34 @@ return function(sources)
 	rich.CrystalsThisRun = 8 * RebirthConfig.CrystalsPerCoreUnit -- (2 Frost Cores)
 	check(math.abs(S.RebirthGain(rich) - 2 * RebirthConfig.FrostCoreBonus) < 1e-9, "the gain: the cores a rebirth gives x the bonus per core")
 	check(S.RebirthGain(save(1)) == nil, "no cores: no gain to show")
+	check(S.GainText(0.35) == "+35%" and S.GainText(16.7) == "+1,670%" and S.GainText(125) == "+12.5K%",
+		"the gain's text: whole percents, commas, short past 9,999%")
+
+	-- the nudge over time: one chime a run, stopped by opening Rebirth, paused by something affordable
+	local state = {}
+	local broke, flush = save(1), save(post.BaseCost)
+	broke.Rebirths, flush.Rebirths = 0, 0
+	local show, chime = S.StepNudge(state, broke, true, false)
+	check(show and chime, "ready with nothing to buy: the tile pulses and the chime plays")
+	show, chime = S.StepNudge(state, broke, true, false)
+	check(show and not chime, "...the next frame: still pulsing, no second chime")
+	show = S.StepNudge(state, flush, true, false)
+	check(not show, "something becomes affordable: the pulse stops")
+	show, chime = S.StepNudge(state, broke, true, false)
+	check(show and not chime, "...nothing affordable again: it pulses again, still no chime")
+	show = S.StepNudge(state, broke, true, true)
+	check(not show, "the Rebirth window open: no pulse")
+	show = S.StepNudge(state, broke, true, false)
+	check(not show, "...and not again this run once it was opened while ready")
+	check(not S.StepNudge({}, broke, false, false), "not ready: no nudge")
+	local nextRun = save(1)
+	nextRun.Rebirths = 1
+	show, chime = S.StepNudge(state, nextRun, true, false)
+	check(show and chime, "the next run: the nudge and its chime once more")
+	local early = {}
+	S.StepNudge(early, broke, false, true)
+	show = S.StepNudge(early, broke, true, false)
+	check(show, "opening Rebirth before it was ready doesn't dismiss the nudge")
 
 	return passed
 end
