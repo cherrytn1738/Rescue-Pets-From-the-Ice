@@ -13,9 +13,11 @@ TapInput's contact, which calls TapFeedback.Contact(hit, counted):
  * at the hit on screen (EffectsConfig.ClickBurst): a small white flash with short streaks shooting out (the streaks
    are left out with reduced effects), and the hit's damage number (EffectsConfig.DamageNumbers) popping out of the
    contact point with a little jiggle, floating up and fading: the hit's real damage to the ice (SwingRules.HitDamage:
-   the TapDamage attribute times its streak multiplier), short like the HP bar ("1.2K"); warmer and a little bigger up
-   the streak's notes, a bigger pop on a step up, the Crescendo's big and gold with its "x3", the finisher's the
-   biggest, Auto Pick's smaller and dimmer (SwingRules.DamageLook). At most MaxShown at once (a new one fades the
+   the TapDamage attribute times its streak multiplier), short like the HP bar ("1.2K"); a little bigger up the
+   streak's notes, a bigger pop on a step up, the Crescendo's big with its "x3", the finisher's the biggest, Auto
+   Pick's smaller and dimmer (SwingRules.DamageLook); each of yours the next colour round the rainbow (its click's
+   hue: Juice.TakeHue, SwingConfig.Juice.Rainbow), drifting on as it floats up, the Crescendo's shimmering through the
+   whole rainbow over a gold outline inside the dark one. At most MaxShown at once (a new one fades the
    oldest), never over the block's bar, the streak meter or the chips (TapFeedback.SetHudFloor: HUD.client);
  * predicted HP (section 10): each counted contact's damage (the server's TapDamage attribute, times the Rhythm
    Streak's multiplier: hit.Multiplier) goes in the ledger (SwingRules.Ledger) until the server counts its batch
@@ -474,6 +476,9 @@ end
 local function setNumber(entry, damage: number)
 	local label = entry.label
 	label.Text = NumberFormat.Short(math.max(0, damage))
+	if entry.gold then
+		entry.gold.Text, entry.shine.Text = label.Text, label.Text
+	end
 	local badge = entry.badge
 	if badge.Visible then
 		badge.Position = UDim2.new(0.5, label.TextBounds.X / 2 + 4, 0.5, 0)
@@ -500,6 +505,41 @@ local function showBurst(at: Vector2, plain: boolean)
 		streak.frame.Visible = not plain
 	end
 	burst.startedAt = os.clock()
+end
+
+-- The rainbow across the Crescendo's number, `phase` colours round (Juice: SwingConfig.Juice.Rainbow).
+local function rainbowAcross(phase: number): ColorSequence
+	local keys = {}
+	local count = #SwingConfig.Juice.Rainbow.Colours
+	for i = 0, 12 do
+		table.insert(keys, ColorSequenceKeypoint.new(i / 12, Juice.Rainbow(phase + i / 12 * count)))
+	end
+	return ColorSequence.new(keys)
+end
+
+-- The Crescendo's layers over a number (made the first time one is needed): a gold outline inside the dark one, and the
+-- rainbow text on top (a gradient on the number itself would tint its outline too).
+local function shineLayers(entry)
+	if entry.gold then
+		return
+	end
+	local function layer(parent: Instance, name: string, colour: Color3): TextLabel
+		local label = UIKit.Label(parent, name, "", NUMBERS.Size, colour)
+		label.AnchorPoint = Vector2.zero
+		label.Position, label.Size = UDim2.fromScale(0, 0), UDim2.fromScale(1, 1)
+		label.TextXAlignment = Enum.TextXAlignment.Center
+		label.TextTruncate = Enum.TextTruncate.None
+		label.ZIndex = 2
+		return label
+	end
+	local gold = layer(entry.label, "Gold", SwingConfig.Juice.Rainbow.Gold)
+	gold.Outline.Color = SwingConfig.Juice.Rainbow.Gold
+	local shine = layer(gold, "Shine", WHITE)
+	shine.Outline.Enabled = false
+	local gradient = Instance.new("UIGradient")
+	gradient.Parent = shine
+	gold.Visible = false
+	entry.gold, entry.shine, entry.gradient = gold, shine, gradient
 end
 
 -- A damage number popping out of `at` (the contact point on screen). Returns a reference for the server's correction.
@@ -548,6 +588,18 @@ local function showNumber(at: Vector2, damage: number, look)
 	label.Size = UDim2.fromOffset(px * 8, px + 8)
 	label.TextColor3 = look.Colour
 	label.Outline.Thickness = math.clamp(px / 10, 1.5, 5)
+	-- the Crescendo's rainbow shimmer over a gold outline (inside the dark one, which grows to keep it framed)
+	if look.Shimmer then
+		shineLayers(entry)
+		local gold = math.max(1, SwingConfig.Juice.Rainbow.GoldOutline * UIKit.HudPx())
+		entry.gold.TextSize, entry.shine.TextSize = px, px
+		entry.gold.Outline.Thickness = gold
+		label.Outline.Thickness += gold
+		entry.gradient.Color = rainbowAcross(look.Hue or 0)
+	end
+	if entry.gold then
+		entry.gold.Visible = look.Shimmer == true
+	end
 	local badge = entry.badge
 	badge.Visible = look.Badge ~= nil
 	badge.Text = look.Badge or ""
@@ -633,6 +685,15 @@ local function update()
 				local shown = look.Transparency + (1 - look.Transparency) * fade
 				number.label.TextTransparency = shown
 				number.label.Outline.Transparency = shown
+				-- the rainbow: the number drifts on through the colours as it floats up; the Crescendo's shimmers
+				if look.Shimmer and number.gold then
+					local rainbow = SwingConfig.Juice.Rainbow
+					number.gradient.Color = rainbowAcross((look.Hue or 0) + seconds * rainbow.Shimmer * #rainbow.Colours)
+					number.gold.TextTransparency, number.gold.Outline.Transparency = shown, shown
+					number.shine.TextTransparency = shown
+				elseif look.Hue then
+					number.label.TextColor3 = JuiceRules.NumberColour(look.Hue, t, SwingConfig.Juice.Rainbow)
+				end
 				if number.badge.Visible then
 					number.badge.TextTransparency = shown
 					number.badge.Outline.Transparency = shown
@@ -816,6 +877,13 @@ end)
 -- Shows a hit's damage number at `at` and keeps it for the server's figure.
 local function damageNumber(at: Vector2?, hit, damage: number, autoId: number?)
 	local look = SwingRules.DamageLook(hit or {}, DAMAGE_NUMBERS)
+	-- the rainbow (Juice): each number of yours the next colour round (its click's), the Crescendo's shimmering; Auto
+	-- Pick's keep their pale look
+	if look.Kind ~= "Auto" and Juice.Enabled() then
+		look.Hue = Juice.TakeHue()
+		look.Colour = JuiceRules.NumberColour(look.Hue, 0, SwingConfig.Juice.Rainbow)
+		look.Shimmer = look.Kind == "Crescendo"
+	end
 	if autoId and autoDamage[autoId] then
 		damage = autoDamage[autoId]
 		autoDamage[autoId] = nil

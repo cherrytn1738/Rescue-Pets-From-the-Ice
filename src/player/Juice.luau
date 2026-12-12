@@ -93,6 +93,57 @@ function Juice.Heat(): number
 	return heat
 end
 
+-- The rainbow (SwingConfig.Juice.Rainbow) ---------------------------------------------------------------------------
+
+-- Where the rainbow is now (in colours), the last second's clicks (the tap rate) and each click's hue waiting for its
+-- contact's damage number (the click comes first; the number at the swing's contact).
+local hue = 0
+local clicks = {}
+local waiting = {} -- { hue, at }
+
+local function tapRate(now: number): number
+	while clicks[1] and now - clicks[1] > 1 do
+		table.remove(clicks, 1)
+	end
+	return JuiceRules.TapRate(clicks, now, 1)
+end
+
+-- One more hit round the rainbow (`click`: a click of yours, counted in the tap rate).
+local function advance(now: number, click: boolean): number
+	if click then
+		table.insert(clicks, now)
+		if #clicks > 30 then
+			table.remove(clicks, 1)
+		end
+	end
+	hue = (hue + JuiceRules.HueStep(tapRate(now), J.Rainbow)) % #J.Rainbow.Colours
+	return hue
+end
+
+-- A click: its hue, kept for the number of the contact it makes.
+local function clickHue(now: number): number
+	local mine = advance(now, true)
+	table.insert(waiting, { hue = mine, at = now })
+	if #waiting > 3 then
+		table.remove(waiting, 1)
+	end
+	return mine
+end
+
+-- TapFeedback: the hue of a damage number of yours (its click's, or the next one round).
+function Juice.TakeHue(): number
+	local now = os.clock()
+	while waiting[1] and now - waiting[1].at > J.Rainbow.HueWait do
+		table.remove(waiting, 1)
+	end
+	local entry = table.remove(waiting, 1)
+	return if entry then entry.hue else advance(now, false)
+end
+
+function Juice.Rainbow(position: number): Color3
+	return JuiceRules.Rainbow(position, J.Rainbow.Colours)
+end
+
 -- Pools -------------------------------------------------------------------------------------------------------------
 
 -- Little pictures that fly, spin and fade (sparkles): { obj, born, life, at, velocity, gravity, size, endSize, spin,
@@ -230,6 +281,7 @@ function Juice.Ripple(screenPosition: Vector2?)
 		return
 	end
 	local started = os.clock()
+	clickHue(started) -- (this click's colour round the rainbow, for its number)
 	local at = screenPosition or blockOnScreen()
 	if not at then
 		return
