@@ -478,6 +478,8 @@ local function setNumber(entry, damage: number)
 	label.Text = NumberFormat.Short(math.max(0, damage))
 	if entry.gold then
 		entry.gold.Text, entry.shine.Text = label.Text, label.Text
+		-- (just the digits' width, so the rainbow runs across them, not across the label's wide box)
+		entry.gold.Size = UDim2.new(0, label.TextBounds.X + 6, 1, 0)
 	end
 	local badge = entry.badge
 	if badge.Visible then
@@ -533,6 +535,7 @@ local function shineLayers(entry)
 		return label
 	end
 	local gold = layer(entry.label, "Gold", SwingConfig.Juice.Rainbow.Gold)
+	gold.AnchorPoint, gold.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5) -- (sized to the digits: setNumber)
 	gold.Outline.Color = SwingConfig.Juice.Rainbow.Gold
 	local shine = layer(gold, "Shine", WHITE)
 	shine.Outline.Enabled = false

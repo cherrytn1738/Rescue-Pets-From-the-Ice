@@ -135,10 +135,10 @@ return function(sources)
 	check(JuiceRules.PhoneShards(Sh.Max, J, true) < Sh.Max, "a phone: fewer shards")
 	check(JuiceRules.PhoneShards(0, J, true) == 0, "none stays none")
 
-	-- The Crescendo burst: a gentle bloom (no strong flash), confetti within the sprites' pool of 48
+	-- The Crescendo burst: a gentle bloom (no strong flash), confetti within the sprites' pool
 	local Cb = J.Crescendo
 	check(Cb.Bloom <= 1 and Cb.BloomSeconds <= 0.6, "the bloom pulse is quick and gentle")
-	check(math.max(Cb.Confetti, Cb.BigConfetti) <= 40, "the confetti fits the pool of 48 sprites")
+	check(math.max(Cb.Confetti, Cb.BigConfetti) < J.Sprites, "the confetti fits the sprites' pool")
 	check(Cb.RingTransparency >= 0.1, "the shockwave is a see-through ring")
 
 	-- The rainbow: the six colours in turn, blended in between, round again; faster steps at faster tapping

@@ -227,13 +227,13 @@ SwingConfig.Juice = {
 	Grow = 1, -- at the top note an effect is 1 + Grow times its size and count
 	-- every flying sparkle, crystal glint and snowflake on screen comes from one pool of Sprites pictures (the oldest is
 	-- reused past it). Phones (the touch layout) draw lighter: Phone.Sprites at most, and Phone.Shards x the shards and puffs.
-	Sprites = 48,
-	Phone = { Sprites = 28, Shards = 0.5, Stars = 4, Pops = 1, TrailSpacing = 24 }, -- (and the stars, pops and trail lighter)
+	Sprites = 64,
+	Phone = { Sprites = 32, Shards = 0.5, Stars = 4, Pops = 1, TrailSpacing = 24 }, -- (and the stars, pops and trail lighter)
 	-- 1. the tap ripple: at the click or touch point (a gamepad: the block's middle), the moment you click: a frosty ring
 	-- growing from Start to Size px across, Thickness px, and Sparkles little sparkles flying SparkleReach px out.
 	-- Reduced effects: the ring only. 12: the ring and its sparkles take the click's rainbow hue (the sparkles White of
 	-- the way to white).
-	Ripple = { Seconds = 0.32, Start = 12, Size = 74, Thickness = 4, Transparency = 0.2, Sparkles = 4, SparkleSize = 16, SparkleReach = 44, Max = 4, White = 0.3 },
+	Ripple = { Seconds = 0.32, Start = 12, Size = 74, Thickness = 4, Transparency = 0.2, Sparkles = 2, SparkleSize = 16, SparkleReach = 44, Max = 4, White = 0.3 },
 	-- 2. crystals to the counter: on each counted hit PerHit crystal shards burst BurstReach px off the contact point for
 	-- Burst seconds, then fly in an arc (bowed up by Arc x the distance) into the crystal counter over Seconds, shrinking
 	-- to EndSize of Size; each one landing bumps the counter (its icon Bump bigger). At most Max fly at once: past it a
