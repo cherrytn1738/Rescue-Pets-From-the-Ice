@@ -910,6 +910,7 @@ function TapFeedback.Contact(hit: { Tip: Vector3?, HitStop: number?, Multiplier:
 		-- the Rhythm Streak's Crescendo: the ring and the tool's flash (its "x3" sits beside the number)
 		if hit and hit.Crescendo then
 			Crescendo.Play(view and view.block, hit.Big)
+			Juice.CrescendoBurst(blockOnScreen(index), hit.Big) -- (the screen's: shockwave, bloom, confetti)
 		end
 	end
 	if counted ~= false and not autoId then

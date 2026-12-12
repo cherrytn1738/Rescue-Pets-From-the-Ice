@@ -127,6 +127,12 @@ return function(sources)
 	check(JuiceRules.Shards(1.12, 1, true, Sh) == Sh.Max, "never past Max")
 	check(Sh.Near >= 2, "shards fade before they reach the camera")
 
+	-- The Crescendo burst: a gentle bloom (no strong flash), confetti within the sprites' pool of 48
+	local Cb = J.Crescendo
+	check(Cb.Bloom <= 1 and Cb.BloomSeconds <= 0.6, "the bloom pulse is quick and gentle")
+	check(math.max(Cb.Confetti, Cb.BigConfetti) <= 40, "the confetti fits the pool of 48 sprites")
+	check(Cb.RingTransparency >= 0.1, "the shockwave is a see-through ring")
+
 	-- The Lab tunes every juice number; each group has sliders, every value is inside its slider's range
 	local groups = {}
 	for _, entry in SwingConfig.Tunables do

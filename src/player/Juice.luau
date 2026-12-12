@@ -12,6 +12,9 @@ first note to Warm gold at the top, peaking at the Crescendo.
    gold near the top), fades when it breaks, flares full gold at a Crescendo and drops back. Reduced effects: no flare.
  * speed lines: while you're in the fast chops (PickSwing.Chopping), thin lines streak in from the screen's edges,
    never past SpeedLines.Depth of the way to the middle. Reduced effects: none.
+ * Juice.CrescendoBurst(at?, big)  the Crescendo (TapFeedback, with Crescendo's ring on the ground): a gold shockwave
+                                   ring across the screen from `at` (the block on screen), a quick bloom pulse and a
+                                   shower of snowflake confetti; the edge glow flares full gold. Reduced effects: the ring.
  * Juice.Heat() -> number          the streak's heat now (0..1)
  * Juice.Enabled() -> boolean      false while Studio's StudioNoJuice is set (the "before" of the cost measure)
  * Juice.Spend(startedAt)          adds the time since os.clock() startedAt to the juice's cost (the pieces in other
@@ -23,6 +26,7 @@ Studio: the client's Workspace attribute StudioNoJuice = true turns all of it of
 StudioJuiceCost = true makes it publish its script time, ms per frame averaged over a second, as the Workspace
 attribute StudioJuiceMs (tools/studio/juice_perf.luau).
 ]]
+local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -43,6 +47,7 @@ local player = Players.LocalPlayer
 local J = SwingConfig.Juice -- (read through J each time: the Lab changes its numbers live)
 local IS_STUDIO = RunService:IsStudio()
 local SPARKLE = EffectsConfig.Texture("Sparkle")
+local SNOWFLAKE = EffectsConfig.Texture("Snowflake")
 
 local gui, root = UIKit.Screen("Juice", 2)
 gui.Name = "Juice"
@@ -514,6 +519,73 @@ local function stepSpeedLines(now: number, dt: number)
 	end
 end
 
+-- 9. The Crescendo burst -------------------------------------------------------------------------------------------
+
+-- The bloom pulse: the Lighting's own BloomEffect, its Intensity raised by our share and lowered again; only our share
+-- is ever taken off (if the day-night look sets the bloom meanwhile, ours is simply forgotten).
+local bloomAt, bloomAdded, bloomWritten = -math.huge, 0, nil
+local function stepBloom(now: number)
+	local bloom = Lighting:FindFirstChildOfClass("BloomEffect")
+	if not bloom then
+		bloomAdded = 0
+		return
+	end
+	if bloomWritten and math.abs(bloom.Intensity - bloomWritten) > 1e-4 then
+		bloomAdded = 0 -- (someone else set it: our share went with it)
+	end
+	local C = J.Crescendo
+	local t = (now - bloomAt) / math.max(C.BloomSeconds, 1e-3)
+	local want = if t >= 0 and t < 1 then C.Bloom * math.sin(math.min(t * 4, 1) * math.pi / 2) * (1 - t) ^ 2 else 0
+	if want ~= bloomAdded then
+		bloom.Intensity = math.max(0, bloom.Intensity + want - bloomAdded)
+		bloomAdded = want
+		bloomWritten = bloom.Intensity
+	end
+end
+
+local CONFETTI = { Color3.fromRGB(255, 211, 77), Color3.fromRGB(255, 245, 210), Color3.fromRGB(170, 230, 255), Color3.fromRGB(255, 181, 71) }
+
+function Juice.CrescendoBurst(at: Vector2?, big: boolean?)
+	if not Juice.Enabled() or not gui.Enabled then
+		return
+	end
+	local started = os.clock()
+	local C, px = J.Crescendo, UIKit.HudPx()
+	local size = root.AbsoluteSize
+	at = at or blockOnScreen() or size / 2
+	flareAt = started -- (the edge glow flares full gold: it was set by the streak too, this keeps them in step)
+	local entry = ring(J.Ripple.Max + 2)
+	entry.born, entry.life = started, C.RingSeconds * (if big then 1.2 else 1)
+	entry.from, entry.to = 40 * px, size.Magnitude * C.Ring * (if big then 1.25 else 1)
+	entry.thickness, entry.transparency = C.RingThickness * px, C.RingTransparency
+	entry.stroke.Color = J.Warm
+	entry.obj.Position = UDim2.fromOffset(at.X, at.Y)
+	entry.obj.Size = UDim2.fromOffset(entry.from, entry.from)
+	entry.obj.Visible = true
+	if Effects.Reduced() then
+		Juice.Spend(started)
+		return
+	end
+	bloomAt = started
+	local count = if big then C.BigConfetti else C.Confetti
+	for _ = 1, count do
+		local from = Vector2.new(math.random() * size.X, -math.random() * size.Y * 0.15)
+		local life = C.ConfettiSeconds * (0.7 + math.random() * 0.5)
+		local fall = size.Y * (0.55 + math.random() * 0.5) / life
+		fly(from, Vector2.new((math.random() - 0.5) * 120 * px, fall * 0.6), {
+			Image = SNOWFLAKE,
+			Colour = CONFETTI[math.random(1, #CONFETTI)],
+			Size = C.ConfettiSize * px * (0.6 + math.random() * 0.7),
+			EndSize = C.ConfettiSize * px * 0.5,
+			Life = life,
+			Gravity = fall * 0.8 / life,
+			Spin = (math.random() - 0.5) * 300,
+			FadeFrom = 0.65,
+		})
+	end
+	Juice.Spend(started)
+end
+
 -- The frame ---------------------------------------------------------------------------------------------------------
 
 local function hudShown(): boolean
@@ -529,6 +601,7 @@ RunService.RenderStepped:Connect(function(dt)
 	stepShards(started)
 	stepEdgeGlow(started, dt)
 	stepSpeedLines(started, dt)
+	stepBloom(started)
 	Juice.Spend(started)
 	publishCost()
 end)

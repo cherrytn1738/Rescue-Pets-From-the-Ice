@@ -240,7 +240,7 @@ SwingConfig.Juice = {
 	-- easing there over Rise seconds and breathing a little (Breathe). A break fades it out over Fade seconds; the
 	-- Crescendo flares it to Flare in full gold for FlareSeconds, then it drops back to the first note's faint blue.
 	-- Reduced effects: the glow without the flare.
-	EdgeGlow = { Width = 0.13, Faint = 0.9, Full = 0.55, Flare = 0.25, FlareSeconds = 0.45, Rise = 0.25, Fade = 0.4, Breathe = 0.04 },
+	EdgeGlow = { Width = 0.12, Faint = 0.9, Full = 0.62, Flare = 0.25, FlareSeconds = 0.45, Rise = 0.25, Fade = 0.4, Breathe = 0.04 },
 	-- 4. speed lines: while you're in the fast chops (PickSwing.Chopping), thin lines streak in from the screen's edges,
 	-- Rate a second (more up the streak), each Length px long and Thickness thick, travelling Travel px inward over
 	-- Seconds and never deeper than Depth of the way to the middle; at most Max at once; they fade in over FadeIn as the
@@ -269,6 +269,13 @@ SwingConfig.Juice = {
 	-- at Speed studs/s; each fades as it comes within Near studs of the camera. With them PuffShare snow puffs a shard
 	-- (PuffSize studs). Reduced effects: none.
 	Shards = { PerWeight = 2, PerHeat = 2, Heavy = 3, Max = 6, Size = 0.7, Toward = 0.7, Speed = 20, Life = 0.6, Near = 6, PuffShare = 0.6, PuffSize = 2.2 },
+	-- 9. the Crescendo burst (with Crescendo's gold ring on the ground and the edge glow's flare): a gold shockwave ring
+	-- across the screen from the block (to Ring x the screen's diagonal over RingSeconds, RingThickness px), a quick
+	-- bloom pulse (the Lighting's bloom Bloom brighter, over BloomSeconds), and a shower of snowflake confetti
+	-- (Confetti flakes, BigConfetti for the big one, ConfettiSize px, falling over ConfettiSeconds). Reduced effects:
+	-- the ring only.
+	Crescendo = { Ring = 1.1, RingSeconds = 0.55, RingThickness = 12, RingTransparency = 0.2, Bloom = 0.5, BloomSeconds = 0.35,
+		Confetti = 22, BigConfetti = 36, ConfettiSize = 22, ConfettiSeconds = 1.5 },
 }
 
 -- Reach (SWING_SPEC section 6): the tool really reaches the ice. Distances are horizontal, from the character's root to
@@ -2035,10 +2042,20 @@ local TUNABLES = {
 	{ Path = "Juice.Shards.Near", Group = "Juice: shards", Label = "fades near the camera (studs)", Min = 1, Max = 15, Step = 0.5, Unit = "studs" },
 	{ Path = "Juice.Shards.PuffShare", Group = "Juice: shards", Label = "snow puffs a shard", Min = 0, Max = 2, Step = 0.05, Unit = "x" },
 	{ Path = "Juice.Shards.PuffSize", Group = "Juice: shards", Label = "puff size (studs)", Min = 0.5, Max = 6, Step = 0.1, Unit = "studs" },
+	{ Path = "Juice.Crescendo.Ring", Group = "Juice: Crescendo", Label = "shockwave reach (x the screen)", Min = 0.3, Max = 2, Step = 0.05, Unit = "x" },
+	{ Path = "Juice.Crescendo.RingSeconds", Group = "Juice: Crescendo", Label = "shockwave time", Min = 0.15, Max = 1.5, Step = 0.01, Unit = "s" },
+	{ Path = "Juice.Crescendo.RingThickness", Group = "Juice: Crescendo", Label = "shockwave thickness (px)", Min = 2, Max = 40, Step = 1, Unit = "" },
+	{ Path = "Juice.Crescendo.RingTransparency", Group = "Juice: Crescendo", Label = "shockwave transparency", Min = 0, Max = 0.9, Step = 0.05, Unit = "" },
+	{ Path = "Juice.Crescendo.Bloom", Group = "Juice: Crescendo", Label = "bloom pulse", Min = 0, Max = 2, Step = 0.05, Unit = "" },
+	{ Path = "Juice.Crescendo.BloomSeconds", Group = "Juice: Crescendo", Label = "bloom pulse time", Min = 0.1, Max = 1, Step = 0.01, Unit = "s" },
+	{ Path = "Juice.Crescendo.Confetti", Group = "Juice: Crescendo", Label = "snowflake confetti", Min = 0, Max = 40, Step = 1, Unit = "" },
+	{ Path = "Juice.Crescendo.BigConfetti", Group = "Juice: Crescendo", Label = "confetti on the big one", Min = 0, Max = 40, Step = 1, Unit = "" },
+	{ Path = "Juice.Crescendo.ConfettiSize", Group = "Juice: Crescendo", Label = "confetti size (px)", Min = 6, Max = 60, Step = 1, Unit = "" },
+	{ Path = "Juice.Crescendo.ConfettiSeconds", Group = "Juice: Crescendo", Label = "confetti fall", Min = 0.4, Max = 3, Step = 0.05, Unit = "s" },
 }
 
 -- The Lab's slider groups, in its order (a tunable's Group is one of these).
-SwingConfig.LabGroups = { "Timing", "Body", "Hit", "Trail", "Rhythm", "Weight", "Finisher", "Streak", "Juice", "Juice: ripple", "Juice: crystals", "Juice: edge glow", "Juice: speed lines", "Juice: HP bar", "Juice: streak meter", "Juice: creature", "Juice: shards" }
+SwingConfig.LabGroups = { "Timing", "Body", "Hit", "Trail", "Rhythm", "Weight", "Finisher", "Streak", "Juice", "Juice: ripple", "Juice: crystals", "Juice: edge glow", "Juice: speed lines", "Juice: HP bar", "Juice: streak meter", "Juice: creature", "Juice: shards", "Juice: Crescendo" }
 
 local function pathKeys(path: string)
 	local keys = {}
