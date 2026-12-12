@@ -99,6 +99,12 @@ return function(sources)
 	check(half < 0.9 and half > 0.8, "draining takes about Drain seconds, not one frame")
 	check(JuiceRules.BarTrail(1, 0.2, true, 0.016, B) == 0.2 + B.MaxLag, "a huge hit: the chunk is at most MaxLag long")
 
+	-- The streak meter: a hop that settles within its time; a few sparkles, more up the notes but never past its pool
+	local Meter = J.Meter
+	check(Meter.Bounce > 0 and Meter.Seconds > 0 and Meter.TrailSeconds > 0, "the pip hops and the sparkles run")
+	check(JuiceRules.Count(Meter.Trail, 1, J) <= 8, "the sparkles at the top note fit the meter's pool of 8")
+	check(JuiceRules.Count(Meter.Trail, 0, J, true) == 0, "reduced effects: no sparkles")
+
 	-- The Lab tunes every juice number; each group has sliders, every value is inside its slider's range
 	local groups = {}
 	for _, entry in SwingConfig.Tunables do

@@ -7,6 +7,8 @@ SwingStreak: a new step pops its pip and pulses the pill; the cycle's Crescendo 
 them into sparkles and shows the Crescendo's "x3", then the pips start again from the first; a break shatters it (the
 pips tumble and fade, with a burst of frost shards: none with reduced effects); the final blow's chord flashes it gold
 as it goes. Shown from the cycle's second note (SwingRules.StreakShown), and moves only when the streak has news.
+Juice (SwingConfig.Juice.Meter): each pip hops as it lights and bounces back, and a few sparkles run from it to the next
+pip (more up the notes; none with reduced effects).
  * StreakMeter.new(parent) -> meter   meter.frame: anchored at its top centre (HUD.client places it and sets
                                       meter.scale to the HUD's scale)
  * meter:Wanted() -> boolean           something to show: a step, or the shatter or flash still playing
@@ -16,11 +18,13 @@ as it goes. Shown from the cycle's second note (SwingRules.StreakShown), and mov
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
+local JuiceRules = require(ReplicatedStorage.JuiceRules)
 local SwingConfig = require(ReplicatedStorage.SwingConfig)
 local SwingRules = require(ReplicatedStorage.SwingRules)
 local UIKit = require(ReplicatedStorage.UIKit)
 local UITheme = require(ReplicatedStorage.UITheme)
 local Effects = require(script.Parent.Effects)
+local Juice = require(script.Parent.Juice)
 local SwingStreak = require(script.Parent.SwingStreak)
 
 local StreakMeter = {}
@@ -125,6 +129,7 @@ function StreakMeter.new(parent: Instance)
 	self.step, self.busyUntil, self.token, self.resolved = 0, 0, 0, false
 	self.shown = false -- this streak got past its first note (it stays shown through its later cycles)
 	self.shards = {}
+	self.row, self.trailPool = row, {}
 	SwingStreak.Changed:Connect(function(info)
 		self:changed(info)
 	end)
@@ -319,6 +324,81 @@ function StreakMeter:crescendo(big: boolean, label: string, fadeOut: boolean)
 	end, "Crescendo")
 end
 
+-- Juice: the pip at `step` hops up and bounces back down as it lights; sparkles run from it to the next pip.
+function StreakMeter:hop(step: number)
+	if not Juice.Enabled() then
+		return
+	end
+	local juice = SwingConfig.Juice
+	local settings = juice.Meter
+	local pip = self.pips[step]
+	if not pip or settings.Bounce <= 0 then
+		return
+	end
+	local up = pip.home - UDim2.fromOffset(0, settings.Bounce)
+	local rise = TweenService:Create(pip.frame, TweenInfo.new(settings.Seconds * 0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = up })
+	rise.Completed:Once(function(state)
+		if state == Enum.PlaybackState.Completed then
+			TweenService:Create(pip.frame, TweenInfo.new(settings.Seconds * 0.8, Enum.EasingStyle.Bounce, Enum.EasingDirection.Out), { Position = pip.home }):Play()
+		end
+	end)
+	rise:Play()
+	local nextPip = self.pips[step + 1]
+	if not nextPip or Effects.Reduced() then
+		return
+	end
+	local heat = JuiceRules.Heat(step, self.steps)
+	local count = JuiceRules.Count(settings.Trail, heat, juice)
+	local function topOf(entry)
+		return Vector2.new(entry.home.X.Offset, P.High - entry.frame.Size.Y.Offset)
+	end
+	local from, to = topOf(pip), topOf(nextPip)
+	local colour = JuiceRules.Colour(heat, juice)
+	for i = 1, count do
+		local spark = nil
+		for _, candidate in self.trailPool do
+			if not candidate.Visible then
+				spark = candidate
+				break
+			end
+		end
+		if not spark then
+			if #self.trailPool >= 8 then
+				return
+			end
+			spark = Instance.new("Frame")
+			spark.Name = "TrailSparkle"
+			spark.BorderSizePixel = 0
+			spark.AnchorPoint = Vector2.new(0.5, 0.5)
+			spark.Rotation = 45
+			spark.ZIndex = 4
+			UIKit.Corner(spark, 2)
+			spark.Parent = self.row
+			table.insert(self.trailPool, spark)
+		end
+		local size = settings.TrailSize * (0.7 + math.random() * 0.5)
+		spark.Size = UDim2.fromOffset(size, size)
+		spark.BackgroundColor3 = colour:Lerp(Color3.new(1, 1, 1), 0.3)
+		spark.BackgroundTransparency = 0
+		spark.Position = UDim2.fromOffset(from.X, from.Y - 2)
+		spark.Visible = true
+		local lift = -6 - math.random() * 6
+		local delay = (i - 1) * settings.TrailSeconds * 0.18
+		local seconds = settings.TrailSeconds
+		local hopUp = TweenService:Create(spark, TweenInfo.new(seconds * 0.5, Enum.EasingStyle.Sine, Enum.EasingDirection.Out, 0, false, delay),
+			{ Position = UDim2.fromOffset((from.X + to.X) / 2, math.min(from.Y, to.Y) + lift), Rotation = 135 })
+		hopUp.Completed:Once(function()
+			local down = TweenService:Create(spark, TweenInfo.new(seconds * 0.5, Enum.EasingStyle.Sine, Enum.EasingDirection.In),
+				{ Position = UDim2.fromOffset(to.X, to.Y - 2), Rotation = 225, BackgroundTransparency = 1 })
+			down.Completed:Once(function()
+				spark.Visible = false
+			end)
+			down:Play()
+		end)
+		hopUp:Play()
+	end
+end
+
 function StreakMeter:changed(info)
 	local kind, step = info.Kind, info.Step
 	local before = self.step
@@ -380,6 +460,7 @@ function StreakMeter:changed(info)
 		local pip = self.pips[math.min(step, self.steps)]
 		pip.pop.Scale = M.Pop
 		tween(pip.pop, M.PulseSeconds, { Scale = 1 })
+		self:hop(math.min(step, self.steps))
 		self.pulse.Scale = if step >= self.steps then M.TopPulse else M.Pulse
 		tween(self.pulse, M.PulseSeconds, { Scale = 1 })
 	end

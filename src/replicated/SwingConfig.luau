@@ -251,6 +251,10 @@ SwingConfig.Juice = {
 	-- the fill over about Drain seconds; it never trails the fill by more than MaxLag of the bar. Reduced effects: the
 	-- chunk without the shake.
 	Bar = { Shake = 2, Hang = 0.3, Drain = 0.35, MaxLag = 0.25, Transparency = 0.1 },
+	-- 6. the streak meter (StreakMeter): each note's pip hops Bounce px (meter units) as it lights and bounces back over
+	-- Seconds, and Trail sparkles (more up the streak) run from it to the next pip over TrailSeconds. Reduced effects: the
+	-- hop without the sparkles.
+	Meter = { Bounce = 9, Seconds = 0.4, Trail = 3, TrailSize = 7, TrailSeconds = 0.3 },
 }
 
 -- Reach (SWING_SPEC section 6): the tool really reaches the ice. Distances are horizontal, from the character's root to
@@ -1992,10 +1996,15 @@ local TUNABLES = {
 	{ Path = "Juice.Bar.Drain", Group = "Juice: HP bar", Label = "then drains over", Min = 0.05, Max = 1.5, Step = 0.01, Unit = "s" },
 	{ Path = "Juice.Bar.MaxLag", Group = "Juice: HP bar", Label = "chunk at most (x the bar)", Min = 0.02, Max = 0.6, Step = 0.01, Unit = "x" },
 	{ Path = "Juice.Bar.Transparency", Group = "Juice: HP bar", Label = "chunk transparency", Min = 0, Max = 0.9, Step = 0.05, Unit = "" },
+	{ Path = "Juice.Meter.Bounce", Group = "Juice: streak meter", Label = "a lit pip's hop", Min = 0, Max = 30, Step = 0.5, Unit = "" },
+	{ Path = "Juice.Meter.Seconds", Group = "Juice: streak meter", Label = "hop and bounce", Min = 0.1, Max = 1, Step = 0.01, Unit = "s" },
+	{ Path = "Juice.Meter.Trail", Group = "Juice: streak meter", Label = "sparkles to the next pip", Min = 0, Max = 8, Step = 1, Unit = "" },
+	{ Path = "Juice.Meter.TrailSize", Group = "Juice: streak meter", Label = "sparkle size", Min = 2, Max = 20, Step = 0.5, Unit = "" },
+	{ Path = "Juice.Meter.TrailSeconds", Group = "Juice: streak meter", Label = "sparkles' run", Min = 0.1, Max = 1, Step = 0.01, Unit = "s" },
 }
 
 -- The Lab's slider groups, in its order (a tunable's Group is one of these).
-SwingConfig.LabGroups = { "Timing", "Body", "Hit", "Trail", "Rhythm", "Weight", "Finisher", "Streak", "Juice", "Juice: ripple", "Juice: crystals", "Juice: edge glow", "Juice: speed lines", "Juice: HP bar" }
+SwingConfig.LabGroups = { "Timing", "Body", "Hit", "Trail", "Rhythm", "Weight", "Finisher", "Streak", "Juice", "Juice: ripple", "Juice: crystals", "Juice: edge glow", "Juice: speed lines", "Juice: HP bar", "Juice: streak meter" }
 
 local function pathKeys(path: string)
 	local keys = {}
