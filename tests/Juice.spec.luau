@@ -141,6 +141,94 @@ return function(sources)
 	check(math.max(Cb.Confetti, Cb.BigConfetti) <= 40, "the confetti fits the pool of 48 sprites")
 	check(Cb.RingTransparency >= 0.1, "the shockwave is a see-through ring")
 
+	-- The rainbow: the six colours in turn, blended in between, round again; faster steps at faster tapping
+	local R = J.Rainbow
+	local colours = R.Colours
+	check(#colours == 6, "six colours: red, orange, yellow, green, blue, purple")
+	local function near(a: Color3, b: Color3): boolean
+		return math.abs(a.R - b.R) < 1e-3 and math.abs(a.G - b.G) < 1e-3 and math.abs(a.B - b.B) < 1e-3
+	end
+	for i = 1, #colours do
+		check(near(JuiceRules.Rainbow(i - 1, colours), colours[i]), `colour {i} at position {i - 1}`)
+	end
+	check(near(JuiceRules.Rainbow(#colours, colours), colours[1]), "round again after purple")
+	check(near(JuiceRules.Rainbow(-1, colours), colours[#colours]), "and backwards")
+	check(near(JuiceRules.Rainbow(0.5, colours), colours[1]:Lerp(colours[2], 0.5)), "blended in between")
+	check(near(JuiceRules.Rainbow(5.5, colours), colours[6]:Lerp(colours[1], 0.5)), "purple blends back to red")
+	check(colours[1].R > colours[1].B and colours[5].B > colours[5].R, "red first, blue fifth")
+	check(JuiceRules.HueStep(1, R) == R.Step, "slow tapping: Step a hit")
+	check(JuiceRules.HueStep(20, R) == R.FastStep, "fast tapping: FastStep a hit")
+	check(R.FastStep >= R.Step, "the hue steps faster at higher tap rates")
+	local mid = JuiceRules.HueStep((R.SlowRate + R.FastRate) / 2, R)
+	check(mid > R.Step and mid < R.FastStep, "in between, in between")
+	check(R.Step >= 0.9 and R.Step <= 1.1, "each new number the next colour")
+	check(JuiceRules.TapRate({ 0.1, 0.2, 0.5, 0.9 }, 1, 1) == 4, "four taps in the last second: 4 a second")
+	check(JuiceRules.TapRate({ -2, 0.5 }, 1, 1) == 1, "old taps don't count")
+	check(JuiceRules.TapRate({}, 1, 1) == 0, "no taps: 0")
+	check(near(JuiceRules.NumberColour(2, 0, R), colours[3]), "a number starts at its hue")
+	check(near(JuiceRules.NumberColour(2, 1, R), JuiceRules.Rainbow(2 + R.Drift, colours)), "and drifts Drift on")
+	check(R.Drift > 0 and R.Drift < 2, "a gentle drift")
+	check(R.GoldOutline > 0, "the Crescendo's number has its gold outline")
+
+	-- The numbers stay readable: every rainbow colour is bright against the dark outline (never a dark text)
+	for i, colour in colours do
+		local luminance = 0.2126 * colour.R + 0.7152 * colour.G + 0.0722 * colour.B
+		check(luminance > 0.35, `colour {i} is bright enough on its dark outline`)
+	end
+
+	-- Stars and crystal pops at the click: none (stars) or one (pops) with reduced effects, fewer on a phone
+	check(JuiceRules.StarCount(0, J, false, false) == J.Stars.Count, "the first note: Count stars")
+	check(JuiceRules.StarCount(1, J, false, false) == J.Stars.Count + J.Stars.Extra, "the top note: Extra more")
+	check(J.Stars.Count >= 5 and J.Stars.Count + J.Stars.Extra <= 6, "5-6 stars a click")
+	check(JuiceRules.StarCount(1, J, true, false) == 0, "reduced effects: no stars")
+	check(JuiceRules.StarCount(0, J, false, true) <= JuiceRules.StarCount(0, J, false, false), "a phone: no more stars")
+	check(JuiceRules.StarCount(0, J, false, true) < J.Stars.Count, "a phone: fewer stars")
+	check(JuiceRules.PopCount(J, false, false) == J.Pops.Count, "a PC: Count pops")
+	check(J.Pops.Count >= 1 and J.Pops.Count <= 2, "one or two crystals pop")
+	check(JuiceRules.PopCount(J, true, false) <= 1, "reduced effects: at most one")
+	check(JuiceRules.PopCount(J, false, true) <= J.Pops.Count, "a phone: no more pops")
+
+	-- A popped crystal goes up, comes down to the floor, bounces lower and rests there
+	local Pp = J.Pops
+	local from, floorY = Vector2.new(100, 100), 100 + Pp.Floor
+	local velocity = Vector2.new(Pp.Side, -Pp.Up)
+	local highest, landed, secondHighest = math.huge, false, math.huge
+	for i = 1, 300 do
+		local at = JuiceRules.Bounce(from, velocity, Pp.Gravity, floorY, Pp.Bounce, i / 200)
+		check(at.Y <= floorY + 1e-6, "never below the floor")
+		if not landed then
+			highest = math.min(highest, at.Y)
+			landed = at.Y >= floorY - 1e-6 and i > 1
+		else
+			secondHighest = math.min(secondHighest, at.Y)
+		end
+	end
+	check(highest < from.Y, "it pops up first")
+	check(landed, "it reaches the floor")
+	check(secondHighest > highest, "the bounce is lower than the pop")
+	check(JuiceRules.Bounce(from, velocity, Pp.Gravity, floorY, Pp.Bounce, 5).Y == floorY, "then it rests on the floor")
+	check(JuiceRules.Bounce(from, velocity, Pp.Gravity, floorY, Pp.Bounce, 0) == from, "it starts at the click")
+
+	-- The trail: a sparkle every Spacing px along the move, carried over between frames, capped a frame
+	local points, carry = JuiceRules.TrailPoints(Vector2.new(0, 0), Vector2.new(100, 0), 16, 0, 10)
+	check(#points == 6 and points[1].X == 16, "100 px at 16: six sparkles from 16 px")
+	check(math.abs(carry - 4) < 1e-6, "4 px carried to the next frame")
+	local more = JuiceRules.TrailPoints(Vector2.new(0, 0), Vector2.new(20, 0), 16, carry, 10)
+	check(#more == 1 and math.abs(more[1].X - 12) < 1e-6, "the next one 16 px after the last")
+	local capped = JuiceRules.TrailPoints(Vector2.new(0, 0), Vector2.new(1000, 0), 16, 0, J.Trail.PerFrame)
+	check(#capped == J.Trail.PerFrame, "at most PerFrame a frame")
+	local still, kept = JuiceRules.TrailPoints(Vector2.new(5, 5), Vector2.new(5, 5), 16, 3, 10)
+	check(#still == 0 and kept == 3, "no move: none")
+	check(J.Phone.TrailSpacing >= J.Trail.Spacing, "a phone: sparkles further apart")
+	check(J.Trail.Rate >= 3, "the trail only while tapping fast")
+
+	-- The hit counter: white at first, rainbow as it grows
+	local Ct = J.Counter
+	check(near(JuiceRules.CounterColour(Ct.From, J), Color3.new(1, 1, 1)), "white when it first shows")
+	check(near(JuiceRules.CounterColour(Ct.Full, J), JuiceRules.Rainbow(Ct.Full * Ct.HueStep, colours)), "the full rainbow by Full")
+	check(not near(JuiceRules.CounterColour(Ct.Full + 1, J), JuiceRules.CounterColour(Ct.Full, J)), "still moving through the colours")
+	check(Ct.Full > Ct.From, "it grows into its colour")
+
 	-- The Lab tunes every juice number; each group has sliders, every value is inside its slider's range
 	local groups = {}
 	for _, entry in SwingConfig.Tunables do

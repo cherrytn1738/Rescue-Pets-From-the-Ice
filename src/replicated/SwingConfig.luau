@@ -228,11 +228,12 @@ SwingConfig.Juice = {
 	-- every flying sparkle, crystal glint and snowflake on screen comes from one pool of Sprites pictures (the oldest is
 	-- reused past it). Phones (the touch layout) draw lighter: Phone.Sprites at most, and Phone.Shards x the shards and puffs.
 	Sprites = 48,
-	Phone = { Sprites = 28, Shards = 0.5 },
+	Phone = { Sprites = 28, Shards = 0.5, Stars = 4, Pops = 1, TrailSpacing = 24 }, -- (and the stars, pops and trail lighter)
 	-- 1. the tap ripple: at the click or touch point (a gamepad: the block's middle), the moment you click: a frosty ring
 	-- growing from Start to Size px across, Thickness px, and Sparkles little sparkles flying SparkleReach px out.
-	-- Reduced effects: the ring only.
-	Ripple = { Seconds = 0.32, Start = 12, Size = 74, Thickness = 4, Transparency = 0.2, Sparkles = 4, SparkleSize = 16, SparkleReach = 44, Max = 4 },
+	-- Reduced effects: the ring only. 12: the ring and its sparkles take the click's rainbow hue (the sparkles White of
+	-- the way to white).
+	Ripple = { Seconds = 0.32, Start = 12, Size = 74, Thickness = 4, Transparency = 0.2, Sparkles = 4, SparkleSize = 16, SparkleReach = 44, Max = 4, White = 0.3 },
 	-- 2. crystals to the counter: on each counted hit PerHit crystal shards burst BurstReach px off the contact point for
 	-- Burst seconds, then fly in an arc (bowed up by Arc x the distance) into the crystal counter over Seconds, shrinking
 	-- to EndSize of Size; each one landing bumps the counter (its icon Bump bigger). At most Max fly at once: past it a
@@ -280,6 +281,40 @@ SwingConfig.Juice = {
 	-- the ring only.
 	Crescendo = { Ring = 1.1, RingSeconds = 0.55, RingThickness = 12, RingTransparency = 0.2, Bloom = 0.5, BloomSeconds = 0.35,
 		Confetti = 22, BigConfetti = 36, ConfettiSize = 22, ConfettiSeconds = 1.5 },
+	-- 10. rainbow damage numbers (TapFeedback): each new hit of yours takes the next colour round the rainbow, Colours in
+	-- turn and round again: Step colours on at SlowRate taps a second or slower, easing up to FastStep at FastRate (so
+	-- fast tapping flows through them quicker), and each number drifts Drift colours on as it floats up (always with
+	-- the heavy dark outline). The Crescendo's shimmers through the whole rainbow (Shimmer times round a second) over a
+	-- Gold outline GoldOutline px thick inside the dark one. A click's hue waits HueWait seconds for its contact's
+	-- number (its stars and ring share it). Auto Pick's numbers keep their pale look.
+	Rainbow = {
+		Colours = {
+			Color3.fromRGB(255, 92, 92), -- red
+			Color3.fromRGB(255, 160, 56), -- orange
+			Color3.fromRGB(255, 226, 64), -- yellow
+			Color3.fromRGB(104, 230, 110), -- green
+			Color3.fromRGB(84, 172, 255), -- blue
+			Color3.fromRGB(190, 118, 255), -- purple
+		},
+		Step = 1, FastStep = 1.5, SlowRate = 3, FastRate = 10, Drift = 0.6, Shimmer = 1.2,
+		Gold = Color3.fromRGB(255, 205, 64), GoldOutline = 3, HueWait = 0.6,
+	},
+	-- 11. star burst: Count tiny stars and snowflakes (a Snowflakes share of them; Extra more at the top note) pop
+	-- Reach px out of the click or touch over Seconds, Size px, in the click's hue. Reduced effects: none.
+	Stars = { Count = 5, Extra = 1, Size = 14, Reach = 52, Seconds = 0.35, Snowflakes = 0.4 },
+	-- 13. the trail: while you tap Rate times a second or faster (and Linger seconds after), a short rainbow sparkle trail
+	-- follows the cursor or finger: a sparkle every Spacing px it moves (at most PerFrame a frame), Idle a second while
+	-- it holds still, Size px, gone in Seconds; its colour runs Hue colours on every 100 px. Reduced effects: none (and
+	-- none with a gamepad).
+	Trail = { Rate = 5, Linger = 0.3, Spacing = 16, PerFrame = 4, Idle = 10, Size = 13, Seconds = 0.22, Hue = 1.2 },
+	-- 14. crystal pops: Count tiny crystals pop out of the click, up at Up px/s and Side px/s apart, fall back under
+	-- Gravity px/s^2, bounce once on a floor Floor px below the click (keeping Bounce of their speed) and fade over
+	-- Seconds, Size px. Reduced effects: one.
+	Pops = { Count = 2, Size = 16, Up = 320, Side = 130, Gravity = 1700, Floor = 34, Bounce = 0.45, Seconds = 0.6 },
+	-- 15. the hit counter (StreakMeter): "x24", your hits in a row, just left of the streak meter while it shows (from
+	-- From hits); it pops to Pop on each hit (back over PopSeconds), Text px (meter units), and turns from white to the
+	-- rainbow as it grows (HueStep colours on a hit, fully coloured by Full hits). It resets when the streak breaks.
+	Counter = { From = 5, Full = 32, HueStep = 0.5, Text = 30, Pop = 1.35, PopSeconds = 0.18, Gap = 10 },
 }
 
 -- Reach (SWING_SPEC section 6): the tool really reaches the ice. Distances are horizontal, from the character's root to
@@ -1984,6 +2019,47 @@ local TUNABLES = {
 	{ Path = "Juice.Sprites", Group = "Juice", Label = "sparkles on screen at most", Min = 8, Max = 96, Step = 1, Unit = "" },
 	{ Path = "Juice.Phone.Sprites", Group = "Juice", Label = "on a phone: sparkles at most", Min = 8, Max = 96, Step = 1, Unit = "" },
 	{ Path = "Juice.Phone.Shards", Group = "Juice", Label = "on a phone: shards and puffs x", Min = 0, Max = 1, Step = 0.05, Unit = "x" },
+	{ Path = "Juice.Phone.Stars", Group = "Juice", Label = "on a phone: stars at most", Min = 0, Max = 12, Step = 1, Unit = "" },
+	{ Path = "Juice.Phone.Pops", Group = "Juice", Label = "on a phone: crystal pops at most", Min = 0, Max = 6, Step = 1, Unit = "" },
+	{ Path = "Juice.Phone.TrailSpacing", Group = "Juice", Label = "on a phone: trail sparkle spacing", Min = 4, Max = 80, Step = 1, Unit = "px" },
+	{ Path = "Juice.Ripple.White", Group = "Juice: ripple", Label = "sparkles towards white", Min = 0, Max = 1, Step = 0.05, Unit = "" },
+	{ Path = "Juice.Rainbow.Step", Group = "Juice: rainbow", Label = "colours on a hit (slow)", Min = 0, Max = 3, Step = 0.05, Unit = "" },
+	{ Path = "Juice.Rainbow.FastStep", Group = "Juice: rainbow", Label = "colours on a hit (fast)", Min = 0, Max = 3, Step = 0.05, Unit = "" },
+	{ Path = "Juice.Rainbow.SlowRate", Group = "Juice: rainbow", Label = "slow up to", Min = 0, Max = 12, Step = 0.5, Unit = "/s" },
+	{ Path = "Juice.Rainbow.FastRate", Group = "Juice: rainbow", Label = "fast from", Min = 1, Max = 15, Step = 0.5, Unit = "/s" },
+	{ Path = "Juice.Rainbow.Drift", Group = "Juice: rainbow", Label = "drift as it floats up", Min = 0, Max = 3, Step = 0.05, Unit = "" },
+	{ Path = "Juice.Rainbow.Shimmer", Group = "Juice: rainbow", Label = "Crescendo shimmer speed", Min = 0, Max = 5, Step = 0.1, Unit = "/s" },
+	{ Path = "Juice.Rainbow.GoldOutline", Group = "Juice: rainbow", Label = "Crescendo gold outline", Min = 0, Max = 8, Step = 0.5, Unit = "px" },
+	{ Path = "Juice.Rainbow.HueWait", Group = "Juice: rainbow", Label = "click's hue waits", Min = 0.1, Max = 2, Step = 0.05, Unit = "s" },
+	{ Path = "Juice.Stars.Count", Group = "Juice: stars", Label = "stars a click", Min = 0, Max = 12, Step = 1, Unit = "" },
+	{ Path = "Juice.Stars.Extra", Group = "Juice: stars", Label = "more at the top note", Min = 0, Max = 6, Step = 1, Unit = "" },
+	{ Path = "Juice.Stars.Size", Group = "Juice: stars", Label = "size", Min = 4, Max = 40, Step = 1, Unit = "px" },
+	{ Path = "Juice.Stars.Reach", Group = "Juice: stars", Label = "reach", Min = 10, Max = 160, Step = 1, Unit = "px" },
+	{ Path = "Juice.Stars.Seconds", Group = "Juice: stars", Label = "seconds", Min = 0.1, Max = 1.5, Step = 0.01, Unit = "s" },
+	{ Path = "Juice.Stars.Snowflakes", Group = "Juice: stars", Label = "share of snowflakes", Min = 0, Max = 1, Step = 0.05, Unit = "" },
+	{ Path = "Juice.Trail.Rate", Group = "Juice: trail", Label = "from taps a second", Min = 1, Max = 12, Step = 0.5, Unit = "/s" },
+	{ Path = "Juice.Trail.Linger", Group = "Juice: trail", Label = "lingers after", Min = 0, Max = 2, Step = 0.05, Unit = "s" },
+	{ Path = "Juice.Trail.Spacing", Group = "Juice: trail", Label = "a sparkle every", Min = 4, Max = 80, Step = 1, Unit = "px" },
+	{ Path = "Juice.Trail.PerFrame", Group = "Juice: trail", Label = "at most a frame", Min = 1, Max = 10, Step = 1, Unit = "" },
+	{ Path = "Juice.Trail.Idle", Group = "Juice: trail", Label = "sparkles a second when still", Min = 0, Max = 30, Step = 1, Unit = "/s" },
+	{ Path = "Juice.Trail.Size", Group = "Juice: trail", Label = "size", Min = 4, Max = 40, Step = 1, Unit = "px" },
+	{ Path = "Juice.Trail.Seconds", Group = "Juice: trail", Label = "fades in", Min = 0.05, Max = 1, Step = 0.01, Unit = "s" },
+	{ Path = "Juice.Trail.Hue", Group = "Juice: trail", Label = "colours every 100 px", Min = 0, Max = 6, Step = 0.1, Unit = "" },
+	{ Path = "Juice.Pops.Count", Group = "Juice: crystal pops", Label = "crystals a click", Min = 0, Max = 6, Step = 1, Unit = "" },
+	{ Path = "Juice.Pops.Size", Group = "Juice: crystal pops", Label = "size", Min = 4, Max = 40, Step = 1, Unit = "px" },
+	{ Path = "Juice.Pops.Up", Group = "Juice: crystal pops", Label = "up speed", Min = 0, Max = 800, Step = 10, Unit = "px/s" },
+	{ Path = "Juice.Pops.Side", Group = "Juice: crystal pops", Label = "sideways speed", Min = 0, Max = 400, Step = 10, Unit = "px/s" },
+	{ Path = "Juice.Pops.Gravity", Group = "Juice: crystal pops", Label = "gravity", Min = 100, Max = 4000, Step = 50, Unit = "px/s2" },
+	{ Path = "Juice.Pops.Floor", Group = "Juice: crystal pops", Label = "bounce floor below the click", Min = 0, Max = 120, Step = 1, Unit = "px" },
+	{ Path = "Juice.Pops.Bounce", Group = "Juice: crystal pops", Label = "speed kept in the bounce", Min = 0, Max = 0.95, Step = 0.05, Unit = "" },
+	{ Path = "Juice.Pops.Seconds", Group = "Juice: crystal pops", Label = "seconds", Min = 0.1, Max = 2, Step = 0.01, Unit = "s" },
+	{ Path = "Juice.Counter.From", Group = "Juice: hit counter", Label = "shown from hits", Min = 1, Max = 32, Step = 1, Unit = "" },
+	{ Path = "Juice.Counter.Full", Group = "Juice: hit counter", Label = "full rainbow at hits", Min = 2, Max = 200, Step = 1, Unit = "" },
+	{ Path = "Juice.Counter.HueStep", Group = "Juice: hit counter", Label = "colours on a hit", Min = 0, Max = 2, Step = 0.05, Unit = "" },
+	{ Path = "Juice.Counter.Text", Group = "Juice: hit counter", Label = "text size", Min = 12, Max = 60, Step = 1, Unit = "px" },
+	{ Path = "Juice.Counter.Pop", Group = "Juice: hit counter", Label = "pop on a hit", Min = 1, Max = 2, Step = 0.05, Unit = "x" },
+	{ Path = "Juice.Counter.PopSeconds", Group = "Juice: hit counter", Label = "pop seconds", Min = 0.05, Max = 0.6, Step = 0.01, Unit = "s" },
+	{ Path = "Juice.Counter.Gap", Group = "Juice: hit counter", Label = "gap to the meter", Min = 0, Max = 40, Step = 1, Unit = "px" },
 	{ Path = "Juice.Ripple.Seconds", Group = "Juice: ripple", Label = "time", Min = 0.1, Max = 0.8, Step = 0.01, Unit = "s" },
 	{ Path = "Juice.Ripple.Start", Group = "Juice: ripple", Label = "start size (px)", Min = 0, Max = 60, Step = 1, Unit = "" },
 	{ Path = "Juice.Ripple.Size", Group = "Juice: ripple", Label = "end size (px)", Min = 20, Max = 200, Step = 1, Unit = "" },
@@ -2062,7 +2138,7 @@ local TUNABLES = {
 }
 
 -- The Lab's slider groups, in its order (a tunable's Group is one of these).
-SwingConfig.LabGroups = { "Timing", "Body", "Hit", "Trail", "Rhythm", "Weight", "Finisher", "Streak", "Juice", "Juice: ripple", "Juice: crystals", "Juice: edge glow", "Juice: speed lines", "Juice: HP bar", "Juice: streak meter", "Juice: creature", "Juice: shards", "Juice: Crescendo" }
+SwingConfig.LabGroups = { "Timing", "Body", "Hit", "Trail", "Rhythm", "Weight", "Finisher", "Streak", "Juice", "Juice: ripple", "Juice: crystals", "Juice: edge glow", "Juice: speed lines", "Juice: HP bar", "Juice: streak meter", "Juice: creature", "Juice: shards", "Juice: Crescendo", "Juice: rainbow", "Juice: stars", "Juice: trail", "Juice: crystal pops", "Juice: hit counter" }
 
 local function pathKeys(path: string)
 	local keys = {}
