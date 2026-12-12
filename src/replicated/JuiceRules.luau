@@ -204,4 +204,35 @@ function JuiceRules.CounterColour(hits: number, juice): Color3
 	return Color3.new(1, 1, 1):Lerp(JuiceRules.Rainbow(hits * counter.HueStep, juice.Rainbow.Colours), share)
 end
 
+-- 16. Falling damage numbers. Where a number is `age` seconds after it popped in, from where it popped in (px, screen
+-- y down): it hangs `hang` seconds, then leaves at `kick` px/s up and `drift` px/s sideways and falls under `gravity`.
+function JuiceRules.FallOffset(age: number, kick: number, drift: number, gravity: number, hang: number): Vector2
+	local t = math.max(0, age - math.max(hang, 0))
+	return Vector2.new(drift * t, -kick * t + 0.5 * gravity * t * t)
+end
+
+-- How faded a falling number is (0 = solid) at `t`, the share of its time gone: solid until `fadeFrom`, then out.
+function JuiceRules.FallFade(t: number, fadeFrom: number): number
+	if t <= fadeFrom then
+		return 0
+	end
+	return math.clamp((t - fadeFrom) / math.max(1 - fadeFrom, 1e-3), 0, 1)
+end
+
+-- Its starting tilt in degrees: `roll` (0 to 1) picks within TiltMin..TiltMax, `side` (-1 or 1) the way.
+function JuiceRules.FallTilt(roll: number, side: number, juice): number
+	local F = juice.Fall
+	local low, high = math.min(F.TiltMin, F.TiltMax), math.max(F.TiltMin, F.TiltMax)
+	return (if side < 0 then -1 else 1) * (low + (high - low) * math.clamp(roll, 0, 1))
+end
+
+-- How many may be on screen at once (fewer on a phone).
+function JuiceRules.FallCap(juice, phone: boolean): number
+	local most = juice.Fall.Max
+	if phone then
+		most = math.min(most, juice.Phone.Numbers)
+	end
+	return math.max(1, math.floor(most))
+end
+
 return JuiceRules

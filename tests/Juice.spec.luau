@@ -236,6 +236,36 @@ return function(sources)
 	check(not near(JuiceRules.CounterColour(Ct.Full + 1, J), JuiceRules.CounterColour(Ct.Full, J)), "still moving through the colours")
 	check(Ct.Full > Ct.From, "it grows into its colour")
 
+	-- Falling damage numbers: a kick up, then down under gravity, off the bottom; the Crescendo's hangs first
+	local F = J.Fall
+	local up = JuiceRules.FallOffset(0.05, F.Kick, 0, F.Gravity, 0)
+	check(up.Y < 0, "kicked up at first")
+	check(JuiceRules.FallOffset(0, F.Kick, F.Drift, F.Gravity, 0) == Vector2.zero, "it starts at the hit")
+	local apex = F.Kick / F.Gravity
+	check(JuiceRules.FallOffset(apex, F.Kick, 0, F.Gravity, 0).Y <= JuiceRules.FallOffset(apex * 0.5, F.Kick, 0, F.Gravity, 0).Y, "it rises to its top")
+	local late = JuiceRules.FallOffset(F.Seconds, F.Kick, 0, F.Gravity, 0)
+	check(late.Y > 1080, `it falls off a 1080p screen in its time ({math.floor(late.Y)} px)`)
+	check(math.abs(JuiceRules.FallOffset(1, F.Kick, F.Drift, F.Gravity, 0).X - F.Drift) < 1e-6, "it drifts sideways steadily")
+	check(JuiceRules.FallOffset(F.Crescendo.Hang, F.Kick, F.Drift, F.Gravity, F.Crescendo.Hang) == Vector2.zero, "the Crescendo's hangs first")
+	local normalAt = JuiceRules.FallOffset(0.8, F.Kick, 0, F.Gravity, 0).Y
+	local crescendoAt = JuiceRules.FallOffset(0.8, F.Kick, 0, F.Gravity * F.Crescendo.Gravity, F.Crescendo.Hang).Y
+	check(crescendoAt < normalAt, "the Crescendo's falls more slowly")
+	check(F.Crescendo.Size > 1 and F.Crescendo.Hang > 0 and F.Crescendo.Gravity < 1, "the Crescendo's is bigger, hangs and falls slower")
+	check(JuiceRules.FallFade(0, F.FadeFrom) == 0 and JuiceRules.FallFade(F.FadeFrom, F.FadeFrom) == 0, "solid while it falls")
+	check(JuiceRules.FallFade(1, F.FadeFrom) == 1, "gone at the end")
+	check(F.FadeFrom >= 0.5, "fading only near the end")
+	for _, side in { -1, 1 } do
+		for _, roll in { 0, 0.5, 1 } do
+			local tilt = math.abs(JuiceRules.FallTilt(roll, side, J))
+			check(tilt >= F.TiltMin and tilt <= F.TiltMax, `a tilt of {tilt} inside {F.TiltMin}..{F.TiltMax}`)
+		end
+		check(math.sign(JuiceRules.FallTilt(0.5, side, J)) == side, "tilted either way")
+	end
+	check(F.TiltMin >= 10 and F.TiltMax <= 15, "about 10-15 degrees")
+	check(JuiceRules.FallCap(J, false) == F.Max, "a PC: Max on screen")
+	check(JuiceRules.FallCap(J, true) < F.Max, "a phone: fewer")
+	check(JuiceRules.FallCap({ Fall = { Max = 0 }, Phone = { Numbers = 0 } }, true) == 1, "always at least one")
+
 	-- The Lab tunes every juice number; each group has sliders, every value is inside its slider's range
 	local groups = {}
 	for _, entry in SwingConfig.Tunables do

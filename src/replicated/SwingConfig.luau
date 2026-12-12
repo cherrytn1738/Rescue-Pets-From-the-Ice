@@ -228,7 +228,7 @@ SwingConfig.Juice = {
 	-- every flying sparkle, crystal glint and snowflake on screen comes from one pool of Sprites pictures (the oldest is
 	-- reused past it). Phones (the touch layout) draw lighter: Phone.Sprites at most, and Phone.Shards x the shards and puffs.
 	Sprites = 30,
-	Phone = { Sprites = 22, Shards = 0.5, Stars = 4, Pops = 1, TrailSpacing = 30 }, -- (and the stars, pops and trail lighter)
+	Phone = { Sprites = 22, Shards = 0.5, Stars = 4, Pops = 1, TrailSpacing = 30, Numbers = 4 }, -- (and the stars, pops and trail lighter)
 	-- 1. the tap ripple: at the click or touch point (a gamepad: the block's middle), the moment you click: a frosty ring
 	-- growing from Start to Size px across, Thickness px, and Sparkles little sparkles flying SparkleReach px out.
 	-- Reduced effects: the ring only. 12: the ring and its sparkles take the click's rainbow hue (the sparkles White of
@@ -315,6 +315,18 @@ SwingConfig.Juice = {
 	-- From hits); it pops to Pop on each hit (back over PopSeconds), Text px (meter units), and turns from white to the
 	-- rainbow as it grows (HueStep colours on a hit, fully coloured by Full hits). It resets when the streak breaks.
 	Counter = { From = 5, Full = 32, HueStep = 0.5, Text = 30, Pop = 1.35, PopSeconds = 0.18, Gap = 10 },
+	-- 16. falling damage numbers (TapFeedback): each of your hit's numbers pops in at the hit tilted TiltMin to TiltMax
+	-- degrees either way (at random), is kicked up at Kick px/s with a sideways drift of up to Drift px/s either way,
+	-- then falls under Gravity px/s^2 off the bottom of the screen, spinning up to Spin degrees a second, keeping its
+	-- rainbow colour and fading only from FadeFrom of Seconds (gone by Seconds, or once it has left the screen). The
+	-- Crescendo's is Crescendo.Size x bigger, hangs Crescendo.Hang seconds before it falls and falls at Crescendo.Gravity
+	-- x the gravity (and Crescendo.Seconds x as long). At most Max on screen (Phone.Numbers on a phone): over it the
+	-- oldest fades out in FadeSeconds. Reduced effects (or the juice off): they rise and fade in place, as before.
+	Fall = {
+		TiltMin = 10, TiltMax = 15, Kick = 380, Drift = 150, Gravity = 2400, Spin = 60, Seconds = 1.4, FadeFrom = 0.7,
+		Max = 7, FadeSeconds = 0.12,
+		Crescendo = { Size = 1.15, Hang = 0.35, Gravity = 0.5, Seconds = 1.4 },
+	},
 }
 
 -- Reach (SWING_SPEC section 6): the tool really reaches the ice. Distances are horizontal, from the character's root to
@@ -2060,6 +2072,21 @@ local TUNABLES = {
 	{ Path = "Juice.Counter.Pop", Group = "Juice: hit counter", Label = "pop on a hit", Min = 1, Max = 2, Step = 0.05, Unit = "x" },
 	{ Path = "Juice.Counter.PopSeconds", Group = "Juice: hit counter", Label = "pop seconds", Min = 0.05, Max = 0.6, Step = 0.01, Unit = "s" },
 	{ Path = "Juice.Counter.Gap", Group = "Juice: hit counter", Label = "gap to the meter", Min = 0, Max = 40, Step = 1, Unit = "px" },
+	{ Path = "Juice.Fall.TiltMin", Group = "Juice: falling numbers", Label = "tilt at least", Min = 0, Max = 45, Step = 1, Unit = "deg" },
+	{ Path = "Juice.Fall.TiltMax", Group = "Juice: falling numbers", Label = "tilt at most", Min = 0, Max = 45, Step = 1, Unit = "deg" },
+	{ Path = "Juice.Fall.Kick", Group = "Juice: falling numbers", Label = "kick up", Min = 0, Max = 1200, Step = 10, Unit = "px/s" },
+	{ Path = "Juice.Fall.Drift", Group = "Juice: falling numbers", Label = "sideways drift up to", Min = 0, Max = 600, Step = 10, Unit = "px/s" },
+	{ Path = "Juice.Fall.Gravity", Group = "Juice: falling numbers", Label = "gravity", Min = 100, Max = 6000, Step = 50, Unit = "px/s2" },
+	{ Path = "Juice.Fall.Spin", Group = "Juice: falling numbers", Label = "spin up to", Min = 0, Max = 360, Step = 5, Unit = "deg/s" },
+	{ Path = "Juice.Fall.Seconds", Group = "Juice: falling numbers", Label = "fall time at most", Min = 0.3, Max = 4, Step = 0.05, Unit = "s" },
+	{ Path = "Juice.Fall.FadeFrom", Group = "Juice: falling numbers", Label = "fades from (share of the time)", Min = 0, Max = 0.95, Step = 0.05, Unit = "" },
+	{ Path = "Juice.Fall.Max", Group = "Juice: falling numbers", Label = "on screen at most", Min = 1, Max = 16, Step = 1, Unit = "" },
+	{ Path = "Juice.Phone.Numbers", Group = "Juice: falling numbers", Label = "on a phone: at most", Min = 1, Max = 16, Step = 1, Unit = "" },
+	{ Path = "Juice.Fall.FadeSeconds", Group = "Juice: falling numbers", Label = "over the cap: fade in", Min = 0.02, Max = 0.5, Step = 0.01, Unit = "s" },
+	{ Path = "Juice.Fall.Crescendo.Size", Group = "Juice: falling numbers", Label = "Crescendo: bigger by", Min = 1, Max = 2, Step = 0.05, Unit = "x" },
+	{ Path = "Juice.Fall.Crescendo.Hang", Group = "Juice: falling numbers", Label = "Crescendo: hangs", Min = 0, Max = 1.5, Step = 0.05, Unit = "s" },
+	{ Path = "Juice.Fall.Crescendo.Gravity", Group = "Juice: falling numbers", Label = "Crescendo: gravity x", Min = 0.1, Max = 1, Step = 0.05, Unit = "x" },
+	{ Path = "Juice.Fall.Crescendo.Seconds", Group = "Juice: falling numbers", Label = "Crescendo: time x", Min = 1, Max = 3, Step = 0.05, Unit = "x" },
 	{ Path = "Juice.Ripple.Seconds", Group = "Juice: ripple", Label = "time", Min = 0.1, Max = 0.8, Step = 0.01, Unit = "s" },
 	{ Path = "Juice.Ripple.Start", Group = "Juice: ripple", Label = "start size (px)", Min = 0, Max = 60, Step = 1, Unit = "" },
 	{ Path = "Juice.Ripple.Size", Group = "Juice: ripple", Label = "end size (px)", Min = 20, Max = 200, Step = 1, Unit = "" },
@@ -2138,7 +2165,7 @@ local TUNABLES = {
 }
 
 -- The Lab's slider groups, in its order (a tunable's Group is one of these).
-SwingConfig.LabGroups = { "Timing", "Body", "Hit", "Trail", "Rhythm", "Weight", "Finisher", "Streak", "Juice", "Juice: ripple", "Juice: crystals", "Juice: edge glow", "Juice: speed lines", "Juice: HP bar", "Juice: streak meter", "Juice: creature", "Juice: shards", "Juice: Crescendo", "Juice: rainbow", "Juice: stars", "Juice: trail", "Juice: crystal pops", "Juice: hit counter" }
+SwingConfig.LabGroups = { "Timing", "Body", "Hit", "Trail", "Rhythm", "Weight", "Finisher", "Streak", "Juice", "Juice: ripple", "Juice: crystals", "Juice: edge glow", "Juice: speed lines", "Juice: HP bar", "Juice: streak meter", "Juice: creature", "Juice: shards", "Juice: Crescendo", "Juice: rainbow", "Juice: stars", "Juice: trail", "Juice: crystal pops", "Juice: hit counter", "Juice: falling numbers" }
 
 local function pathKeys(path: string)
 	local keys = {}
