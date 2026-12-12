@@ -21,8 +21,8 @@ return function(sources)
 	for _, step in Config.Onboarding do
 		table.insert(onboardingKeys, step.Key)
 	end
-	check(table.concat(onboardingKeys, ",") == "Joined,FirstTap,FirstBuilding,FirstRescue,FirstPetEquipped,TutorialDone,FirstUpgrade,FirstRebirth",
-		"the onboarding funnel has the doc's eight steps, in order: Joined first, First upgrade after the tutorial, First rebirth last")
+	check(table.concat(onboardingKeys, ",") == "Joined,FirstTap,FirstBuilding,FirstRescue,FirstPetEquipped,FirstUpgrade,TutorialDone,FirstRebirth",
+		"the onboarding funnel has the doc's eight steps, in order: Joined first, First upgrade before Tutorial done (the tutorial's last step buys a tool), First rebirth last")
 	for _, step in Config.Onboarding do
 		check(Config.OnboardingStep[step.Key] ~= nil, `onboarding step {step.Key} has its number`)
 	end
@@ -451,14 +451,14 @@ return function(sources)
 	check(string.find(take(), "onboarding 1 Joined", 1, true) ~= nil and datas[cara].Funnels.Onboarding == 1, "with the shipped funnel, Joined is step 1")
 	EmptyAnalytics.Onboarding(cara, "FirstRebirth")
 	check(datas[cara].Funnels.Onboarding == 1, "...and a later step reached early waits for the ones before it")
-	for _, key in { "FirstTap", "FirstBuilding", "FirstRescue", "FirstPetEquipped", "TutorialDone" } do
+	for _, key in { "FirstTap", "FirstBuilding", "FirstRescue", "FirstPetEquipped", "FirstUpgrade" } do
 		EmptyAnalytics.Onboarding(cara, key)
 	end
-	check(datas[cara].Funnels.Onboarding == 6 and #datas[cara].Funnels.Waiting == 1, "the tutorial's steps log; First rebirth still waits for First upgrade")
+	check(datas[cara].Funnels.Onboarding == 6 and #datas[cara].Funnels.Waiting == 1, "the tutorial's steps log; First rebirth still waits for Tutorial done")
 	take()
-	EmptyAnalytics.Onboarding(cara, "FirstUpgrade")
-	check(take() == "Cara onboarding 7 First upgrade | Cara onboarding 8 First rebirth", "First upgrade is step 7, then the waiting First rebirth (step 8)")
-	EmptyAnalytics.Onboarding(cara, "FirstUpgrade")
+	EmptyAnalytics.Onboarding(cara, "TutorialDone")
+	check(take() == "Cara onboarding 7 Tutorial done | Cara onboarding 8 First rebirth", "Tutorial done is step 7, then the waiting First rebirth (step 8)")
+	EmptyAnalytics.Onboarding(cara, "TutorialDone")
 	check(take() == "", "...each once")
 
 	-- Studio: nothing ever reaches AnalyticsService (each event prints an [Analytics] line instead)
@@ -475,7 +475,7 @@ return function(sources)
 	local eve = newPlayer("Eve")
 	datas[eve] = { Funnels = Rules.New(), BlockLevel = 25, MaxLayerOpened = 5, Rebirths = 2 }
 	daysOf[eve] = 0
-	for _, key in { "Joined", "FirstTap", "FirstBuilding", "FirstRescue", "FirstPetEquipped", "TutorialDone", "FirstUpgrade", "FirstRebirth" } do
+	for _, key in { "Joined", "FirstTap", "FirstBuilding", "FirstRescue", "FirstPetEquipped", "FirstUpgrade", "TutorialDone", "FirstRebirth" } do
 		StudioAnalytics.Onboarding(eve, key)
 	end
 	StudioAnalytics.Progress(eve)

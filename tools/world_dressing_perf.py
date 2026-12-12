@@ -35,7 +35,7 @@ local function dbg(action, args)
 	return RS.DebugRequest:InvokeServer("Run", { Action = action, Target = me.UserId, Args = args or {}, Confirmed = true })
 end
 workspace:SetAttribute("StudioCrowd", nil)
-dbg("SetTutorialStep", { Step = 5 })
+dbg("SetTutorialStep", { Step = 6 })
 dbg("ChristmasSwitch", { State = "On" })
 dbg("SetDayLook", { Look = "Night" })
 dbg("SetBlockLevel", { Level = 400 })

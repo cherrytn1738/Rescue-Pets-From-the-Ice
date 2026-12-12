@@ -23,8 +23,8 @@ local AnalyticsConfig = {}
 -- A step with Key "Joined" is logged by Analytics itself when a player's data loads; the game logs
 -- every other step with Analytics.Onboarding(player, key).
 -- The game's first-session funnel (docs/GAME_DESIGN.md, "Technical design": Joined, First tap, First
--- building, First rescue, First pet equipped, Tutorial done, First upgrade, First rebirth). First upgrade (a tool,
--- Frost Touch, a building or ice upgrade) usually comes after the tutorial; one bought earlier waits for it.
+-- building, First rescue, First pet equipped, First upgrade, Tutorial done, First rebirth). The tutorial's last step
+-- buys a tool, so First upgrade (a tool, Frost Touch, a building or ice upgrade) comes before Tutorial done.
 -- docs/ANALYTICS.md lists every event.
 AnalyticsConfig.Onboarding = {
 	{ Key = "Joined", Name = "Joined" },
@@ -32,8 +32,8 @@ AnalyticsConfig.Onboarding = {
 	{ Key = "FirstBuilding", Name = "First building" },
 	{ Key = "FirstRescue", Name = "First rescue" },
 	{ Key = "FirstPetEquipped", Name = "First pet equipped" },
-	{ Key = "TutorialDone", Name = "Tutorial done" },
 	{ Key = "FirstUpgrade", Name = "First upgrade" },
+	{ Key = "TutorialDone", Name = "Tutorial done" },
 	{ Key = "FirstRebirth", Name = "First rebirth" },
 }
 

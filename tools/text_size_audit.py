@@ -33,7 +33,7 @@ local function dbg(action, args)
 end
 if not me:GetAttribute("TextAuditReady") then
 	me:SetAttribute("TextAuditReady", true)
-	dbg("SetTutorialStep", { Step = 5 })
+	dbg("SetTutorialStep", { Step = 6 })
 	dbg("SetBlockLevel", { Level = 400 })
 	dbg("AddCrystals", { Amount = 1e9 })
 	dbg("SetBuilding", { Building = "HeatLamp", Count = 5, Upgrades = 0 })

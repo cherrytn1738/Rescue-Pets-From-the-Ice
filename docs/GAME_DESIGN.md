@@ -903,7 +903,8 @@ Where you can tap (your plot, or next to an Ice Comet you haven't tapped yet), g
 2. At 15 crystals, build an Ice Pick Post (BUILD, then the Ice Pick Post's buy button).
 3. Free the first creature (the block).
 4. Equip your new pet (PETS, then EQUIP BEST).
-5. Done: show the tutorial code.
+5. Buy a better tool: "Better tools hit harder" (UPGRADES, then the Stone Hammer's buy button). Until its 50 crystals are in hand the block is lit with "Keep tapping: 50 crystals buys a Stone Hammer!". A player who already owns it (or has rebirthed) skips the step.
+6. Done: show the tutorial code.
 
 The style follows the roblox-ui-style showcase kit from Steal Safari Pets, recoloured with icy blues and white.
 
@@ -988,7 +989,7 @@ The server owns every number. The client sends tap counts and requests, and only
 - **Anti-cheat:** every RemoteEvent is rate-limited. The server computes all prices and checks every buy and equip. Auto Pick runs on the server, so autoclickers can never beat the 10-taps-a-second cap.
 - **Phones:** building animations, ice chips and crystal particles run on the client only. Each plot shows one model per building type with a count badge. Reduced effects saves the most on a full server at night (see Sound and effects): across the ring with eight maxed plots, about 9% fewer triangles and 16% fewer draw calls. Every building, tool and plot mesh uses RenderFidelity Automatic (Roblox's level of detail), not Precise.
 - **Streaming:** Workspace.StreamingEnabled is on, so distant plots stream out (target radius 240 studs, minimum 96, opportunistic stream-out). The plaza is a Persistent model (always loaded with its boards and chests); each station and the plot's own models are PersistentPerPlayer, always loaded for the plot's owner and streamed whole for everyone else. Plot models and their Block folders (the block's state) always reach every client, so ice blocks, beams, name tags and the Ice Comet (drawn by the client) work at any distance.
-- **Analytics funnels:** Joined, First tap, First building, First rescue, First pet equipped, Tutorial done, First upgrade, First rebirth, plus a shop funnel. Three progression funnels (each step once per player): layers reached (1-6), rebirth ranks (every rank, 1-10) and the daily calendar's first week. Custom events count Crescendos, finishers, codes redeemed and daily rewards claimed; every event is listed in `docs/ANALYTICS.md`.
+- **Analytics funnels:** Joined, First tap, First building, First rescue, First pet equipped, First upgrade, Tutorial done, First rebirth, plus a shop funnel. Three progression funnels (each step once per player): layers reached (1-6), rebirth ranks (every rank, 1-10) and the daily calendar's first week. Custom events count Crescendos, finishers, codes redeemed and daily rewards claimed; every event is listed in `docs/ANALYTICS.md`.
 - **Analytics events:** the crystal economy (every source: taps, Auto Pick, buildings, rescues, Comet Power's and the Server Frost Rush's share, the daily calendar, offline earnings, codes, bundles; every sink: buildings, upgrades), sent in 5-minute batches per player; Ice Comet landings and taps as custom events (IceCometSpawned, IceCometTapped); referrals (ReferralJoined, ReferralRewarded); the DailyStreak funnel.
 - **Updates:** restarting servers for an update saves everyone and shows "Updating the game, back in a moment" while players move to a new server (a reserved holding server when servers are shut down instead). The developer can announce a message to one server or all of them from the admin window.
 

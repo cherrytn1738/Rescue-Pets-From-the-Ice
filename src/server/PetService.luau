@@ -38,7 +38,7 @@ local PlayerData = require(script.Parent.PlayerData)
 local PetService = {}
 
 local MAX_LIST = 60 -- uids or ids in one request
-local TUTORIAL_DONE = 5 -- TutorialService's last step
+local TUTORIAL_DONE = 5 -- the tutorial step after "Equip your new pet" (TutorialService): equipping has been taught
 local AUTO_EQUIP_NOTICE_DELAY = 2.5
 local lastRequest = {} -- [player] = os.clock()
 local REQUEST_GAP = 0.15

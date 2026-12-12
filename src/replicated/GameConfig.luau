@@ -67,10 +67,10 @@ return {
 	-- The group reward: members of the game's group earn +10% crystals.
 	Group = { Id = 921449746, Bonus = 0.10 },
 
-	-- The tutorial (TutorialService, TutorialGuide.client; docs/GAME_DESIGN.md "UI and controls"): the saved step
-	-- that means done. While it isn't, the HUD keeps its menu alerts (BUILD, UPGRADES, DAILY, ADVENT) and the Shatter
-	-- Now offer hidden.
-	Tutorial = { Done = 5 },
+	-- The tutorial (TutorialService, TutorialGuide.client; docs/GAME_DESIGN.md "UI and controls"): 1 tap the ice, 2 build
+	-- an Ice Pick Post, 3 free a creature, 4 equip the pet, 5 buy a better tool (Tool: the Stone Hammer, in UPGRADES),
+	-- 6 done (Done). While it isn't done, the HUD keeps its menu alerts (BUILD, UPGRADES, DAILY, ADVENT) hidden.
+	Tutorial = { Done = 6, ToolStep = 5, Tool = "Tool2" },
 
 	-- The plaza leaderboards (OrderedDataStore). Crystals are stored as floor(log10(total) * 1000)
 	-- (OrderedDataStore holds whole numbers up to about 9e18); rebirths and rescues as they are. Studio

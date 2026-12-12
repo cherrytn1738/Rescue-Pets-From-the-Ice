@@ -173,7 +173,7 @@ end
 SETUP = r'''
 dbg("VideoHud", { Hud = "Show" })
 dbg("SetDayLook", { Look = "Day" })
-dbg("SetTutorialStep", { Step = 5 })
+dbg("SetTutorialStep", { Step = 6 })
 dbg("SetBlockLevel", { Level = 400 })
 dbg("SetToolTier", { Tier = 10 })
 local ok, data = pcall(HttpService.JSONDecode, HttpService, me:GetAttribute("Progress") or "")

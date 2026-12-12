@@ -397,8 +397,8 @@ return function(sources)
 	ok, message = run("SetToolTier", { Tier = 4 })
 	check(ok and calls[#calls].name == "SetTier" and calls[#calls].args[2] == 4 and message == "Tester holds tool tier 4", "the tool tier goes through PickService.SetTier")
 	check(ids.SetToolTier.Params[1].Min == 1 and ids.SetToolTier.Params[1].Max == 18, "tool tiers 1 to 18")
-	check(ids.SetTutorialStep ~= nil and ids.SetTutorialStep.Params[1].Min == 1 and ids.SetTutorialStep.Params[1].Max == 5,
-		"the debug menu sets the tutorial step, 1 to 5 (the spotlight's steps)")
+	check(ids.SetTutorialStep ~= nil and ids.SetTutorialStep.Params[1].Min == 1 and ids.SetTutorialStep.Params[1].Max == 6,
+		"the debug menu sets the tutorial step, 1 to 6 (the spotlight's steps and done)")
 
 	ok = run("ResetSave")
 	local resetCalls = {}

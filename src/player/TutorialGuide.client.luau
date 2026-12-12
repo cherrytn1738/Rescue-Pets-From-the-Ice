@@ -1,7 +1,8 @@
 -- The tutorial's spotlight and words (docs/GAME_DESIGN.md, "UI and controls"), following the saved step
 -- (TutorialService on the server moves it on):
 --   1 Tap the ice!  2 Build an Ice Pick Post (15 crystals)  3 Free your first creature  4 Equip your new pet
---   5 done: the tutorial code is shown once.
+--   5 Buy a better tool (the Stone Hammer in UPGRADES; until it's affordable, the ice is lit with the crystals still
+--     needed)  6 done: the tutorial code is shown once (GameConfig.Tutorial).
 -- Each step lights what to click (Spotlight: the rest of the screen goes dark and can't be clicked):
 --   the ice block in your plot (steps 1 and 3; off your plot the PLOT button is lit instead, with the words
 --   to press it: a new player spawns in the plaza, facing the Christmas tree, with the plot behind them; the
@@ -15,7 +16,10 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local GameConfig = require(ReplicatedStorage.GameConfig)
 local MapConfig = require(ReplicatedStorage.MapConfig)
+local NumberFormat = require(ReplicatedStorage.NumberFormat)
+local UpgradeConfig = require(ReplicatedStorage.UpgradeConfig)
 local UIKit = require(ReplicatedStorage.UIKit)
 local ClientState = require(script.Parent:WaitForChild("ClientState"))
 local IceBlocks = require(script.Parent:WaitForChild("IceBlocks"))
@@ -36,6 +40,12 @@ local STEPS = {
 	{ Text = "Equip your new pet: press Pets", Picture = "Pets", Target = "Pets", Window = "PetsWindow",
 		Find = { "EquipBest" }, InWindow = "Press Equip Best to equip your pet!" },
 }
+-- step 5: a better tool (the tools are the biggest early boost); while its price isn't in hand the ice is lit instead
+local TOOL = UpgradeConfig.Get(GameConfig.Tutorial.Tool)
+local TOOL_NAME = UpgradeConfig.Tools[TOOL.Tier].Name
+STEPS[GameConfig.Tutorial.ToolStep] = { Text = "Better tools hit harder: press Upgrades", Picture = GameConfig.Tutorial.Tool, Target = "Upgrades",
+	Window = "UpgradesWindow", Find = { GameConfig.Tutorial.Tool, "BuyButton" }, InWindow = `Buy the {TOOL_NAME}!`, Cost = TOOL.Cost,
+	Earn = `Keep tapping: {NumberFormat.Short(TOOL.Cost)} crystals buys a {TOOL_NAME}!`, Away = "Back to your ice: press Plot!" }
 local AWAY_PICTURE = "Home"
 
 local buttons = {}
@@ -82,7 +92,7 @@ end
 local lastStep = nil
 RunService.RenderStepped:Connect(function()
 	local data = ClientState.Data()
-	local step = data and data.TutorialStep or 5
+	local step = data and data.TutorialStep or GameConfig.Tutorial.Done
 	if lastStep and step > lastStep and STEPS[lastStep] and STEPS[lastStep].Window then
 		local done = playerGui:FindFirstChild(STEPS[lastStep].Window)
 		task.delay(0.7, function()
@@ -93,6 +103,11 @@ RunService.RenderStepped:Connect(function()
 	end
 	lastStep = step
 	local info = STEPS[step]
+	if info and info.Cost and (data.Crystals or 0) < info.Cost and not (info.Window and playerGui:FindFirstChild(info.Window)
+		and playerGui[info.Window].Enabled) then
+		-- (the step's price isn't in hand yet: keep tapping, the ice lit)
+		info = { Text = info.Earn, Picture = info.Picture, Target = "Ice", Away = info.Away }
+	end
 	if not info or not Banners.Free() then
 		-- (a big banner or the Book's card first: the rescue moment plays out, then the next step shows; on a phone
 		-- the step's words would sit under the banner)

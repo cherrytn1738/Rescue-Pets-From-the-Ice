@@ -16,6 +16,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local CreatureConfig = require(ReplicatedStorage.CreatureConfig)
+local GameConfig = require(ReplicatedStorage.GameConfig)
 local IceLooks = require(ReplicatedStorage.IceLooks)
 local MapConfig = require(ReplicatedStorage.MapConfig)
 local MonetizationConfig = require(ReplicatedStorage.MonetizationConfig)
@@ -208,7 +209,7 @@ RunService.RenderStepped:Connect(function()
 	-- (typeof: an error "index boolean" was seen twice at join in a streaming test; never index a non-Instance)
 	local present = typeof(block) == "Instance" and block:GetAttribute("Present") == true
 	local data = ClientState.Data()
-	local tutorialDone = data ~= nil and (data.TutorialStep or 5) >= 5
+	local tutorialDone = data ~= nil and (data.TutorialStep or GameConfig.Tutorial.Done) >= GameConfig.Tutorial.Done
 	holder.Visible = present and tutorialDone and inOwnPlot(index) and not UIKit.AnyWindowOpen()
 	if not holder.Visible then
 		return

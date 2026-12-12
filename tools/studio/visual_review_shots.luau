@@ -463,7 +463,7 @@ end
 -- Starting states per category.
 local PREPARE = {
 	["world-dressing"] = function()
-		dbg("SetTutorialStep", { Step = 5 })
+		dbg("SetTutorialStep", { Step = 6 })
 		dbg("SetBlockLevel", { Level = 400 }) -- (no rescues between the shots)
 		dbg("PetsSample") -- (one pet follows you; five wander in your plot)
 		-- three stations built, the other five pads empty (their outlines; your plot's ghosts)
@@ -479,14 +479,14 @@ local PREPARE = {
 	buildings = function()
 		dbg("ResetSave")
 		task.wait(3)
-		dbg("SetTutorialStep", { Step = 5 }) -- (the tutorial's spotlight would lock the HUD)
+		dbg("SetTutorialStep", { Step = 6 }) -- (the tutorial's spotlight would lock the HUD)
 		dbg("SetBlockLevel", { Level = 400 })
 		home()
 	end,
 	tools = function()
 		dbg("ResetSave") -- (no Golden page yet, so the tiers show their own look; the golden skin is last)
 		task.wait(3)
-		dbg("SetTutorialStep", { Step = 5 })
+		dbg("SetTutorialStep", { Step = 6 })
 		dbg("SetBlockLevel", { Level = 400 }) -- (no rescue banners: the developer's Auto Pick taps in the plot)
 		home()
 	end,
@@ -1352,7 +1352,7 @@ end)
 shot("rescue/new_badge", function()
 	dbg("ResetSave")
 	task.wait(3)
-	dbg("SetTutorialStep", { Step = 5 })
+	dbg("SetTutorialStep", { Step = 6 })
 	home()
 	freshBlock(3, "SnowBunny")
 	blockShot(false)
@@ -2153,7 +2153,7 @@ end
 -- after the capture, so the window's close button works again and the next shot starts clean.
 local function endTutorialAfter(seconds: number)
 	task.delay(seconds, function()
-		dbg("SetTutorialStep", { Step = 5 })
+		dbg("SetTutorialStep", { Step = 6 })
 	end)
 end
 shot("ui/tutorial_pointer_step1", function()
@@ -2843,7 +2843,7 @@ elseif string.sub(SHOT, 1, 9) == "?prepare:" then
 	if PREPARE[category] then
 		PREPARE[category]()
 	end
-	dbg("SetTutorialStep", { Step = 5 }) -- (the tutorial's spotlight locks the HUD; its own shots set their step)
+	dbg("SetTutorialStep", { Step = 6 }) -- (the tutorial's spotlight locks the HUD; its own shots set their step)
 	return "prepared " .. category
 elseif SHOT == "?open" then
 	-- the windows open now (after ?cleanup has shown everything again), as close-button paths: the helper closes them

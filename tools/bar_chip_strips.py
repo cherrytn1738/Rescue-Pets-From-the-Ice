@@ -30,7 +30,7 @@ workspace:SetAttribute("StudioBarFreeze", nil)
 workspace:SetAttribute("StudioBarStep", nil)
 if me:GetAttribute("BarStripsReady") ~= true then
 	me:SetAttribute("BarStripsReady", true)
-	dbg("SetTutorialStep", { Step = 5 })
+	dbg("SetTutorialStep", { Step = 6 })
 	dbg("RemovePass", { Pass = "AutoPick" })
 	dbg("SetBlockLevel", { Level = 40 })
 	task.wait(3)

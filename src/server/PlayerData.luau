@@ -82,7 +82,7 @@ local MAX_OWNED = 1_000_000 -- copies of one building
 local MAX_REBIRTHS = 1_000_000
 local MAX_LAYER = 100
 local MAX_UID_TEXT = 64 -- a pet's uid (a GUID)
-local TUTORIAL_FIRST, TUTORIAL_DONE = 1, 5 -- the design's five tutorial steps; 5 = done (the code shown)
+local TUTORIAL_FIRST, TUTORIAL_DONE = 1, GameConfig.Tutorial.Done -- the design's tutorial steps; the last = done (the code shown)
 -- the most pets a save holds: a full inventory plus the allowance a new pet may take when nothing can make room
 -- (PetRules.Admit)
 local MAX_PETS = CreatureConfig.Pets.InventorySize + CreatureConfig.Pets.OverLimit

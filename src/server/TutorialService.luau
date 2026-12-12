@@ -1,18 +1,23 @@
 --[[
-TutorialService: the five-step tutorial and the onboarding funnel (docs/GAME_DESIGN.md, "UI and
+TutorialService: the six-step tutorial and the onboarding funnel (docs/GAME_DESIGN.md, "UI and
 controls" and "Technical design"). Server only. The step is saved (TutorialStep); the client's
 TutorialGuide shows the arrow and the words.
   1 Tap the ice              -> 2 once the player has 15 crystals (or a building)
   2 Build an Ice Pick Post   -> 3 on the first building
   3 Free the first creature  -> 4 on the first rescue
   4 Equip your new pet       -> 5 once a pet is equipped
-  5 Done: the tutorial code is shown (GameEvent "TutorialDone")
+  5 Buy a better tool        -> 6 once the Stone Hammer (GameConfig.Tutorial.Tool) or a better tool is owned, or after
+                                a rebirth (a player who has rebirthed knows UPGRADES)
+  6 Done: the tutorial code is shown (GameEvent "TutorialDone")
 Funnel steps (Analytics.Onboarding): FirstTap, FirstBuilding, FirstRescue, FirstPetEquipped,
-TutorialDone, FirstUpgrade (Joined is Analytics' own; FirstRebirth is RebirthService's).
+FirstUpgrade, TutorialDone (Joined is Analytics' own; FirstRebirth is RebirthService's).
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BuildingConfig = require(ReplicatedStorage.BuildingConfig)
+local EconomyRules = require(ReplicatedStorage.EconomyRules)
+local GameConfig = require(ReplicatedStorage.GameConfig)
+local UpgradeConfig = require(ReplicatedStorage.UpgradeConfig)
 local Analytics = require(script.Parent.Analytics)
 local Economy = require(script.Parent.Economy)
 local IceBlockService = require(script.Parent.IceBlockService)
@@ -46,6 +51,9 @@ function TutorialService.Advance(player: Player, data): boolean
 	end
 	if data.TutorialStep == 4 and #data.Equipped > 0 then
 		data.TutorialStep = 5
+	end
+	if data.TutorialStep == 5 and (EconomyRules.BestToolTier(data) >= UpgradeConfig.Get(GameConfig.Tutorial.Tool).Tier or (data.Rebirths or 0) > 0) then
+		data.TutorialStep = GameConfig.Tutorial.Done
 		Analytics.Onboarding(player, "TutorialDone")
 		gameEvent:FireClient(player, "TutorialDone", { Code = TutorialService.Code })
 	end

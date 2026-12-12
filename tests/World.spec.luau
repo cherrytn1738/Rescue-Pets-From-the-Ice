@@ -23,7 +23,7 @@ return function(sources)
 		modules[name] = chunk()
 		return modules[name]
 	end
-	for _, name in { "BuildingConfig", "CreatureConfig", "LayerConfig", "RebirthConfig", "UpgradeConfig", "GameConfig", "NumberFormat", "MapConfig", "LeaderboardRules", "AnalyticsConfig" } do
+	for _, name in { "BuildingConfig", "CreatureConfig", "LayerConfig", "RebirthConfig", "UpgradeConfig", "GameConfig", "NumberFormat", "VariantConfig", "VariantRules", "EconomyRules", "MapConfig", "LeaderboardRules", "AnalyticsConfig" } do
 		loadPure(name)
 	end
 	local RebirthConfig, LayerConfig, GameConfig, MapConfig = modules.RebirthConfig, modules.LayerConfig, modules.GameConfig, modules.MapConfig
@@ -118,7 +118,7 @@ return function(sources)
 		WelcomeBack = { Amount = 5000, At = 100, Prompted = 120 }, -- (a Welcome Back x2 purchase on its way)
 		Receipts = { { Id = "r1", Product = "ShatterNow", At = 5 } }, GiftedPasses = { VIP = true }, MythicBlocks = 2,
 		Daily = { Day = 4, LastClaim = 20400, Weeks = 1 }, ExclusiveTools = { FrostfangTwinblade = true }, EquippedExclusive = "FrostfangTwinblade",
-		TutorialStep = 5, Funnels = { Onboarding = 3, Waiting = {} }, BookGolden = { SnowBunny = true },
+		TutorialStep = 6, Funnels = { Onboarding = 3, Waiting = {} }, BookGolden = { SnowBunny = true },
 	})
 	local before = game:GetService("HttpService"):JSONEncode(full)
 	Rebirth.Apply(full)
@@ -196,14 +196,25 @@ return function(sources)
 	advance(t)
 	check(t.TutorialStep == 4, "the first rescue: step 4, equip your new pet")
 	t.Equipped = { "a" }
+	t.Upgrades = {}
 	advance(t)
-	check(t.TutorialStep == 5, "a pet equipped: the tutorial is done")
+	check(t.TutorialStep == 5, "a pet equipped: step 5, buy a better tool")
+	check(table.find(onboarded, "TutorialDone") == nil, "...the tutorial isn't done yet")
+	t.Upgrades = { "Tool2" }
+	advance(t)
+	check(t.TutorialStep == 6, "the Stone Hammer bought: the tutorial is done")
 	check(table.find(onboarded, "TutorialDone") ~= nil, "...the funnel logs Tutorial done")
 	local shown = events[#events]
 	check(shown and shown.kind == "TutorialDone" and shown.payload.Code == "THAWED", "...and the tutorial code is shown")
-	local veteran = save({ TutorialStep = 1, Crystals = 0, CreaturesRescued = 5, Equipped = { "a" } })
+	local veteran = save({ TutorialStep = 1, Crystals = 0, CreaturesRescued = 5, Equipped = { "a" }, Upgrades = { "Tool2", "Tool3" } })
 	advance(veteran)
-	check(veteran.TutorialStep == 5, "a player who has already done it all goes straight to the end")
+	check(veteran.TutorialStep == 6, "a player who has already done it all goes straight to the end")
+	local reborn = save({ TutorialStep = 5, Crystals = 0, CreaturesRescued = 50, Equipped = { "a" }, Upgrades = {}, Rebirths = 1 })
+	advance(reborn)
+	check(reborn.TutorialStep == 6, "...and so does one who has rebirthed (tools reset, but they know UPGRADES)")
+	local onlyBuilding = save({ TutorialStep = 5, Crystals = 1e6, CreaturesRescued = 5, Equipped = { "a" }, Upgrades = { "IcePickPostUpgrade1" } })
+	advance(onlyBuilding)
+	check(onlyBuilding.TutorialStep == 5, "another upgrade doesn't finish the tool step: it waits for a better tool")
 
 	-- (the daily chest opens the 7-day calendar now: tests/Daily.spec.luau)
 

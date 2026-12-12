@@ -374,7 +374,7 @@ return function(sources)
 		"pets: repeated uids, unknown creatures, empty uids and junk are dropped; Golden is a boolean")
 	check(#data.Equipped == 2 and data.Equipped[1] == "c" and data.Equipped[2] == "a", "equipped: only owned pets, each once")
 	check(data.BookSeen.SealPup == 3 and data.BookSeen.MiniYeti == 1 and data.BookSeen.Dinosaur == nil, "the book keeps seen creatures (an unreadable count is 1) and drops unknown ones")
-	check(data.TutorialStep == 5, "a tutorial step that can't be read counts as done")
+	check(data.TutorialStep == 6, "a tutorial step that can't be read counts as done")
 	check(data.BookGolden.SealPup == true and data.BookGolden.Dinosaur == nil and data.BookGolden.MiniYeti == nil, "the Golden page keeps known creatures marked true")
 	check(#data.BookNew == 2 and data.BookNew[1] == "SealPup" and data.BookNew[2] == "Golden:SealPup",
 		"New! badges: only seen, known creatures, each once; a Golden page badge only for a Golden version made")
@@ -1109,7 +1109,7 @@ return function(sources)
 	full.BookGolden.SealPup = true
 	table.insert(full.BookNew, "SealPup")
 	full.FrostCores, full.Rebirths, full.MaxLayerOpened, full.CreaturesRescued = 4, 2, 5, 11
-	full.TutorialStep = 3 -- (not 5: an unreadable step loads as 5)
+	full.TutorialStep = 3 -- (not 6: an unreadable step loads as 6)
 	full.Settings = { Music = 0.3, Sounds = 0.6, ReducedEffects = true, AutoEquip = false, DayNight = false, SantaHats = false }
 	full.Advent.Opened = { 1, 7, 25 }
 	full.Daily.Day, full.Daily.LastClaim, full.Daily.Weeks = 3, 20400, 1
