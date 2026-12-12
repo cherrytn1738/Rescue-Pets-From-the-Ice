@@ -3,8 +3,9 @@ Juice (client): extra on-screen effects while you tap (docs/GAME_DESIGN.md "Juic
 tuned in the Swing Lab's "Juice:" groups; rules JuiceRules; spec tests/Juice.spec.luau). Everything grows with the
 Rhythm Streak (SwingStreak): its heat (JuiceRules.Heat) makes each effect bigger, more and warmer, Cold blue at the
 first note to Warm gold at the top, peaking at the Crescendo.
- * Juice.Ripple(screenPosition?)   the tap ripple: a frosty ring and a few sparkles where you clicked or touched, the
-                                   moment you click (TapInput; a gamepad: the block's middle), and the star burst: tiny
+ * Juice.Ripple(screenPosition?)   the tap ripple: a ring and a few sparkles in this click's rainbow colour where you
+                                   clicked or touched, the moment you click (TapInput; a gamepad: the block's middle), growing
+                                   up the streak, and the star burst: tiny
                                    stars and snowflakes popping out in this click's colour round the rainbow (the
                                    colour its damage number gets: Juice.TakeHue). Reduced effects: the ring.
  * Juice.Crystals(at, hit)         crystal shards burst off your hit (`at`, on screen) and fly in an arc into the crystal
@@ -296,7 +297,7 @@ function Juice.Ripple(screenPosition: Vector2?)
 		return
 	end
 	local R, px = J.Ripple, UIKit.HudPx()
-	local colour = JuiceRules.Colour(heat, J)
+	local colour = JuiceRules.Rainbow(mine, J.Rainbow.Colours) -- (the click's colour round the rainbow)
 	local entry = ring(R.Max)
 	entry.born, entry.life = started, R.Seconds
 	entry.from, entry.to = R.Start * px, JuiceRules.Scale(R.Size, heat, J) * px
@@ -311,7 +312,7 @@ function Juice.Ripple(screenPosition: Vector2?)
 		local angle = turn + (i - 1) / count * math.pi * 2 + (math.random() - 0.5) * 0.6
 		local reach = R.SparkleReach * px * (0.7 + math.random() * 0.5)
 		fly(at, Vector2.new(math.cos(angle), math.sin(angle)) * reach / R.Seconds, {
-			Colour = colour:Lerp(Color3.new(1, 1, 1), 0.35),
+			Colour = colour:Lerp(Color3.new(1, 1, 1), R.White),
 			Size = R.SparkleSize * px * (0.7 + math.random() * 0.5),
 			Life = R.Seconds * (0.9 + math.random() * 0.4),
 		})
@@ -319,7 +320,7 @@ function Juice.Ripple(screenPosition: Vector2?)
 	-- the star burst: tiny stars and snowflakes popping out of the click in its colour (none with reduced effects)
 	local S = J.Stars
 	local stars = JuiceRules.StarCount(heat, J, Effects.Reduced(), UIKit.TouchLayout())
-	local tint = JuiceRules.Rainbow(mine, J.Rainbow.Colours)
+	local tint = colour
 	local flakes = math.floor(stars * S.Snowflakes + 0.5)
 	local spin = math.random() * math.pi * 2
 	for i = 1, stars do
