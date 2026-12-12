@@ -337,7 +337,7 @@ local bar = BlockBar.new(root)
 bar.frame.Position = UDim2.new(0.5, 0, 0, 6)
 local TapFeedback = require(script.Parent:WaitForChild("TapFeedback"))
 TapFeedback.Tapped:Connect(function()
-	bar:Hit(Effects.Reduced())
+	bar:Hit(Effects.Reduced(), if Juice.Enabled() then Juice.Heat() else nil)
 end)
 
 -- the Rhythm Streak's meter, hanging just under the bar while a streak runs (StreakMeter); what comes under the bar
@@ -660,6 +660,7 @@ RunService.RenderStepped:Connect(function(dt)
 		powerLeft = powerLeft,
 		multiplier = localPlayer:GetAttribute("CometPowerMultiplier") or 2,
 		reduced = Effects.Reduced(),
+		juice = Juice.Enabled(),
 		awaitTap = awaiting,
 		tapWord = word,
 	})

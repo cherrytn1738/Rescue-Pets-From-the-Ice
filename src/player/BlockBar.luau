@@ -8,7 +8,9 @@ places it and feeds it every frame). Sizes and colours: UITheme.BlockBar.
    bar (they stay put as the fill shrinks). Crack lines spread across it as the block loses HP, more and longer at each
    crack stage, the same stages as the block's; a new block starts clean.
  - On each of your taps the fill's end chips: a small chunk breaks off its moving edge and drops below the bar with a
-   few tiny flakes, the edge turns jagged for a moment and glints, then settles. No shake on a normal tap.
+   few tiny flakes, the edge turns jagged for a moment and glints, then settles. The bar gives a small shake (Juice:
+   SwingConfig.Juice.Bar.Shake, bigger up the Rhythm Streak; none with reduced effects), and a white chunk marks the HP
+   just lost: it hangs a moment after the last hit, then drains to the fill (JuiceRules.BarTrail).
  - The two ends (the badge and the creature icon) never react to a tap. The track runs under both of them, so the fill
    only spans the part between them (Span): the full bar ends at the creature icon's left edge, the empty bar at the
    badge's right edge. Everything that moves (the fill, the cracks, the chips, Comet Power's shake and sparks) lives in
@@ -23,9 +25,9 @@ places it and feeds it every frame). Sizes and colours: UITheme.BlockBar.
 Studio (proof shots): the client's Workspace attribute StudioBarFreeze = true stops the bar's own clock; each
 StudioBarStep = seconds then moves it on by that much once (BlockBar reads and clears it).
 
-BlockBar.new(parent) -> bar: bar.frame (place it), bar:SetScale(n), bar:Hit(reduced) (one of your taps), bar:Update(dt,
-info) with info = { visible, level, layer, hp, hpMax, stage, rarity, creatureId, powerLeft (seconds, 0 = none),
-multiplier, reduced }.
+BlockBar.new(parent) -> bar: bar.frame (place it), bar:SetScale(n), bar:Hit(reduced, heat?) (one of your taps; heat: the
+streak's, Juice.Heat(), nil with the juice off), bar:Update(dt, info) with info = { visible, level, layer, hp, hpMax,
+stage, rarity, creatureId, powerLeft (seconds, 0 = none), multiplier, reduced, juice (the white chunk on) }.
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -33,8 +35,10 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local IceLooks = require(ReplicatedStorage.IceLooks)
+local JuiceRules = require(ReplicatedStorage.JuiceRules)
 local NumberFormat = require(ReplicatedStorage.NumberFormat)
 local ShowcaseKit = require(ReplicatedStorage.ShowcaseKit)
+local SwingConfig = require(ReplicatedStorage.SwingConfig)
 local UIKit = require(ReplicatedStorage.UIKit)
 local UITheme = require(ReplicatedStorage.UITheme)
 local ScreenSparks = require(script.Parent.ScreenSparks)
@@ -172,6 +176,17 @@ function BlockBar.new(parent: Instance)
 	trackLip.Parent = bar
 	UIKit.Corner(trackLip, height / 2)
 	UIKit.Stroke(trackLip, Colors.Outline, LOOK.Outline)
+
+	-- the white chunk (Juice): the HP just lost, from under the fill's end to where the HP was; beneath the fill
+	local trail = Instance.new("Frame")
+	trail.Name = "Trail"
+	trail.BackgroundColor3 = Color3.new(1, 1, 1)
+	trail.BorderSizePixel = 0
+	trail.Visible = false
+	trail.ZIndex = 0
+	trail.Parent = track
+	UIKit.Corner(trail, height / 2)
+	self.trail, self.trailShare, self.trailHangUntil = trail, nil, 0
 
 	-- the fill: a slab of ice (it clips its slab, so the streaks and cracks end where the fill ends)
 	local fill = Instance.new("Frame")
@@ -521,9 +536,16 @@ end
 
 -- One of your taps landed (TapFeedback.Tapped): the fill's end glints and turns jagged, and a chunk and a few flakes
 -- break off it (none with reduced effects); during Comet Power also a little shake of the bar, a flash, a few sparks.
-function BlockBar:Hit(reduced: boolean)
+function BlockBar:Hit(reduced: boolean, heat: number?)
 	if not self.frame.Visible then
 		return
+	end
+	if heat then
+		local juice = SwingConfig.Juice
+		self.trailHangUntil = self.clock + juice.Bar.Hang -- (the white chunk waits while the hits keep coming)
+		if not reduced then
+			self:Kick(JuiceRules.Scale(juice.Bar.Shake, heat, juice))
+		end
 	end
 	self.glint.BackgroundTransparency = 0.1
 	self:Jag()
@@ -697,6 +719,22 @@ function BlockBar:Update(dt: number, info)
 	self.share = share
 	local edge = self:EdgeOffset()
 	self.fill.Size = UDim2.new(0, edge, 1, 0)
+	-- the white chunk: where the HP was, hanging a moment after the last hit, then draining to the fill
+	local juice = SwingConfig.Juice.Bar
+	if info.juice then
+		self.trailShare = JuiceRules.BarTrail(if key == self.trailKey then self.trailShare else nil, share, self.clock < self.trailHangUntil, dt, juice)
+	else
+		self.trailShare = nil
+	end
+	self.trailKey = key
+	local lag = (self.trailShare or share) - share
+	self.trail.Visible = lag > 0.002
+	if self.trail.Visible then
+		local height = self.trackSize.Y
+		self.trail.Position = UDim2.fromOffset(edge - height / 2, 0)
+		self.trail.Size = UDim2.new(0, lag * self.span + height / 2, 1, 0)
+		self.trail.BackgroundTransparency = juice.Transparency
+	end
 	self.glint.Position = UDim2.fromOffset(edge, 0)
 	if self.glint.BackgroundTransparency < 1 then
 		self.glint.BackgroundTransparency = math.min(1, self.glint.BackgroundTransparency + dt * 6)

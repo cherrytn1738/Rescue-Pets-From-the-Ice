@@ -14,6 +14,10 @@ docs/GAME_DESIGN.md "Juice"; spec tests/Juice.spec.luau). Everything grows with 
  * JuiceRules.EdgeGlow(on, heat, flare, glow) -> transparency   the edge glow at its edge: none (1) without a streak,
                                                   Faint at the first note to Full at the top; `flare` (0..1, the
                                                   Crescendo's) takes it towards Flare
+ * JuiceRules.BarTrail(trail, share, hanging, dt, bar) -> number   the HP bar's white chunk: where its end is (a share
+                                                  of the bar) the next frame: never below the fill (`share`), never
+                                                  more than MaxLag above it, still while `hanging`, then draining to
+                                                  the fill over about Drain seconds
 ]]
 local JuiceRules = {}
 
@@ -53,6 +57,19 @@ end
 function JuiceRules.EdgeGlow(on: boolean, heat: number, flare: number, glow): number
 	local base = if on then glow.Faint + (glow.Full - glow.Faint) * math.clamp(heat, 0, 1) else 1
 	return base + (glow.Flare - base) * math.clamp(flare, 0, 1)
+end
+
+function JuiceRules.BarTrail(trail: number?, share: number, hanging: boolean, dt: number, bar): number
+	if not trail or trail < share then
+		return share -- (a new block, or the HP went up: no chunk)
+	end
+	if not hanging then
+		trail += (share - trail) * math.min(1, dt * 3 / math.max(bar.Drain, 1e-3))
+		if trail - share < 1e-3 then
+			trail = share
+		end
+	end
+	return math.min(trail, share + bar.MaxLag)
 end
 
 return JuiceRules

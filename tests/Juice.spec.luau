@@ -85,6 +85,20 @@ return function(sources)
 	check(L.Depth > 0 and L.Depth < 0.5, "speed lines stay near the edges")
 	check(L.Max >= 1 and L.Max <= 30 and L.Transparency >= 0.3, "speed lines are few and subtle")
 
+	-- The HP bar's white chunk: appears where the HP was, hangs, then drains to the fill; never past MaxLag
+	local B = J.Bar
+	check(JuiceRules.BarTrail(nil, 0.8, false, 0.016, B) == 0.8, "a new block: no chunk")
+	check(JuiceRules.BarTrail(0.5, 0.8, true, 0.016, B) == 0.8, "the HP went up: no chunk")
+	check(JuiceRules.BarTrail(0.9, 0.8, true, 0.016, B) == 0.9, "a hit: the chunk hangs where the HP was")
+	local trail = 0.9
+	for _ = 1, 600 do
+		trail = JuiceRules.BarTrail(trail, 0.8, false, 1 / 60, B)
+	end
+	check(trail == 0.8, "after its hang the chunk drains to the fill")
+	local half = JuiceRules.BarTrail(0.9, 0.8, false, B.Drain / 10, B)
+	check(half < 0.9 and half > 0.8, "draining takes about Drain seconds, not one frame")
+	check(JuiceRules.BarTrail(1, 0.2, true, 0.016, B) == 0.2 + B.MaxLag, "a huge hit: the chunk is at most MaxLag long")
+
 	-- The Lab tunes every juice number; each group has sliders, every value is inside its slider's range
 	local groups = {}
 	for _, entry in SwingConfig.Tunables do

@@ -246,6 +246,11 @@ SwingConfig.Juice = {
 	-- Seconds and never deeper than Depth of the way to the middle; at most Max at once; they fade in over FadeIn as the
 	-- chops start. Reduced effects: none.
 	SpeedLines = { Rate = 22, Max = 14, Length = 150, Thickness = 3, Travel = 110, Seconds = 0.22, Transparency = 0.55, Depth = 0.22, FadeIn = 0.25 },
+	-- 5. the HP bar's reaction (BlockBar): a small shake on each of your hits (Shake px, bigger up the streak; the ends
+	-- stay still), and a white chunk where the HP just went: it hangs for Hang seconds after the last hit, then drains to
+	-- the fill over about Drain seconds; it never trails the fill by more than MaxLag of the bar. Reduced effects: the
+	-- chunk without the shake.
+	Bar = { Shake = 2, Hang = 0.3, Drain = 0.35, MaxLag = 0.25, Transparency = 0.1 },
 }
 
 -- Reach (SWING_SPEC section 6): the tool really reaches the ice. Distances are horizontal, from the character's root to
@@ -1982,10 +1987,15 @@ local TUNABLES = {
 	{ Path = "Juice.SpeedLines.Transparency", Group = "Juice: speed lines", Label = "transparency", Min = 0, Max = 0.95, Step = 0.05, Unit = "" },
 	{ Path = "Juice.SpeedLines.Depth", Group = "Juice: speed lines", Label = "never deeper than (x to the middle)", Min = 0.05, Max = 0.5, Step = 0.01, Unit = "x" },
 	{ Path = "Juice.SpeedLines.FadeIn", Group = "Juice: speed lines", Label = "fade in as the chops start", Min = 0, Max = 1, Step = 0.05, Unit = "s" },
+	{ Path = "Juice.Bar.Shake", Group = "Juice: HP bar", Label = "shake a hit (px)", Min = 0, Max = 8, Step = 0.25, Unit = "" },
+	{ Path = "Juice.Bar.Hang", Group = "Juice: HP bar", Label = "white chunk hangs", Min = 0, Max = 1, Step = 0.01, Unit = "s" },
+	{ Path = "Juice.Bar.Drain", Group = "Juice: HP bar", Label = "then drains over", Min = 0.05, Max = 1.5, Step = 0.01, Unit = "s" },
+	{ Path = "Juice.Bar.MaxLag", Group = "Juice: HP bar", Label = "chunk at most (x the bar)", Min = 0.02, Max = 0.6, Step = 0.01, Unit = "x" },
+	{ Path = "Juice.Bar.Transparency", Group = "Juice: HP bar", Label = "chunk transparency", Min = 0, Max = 0.9, Step = 0.05, Unit = "" },
 }
 
 -- The Lab's slider groups, in its order (a tunable's Group is one of these).
-SwingConfig.LabGroups = { "Timing", "Body", "Hit", "Trail", "Rhythm", "Weight", "Finisher", "Streak", "Juice", "Juice: ripple", "Juice: crystals", "Juice: edge glow", "Juice: speed lines" }
+SwingConfig.LabGroups = { "Timing", "Body", "Hit", "Trail", "Rhythm", "Weight", "Finisher", "Streak", "Juice", "Juice: ripple", "Juice: crystals", "Juice: edge glow", "Juice: speed lines", "Juice: HP bar" }
 
 local function pathKeys(path: string)
 	local keys = {}
