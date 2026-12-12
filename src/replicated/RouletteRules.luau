@@ -12,7 +12,8 @@ Shared by the client (RescueReveal) and the specs.
   CreatureChances(kind, layer, luck) -> { { Id, Rarity, Chance } }   every creature the roll could have given, and its
                                       real chance (RevealRules.Chance split per creature): "Normal" with luck,
                                       "MythicBlock" the Mythic Block's odds, otherwise ("Present", "Guarantee") the
-                                      layer's odds without luck
+                                      layer's odds without luck ("Guarantee": only the guarantee's rarity and rarer,
+                                      CreatureConfig.FirstRunGuarantee, since nothing else could have come out)
   Candidates(args) -> { { CreatureId, Variant, OneIn } }   the roulette's steps, the last one the real result.
                                       args: { Chances, VariantLuck, Result = { CreatureId, Variant, OneIn }, Count,
                                       Random = function() -> [0, 1) }
@@ -156,10 +157,11 @@ function RouletteRules.CreatureChances(kind: string, layerNumber: number?, luck:
 	end
 	local layer = LayerConfig.Get(layerNumber or 1) or LayerConfig.Get(1)
 	local args = { Layer = layer.Number, Luck = if kind == "Normal" then luck else 1 }
+	local lowest = if kind == "Guarantee" then (ORDER[CreatureConfig.FirstRunGuarantee.Rarity] or 0) else 0
 	for _, creature in CreatureConfig.PoolForLayer(layer.Number) do
 		args.Rarity = creature.Rarity
 		local chance = RevealRules.Chance("Normal", args)
-		if chance and countIn(CreatureConfig.PoolForLayer(layer.Number), creature.Rarity) > 0 then
+		if chance and (ORDER[creature.Rarity] or 0) >= lowest and countIn(CreatureConfig.PoolForLayer(layer.Number), creature.Rarity) > 0 then
 			table.insert(out, { Id = creature.Id, Rarity = creature.Rarity, Chance = chance })
 		end
 	end

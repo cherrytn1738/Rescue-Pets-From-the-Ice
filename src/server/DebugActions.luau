@@ -596,6 +596,7 @@ local ACTIONS = {
 			{ Name = "Rung", Label = "Ladder rung (Real = the real odds)", Kind = "choice", Choices = rungChoices, Default = "Real" },
 			{ Name = "Mode", Label = "Version", Kind = "choice", Choices = modeChoices, Default = "Full" },
 			{ Name = "Luck", Label = "With luck (x2.5, the clover)", Kind = "choice", Choices = onOff, Default = "Off" },
+			{ Name = "Guaranteed", Label = "As the first run's guaranteed Rare (\"Guaranteed!\", no 1 in X)", Kind = "choice", Choices = onOff, Default = "Off" },
 		},
 		Run = function(target, args)
 			local data = dataOf(target)
@@ -618,6 +619,11 @@ local ACTIONS = {
 				oneIn = VariantRules.OneIn(1 / (if rung then rung.From * 1.7 else 5))
 				exactOneIn = if title then VariantRules.OneIn(1 / oneIn * TitleRules.Chance(title, luck)) else oneIn
 			end
+			local guaranteed = args.Guaranteed == "On"
+			if guaranteed then -- (as IceBlockService sends it: the variant's own odds for the rules, nothing shown)
+				oneIn = if args.Variant ~= "Normal" then VariantRules.OneIn(VariantRules.Chance(args.Variant, 1)) else nil
+				exactOneIn, luck = nil, 1
+			end
 			ReplicatedStorage.GameEvent:FireClient(target, "RevealReplay", {
 				CreatureId = creature.Id,
 				Variant = if args.Variant ~= "Normal" then args.Variant else nil,
@@ -625,7 +631,8 @@ local ACTIONS = {
 				OneIn = oneIn,
 				ExactOneIn = exactOneIn,
 				OneInLucky = if luck > 1 then true else nil,
-				Kind = "Normal",
+				Guaranteed = if guaranteed then true else nil,
+				Kind = if guaranteed then "Guarantee" else "Normal",
 				Layer = layerNumber,
 				Luck = luck,
 				Force = args.Mode,

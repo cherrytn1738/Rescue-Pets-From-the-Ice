@@ -129,6 +129,7 @@ UITheme.Icons = {
 	Shop = "rbxassetid://120557887995853",
 	Codes = "rbxassetid://131827593577086",
 	Advent = "rbxassetid://79480266559994", -- the Christmas advent calendar's menu button (a red present)
+	Gift = "rbxassetid://79480266559994", -- the same present: the badge beside a guaranteed reveal's "Guaranteed!"
 	Settings = "rbxassetid://112847881140606", -- the HUD's round settings button (a pale steel gear; compose_icons.py --ui Settings)
 	-- the Settings window's rows and switches (flat 2D drawings, compose_icons.py --ui: flat_Music ... flat_SantaHat)
 	Music = "rbxassetid://133479313742190",

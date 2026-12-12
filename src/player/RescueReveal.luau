@@ -45,6 +45,7 @@ local Workspace = game:GetService("Workspace")
 local Audio = require(ReplicatedStorage.Audio)
 local AudioConfig = require(ReplicatedStorage.AudioConfig)
 local CreatureConfig = require(ReplicatedStorage.CreatureConfig)
+local RevealRules = require(ReplicatedStorage.RevealRules)
 local IceLooks = require(ReplicatedStorage.IceLooks)
 local RouletteConfig = require(ReplicatedStorage.RouletteConfig)
 local RouletteRules = require(ReplicatedStorage.RouletteRules)
@@ -119,9 +120,18 @@ local function rimColour(candidate): Color3
 end
 
 -- The "1 in X" shown: the real odds of that exact result, as rolled (the server's number for the result, each
--- candidate's own real odds)
-local function oneInText(_state, oneIn: number?, _creatureId: string?): string
-	return if type(oneIn) == "number" and oneIn == oneIn and oneIn >= 1 then VariantRules.Format(oneIn) else ""
+-- candidate's own real odds). A guaranteed reveal (the first run's guaranteed Rare) shows none: its candidates
+-- nothing, its result "Guaranteed!" with the gift badge (RevealRules.Label; resultLabel)
+local function oneInText(state, oneIn: number?, _creatureId: string?): string
+	if state and state.guaranteed then
+		return ""
+	end
+	return (RevealRules.Label(oneIn, false))
+end
+
+-- the result's line and whether the gift badge shows beside it
+local function resultLabel(state): (string, boolean)
+	return RevealRules.Label(state.result.Shown, state.guaranteed)
 end
 
 -- the card's top line for a candidate: "1 in X" in its colour, a variant's name above it
@@ -445,7 +455,8 @@ local function reveal(state)
 	local creature = CreatureConfig.Get(result.CreatureId)
 	local variant = VariantRules.Get(result.Variant)
 	local colour = IceLooks.RarityColors[creature and creature.Rarity or "Common"] or Color3.new(1, 1, 1)
-	ui:OneIn(oneInText(state, result.Shown), colour, nil, nil, state.lucky)
+	local text, gift = resultLabel(state)
+	ui:OneIn(text, colour, nil, nil, state.lucky, gift)
 	if state.full then
 		-- "Royal Frosted Seal Pup": title, variant, creature
 		local name = TitleRules.Name(creature and creature.Name or result.CreatureId, variant.Id, result.Title)
@@ -480,7 +491,8 @@ local function slam(state)
 	ui:Show(result.CreatureId, rimColour(result))
 	ui:Reveal(result.CreatureId, result.Variant, false)
 	local colour = IceLooks.RarityColors[rarityOf(result.CreatureId)] or Color3.new(1, 1, 1)
-	ui:OneIn(oneInText(state, result.Shown), colour, nil, nil, state.lucky)
+	local text, gift = resultLabel(state)
+	ui:OneIn(text, colour, nil, nil, state.lucky, gift)
 	ui:Title(grand.Title, if grand.Rainbow then "Rainbow" else "Gold", grand.LetterGap)
 	ui:Burst(GrandReveal.Colour(state.grand, os.clock(), 1))
 	ui:Bump(1.6)
@@ -734,7 +746,8 @@ local function begin(payload, blockView, force: string?)
 		nextCrack = 0,
 		stepIndex = 1,
 		rungIndex = 0,
-		lucky = payload.OneInLucky == true,
+		lucky = payload.OneInLucky == true and payload.Guaranteed ~= true,
+		guaranteed = payload.Guaranteed == true, -- (the first run's guaranteed Rare: "Guaranteed!", never a "1 in X")
 		replay = payload.Replay == true,
 		level = RouletteRules.RevealLevel(rarityOf(result.CreatureId), result.Variant, result.OneIn),
 	}
@@ -814,7 +827,8 @@ local function begin(payload, blockView, force: string?)
 		state.ui:Fill(0)
 		local colour = IceLooks.RarityColors[rarityOf(result.CreatureId)] or Color3.new(1, 1, 1)
 		local tag, tagColour = resultTag(result)
-		state.ui:OneIn(oneInText(state, result.Shown), colour, tag, tagColour, state.lucky)
+		local text, gift = resultLabel(state)
+		state.ui:OneIn(text, colour, tag, tagColour, state.lucky, gift)
 		state.ui:Bump(1)
 		Audio.Play("RouletteLand" .. SOUND.Press)
 		-- the short bloom: its pop (QuickPop in) lands with the fill (QUICK.Pop)
@@ -847,7 +861,7 @@ local function begin(payload, blockView, force: string?)
 	current = state
 	log(string.format("%s%s%s: %s (%s), tier %d, %s%s", if result.Title then result.Title .. " " else "", result.CreatureId,
 		if result.Variant ~= "Normal" then " " .. result.Variant else "",
-		if full then "full" else "quick", why, tier, oneInText(state, result.Shown), if full then string.format(", %.1f s", state.line.End) else ""))
+		if full then "full" else "quick", why, tier, (resultLabel(state)), if full then string.format(", %.1f s", state.line.End) else ""))
 	return if state.block then state else nil
 end
 

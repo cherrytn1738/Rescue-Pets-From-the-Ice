@@ -80,6 +80,12 @@ return function(sources)
 		local guarantee = Reveal.ResultChance("Guarantee", { Layer = layer, Rarity = "Rare", Luck = 5 }, "Normal", 1)
 		local plain = Reveal.Chance("Normal", { Layer = layer, Rarity = "Rare", Luck = 1 })
 		check(guarantee == (plain and plain * VariantRules.Chance("Normal", 1)), `the guarantee on layer {layer}: its odds without luck`)
+		-- ...and its roulette spins only through what the guarantee could give: Rare and rarer
+		local rareOrBetter = true
+		for _, entry in R.CreatureChances("Guarantee", layer, 5) do
+			rareOrBetter = rareOrBetter and entry.Rarity ~= "Common" and entry.Rarity ~= "Uncommon"
+		end
+		check(rareOrBetter, `the guarantee's roulette on layer {layer}: Rare or rarer candidates only`)
 	end
 	for _, odd in mythicOdds do
 		local chance = Reveal.ResultChance("MythicBlock", { Rarity = odd.Name, Odds = mythicOdds }, "Frosted", 1)

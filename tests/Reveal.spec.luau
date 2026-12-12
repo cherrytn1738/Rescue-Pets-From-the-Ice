@@ -114,5 +114,24 @@ return function(sources)
 	check(not R.LuckHelped("MythicBlock", "Mythic", 3) and not R.LuckHelped("Present", "Rare", 3) and not R.LuckHelped("Guarantee", "Rare", 3),
 		"...nor on a block luck doesn't touch")
 
+	-- The first run's guaranteed Rare: "Guaranteed!", never a "1 in X" ----------------------------------------------
+	check(R.IsGuaranteed("Guarantee", "Rare", "Rare"), "a guarantee's block that lands on the guarantee's rarity is guaranteed")
+	check(not R.IsGuaranteed("Guarantee", "Rare", "Epic") and not R.IsGuaranteed("Guarantee", "Rare", "Legendary"),
+		"...one that rolled rarer by itself keeps its real odds (the guarantee didn't change them)")
+	check(not R.IsGuaranteed("Normal", nil, "Rare") and not R.IsGuaranteed("Normal", "Rare", "Rare") and not R.IsGuaranteed("Present", "Rare", "Rare")
+		and not R.IsGuaranteed("MythicBlock", "Rare", "Rare") and not R.IsGuaranteed("Guarantee", nil, "Rare"),
+		"...no other kind of block is")
+	local everyNumber = { nil, 0, 1, 3, 30, 1320, 7040, 1e7, 1e12, 0 / 0, math.huge }
+	local guaranteedOk = true
+	for index = 1, 11 do
+		local text, gift = R.Label(everyNumber[index], true)
+		guaranteedOk = guaranteedOk and text == "Guaranteed!" and gift == true and not string.find(text, "1 in", 1, true)
+			and not string.find(text, "%d")
+	end
+	check(guaranteedOk, "a guaranteed reveal shows \"Guaranteed!\" with the gift badge, never a \"1 in X\", whatever number comes with it")
+	local text30, gift30 = R.Label(30, false)
+	check(text30 == "1 in 30" and gift30 == false, "any other reveal shows its real odds, without the gift")
+	check(R.Label(nil, false) == "" and R.Label(0, false) == "" and R.Label(0 / 0, false) == "", "...or nothing without odds")
+
 	return passed
 end

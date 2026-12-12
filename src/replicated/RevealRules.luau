@@ -22,6 +22,10 @@ rarity that roll could pick).
                                          player's full luck on a Normal block, none on the others) x its title's
                                          (TitleRules.Chance, the same luck) when a title is given. Every "1 in X" a player
                                          sees is VariantRules.OneIn of this: the real odds, never inflated.
+  RevealRules.IsGuaranteed(kind, atLeast, rarity) -> boolean   the first run's guaranteed Rare: rolled as "Guarantee"
+                                         and landing on the guarantee's rarity (its odds were raised to certain)
+  RevealRules.Label(oneIn, guaranteed) -> (text, gift)   the reveal's line over the card: "Guaranteed!" with the gift
+                                         badge for a guaranteed reveal (never a "1 in X"), else the real "1 in X" or ""
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -110,6 +114,27 @@ end
 
 function RevealRules.LuckHelped(kind: string, rarity: string, luck: number?): boolean
 	return kind == "Normal" and (tonumber(luck) or 1) > 1 + 1e-9 and (ORDER[rarity] or 0) >= ORDER[LuckConfig.FromRarity]
+end
+
+-- The first run's guaranteed Rare: a block rolled as "Guarantee" whose creature has exactly the guarantee's rarity.
+-- The guarantee raised it to certain, so no "1 in X" would be honest: the reveal says "Guaranteed!" instead. One that
+-- rolled rarer by itself (an Epic on the guarantee's block) keeps its real odds: the guarantee didn't change those.
+function RevealRules.IsGuaranteed(kind: string, atLeast: string?, rarity: string?): boolean
+	return kind == "Guarantee" and atLeast ~= nil and rarity == atLeast
+end
+
+RevealRules.GuaranteedText = "Guaranteed!"
+
+-- The text over the reveal's card, and whether the gift badge goes beside it: "Guaranteed!" and the gift for a
+-- guaranteed reveal, whatever number comes with it; otherwise the real odds ("1 in X", VariantRules.Format), or nothing.
+function RevealRules.Label(oneIn: number?, guaranteed: boolean?): (string, boolean)
+	if guaranteed then
+		return RevealRules.GuaranteedText, true
+	end
+	if type(oneIn) == "number" and oneIn == oneIn and oneIn >= 1 then
+		return require(ReplicatedStorage.VariantRules).Format(oneIn), false
+	end
+	return "", false
 end
 
 -- (VariantRules is required here, not at the top: VariantRules doesn't need RevealRules, so no cycle either way)

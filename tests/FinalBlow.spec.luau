@@ -259,5 +259,36 @@ return function(sources)
 		IceBlockService.Damage(player, save, 10, "Taps", bad)
 		check(math.abs((before - block.HpLeft) - plainHp) < 1e-6, "a bad extra changes nothing (" .. tostring(bad) .. ")")
 	end
+
+	-- The first run's guaranteed Rare: its rescue never carries a "1 in X" (the reveal says "Guaranteed!")
+	local function lastRescue()
+		local found = nil
+		for _, event in gameEvents do
+			if event.kind == "Rescue" then
+				found = event.payload
+			end
+		end
+		return found
+	end
+	for _, variant in { "Normal", "Crystal" } do
+		save.Rebirths, save.CreaturesRescued, save.BlockLevel, save.BookSeen = 0, 11, 12, { SnowBunny = 1 }
+		IceBlockService.ForceNextVariant(player, variant)
+		IceBlockService.Reroll(player)
+		block = save.CurrentBlock
+		local rarity = modules.CreatureConfig.Get(block.CreatureId).Rarity
+		check(rarity ~= "Common" and rarity ~= "Uncommon", `the 12th rescue's block holds a Rare or better ({variant})`)
+		check((block.Guaranteed == true) == (rarity == "Rare"), "...and is marked Guaranteed exactly when the guarantee made it a Rare")
+		if block.Guaranteed then
+			table.clear(gameEvents)
+			IceBlockService.Damage(player, save, block.HpLeft * 2, "Taps")
+			local payload = lastRescue()
+			check(payload and payload.Guaranteed == true and payload.ExactOneIn == nil and payload.OneInLucky == nil and payload.Kind == "Guarantee",
+				`a guaranteed rescue ({variant}) is sent as Guaranteed, with no exact "1 in X" and no clover`)
+			check(payload and (if variant == "Normal" then payload.OneIn == nil else payload.OneIn == modules.VariantRules.OneIn(modules.VariantRules.Chance(variant, 1))),
+				"...its reveal's rules follow the variant's own odds alone (none for a Normal one)")
+			check(modules.RevealRules.Label(payload and (payload.ExactOneIn or payload.OneIn), payload and payload.Guaranteed) == "Guaranteed!",
+				"...so the reveal reads \"Guaranteed!\"")
+		end
+	end
 	return passed
 end

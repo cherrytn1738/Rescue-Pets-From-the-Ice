@@ -13,7 +13,8 @@ colours in RouletteConfig.Look; RescueReveal drives it frame by frame). Display 
   view:Bars(share)                          0 = gone, 1 = in
   view:Backdrop(share)                      0 = clear, 1 = the dark backdrop behind the creature
   view:Show(creatureId, rim)                that creature's silhouette (solid dark, a thin rim in colour `rim`)
-  view:OneIn(text, colour, tag?, tagColour?, clover?)   "1 in X" over the card (tag: a variant's name above it)
+  view:OneIn(text, colour, tag?, tagColour?, clover?, gift?)   "1 in X" over the card (tag: a variant's name above it;
+                                      gift: the present badge before the text, for "Guaranteed!")
   view:Bump(strength)                       a little pop of the card (each roulette step)
   view:Word(text?, colour?)                 the big word under the card (a ladder rung), with a pop; nil hides it
   view:Rays(colour?)                        rays turning behind the card (nil: none)
@@ -211,6 +212,13 @@ function RouletteView.new(full: boolean, grand: string?)
 	self.clover.Visible = false
 	self.clover.ZIndex = 8
 	self.clover.Parent = self.oneIn
+	-- the gift badge before "Guaranteed!" (the first run's guaranteed Rare: RevealRules.Label); the present picture
+	self.gift = self.clover:Clone()
+	self.gift.Name = "Gift"
+	self.gift.Image = UIKit.IconImage("Gift") or ""
+	self.gift.AnchorPoint = Vector2.new(1, 0.5)
+	self.gift.Size = UDim2.fromOffset(math.floor(textBand * 1.15), math.floor(textBand * 1.15))
+	self.gift.Parent = self.oneIn
 	self.tag = textLabel(gui, "Tag")
 	self.tag.AnchorPoint = Vector2.new(0.5, 1)
 	self.tag.Size = UDim2.fromOffset(math.floor(size.X * 0.6), tagHeight)
@@ -341,13 +349,14 @@ function RouletteView:Show(creatureId: string, rim: Color3)
 	self.shown = slot
 end
 
-function RouletteView:OneIn(text: string, colour: Color3, tag: string?, tagColour: Color3?, clover: boolean?)
+function RouletteView:OneIn(text: string, colour: Color3, tag: string?, tagColour: Color3?, clover: boolean?, gift: boolean?)
 	self.oneIn.Text = text
 	self.oneIn.TextColor3 = colour
 	self.tag.Text = tag or ""
 	self.tag.TextColor3 = tagColour or WHITE
 	self.tag.Visible = tag ~= nil
 	self.clover.Visible = clover == true -- (placed beside the text's drawn end in Step, once it is laid out)
+	self.gift.Visible = gift == true -- (before the text's drawn start, likewise)
 end
 
 function RouletteView:Bump(strength: number)
@@ -421,6 +430,7 @@ function RouletteView:TitleFade(share: number)
 		end
 	end
 	self.clover.ImageTransparency = share
+	self.gift.ImageTransparency = share
 end
 
 function RouletteView:NameStyle(style: string?)
@@ -506,6 +516,7 @@ function RouletteView:Fade(share: number)
 		end
 	end
 	self.clover.ImageTransparency = share
+	self.gift.ImageTransparency = share
 	for _, slot in self.slots do
 		for _, key in { "shadow", "rim", "main" } do
 			if slot[key] then
@@ -568,6 +579,10 @@ function RouletteView:Step(dt: number)
 	if self.clover.Visible then
 		local width = math.min(self.oneIn.TextBounds.X, self.oneIn.AbsoluteSize.X)
 		self.clover.Position = UDim2.new(0.5, math.floor(width / 2) + 6, 0.5, 0)
+	end
+	if self.gift.Visible then
+		local width = math.min(self.oneIn.TextBounds.X, self.oneIn.AbsoluteSize.X)
+		self.gift.Position = UDim2.new(0.5, -math.floor(width / 2) - 6, 0.5, 0)
 	end
 	-- the grand title: a letter at a time, each slammed on (a pop), then the shine sweeping over it (or the rainbow cycling)
 	if self.titleAge then

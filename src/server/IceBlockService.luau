@@ -221,6 +221,7 @@ local function rollBlock(player: Player, data, quiet: boolean?)
 	local fromMythicBlock = false
 	local wrapped = false
 	local kind, rolledLuck = "Normal", 1 -- (how it was rolled, for the reveal's "1 in X")
+	local guaranteed = false -- (the first run's guaranteed Rare: "Guaranteed!" in place of a "1 in X")
 	states[player].awaitingTap = nil -- (a new block: nothing waits for a final blow)
 	if presentOverride[player] and EventService.IsOn(CHRISTMAS.Id) then
 		presentOverride[player] = nil
@@ -256,6 +257,7 @@ local function rollBlock(player: Player, data, quiet: boolean?)
 			kind = if atLeast then "Guarantee" else "Normal"
 			rolledLuck = luckFor(player, kind)
 			creature = BlockRules.RollCreature(layer.Number, random:NextNumber(0, 100), random:NextNumber(), rolledLuck, atLeast)
+			guaranteed = RevealRules.IsGuaranteed(kind, atLeast, creature.Rarity)
 		end
 	end
 	if wrapped then
@@ -278,6 +280,7 @@ local function rollBlock(player: Player, data, quiet: boolean?)
 		HpLeft = LayerConfig.BlockHp(data.BlockLevel),
 		Mythic = if fromMythicBlock then true else nil,
 		Present = if wrapped then true else nil,
+		Guaranteed = if guaranteed then true else nil,
 		OneIn = oneIn,
 		OneInLucky = if oneInLucky then true else nil,
 	}
@@ -309,7 +312,8 @@ local function unwrap(player: Player, data): boolean
 	local creature = BlockRules.RollCreature(layerNumber, random:NextNumber(0, 100), random:NextNumber(), luck, atLeast)
 	local oneIn, oneInLucky, exactOneIn = oneInFor(kind, creature, layerNumber, luck, block.Variant, block.Title) -- (the variant and title stay: they were rolled)
 	data.CurrentBlock = { CreatureId = creature.Id, HpLeft = block.HpLeft, OneIn = oneIn, OneInLucky = if oneInLucky then true else nil,
-		Variant = block.Variant, Title = block.Title, ExactOneIn = exactOneIn }
+		Variant = block.Variant, Title = block.Title, ExactOneIn = exactOneIn,
+		Guaranteed = if RevealRules.IsGuaranteed(kind, atLeast, creature.Rarity) then true else nil }
 	PlayerData.MarkImportant(player)
 	return true
 end
@@ -354,6 +358,15 @@ local function rescue(player: Player, data)
 	-- what the reveal's excitement follows: the creature x variant odds (a common rescue with a rare title stays quick),
 	-- except a Mythic title, which climbs the ladder by its own odds
 	local excitement = TitleRules.ExcitementOneIn(oneIn, title, variantLuck(rollKind, rollLuck))
+	-- the first run's guaranteed Rare: no "1 in X" anywhere (its creature was certain): the reveal says "Guaranteed!",
+	-- its rules follow the variant's own odds alone (a Normal one: none), the roulette spins through Rare-or-better
+	local guaranteed = block.Guaranteed == true
+	if guaranteed then
+		exactOneIn, oneInLucky = nil, false
+		oneIn = if variant ~= "Normal" then VariantRules.OneIn(VariantRules.Chance(variant, 1)) else nil
+		excitement = TitleRules.ExcitementOneIn(oneIn, title, 1)
+		rollKind = "Guarantee"
+	end
 	local pet = PetService.Rescue(player, data, creature.Id, variant, title)
 	Economy.Grant(player, data, burst, "Rescue")
 	data.BlockLevel += 1
@@ -374,8 +387,9 @@ local function rescue(player: Player, data)
 		Level = data.BlockLevel - 1,
 		Present = wasPresent,
 		OneIn = excitement, -- (the reveal's rules: the full/quick version, the ladder, the bloom; creature x variant odds)
-		ExactOneIn = exactOneIn or oneIn, -- (the "1 in X" shown: the exact result, creature x variant x title)
+		ExactOneIn = if guaranteed then nil else (exactOneIn or oneIn), -- (the "1 in X" shown: the exact result, creature x variant x title)
 		OneInLucky = oneInLucky or nil, -- (luck raised it: a small clover)
+		Guaranteed = guaranteed or nil, -- (the first run's guaranteed Rare: "Guaranteed!", never a "1 in X")
 		Variant = if variant ~= "Normal" then variant else nil,
 		Title = title,
 		FirstVariant = firstVariant or nil, -- (a variant new to the player: the full reveal)
@@ -385,7 +399,7 @@ local function rescue(player: Player, data)
 	})
 	-- a rare variant: the whole server hears it (Aurora and up), every server from Celestial up; and analytics
 	local reach = VariantRules.Announce(variant)
-	local shownOneIn = exactOneIn or oneIn
+	local shownOneIn = if guaranteed then nil else (exactOneIn or oneIn) -- (a guaranteed Rare's announcement has no odds)
 	if reach or TitleRules.Announced(title) then
 		-- (the whole server: an Aurora variant and up, or a Mythic title; the real odds of the exact result, as the
 		-- finder's reveal shows)

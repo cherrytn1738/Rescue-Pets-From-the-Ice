@@ -135,6 +135,7 @@ local function cleanBlock(block)
 		HpLeft = block.HpLeft,
 		Mythic = if block.Mythic == true then true else nil,
 		Present = if block.Present == true then true else nil,
+		Guaranteed = if block.Guaranteed == true then true else nil, -- (the first run's guaranteed Rare: "Guaranteed!")
 		-- the reveal's "1 in X" (RevealRules), worked out when the block was rolled; an unreadable one is left out (the
 		-- rescue works it out again from the block's kind)
 		OneIn = if isOneIn(block.OneIn) then block.OneIn else nil,
@@ -215,8 +216,8 @@ end
 
 -- Schema history (bump SCHEMA_VERSION and add a step for every change once the game is live):
 --   1  The game (docs/GAME_DESIGN.md, "Data and code structure"): Crystals, CrystalsThisRun,
---        CrystalsAllTime, BlockLevel, CurrentBlock ({ CreatureId, HpLeft, Mythic, Present, OneIn, OneInLucky, Variant, Title,
---        ExactOneIn } or none; Title the title rolled with it, ExactOneIn the exact result's "1 in X"; Mythic true for a Mythic Block bought
+--        CrystalsAllTime, BlockLevel, CurrentBlock ({ CreatureId, HpLeft, Mythic, Present, Guaranteed, OneIn, OneInLucky, Variant, Title,
+--        ExactOneIn } or none; Guaranteed true for the first run's guaranteed Rare (its reveal says "Guaranteed!"); Title the title rolled with it, ExactOneIn the exact result's "1 in X"; Mythic true for a Mythic Block bought
 --        with Robux, Present true for a Present Block of the Christmas event; OneIn the reveal's "1 in X" and
 --        OneInLucky true when luck raised it, both from the roll), Buildings
 --        ({ [building id] = count }), Upgrades (upgrade ids), EquippedTool (the tool tier held, or absent: the best
