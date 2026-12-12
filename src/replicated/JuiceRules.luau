@@ -18,6 +18,8 @@ docs/GAME_DESIGN.md "Juice"; spec tests/Juice.spec.luau). Everything grows with 
                                                   of the bar) the next frame: never below the fill (`share`), never
                                                   more than MaxLag above it, still while `hanging`, then draining to
                                                   the fill over about Drain seconds
+ * JuiceRules.Struggle(gone, creature) -> 0..1    how hard the creature in the ice struggles with `gone` of the block's
+                                                  HP gone: 0 until From, then rising to 1 at the end
 ]]
 local JuiceRules = {}
 
@@ -70,6 +72,12 @@ function JuiceRules.BarTrail(trail: number?, share: number, hanging: boolean, dt
 		end
 	end
 	return math.min(trail, share + bar.MaxLag)
+end
+
+function JuiceRules.Struggle(gone: number, creature): number
+	local from = math.clamp(creature.From, 0, 0.99)
+	local t = math.clamp((gone - from) / (1 - from), 0, 1)
+	return t ^ creature.Power
 end
 
 return JuiceRules

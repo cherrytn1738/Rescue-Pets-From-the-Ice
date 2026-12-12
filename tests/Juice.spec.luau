@@ -105,6 +105,18 @@ return function(sources)
 	check(JuiceRules.Count(Meter.Trail, 1, J) <= 8, "the sparkles at the top note fit the meter's pool of 8")
 	check(JuiceRules.Count(Meter.Trail, 0, J, true) == 0, "reduced effects: no sparkles")
 
+	-- The creature in the ice: still at first, subtle early, strongest at the end, always rising
+	local Cr = J.Creature
+	check(JuiceRules.Struggle(0, Cr) == 0 and JuiceRules.Struggle(Cr.From, Cr) == 0, "a fresh block: the creature is still")
+	check(JuiceRules.Struggle(1, Cr) == 1, "the last sliver: the hardest struggle")
+	check(JuiceRules.Struggle(0.5, Cr) < 0.5, "subtle at first: halfway, less than half the struggle")
+	local before = 0
+	for i = 1, 20 do
+		local now = JuiceRules.Struggle(i / 20, Cr)
+		check(now >= before, `more struggle as the HP goes ({i * 5}% gone)`)
+		before = now
+	end
+
 	-- The Lab tunes every juice number; each group has sliders, every value is inside its slider's range
 	local groups = {}
 	for _, entry in SwingConfig.Tunables do

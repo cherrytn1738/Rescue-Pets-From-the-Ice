@@ -37,6 +37,7 @@ local AudioConfig = require(ReplicatedStorage.AudioConfig)
 local BlockRules = require(ReplicatedStorage.BlockRules)
 local CreatureConfig = require(ReplicatedStorage.CreatureConfig)
 local IceLooks = require(ReplicatedStorage.IceLooks)
+local JuiceRules = require(ReplicatedStorage.JuiceRules)
 local LayerConfig = require(ReplicatedStorage.LayerConfig)
 local MapConfig = require(ReplicatedStorage.MapConfig)
 local EconomyRules = require(ReplicatedStorage.EconomyRules)
@@ -300,6 +301,41 @@ local function clearClassic(view)
 	if inner then
 		inner:Destroy()
 	end
+end
+
+-- Juice (SwingConfig.Juice.Creature): off only for Studio's cost measure (StudioNoJuice).
+local function juiceOn(): boolean
+	return not (RunService:IsStudio() and Workspace:GetAttribute("StudioNoJuice") == true)
+end
+
+-- The frozen creature's struggle this frame (amount 0..1, JuiceRules.Struggle): it turns to glance about (a new glance
+-- every LookEvery seconds, quicker as it struggles), wiggles, shakes near the end, and flinches back at your hits
+-- (view.flinchAt, IceBlocks.Hit). Returns the offset to its resting pose.
+local function struggle(view, amount: number, now: number, dt: number): CFrame
+	local C = SwingConfig.Juice.Creature
+	local flinch = 0
+	if view.flinchAt then
+		local age = now - view.flinchAt
+		flinch = if age < C.FlinchSeconds then math.sin(age / C.FlinchSeconds * math.pi) * C.Flinch else 0
+	end
+	if amount <= 0 and flinch == 0 then
+		view.lookYaw = 0
+		return CFrame.identity
+	end
+	-- looking around: a new glance now and then, eased towards
+	if not view.lookNext or now >= view.lookNext then
+		view.lookNext = now + C.LookEvery * (1 - 0.5 * amount) * (0.7 + math.random() * 0.6)
+		view.lookTarget = (math.random() * 2 - 1) * C.Look * math.min(1, 0.35 + amount)
+	end
+	view.lookYaw = (view.lookYaw or 0) + ((view.lookTarget or 0) * math.min(1, amount * 3) - (view.lookYaw or 0)) * math.min(1, dt * 6)
+	local reduced = Effects.Reduced()
+	local wiggle = C.Wiggle * amount * (if reduced then 0.5 else 1)
+	local speed = C.Speed * math.pi * 2 * (0.6 + 0.4 * amount)
+	local seed = view.index * 1.7
+	local jitter = if reduced then 0 else C.Jitter * amount * amount
+	return CFrame.new((math.random() - 0.5) * 2 * jitter, 0, (math.random() - 0.5) * 2 * jitter)
+		* CFrame.Angles(math.rad(math.sin(now * speed * 1.3 + seed) * wiggle * 0.5 - flinch), math.rad(view.lookYaw + math.sin(now * speed + seed) * wiggle * 0.6),
+			math.rad(math.sin(now * speed * 0.8 + seed * 2) * wiggle))
 end
 
 local function buildSilhouette(view, creatureId: string, height: number)
@@ -693,10 +729,18 @@ local function update(view, dt: number)
 		end
 	end
 
-	-- the creature inside: wiggles at 80%, eyes from 60% (blinking)
+	-- the creature inside: struggles more as the HP goes (Juice: it looks around, wiggles, shakes and flinches at your
+	-- hits; SwingConfig.Juice.Creature), eyes from 60% (blinking). Without the juice (StudioNoJuice): the old wiggle at 80%.
 	local sil = view.silhouette
 	if sil then
-		local wiggle = if stage >= 4 then CFrame.Angles(0, math.rad(math.sin(now * 9) * 8), math.rad(math.sin(now * 13) * 5)) else CFrame.identity
+		local wiggle
+		if juiceOn() then
+			local hpMax = attrs:GetAttribute("HpMax")
+			local gone = if present and type(hpMax) == "number" and hpMax > 0 then 1 - math.clamp(shownHp / hpMax, 0, 1) else 0
+			wiggle = struggle(view, JuiceRules.Struggle(gone, SwingConfig.Juice.Creature), now, dt)
+		else
+			wiggle = if stage >= 4 then CFrame.Angles(0, math.rad(math.sin(now * 9) * 8), math.rad(math.sin(now * 13) * 5)) else CFrame.identity
+		end
 		local lift = if view.look then height * IceLooks.New.CreatureLift else 0.2
 		sil.model:PivotTo(view.base * sledOffset * CFrame.new(0, lift, 0) * wiggle * (if present then CFrame.identity else CFrame.new(0, -500, 0)))
 		-- a camera pushed into the ice never sits inside the creature: it disappears near the camera; and it turns
@@ -821,6 +865,7 @@ function IceBlocks.Hit(plotIndex: number, strength: number?, hold: number?)
 		view.shake = math.min(1, view.shake + (strength or 0.35))
 		if view.plot:GetAttribute("Owner") == player.UserId then
 			lastOwnTapAt = os.clock()
+			view.flinchAt = lastOwnTapAt -- (the creature inside flinches: struggle)
 			IceBlockLook.Hit(view, hold) -- (a tap: squash, held through the swing's hit-stop, and recover)
 		end
 	end

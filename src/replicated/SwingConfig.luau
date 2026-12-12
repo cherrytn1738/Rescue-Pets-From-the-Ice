@@ -255,6 +255,13 @@ SwingConfig.Juice = {
 	-- Seconds, and Trail sparkles (more up the streak) run from it to the next pip over TrailSeconds. Reduced effects: the
 	-- hop without the sparkles.
 	Meter = { Bounce = 9, Seconds = 0.4, Trail = 3, TrailSize = 7, TrailSeconds = 0.3 },
+	-- 7. the creature inside the ice (IceBlocks; its frozen model, moved as one, so it costs a few sums a frame): it
+	-- struggles more as the block's HP goes (JuiceRules.Struggle: nothing until From of the HP is gone, then rising as
+	-- the Power-th power to 1 at the end): it looks around (turning up to Look degrees, a new glance every LookEvery
+	-- seconds, quicker near the end), wiggles (up to Wiggle degrees, Speed times a second) and shakes (Jitter studs at
+	-- the end); each of your hits makes it flinch (Flinch degrees, gone in FlinchSeconds). On every block, yours and
+	-- the others'; the flinch on yours. Reduced effects: half the wiggle and no jitter.
+	Creature = { From = 0.08, Power = 1.6, Look = 24, LookEvery = 1.5, Wiggle = 8, Speed = 2.2, Jitter = 0.05, Flinch = 6, FlinchSeconds = 0.22 },
 }
 
 -- Reach (SWING_SPEC section 6): the tool really reaches the ice. Distances are horizontal, from the character's root to
@@ -2001,10 +2008,19 @@ local TUNABLES = {
 	{ Path = "Juice.Meter.Trail", Group = "Juice: streak meter", Label = "sparkles to the next pip", Min = 0, Max = 8, Step = 1, Unit = "" },
 	{ Path = "Juice.Meter.TrailSize", Group = "Juice: streak meter", Label = "sparkle size", Min = 2, Max = 20, Step = 0.5, Unit = "" },
 	{ Path = "Juice.Meter.TrailSeconds", Group = "Juice: streak meter", Label = "sparkles' run", Min = 0.1, Max = 1, Step = 0.01, Unit = "s" },
+	{ Path = "Juice.Creature.From", Group = "Juice: creature", Label = "starts struggling at (x the HP gone)", Min = 0, Max = 0.8, Step = 0.01, Unit = "x" },
+	{ Path = "Juice.Creature.Power", Group = "Juice: creature", Label = "builds (1 even, more: later)", Min = 0.5, Max = 4, Step = 0.1, Unit = "" },
+	{ Path = "Juice.Creature.Look", Group = "Juice: creature", Label = "looks around (degrees)", Min = 0, Max = 60, Step = 1, Unit = "" },
+	{ Path = "Juice.Creature.LookEvery", Group = "Juice: creature", Label = "a glance every", Min = 0.3, Max = 4, Step = 0.05, Unit = "s" },
+	{ Path = "Juice.Creature.Wiggle", Group = "Juice: creature", Label = "wiggle at the end (degrees)", Min = 0, Max = 25, Step = 0.5, Unit = "" },
+	{ Path = "Juice.Creature.Speed", Group = "Juice: creature", Label = "wiggles a second", Min = 0.5, Max = 6, Step = 0.1, Unit = "" },
+	{ Path = "Juice.Creature.Jitter", Group = "Juice: creature", Label = "shake at the end (studs)", Min = 0, Max = 0.3, Step = 0.01, Unit = "" },
+	{ Path = "Juice.Creature.Flinch", Group = "Juice: creature", Label = "flinch on a hit (degrees)", Min = 0, Max = 20, Step = 0.5, Unit = "" },
+	{ Path = "Juice.Creature.FlinchSeconds", Group = "Juice: creature", Label = "flinch time", Min = 0.05, Max = 0.6, Step = 0.01, Unit = "s" },
 }
 
 -- The Lab's slider groups, in its order (a tunable's Group is one of these).
-SwingConfig.LabGroups = { "Timing", "Body", "Hit", "Trail", "Rhythm", "Weight", "Finisher", "Streak", "Juice", "Juice: ripple", "Juice: crystals", "Juice: edge glow", "Juice: speed lines", "Juice: HP bar", "Juice: streak meter" }
+SwingConfig.LabGroups = { "Timing", "Body", "Hit", "Trail", "Rhythm", "Weight", "Finisher", "Streak", "Juice", "Juice: ripple", "Juice: crystals", "Juice: edge glow", "Juice: speed lines", "Juice: HP bar", "Juice: streak meter", "Juice: creature" }
 
 local function pathKeys(path: string)
 	local keys = {}
