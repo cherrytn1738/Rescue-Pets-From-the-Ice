@@ -10,6 +10,8 @@ first note to Warm gold at the top, peaking at the Crescendo.
                                    in the air a new one merges into one already flying. Reduced effects: one a hit.
  * the frost edge glow: a soft glow on the screen's edges that builds with the streak (faint blue at the first note,
    gold near the top), fades when it breaks, flares full gold at a Crescendo and drops back. Reduced effects: no flare.
+ * speed lines: while you're in the fast chops (PickSwing.Chopping), thin lines streak in from the screen's edges,
+   never past SpeedLines.Depth of the way to the middle. Reduced effects: none.
  * Juice.Heat() -> number          the streak's heat now (0..1)
  * Juice.Enabled() -> boolean      false while Studio's StudioNoJuice is set (the "before" of the cost measure)
  * Juice.Spend(startedAt)          adds the time since os.clock() startedAt to the juice's cost (the pieces in other
@@ -32,6 +34,7 @@ local SwingConfig = require(ReplicatedStorage.SwingConfig)
 local UIKit = require(ReplicatedStorage.UIKit)
 local Effects = require(script.Parent.Effects)
 local IceBlocks = require(script.Parent.IceBlocks)
+local PickSwing = require(script.Parent.PickSwing)
 local SwingStreak = require(script.Parent.SwingStreak)
 
 local Juice = {}
@@ -424,6 +427,93 @@ local function stepEdgeGlow(now: number, dt: number)
 	end
 end
 
+-- 4. Speed lines ----------------------------------------------------------------------------------------------------
+
+local lines = {} -- { obj, born, from, direction }; born = nil when free
+local lineCarry, chopSince = 0, nil
+
+local function newLine()
+	local frame = Instance.new("Frame")
+	frame.Name = "SpeedLine"
+	frame.BorderSizePixel = 0
+	frame.AnchorPoint = Vector2.new(0.5, 0.5)
+	frame.Visible = false
+	frame.ZIndex = 1
+	frame.Parent = root
+	local fade = Instance.new("UIGradient") -- (bright at its inner tip, fading back towards the edge)
+	fade.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.7, 0.2), NumberSequenceKeypoint.new(1, 0) })
+	fade.Parent = frame
+	local entry = { obj = frame, fade = fade }
+	table.insert(lines, entry)
+	return entry
+end
+
+local function spawnLine(now: number, size: Vector2, colour: Color3)
+	local L = J.SpeedLines
+	local entry = nil
+	local alive = 0
+	for _, line in lines do
+		if line.born then
+			alive += 1
+		elseif not entry then
+			entry = line
+		end
+	end
+	if alive >= L.Max then
+		return
+	end
+	entry = entry or newLine()
+	-- a point on the edge, heading towards the middle
+	local side = math.random(1, 4)
+	local from = if side == 1 then Vector2.new(0, math.random() * size.Y)
+		elseif side == 2 then Vector2.new(size.X, math.random() * size.Y)
+		elseif side == 3 then Vector2.new(math.random() * size.X, 0)
+		else Vector2.new(math.random() * size.X, size.Y)
+	local centre = size / 2
+	entry.direction = (centre - from).Unit
+	entry.from, entry.born = from, now
+	entry.reach = (centre - from).Magnitude * L.Depth -- (its inner end never goes deeper)
+	entry.obj.BackgroundColor3 = colour
+	entry.obj.Rotation = math.deg(math.atan2(entry.direction.Y, entry.direction.X))
+	entry.obj.Visible = true
+end
+
+local function stepSpeedLines(now: number, dt: number)
+	local L = J.SpeedLines
+	local chopping = PickSwing.Chopping() and not Effects.Reduced()
+	if chopping then
+		chopSince = chopSince or now
+		local size = root.AbsoluteSize
+		lineCarry += dt * JuiceRules.Scale(L.Rate, heat, J)
+		local colour = Color3.new(1, 1, 1):Lerp(JuiceRules.Colour(heat, J), 0.5)
+		while lineCarry >= 1 do
+			lineCarry -= 1
+			spawnLine(now, size, colour)
+		end
+	else
+		chopSince, lineCarry = nil, 0
+	end
+	local fadeIn = if chopSince then math.clamp((now - chopSince) / math.max(L.FadeIn, 1e-3), 0, 1) else 1
+	local px = UIKit.HudPx()
+	for _, entry in lines do
+		if entry.born then
+			local t = (now - entry.born) / L.Seconds
+			if t >= 1 then
+				entry.born = nil
+				entry.obj.Visible = false
+			else
+				local length = L.Length * px
+				local travel = math.min(L.Travel * px * t, math.max(0, entry.reach - length / 2))
+				local at = entry.from + entry.direction * (travel + length / 2 - length * 0.5 * (1 - t))
+				entry.obj.Position = UDim2.fromOffset(at.X, at.Y)
+				entry.obj.Size = UDim2.fromOffset(length, L.Thickness * px)
+				local alpha = math.sin(t * math.pi) * fadeIn
+				entry.obj.BackgroundTransparency = 1 - (1 - L.Transparency) * alpha
+			end
+		end
+	end
+end
+
 -- The frame ---------------------------------------------------------------------------------------------------------
 
 local function hudShown(): boolean
@@ -438,6 +528,7 @@ RunService.RenderStepped:Connect(function(dt)
 	stepRings(started)
 	stepShards(started)
 	stepEdgeGlow(started, dt)
+	stepSpeedLines(started, dt)
 	Juice.Spend(started)
 	publishCost()
 end)

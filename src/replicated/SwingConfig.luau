@@ -241,6 +241,11 @@ SwingConfig.Juice = {
 	-- Crescendo flares it to Flare in full gold for FlareSeconds, then it drops back to the first note's faint blue.
 	-- Reduced effects: the glow without the flare.
 	EdgeGlow = { Width = 0.13, Faint = 0.9, Full = 0.55, Flare = 0.25, FlareSeconds = 0.45, Rise = 0.25, Fade = 0.4, Breathe = 0.04 },
+	-- 4. speed lines: while you're in the fast chops (PickSwing.Chopping), thin lines streak in from the screen's edges,
+	-- Rate a second (more up the streak), each Length px long and Thickness thick, travelling Travel px inward over
+	-- Seconds and never deeper than Depth of the way to the middle; at most Max at once; they fade in over FadeIn as the
+	-- chops start. Reduced effects: none.
+	SpeedLines = { Rate = 22, Max = 14, Length = 150, Thickness = 3, Travel = 110, Seconds = 0.22, Transparency = 0.55, Depth = 0.22, FadeIn = 0.25 },
 }
 
 -- Reach (SWING_SPEC section 6): the tool really reaches the ice. Distances are horizontal, from the character's root to
@@ -1968,10 +1973,19 @@ local TUNABLES = {
 	{ Path = "Juice.EdgeGlow.Rise", Group = "Juice: edge glow", Label = "easing to a new note", Min = 0.02, Max = 1, Step = 0.01, Unit = "s" },
 	{ Path = "Juice.EdgeGlow.Fade", Group = "Juice: edge glow", Label = "fade on a break", Min = 0.05, Max = 1.5, Step = 0.01, Unit = "s" },
 	{ Path = "Juice.EdgeGlow.Breathe", Group = "Juice: edge glow", Label = "breathing", Min = 0, Max = 0.15, Step = 0.005, Unit = "" },
+	{ Path = "Juice.SpeedLines.Rate", Group = "Juice: speed lines", Label = "lines a second", Min = 0, Max = 60, Step = 1, Unit = "" },
+	{ Path = "Juice.SpeedLines.Max", Group = "Juice: speed lines", Label = "at most at once", Min = 1, Max = 30, Step = 1, Unit = "" },
+	{ Path = "Juice.SpeedLines.Length", Group = "Juice: speed lines", Label = "length (px)", Min = 20, Max = 400, Step = 5, Unit = "" },
+	{ Path = "Juice.SpeedLines.Thickness", Group = "Juice: speed lines", Label = "thickness (px)", Min = 1, Max = 10, Step = 0.5, Unit = "" },
+	{ Path = "Juice.SpeedLines.Travel", Group = "Juice: speed lines", Label = "travel inward (px)", Min = 0, Max = 400, Step = 5, Unit = "" },
+	{ Path = "Juice.SpeedLines.Seconds", Group = "Juice: speed lines", Label = "a line's life", Min = 0.08, Max = 0.8, Step = 0.01, Unit = "s" },
+	{ Path = "Juice.SpeedLines.Transparency", Group = "Juice: speed lines", Label = "transparency", Min = 0, Max = 0.95, Step = 0.05, Unit = "" },
+	{ Path = "Juice.SpeedLines.Depth", Group = "Juice: speed lines", Label = "never deeper than (x to the middle)", Min = 0.05, Max = 0.5, Step = 0.01, Unit = "x" },
+	{ Path = "Juice.SpeedLines.FadeIn", Group = "Juice: speed lines", Label = "fade in as the chops start", Min = 0, Max = 1, Step = 0.05, Unit = "s" },
 }
 
 -- The Lab's slider groups, in its order (a tunable's Group is one of these).
-SwingConfig.LabGroups = { "Timing", "Body", "Hit", "Trail", "Rhythm", "Weight", "Finisher", "Streak", "Juice", "Juice: ripple", "Juice: crystals", "Juice: edge glow" }
+SwingConfig.LabGroups = { "Timing", "Body", "Hit", "Trail", "Rhythm", "Weight", "Finisher", "Streak", "Juice", "Juice: ripple", "Juice: crystals", "Juice: edge glow", "Juice: speed lines" }
 
 local function pathKeys(path: string)
 	local keys = {}

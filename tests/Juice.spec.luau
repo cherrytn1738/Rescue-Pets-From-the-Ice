@@ -80,6 +80,11 @@ return function(sources)
 	check(JuiceRules.EdgeGlow(true, 1, 1, E) == E.Flare and E.Flare < E.Full, "the Crescendo flares past the top note")
 	check(E.Full >= 0.3, "soft even at the top: never a strong full-screen glow")
 
+	-- Speed lines: at the edges only (never halfway to the middle), capped, see-through
+	local L = J.SpeedLines
+	check(L.Depth > 0 and L.Depth < 0.5, "speed lines stay near the edges")
+	check(L.Max >= 1 and L.Max <= 30 and L.Transparency >= 0.3, "speed lines are few and subtle")
+
 	-- The Lab tunes every juice number; each group has sliders, every value is inside its slider's range
 	local groups = {}
 	for _, entry in SwingConfig.Tunables do
