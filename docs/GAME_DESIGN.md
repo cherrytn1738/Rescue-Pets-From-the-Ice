@@ -838,9 +838,9 @@ Launch with 6 passes and 7 kinds of products. Prices were checked against 12 pop
 
 | Item | Type | Price (Robux) | What it does |
 | --- | --- | --- | --- |
-| 2x Crystals | Pass | 349 | Doubles all crystals, forever |
-| Auto Pick | Pass | 199 | The server taps 2 times a second for you while you're in your plot; its taps count as yours, so they deal the final blow |
-| VIP | Pass | 299 | +20% crystals and a gold name tag |
+| 2x Crystals | Pass | 349 | x2 crystals from breaking ice (taps, buildings, offline earnings, and so the crystal packs and daily crystals), forever; fixed rewards (codes) stay as they are |
+| Auto Pick | Pass | 199 | The server taps 2 times a second for you while you're in your plot, idle or not; its taps count as yours, so they deal the final blow. They share the 10-taps-a-second cap, so a player already tapping 10 a second gets nothing more while tapping (the store text says so) |
+| VIP | Pass | 299 | +20% crystals from breaking ice, forever, and a gold name tag |
 | Extra Pet Slot | Pass | 399 | One more pet follows you |
 | Pet Squad | Pass | 699 | Two more pets follow you (with Extra Pet Slot, +3 in all) |
 | Lucky Ice | Pass | 349 | +100% luck, forever: x2 variant & title luck, x1.41 rarity luck (a paid random item: see Luck) |

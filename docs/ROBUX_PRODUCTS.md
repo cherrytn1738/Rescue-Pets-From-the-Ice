@@ -31,9 +31,9 @@ Copy the name, description and price straight onto the Creator Hub. Paste each i
 
 | Key | Name | Price (Robux) | Store description | Id | Gift product (developer product, same price) | Gift id |
 |---|---|---|---|---|---|---|
-| DoubleCrystals | 2x Crystals | 349 | Doubles all your crystals, forever. | 2102063611 | Gift: 2x Crystals | 3736501716 |
-| AutoPick | Auto Pick | 199 | Taps the ice 2 times a second for you while you're in your plot. | 2100372547 | Gift: Auto Pick | 3736501737 |
-| VIP | VIP | 299 | +20% crystals and a gold name tag. | 2098692454 | Gift: VIP | 3736501753 |
+| DoubleCrystals | 2x Crystals | 349 | x2 crystals from breaking ice, forever. Offline earnings too. | 2102063611 | Gift: 2x Crystals | 3736501716 |
+| AutoPick | Auto Pick | 199 | Taps 2 times a second for you in your plot, even when you're idle. It shares the 10 taps/s cap: nothing extra if you already tap 10/s. | 2100372547 | Gift: Auto Pick | 3736501737 |
+| VIP | VIP | 299 | +20% crystals from breaking ice, forever, and a gold name tag. | 2098692454 | Gift: VIP | 3736501753 |
 | ExtraPetSlot | Extra Pet Slot | 399 | One more pet follows you. | 2099292504 | Gift: Extra Pet Slot | 3736501769 |
 | PetSquad | Pet Squad | 699 | Two more pets follow you (with Extra Pet Slot, +3 in all). | 2101811657 | Gift: Pet Squad | 3736501785 |
 | LuckyIce | Lucky Ice | 349 | +100% luck, forever: x2 variant and title luck, x1.41 rarity luck. The odds with it are in the game's shop and Luck panel. | 2100576395 | Gift: Lucky Ice | 3736501801 |
