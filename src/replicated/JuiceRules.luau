@@ -11,6 +11,9 @@ docs/GAME_DESIGN.md "Juice"; spec tests/Juice.spec.luau). Everything grows with 
                                                   shards already flying
  * JuiceRules.Arc(from, to, arc, t) -> Vector2    a point on the shard's flight: a curve from `from` to `to` bowed up
                                                   by arc x the distance (t 0..1)
+ * JuiceRules.EdgeGlow(on, heat, flare, glow) -> transparency   the edge glow at its edge: none (1) without a streak,
+                                                  Faint at the first note to Full at the top; `flare` (0..1, the
+                                                  Crescendo's) takes it towards Flare
 ]]
 local JuiceRules = {}
 
@@ -45,6 +48,11 @@ function JuiceRules.Arc(from: Vector2, to: Vector2, arc: number, t: number): Vec
 	local middle = (from + to) / 2 - Vector2.new(0, (to - from).Magnitude * arc)
 	local u = 1 - t
 	return from * (u * u) + middle * (2 * u * t) + to * (t * t)
+end
+
+function JuiceRules.EdgeGlow(on: boolean, heat: number, flare: number, glow): number
+	local base = if on then glow.Faint + (glow.Full - glow.Faint) * math.clamp(heat, 0, 1) else 1
+	return base + (glow.Flare - base) * math.clamp(flare, 0, 1)
 end
 
 return JuiceRules

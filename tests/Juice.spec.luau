@@ -67,6 +67,19 @@ return function(sources)
 	check(middle.Y < (from.Y + to.Y) / 2, "the flight bows upwards")
 	check(C.Max >= 1 and C.PerHit >= 1 and C.MergeGrow >= 1, "shards a hit, a cap, merged shards grow")
 
+	-- The edge glow: none without a streak, faint at the first note, stronger up the notes, the flare stronger still
+	local E = J.EdgeGlow
+	check(JuiceRules.EdgeGlow(false, 0, 0, E) == 1, "no streak: no glow")
+	check(JuiceRules.EdgeGlow(true, 0, 0, E) == E.Faint and E.Faint < 1, "the first note: faint")
+	local previous = 1
+	for step = 1, steps do
+		local shown = JuiceRules.EdgeGlow(true, JuiceRules.Heat(step, steps), 0, E)
+		check(shown <= previous, `note {step}: at least as strong as the note before`)
+		previous = shown
+	end
+	check(JuiceRules.EdgeGlow(true, 1, 1, E) == E.Flare and E.Flare < E.Full, "the Crescendo flares past the top note")
+	check(E.Full >= 0.3, "soft even at the top: never a strong full-screen glow")
+
 	-- The Lab tunes every juice number; each group has sliders, every value is inside its slider's range
 	local groups = {}
 	for _, entry in SwingConfig.Tunables do

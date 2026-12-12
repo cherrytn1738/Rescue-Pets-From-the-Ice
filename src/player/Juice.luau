@@ -8,6 +8,8 @@ first note to Warm gold at the top, peaking at the Crescendo.
  * Juice.Crystals(at, hit)         crystal shards burst off your hit (`at`, on screen) and fly in an arc into the crystal
                                    counter, which bumps as each lands (HUD.client: Juice.SetCounter); past Crystals.Max
                                    in the air a new one merges into one already flying. Reduced effects: one a hit.
+ * the frost edge glow: a soft glow on the screen's edges that builds with the streak (faint blue at the first note,
+   gold near the top), fades when it breaks, flares full gold at a Crescendo and drops back. Reduced effects: no flare.
  * Juice.Heat() -> number          the streak's heat now (0..1)
  * Juice.Enabled() -> boolean      false while Studio's StudioNoJuice is set (the "before" of the cost measure)
  * Juice.Spend(startedAt)          adds the time since os.clock() startedAt to the juice's cost (the pieces in other
@@ -66,8 +68,17 @@ end
 -- The streak's heat -------------------------------------------------------------------------------------------------
 
 local heat = 0
+local glowOn, glowHeat, flareAt = false, 0, -math.huge -- (the edge glow's own: it drops back after a Crescendo)
 SwingStreak.Changed:Connect(function(info)
 	heat = JuiceRules.Heat(info.Step, SwingConfig.Streak.Steps)
+	local kind = info.Kind
+	if kind == "Break" or kind == "Reset" or kind == "Resolve" then
+		glowOn = false
+	elseif kind == "Crescendo" then
+		glowOn, glowHeat, flareAt = true, 0, os.clock()
+	elseif (info.Step or 0) >= 1 then
+		glowOn, glowHeat = true, heat
+	end
 end)
 
 function Juice.Heat(): number
@@ -356,6 +367,63 @@ local function stepShards(now: number)
 	end
 end
 
+-- 3. The frost edge glow --------------------------------------------------------------------------------------------
+
+-- Four soft bands, one on each edge: solid at the edge, fading to nothing inward (a fixed gradient; the strength is
+-- the frame's own transparency, so a change costs no new gradient).
+local edges = {}
+for _, side in { "Left", "Right", "Top", "Bottom" } do
+	local band = Instance.new("Frame")
+	band.Name = "Edge" .. side
+	band.BorderSizePixel = 0
+	band.BackgroundColor3 = J.Cold
+	band.BackgroundTransparency = 1
+	band.Visible = false
+	band.ZIndex = 1
+	band.AnchorPoint = if side == "Right" then Vector2.new(1, 0) elseif side == "Bottom" then Vector2.new(0, 1) else Vector2.zero
+	band.Position = if side == "Right" then UDim2.fromScale(1, 0) elseif side == "Bottom" then UDim2.fromScale(0, 1) else UDim2.fromScale(0, 0)
+	band.Parent = root
+	local fade = Instance.new("UIGradient")
+	fade.Rotation = if side == "Left" then 0 elseif side == "Right" then 180 elseif side == "Top" then 90 else 270
+	fade.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0),
+		NumberSequenceKeypoint.new(0.35, 0.55),
+		NumberSequenceKeypoint.new(0.7, 0.88),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	fade.Parent = band
+	edges[side] = band
+end
+local glowShown = 1 -- the transparency drawn now (1: none)
+local glowColour = J.Cold
+
+local function stepEdgeGlow(now: number, dt: number)
+	local E = J.EdgeGlow
+	local flare = 0
+	if not Effects.Reduced() and now - flareAt < E.FlareSeconds then
+		flare = 1 - ((now - flareAt) / E.FlareSeconds) ^ 2
+	end
+	local target = JuiceRules.EdgeGlow(glowOn, glowHeat, flare, E)
+	if glowOn and target < 1 then
+		target += E.Breathe * math.sin(now * (3 + 4 * glowHeat))
+	end
+	local seconds = if target > glowShown then E.Fade else E.Rise
+	glowShown += (target - glowShown) * math.min(1, dt / math.max(seconds, 1e-3) * 3)
+	local colour = JuiceRules.Colour(math.max(glowHeat, flare), J)
+	glowColour = glowColour:Lerp(colour, math.min(1, dt * 10))
+	local visible = glowShown < 0.995
+	local viewport = root.AbsoluteSize
+	local depth = math.min(viewport.X, viewport.Y) * E.Width
+	for side, band in edges do
+		band.Visible = visible
+		if visible then
+			band.BackgroundTransparency = math.clamp(glowShown, 0, 1)
+			band.BackgroundColor3 = glowColour
+			band.Size = if side == "Left" or side == "Right" then UDim2.new(0, depth, 1, 0) else UDim2.new(1, 0, 0, depth)
+		end
+	end
+end
+
 -- The frame ---------------------------------------------------------------------------------------------------------
 
 local function hudShown(): boolean
@@ -363,12 +431,13 @@ local function hudShown(): boolean
 	return hud == nil or (hud:IsA("ScreenGui") and hud.Enabled)
 end
 
-RunService.RenderStepped:Connect(function()
+RunService.RenderStepped:Connect(function(dt)
 	local started = os.clock()
 	gui.Enabled = Juice.Enabled() and not UIKit.AnyWindowOpen() and hudShown()
 	stepSprites(started)
 	stepRings(started)
 	stepShards(started)
+	stepEdgeGlow(started, dt)
 	Juice.Spend(started)
 	publishCost()
 end)

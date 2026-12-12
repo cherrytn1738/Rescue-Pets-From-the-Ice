@@ -235,6 +235,12 @@ SwingConfig.Juice = {
 	-- new shard merges into one already flying (it grows, up to MergeGrow, and bumps harder), so fast tapping stays
 	-- clean. Reduced effects: one shard a hit.
 	Crystals = { PerHit = 2, Max = 10, Burst = 0.12, BurstReach = 46, Seconds = 0.5, Arc = 0.3, Size = 30, EndSize = 0.6, Bump = 0.18, MergeGrow = 1.6 },
+	-- 3. the frost edge glow: a soft glow on the screen's edges, Width of its short side deep, that builds with the
+	-- streak: Faint (its transparency at the edge) in Cold blue at the first note to Full in Warm gold at the top,
+	-- easing there over Rise seconds and breathing a little (Breathe). A break fades it out over Fade seconds; the
+	-- Crescendo flares it to Flare in full gold for FlareSeconds, then it drops back to the first note's faint blue.
+	-- Reduced effects: the glow without the flare.
+	EdgeGlow = { Width = 0.13, Faint = 0.9, Full = 0.55, Flare = 0.25, FlareSeconds = 0.45, Rise = 0.25, Fade = 0.4, Breathe = 0.04 },
 }
 
 -- Reach (SWING_SPEC section 6): the tool really reaches the ice. Distances are horizontal, from the character's root to
@@ -1954,10 +1960,18 @@ local TUNABLES = {
 	{ Path = "Juice.Crystals.EndSize", Group = "Juice: crystals", Label = "size at the counter", Min = 0.2, Max = 1.5, Step = 0.05, Unit = "x" },
 	{ Path = "Juice.Crystals.Bump", Group = "Juice: crystals", Label = "counter bump", Min = 0, Max = 0.6, Step = 0.01, Unit = "x" },
 	{ Path = "Juice.Crystals.MergeGrow", Group = "Juice: crystals", Label = "a merged shard grows up to", Min = 1, Max = 3, Step = 0.05, Unit = "x" },
+	{ Path = "Juice.EdgeGlow.Width", Group = "Juice: edge glow", Label = "depth (x the short side)", Min = 0.03, Max = 0.35, Step = 0.01, Unit = "x" },
+	{ Path = "Juice.EdgeGlow.Faint", Group = "Juice: edge glow", Label = "transparency at the first note", Min = 0.5, Max = 1, Step = 0.01, Unit = "" },
+	{ Path = "Juice.EdgeGlow.Full", Group = "Juice: edge glow", Label = "transparency at the top note", Min = 0.2, Max = 1, Step = 0.01, Unit = "" },
+	{ Path = "Juice.EdgeGlow.Flare", Group = "Juice: edge glow", Label = "the Crescendo's flare (transparency)", Min = 0, Max = 1, Step = 0.01, Unit = "" },
+	{ Path = "Juice.EdgeGlow.FlareSeconds", Group = "Juice: edge glow", Label = "flare time", Min = 0.1, Max = 1.5, Step = 0.01, Unit = "s" },
+	{ Path = "Juice.EdgeGlow.Rise", Group = "Juice: edge glow", Label = "easing to a new note", Min = 0.02, Max = 1, Step = 0.01, Unit = "s" },
+	{ Path = "Juice.EdgeGlow.Fade", Group = "Juice: edge glow", Label = "fade on a break", Min = 0.05, Max = 1.5, Step = 0.01, Unit = "s" },
+	{ Path = "Juice.EdgeGlow.Breathe", Group = "Juice: edge glow", Label = "breathing", Min = 0, Max = 0.15, Step = 0.005, Unit = "" },
 }
 
 -- The Lab's slider groups, in its order (a tunable's Group is one of these).
-SwingConfig.LabGroups = { "Timing", "Body", "Hit", "Trail", "Rhythm", "Weight", "Finisher", "Streak", "Juice", "Juice: ripple", "Juice: crystals" }
+SwingConfig.LabGroups = { "Timing", "Body", "Hit", "Trail", "Rhythm", "Weight", "Finisher", "Streak", "Juice", "Juice: ripple", "Juice: crystals", "Juice: edge glow" }
 
 local function pathKeys(path: string)
 	local keys = {}
