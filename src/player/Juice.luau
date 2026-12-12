@@ -7,7 +7,8 @@ first note to Warm gold at the top, peaking at the Crescendo.
                                    clicked or touched, the moment you click (TapInput; a gamepad: the block's middle), growing
                                    up the streak, and the star burst: tiny
                                    stars and snowflakes popping out in this click's colour round the rainbow (the
-                                   colour its damage number gets: Juice.TakeHue). Reduced effects: the ring.
+                                   colour its damage number gets: Juice.TakeHue), and one or two tiny crystals that
+                                   hop out, bounce once and fade. Reduced effects: the ring and one crystal.
  * Juice.Crystals(at, hit)         crystal shards burst off your hit (`at`, on screen) and fly in an arc into the crystal
                                    counter, which bumps as each lands (HUD.client: Juice.SetCounter); past Crystals.Max
                                    in the air a new one merges into one already flying. Reduced effects: one a hit.
@@ -55,6 +56,7 @@ local IS_STUDIO = RunService:IsStudio()
 local SPARKLE = EffectsConfig.Texture("Sparkle")
 local SNOWFLAKE = EffectsConfig.Texture("Snowflake")
 local STAR = EffectsConfig.Texture("Star")
+local CRYSTAL = UIKit.IconImage("Crystal")
 
 local gui, root = UIKit.Screen("Juice", 2)
 gui.Name = "Juice"
@@ -203,6 +205,7 @@ local function fly(at: Vector2, velocity: Vector2, options)
 	entry.spin, entry.turn = image.Rotation, options.Spin or (math.random() - 0.5) * 360
 	entry.fadeFrom = options.FadeFrom or 0.4
 	entry.ease = options.Ease == true -- (popping out: fast at first, settling; the same distance as without)
+	entry.floor, entry.keep = options.Floor, options.Keep or 0 -- (a floor to bounce on once: the crystal pops)
 	return entry
 end
 
@@ -220,6 +223,8 @@ local function stepSprites(now: number)
 				local at
 				if entry.ease then
 					at = entry.at + entry.velocity * entry.life * (1 - (1 - t) ^ 3)
+				elseif entry.floor then
+					at = JuiceRules.Bounce(entry.at, entry.velocity, entry.gravity, entry.floor, entry.keep, age)
 				else
 					at = entry.at + entry.velocity * age + Vector2.new(0, 0.5 * entry.gravity * age * age)
 				end
@@ -352,6 +357,25 @@ function Juice.Ripple(screenPosition: Vector2?)
 			Ease = true,
 		})
 	end
+	-- crystal pops: one or two tiny crystals hop out of the click, bounce once and fade (one with reduced effects)
+	local P = J.Pops
+	local pops = if CRYSTAL then JuiceRules.PopCount(J, Effects.Reduced(), UIKit.TouchLayout()) else 0
+	local side = if math.random() < 0.5 then -1 else 1
+	for _ = 1, pops do
+		side = -side
+		local size = P.Size * px * (0.85 + math.random() * 0.3)
+		fly(at, Vector2.new(side * P.Side * px * (0.6 + math.random() * 0.6), -P.Up * px * (0.8 + math.random() * 0.35)), {
+			Image = CRYSTAL,
+			Size = size,
+			EndSize = size * 0.8,
+			Life = P.Seconds * (0.9 + math.random() * 0.2),
+			Gravity = P.Gravity * px,
+			Floor = at.Y + P.Floor * px,
+			Keep = P.Bounce,
+			FadeFrom = 0.6,
+			Spin = (math.random() - 0.5) * 500,
+		})
+	end
 	Juice.Spend(started)
 end
 
@@ -364,7 +388,6 @@ function Juice.SetCounter(icon: GuiObject, bump: (number) -> ())
 	counterIcon, counterBump = icon, bump
 end
 
-local CRYSTAL = UIKit.IconImage("Crystal")
 local shards = {} -- { obj, born, from, out, weight, turn }; born = nil when free
 local function counterAt(): Vector2?
 	if not counterIcon or not counterIcon.Parent then
