@@ -4,7 +4,7 @@ frame. At your plot (the server's GoHome, the block at level 400 so it never bre
 SECONDS each, twice in ABBA order (averaged), one session: the juice off (StudioNoJuice = true: main's behaviour) and on, each idle and tapping 10 a
 second at the block (TapInput's VideoTap, the streak climbing to its Crescendo every 3.2 s). For each: the average frame
 time (vsync caps Studio at 60 fps: 16.7 ms), the render times under the cap (Stats.RenderCPUFrameTime and
-RenderGPUFrameTime), the slowest frame, and with the juice on its own script time (StudioJuiceMs: Juice.luau's frame
+RenderGPUFrameTime: the median frame's, so a stall from anything else on the PC doesn't swing them), the slowest frame, and with the juice on its own script time (StudioJuiceMs: Juice.luau's frame
 update and every juice spawn, TapFeedback's shards included).
 The busy scene first (debug, as for busy_server_perf.luau): FillDummyPlots, SetDayLook Night; Studio in front (a
 background Studio runs Play at 15 fps); every window closed (an open window blurs the world and turns the juice off).
@@ -23,8 +23,18 @@ local view = workspace:WaitForChild("ClientIce"):WaitForChild("IceView" .. me:Ge
 local block = view:WaitForChild("IceBlock")
 local camera = workspace.CurrentCamera
 
+local function median(values: { number }): number
+	if #values == 0 then
+		return 0
+	end
+	table.sort(values)
+	local middle = (#values + 1) / 2
+	return (values[math.floor(middle)] + values[math.ceil(middle)]) / 2
+end
+
 local function measure(name: string, tapping: boolean)
-	local frames, total, worst, cpu, gpu, juice, juiceSamples = 0, 0, 0, 0, 0, 0, 0
+	local frames, total, worst, juice, juiceSamples = 0, 0, 0, 0, 0
+	local cpu, gpu = {}, {}
 	local stop = false
 	if tapping then
 		task.spawn(function()
@@ -43,8 +53,8 @@ local function measure(name: string, tapping: boolean)
 		frames += 1
 		total += dt
 		worst = math.max(worst, dt)
-		cpu += Stats.RenderCPUFrameTime
-		gpu += Stats.RenderGPUFrameTime
+		table.insert(cpu, Stats.RenderCPUFrameTime)
+		table.insert(gpu, Stats.RenderGPUFrameTime)
 	end)
 	local started = os.clock()
 	while os.clock() - started < SECONDS do
@@ -63,8 +73,8 @@ local function measure(name: string, tapping: boolean)
 		FrameMs = total / frames * 1000,
 		MaxFrameMs = worst * 1000,
 		-- Stats gives the render times in seconds.
-		RenderCpuMs = math.floor(cpu / math.max(frames, 1) * 10000 + 0.5) / 10,
-		RenderGpuMs = math.floor(gpu / math.max(frames, 1) * 10000 + 0.5) / 10,
+		RenderCpuMs = math.floor(median(cpu) * 10000 + 0.5) / 10,
+		RenderGpuMs = math.floor(median(gpu) * 10000 + 0.5) / 10,
 		JuiceMs = if juiceSamples > 0 then juice / juiceSamples else nil,
 	}
 end

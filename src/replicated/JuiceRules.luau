@@ -152,9 +152,14 @@ function JuiceRules.StarCount(heat: number, juice, reduced: boolean, phone: bool
 end
 
 -- The crystal pops at the click: Count (a phone: at most Phone.Pops); one with reduced effects.
-function JuiceRules.PopCount(juice, reduced: boolean, phone: boolean): number
-	local count = if phone then math.min(juice.Phone.Pops, juice.Pops.Count) else juice.Pops.Count
-	return math.max(0, math.floor(if reduced then math.min(count, 1) else count))
+-- `roll` (0 to 1, a random number; left out: the most) picks how many of them this click: one to the most.
+function JuiceRules.PopCount(juice, reduced: boolean, phone: boolean, roll: number?): number
+	local most = if phone then math.min(juice.Phone.Pops, juice.Pops.Count) else juice.Pops.Count
+	most = math.max(0, math.floor(if reduced then math.min(most, 1) else most))
+	if roll and most > 1 then
+		return 1 + math.min(math.floor(math.clamp(roll, 0, 1) * most), most - 1)
+	end
+	return most
 end
 
 -- Where a popped crystal is `age` seconds after it left `from` at `velocity` (px/s; screen y down) under `gravity`

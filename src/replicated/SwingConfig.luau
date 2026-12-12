@@ -227,19 +227,19 @@ SwingConfig.Juice = {
 	Grow = 1, -- at the top note an effect is 1 + Grow times its size and count
 	-- every flying sparkle, crystal glint and snowflake on screen comes from one pool of Sprites pictures (the oldest is
 	-- reused past it). Phones (the touch layout) draw lighter: Phone.Sprites at most, and Phone.Shards x the shards and puffs.
-	Sprites = 64,
-	Phone = { Sprites = 32, Shards = 0.5, Stars = 4, Pops = 1, TrailSpacing = 24 }, -- (and the stars, pops and trail lighter)
+	Sprites = 30,
+	Phone = { Sprites = 22, Shards = 0.5, Stars = 4, Pops = 1, TrailSpacing = 30 }, -- (and the stars, pops and trail lighter)
 	-- 1. the tap ripple: at the click or touch point (a gamepad: the block's middle), the moment you click: a frosty ring
 	-- growing from Start to Size px across, Thickness px, and Sparkles little sparkles flying SparkleReach px out.
 	-- Reduced effects: the ring only. 12: the ring and its sparkles take the click's rainbow hue (the sparkles White of
 	-- the way to white).
-	Ripple = { Seconds = 0.32, Start = 12, Size = 74, Thickness = 4, Transparency = 0.2, Sparkles = 2, SparkleSize = 16, SparkleReach = 44, Max = 4, White = 0.3 },
+	Ripple = { Seconds = 0.32, Start = 12, Size = 74, Thickness = 4, Transparency = 0.2, Sparkles = 1, SparkleSize = 16, SparkleReach = 44, Max = 4, White = 0.3 },
 	-- 2. crystals to the counter: on each counted hit PerHit crystal shards burst BurstReach px off the contact point for
 	-- Burst seconds, then fly in an arc (bowed up by Arc x the distance) into the crystal counter over Seconds, shrinking
 	-- to EndSize of Size; each one landing bumps the counter (its icon Bump bigger). At most Max fly at once: past it a
 	-- new shard merges into one already flying (it grows, up to MergeGrow, and bumps harder), so fast tapping stays
 	-- clean. Reduced effects: one shard a hit.
-	Crystals = { PerHit = 2, Max = 10, Burst = 0.12, BurstReach = 46, Seconds = 0.5, Arc = 0.3, Size = 30, EndSize = 0.6, Bump = 0.18, MergeGrow = 1.6 },
+	Crystals = { PerHit = 2, Max = 8, Burst = 0.12, BurstReach = 46, Seconds = 0.5, Arc = 0.3, Size = 30, EndSize = 0.6, Bump = 0.18, MergeGrow = 1.6 },
 	-- 3. the frost edge glow: a soft glow on the screen's edges, Width of its short side deep, that builds with the
 	-- streak: Faint (its transparency at the edge) in Cold blue at the first note to Full in Warm gold at the top,
 	-- easing there over Rise seconds and breathing a little (Breathe). A break fades it out over Fade seconds; the
@@ -250,7 +250,7 @@ SwingConfig.Juice = {
 	-- Rate a second (more up the streak), each Length px long and Thickness thick, travelling Travel px inward over
 	-- Seconds and never deeper than Depth of the way to the middle; at most Max at once; they fade in over FadeIn as the
 	-- chops start. Reduced effects: none.
-	SpeedLines = { Rate = 22, Max = 14, Length = 150, Thickness = 3, Travel = 110, Seconds = 0.22, Transparency = 0.55, Depth = 0.22, FadeIn = 0.25 },
+	SpeedLines = { Rate = 22, Max = 10, Length = 150, Thickness = 3, Travel = 110, Seconds = 0.22, Transparency = 0.55, Depth = 0.22, FadeIn = 0.25 },
 	-- 5. the HP bar's reaction (BlockBar): a small shake on each of your hits (Shake px, bigger up the streak; the ends
 	-- stay still), and a white chunk where the HP just went: it hangs for Hang seconds after the last hit, then drains to
 	-- the fill over about Drain seconds; it never trails the fill by more than MaxLag of the bar. Reduced effects: the
@@ -280,7 +280,7 @@ SwingConfig.Juice = {
 	-- (Confetti flakes, BigConfetti for the big one, ConfettiSize px, falling over ConfettiSeconds). Reduced effects:
 	-- the ring only.
 	Crescendo = { Ring = 1.1, RingSeconds = 0.55, RingThickness = 12, RingTransparency = 0.2, Bloom = 0.5, BloomSeconds = 0.35,
-		Confetti = 22, BigConfetti = 36, ConfettiSize = 22, ConfettiSeconds = 1.5 },
+		Confetti = 18, BigConfetti = 26, ConfettiSize = 22, ConfettiSeconds = 1.5 },
 	-- 10. rainbow damage numbers (TapFeedback): each new hit of yours takes the next colour round the rainbow, Colours in
 	-- turn and round again: Step colours on at SlowRate taps a second or slower, easing up to FastStep at FastRate (so
 	-- fast tapping flows through them quicker), and each number drifts Drift colours on as it floats up (always with
@@ -301,16 +301,16 @@ SwingConfig.Juice = {
 	},
 	-- 11. star burst: Count tiny stars and snowflakes (a Snowflakes share of them; Extra more at the top note) pop
 	-- Reach px out of the click or touch over Seconds, Size px, in the click's hue. Reduced effects: none.
-	Stars = { Count = 5, Extra = 1, Size = 14, Reach = 52, Seconds = 0.35, Snowflakes = 0.4 },
+	Stars = { Count = 5, Extra = 1, Size = 14, Reach = 52, Seconds = 0.24, Snowflakes = 0.4 },
 	-- 13. the trail: while you tap Rate times a second or faster (and Linger seconds after), a short rainbow sparkle trail
 	-- follows the cursor or finger: a sparkle every Spacing px it moves (at most PerFrame a frame), Idle a second while
 	-- it holds still, Size px, gone in Seconds; its colour runs Hue colours on every 100 px. Reduced effects: none (and
 	-- none with a gamepad).
-	Trail = { Rate = 5, Linger = 0.3, Spacing = 16, PerFrame = 4, Idle = 10, Size = 13, Seconds = 0.22, Hue = 1.2 },
-	-- 14. crystal pops: Count tiny crystals pop out of the click, up at Up px/s and Side px/s apart, fall back under
+	Trail = { Rate = 5, Linger = 0.3, Spacing = 22, PerFrame = 3, Idle = 4, Size = 13, Seconds = 0.2, Hue = 1.6 },
+	-- 14. crystal pops: one to Count tiny crystals (at random) pop out of the click, up at Up px/s and Side px/s apart, fall back under
 	-- Gravity px/s^2, bounce once on a floor Floor px below the click (keeping Bounce of their speed) and fade over
 	-- Seconds, Size px. Reduced effects: one.
-	Pops = { Count = 2, Size = 16, Up = 320, Side = 130, Gravity = 1700, Floor = 34, Bounce = 0.45, Seconds = 0.6 },
+	Pops = { Count = 2, Size = 16, Up = 320, Side = 130, Gravity = 2400, Floor = 34, Bounce = 0.45, Seconds = 0.5 },
 	-- 15. the hit counter (StreakMeter): "x24", your hits in a row, just left of the streak meter while it shows (from
 	-- From hits); it pops to Pop on each hit (back over PopSeconds), Text px (meter units), and turns from white to the
 	-- rainbow as it grows (HueStep colours on a hit, fully coloured by Full hits). It resets when the streak breaks.
@@ -2045,7 +2045,7 @@ local TUNABLES = {
 	{ Path = "Juice.Trail.Size", Group = "Juice: trail", Label = "size", Min = 4, Max = 40, Step = 1, Unit = "px" },
 	{ Path = "Juice.Trail.Seconds", Group = "Juice: trail", Label = "fades in", Min = 0.05, Max = 1, Step = 0.01, Unit = "s" },
 	{ Path = "Juice.Trail.Hue", Group = "Juice: trail", Label = "colours every 100 px", Min = 0, Max = 6, Step = 0.1, Unit = "" },
-	{ Path = "Juice.Pops.Count", Group = "Juice: crystal pops", Label = "crystals a click", Min = 0, Max = 6, Step = 1, Unit = "" },
+	{ Path = "Juice.Pops.Count", Group = "Juice: crystal pops", Label = "crystals a click at most", Min = 0, Max = 6, Step = 1, Unit = "" },
 	{ Path = "Juice.Pops.Size", Group = "Juice: crystal pops", Label = "size", Min = 4, Max = 40, Step = 1, Unit = "px" },
 	{ Path = "Juice.Pops.Up", Group = "Juice: crystal pops", Label = "up speed", Min = 0, Max = 800, Step = 10, Unit = "px/s" },
 	{ Path = "Juice.Pops.Side", Group = "Juice: crystal pops", Label = "sideways speed", Min = 0, Max = 400, Step = 10, Unit = "px/s" },

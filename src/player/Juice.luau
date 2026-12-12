@@ -359,7 +359,7 @@ function Juice.Ripple(screenPosition: Vector2?)
 	end
 	-- crystal pops: one or two tiny crystals hop out of the click, bounce once and fade (one with reduced effects)
 	local P = J.Pops
-	local pops = if CRYSTAL then JuiceRules.PopCount(J, Effects.Reduced(), UIKit.TouchLayout()) else 0
+	local pops = if CRYSTAL then JuiceRules.PopCount(J, Effects.Reduced(), UIKit.TouchLayout(), math.random()) else 0
 	local side = if math.random() < 0.5 then -1 else 1
 	for _ = 1, pops do
 		side = -side

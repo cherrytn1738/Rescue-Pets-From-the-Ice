@@ -187,6 +187,13 @@ return function(sources)
 	check(J.Pops.Count >= 1 and J.Pops.Count <= 2, "one or two crystals pop")
 	check(JuiceRules.PopCount(J, true, false) <= 1, "reduced effects: at most one")
 	check(JuiceRules.PopCount(J, false, true) <= J.Pops.Count, "a phone: no more pops")
+	local two = { Pops = { Count = 2 }, Phone = { Pops = 1 } }
+	check(JuiceRules.PopCount(two, false, false, 0) == 1, "a low roll: one crystal")
+	check(JuiceRules.PopCount(two, false, false, 0.99) == 2, "a high roll: two")
+	check(JuiceRules.PopCount(two, false, false, 1) == 2, "a roll of 1 stays within the most")
+	check(JuiceRules.PopCount(two, false, true, 0.99) == 1, "a phone's one, whatever the roll")
+	check(JuiceRules.PopCount(two, true, false, 0.99) == 1, "reduced effects: one, whatever the roll")
+	check(JuiceRules.PopCount({ Pops = { Count = 0 }, Phone = { Pops = 1 } }, false, false, 0.5) == 0, "none set: none")
 
 	-- A popped crystal goes up, comes down to the floor, bounces lower and rests there
 	local Pp = J.Pops
