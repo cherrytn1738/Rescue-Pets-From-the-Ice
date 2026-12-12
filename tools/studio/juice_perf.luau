@@ -28,9 +28,12 @@ local function measure(name: string, tapping: boolean)
 	local stop = false
 	if tapping then
 		task.spawn(function()
+			local i = 0
 			while not stop do
+				-- (the tap point wanders a little, as a finger or cursor does: the trail follows it)
+				i += 1
 				local point = camera:WorldToScreenPoint(block.Position)
-				tapEvent:Fire(Vector2.new(point.X, point.Y))
+				tapEvent:Fire(Vector2.new(point.X + math.sin(i * 0.7) * 50, point.Y + math.cos(i * 0.9) * 35))
 				task.wait(0.1)
 			end
 		end)

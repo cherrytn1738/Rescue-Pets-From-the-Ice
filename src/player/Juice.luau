@@ -648,7 +648,7 @@ local trailCarry, idleCarry, trailUntil, trailHue = 0, 0, -math.huge, 0
 
 local function stepTrail(now: number, dt: number)
 	local T = J.Trail
-	if Effects.Reduced() or not pointer or UIKit.UsingGamepad() then
+	if not gui.Enabled or Effects.Reduced() or not pointer or UIKit.UsingGamepad() then
 		trailFrom = nil
 		return
 	end
