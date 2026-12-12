@@ -393,7 +393,7 @@ Upgrades are one-time purchases in the Upgrades panel. There are three kinds: th
 | 1 | Wooden Pick | Pick | 1 | Start | – | – |
 | 2 | Stone Hammer | Hammer | 2 | 50 | – | 0:16 |
 | 3 | Copper Axe | Axe | 3 | 500 | Level 6 | 1:55 |
-| 4 | Iron Pick | Pick | 10 | 2,500 | Level 10 | 3:45 |
+| 4 | Iron Pick | Pick | 10 | 2,500 | Level 8 | 2:50 |
 | 5 | Steel Sword | Sword | 30 | 10,000 | Level 14 | 6:31 |
 | 6 | Frost Spear | Spear | 60 | 25,000 | Level 18 | 9:52 |
 | 7 | Gold Hammer | Hammer | 125 | 60,000 | Level 20 | 12:12 |

@@ -28,7 +28,7 @@ UpgradeConfig.Tools = {
 	{ Tier = 1, Name = "Wooden Pick", Family = "Pick", TapDamage = 1, Cost = 0 }, -- the start
 	{ Tier = 2, Name = "Stone Hammer", Family = "Hammer", TapDamage = 2, Cost = 50 },
 	{ Tier = 3, Name = "Copper Axe", Family = "Axe", TapDamage = 3, Cost = 500, UnlockLevel = 6 },
-	{ Tier = 4, Name = "Iron Pick", Family = "Pick", TapDamage = 10, Cost = 2_500, UnlockLevel = 10 },
+	{ Tier = 4, Name = "Iron Pick", Family = "Pick", TapDamage = 10, Cost = 2_500, UnlockLevel = 8 },
 	{ Tier = 5, Name = "Steel Sword", Family = "Sword", TapDamage = 30, Cost = 10_000, UnlockLevel = 14 },
 	{ Tier = 6, Name = "Frost Spear", Family = "Spear", TapDamage = 60, Cost = 25_000, UnlockLevel = 18 },
 	{ Tier = 7, Name = "Gold Hammer", Family = "Hammer", TapDamage = 125, Cost = 60_000, UnlockLevel = 20 },

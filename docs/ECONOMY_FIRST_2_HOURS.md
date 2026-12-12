@@ -162,3 +162,21 @@ The streak's gain is the bonus per note (+8% damage) and the Crescendo (x3 on ev
 3. **Say the cap in Auto Pick's store description.** It says "Taps the ice 2 times a second for you while you're in your plot". A buyer who already taps 9-10 times a second gets almost nothing while tapping. Adding "(inside the 10-taps-a-second cap)" would be honest. ROBUX_PRODUCTS.md already says it. Done on 2026-12-11 in the config and ROBUX_PRODUCTS.md ("Shares the 10 taps/s cap: no extra at 10/s"); the Creator Hub text follows when `create_products.py` is run.
 4. **First-run length at 4 taps a second sits at the low edge of the target** (rebirth level 29:47 against 30-40 minutes). The design doc already accepts this (its streak note). Daily rewards, the Ice Comet, codes and Present Blocks aren't in the sim, and they make a real player faster still: likely 25-28 minutes. Something to watch in the analytics' `RebirthRanks` and onboarding funnels after launch, not to change before.
 5. **No change suggested for the streak or the Crescendo.** They speed a tapper up by less than the spread between seeds, and they never create a wall.
+
+## The Iron Pick at level 8 (2026-12-11)
+
+The first-15-minutes play-through ([FIRST_15_MINUTES.md](FIRST_15_MINUTES.md), point 4) found 6 minutes without a new tool at levels 8-13: the Iron Pick waited behind level 10. The one change: the Iron Pick unlocks at level 8 instead of 10 (`UpgradeConfig`, the design doc's tools table). Its price is the same. The same sim was run again: `python tools/economy_sim.py --first2h`, data in [`economy_first_2h/first2h_iron_pick_8.json`](economy_first_2h/first2h_iron_pick_8.json). Means of 3 runs, streak on; before -> after:
+
+| Taps/s | Auto Pick | Iron Pick bought | Copper Axe -> Iron Pick | Iron Pick -> Steel Sword | Longest wait for anything new, before the rebirth is ready | Rebirth level (Layer 4) | First rebirth |
+|---|---|---|---|---|---|---|---|
+| 4 | no | 3:31 -> 2:50 | 1:39 -> 0:58 | 2:42 -> 3:12 | 3:13 -> 3:12 | 29:46 -> 29:34 (26:33-32:23) | 35:04 -> 34:51 (32:23-37:01) |
+| 4 | yes | 3:09 -> 2:06 | 1:54 -> 0:51 | 1:56 -> 2:33 | 2:50 -> 2:46 | 25:38 -> 25:02 | 31:42 -> 31:06 (30:37-31:57) |
+| 6 | no | 2:48 -> 2:05 | 1:34 -> 0:51 | 2:08 -> 2:43 | 2:46 -> 2:41 | 25:09 -> 24:50 (22:15-27:15) | 31:09 -> 30:50 (30:19-31:33) |
+| 6 | yes | 2:22 -> 1:50 | 1:22 -> 0:49 | 1:58 -> 2:07 | 2:29 -> 2:34 | 22:22 -> 21:41 | 32:57 -> 32:15 (26:56-39:42) |
+| 10 | no or yes | 2:04 -> 1:26 | 1:12 -> 0:34 | 1:39 -> 1:55 | 2:22 -> 2:20 | 19:20 -> 18:49 | 28:36 -> 28:06 |
+
+("Anything new": a new tool, building, station tier or layer.)
+
+- The sim's player buys the best value and reaches level 10 within 2-3 minutes, so it never had the gap: its longest wait before the rebirth is ready stays about 2.5-3 minutes. The gap was a cautious player's. With the Iron Pick at level 8, the new things in levels 8-14 are spread out: the Iron Pick at 8, Layer 2 (Blue Ice) at 11, the Steel Sword at 14, with station tiers and the Ice Drill between them.
+- The pacing barely moves. The first rebirth comes 13-42 s sooner and stays inside the 30-40 minute target at 4-6 taps a second: 34:51 at 4 and 30:50 at 6. The rebirth level itself (Layer 4) comes 0:12-0:41 sooner: 29:34 at 4 and 24:50 at 6. The rebirth level at 6 taps a second was already under 30 minutes before the change.
+- The tables above this section are the run before the change (Iron Pick at level 10).
