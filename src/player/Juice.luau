@@ -4,7 +4,9 @@ tuned in the Swing Lab's "Juice:" groups; rules JuiceRules; spec tests/Juice.spe
 Rhythm Streak (SwingStreak): its heat (JuiceRules.Heat) makes each effect bigger, more and warmer, Cold blue at the
 first note to Warm gold at the top, peaking at the Crescendo.
  * Juice.Ripple(screenPosition?)   the tap ripple: a frosty ring and a few sparkles where you clicked or touched, the
-                                   moment you click (TapInput; a gamepad: the block's middle). Reduced effects: the ring.
+                                   moment you click (TapInput; a gamepad: the block's middle), and the star burst: tiny
+                                   stars and snowflakes popping out in this click's colour round the rainbow (the
+                                   colour its damage number gets: Juice.TakeHue). Reduced effects: the ring.
  * Juice.Crystals(at, hit)         crystal shards burst off your hit (`at`, on screen) and fly in an arc into the crystal
                                    counter, which bumps as each lands (HUD.client: Juice.SetCounter); past Crystals.Max
                                    in the air a new one merges into one already flying. Reduced effects: one a hit.
@@ -48,6 +50,7 @@ local J = SwingConfig.Juice -- (read through J each time: the Lab changes its nu
 local IS_STUDIO = RunService:IsStudio()
 local SPARKLE = EffectsConfig.Texture("Sparkle")
 local SNOWFLAKE = EffectsConfig.Texture("Snowflake")
+local STAR = EffectsConfig.Texture("Star")
 
 local gui, root = UIKit.Screen("Juice", 2)
 gui.Name = "Juice"
@@ -187,6 +190,7 @@ local function fly(at: Vector2, velocity: Vector2, options)
 	entry.size, entry.endSize = options.Size, options.EndSize or options.Size * 0.3
 	entry.spin, entry.turn = image.Rotation, options.Spin or (math.random() - 0.5) * 360
 	entry.fadeFrom = options.FadeFrom or 0.4
+	entry.ease = options.Ease == true -- (popping out: fast at first, settling; the same distance as without)
 	return entry
 end
 
@@ -201,7 +205,12 @@ local function stepSprites(now: number)
 				entry.born = nil
 				image.Visible = false
 			else
-				local at = entry.at + entry.velocity * age + Vector2.new(0, 0.5 * entry.gravity * age * age)
+				local at
+				if entry.ease then
+					at = entry.at + entry.velocity * entry.life * (1 - (1 - t) ^ 3)
+				else
+					at = entry.at + entry.velocity * age + Vector2.new(0, 0.5 * entry.gravity * age * age)
+				end
 				image.Position = UDim2.fromOffset(at.X, at.Y)
 				local size = entry.size + (entry.endSize - entry.size) * t
 				image.Size = UDim2.fromOffset(size, size)
@@ -281,7 +290,7 @@ function Juice.Ripple(screenPosition: Vector2?)
 		return
 	end
 	local started = os.clock()
-	clickHue(started) -- (this click's colour round the rainbow, for its number)
+	local mine = clickHue(started) -- (this click's colour round the rainbow, for its number and its stars)
 	local at = screenPosition or blockOnScreen()
 	if not at then
 		return
@@ -305,6 +314,27 @@ function Juice.Ripple(screenPosition: Vector2?)
 			Colour = colour:Lerp(Color3.new(1, 1, 1), 0.35),
 			Size = R.SparkleSize * px * (0.7 + math.random() * 0.5),
 			Life = R.Seconds * (0.9 + math.random() * 0.4),
+		})
+	end
+	-- the star burst: tiny stars and snowflakes popping out of the click in its colour (none with reduced effects)
+	local S = J.Stars
+	local stars = JuiceRules.StarCount(heat, J, Effects.Reduced(), UIKit.TouchLayout())
+	local tint = JuiceRules.Rainbow(mine, J.Rainbow.Colours)
+	local flakes = math.floor(stars * S.Snowflakes + 0.5)
+	local spin = math.random() * math.pi * 2
+	for i = 1, stars do
+		local angle = spin + (i - 1) / stars * math.pi * 2 + (math.random() - 0.5) * 0.5
+		local reach = S.Reach * px * (0.75 + math.random() * 0.4)
+		local life = S.Seconds * (0.85 + math.random() * 0.3)
+		local size = S.Size * px * (0.8 + math.random() * 0.4)
+		fly(at, Vector2.new(math.cos(angle), math.sin(angle)) * reach / life, {
+			Image = if i <= flakes then SNOWFLAKE else STAR,
+			Colour = tint,
+			Size = size,
+			EndSize = size * 0.45,
+			Life = life,
+			FadeFrom = 0.5,
+			Ease = true,
 		})
 	end
 	Juice.Spend(started)
