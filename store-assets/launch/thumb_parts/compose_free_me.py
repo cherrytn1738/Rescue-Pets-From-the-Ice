@@ -2,23 +2,34 @@
 
     python store-assets/launch/thumb_parts/compose_free_me.py
 
-Reads store-assets/launch/thumb_parts/free_me_raw.png (1920x1080, rendered by stage_free_me.py in Blender) and writes:
+Reads store-assets/launch/thumb_parts/free_me_raw.png (1920x1080, rendered by stage_free_me.py in Blender), lays the
+avatar over its left edge (free_me_avatar_colour.png and free_me_avatar_alpha.png, shot in Studio by
+stage_free_me_avatar.py: AVATAR_SCALE times his size there, the hammer's head at HAMMER_AT, just short of the block's
+front-left edge where the cracks start) and writes:
   store-assets/launch/thumb_free_me.png          the thumbnail: a light grade (a touch more saturation and contrast, a
                                                  soft vignette at the corners), under 3 MB
   store-assets/launch/thumb_free_me_preview.png  the size of a phone's game tile (400x225), to check it still reads
-  store-assets/launch/thumb_free_me_sheet.png    the new thumbnail beside thumb_odds_titan.png and thumb_tiers.png,
-                                                 full size above, the phone-tile size below
+  store-assets/launch/thumb_free_me_sheet.png    the first pass (thumb_free_me_v1.png) and this one side by side, next to
+                                                 thumb_odds_titan.png and thumb_tiers.png, full size above, the
+                                                 phone-tile size below
 """
-import os, sys
+import json, os, sys
+
+import numpy as np
 
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 LAUNCH = os.path.dirname(HERE)
-RAW = os.path.join(HERE, "free_me_raw.png")
+RAW = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "free_me_raw.png")
+AVATAR = os.path.join(HERE, "free_me_avatar_colour.png"), os.path.join(HERE, "free_me_avatar_alpha.png")
+AVATAR_INFO = os.path.join(HERE, "free_me_avatar.json")  # (where his hammer's head landed in the Studio shot)
+AVATAR_SCALE = 2.0
+HAMMER_AT = (790, 430)  # where the hammer's head goes in the thumbnail
 OUT = os.path.join(LAUNCH, "thumb_free_me.png")
 PREVIEW = os.path.join(LAUNCH, "thumb_free_me_preview.png")
 SHEET = os.path.join(LAUNCH, "thumb_free_me_sheet.png")
+V1 = os.path.join(LAUNCH, "thumb_free_me_v1.png")
 OTHERS = [("thumb_odds_titan", os.path.join(LAUNCH, "thumb_odds_titan.png")), ("thumb_tiers", os.path.join(LAUNCH, "thumb_tiers.png"))]
 
 SATURATION, CONTRAST = 1.12, 1.05
@@ -47,11 +58,32 @@ def vignette(size, amount):
     return small.resize(size, Image.BICUBIC).filter(ImageFilter.GaussianBlur(20))
 
 
+def add_avatar(image):
+    """The avatar over the render: the colour shot on black is the avatar times its alpha, so it is added over the
+    picture darkened by his alpha."""
+    colour, alpha = Image.open(AVATAR[0]).convert("RGB"), Image.open(AVATAR[1]).convert("L")
+    info = json.load(open(AVATAR_INFO, encoding="utf-8"))
+    size = (round(colour.width * AVATAR_SCALE), round(colour.height * AVATAR_SCALE))
+    colour, alpha = colour.resize(size, Image.LANCZOS), alpha.resize(size, Image.LANCZOS)
+    hx, hy = info["hammerHead"]
+    at = (round(HAMMER_AT[0] - hx * AVATAR_SCALE), round(HAMMER_AT[1] - hy * AVATAR_SCALE))
+    layer_c, layer_a = Image.new("RGB", image.size), Image.new("L", image.size)
+    layer_c.paste(colour, at)
+    layer_a.paste(alpha, at)
+    base = np.asarray(image).astype(np.float32)
+    c = np.asarray(layer_c).astype(np.float32)
+    a = np.asarray(layer_a).astype(np.float32)[..., None] / 255
+    out = np.clip(base * (1 - a) + c, 0, 255)
+    return Image.fromarray(out.astype(np.uint8))
+
+
 def main():
     if not os.path.exists(RAW):
         sys.exit(f"missing {RAW}: render stage_free_me.py with QUICK = False first")
     image = Image.open(RAW).convert("RGB")
-    assert image.size == (1920, 1080), image.size
+    if image.size != (1920, 1080):  # (a quick render, for trying the layout)
+        image = image.resize((1920, 1080), Image.LANCZOS)
+    image = add_avatar(image)
     image = ImageEnhance.Color(image).enhance(SATURATION)
     image = ImageEnhance.Contrast(image).enhance(CONTRAST)
     image = Image.composite(image, Image.new("RGB", image.size, (0, 0, 0)), vignette(image.size, VIGNETTE))
@@ -67,7 +99,7 @@ def main():
     preview.save(PREVIEW, optimize=True)
     print(f"{PREVIEW}: {PREVIEW_SIZE[0]}x{PREVIEW_SIZE[1]}")
 
-    pictures = [("thumb_free_me (new)", image)] + [(name, Image.open(path).convert("RGB")) for name, path in OTHERS]
+    pictures = [("thumb_free_me_v1", Image.open(V1).convert("RGB")), ("thumb_free_me (v2)", image)] + [(name, Image.open(path).convert("RGB")) for name, path in OTHERS]
     big_w, gap, label_h = 640, 24, 40
     big_h = big_w * 9 // 16
     small_h = PREVIEW_SIZE[1]

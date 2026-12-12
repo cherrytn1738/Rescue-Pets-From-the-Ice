@@ -1,0 +1,26 @@
+{
+ "clothes": [
+  true,
+  true
+ ],
+ "hammerHead": [
+  1147,
+  519
+ ],
+ "head": [
+  966,
+  606
+ ],
+ "faceDecal": true,
+ "accessories": [
+  "Pal Hair"
+ ],
+ "feet": [
+  960,
+  890
+ ],
+ "grip": [
+  1010,
+  656
+ ]
+}
