@@ -35,11 +35,13 @@ local Workspace = game:GetService("Workspace")
 
 local Audio = require(ReplicatedStorage.Audio)
 local CreatureConfig = require(ReplicatedStorage.CreatureConfig)
+local GameConfig = require(ReplicatedStorage.GameConfig)
 local LayerConfig = require(ReplicatedStorage.LayerConfig)
 local MapConfig = require(ReplicatedStorage.MapConfig)
 local NumberFormat = require(ReplicatedStorage.NumberFormat)
 local PetRules = require(ReplicatedStorage.PetRules)
 local RebirthConfig = require(ReplicatedStorage.RebirthConfig)
+local ShopAlertRules = require(ReplicatedStorage.ShopAlertRules)
 local ShowcaseKit = require(ReplicatedStorage.ShowcaseKit)
 local SocialRules = require(ReplicatedStorage.SocialRules)
 local UIKit = require(ReplicatedStorage.UIKit)
@@ -146,6 +148,25 @@ ClientState.Changed(function(data)
 	goldenReady = data ~= nil and data.Pets ~= nil and next(PetRules.GoldenReady(data.Pets)) ~= nil
 end)
 local petsAlertLook = nil
+
+-- BUILD's and UPGRADES' "!": something new the crystals pay for that hasn't been seen in its window yet
+-- (ShopAlertRules: a building not owned yet or an owned one's next station tier; an unlocked upgrade). Opening the
+-- window clears it; it comes back only for something newer. None until the tutorial is done (it lights what to press).
+local shopAlerts = {
+	Build = { alert = ShowcaseKit.Alert(grid:WaitForChild("BuildButton"), "NewBubble", "Red"), window = "BuildWindow", seen = {}, keys = {} },
+	Upgrades = { alert = ShowcaseKit.Alert(grid:WaitForChild("UpgradesButton"), "NewBubble", "Red"), window = "UpgradesWindow", seen = {}, keys = {} },
+}
+local tutorialDone = false
+local function windowShown(name: string): boolean
+	local gui = localPlayer.PlayerGui:FindFirstChild(name)
+	return gui ~= nil and gui:IsA("ScreenGui") and gui.Enabled
+end
+ClientState.Changed(function(data)
+	tutorialDone = data ~= nil and (data.TutorialStep or GameConfig.Tutorial.Done) >= GameConfig.Tutorial.Done
+	for which, entry in shopAlerts do
+		entry.keys = ShopAlertRules.Keys(data, which)
+	end
+end)
 
 -- PLOT (bottom middle): one big tile with the igloo, on its own so it's easy to find and reach with a thumb. (Roblox's
 -- backpack bar, which would sit there, is hidden: TapInput.client; the tool is given by script.) Built at a tile's size
@@ -669,6 +690,17 @@ RunService.RenderStepped:Connect(function(dt)
 	rebirthAlert.Visible = ready
 	if ready then
 		ShowcaseKit.BobAlert(rebirthAlert, 0)
+	end
+	-- BUILD's and UPGRADES' "!"
+	for _, entry in shopAlerts do
+		if windowShown(entry.window) then
+			ShopAlertRules.See(entry.keys, entry.seen)
+		end
+		local show = tutorialDone and ShopAlertRules.Fresh(entry.keys, entry.seen)
+		entry.alert.Visible = show
+		if show then
+			ShowcaseKit.BobAlert(entry.alert, 0.9)
+		end
 	end
 	-- PETS' "!": the inventory nearly full (amber), or over the limit (red); else a Golden combine ready (gold)
 	local petsLook = if petCount > CreatureConfig.Pets.InventorySize then "Red"

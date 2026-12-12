@@ -1,0 +1,105 @@
+-- ShopAlerts spec: ShopAlertRules, when BUILD and UPGRADES wear the "!" (something new and affordable, cleared by
+-- opening the window, back only for something newer) and when REBIRTH nudges (ready, nothing affordable).
+-- Run: python tools/run_specs.py ShopAlerts
+return function(sources)
+	local passed = 0
+	local function check(condition, message)
+		assert(condition, message)
+		passed += 1
+	end
+
+	local modules = {}
+	local function loadPure(name)
+		local chunk = assert(loadstring(sources[name], name))
+		setfenv(chunk, setmetatable({
+			game = { GetService = function()
+				return modules
+			end },
+			script = { Parent = modules },
+			require = function(module)
+				return module
+			end,
+		}, { __index = getfenv(1) }))
+		modules[name] = chunk()
+		return modules[name]
+	end
+	for _, name in { "BuildingConfig", "CreatureConfig", "LayerConfig", "RebirthConfig", "UpgradeConfig", "NumberFormat", "VariantConfig", "VariantRules",
+		"EconomyRules", "ShopAlertRules" } do
+		loadPure(name)
+	end
+	local S, BuildingConfig, UpgradeConfig, RebirthConfig = modules.ShopAlertRules, modules.BuildingConfig, modules.UpgradeConfig, modules.RebirthConfig
+	local post, lamp = BuildingConfig.Get("IcePickPost"), BuildingConfig.Get("HeatLamp")
+
+	local function save(crystals, buildings, upgrades, level)
+		return { Crystals = crystals, Buildings = buildings or {}, Upgrades = upgrades or {}, BlockLevel = level or 1, CrystalsThisRun = 0 }
+	end
+	local function count(keys)
+		local n = 0
+		for _ in keys do
+			n += 1
+		end
+		return n
+	end
+
+	-- BUILD: a building not owned yet, once its first copy is affordable
+	check(count(S.Keys(save(0), "Build")) == 0, "no crystals: nothing to build")
+	local fresh = save(post.BaseCost)
+	local keys = S.Keys(fresh, "Build")
+	check(keys["New:IcePickPost"] and count(keys) == 1, "the Ice Pick Post's price in hand: BUILD has something new")
+	check(not S.Keys(save(post.BaseCost - 0.01), "Build")["New:IcePickPost"], "...not a crystal short of it")
+	-- owned buildings: only the next station tier, at the real prices of the copies still missing
+	local owned = save(1e9, { IcePickPost = 3 })
+	local missing = BuildingConfig.CostOfNext(post, 3, 7)
+	check(S.Keys(save(missing, { IcePickPost = 3 }), "Build")["Tier:IcePickPost:10"], "enough for the copies up to 10: the next station tier is new")
+	check(not S.Keys(save(missing - 1, { IcePickPost = 3 }), "Build")["Tier:IcePickPost:10"], "...one crystal short: not yet")
+	check(not S.Keys(owned, "Build")["Tier:IcePickPost:25"], "only the NEXT tier counts")
+	check(not S.Keys(save(post.BaseCost * 5, { IcePickPost = 1 }), "Build")["New:IcePickPost"], "another copy of an owned building isn't new")
+	check(S.Keys(save(lamp.BaseCost, { IcePickPost = 1 }), "Build")["New:HeatLamp"], "the next building up is")
+
+	-- UPGRADES: an unlocked upgrade the crystals pay for
+	local hammer = UpgradeConfig.Get("Tool2")
+	check(S.Keys(save(hammer.Cost), "Upgrades").Tool2, "the Stone Hammer's price in hand: UPGRADES has something new")
+	check(not S.Keys(save(hammer.Cost, nil, { "Tool2" }), "Upgrades").Tool2, "...not once it's owned")
+	check(not S.Keys(save(hammer.Cost - 0.01), "Upgrades").Tool2, "...nor a crystal short")
+	local locked = nil
+	for _, tool in UpgradeConfig.Tools do
+		if tool.UnlockLevel and tool.UnlockLevel > 1 then
+			locked = locked or tool
+		end
+	end
+	if locked then
+		local before = {}
+		for tier = 2, locked.Tier - 1 do
+			table.insert(before, "Tool" .. tier)
+		end
+		local rich = save(1e15, nil, before, locked.UnlockLevel - 1)
+		check(not S.Keys(rich, "Upgrades")["Tool" .. locked.Tier], `a tool waiting for level {locked.UnlockLevel} doesn't light UPGRADES, whatever the crystals`)
+		rich.BlockLevel = locked.UnlockLevel
+		check(S.Keys(rich, "Upgrades")["Tool" .. locked.Tier], "...it does at that level")
+	end
+
+	-- the seen set: opening the window clears the "!", only something newer brings it back
+	local seen = {}
+	keys = S.Keys(save(post.BaseCost), "Build")
+	check(S.Fresh(keys, seen), "something new: the '!' shows")
+	S.See(keys, seen)
+	check(not S.Fresh(keys, seen), "opened: the '!' goes")
+	check(not S.Fresh(S.Keys(save(post.BaseCost * 1.5), "Build"), seen), "more crystals but nothing newer: it stays away")
+	check(not S.Fresh(S.Keys(save(0), "Build"), seen) and not S.Fresh(S.Keys(save(post.BaseCost), "Build"), seen),
+		"spent, then affordable again: still seen, still quiet")
+	check(S.Fresh(S.Keys(save(lamp.BaseCost), "Build"), seen), "the Heat Lamp becomes affordable: the '!' is back")
+	check(not S.Fresh({}, seen) and count(S.Keys(nil, "Build")) == 0, "no data, no '!'")
+
+	-- the rebirth nudge: ready, and nothing at all affordable
+	check(S.AnythingAffordable(save(post.BaseCost)), "a building copy is affordable")
+	check(S.AnythingAffordable(save(post.BaseCost * 10, { IcePickPost = 1 })), "...even another copy of one owned")
+	check(not S.AnythingAffordable(save(1)), "one crystal buys nothing")
+	check(S.Nudge(save(1), true) and not S.Nudge(save(1), false), "ready with nothing affordable: the nudge; not ready: none")
+	check(not S.Nudge(save(post.BaseCost), true), "something to buy: no nudge")
+	local rich = save(1)
+	rich.CrystalsThisRun = 8 * RebirthConfig.CrystalsPerCoreUnit -- (2 Frost Cores)
+	check(math.abs(S.RebirthGain(rich) - 2 * RebirthConfig.FrostCoreBonus) < 1e-9, "the gain: the cores a rebirth gives x the bonus per core")
+	check(S.RebirthGain(save(1)) == nil, "no cores: no gain to show")
+
+	return passed
+end

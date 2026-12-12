@@ -67,6 +67,11 @@ return {
 	-- The group reward: members of the game's group earn +10% crystals.
 	Group = { Id = 921449746, Bonus = 0.10 },
 
+	-- The tutorial (TutorialService, TutorialGuide.client; docs/GAME_DESIGN.md "UI and controls"): the saved step
+	-- that means done. While it isn't, the HUD keeps its menu alerts (BUILD, UPGRADES, DAILY, ADVENT) and the Shatter
+	-- Now offer hidden.
+	Tutorial = { Done = 5 },
+
 	-- The plaza leaderboards (OrderedDataStore). Crystals are stored as floor(log10(total) * 1000)
 	-- (OrderedDataStore holds whole numbers up to about 9e18); rebirths and rescues as they are. Studio
 	-- uses its own boards. Written and read every RefreshSeconds.
