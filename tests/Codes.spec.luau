@@ -110,6 +110,10 @@ return function(sources)
 			if reward.Kind == "Bundle" then
 				table.insert(context.Granted, { Kind = "Crystals", Amount = 1234 })
 				return "1.23K crystals"
+			elseif reward.Kind == "Crystals" then
+				dataOf[player].Crystals = (dataOf[player].Crystals or 0) + reward.Amount
+				table.insert(context.Granted, { Kind = "Crystals", Amount = reward.Amount })
+				return `{reward.Amount} crystals`
 			elseif reward.Kind == "Test" then
 				dataOf[player].Points += reward.Amount
 				return `{reward.Amount} points`
@@ -158,6 +162,16 @@ return function(sources)
 		end
 	end
 	check(milestones == 6, "six likes milestone codes")
+	local launch
+	for _, entry in CodesConfig.Codes do
+		if entry.Code == "ICELAUNCH" then
+			launch = entry
+		end
+	end
+	check(launch ~= nil and launch.Active == true and launch.Expires == nil and launch.Event == nil,
+		"ICELAUNCH (the store page's launch code) is live from day one: active, no end date, no event")
+	check(launch ~= nil and launch.Reward.Kind == "Crystals" and launch.Reward.Amount == 500,
+		"...and gives 500 crystals (a new player's Copper Axe; about two minutes of early play)")
 	check(CodesConfig.RateLimit.MinSeconds == 1 and CodesConfig.RateLimit.PerMinute == 6, "the rate limit: 1 s apart, 6 a minute")
 	check(pcall(modules.CodeRules.Validate, CodesConfig), "the shipped list is valid")
 	-- Test-only codes, added before CodeService checks the list.
@@ -223,6 +237,17 @@ return function(sources)
 	check(not reply.ok and reply.message == CodeRules.Messages.Empty, "a non-text request from a client is refused")
 	reply = redeem("FROSTY")
 	check(reply.ok and dataOf[player].Points == 15, "FROSTY: its reward")
+	-- The real launch code, from the shipped list: once per player.
+	reply = redeem("icelaunch")
+	check(reply.ok and dataOf[player].Crystals == 500 and reply.rewards[1].Kind == "Crystals" and reply.rewards[1].Amount == 500,
+		"ICELAUNCH: 500 crystals, and the window's tile says so")
+	reply = redeem("ICELAUNCH")
+	check(not reply.ok and reply.result == "AlreadyUsed" and dataOf[player].Crystals == 500, "...a second time: AlreadyUsed, nothing more")
+	local friend = { Name = "Friend", UserId = 8 }
+	dataOf[friend] = { Points = 0, Codes = {} }
+	reply = CodeService.Redeem(friend, "ICELAUNCH")
+	check(reply.ok and dataOf[friend].Crystals == 500, "...another player still gets it once")
+	table.remove(dataOf[player].Codes, table.find(dataOf[player].Codes, "ICELAUNCH"))
 	reply = redeem("XMASTEST")
 	check(not reply.ok and reply.message == CodeRules.Messages.EventOff and dataOf[player].Points == 15, "an event's code while the event is off: refused, nothing given, not used up")
 	christmasOn = true
