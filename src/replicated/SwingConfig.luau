@@ -262,6 +262,13 @@ SwingConfig.Juice = {
 	-- the end); each of your hits makes it flinch (Flinch degrees, gone in FlinchSeconds). On every block, yours and
 	-- the others'; the flinch on yours. Reduced effects: half the wiggle and no jitter.
 	Creature = { From = 0.08, Power = 1.6, Look = 24, LookEvery = 1.5, Wiggle = 8, Speed = 2.2, Jitter = 0.05, Flinch = 6, FlinchSeconds = 0.22 },
+	-- 8. ice shards and snow puffs (TapFeedback, your own hits): on heavier hits and higher notes, bigger ice shards fly
+	-- off the block towards the camera (JuiceRules.Shards: PerWeight x the tool's weight (0 at tier 1, 1 at tier 18) +
+	-- PerHeat x the streak's heat + Heavy on a finisher, a Crescendo or a fast chop's accent, rounded, at most Max; none
+	-- on a light hit early in a streak), Size studs long (x the tool's chip size), Toward of the way towards the camera,
+	-- at Speed studs/s; each fades as it comes within Near studs of the camera. With them PuffShare snow puffs a shard
+	-- (PuffSize studs). Reduced effects: none.
+	Shards = { PerWeight = 2, PerHeat = 2, Heavy = 3, Max = 6, Size = 0.7, Toward = 0.7, Speed = 20, Life = 0.6, Near = 6, PuffShare = 0.6, PuffSize = 2.2 },
 }
 
 -- Reach (SWING_SPEC section 6): the tool really reaches the ice. Distances are horizontal, from the character's root to
@@ -2017,10 +2024,21 @@ local TUNABLES = {
 	{ Path = "Juice.Creature.Jitter", Group = "Juice: creature", Label = "shake at the end (studs)", Min = 0, Max = 0.3, Step = 0.01, Unit = "" },
 	{ Path = "Juice.Creature.Flinch", Group = "Juice: creature", Label = "flinch on a hit (degrees)", Min = 0, Max = 20, Step = 0.5, Unit = "" },
 	{ Path = "Juice.Creature.FlinchSeconds", Group = "Juice: creature", Label = "flinch time", Min = 0.05, Max = 0.6, Step = 0.01, Unit = "s" },
+	{ Path = "Juice.Shards.PerWeight", Group = "Juice: shards", Label = "shards by tier 18", Min = 0, Max = 6, Step = 0.25, Unit = "" },
+	{ Path = "Juice.Shards.PerHeat", Group = "Juice: shards", Label = "shards at the top note", Min = 0, Max = 6, Step = 0.25, Unit = "" },
+	{ Path = "Juice.Shards.Heavy", Group = "Juice: shards", Label = "shards on a finisher, Crescendo or accent", Min = 0, Max = 8, Step = 0.25, Unit = "" },
+	{ Path = "Juice.Shards.Max", Group = "Juice: shards", Label = "at most a hit", Min = 0, Max = 12, Step = 1, Unit = "" },
+	{ Path = "Juice.Shards.Size", Group = "Juice: shards", Label = "shard length (studs)", Min = 0.2, Max = 2, Step = 0.05, Unit = "studs" },
+	{ Path = "Juice.Shards.Toward", Group = "Juice: shards", Label = "towards the camera", Min = 0, Max = 1, Step = 0.05, Unit = "" },
+	{ Path = "Juice.Shards.Speed", Group = "Juice: shards", Label = "speed (studs/s)", Min = 4, Max = 50, Step = 1, Unit = "" },
+	{ Path = "Juice.Shards.Life", Group = "Juice: shards", Label = "a shard's life", Min = 0.2, Max = 1.5, Step = 0.05, Unit = "s" },
+	{ Path = "Juice.Shards.Near", Group = "Juice: shards", Label = "fades near the camera (studs)", Min = 1, Max = 15, Step = 0.5, Unit = "studs" },
+	{ Path = "Juice.Shards.PuffShare", Group = "Juice: shards", Label = "snow puffs a shard", Min = 0, Max = 2, Step = 0.05, Unit = "x" },
+	{ Path = "Juice.Shards.PuffSize", Group = "Juice: shards", Label = "puff size (studs)", Min = 0.5, Max = 6, Step = 0.1, Unit = "studs" },
 }
 
 -- The Lab's slider groups, in its order (a tunable's Group is one of these).
-SwingConfig.LabGroups = { "Timing", "Body", "Hit", "Trail", "Rhythm", "Weight", "Finisher", "Streak", "Juice", "Juice: ripple", "Juice: crystals", "Juice: edge glow", "Juice: speed lines", "Juice: HP bar", "Juice: streak meter", "Juice: creature" }
+SwingConfig.LabGroups = { "Timing", "Body", "Hit", "Trail", "Rhythm", "Weight", "Finisher", "Streak", "Juice", "Juice: ripple", "Juice: crystals", "Juice: edge glow", "Juice: speed lines", "Juice: HP bar", "Juice: streak meter", "Juice: creature", "Juice: shards" }
 
 local function pathKeys(path: string)
 	local keys = {}

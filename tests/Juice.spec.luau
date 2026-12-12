@@ -117,6 +117,16 @@ return function(sources)
 		before = now
 	end
 
+	-- Shards towards the camera: none on a light early hit, more with the tier, the note and a heavy hit, capped
+	local Sh = J.Shards
+	check(JuiceRules.Shards(0, 0, false, Sh) == 0, "tier 1, no streak, a plain hit: no shards")
+	check(JuiceRules.Shards(1, 0, false, Sh) > 0, "tier 18: shards")
+	check(JuiceRules.Shards(0, 1, false, Sh) > 0, "the top note: shards")
+	check(JuiceRules.Shards(0, 0, true, Sh) > 0, "a heavy hit: shards")
+	check(JuiceRules.Shards(1, 1, false, Sh) >= JuiceRules.Shards(0.5, 0.5, false, Sh), "more with the tier and the note")
+	check(JuiceRules.Shards(1.12, 1, true, Sh) == Sh.Max, "never past Max")
+	check(Sh.Near >= 2, "shards fade before they reach the camera")
+
 	-- The Lab tunes every juice number; each group has sliders, every value is inside its slider's range
 	local groups = {}
 	for _, entry in SwingConfig.Tunables do

@@ -46,6 +46,7 @@ local AudioConfig = require(ReplicatedStorage.AudioConfig)
 local EconomyRules = require(ReplicatedStorage.EconomyRules)
 local EffectsConfig = require(ReplicatedStorage.EffectsConfig)
 local IceLooks = require(ReplicatedStorage.IceLooks)
+local JuiceRules = require(ReplicatedStorage.JuiceRules)
 local NumberFormat = require(ReplicatedStorage.NumberFormat)
 local PetRules = require(ReplicatedStorage.PetRules)
 local SoundRules = require(ReplicatedStorage.SoundRules)
@@ -133,7 +134,7 @@ local function newPiece()
 	return { part = part, born = nil }
 end
 
-local function emit(kind: string, at: Vector3, velocity: Vector3, size: Vector3, color: Color3, material: Enum.Material)
+local function emit(kind: string, at: Vector3, velocity: Vector3, size: Vector3, color: Color3, material: Enum.Material, life: number?)
 	if #pieces < CHIPS.MaxParts then
 		table.insert(pieces, newPiece())
 	end
@@ -145,9 +146,10 @@ local function emit(kind: string, at: Vector3, velocity: Vector3, size: Vector3,
 	end
 	part.Size, part.Color, part.Material, part.Transparency = size, color, material, 0
 	piece.kind, piece.position, piece.velocity = kind, at, velocity
+	part.LocalTransparencyModifier = 0 -- (a shard faded near the camera: back for the next piece)
 	piece.turn = CFrame.Angles(math.random() * 6, math.random() * 6, math.random() * 6)
 	piece.spin = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 14
-	piece.born, piece.life = os.clock(), CHIPS.Life[kind] or 0.6
+	piece.born, piece.life = os.clock(), life or CHIPS.Life[kind] or 0.6
 end
 
 -- Moves every live piece (one BulkMoveTo a frame) and parks the finished ones.
@@ -156,6 +158,7 @@ RunService.RenderStepped:Connect(function(dt)
 	table.clear(movedParts)
 	table.clear(movedFrames)
 	local now = os.clock()
+	local camera = workspace.CurrentCamera
 	for _, piece in pieces do
 		if piece.born then
 			local age = now - piece.born
@@ -178,6 +181,12 @@ RunService.RenderStepped:Connect(function(dt)
 				end
 				local fadeFrom = piece.life * 0.6
 				part.Transparency = if age > fadeFrom then (age - fadeFrom) / (piece.life - fadeFrom) else 0
+				if piece.kind == "Shard" then
+					-- (they fly at the camera: each fades as it comes near, never a slab of ice over the view)
+					local near = SwingConfig.Juice.Shards.Near
+					local distance = (piece.position - camera.CFrame.Position).Magnitude
+					part.LocalTransparencyModifier = math.clamp(1 - (distance - near * 0.5) / (near * 0.5), 0, 1)
+				end
 				table.insert(movedParts, part)
 				table.insert(movedFrames, frame)
 			end
@@ -322,6 +331,73 @@ local function chips(view, point: Vector3, normal: Vector3, hold: number?, other
 		end
 		for _ = 1, Effects.Count(math.round(CHIPS.Sparks * impact.Sparks * share)) do
 			emit("Spark", at, direction() * speed() * 1.4, Vector3.new(0.1, 0.1, 0.65), spark, Enum.Material.Neon)
+		end
+	end
+	if hold and hold > 0 then
+		task.delay(hold, burst)
+	else
+		burst()
+	end
+end
+
+-- Ice shards and snow puffs towards the camera (Juice, SwingConfig.Juice.Shards): on your heavier hits and higher notes,
+-- bigger shards of the block's ice and a puff of snow fly off the point you hit, towards the camera, once the
+-- hit-stop is over. None with reduced effects.
+local puffEmitter
+local function puff(at: Vector3, toward: Vector3, count: number, size: number)
+	if not puffEmitter or not puffEmitter.Parent then
+		local holder = Instance.new("Attachment")
+		holder.Name = "TapPuff"
+		holder.Parent = workspace.Terrain
+		puffEmitter = Instance.new("ParticleEmitter")
+		puffEmitter.Texture = EffectsConfig.Texture("SmokePuff")
+		puffEmitter.Rate = 0
+		puffEmitter.EmissionDirection = Enum.NormalId.Front
+		puffEmitter.SpreadAngle = Vector2.new(35, 35)
+		puffEmitter.Speed = NumberRange.new(6, 12)
+		puffEmitter.Drag = 4
+		puffEmitter.Lifetime = NumberRange.new(0.45, 0.7)
+		puffEmitter.Rotation = NumberRange.new(0, 360)
+		puffEmitter.RotSpeed = NumberRange.new(-60, 60)
+		puffEmitter.Color = ColorSequence.new(Color3.fromRGB(245, 250, 255))
+		puffEmitter.LightInfluence = 0.6
+		puffEmitter.Parent = holder
+	end
+	puffEmitter.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, size * 0.4), NumberSequenceKeypoint.new(1, size) })
+	puffEmitter.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(1, 1) })
+	puffEmitter.Parent.WorldCFrame = CFrame.lookAt(at, at + toward)
+	puffEmitter:Emit(count)
+end
+
+local function shards(view, point: Vector3, normal: Vector3, hit, hold: number?)
+	if Effects.Reduced() or not Juice.Enabled() then
+		return
+	end
+	local settings = SwingConfig.Juice.Shards
+	local _, _, impact, tier = colours()
+	local weight = (tier - 1) / (SwingConfig.WeightTier - 1)
+	local heavy = hit ~= nil and (hit.Finisher == true or hit.Crescendo ~= nil or hit.Accent == true)
+	local count = JuiceRules.Shards(weight, Juice.Heat(), heavy, settings)
+	if count <= 0 then
+		return
+	end
+	local camera = workspace.CurrentCamera
+	local toCamera = camera.CFrame.Position - point
+	toCamera = if toCamera.Magnitude > 0 then toCamera.Unit else normal
+	local toward = (normal * (1 - settings.Toward) + toCamera * settings.Toward).Unit
+	local at = point + normal * 0.2
+	local colour = view.block.Color:Lerp(Color3.new(1, 1, 1), 0.35)
+	local function burst()
+		for _ = 1, count do
+			local stray = Vector3.new(math.random() - 0.5, math.random() - 0.3, math.random() - 0.5) * 0.9
+			local direction = (toward + stray).Unit
+			local length = settings.Size * impact.ChipSize * (0.7 + math.random() * 0.6)
+			emit("Shard", at, direction * settings.Speed * (0.75 + math.random() * 0.5) + Vector3.new(0, 4, 0),
+				Vector3.new(length * 0.35, length, length * 0.18), colour, Enum.Material.Glass, settings.Life)
+		end
+		local puffs = math.floor(count * settings.PuffShare + 0.5)
+		if puffs > 0 then
+			puff(at, toward, puffs, settings.PuffSize * (0.8 + 0.4 * weight))
 		end
 	end
 	if hold and hold > 0 then
@@ -802,6 +878,11 @@ function TapFeedback.Contact(hit: { Tip: Vector3?, HitStop: number?, Multiplier:
 		local normal
 		point, normal = TapFeedback.ContactPoint(view.block, hit and hit.Tip)
 		chips(view, point, normal, hold)
+		if counted ~= false and not (hit and hit.AutoId) then
+			local started = os.clock()
+			shards(view, point, normal, hit, hold)
+			Juice.Spend(started)
+		end
 	end
 	if counted ~= false then
 		tapped:Fire()

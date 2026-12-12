@@ -20,6 +20,8 @@ docs/GAME_DESIGN.md "Juice"; spec tests/Juice.spec.luau). Everything grows with 
                                                   the fill over about Drain seconds
  * JuiceRules.Struggle(gone, creature) -> 0..1    how hard the creature in the ice struggles with `gone` of the block's
                                                   HP gone: 0 until From, then rising to 1 at the end
+ * JuiceRules.Shards(weight, heat, heavy, shards) -> integer   ice shards towards the camera from one hit: more with the
+                                                  tool's weight, the streak's heat and a heavy hit; none on a light one
 ]]
 local JuiceRules = {}
 
@@ -78,6 +80,11 @@ function JuiceRules.Struggle(gone: number, creature): number
 	local from = math.clamp(creature.From, 0, 0.99)
 	local t = math.clamp((gone - from) / (1 - from), 0, 1)
 	return t ^ creature.Power
+end
+
+function JuiceRules.Shards(weight: number, heat: number, heavy: boolean, shards): number
+	local count = shards.PerWeight * math.max(weight, 0) + shards.PerHeat * math.clamp(heat, 0, 1) + (if heavy then shards.Heavy else 0)
+	return math.clamp(math.floor(count + 0.5), 0, shards.Max)
 end
 
 return JuiceRules
