@@ -1,6 +1,6 @@
 # A new player's first 15 minutes
 
-A report only: no gameplay was changed. Played on 2026-12-11 in Studio, as a brand-new player.
+A report (the first run changed nothing; the fixes it led to and a re-run are at the end). Played on 2026-12-11 in Studio, as a brand-new player.
 
 ## How it was played
 
@@ -90,3 +90,41 @@ What went well:
 - **It shops like a cautious child.** Up to 4 buys every 45-60 s, cheapest first, never x10 or Max, and it ignores the Build window's gold "best" card. It is slower than a player who follows the gold card; the sim's best-value player is the fast end. Real players will fall between the two.
 - **It taps without aiming.** `VideoTap` sends no screen point, so the tutorial's spotlight never blocks a tap. It never walks, so it couldn't reach the comet.
 - **What it didn't do:** open windows, read text or press a Robux button. Popups covering things were judged from the three screenshots only. Nothing popped up over the HUD in them; the rescue banners and reveals took turns as designed.
+
+## Re-run after the pre-launch fixes (2026-12-11, later)
+
+The same play-through after the fixes for the friction points above: Fresh Player mode, Christmas on, the same tapping habits and seed. The tutorial now has its Upgrades step, so the script buys the Stone Hammer when the spotlight asks. After the tutorial it does one thing differently: when BUILD or UPGRADES shows its red "!", it opens that window and buys what the "!" points at (a new building, the copies to the next station tier, a new upgrade). Every 45-60 s it still buys up to 4 things, tools first, then the cheapest, as before. PC layout (the Device Simulator's 1080p). Two screenshots: [`rerun_03min_pc.jpg`](first_15_minutes/rerun_03min_pc.jpg), [`rerun_09min_pc.jpg`](first_15_minutes/rerun_09min_pc.jpg).
+
+| Time | What happened (before: the first run above) |
+|---|---|
+| 0:06.5 | First tap (0:06.5). |
+| 0:12 | First Crescendo (0:12). |
+| 0:20 | First rescue: Snow Bunny, a full reveal (0:20). |
+| 0:32 | First building: Ice Pick Post; the tutorial moves to "Equip your new pet" (0:32). |
+| 0:52 | Pet equipped. The tutorial moves to its new step: "Better tools hit harder: press Upgrades" (the tutorial was done at 0:53). |
+| 1:10 | **Stone Hammer bought from the spotlit button: tutorial done**, the code THAWED shown (1:11 for the hammer, bought on the script's own). |
+| 1:35 | **First "!" on UPGRADES**, then on BUILD at 1:38: the first Ice Pick Post upgrade and the Heat Lamp bought from them. |
+| 1:48 | First daily reward. The DAILY and ADVENT "!" weren't shown before the tutorial ended (they bobbed from the first second). |
+| 2:47 | Copper Axe (3:17). |
+| **4:10** | **Shatter Now appears: 3 minutes after the tutorial** (0:53, the moment it ended). |
+| **4:40** | **Chisel Mill (14:33)**, from BUILD's "!". |
+| **5:08** | **Iron Pick at level 9** (9:26, level 10: it now unlocks at level 8). |
+| **6:19** | **Layer 2 (Blue Ice) at level 11 (10:12).** |
+| 8:11 | The first run's guaranteed Rare: a Narwhal Calf, its reveal "Guaranteed!" with no "1 in X" (13:39, "1 in 1,320"). |
+| **8:15** | **Level 13 (15:00).** |
+| 8:43 | Ice Drill, from BUILD's "!" (not reached in 15 minutes). |
+| 10:35 | Steel Sword. |
+| 14:54 | Frost Spear. |
+| 15:00 | **Level 18** (13). 73K crystals and 1.38K a second (18.3K and 142 a second); 81 buildings, tool 6, 17 pets, 62 Crescendos, 97 purchases (57). |
+
+The Output showed no errors or warnings. The onboarding funnel fired every step once, in its new order: Joined, First tap, First building, First rescue, First pet equipped, First upgrade, Tutorial done.
+
+### The five friction points
+
+1. **Nothing on the HUD said when something new was worth buying: gone.** BUILD and UPGRADES showed their "!" 21 times in 15 minutes (14 on UPGRADES, 7 on BUILD) (never during the tutorial), each time for something new. A player who follows it gets the Chisel Mill 10 minutes sooner and layer 2 four minutes sooner, and is 5 levels deeper at 15 minutes.
+2. **The tutorial never pointed at Upgrades: gone.** Step 5 lights UPGRADES, then the Stone Hammer's button. The tutorial now ends on that purchase, at 1:10.
+3. **On PC the avatar stood in front of the frozen creature: gone.** After PLOT, the camera frames the block on PC as it does on phones: the creature above the avatar's head at levels 6 and 13 (both screenshots). Checked by eye on PC (1080p), 844x390 and 667x375.
+4. **Nothing new at levels 8-13: gone.** Levels 8-13 took 4:15-8:15 and brought the Iron Pick, layer 2, the first Rare, two building upgrades and the Ice Drill. The longest stretch without anything new (a building, tool, upgrade, layer or creature) in the whole 15 minutes was 2:10, at 10:35-12:45 (level 15-16). Rescues at levels 9-14 came every 35-84 s (90-115 s before). The Steel Sword still waits for level 14: from the Iron Pick to the Steel Sword was 5:28 without a new tool, but with the layer, the Rare and the Ice Drill in between.
+5. **Alerts and an offer competed with the tutorial: gone.** No DAILY or ADVENT "!" until the tutorial ended; Shatter Now first showed at 4:10, 3 minutes after the tutorial (`GameConfig.Tutorial.ShatterOfferAfter`).
+
+Points 6-8 above (a big pet in the foreground, the comet's landing spot, full reveals for repeated Commons) weren't part of these fixes and are unchanged.

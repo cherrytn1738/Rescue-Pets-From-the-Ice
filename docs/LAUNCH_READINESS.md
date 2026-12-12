@@ -82,7 +82,7 @@ server prompts or grants. Found:
 | P2 | medium | A pass gift to a player whose pass lookup hadn't finished (just joined) could be bought for a pass they own, then sit undeliverable in their inbox. |
 | P3 | low | A retried gift receipt for a paid random item didn't wait for PolicyService's answer at join. |
 | P4 | low | The odds panels said luck changes "the odds of every block": it never touches Mythic Blocks, Present Blocks or the first run's guaranteed Rare. |
-| P5 | low | The first run's guaranteed Rare showed the Rare's normal "1 in X" (Blue Ice: 1 in 30), but the guarantee makes it far likelier (about 1 in 3). |
+| P5 | low | The first run's guaranteed Rare showed the Rare's normal "1 in X" (Blue Ice: 1 in 30), but the guarantee makes it far likelier (about 1 in 3). Fixed later on 2026-12-11 (79e5a1d): "Guaranteed!" with a gift badge. |
 | P6 | docs | `docs/ROBUX_PRODUCTS.md` gave old item counts and still said VIP opens the (removed) lounge. |
 
 **Paid random items (1.4).** True odds before purchase from the same functions the server rolls with (Mythic Block INFO
@@ -225,7 +225,8 @@ done 0:53 (the Shatter Now offer appears then: the first Robux offer; no purchas
 reward and first upgrade 1:11, layer 2 at 10:12, level 13 at 15:00; the rebirth offer (level 31) wasn't reached (the sim:
 about 30 minutes). No errors or warnings in the Output.
 
-The top 5 friction points (all with suggested fixes in the doc; nothing changed):
+The top 5 friction points (all fixed later on 2026-12-11, and gone in a re-run of the play-through: the last section of
+`docs/FIRST_15_MINUTES.md`):
 
 1. Nothing on the HUD says when something new is worth buying (BUILD and UPGRADES never show a "!"): a cautious player
    who buys the cheapest thing ended with 18K crystals unspent and reached layer 2 at 10:12 (a best-value player: 4:05).
@@ -252,9 +253,9 @@ rules in Studio; 4, 6 and 10 taps a second, with and without Auto Pick, the stre
   player taps 10 a second (the same cap); its store description doesn't say so.
 - The Lava Pump and Sun Mirror Tower are mostly second-run goals.
 
-Suggested (nothing changed): make the moment to rebirth obvious once nothing is affordable (a nudge with the Frost Cores
-a rebirth gives now); a "!" on BUILD/UPGRADES for something new; "inside the 10-taps-a-second cap" in Auto Pick's
-description.
+Suggested, and done later on 2026-12-11: the rebirth nudge once nothing is affordable (REBIRTH pulses with the gain); a
+"!" on BUILD/UPGRADES for something new; the cap in Auto Pick's description ("Shares the 10 taps/s cap: no extra at
+10/s"). The Iron Pick also unlocks at level 8 now, re-simulated: the last section of `docs/ECONOMY_FIRST_2_HOURS.md`.
 
 ## Part 4: analytics (5eb2411)
 
@@ -310,16 +311,17 @@ In order. `docs/LAUNCH_CHECKLIST.md` has the details of each step; this is tonig
 1. Pull `main`, check `rojo serve` is running and the plugin connected, and **save the place and back it up** (the
    templates live only in the place file). Workspace > Attributes must hold none of the `Studio*` switches (removed
    tonight; check after any test of your own).
-2. Decide P5 (the first run's guaranteed Rare shows the Rare's normal "1 in 30", while the guarantee makes it about 1 in
-   3). Keep it (the design doc's rule) or change `RevealRules.Chance("Guarantee")`.
-3. Optional, from Parts 2 and 3 (nothing was changed): a "!" on BUILD/UPGRADES when something new is worth buying, a
-   tutorial step for Upgrades, the PC camera on the frozen creature, a rebirth nudge once nothing is affordable.
+2. P5 is done (2026-12-11, later): the guaranteed Rare's reveal says "Guaranteed!" with a gift badge, never a "1 in X".
+3. Done (2026-12-11, later; see "Pre-launch fixes" below): the "!" on BUILD/UPGRADES, the tutorial's Upgrades step, the
+   PC camera on the frozen creature, the Iron Pick at level 8, the tutorial's quiet alerts and later Shatter Now, the
+   rebirth nudge.
 
 **On the Creator Hub**
 
 4. **Robux items:** look at each of the 33 (Monetization > Passes / Developer Products): name, price, icon, On Sale.
-   Their ids and prices already match (checked tonight). Optional: add "inside the 10-taps-a-second cap" to Auto Pick's
-   description (edit `docs/ROBUX_PRODUCTS.md`, then `python tools/create_products.py --dry-run` and without it).
+   Their ids and prices already match (checked tonight). **Store text to sync:** Auto Pick, 2x Crystals and VIP have
+   new, more exact descriptions in `docs/ROBUX_PRODUCTS.md` (Auto Pick: "Shares the 10 taps/s cap: no extra at 10/s").
+   Run `python tools/create_products.py --dry-run` (it should list exactly those three passes), then without it.
 5. **Experience settings** (the game > Configure): server size **8**; genre Simulation; devices Computer, Phone, Tablet,
    Console; private servers (decide).
 6. **Maturity & Compliance questionnaire:** fill it in, and answer **Paid random items: YES** (the Mythic Block and
