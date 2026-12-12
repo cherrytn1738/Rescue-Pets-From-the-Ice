@@ -32,7 +32,7 @@ Copy the name, description and price straight onto the Creator Hub. Paste each i
 | Key | Name | Price (Robux) | Store description | Id | Gift product (developer product, same price) | Gift id |
 |---|---|---|---|---|---|---|
 | DoubleCrystals | 2x Crystals | 349 | x2 crystals from breaking ice, forever. Offline earnings too. | 2102063611 | Gift: 2x Crystals | 3736501716 |
-| AutoPick | Auto Pick | 199 | Taps 2 times a second for you in your plot, even when you're idle. It shares the 10 taps/s cap: nothing extra if you already tap 10/s. | 2100372547 | Gift: Auto Pick | 3736501737 |
+| AutoPick | Auto Pick | 199 | Taps 2 times a second for you in your plot, even when idle. Shares the 10 taps/s cap: no extra at 10/s. | 2100372547 | Gift: Auto Pick | 3736501737 |
 | VIP | VIP | 299 | +20% crystals from breaking ice, forever, and a gold name tag. | 2098692454 | Gift: VIP | 3736501753 |
 | ExtraPetSlot | Extra Pet Slot | 399 | One more pet follows you. | 2099292504 | Gift: Extra Pet Slot | 3736501769 |
 | PetSquad | Pet Squad | 699 | Two more pets follow you (with Extra Pet Slot, +3 in all). | 2101811657 | Gift: Pet Squad | 3736501785 |

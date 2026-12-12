@@ -66,7 +66,7 @@ MonetizationConfig.Passes = {
 	{ Key = "DoubleCrystals", Name = "2x Crystals", Id = 2102063611, GiftId = 3736501716, ExpectedPrice = 349, CrystalMultiplier = 2,
 		Description = "x2 crystals from breaking ice, forever. Offline earnings too." },
 	{ Key = "AutoPick", Name = "Auto Pick", Id = 2100372547, GiftId = 3736501737, ExpectedPrice = 199, AutoTapsPerSecond = 2,
-		Description = "Taps 2 times a second for you in your plot, even when you're idle. It shares the 10 taps/s cap: nothing extra if you already tap 10/s." },
+		Description = "Taps 2 times a second for you in your plot, even when idle. Shares the 10 taps/s cap: no extra at 10/s." },
 	{ Key = "VIP", Name = "VIP", Id = 2098692454, GiftId = 3736501753, ExpectedPrice = 299, CrystalMultiplier = 1.2, GoldNameTag = true,
 		Description = "+20% crystals from breaking ice, forever, and a gold name tag." },
 	{ Key = "ExtraPetSlot", Name = "Extra Pet Slot", Id = 2099292504, GiftId = 3736501769, ExpectedPrice = 399, PetSlots = 1,
