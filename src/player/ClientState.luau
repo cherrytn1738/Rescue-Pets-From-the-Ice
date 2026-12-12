@@ -7,6 +7,9 @@ server checks every request.
   ClientState.Data()            the latest copy (Crystals included), or nil before the save loads
   ClientState.Changed(callback) callback(data) on every change (Progress, or Crystals ~4 times a second)
   ClientState.Event(kind, callback)  the server's GameEvent notices ("Rescue", "Built", ...)
+  ClientState.TutorialDone()    the tutorial is finished (GameConfig.Tutorial.Done); false before the save loads
+  ClientState.TutorialDoneFor() seconds since the tutorial finished in this session; math.huge if it was finished
+                                before (or nothing is known: never in a way that hides an offer forever)
 ]]
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
@@ -57,6 +60,25 @@ function ClientState.Data()
 		data.Crystals = player:GetAttribute("Crystals") or 0
 	end
 	return data
+end
+
+local GameConfig = require(ReplicatedStorage:WaitForChild("GameConfig"))
+local doneSeen = nil -- (the step first seen: done already, or done at os.clock() during this session)
+local doneAt = nil
+
+function ClientState.TutorialDone(): boolean
+	local done = data ~= nil and (tonumber(data.TutorialStep) or GameConfig.Tutorial.Done) >= GameConfig.Tutorial.Done
+	if data ~= nil and doneSeen == nil then
+		doneSeen = done
+	elseif done and doneSeen == false and doneAt == nil then
+		doneAt = os.clock()
+	end
+	return done
+end
+
+function ClientState.TutorialDoneFor(): number
+	ClientState.TutorialDone()
+	return if doneAt then os.clock() - doneAt else math.huge
 end
 
 function ClientState.Changed(callback)

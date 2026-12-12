@@ -354,7 +354,7 @@ follow()
 task.spawn(function()
 	while true do
 		local t = os.clock()
-		local ready = menuButton.Visible and EventRules.ReadyDoors(EVENT, opened(), today()) > 0
+		local ready = menuButton.Visible and EventRules.ReadyDoors(EVENT, opened(), today()) > 0 and ClientState.TutorialDone()
 		bubble.Visible = ready
 		if ready then
 			ShowcaseKit.BobAlert(bubble, 2.6)

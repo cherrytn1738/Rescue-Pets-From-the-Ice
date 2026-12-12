@@ -35,7 +35,6 @@ local Workspace = game:GetService("Workspace")
 
 local Audio = require(ReplicatedStorage.Audio)
 local CreatureConfig = require(ReplicatedStorage.CreatureConfig)
-local GameConfig = require(ReplicatedStorage.GameConfig)
 local LayerConfig = require(ReplicatedStorage.LayerConfig)
 local MapConfig = require(ReplicatedStorage.MapConfig)
 local NumberFormat = require(ReplicatedStorage.NumberFormat)
@@ -156,13 +155,11 @@ local shopAlerts = {
 	Build = { alert = ShowcaseKit.Alert(grid:WaitForChild("BuildButton"), "NewBubble", "Red"), window = "BuildWindow", seen = {}, keys = {} },
 	Upgrades = { alert = ShowcaseKit.Alert(grid:WaitForChild("UpgradesButton"), "NewBubble", "Red"), window = "UpgradesWindow", seen = {}, keys = {} },
 }
-local tutorialDone = false
 local function windowShown(name: string): boolean
 	local gui = localPlayer.PlayerGui:FindFirstChild(name)
 	return gui ~= nil and gui:IsA("ScreenGui") and gui.Enabled
 end
 ClientState.Changed(function(data)
-	tutorialDone = data ~= nil and (data.TutorialStep or GameConfig.Tutorial.Done) >= GameConfig.Tutorial.Done
 	for which, entry in shopAlerts do
 		entry.keys = ShopAlertRules.Keys(data, which)
 	end
@@ -696,7 +693,7 @@ RunService.RenderStepped:Connect(function(dt)
 		if windowShown(entry.window) then
 			ShopAlertRules.See(entry.keys, entry.seen)
 		end
-		local show = tutorialDone and ShopAlertRules.Fresh(entry.keys, entry.seen)
+		local show = ClientState.TutorialDone() and ShopAlertRules.Fresh(entry.keys, entry.seen)
 		entry.alert.Visible = show
 		if show then
 			ShowcaseKit.BobAlert(entry.alert, 0.9)

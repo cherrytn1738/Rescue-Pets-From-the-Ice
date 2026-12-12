@@ -69,8 +69,9 @@ return {
 
 	-- The tutorial (TutorialService, TutorialGuide.client; docs/GAME_DESIGN.md "UI and controls"): 1 tap the ice, 2 build
 	-- an Ice Pick Post, 3 free a creature, 4 equip the pet, 5 buy a better tool (Tool: the Stone Hammer, in UPGRADES),
-	-- 6 done (Done). While it isn't done, the HUD keeps its menu alerts (BUILD, UPGRADES, DAILY, ADVENT) hidden.
-	Tutorial = { Done = 6, ToolStep = 5, Tool = "Tool2" },
+	-- 6 done (Done). While it isn't done, the HUD keeps its menu alerts (BUILD, UPGRADES, DAILY, ADVENT) hidden, and the
+	-- Shatter Now offer waits ShatterOfferAfter seconds more once it ends in the session (its first blocks are quick).
+	Tutorial = { Done = 6, ToolStep = 5, Tool = "Tool2", ShatterOfferAfter = 180 },
 
 	-- The plaza leaderboards (OrderedDataStore). Crystals are stored as floor(log10(total) * 1000)
 	-- (OrderedDataStore holds whole numbers up to about 9e18); rebirths and rescues as they are. Studio

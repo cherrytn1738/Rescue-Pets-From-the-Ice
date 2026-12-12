@@ -683,7 +683,7 @@ local lastCountdown = 0
 RunService.RenderStepped:Connect(function()
 	local t = os.clock()
 	local shown = view()
-	bubble.Visible = shown.Ready ~= nil
+	bubble.Visible = shown.Ready ~= nil and ClientState.TutorialDone() -- (none during the tutorial: it lights what to press)
 	if bubble.Visible then
 		ShowcaseKit.BobAlert(bubble, 0.9)
 	end

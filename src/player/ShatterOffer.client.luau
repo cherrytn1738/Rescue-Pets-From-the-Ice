@@ -209,8 +209,9 @@ RunService.RenderStepped:Connect(function()
 	-- (typeof: an error "index boolean" was seen twice at join in a streaming test; never index a non-Instance)
 	local present = typeof(block) == "Instance" and block:GetAttribute("Present") == true
 	local data = ClientState.Data()
-	local tutorialDone = data ~= nil and (data.TutorialStep or GameConfig.Tutorial.Done) >= GameConfig.Tutorial.Done
-	holder.Visible = present and tutorialDone and inOwnPlot(index) and not UIKit.AnyWindowOpen()
+	-- (not during the tutorial, nor in the first minutes after it: a new player's blocks still break in seconds)
+	local tutorialDone = ClientState.TutorialDone() and ClientState.TutorialDoneFor() >= GameConfig.Tutorial.ShatterOfferAfter
+	holder.Visible = data ~= nil and present and tutorialDone and inOwnPlot(index) and not UIKit.AnyWindowOpen()
 	if not holder.Visible then
 		return
 	end

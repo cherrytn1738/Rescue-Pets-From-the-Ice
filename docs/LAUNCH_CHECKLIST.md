@@ -53,7 +53,7 @@ Every step you do by hand to launch Rescue Pets From the Ice, in order. Tick eac
 - [ ] Double Welcome Back is sold only on the Welcome Back screen (not in the shop): check it once in a live server after being away (the x2 button with its 19 Robux badge, then Claim!).
 - [ ] Look at each item on the Creator Hub (Monetization > Passes / Developer Products): name, description, price, icon and On Sale as you want them. The script is safe to re-run; it never makes duplicates.
 - [ ] VIP gives +20% crystals and the gold name tag (the VIP lounge was removed on 2026-11-29): check both once in Play.
-- [ ] The Shatter Now offer stays hidden until a player has finished the tutorial (2026-12-01): see it appear after "Tutorial done!" once.
+- [ ] The Shatter Now offer stays hidden until a player has finished the tutorial and 3 more minutes have passed (2026-12-11): see it appear about 3 minutes after "Tutorial done!" once.
 - [x] Prices set from the research in `OVERNIGHT_FINAL_REPORT.md` (Phase 4), on Roblox through `tools/create_products.py` (2x Crystals 349, Auto Pick 199, Extra Pet Slot 399, Pet Squad 699, Crystal Sack 99, Shatter Now 29, gift twins the same). To change a price later: edit the table in `docs/ROBUX_PRODUCTS.md` and `ExpectedPrice` in `MonetizationConfig.luau`, run `python tools/create_products.py --dry-run`, then without `--dry-run`, then Play and check PriceCheck shows 0 problems.
 - [ ] Studio note: your account owns every pass, so a solo Play is not a normal player. Turn on F2 > Testing switches > "Ignore owned passes" (`StudioIgnoreOwnedPasses`) to play without them, or use a test player (Test > Clients and Servers). Remove the attribute before saving the place.
 
