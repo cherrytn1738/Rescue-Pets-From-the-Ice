@@ -13,7 +13,6 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local MapConfig = require(ReplicatedStorage:WaitForChild("MapConfig"))
-local UIKit = require(ReplicatedStorage:WaitForChild("UIKit"))
 local IceBlocks = require(script.Parent:WaitForChild("IceBlocks"))
 
 local player = Players.LocalPlayer
@@ -61,14 +60,15 @@ local function behind(root: BasePart)
 	camera.CFrame = CFrame.lookAt(root.Position - look * 16 + Vector3.new(0, 7, 0), root.Position + look * 6)
 end
 
--- Touch screens (phones): the HUD's block bar sits at the top and PLOT at the bottom, with little screen between, so the
--- view from behind() put the bar over the top of the ice block and hid the creature in it. After arriving home, the
+-- Every screen (phones first; PC and gamepad since 2026-12-11, where the avatar stood in front of the frozen creature):
+-- the HUD's block bar sits at the top and PLOT at the bottom, so the view from behind() put the bar over the top of the
+-- ice block, and the avatar over the creature in it. After arriving home, the
 -- camera turns and zooms (the closest zoom that works, so the block is as big as it can be) so the whole block, the
 -- creature in it, sits between the bar's bottom and PLOT's top, with the avatar's head below the creature. Roblox's
 -- camera always keeps the avatar's head at the screen's centre, which is above that free band's middle, so the camera
 -- may also look a little above the head (Humanoid.CameraOffset, up to MaxLift) to let the avatar sit lower on screen;
 -- that lift eases back to nothing once the player walks away from where they arrived. Roblox's own camera keeps the
--- pitch and zoom until the player moves it. PC (no touch layout) is unchanged.
+-- pitch and zoom until the player moves it.
 local FRAME = {
 	Margin = 6, -- pixels kept clear under the bar and above PLOT
 	RoomAbovePlot = 0.06, -- and this share of the band between them, kept free above PLOT
@@ -316,9 +316,6 @@ end
 
 local framing = 0
 local function frameBlock(character: Model, root: BasePart)
-	if not UIKit.TouchLayout() then
-		return
-	end
 	framing += 1
 	local mine = framing
 	local current = character:FindFirstChildOfClass("Humanoid")
@@ -374,7 +371,7 @@ local function frameBlock(character: Model, root: BasePart)
 	end
 end
 
--- Touch screens: your own plot's entrance arch (and its Christmas lights) fades while the camera is at or past it and
+-- Your own plot's entrance arch (and its Christmas lights) fades while the camera is at or past it and
 -- you're in your plot, so its beam and the long icicles in its middle never hang across your ice (the framing above
 -- often puts the camera just outside the arch). The arch's meshes can't be raycast (CanQuery off), so it goes by the
 -- camera's place: plot space +Z is the open front, the arch stands on its edge (MapConfig.PlotSize / 2).
@@ -402,7 +399,7 @@ RunService.RenderStepped:Connect(function(dt)
 	local index = player:GetAttribute("PlotIndex")
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	local want = 0
-	if typeof(index) == "number" and root and UIKit.TouchLayout() then
+	if typeof(index) == "number" and root then
 		local plotFrame = MapConfig.PlotCFrame(index)
 		local edge = MapConfig.PlotSize / 2
 		local camera = plotFrame:PointToObjectSpace(Workspace.CurrentCamera.CFrame.Position)
