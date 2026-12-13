@@ -4,12 +4,13 @@
 
 Reads store-assets/launch/thumb_parts/free_me_raw.png (1920x1080, rendered by stage_free_me.py in Blender), lays the
 avatar over its left edge (free_me_avatar_colour.png and free_me_avatar_alpha.png, shot in Studio by
-stage_free_me_avatar.py: AVATAR_SCALE times his size there, the hammer's head at HAMMER_AT, just short of the block's
-front-left edge where the cracks start) and writes:
+stage_free_me_avatar.py: AVATAR_SCALE times his size there, the point where his hammer meets the ice put on the strike
+the render marks, free_me_strike.json: the chipped dent at the block's lower-left front corner) and writes:
   store-assets/launch/thumb_free_me.png          the thumbnail: a light grade (a touch more saturation and contrast, a
                                                  soft vignette at the corners), under 3 MB
   store-assets/launch/thumb_free_me_preview.png  the size of a phone's game tile (400x225), to check it still reads
-  store-assets/launch/thumb_free_me_sheet.png    the first pass (thumb_free_me_v1.png) and this one side by side, next to
+  store-assets/launch/thumb_free_me_sheet.png    the earlier passes (thumb_free_me_v1.png, thumb_free_me_v2.png) and this
+                                                 one side by side, next to
                                                  thumb_odds_titan.png and thumb_tiers.png, full size above, the
                                                  phone-tile size below
 """
@@ -24,12 +25,15 @@ LAUNCH = os.path.dirname(HERE)
 RAW = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "free_me_raw.png")
 AVATAR = os.path.join(HERE, "free_me_avatar_colour.png"), os.path.join(HERE, "free_me_avatar_alpha.png")
 AVATAR_INFO = os.path.join(HERE, "free_me_avatar.json")  # (where his hammer's head landed in the Studio shot)
-AVATAR_SCALE = 2.0
-HAMMER_AT = (790, 430)  # where the hammer's head goes in the thumbnail
+STRIKE = os.path.join(HERE, "free_me_strike.json")  # (where the strike landed in the render)
+AVATAR_SCALE = 1.8
+CLEAN_EDGE = (0.2, 0.7)  # his matte's soft edge tightened to this alpha range (left of the hammer's head only: a faint warm
+                         # glow from the Studio lights hung round his hair and hands; the comet tail keeps its soft glow)
 OUT = os.path.join(LAUNCH, "thumb_free_me.png")
 PREVIEW = os.path.join(LAUNCH, "thumb_free_me_preview.png")
 SHEET = os.path.join(LAUNCH, "thumb_free_me_sheet.png")
-V1 = os.path.join(LAUNCH, "thumb_free_me_v1.png")
+EARLIER = [("thumb_free_me_v1", os.path.join(LAUNCH, "thumb_free_me_v1.png")),
+           ("thumb_free_me_v2", os.path.join(LAUNCH, "thumb_free_me_v2.png"))]
 OTHERS = [("thumb_odds_titan", os.path.join(LAUNCH, "thumb_odds_titan.png")), ("thumb_tiers", os.path.join(LAUNCH, "thumb_tiers.png"))]
 
 SATURATION, CONTRAST = 1.12, 1.05
@@ -65,8 +69,17 @@ def add_avatar(image):
     info = json.load(open(AVATAR_INFO, encoding="utf-8"))
     size = (round(colour.width * AVATAR_SCALE), round(colour.height * AVATAR_SCALE))
     colour, alpha = colour.resize(size, Image.LANCZOS), alpha.resize(size, Image.LANCZOS)
-    hx, hy = info["hammerHead"]
-    at = (round(HAMMER_AT[0] - hx * AVATAR_SCALE), round(HAMMER_AT[1] - hy * AVATAR_SCALE))
+    hx, hy = info["strike"]
+    tx, ty = json.load(open(STRIKE, encoding="utf-8"))["strike"]
+    at = (round(tx - hx * AVATAR_SCALE), round(ty - hy * AVATAR_SCALE))
+    # the edge: the colour is premultiplied (shot on black), so tightening alpha scales the colour with it
+    a0 = np.asarray(alpha).astype(np.float32) / 255
+    tight = np.clip((a0 - CLEAN_EDGE[0]) / (CLEAN_EDGE[1] - CLEAN_EDGE[0]), 0, 1)
+    head_x = round(info["headMid"][0] * AVATAR_SCALE)
+    tight[:, head_x:] = a0[:, head_x:]
+    rgb = np.asarray(colour).astype(np.float32) * (tight / np.maximum(a0, 1e-3))[..., None]
+    colour = Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8))
+    alpha = Image.fromarray((tight * 255 + 0.5).astype(np.uint8))
     layer_c, layer_a = Image.new("RGB", image.size), Image.new("L", image.size)
     layer_c.paste(colour, at)
     layer_a.paste(alpha, at)
@@ -99,7 +112,7 @@ def main():
     preview.save(PREVIEW, optimize=True)
     print(f"{PREVIEW}: {PREVIEW_SIZE[0]}x{PREVIEW_SIZE[1]}")
 
-    pictures = [("thumb_free_me_v1", Image.open(V1).convert("RGB")), ("thumb_free_me (v2)", image)] + [(name, Image.open(path).convert("RGB")) for name, path in OTHERS]
+    pictures = [(name, Image.open(path).convert("RGB")) for name, path in EARLIER] + [("thumb_free_me (v3)", image)] + [(name, Image.open(path).convert("RGB")) for name, path in OTHERS]
     big_w, gap, label_h = 640, 24, 40
     big_h = big_w * 9 // 16
     small_h = PREVIEW_SIZE[1]

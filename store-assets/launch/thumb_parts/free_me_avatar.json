@@ -1,26 +1,34 @@
 {
+ "strike": [
+  1207,
+  695
+ ],
+ "hammerHead": [
+  1124,
+  626
+ ],
+ "head": [
+  979,
+  615
+ ],
+ "grip": [
+  991,
+  751
+ ],
  "clothes": [
   true,
   true
  ],
- "hammerHead": [
-  1147,
-  519
- ],
- "head": [
-  966,
-  606
- ],
- "faceDecal": true,
  "accessories": [
   "Pal Hair"
+ ],
+ "faceDecal": true,
+ "headMid": [
+  1147,
+  632
  ],
  "feet": [
   960,
   890
- ],
- "grip": [
-  1010,
-  656
  ]
 }

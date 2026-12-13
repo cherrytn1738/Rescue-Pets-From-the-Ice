@@ -4,8 +4,8 @@
 # PetBuild data comes from; PET picks another), the snowy pines (store-assets/scenery/Pines.fbx) and the world dressing's
 # snow mound (DressingMound). The avatar isn't here: he is shot in Studio from Roblox's own default items
 # (stage_free_me_avatar.py) and laid over the left edge by compose_free_me.py. Drawn here for the picture only: thin
-# gold-white cracks branching from where his hammer strikes (the block's front-left), warm light spilling from them,
-# and chunky ice shards flying off the impact.
+# gold-white cracks from where his hammer lands (the block's lower-left front corner), warm light spilling from them,
+# a chipped dent and chunky ice shards popping out of it.
 # Run in the live Blender through the Blender MCP (a scene of its own, "FreeMe"; the file's other scenes untouched):
 #   REPO = r"...RescuePetsFromTheIce"; QUICK = True; exec(open(REPO + r"\store-assets\launch\thumb_parts\stage_free_me.py").read())
 # QUICK renders 960x540 to the scratch path RENDER_TO; otherwise 1920x1080 to thumb_parts/free_me_raw.png
@@ -27,7 +27,7 @@ SNOW = (0.80, 0.88, 1.00)
 CRACK = (1.00, 0.80, 0.46)           # the cracks' core: gold-white (the Standard view clips it toward white)
 CRACK_STRENGTH = 2.0  # (green and red clip, blue just under: a gold-white core; the halo and bloom carry the gold)
 HALO, HALO_STRENGTH, HALO_ALPHA, HALO_WIDTH = (1.00, 0.36, 0.04), 1.5, 0.45, 4.0  # the soft gold glow round each crack
-CRACK_WIDTH = 0.06                  # studs: a main crack's radius at its start (its branches thinner, every crack tapering)
+CRACK_WIDTH = 0.068                  # studs: a main crack's radius at its start (its branches thinner, every crack tapering)
 CRACK_GLOW = (1.00, 0.56, 0.20)      # the warm light the cracks spill on the ice and the bunny
 ICE_TINT = (0.20, 0.55, 1.00)
 BLOCK_AT = Vector((5.0, 0.0, 0.0))   # the block's ground middle (studs)
@@ -37,13 +37,18 @@ PET_TILT = {"SealPup": 34.0}.get(PET, 4.0)  # degrees its head is raised
 PET_TURN = -12.0                     # degrees about the vertical (its face towards the camera)
 PET_OFFSET = Vector((0.3, 0.0, 0.5))  # from the block's ground middle (y: set so its face touches the front)
 PET_GAP = 0.3                        # studs between its face and the ice's front face
-FACE_CLEAR = (3.4, 2.7, 0.0)         # the cracks stop at this oval round its face: half width, half height, raised by
+FACE_CLEAR = (3.4, 2.7, 0.0)         # its face (where the shell clears): half width, half height, raised by
 FACE_CLEAR_ICE = (2.2, 5.5)          # the shell turns clear from this far from its face (studs) to this far
-IMPACTS = [  # where the hammer strikes: (face, across, up as a share of the height, main cracks, their length)
-    ("front", 0.7, 0.62, 4, 7.5),    # (front: studs in from the left edge; left: studs back from the front edge)
-    ("front", 0.35, 0.32, 3, 6.0),
-    ("left", 0.9, 0.5, 3, 3.5),
+STRIKE = (0.4, 5.0)                  # where the hammer lands: studs in from the block's left edge, studs up (its
+                                     # lower-left front corner, clear of the bunny); the composite puts his blow here
+CRACK_FANS = [  # the cracks from the strike: (face, degrees: 0 along the face away from the corner, 90 up; length)
+    ("front", -96, 5.5), ("front", -68, 5.0), ("front", -38, 3.2), ("front", -8, 2.6), ("front", 24, 2.6),
+    ("front", 58, 3.0), ("front", 140, 1.2), ("front", -135, 1.6),
+    ("left", 70, 7.0), ("left", 30, 6.0), ("left", -15, 4.5), ("left", 110, 3.0),
 ]
+EDGE_STRIP = 0.34                    # studs along the block's left edge the cracks may climb, beside the bunny's earmuff
+PET_MASK_CELL, PET_MASK_GROW = 0.25, 1  # the cracks keep off the bunny: its outline on the front face, cells of this
+                                        # many studs, grown by this many cells
 SEED = 11
 CAMERA_AT, CAMERA_LOOK = Vector((-1.5, -44.0, 7.0)), Vector((0.9, 0.0, 9.0))
 LENS = 50
@@ -277,8 +282,26 @@ zs = [(shell.matrix_world @ v.co).z for v in shell.data.vertices]
 X0, X1, Z0, Z1 = min(xs), max(xs), min(zs), max(zs)
 print("block", round(X0, 2), round(X1, 2), "front", round(shell_front, 2), "height", round(Z0, 2), round(Z1, 2), "face", tuple(round(v, 2) for v in head))
 
-# the cracks: thin glowing lines branching from each impact across the face it struck, tapering, never across the
-# pet's face; each a curve of tapering radius (the bloom below gives each its soft glow)
+# the bunny's outline seen from the camera, on the front face: the cracks never cross it
+cam_at = CAMERA_AT
+mask = set()
+evaluated = pet.evaluated_get(bpy.context.evaluated_depsgraph_get())
+pet_mesh = evaluated.to_mesh()
+for poly in pet_mesh.polygons:
+    us, vs = [], []
+    for i in poly.vertices:
+        w = pet.matrix_world @ pet_mesh.vertices[i].co
+        k = (shell_front - cam_at.y) / max(0.01, w.y - cam_at.y)  # (along the ray from the camera to the front face)
+        us.append(cam_at.x + (w.x - cam_at.x) * k)
+        vs.append(cam_at.z + (w.z - cam_at.z) * k)
+    for cu in range(math.floor(min(us) / PET_MASK_CELL) - PET_MASK_GROW, math.floor(max(us) / PET_MASK_CELL) + PET_MASK_GROW + 1):
+        for cv in range(math.floor(min(vs) / PET_MASK_CELL) - PET_MASK_GROW, math.floor(max(vs) / PET_MASK_CELL) + PET_MASK_GROW + 1):
+            mask.add((cu, cv))
+evaluated.to_mesh_clear()
+
+# the cracks: thin, straight, angular lines from the strike (cracked ice, not lightning), kinked now and then and
+# branching off at sharp angles, tapering; each a curve of tapering radius (the halo and the bloom below give each
+# its soft glow)
 cc = coll("FM_Cracks")
 clear(cc)
 for c in list(bpy.data.curves):
@@ -295,49 +318,57 @@ def on_face(face, u, v):
 
 
 def allowed(face, u, v):
-    if v < Z0 + MARGIN or v > Z1 - 1.4:  # (not into the snow cap's lip)
+    if v < Z0 + 0.3 or v > Z1 - 1.4:  # (not into the snow cap's lip)
         return False
     if face == "front":
-        if u < X0 + 0.15 or u > X1 - MARGIN:
+        if u < X0 + 0.12 or u > X1 - MARGIN:
             return False
-        dx, dz = (u - FACE_AT.location.x) / FACE_CLEAR[0], (v - FACE_AT.location.z) / FACE_CLEAR[1]
-        return dx * dx + dz * dz > 1.0
-    return 0.15 < u < (-shell_front * 2) - MARGIN
+        if u < X0 + EDGE_STRIP and v < FACE_AT.location.z - FACE_CLEAR[1] * 0.5:  # (the strip along its left edge, below
+            return True                                                          # its face: beside the earmuff)
+        return (math.floor(u / PET_MASK_CELL), math.floor(v / PET_MASK_CELL)) not in mask
+    return 0.12 < u < (-shell_front * 2) - MARGIN
 
 
 lines = []
 
 
-def grow(face, u, v, angle, length, width, depth):
+def grow(face, u, v, angle, length, width, depth, kink=0.5, keep=0.55):
     pts, widths = [(u, v)], [width]
-    walked = 0.0
+    walked, heading = 0.0, angle
     while walked < length:
-        step = rnd.uniform(0.45, 0.9)
-        angle += rnd.uniform(-0.38, 0.38)
-        nu, nv = u + math.cos(angle) * step, v + math.sin(angle) * step
+        step = rnd.uniform(0.7, 1.4)
+        if rnd.random() < 0.4:  # a kink
+            heading += rnd.choice((-1, 1)) * rnd.uniform(kink / 2, kink)
+        heading = angle + max(-keep, min(keep, heading - angle))  # (it keeps its way)
+        nu, nv = u + math.cos(heading) * step, v + math.sin(heading) * step
         if not allowed(face, nu, nv):
-            break
+            step *= 0.4
+            nu, nv = u + math.cos(heading) * step, v + math.sin(heading) * step
+            if not allowed(face, nu, nv):
+                break
         u, v = nu, nv
         walked += step
         pts.append((u, v))
-        widths.append(width * max(0.22, 1 - 0.8 * walked / length))
-        if depth < 3 and rnd.random() < 0.26:
-            grow(face, u, v, angle + rnd.choice((-1, 1)) * rnd.uniform(0.45, 1.0), (length - walked) * rnd.uniform(0.35, 0.7),
-                 widths[-1] * 0.75, depth + 1)
+        widths.append(width * max(0.25, 1 - 0.75 * walked / length))
+        if depth < 2 and rnd.random() < 0.32:
+            grow(face, u, v, heading + rnd.choice((-1, 1)) * rnd.uniform(0.6, 1.1), (length - walked) * rnd.uniform(0.3, 0.55),
+                 widths[-1] * 0.7, depth + 1)
     if len(pts) > 1:
         lines.append((face, pts, widths))
 
 
-impact_points = []
-for face, across, up, count, length in IMPACTS:
-    v0 = Z0 + (Z1 - Z0) * up
-    u0 = X0 + across if face == "front" else across
-    impact_points.append(on_face(face, u0, v0))
-    for i in range(count):  # the main cracks, fanned away from the edge it was struck near
-        base = -1.5 + 3.0 * (i + rnd.uniform(0.3, 0.7)) / count
-        grow(face, u0, v0, base, length * rnd.uniform(0.6, 1.15), CRACK_WIDTH, 0)
-    for i in range(4):  # the star round the strike
-        grow(face, u0, v0, rnd.uniform(0, math.tau), rnd.uniform(0.5, 1.2), CRACK_WIDTH * 0.8, 2)
+strike_u, strike_v = X0 + STRIKE[0], Z0 + STRIKE[1]
+strike_at = on_face("front", strike_u, strike_v)
+for face, degrees, length in CRACK_FANS:
+    if face == "front":
+        grow("front", strike_u, strike_v, math.radians(degrees), length, CRACK_WIDTH, 0, kink=0.4, keep=0.3)
+    else:  # (round the corner: from the left edge at the strike's height, back along the side)
+        grow("left", 0.12, strike_v + rnd.uniform(-0.2, 0.2), math.radians(degrees), length, CRACK_WIDTH * 0.85, 0)
+# (the long crack up its left edge, beside the bunny, nearly straight)
+grow("front", X0 + EDGE_STRIP * 0.5, strike_v + 0.4, math.radians(90), 9.0, CRACK_WIDTH, 1, kink=0.1, keep=0.06)
+# (a short spray round the strike)
+for i in range(3):
+    grow("front", strike_u, strike_v, math.radians(-120 + 240 * (i + 0.5) / 3) + 0.3, rnd.uniform(0.4, 0.6), CRACK_WIDTH * 0.8, 2)
 
 curve = bpy.data.curves.new("FM_CrackLines", "CURVE")
 curve.dimensions = "3D"
@@ -372,7 +403,7 @@ halo_curve.materials.clear()
 halo_curve.materials.append(HALO_MAT)
 halo_obj = bpy.data.objects.new("FM_CrackHalo", halo_curve)
 cc.objects.link(halo_obj)
-print("cracks", len(lines))
+print("cracks", len(lines), "mask cells", len(mask))
 
 # chunky shards flying off the strikes: convex lumps of ice, faceted so their faces catch the sun and the crack light
 sc_ = coll("FM_Shards")
@@ -394,12 +425,16 @@ l.new(glow.outputs["Result"], b.inputs["Emission Strength"])
 b.inputs["Emission Color"].default_value = (0.75, 0.90, 1.00, 1)
 l.new(b.outputs[0], out_node(n).inputs["Surface"])
 SHARD.surface_render_method = "BLENDED"
-SHARD_SPOTS = [  # (which impact, offset from it, size, its spin seed)
-    (0, Vector((-1.4, -2.6, 2.6)), 0.95, 1), (0, Vector((-3.2, -4.6, 4.4)), 0.7, 2), (0, Vector((0.6, -3.6, 4.0)), 0.55, 3),
-    (0, Vector((-2.6, -1.8, -1.9)), 0.6, 4), (1, Vector((-1.8, -3.0, -1.6)), 0.65, 5), (1, Vector((-0.6, -5.0, 1.0)), 0.42, 6),
-    (0, Vector((-4.6, -6.2, 1.4)), 0.38, 7), (2, Vector((-2.4, -1.0, 2.8)), 0.5, 8), (0, Vector((1.6, -6.4, 5.6)), 0.32, 9),
+SHARD_SPOTS = [  # (offset from the strike, size, its spin seed): popping out of the dent, toward the camera and aside
+    (Vector((1.3, -1.6, -0.7)), 0.55, 1), (Vector((2.3, -2.6, 0.3)), 0.42, 2), (Vector((0.7, -3.2, -1.7)), 0.4, 3),
+    (Vector((-0.1, -2.4, -2.0)), 0.36, 4), (Vector((1.9, -1.3, -1.9)), 0.34, 5), (Vector((3.0, -3.6, 1.2)), 0.3, 6),
 ]
-for i, (which, offset, size, seed) in enumerate(SHARD_SPOTS):
+DENT_CHIPS = 8  # the chipped dent: lumps of crushed ice half sunk into the face round the strike
+for i in range(DENT_CHIPS):
+    a = math.tau * (i + 0.3) / DENT_CHIPS
+    reach = 0.3 + 0.25 * ((i * 7) % 3) / 2
+    SHARD_SPOTS.append((Vector((math.cos(a) * reach, 0.12, math.sin(a) * reach * 0.8)), 0.16 + 0.05 * (i % 3), 20 + i))
+for i, (offset, size, seed) in enumerate(SHARD_SPOTS):
     r2 = random.Random(seed * 97)
     bm = bmesh.new()
     stretch = Vector((r2.uniform(1.1, 1.7), r2.uniform(0.6, 0.9), r2.uniform(0.8, 1.2)))
@@ -413,11 +448,39 @@ for i, (which, offset, size, seed) in enumerate(SHARD_SPOTS):
     bm.free()
     obj = bpy.data.objects.new("FM_Shard%d" % i, mesh)
     obj.data.materials.append(SHARD)
-    obj.location = impact_points[which] + offset
+    obj.location = strike_at + offset
     obj.rotation_euler = Euler((r2.uniform(0, 6.3), r2.uniform(0, 6.3), r2.uniform(0, 6.3)))
     bev = obj.modifiers.new("Bevel", "BEVEL")
     bev.width, bev.segments = 0.035 * size / 0.6, 1
     sc_.objects.link(obj)
+# the dent's crushed frost (a ragged white patch on the face) and its hot middle
+DENT, n, l = node_mat("FM_Dent")
+b = n.new("ShaderNodeBsdfPrincipled")
+b.inputs["Base Color"].default_value = (0.86, 0.93, 1.00, 1)
+b.inputs["Roughness"].default_value = 0.45
+b.inputs["Alpha"].default_value = 0.85
+l.new(b.outputs[0], out_node(n).inputs["Surface"])
+DENT.surface_render_method = "BLENDED"
+bm = bmesh.new()
+r3 = random.Random(5)
+ring = [bm.verts.new((math.cos(a) * r, 0, math.sin(a) * r * 0.85)) for a, r in
+        ((math.tau * i / 14, r3.uniform(0.38, 0.72)) for i in range(14))]
+bm.faces.new(ring)
+dent_mesh = bpy.data.meshes.new("FM_Dent")
+bm.to_mesh(dent_mesh)
+bm.free()
+dent = bpy.data.objects.new("FM_Dent", dent_mesh)
+dent.data.materials.append(DENT)
+dent.location = strike_at + Vector((0, -0.01, 0))
+sc_.objects.link(dent)
+bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=0.2, location=strike_at + Vector((0, 0.05, 0)))
+core = bpy.context.active_object
+core.name = "FM_DentCore"
+for old in list(core.users_collection):
+    old.objects.unlink(core)
+sc_.objects.link(core)
+core.scale = (1.0, 0.3, 0.85)
+core.data.materials.append(CRACK_MAT)
 for p in pieces:  # (the kit's flat pre-cut pieces: not used)
     bpy.data.objects.remove(p, do_unlink=True)
 
@@ -473,9 +536,8 @@ light("FM_Sun", "SUN", SUN_FROM, SUN_ENERGY, SUN_COLOUR, aim=(0, 0, 0))
 light("FM_SunRim", "AREA", BLOCK_AT + Vector((16, 12, 16)), 9000, (1.0, 0.72, 0.46), size=10, aim=BLOCK_AT + Vector((0, 0, 9)))
 light("FM_RimLeft", "AREA", BLOCK_AT + Vector((-14, 14, 18)), 7000, (0.62, 0.80, 1.0), size=10, aim=BLOCK_AT + Vector((0, 0, 8)))
 light("FM_Fill", "AREA", CAMERA_AT + Vector((-6, 4, 6)), 2600, (0.70, 0.82, 1.0), size=20, aim=BLOCK_AT + Vector((0, 0, 8)))
-for i, at in enumerate(impact_points):  # (just inside the ice behind each strike: the warm spill)
-    inward = Vector((0, 1.2, 0)) if IMPACTS[i][0] == "front" else Vector((1.2, 0.6, 0))
-    light("FM_Crack%d" % i, "POINT", at + inward, 260 if i == 0 else 160, CRACK_GLOW, size=0.8)
+light("FM_Crack0", "POINT", strike_at + Vector((0.4, 1.2, 0.6)), 300, CRACK_GLOW, size=0.8)  # (inside, behind the strike: the warm spill)
+light("FM_Crack1", "POINT", on_face("front", X0 + 0.7, strike_v + 5.5) + Vector((0, 1.0, 0)), 140, CRACK_GLOW, size=0.8)  # (up the cracks)
 light("FM_FaceWarm", "POINT", FACE_AT.location + Vector((-2.6, -1.4, 0.2)), 900, CRACK_GLOW, size=1.5)  # (the crack light on its face)
 light("FM_FaceKey", "SPOT", CAMERA_AT + Vector((4, 12, 8)), 6000, (1.0, 0.88, 0.74), size=2, aim=FACE_AT.location)
 # camera
@@ -529,4 +591,11 @@ tree.links.new(layers.outputs["Image"], add.inputs["A"])
 tree.links.new(glare.outputs["Glare"], add.inputs["B"])
 tree.links.new(add.outputs["Result"], tree.nodes.new("NodeGroupOutput").inputs[0])
 sc.compositing_node_group = tree
+# where the strike lands in the picture (compose_free_me.py lines his blow up on it)
+from bpy_extras.object_utils import world_to_camera_view
+bpy.context.view_layer.update()
+seen = world_to_camera_view(sc, cam, strike_at)
+with open(os.path.join(PARTS, "free_me_strike.json"), "w") as f:
+    json.dump({"strike": [round(seen.x * 1920), round((1 - seen.y) * 1080)]}, f)
+print("strike at", round(seen.x * 1920), round((1 - seen.y) * 1080))
 print("STAGED")

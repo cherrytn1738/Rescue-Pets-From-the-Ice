@@ -1,22 +1,26 @@
 """stage_free_me_avatar.py - the avatar layer of the "Free me!" thumbnail (thumb_free_me.png), shot in Studio.
 
-    python store-assets/launch/thumb_parts/stage_free_me_avatar.py look [OUT.png]   one lit test shot (on the white wall)
-    python store-assets/launch/thumb_parts/stage_free_me_avatar.py matte            the matte: free_me_avatar_colour.png
-                                                                                     and free_me_avatar_alpha.png
-    python store-assets/launch/thumb_parts/stage_free_me_avatar.py clean            everything put back
+    python store-assets/launch/thumb_parts/stage_free_me_avatar.py look [OUT.png] [JSON]  one lit test shot (on the white
+                                                                     wall); JSON overrides numbers of P to try them
+    python store-assets/launch/thumb_parts/stage_free_me_avatar.py matte   the matte: free_me_avatar_colour.png,
+                                                                     free_me_avatar_alpha.png and free_me_avatar.json
+                                                                     (where his head and the hammer's strike landed)
+    python store-assets/launch/thumb_parts/stage_free_me_avatar.py clean   everything put back
 
 Studio open in Edit mode, Studio in front (the Device Simulator is set to hd_1080 at Actual Resolution: native
 1920x1080 captures). Staged with edit_stage.py (Lighting backed up and restored, nothing saved, nothing left behind).
 
 The avatar is Roblox's classic default, built with Players:CreateHumanoidModelFromDescription from Roblox's own free
-catalog items: the default blocky body (no body parts), Pal Hair, the default smile (the head's own face), white skin,
-the Blue and Black Motorcycle Shirt (a black jacket over a blue T-shirt) and the Dark Green Jeans. No Santa hat: on the
-big hair the game's hat covers its top and the hair reads less (HAT = True puts it on). He swings the Comet Hammer
-(ServerStorage.ToolTemplates.Tool16, tier 16, the biggest hammer players can buy), HAMMER_SCALE times its size so it
-reads on a phone tile, both hands on the handle, the head over and ahead of him, coming down toward the ice (to the
-screen's right). He is lit like the scene he joins: a warm low sun from the right (the block's side), a warm rim from
-behind, a cool sky fill from the left. Shot 600 studs up against a black and then a white wall, with and without him:
-alpha = 1 - (Fw - Fb) / (Bw - Bb), colour = the shot on black.
+catalog items: the default blocky body (no body parts), Pal Hair, white skin, the Blue and Black Motorcycle Shirt (a
+black jacket over a blue T-shirt) and the Dark Green Jeans; today's default head is a dynamic head that ignores face
+items, so it is hidden and Roblox's classic head shape (MeshType Head) wears the default smile. No Santa hat: on the
+big hair the game's hat covers its top and the hair reads less (hat = True puts it on). He brings the Comet Hammer
+(ServerStorage.ToolTemplates.Tool16, tier 16, the biggest hammer players can buy) down at its in-game size, both hands
+on the handle, its striking face down and to the right onto the block's lower-left front corner; its comet tail (the
+HeadGlow mesh) is shortened and dimmed (P.tail) so the bunny's face stays the brightest thing in the picture. He is lit
+like the scene he joins: a warm low sun from the right (the block's side), a warm rim from behind, a cool sky fill
+from the left (soft enough that no glow hangs round his hair). Shot 600 studs up against a black and then a white
+wall, with and without him: alpha = 1 - (Fw - Fb) / (Bw - Bb), colour = the shot on black.
 """
 import json, os, sys
 import numpy as np
@@ -37,13 +41,16 @@ P = dict(
     headSize=[2.0, 1.0, 1.0], headScale=[1.2, 1.2, 1.2], headDrop=0.0,  # the classic head (R6's: 2x1x1, mesh x1.25)
     sky=600.0, eyeDist=27.0, eyeH=0.6, fov=38, aimUp=3.0,
     face=[0.35, 0.94],      # his facing: x the camera's right, z toward the camera (then normalised)
-    waist=[-8, 0, 0], neck=[0, 0, 0],
-    rShoulder=[85, 0, -55], rElbow=[15, 0, 0], rWrist=[0, 0, 0],
-    lShoulder=[88, 0, -22], lElbow=[45, 0, 0], lWrist=[0, 0, 0],
+    waist=[-24, 0, 0], neck=[0, 0, 0],
+    rShoulder=[38, 0, -50], rElbow=[8, 0, 0], rWrist=[0, 0, 0],
+    lShoulder=[34, 0, -8], lElbow=[24, 0, 0], lWrist=[0, 0, 0],
     rHip=[-14, 0, 6], lHip=[18, 0, -6], rKnee=[22, 0, 0], lKnee=[8, 0, 0],
-    tool="Tool16", toolScale=1.05, handleLean=62, flip=False, gripSlide=0.0,
-    toolAxis=[0.7, 0.7, 0.05],  # the handle up and to the screen's right (toward the block), the head's face down-right
-    key=[255, 196, 130], keyB=3.2, rim=[255, 170, 90], rimB=9, fill=[150, 190, 255], fillB=1.4,
+    tool="Tool16", toolScale=1.0, handleLean=62, flip=False, gripSlide=0.0,
+    toolAxis=[0.72, 0.68, 0.1],  # the handle up to the screen's right, the head brought down onto the block's corner
+    strikeWant=[1.0, -0.6],   # the striking face: down and to the right (square to the handle), coming down on the ice
+    strikeReach=0.25,          # studs past the head's face: where it meets the ice (the composite puts this on the corner)
+    tail=[0.77, 0.8, 0.3],     # the comet tail: its length, its thickness, its glow (times the template's)
+    key=[255, 196, 130], keyB=2.3, rim=[255, 170, 90], rimB=5, fill=[150, 190, 255], fillB=1.4,
     ambient=[105, 110, 125], brightness=1.2,
 )
 
@@ -146,7 +153,7 @@ local strike = (fwd * math.cos(a) - Vector3.yAxis * math.sin(a)).Unit
 if P.toolAxis then -- (the handle's direction in the camera's terms: right, up, toward the camera; the striking face
 	-- toward the screen's right and down, square to the handle)
 	axis = (right * P.toolAxis[1] + Vector3.yAxis * P.toolAxis[2] + toCam * P.toolAxis[3]).Unit
-	local want = right - Vector3.yAxis * 0.6
+	local want = right * P.strikeWant[1] + Vector3.yAxis * P.strikeWant[2]
 	strike = (want - axis * want:Dot(axis)).Unit
 end
 local xAxis = if P.flip then strike else -strike
@@ -164,7 +171,23 @@ for _, part in template:GetDescendants() do
 		end
 		local rel = handleTemplate.CFrame:ToObjectSpace(part.CFrame)
 		copy.Size = part.Size * s
-		copy.CFrame = handleCF * CFrame.new(rel.Position * s) * rel.Rotation
+		local at = rel.Position
+		if part.Name:match("HeadGlow$") then
+			-- the comet tail (one mesh with the striking face's glow, along the handle's X, the face at its -X end):
+			-- shorter and thinner, its -X end kept on the striking face, and dimmer
+			local k = P.tail
+			local front = at.X - part.Size.X / 2
+			copy.Size = Vector3.new(part.Size.X * k[1], part.Size.Y * k[2], part.Size.Z * k[2]) * s
+			at = Vector3.new(front + part.Size.X * k[1] / 2, at.Y, at.Z)
+			local look = copy:FindFirstChildOfClass("SurfaceAppearance")
+			if look then pcall(function() look.EmissiveStrength = look.EmissiveStrength * k[3] end) end
+		end
+		copy.CFrame = handleCF * CFrame.new(at * s) * rel.Rotation
+		if part.Name:match("T%d+Head$") then
+			-- where the striking face meets the ice: the head's middle, out along the strike past its face
+			report.strike = sp(copy.Position + strike * (part.Size.X * s / 2 + P.strikeReach))
+			report.headMid = sp(copy.Position)
+		end
 		copy.Anchored, copy.CanCollide, copy.CastShadow = true, false, false
 		copy.Parent = hammer
 	end
