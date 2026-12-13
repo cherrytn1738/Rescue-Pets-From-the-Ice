@@ -1,6 +1,7 @@
 """compose_free_me.py - the "Free me!" store thumbnail from its Blender render.
 
     python store-assets/launch/thumb_parts/compose_free_me.py
+    python store-assets/launch/thumb_parts/compose_free_me.py --sheet   (the sheet again from the saved thumbnail)
 
 Reads store-assets/launch/thumb_parts/free_me_raw.png (1920x1080, rendered by stage_free_me.py in Blender), lays the
 avatar over its left edge (free_me_avatar_colour.png and free_me_avatar_alpha.png, shot in Studio by
@@ -9,8 +10,8 @@ the render marks, free_me_strike.json: the chipped dent at the block's lower-lef
   store-assets/launch/thumb_free_me.png          the thumbnail: a light grade (a touch more saturation and contrast, a
                                                  soft vignette at the corners), under 3 MB
   store-assets/launch/thumb_free_me_preview.png  the size of a phone's game tile (400x225), to check it still reads
-  store-assets/launch/thumb_free_me_sheet.png    the earlier passes (thumb_free_me_v1.png, thumb_free_me_v2.png) and this
-                                                 one side by side, next to
+  store-assets/launch/thumb_free_me_sheet.png    the earlier passes (thumb_free_me_v1.png, thumb_free_me_v2.png), this
+                                                 one, the AI version (thumb_free_me_ai.png) side by side, next to
                                                  thumb_odds_titan.png and thumb_tiers.png, full size above, the
                                                  phone-tile size below
 """
@@ -22,7 +23,8 @@ from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 LAUNCH = os.path.dirname(HERE)
-RAW = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "free_me_raw.png")
+SHEET_ONLY = "--sheet" in sys.argv[1:]
+RAW = next((a for a in sys.argv[1:] if a != "--sheet"), None) or os.path.join(HERE, "free_me_raw.png")
 AVATAR = os.path.join(HERE, "free_me_avatar_colour.png"), os.path.join(HERE, "free_me_avatar_alpha.png")
 AVATAR_INFO = os.path.join(HERE, "free_me_avatar.json")  # (where his hammer's head landed in the Studio shot)
 STRIKE = os.path.join(HERE, "free_me_strike.json")  # (where the strike landed in the render)
@@ -34,6 +36,7 @@ PREVIEW = os.path.join(LAUNCH, "thumb_free_me_preview.png")
 SHEET = os.path.join(LAUNCH, "thumb_free_me_sheet.png")
 EARLIER = [("thumb_free_me_v1", os.path.join(LAUNCH, "thumb_free_me_v1.png")),
            ("thumb_free_me_v2", os.path.join(LAUNCH, "thumb_free_me_v2.png"))]
+AFTER = [("thumb_free_me_ai", os.path.join(LAUNCH, "thumb_free_me_ai.png"))]
 OTHERS = [("thumb_odds_titan", os.path.join(LAUNCH, "thumb_odds_titan.png")), ("thumb_tiers", os.path.join(LAUNCH, "thumb_tiers.png"))]
 
 SATURATION, CONTRAST = 1.12, 1.05
@@ -91,6 +94,8 @@ def add_avatar(image):
 
 
 def main():
+    if SHEET_ONLY:
+        return sheet(Image.open(OUT).convert("RGB"))
     if not os.path.exists(RAW):
         sys.exit(f"missing {RAW}: render stage_free_me.py with QUICK = False first")
     image = Image.open(RAW).convert("RGB")
@@ -111,24 +116,28 @@ def main():
     preview = image.resize(PREVIEW_SIZE, Image.LANCZOS)
     preview.save(PREVIEW, optimize=True)
     print(f"{PREVIEW}: {PREVIEW_SIZE[0]}x{PREVIEW_SIZE[1]}")
+    sheet(image)
 
-    pictures = [(name, Image.open(path).convert("RGB")) for name, path in EARLIER] + [("thumb_free_me (v3)", image)] + [(name, Image.open(path).convert("RGB")) for name, path in OTHERS]
+
+def sheet(image):
+    load = lambda entries: [(name, Image.open(path).convert("RGB")) for name, path in entries if os.path.exists(path)]
+    pictures = load(EARLIER) + [("thumb_free_me (v3)", image)] + load(AFTER) + [(name, Image.open(path).convert("RGB")) for name, path in OTHERS]
     big_w, gap, label_h = 640, 24, 40
     big_h = big_w * 9 // 16
     small_h = PREVIEW_SIZE[1]
     width = gap + len(pictures) * (big_w + gap)
     height = gap + label_h + big_h + gap + label_h + small_h + gap
-    sheet = Image.new("RGB", (width, height), (22, 30, 44))
-    draw = ImageDraw.Draw(sheet)
+    out = Image.new("RGB", (width, height), (22, 30, 44))
+    draw = ImageDraw.Draw(out)
     label = font(24)
     for i, (name, picture) in enumerate(pictures):
         x = gap + i * (big_w + gap)
         draw.text((x, gap), name, fill=(235, 242, 255), font=label)
-        sheet.paste(picture.resize((big_w, big_h), Image.LANCZOS), (x, gap + label_h))
+        out.paste(picture.resize((big_w, big_h), Image.LANCZOS), (x, gap + label_h))
         y = gap + label_h + big_h + gap
         draw.text((x, y), "phone tile, 400 px", fill=(170, 185, 210), font=label)
-        sheet.paste(picture.resize(PREVIEW_SIZE, Image.LANCZOS), (x, y + label_h))
-    sheet.save(SHEET, optimize=True)
+        out.paste(picture.resize(PREVIEW_SIZE, Image.LANCZOS), (x, y + label_h))
+    out.save(SHEET, optimize=True)
     print(f"{SHEET}: {width}x{height}")
 
 
