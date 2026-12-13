@@ -305,15 +305,20 @@ local function runShot(n: number, startsAt: number)
 		end
 		return false
 	end
-	-- ...and anywhere else in the world (the plaza's leaderboards, the Hall of Fame's plates): only that line goes
+	-- ...and anywhere else in the world (the plaza's leaderboards, the Hall of Fame's plates), and the debug dummy plots'
+	-- "Dummy N" signs (no real server has them): only that line goes. Again once the dummy plots have arrived.
 	local labelsOff = {}
-	for _, label in Workspace:GetDescendants() do
-		if label:IsA("TextLabel") and label.Visible
-			and (string.find(label.Text, player.Name, 1, true) or string.find(label.Text, player.DisplayName, 1, true)) then
-			label.Visible = false
-			table.insert(labelsOff, label)
+	local function hideLabels()
+		for _, label in Workspace:GetDescendants() do
+			if label:IsA("TextLabel") and label.Visible and (string.find(label.Text, player.Name, 1, true)
+				or string.find(label.Text, player.DisplayName, 1, true) or string.match(label.Text, "^Dummy %d")) then
+				label.Visible = false
+				table.insert(labelsOff, label)
+			end
 		end
 	end
+	hideLabels()
+	at(-VideoShots.Handle + 0.3, hideLabels)
 	for _, holder in { player.Character, plotModel } do
 		for _, gui in if holder then holder:GetDescendants() else {} do
 			local onBoard = gui:IsA("SurfaceGui") and gui.Parent and string.find(gui.Parent.Name, "NameBoard") ~= nil
