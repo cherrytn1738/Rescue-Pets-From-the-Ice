@@ -72,6 +72,7 @@ return function(sources)
 	local overrides, published, forced, rerolls = {}, 0, nil, 0
 	local slotsFromPasses = 0
 	local forcedVariant, held, lookSet, toolTier, dummies, sentHome = nil, false, nil, nil, false, 0
+	local wanderersPublished = 0
 	local fakes = {
 		PlayerData = {
 			Edit = function()
@@ -142,6 +143,9 @@ return function(sources)
 				return true
 			end,
 		},
+		WorldDressing = { PlotPets = { Publish = function()
+			wanderersPublished += 1
+		end } },
 	}
 	fakes.PlayerData.Publish = function() end
 	local fired = {}
@@ -291,6 +295,12 @@ return function(sources)
 		end
 	end
 	check(VideoShots.Get(6).Creature == "SpiritWhale" and VideoShots.Get(6).Variant == "Aurora" and VideoShots.Get(6).Await, "shot 6: a held Aurora Glacier Titan, broken by a real tap")
+	local streakTaps, steady = VideoShots.Get(2).Taps, true
+	for i = 2, #streakTaps do
+		steady = steady and streakTaps[i] - streakTaps[i - 1] > 0.1 and streakTaps[i] - streakTaps[i - 1] < 0.5
+	end
+	check(#streakTaps == 32 and steady and VideoShots.Get(2).Tool == 16,
+		"shot 2: one whole Rhythm Streak cycle (32 taps, never a gap that breaks it, never over 10 a second) with the Comet Hammer")
 	check(VideoShots.Get(3).Reveal == "Quick" and CreatureConfig.Get(VideoShots.Get(3).Creature).Rarity == "Common", "shot 3: a Common's quick reveal")
 
 	data = freshData()
@@ -299,11 +309,13 @@ return function(sources)
 	check(message ~= nil and forced == "SpiritWhale" and forcedVariant == "Aurora" and held, "shot 6 is set up: the Titan with its Aurora variant, held for the tap")
 	check(data.BlockLevel == 400 and data.MaxLayerOpened == 6 and lookSet == "PinkDusk" and sentHome >= 1, "...in the Frozen Core, at dusk, at home")
 	check(data.LuckPotion == 0, "...with no paid boost's timer on screen (the Luck Potion used up for the session)")
+	check(#data.Pets == 1 and data.Pets[1].Uid == "p1" and wanderersPublished >= 1,
+		"...and no pets wandering the plot: the pets not equipped set aside for the session, the plot's list published at once")
 	check(fired[#fired].kind == "VideoShot" and fired[#fired].payload.Shot == 6 and fired[#fired].payload.StartsAt == 1003, "...and it starts on your client 3 s later")
 	VideoService.Shot(me, 4)
 	check(next(data.Buildings) == nil, "shot 4: an empty plot for the Ice Pick Post to rise in")
 	VideoService.Shot(me, 2)
-	check(data.Buildings.IcePickPost == 100 and data.Buildings.SunMirrorTower == 100 and toolTier == 12, "shot 2: the save's own buildings back, the Thunder Hammer in hand")
+	check(data.Buildings.IcePickPost == 100 and data.Buildings.SunMirrorTower == 100 and toolTier == 16, "shot 2: the save's own buildings back, the Comet Hammer in hand")
 	VideoService.Shot(me, 3)
 	check(#data.Equipped == 2 and data.Settings.AutoEquip and data.BookSeen.SnowBunny >= 1, "shot 3: two small pets out, room for the rescued one to join")
 	VideoService.Shot(me, 7)

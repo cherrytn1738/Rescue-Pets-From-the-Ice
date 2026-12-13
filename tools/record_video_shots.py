@@ -29,7 +29,7 @@ SCREEN = (1920, 1080)
 FPS = 60
 # (VideoShots: kept in step with src/replicated/VideoShots.luau, which the take logs also carry)
 COUNTDOWN, TAIL = 3.0, 2.0
-SECONDS = {1: 4.0, 2: 3.4, 3: 3.8, 4: 4.2, 5: 4.8, 6: 16.5, 7: 4.0, 8: 2.6}
+SECONDS = {1: 4.0, 2: 6.6, 3: 3.8, 4: 3.6, 5: 4.8, 6: 16.5, 7: 4.0, 8: 2.6}
 
 user32 = ctypes.windll.user32
 kernel32 = ctypes.windll.kernel32
@@ -236,7 +236,11 @@ def main():
     parser.add_argument("--first-take", type=int, default=1)
     parser.add_argument("--calibrate", action="store_true")
     parser.add_argument("--keep-window", action="store_true", help="leave Studio's window stretched afterwards")
+    parser.add_argument("--raw", default=None, help="the folder for the takes (default store-assets/launch/video/raw)")
     args = parser.parse_args()
+    global RAW
+    if args.raw:
+        RAW = os.path.abspath(args.raw)
     recorder = Recorder()
     keep_awake(True)
     try:

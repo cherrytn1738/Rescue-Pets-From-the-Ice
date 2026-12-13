@@ -35,6 +35,7 @@ local VideoPaths = require(ReplicatedStorage.VideoPaths)
 local VideoShots = require(ReplicatedStorage.VideoShots)
 local ClientState = require(script.Parent:WaitForChild("ClientState"))
 local RescueReveal = require(script.Parent:WaitForChild("RescueReveal"))
+local SwingRules = require(ReplicatedStorage.SwingRules)
 
 local player = Players.LocalPlayer
 local KEEP_SHOWN = { DebugMenu = true, VideoSync = true } -- (the menu's window: F2 still opens it; the sync flash)
@@ -304,6 +305,15 @@ local function runShot(n: number, startsAt: number)
 		end
 		return false
 	end
+	-- ...and anywhere else in the world (the plaza's leaderboards, the Hall of Fame's plates): only that line goes
+	local labelsOff = {}
+	for _, label in Workspace:GetDescendants() do
+		if label:IsA("TextLabel") and label.Visible
+			and (string.find(label.Text, player.Name, 1, true) or string.find(label.Text, player.DisplayName, 1, true)) then
+			label.Visible = false
+			table.insert(labelsOff, label)
+		end
+	end
 	for _, holder in { player.Character, plotModel } do
 		for _, gui in if holder then holder:GetDescendants() else {} do
 			local onBoard = gui:IsA("SurfaceGui") and gui.Parent and string.find(gui.Parent.Name, "NameBoard") ~= nil
@@ -340,9 +350,21 @@ local function runShot(n: number, startsAt: number)
 	end
 	local blockWorld = plotFrame:PointToWorldSpace(blockLocal)
 
+	-- the held tool's strike distance (the server may still be swapping the tool for the shot's: wait for its tier)
+	local function heldTool(): Instance?
+		return player.Character and player.Character:FindFirstChild("IceTool")
+	end
+	local toolWait = 0
+	while shot.Tool and toolWait < 2 and not (heldTool() and heldTool():GetAttribute("Tier") == shot.Tool) do
+		toolWait += task.wait(0.1)
+	end
+	local tool = heldTool()
+	local family, tier = tool and tool:GetAttribute("Family"), tool and tool:GetAttribute("Tier")
+	local strike = SwingRules.StrikeDistance(if type(family) == "string" then family else nil, if type(tier) == "number" then tier else nil)
+
 	-- the character
 	if shot.Character == "Ring" then
-		local spot = plotFrame:PointToWorldSpace(VideoShots.RingSpot(blockSize))
+		local spot = plotFrame:PointToWorldSpace(VideoShots.RingSpot(blockSize, strike))
 		standAt(spot, blockWorld - spot)
 	elseif shot.Character == "Away" then
 		local spot = plotFrame:PointToWorldSpace(VideoShots.Away(n))
@@ -362,7 +384,7 @@ local function runShot(n: number, startsAt: number)
 	local function scripted(t: number): CFrame?
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 		local position, lookAt = VideoShots.Camera(n, t, {
-			Block = blockLocal, BlockSize = blockSize, Pads = pads,
+			Block = blockLocal, BlockSize = blockSize, Pads = pads, Strike = strike,
 			Walker = if root then root.Position else Vector3.zero, Heading = heading,
 		})
 		if not position then
@@ -433,6 +455,9 @@ local function runShot(n: number, startsAt: number)
 		syncGui.Enabled = false
 		for _, gui in namesOff do
 			gui.Enabled = true
+		end
+		for _, label in labelsOff do
+			label.Visible = true
 		end
 		camera.CameraType = Enum.CameraType.Custom
 		camera.FieldOfView = 70

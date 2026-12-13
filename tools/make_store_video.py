@@ -1,6 +1,8 @@
 """make_store_video.py - edits the 30-second store video from the recorded storyboard takes
-(tools/record_video_shots.py -> store-assets/launch/video/raw/) into store-assets/launch/video/store_video_christmas.mp4
-(H.264 High, 1920x1080, 60 fps, CRF 18, AAC 192 kbps, under 30.0 s) and VIDEO_FRAMES.png (6 frames per shot).
+(tools/record_video_shots.py --raw store-assets/launch/video/raw/v2) into
+store-assets/launch/video/store_video_christmas_v2.mp4 (H.264 High, 1920x1080, 60 fps, CRF 18, AAC 192 kbps, under
+30.0 s) and VIDEO_FRAMES_v2.png (6 frames per shot). The Dec 5 version (store_video_christmas.mp4, VIDEO_FRAMES.png, its
+takes in raw/) is kept.
 Re-runnable: the edit is all in the tables below.
 
     python tools/make_store_video.py            (the best take of each shot: where the game ran smoothest)
@@ -30,11 +32,11 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 VIDEO = os.path.join(ROOT, "store-assets", "launch", "video")
-RAW = os.path.join(VIDEO, "raw")
+RAW = os.path.join(VIDEO, "raw", "v2")  # (the Dec 5 takes stay in raw/: tools/record_video_shots.py --raw store-assets/launch/video/raw/v2)
 WORK = os.path.join(RAW, "work")
 AUDIO = os.path.join(ROOT, "store-assets", "audio")
-OUT = os.path.join(VIDEO, "store_video_christmas.mp4")
-SHEET = os.path.join(VIDEO, "VIDEO_FRAMES.png")
+OUT = os.path.join(VIDEO, "store_video_christmas_v2.mp4")
+SHEET = os.path.join(VIDEO, "VIDEO_FRAMES_v2.png")
 FPS = 60
 W, H = 1920, 1080
 RATE = 48000
@@ -53,14 +55,15 @@ END_BEATS = 62.9  # 29.95 s
 # shot -> (first beat, beats, the take's time at the cut in (s from the shot's t = 0), or "auto")
 SHOTS = {
     1: (0, 7, -0.2),
-    2: (7, 6, 0.0),
-    3: (13, 6, -0.15),
-    4: (19, 8, -0.05),
-    5: (27, 7, "auto"),  # the eruption's boom on the bar's second beat (the strikes just before), then the banner
-    6: (34, 19, "auto"),  # segments from the reveal's timeline (shot6_segments)
-    7: (53, 6, 0.0),
+    2: (7, 14, "auto"),  # the Rhythm Streak: its Crescendo on the shot's 11th beat, ~1.9 s left for the x3 and the big number
+    3: (21, 6, -0.15),
+    4: (27, 6, -0.05),
+    5: (33, 6, "auto"),  # the eruption's boom on the bar's second beat (the strikes just before), then the banner
+    6: (39, 16, "auto"),  # segments from the reveal's timeline (shot6_segments)
+    7: (55, 4, 0.4),
     8: (59, END_BEATS - 59, 1.2),  # a still
 }
+CRESCENDO_SOUND, CRESCENDO_BEAT = "CrescendoBloom", 10  # (shot 2: the Crescendo's sound, on this beat of the shot)
 OVERLAYS = {1: "Break the ice", 3: "Rescue the creatures inside", 4: "Build and evolve"}
 TITLE = "Rescue Pets From the Ice"
 FONT = (glob.glob(os.path.join(os.environ.get("LOCALAPPDATA", ""), "Roblox", "Versions", "*", "content", "fonts", "FredokaOne-Regular.ttf"))
@@ -179,10 +182,10 @@ def shot6_segments(take, beats):
     begin = take.t_of(line_mark["At"])
     line = line_mark["Data"]["Line"]
     tap = take.t_of(take.marks("Tap")[0]["At"])
-    a = (tap - 0.12, 2 * BEAT)
-    b = (begin + line["Break"] - 0.35, 3 * BEAT)
+    a = (tap - 0.12, 1.5 * BEAT)
+    b = (begin + line["Break"] - 0.35, 2 * BEAT)
     rest = beats * BEAT - a[1] - b[1]
-    c = (begin + line["Tease"] - 0.45, rest)
+    c = (begin + line["NearMiss"] - 0.35, rest)
     slam = begin + line["Slam"]
     leave = begin + line["Leave"]
     print(f"  shot 6: tap {tap:.2f}, break {begin + line['Break']:.2f}, tease {begin + line['Tease']:.2f}, slam {slam:.2f}, "
@@ -203,6 +206,11 @@ def plan(takes):
                 pieces.append((shot, take, t0, seconds, at))
                 at += seconds
             continue
+        if t_in == "auto" and shot == 2:  # the Crescendo on its beat (its taps on the music's grid, so every contact is)
+            blooms = [take.t_of(e["At"]) for e in take.plays() if e.get("Name") == CRESCENDO_SOUND]
+            if not blooms:
+                sys.exit(f"shot 2: no Crescendo in {os.path.basename(take.video)}")
+            t_in = blooms[0] - CRESCENDO_BEAT * BEAT
         if t_in == "auto":  # shot 5: the eruption's boom lands on the second beat
             booms = [take.t_of(e["At"]) for e in take.plays() if e.get("Name") == ERUPT_SOUND and take.t_of(e["At"]) > 0.5]
             t_in = (booms[0] if booms else ERUPT_AT) - BEAT

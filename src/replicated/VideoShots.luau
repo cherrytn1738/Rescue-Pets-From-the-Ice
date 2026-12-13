@@ -8,7 +8,7 @@ Times are seconds from the shot's start (t = 0, Countdown seconds after the acti
 Seconds + Tail, and a white sync flash fills the screen for FlashSeconds at FlashAt (inside the head handle: the editor
 finds it to line the sound log up with the picture, and never uses those frames).
 
-  VideoShots.Shots[n]            the shot's setup: Look (the day-night look), Hud ("Hide", "Game": the game's own HUD
+  VideoShots.Shots[n]            the shot's setup: Look (the day-night look), Wanderers (false: no pets wandering the plot), Hud ("Hide", "Game": the game's own HUD
                                  without the DEBUG/ADMIN buttons, "Moments": only the banners), Fov, Character ("Ring":
                                  at the ring round the ice, facing it; "Away": out of the picture; "Walk": walking From
                                  -> To across the plaza), Creature/Variant (the block), Await (the block waits for the
@@ -17,7 +17,8 @@ finds it to line the sound log up with the picture, and never uses those frames)
   VideoShots.Camera(n, t, at) -> (position, lookAt)   the scripted camera, or nil for "the game's own" (shot 6)
       at: { Block = the block's centre and BlockSize its size, both in plot space (x, z from the ice's centre, +Z toward
       the plaza, y from the ground), Pads = { [building id] = its pad's centre in plot space }, Walker = the walking
-      character's position (world, shot 7), Heading = its walking direction (world) }
+      character's position (world, shot 7), Heading = its walking direction (world), Strike = the held tool's strike
+      distance (SwingRules.StrikeDistance), or nil }
   VideoShots.Space(n)            "Plot" (Camera's points are in plot space) or "World"
   VideoShots.RingSpot(blockSize) the character's spot at the ring (plot space)
 ]]
@@ -31,12 +32,20 @@ VideoShots.FlashSeconds = 0.12
 
 local AWAY = Vector3.new(-26, 0, 48) -- (plot space: behind the scripted cameras, out of the picture)
 
-local function every(from: number, to: number, gap: number): { number }
+-- The video's music ("Jingle Bells", ChristmasPlaza, 126 bpm): shot 2's taps fall on its eighths, then its sixteenths.
+VideoShots.Beat = 60 / 126
+
+-- Shot 2's taps: one full Rhythm Streak cycle (SwingConfig.Streak: 4 x 8 = 32 counted contacts, the 32nd the
+-- Crescendo): the first eight on eighth notes (about 4 a second: single swings), the other 24 on sixteenths (about 8 a
+-- second: the fast chops), so the streak's notes climb the scale on the music's beats.
+local function streakTaps(): { number }
 	local list = {}
-	local t = from
-	while t <= to do
-		table.insert(list, t)
-		t += gap
+	local eighth, sixteenth = VideoShots.Beat / 2, VideoShots.Beat / 4
+	for i = 0, 7 do
+		table.insert(list, i * eighth)
+	end
+	for i = 0, 23 do
+		table.insert(list, 8 * eighth + i * sixteenth)
 	end
 	return list
 end
@@ -49,11 +58,11 @@ VideoShots.Shots = {
 		Cracks = { { 0.3, 0.74 }, { 0.95, 0.5 }, { 1.6, 0.27 }, { 2.25, 0.1 } }, AwaitAt = 2.9,
 	},
 	{
-		Id = "Tapping", Label = "2 Tapping: the Thunder Hammer on the ice (three over-the-shoulder angles, HUD on)",
-		Seconds = 3.4, Look = "Day", Hud = "Game", Fov = 70, Character = "Ring",
+		Id = "Swings", Label = "2 The swings: the Comet Hammer builds a Rhythm Streak up the scale to a Crescendo (HUD on)",
+		Seconds = 6.6, Look = "PinkDusk", Hud = "Game", Fov = 70, Character = "Ring",
 		Creature = "MiniYeti", Variant = "Normal", HpShare = 0.62,
-		Tool = 12, Taps = every(-1.9, 3.4, 0.3),
-		Cuts = { 1.0, 2.0 },
+		Tool = 16, Taps = streakTaps(), Wanderers = false,
+		Cuts = { 1.85, 4.0 },
 	},
 	{
 		Id = "Rescue", Label = "3 A first rescue: a Common's quick reveal, the pet joins the group",
@@ -63,18 +72,18 @@ VideoShots.Shots = {
 	},
 	{
 		Id = "Build", Label = "4 Build and evolve: an Ice Pick Post rises, then Workshop, Frost-tech, Enchanted (orbit)",
-		Seconds = 4.2, Look = "PinkDusk", Hud = "Hide", Fov = 62, Character = "Away", AwayAt = Vector3.new(-34, 0, -26),
-		Building = "IcePickPost", Steps = { { 0.1, 1 }, { 1.05, 10 }, { 2.0, 25 }, { 2.95, 50 } },
+		Seconds = 3.6, Look = "PinkDusk", Hud = "Hide", Fov = 62, Character = "Away", AwayAt = Vector3.new(-34, 0, -26),
+		Building = "IcePickPost", Steps = { { 0.1, 1 }, { 0.85, 10 }, { 1.6, 25 }, { 2.35, 50 } },
 	},
 	{
 		Id = "DarkTower", Label = "5 The dark tower: the Sun Mirror Tower rises as the Eclipse Tower (low angle, tilting up)",
 		Seconds = 4.8, Look = "PinkDusk", Hud = "Moments", Fov = 72, Character = "Away", AwayAt = Vector3.new(-34, 0, 24),
-		Building = "SunMirrorTower", Others = 50, Steps = { { 0, 100 } },
+		Building = "SunMirrorTower", Others = 50, Steps = { { 0, 100 } }, Wanderers = false,
 	},
 	{
 		Id = "Roulette", Label = "6 The roulette: a real rescue of an Aurora Glacier Titan (the game's own reveal camera)",
 		Seconds = 16.5, Look = "PinkDusk", Hud = "Game", Fov = 70, Character = "Ring",
-		Creature = "SpiritWhale", Variant = "Aurora", Await = true, Taps = { 0.3 },
+		Creature = "SpiritWhale", Variant = "Aurora", Await = true, Taps = { 0.3 }, Wanderers = false,
 	},
 	{
 		Id = "ShowOff", Label = "7 Showing off: night, walking the plaza with the four giants (slow fly-over)",
@@ -102,10 +111,10 @@ function VideoShots.Away(n: number?): Vector3
 	return shot and shot.AwayAt or AWAY
 end
 
--- The character's spot in front of the ice (5.7 studs out from the front face, outside the ring round it: the storyboard's
--- framing), facing the ice.
-function VideoShots.RingSpot(blockSize: Vector3): Vector3
-	return Vector3.new(0, 0, blockSize.Z / 2 + 4 + 1.7)
+-- The character's spot in front of the ice, facing it: the held tool's strike distance out from the front face
+-- (SwingRules.StrikeDistance: where a player stands to tap, so the first tap swings in place), else 5.7 studs.
+function VideoShots.RingSpot(blockSize: Vector3, strike: number?): Vector3
+	return Vector3.new(0, 0, blockSize.Z / 2 + (strike or 5.7))
 end
 
 -- Smooth start and stop over [from, to] (0 before, 1 after).
@@ -127,7 +136,7 @@ end
 function VideoShots.Camera(n: number, t: number, at): (Vector3?, Vector3?)
 	local shot = VideoShots.Shots[n]
 	local block, size = at.Block, at.BlockSize
-	local ring = VideoShots.RingSpot(size)
+	local ring = VideoShots.RingSpot(size, at.Strike)
 	if n == 1 then
 		-- low and slow, from the front, gliding in towards the ice
 		local e = VideoShots.Ease(t, -VideoShots.Handle, shot.Seconds + VideoShots.Tail)
@@ -135,22 +144,24 @@ function VideoShots.Camera(n: number, t: number, at): (Vector3?, Vector3?)
 		local to = Vector3.new(3, 3.2, block.Z + size.Z / 2 + 15)
 		return from:Lerp(to, e), block + Vector3.new(0, size.Y * 0.2, 0)
 	elseif n == 2 then
-		-- over the right shoulder, then low on the left at the impact, then the right side in profile
+		-- over the right shoulder for the full swings, low on the left for the fast chops, then a wider front three-quarter
+		-- for the Crescendo (the gold ring on the block); each drifts slowly
 		local index, start = segment(t, shot.Cuts)
 		local drift = math.max(0, t - math.max(start, -VideoShots.Handle))
 		local floor = block.Y - size.Y / 2 -- (the top of the ice's mound, where you stand)
+		local face = block.Z + size.Z / 2
 		if index == 1 then
-			return Vector3.new(3.4, floor + 4.6, ring.Z + 6.2 - drift * 0.5), Vector3.new(-0.4, block.Y + 0.5, block.Z)
+			return Vector3.new(6.4, floor + 6.6, ring.Z + 8.5 - drift * 0.3), Vector3.new(-1.2, block.Y - 1.0, face - 1)
 		elseif index == 2 then
-			return Vector3.new(-6.5 + drift * 0.4, floor + 2.2, ring.Z - 0.5), Vector3.new(0.6, floor + 3.8, ring.Z - 5.5)
+			return Vector3.new(-6.8 + drift * 0.3, floor + 2.6, ring.Z - 0.6), Vector3.new(0.6, floor + 3.6, face)
 		end
-		return Vector3.new(9, floor + 3.6, ring.Z - 1.0 + drift * 0.4), Vector3.new(-0.5, floor + 3.4, ring.Z - 2.4)
+		return Vector3.new(8.8 - drift * 0.3, floor + 4.4, ring.Z + 1.8), Vector3.new(-0.4, floor + 3.8, face + 0.9)
 	elseif n == 3 then
 		-- the block, you and your pets from the front right, easing a little closer
 		local e = VideoShots.Ease(t, -VideoShots.Handle, shot.Seconds + VideoShots.Tail)
 		local floor = block.Y - size.Y / 2
-		local position = Vector3.new(19, floor + 7.5, ring.Z + 10):Lerp(Vector3.new(16.5, floor + 6.8, ring.Z + 8.5), e)
-		return position, Vector3.new(-3, floor + 3.8, ring.Z - 9)
+		local position = Vector3.new(19, floor + 8.5, ring.Z + 12):Lerp(Vector3.new(16.5, floor + 7.8, ring.Z + 10.5), e)
+		return position, Vector3.new(-3, floor + 4.6, ring.Z - 6.5)
 	elseif n == 4 then
 		-- round the pad, a hard cut to a new angle at each evolution
 		local pad = at.Pads[shot.Building]

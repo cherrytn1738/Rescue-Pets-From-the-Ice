@@ -36,6 +36,7 @@ local PetService = require(script.Parent.PetService)
 local PickService = require(script.Parent.PickService)
 local PlayerData = require(script.Parent.PlayerData)
 local PlotService = require(script.Parent.PlotService)
+local PlotPets = require(script.Parent.WorldDressing.PlotPets)
 
 local VideoService = {}
 
@@ -165,6 +166,7 @@ end
 -- ---------------------------------------------------------------- the storyboard (VideoShots)
 
 local SHOT_LEVEL = 400 -- (the Frozen Core, a block far too big for the buildings to break: the shots decide when it goes)
+local HUD_PETS = 30 -- (a HUD shot's inventory: well under CreatureConfig.Pets.WarnAt)
 local shotRuns = {} -- [player] = the running shot's token (a new shot cancels the old one's timeline)
 
 -- a list or map put back in place from the snapshot (other systems hold these tables)
@@ -301,7 +303,30 @@ function VideoService.Shot(player: Player, n: number): (string?, string?)
 	elseif shot.SmallPets then
 		smallPets(player, data, shot.SmallPets)
 	else
+		if shot.Hud == "Game" then
+			-- (the HUD in the picture: a test save's crowded inventory would show "Too many pets!", which a new player
+			-- never sees; the pets not equipped past HUD_PETS are set aside for the session, put back on leaving)
+			for index = #data.Pets, 1, -1 do
+				if #data.Pets <= HUD_PETS then
+					break
+				end
+				if not table.find(data.Equipped, data.Pets[index].Uid) then
+					table.remove(data.Pets, index)
+				end
+			end
+		end
 		PetService.Publish(player, data)
+	end
+	if shot.Wanderers == false then
+		-- (no pets wandering the plot: the save's best ones are giants that would stand in front of the tower or the
+		-- reveal; the pets not equipped are set aside for the session, put back on leaving)
+		for index = #data.Pets, 1, -1 do
+			if not table.find(data.Equipped, data.Pets[index].Uid) then
+				table.remove(data.Pets, index)
+			end
+		end
+		PetService.Publish(player, data)
+		PlotPets.Publish()
 	end
 
 	-- the block: the Frozen Core, the shot's creature
