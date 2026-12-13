@@ -48,6 +48,7 @@ local BlockBar = require(script.Parent:WaitForChild("BlockBar"))
 local ClientState = require(script.Parent:WaitForChild("ClientState"))
 local Effects = require(script.Parent:WaitForChild("Effects"))
 local IceBlocks = require(script.Parent:WaitForChild("IceBlocks"))
+local Juice = require(script.Parent:WaitForChild("Juice"))
 local StreakMeter = require(script.Parent:WaitForChild("StreakMeter"))
 
 local H = UIKit.Theme.Hud
@@ -336,7 +337,7 @@ local bar = BlockBar.new(root)
 bar.frame.Position = UDim2.new(0.5, 0, 0, 6)
 local TapFeedback = require(script.Parent:WaitForChild("TapFeedback"))
 TapFeedback.Tapped:Connect(function()
-	bar:Hit(Effects.Reduced())
+	bar:Hit(Effects.Reduced(), if Juice.Enabled() then Juice.Heat() else nil)
 end)
 
 -- the Rhythm Streak's meter, hanging just under the bar while a streak runs (StreakMeter); what comes under the bar
@@ -581,6 +582,11 @@ end)
 
 local shown = nil
 local lastTarget, pulseAt, pulseKick, pulseSwell = nil, -math.huge, 0, 0
+-- the crystal shards flying in from your hits (Juice) bump the counter's crystal as each one lands
+local landBump = 0
+Juice.SetCounter(crystalIcon, function(strength: number)
+	landBump = math.min(landBump + strength, 0.45)
+end)
 RunService.RenderStepped:Connect(function(dt)
 	local windowOpen = UIKit.AnyWindowOpen()
 	counter.Visible = not windowOpen
@@ -605,7 +611,8 @@ RunService.RenderStepped:Connect(function(dt)
 		lastTarget = target
 		pulseKick *= math.exp(-dt * 3 / C.Pulse.Seconds)
 		pulseSwell += (pulseKick - pulseSwell) * math.min(1, dt * 30)
-		crystalIconPulse.Scale = 1 + C.Pulse.Icon * pulseSwell
+		landBump *= math.exp(-dt * 12)
+		crystalIconPulse.Scale = 1 + C.Pulse.Icon * pulseSwell + landBump
 		crystalsPulse.Scale = 1 + C.Pulse.Number * pulseSwell
 		rateLabel.Text = "+" .. NumberFormat.Rate(rate) .. "/s"
 	end
@@ -653,6 +660,7 @@ RunService.RenderStepped:Connect(function(dt)
 		powerLeft = powerLeft,
 		multiplier = localPlayer:GetAttribute("CometPowerMultiplier") or 2,
 		reduced = Effects.Reduced(),
+		juice = Juice.Enabled(),
 		awaitTap = awaiting,
 		tapWord = word,
 	})

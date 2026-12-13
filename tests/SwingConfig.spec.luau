@@ -296,7 +296,7 @@ return function(sources)
 		check(type(value) == "number", `{entry.Path}: a number in SwingConfig`)
 		check(entry.Min < entry.Max and entry.Step > 0, `{entry.Path}: a range and a step`)
 		check(value >= entry.Min - 1e-9 and value <= entry.Max + 1e-9, `{entry.Path}: its own value ({value}) is inside its slider's range`)
-		check(type(entry.Label) == "string" and table.find({ "Timing", "Body", "Hit", "Trail", "Rhythm", "Weight", "Finisher", "Streak" }, entry.Group) ~= nil, `{entry.Path}: a label and a group`)
+		check(type(entry.Label) == "string" and table.find(SwingConfig.LabGroups, entry.Group) ~= nil, `{entry.Path}: a label and a group`)
 		check(SwingConfig.TunableByPath[entry.Path] == entry, `{entry.Path}: found by its path`)
 	end
 	for _, familyName in SwingConfig.FamilyOrder do

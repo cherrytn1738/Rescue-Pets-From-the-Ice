@@ -13,10 +13,17 @@ TapInput's contact, which calls TapFeedback.Contact(hit, counted):
  * at the hit on screen (EffectsConfig.ClickBurst): a small white flash with short streaks shooting out (the streaks
    are left out with reduced effects), and the hit's damage number (EffectsConfig.DamageNumbers) popping out of the
    contact point with a little jiggle, floating up and fading: the hit's real damage to the ice (SwingRules.HitDamage:
-   the TapDamage attribute times its streak multiplier), short like the HP bar ("1.2K"); warmer and a little bigger up
-   the streak's notes, a bigger pop on a step up, the Crescendo's big and gold with its "x3", the finisher's the
-   biggest, Auto Pick's smaller and dimmer (SwingRules.DamageLook). At most MaxShown at once (a new one fades the
-   oldest), never over the block's bar, the streak meter or the chips (TapFeedback.SetHudFloor: HUD.client);
+   the TapDamage attribute times its streak multiplier), short like the HP bar ("1.2K"); a little bigger up the
+   streak's notes, a bigger pop on a step up, the Crescendo's big with its "x3", the finisher's the biggest, Auto
+   Pick's smaller and dimmer (SwingRules.DamageLook); each of yours the next colour round the rainbow (its click's
+   hue: Juice.TakeHue, SwingConfig.Juice.Rainbow), drifting on as it floats up, the Crescendo's shimmering through the
+   whole rainbow over a gold outline inside the dark one. With the juice on they fall (SwingConfig.Juice.Fall,
+   JuiceRules.FallOffset): tilted, kicked up with a sideways drift, then down under gravity off the bottom of the
+   screen, spinning slowly and fading only near the end (the Crescendo's bigger, hanging a moment, falling slower);
+   with reduced effects or the juice off they rise and fade in place. At most MaxShown at once (falling:
+   JuiceRules.FallCap, fewer on a phone; a new one fades the oldest), never over the block's bar, the streak meter or
+   the chips (TapFeedback.SetHudFloor: HUD.client); this screen sits under the HUD's and every window's, and the
+   numbers never take a click;
  * predicted HP (section 10): each counted contact's damage (the server's TapDamage attribute, times the Rhythm
    Streak's multiplier: hit.Multiplier) goes in the ledger (SwingRules.Ledger) until the server counts its batch
    (TapSeq); IceBlocks shows your block's HP and crack stages with it (view.shownHp, view.shownStage), and the HUD's bar
@@ -46,6 +53,7 @@ local AudioConfig = require(ReplicatedStorage.AudioConfig)
 local EconomyRules = require(ReplicatedStorage.EconomyRules)
 local EffectsConfig = require(ReplicatedStorage.EffectsConfig)
 local IceLooks = require(ReplicatedStorage.IceLooks)
+local JuiceRules = require(ReplicatedStorage.JuiceRules)
 local NumberFormat = require(ReplicatedStorage.NumberFormat)
 local PetRules = require(ReplicatedStorage.PetRules)
 local SoundRules = require(ReplicatedStorage.SoundRules)
@@ -60,6 +68,7 @@ local SwingStreak = require(script.Parent.SwingStreak)
 local Crescendo = require(script.Parent.Crescendo)
 local Effects = require(script.Parent.Effects)
 local IceBlocks = require(script.Parent.IceBlocks)
+local Juice = require(script.Parent.Juice)
 local ToolFX = require(script.Parent.ToolFX)
 
 local TapFeedback = {}
@@ -132,7 +141,7 @@ local function newPiece()
 	return { part = part, born = nil }
 end
 
-local function emit(kind: string, at: Vector3, velocity: Vector3, size: Vector3, color: Color3, material: Enum.Material)
+local function emit(kind: string, at: Vector3, velocity: Vector3, size: Vector3, color: Color3, material: Enum.Material, life: number?)
 	if #pieces < CHIPS.MaxParts then
 		table.insert(pieces, newPiece())
 	end
@@ -144,9 +153,10 @@ local function emit(kind: string, at: Vector3, velocity: Vector3, size: Vector3,
 	end
 	part.Size, part.Color, part.Material, part.Transparency = size, color, material, 0
 	piece.kind, piece.position, piece.velocity = kind, at, velocity
+	part.LocalTransparencyModifier = 0 -- (a shard faded near the camera: back for the next piece)
 	piece.turn = CFrame.Angles(math.random() * 6, math.random() * 6, math.random() * 6)
 	piece.spin = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 14
-	piece.born, piece.life = os.clock(), CHIPS.Life[kind] or 0.6
+	piece.born, piece.life = os.clock(), life or CHIPS.Life[kind] or 0.6
 end
 
 -- Moves every live piece (one BulkMoveTo a frame) and parks the finished ones.
@@ -155,6 +165,7 @@ RunService.RenderStepped:Connect(function(dt)
 	table.clear(movedParts)
 	table.clear(movedFrames)
 	local now = os.clock()
+	local camera = workspace.CurrentCamera
 	for _, piece in pieces do
 		if piece.born then
 			local age = now - piece.born
@@ -177,6 +188,12 @@ RunService.RenderStepped:Connect(function(dt)
 				end
 				local fadeFrom = piece.life * 0.6
 				part.Transparency = if age > fadeFrom then (age - fadeFrom) / (piece.life - fadeFrom) else 0
+				if piece.kind == "Shard" then
+					-- (they fly at the camera: each fades as it comes near, never a slab of ice over the view)
+					local near = SwingConfig.Juice.Shards.Near
+					local distance = (piece.position - camera.CFrame.Position).Magnitude
+					part.LocalTransparencyModifier = math.clamp(1 - (distance - near * 0.5) / (near * 0.5), 0, 1)
+				end
 				table.insert(movedParts, part)
 				table.insert(movedFrames, frame)
 			end
@@ -330,11 +347,80 @@ local function chips(view, point: Vector3, normal: Vector3, hold: number?, other
 	end
 end
 
+-- Ice shards and snow puffs towards the camera (Juice, SwingConfig.Juice.Shards): on your heavier hits and higher notes,
+-- bigger shards of the block's ice and a puff of snow fly off the point you hit, towards the camera, once the
+-- hit-stop is over. None with reduced effects.
+local puffEmitter
+local function puff(at: Vector3, toward: Vector3, count: number, size: number)
+	if not puffEmitter or not puffEmitter.Parent then
+		local holder = Instance.new("Attachment")
+		holder.Name = "TapPuff"
+		holder.Parent = workspace.Terrain
+		puffEmitter = Instance.new("ParticleEmitter")
+		puffEmitter.Texture = EffectsConfig.Texture("SmokePuff")
+		puffEmitter.Rate = 0
+		puffEmitter.EmissionDirection = Enum.NormalId.Front
+		puffEmitter.SpreadAngle = Vector2.new(35, 35)
+		puffEmitter.Speed = NumberRange.new(6, 12)
+		puffEmitter.Drag = 4
+		puffEmitter.Lifetime = NumberRange.new(0.45, 0.7)
+		puffEmitter.Rotation = NumberRange.new(0, 360)
+		puffEmitter.RotSpeed = NumberRange.new(-60, 60)
+		puffEmitter.Color = ColorSequence.new(Color3.fromRGB(245, 250, 255))
+		puffEmitter.LightInfluence = 0.6
+		puffEmitter.Parent = holder
+	end
+	puffEmitter.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, size * 0.4), NumberSequenceKeypoint.new(1, size) })
+	puffEmitter.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(1, 1) })
+	puffEmitter.Parent.WorldCFrame = CFrame.lookAt(at, at + toward)
+	puffEmitter:Emit(count)
+end
+
+local function shards(view, point: Vector3, normal: Vector3, hit, hold: number?)
+	if Effects.Reduced() or not Juice.Enabled() then
+		return
+	end
+	local settings = SwingConfig.Juice.Shards
+	local _, _, impact, tier = colours()
+	local weight = (tier - 1) / (SwingConfig.WeightTier - 1)
+	local heavy = hit ~= nil and (hit.Finisher == true or hit.Crescendo ~= nil or hit.Accent == true)
+	local count = JuiceRules.Shards(weight, Juice.Heat(), heavy, settings)
+	count = JuiceRules.PhoneShards(count, SwingConfig.Juice, UIKit.TouchLayout())
+	if count <= 0 then
+		return
+	end
+	local camera = workspace.CurrentCamera
+	local toCamera = camera.CFrame.Position - point
+	toCamera = if toCamera.Magnitude > 0 then toCamera.Unit else normal
+	local toward = (normal * (1 - settings.Toward) + toCamera * settings.Toward).Unit
+	local at = point + normal * 0.2
+	local colour = view.block.Color:Lerp(Color3.new(1, 1, 1), 0.35)
+	local function burst()
+		for _ = 1, count do
+			local stray = Vector3.new(math.random() - 0.5, math.random() - 0.3, math.random() - 0.5) * 0.9
+			local direction = (toward + stray).Unit
+			local length = settings.Size * impact.ChipSize * (0.7 + math.random() * 0.6)
+			emit("Shard", at, direction * settings.Speed * (0.75 + math.random() * 0.5) + Vector3.new(0, 4, 0),
+				Vector3.new(length * 0.35, length, length * 0.18), colour, Enum.Material.Glass, settings.Life)
+		end
+		local puffs = math.floor(count * settings.PuffShare + 0.5)
+		if puffs > 0 then
+			puff(at, toward, puffs, settings.PuffSize * (0.8 + 0.4 * weight))
+		end
+	end
+	if hold and hold > 0 then
+		task.delay(hold, burst)
+	else
+		burst()
+	end
+end
+
 -- The click burst and the damage number ----------------------------------------------------------
 
 local bursts = {} -- the pool: { frame, parts..., startedAt (nil = free) }
 local nextBurst = 1
 local NUMBERS = EffectsConfig.DamageNumbers
+local NUMBER_FONT = SwingConfig.Juice.Font -- (the numbers' font and its size scale)
 local numbers = {} -- the pool: { label, badge, scale, startedAt (nil = free), at, tilt, fadeAt, serial, look, px }
 local serials = 0
 local hudFloor = nil -- () -> the lowest y (this gui's coordinates) of the block's bar, the streak meter and the chips
@@ -373,14 +459,17 @@ end
 
 local function newNumber()
 	local label = UIKit.Label(screen(), "DamageNumber", "", NUMBERS.Size, WHITE)
+	label.Font = NUMBER_FONT.Face
 	label.AnchorPoint = Vector2.new(0.5, 0.5)
 	label.TextXAlignment = Enum.TextXAlignment.Center
 	label.TextTruncate = Enum.TextTruncate.None
 	label.Visible = false
 	label.ZIndex = 2
+	label.Active = false -- (it never takes a click: a tap through a falling number still lands)
 	label.Outline.Color = NUMBERS.Outline
 	-- the Crescendo's "x3", just right of the number
 	local badge = UIKit.Label(label, "Badge", "", NUMBERS.Size, NUMBERS.Crescendo.Colour)
+	badge.Font = NUMBER_FONT.Face
 	badge.AnchorPoint = Vector2.new(0, 0.5)
 	badge.TextXAlignment = Enum.TextXAlignment.Left
 	badge.TextTruncate = Enum.TextTruncate.None
@@ -396,6 +485,11 @@ end
 local function setNumber(entry, damage: number)
 	local label = entry.label
 	label.Text = NumberFormat.Short(math.max(0, damage))
+	if entry.gold then
+		entry.gold.Text, entry.shine.Text = label.Text, label.Text
+		-- (just the digits' width, so the rainbow runs across them, not across the label's wide box)
+		entry.gold.Size = UDim2.new(0, label.TextBounds.X + 6, 1, 0)
+	end
 	local badge = entry.badge
 	if badge.Visible then
 		badge.Position = UDim2.new(0.5, label.TextBounds.X / 2 + 4, 0.5, 0)
@@ -424,10 +518,51 @@ local function showBurst(at: Vector2, plain: boolean)
 	burst.startedAt = os.clock()
 end
 
+-- The rainbow across the Crescendo's number, `phase` colours round (Juice: SwingConfig.Juice.Rainbow).
+local function rainbowAcross(phase: number): ColorSequence
+	local keys = {}
+	local count = #SwingConfig.Juice.Rainbow.Colours
+	for i = 0, 12 do
+		table.insert(keys, ColorSequenceKeypoint.new(i / 12, Juice.Rainbow(phase + i / 12 * count)))
+	end
+	return ColorSequence.new(keys)
+end
+
+-- The Crescendo's layers over a number (made the first time one is needed): a gold outline inside the dark one, and the
+-- rainbow text on top (a gradient on the number itself would tint its outline too).
+local function shineLayers(entry)
+	if entry.gold then
+		return
+	end
+	local function layer(parent: Instance, name: string, colour: Color3): TextLabel
+		local label = UIKit.Label(parent, name, "", NUMBERS.Size, colour)
+		label.Font = NUMBER_FONT.Face
+		label.AnchorPoint = Vector2.zero
+		label.Position, label.Size = UDim2.fromScale(0, 0), UDim2.fromScale(1, 1)
+		label.TextXAlignment = Enum.TextXAlignment.Center
+		label.TextTruncate = Enum.TextTruncate.None
+		label.ZIndex = 2
+		return label
+	end
+	local gold = layer(entry.label, "Gold", SwingConfig.Juice.Rainbow.Gold)
+	gold.AnchorPoint, gold.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5) -- (sized to the digits: setNumber)
+	gold.Outline.Color = SwingConfig.Juice.Rainbow.Gold
+	local shine = layer(gold, "Shine", WHITE)
+	shine.Outline.Enabled = false
+	local gradient = Instance.new("UIGradient")
+	gradient.Parent = shine
+	gold.Visible = false
+	entry.gold, entry.shine, entry.gradient = gold, shine, gradient
+end
+
 -- A damage number popping out of `at` (the contact point on screen). Returns a reference for the server's correction.
 local function showNumber(at: Vector2, damage: number, look)
 	local now = os.clock()
-	-- at most MaxShown at once: the oldest one still up fades out quickly
+	-- falling (Juice: SwingConfig.Juice.Fall) unless reduced effects or the juice is off: then they rise and fade in place
+	local FALL = SwingConfig.Juice.Fall
+	local falling = Juice.Enabled() and not Effects.Reduced()
+	local cap = if falling then JuiceRules.FallCap(SwingConfig.Juice, UIKit.TouchLayout()) else NUMBERS.MaxShown
+	-- at most `cap` at once: the oldest one still up fades out quickly
 	local alive, oldest = 0, nil
 	for _, entry in numbers do
 		if entry.startedAt and not entry.fadeAt then
@@ -437,7 +572,7 @@ local function showNumber(at: Vector2, damage: number, look)
 			end
 		end
 	end
-	if oldest and alive >= NUMBERS.MaxShown then
+	if oldest and alive >= cap then
 		oldest.fadeAt = now
 	end
 	local entry = nil
@@ -448,7 +583,7 @@ local function showNumber(at: Vector2, damage: number, look)
 		end
 	end
 	if not entry then
-		if #numbers < NUMBERS.MaxShown + 2 then
+		if #numbers < cap + 2 then
 			entry = newNumber()
 			table.insert(numbers, entry)
 		else
@@ -463,13 +598,28 @@ local function showNumber(at: Vector2, damage: number, look)
 	entry.serial = serials
 	entry.look = look
 	entry.fadeAt = nil
-	local px = math.max(NUMBERS.MinPx, math.floor(look.Size * UIKit.HudPx() + 0.5))
+	entry.fadeSeconds = if falling then FALL.FadeSeconds else NUMBERS.FadeSeconds
+	local crescendo = look.Kind == "Crescendo"
+	local size = if falling and crescendo then look.Size * FALL.Crescendo.Size else look.Size
+	local px = math.max(NUMBERS.MinPx, math.floor(size * NUMBER_FONT.Scale * UIKit.HudPx() + 0.5))
 	entry.px = px
 	local label = entry.label
 	label.TextSize = px
 	label.Size = UDim2.fromOffset(px * 8, px + 8)
 	label.TextColor3 = look.Colour
 	label.Outline.Thickness = math.clamp(px / 10, 1.5, 5)
+	-- the Crescendo's rainbow shimmer over a gold outline (inside the dark one, which grows to keep it framed)
+	if look.Shimmer then
+		shineLayers(entry)
+		local gold = math.max(1, SwingConfig.Juice.Rainbow.GoldOutline * UIKit.HudPx())
+		entry.gold.TextSize, entry.shine.TextSize = px, px
+		entry.gold.Outline.Thickness = gold
+		label.Outline.Thickness += gold
+		entry.gradient.Color = rainbowAcross(look.Hue or 0)
+	end
+	if entry.gold then
+		entry.gold.Visible = look.Shimmer == true
+	end
 	local badge = entry.badge
 	badge.Visible = look.Badge ~= nil
 	badge.Text = look.Badge or ""
@@ -482,6 +632,18 @@ local function showNumber(at: Vector2, damage: number, look)
 	local distance = lerp(NUMBERS.Offset[1], NUMBERS.Offset[2], math.random()) * UIKit.HudPx()
 	entry.at = at + Vector2.new(math.cos(angle), math.sin(angle)) * distance
 	entry.tilt = (if math.random() < 0.5 then -1 else 1) * NUMBERS.Wobble
+	entry.falling = falling
+	if falling then
+		-- a random tilt either way, a kick up with a sideways drift, then gravity; the Crescendo's hangs and falls slower
+		local side = if math.random() < 0.5 then -1 else 1
+		entry.tilt = JuiceRules.FallTilt(math.random(), side, SwingConfig.Juice)
+		entry.spin = side * FALL.Spin * (0.4 + 0.6 * math.random())
+		entry.kick = FALL.Kick * (0.85 + 0.3 * math.random())
+		entry.drift = (math.random() * 2 - 1) * FALL.Drift
+		entry.gravity = FALL.Gravity * (if crescendo then FALL.Crescendo.Gravity else 1)
+		entry.hang = if crescendo then FALL.Crescendo.Hang else 0
+		entry.life = FALL.Seconds * (if crescendo then FALL.Crescendo.Seconds else 1) + entry.hang
+	end
 	label.Visible = true
 	entry.startedAt = now
 	return { entry = entry, serial = serials, value = damage }
@@ -515,16 +677,26 @@ local function update()
 			end
 		end
 	end
-	local floor, px1080, width = nil, UIKit.HudPx(), workspace.CurrentCamera.ViewportSize.X
+	local floor, px1080 = nil, UIKit.HudPx()
+	local viewport = workspace.CurrentCamera.ViewportSize
+	local width = viewport.X
 	for _, number in numbers do
 		if number.startedAt then
 			local seconds = now - number.startedAt
-			local t = seconds / NUMBERS.Seconds
-			local fade = math.clamp((t - 0.5) / 0.5, 0, 1)
+			local falling = number.falling
+			local t = seconds / (if falling then number.life else NUMBERS.Seconds)
+			local fade = if falling
+				then JuiceRules.FallFade(t, SwingConfig.Juice.Fall.FadeFrom)
+				else math.clamp((t - 0.5) / 0.5, 0, 1)
 			if number.fadeAt then
-				fade = math.max(fade, (now - number.fadeAt) / NUMBERS.FadeSeconds)
+				fade = math.max(fade, (now - number.fadeAt) / number.fadeSeconds)
 			end
-			if t >= 1 or fade >= 1 then
+			-- (a falling one is done once it has left the bottom of the screen)
+			local offset = if falling
+				then JuiceRules.FallOffset(seconds, number.kick * px1080, number.drift * px1080, number.gravity * px1080, number.hang)
+				else nil
+			local gone = offset ~= nil and number.at.Y + offset.Y - number.px > viewport.Y
+			if t >= 1 or fade >= 1 or gone then
 				number.startedAt = nil
 				number.label.Visible = false
 			else
@@ -541,20 +713,35 @@ local function update()
 					scale = 1
 				end
 				number.scale.Scale = scale
-				number.label.Rotation = number.tilt * math.exp(-seconds * 7) * math.cos(seconds * 38)
-				local rise = NUMBERS.Rise * px1080 * (1 - (1 - t) ^ 2)
-				local y = number.at.Y - rise
+				local x, y
+				if offset then
+					-- falling: tilted, spinning slowly once it leaves
+					number.label.Rotation = number.tilt + number.spin * math.max(0, seconds - number.hang)
+					x, y = number.at.X + offset.X, number.at.Y + offset.Y
+				else
+					number.label.Rotation = number.tilt * math.exp(-seconds * 7) * math.cos(seconds * 38)
+					x, y = number.at.X, number.at.Y - NUMBERS.Rise * px1080 * (1 - (1 - t) ^ 2)
+				end
 				-- never over the block's bar, the streak meter or the chips under them
 				if floor == nil then
 					floor = (if hudFloor then hudFloor() else nil) or -math.huge
 				end
 				y = math.max(y, floor + NUMBERS.HudGap + number.px * scale * 0.55)
 				local halfWidth = number.px * 2
-				local x = math.clamp(number.at.X, halfWidth, math.max(halfWidth, width - halfWidth))
+				x = math.clamp(x, halfWidth, math.max(halfWidth, width - halfWidth))
 				number.label.Position = UDim2.fromOffset(x, y)
 				local shown = look.Transparency + (1 - look.Transparency) * fade
 				number.label.TextTransparency = shown
 				number.label.Outline.Transparency = shown
+				-- the rainbow: the number drifts on through the colours as it floats up; the Crescendo's shimmers
+				if look.Shimmer and number.gold then
+					local rainbow = SwingConfig.Juice.Rainbow
+					number.gradient.Color = rainbowAcross((look.Hue or 0) + seconds * rainbow.Shimmer * #rainbow.Colours)
+					number.gold.TextTransparency, number.gold.Outline.Transparency = shown, shown
+					number.shine.TextTransparency = shown
+				elseif look.Hue then
+					number.label.TextColor3 = JuiceRules.NumberColour(look.Hue, t, SwingConfig.Juice.Rainbow)
+				end
 				if number.badge.Visible then
 					number.badge.TextTransparency = shown
 					number.badge.Outline.Transparency = shown
@@ -738,6 +925,13 @@ end)
 -- Shows a hit's damage number at `at` and keeps it for the server's figure.
 local function damageNumber(at: Vector2?, hit, damage: number, autoId: number?)
 	local look = SwingRules.DamageLook(hit or {}, DAMAGE_NUMBERS)
+	-- the rainbow (Juice): each number of yours the next colour round (its click's), the Crescendo's shimmering; Auto
+	-- Pick's keep their pale look
+	if look.Kind ~= "Auto" and Juice.Enabled() then
+		look.Hue = Juice.TakeHue()
+		look.Colour = JuiceRules.NumberColour(look.Hue, 0, SwingConfig.Juice.Rainbow)
+		look.Shimmer = look.Kind == "Crescendo"
+	end
 	if autoId and autoDamage[autoId] then
 		damage = autoDamage[autoId]
 		autoDamage[autoId] = nil
@@ -801,6 +995,11 @@ function TapFeedback.Contact(hit: { Tip: Vector3?, HitStop: number?, Multiplier:
 		local normal
 		point, normal = TapFeedback.ContactPoint(view.block, hit and hit.Tip)
 		chips(view, point, normal, hold)
+		if counted ~= false and not (hit and hit.AutoId) then
+			local started = os.clock()
+			shards(view, point, normal, hit, hold)
+			Juice.Spend(started)
+		end
 	end
 	if counted ~= false then
 		tapped:Fire()
@@ -822,9 +1021,13 @@ function TapFeedback.Contact(hit: { Tip: Vector3?, HitStop: number?, Multiplier:
 		local at = if visible then Vector2.new(onScreen.X, onScreen.Y) else blockOnScreen(index)
 		showBurst(at, Effects.Reduced())
 		ref = damageNumber(at, hit, damage, autoId)
+		if visible then
+			Juice.Crystals(at, hit) -- (shards off the hit into the crystal counter)
+		end
 		-- the Rhythm Streak's Crescendo: the ring and the tool's flash (its "x3" sits beside the number)
 		if hit and hit.Crescendo then
 			Crescendo.Play(view and view.block, hit.Big)
+			Juice.CrescendoBurst(blockOnScreen(index), hit.Big) -- (the screen's: shockwave, bloom, confetti)
 		end
 	end
 	if counted ~= false and not autoId then

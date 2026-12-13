@@ -508,6 +508,12 @@ function PickSwing.LastHandClick(): number
 	return lastHandClick
 end
 
+-- Whether you're in the fast chops now (the click rate past Fast.EnterRate, and clicking: no pause past ResetGap): the
+-- speed lines (Juice).
+function PickSwing.Chopping(): boolean
+	return rhythm.mode == "Fast" and rhythm.last ~= nil and os.clock() - rhythm.last < RHYTHM.ResetGap
+end
+
 -- A fresh swing's time from its start to its contact, for the tool in your hand.
 function PickSwing.ContactDelay(): number
 	local character = player.Character
