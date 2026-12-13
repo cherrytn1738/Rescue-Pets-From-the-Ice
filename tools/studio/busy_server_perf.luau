@@ -2,7 +2,7 @@
 busy_server_perf.luau (a solo Play's CLIENT, from MCP or the command bar): how heavy a busy server is to draw. Set the
 scene first (see below), then run it with VIEWS set to "Plaza" or "Plots". From fixed views it measures the triangles and
 draw calls drawn (SceneAnalysisService, shadows and UI left out), the average frame time over SECONDS (vsync caps
-Studio at 60 fps) and the render times behind it (Stats.RenderCPUFrameTime, RenderGPUFrameTime: the cost under the cap),
+Studio at 60 fps) and the render times behind it (Stats.RenderCPUFrameTime, RenderGPUFrameTime, read in seconds and reported in ms: the cost under the cap),
 the client's memory by tag (graphics, meshes, textures, instances) and the instance count. Other plots' Legendary stations
 beyond EffectsConfig.Rules.FarDistance draw as their far versions (BuildingEffects), as in play.
 
@@ -100,8 +100,8 @@ for _, view in VIEWS[VIEWS_WANTED] or VIEWS.Plaza do
 		Triangles = triangles,
 		Drawcalls = drawcalls,
 		FrameMs = math.floor(total / math.max(frames, 1) * 1000 * 10 + 0.5) / 10,
-		RenderCpuMs = math.floor(cpu / math.max(frames, 1) * 10 + 0.5) / 10,
-		RenderGpuMs = math.floor(gpu / math.max(frames, 1) * 10 + 0.5) / 10,
+		RenderCpuMs = math.floor(cpu / math.max(frames, 1) * 1000 * 10 + 0.5) / 10, -- (Stats gives seconds)
+		RenderGpuMs = math.floor(gpu / math.max(frames, 1) * 1000 * 10 + 0.5) / 10,
 		MemoryMb = math.floor(Stats:GetTotalMemoryUsageMb()),
 		GraphicsMb = math.floor(graphicsMb()),
 		Instances = #workspace:GetDescendants(),
