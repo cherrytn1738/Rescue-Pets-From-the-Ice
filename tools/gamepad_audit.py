@@ -1,6 +1,7 @@
 """gamepad_audit.py - checks that every window, tab and button can be reached with the gamepad's D-pad.
 
-    python tools/gamepad_audit.py                    # every screen
+    python tools/gamepad_audit.py                    # every screen players see (not Debug or Admin)
+    python tools/gamepad_audit.py Debug Admin        # the developer's windows, only when named
     python tools/gamepad_audit.py Shop Upgrades      # some
     python tools/gamepad_audit.py --size 1366x768    # lay the UI out as on that screen first (StudioScreenSize)
 
@@ -179,7 +180,9 @@ game:GetService("GuiService").SelectedObject = nil
 return "cleared"
 '''
 
-SCREENS = ["Hud", "Build", "Upgrades", "Pets", "Book", "Rebirth", "Shop", "Daily", "Codes", "Advent", "Settings", "Luck", "OfflineEarnings", "Debug", "Admin"]
+SCREENS = ["Hud", "Build", "Upgrades", "Pets", "Book", "Rebirth", "Shop", "Daily", "Codes", "Advent", "Settings", "Luck", "OfflineEarnings"]
+DEVELOPER_SCREENS = ["Debug", "Admin"]  # (players never see them: checked only when named)
+CHUNK = 6  # D-pad presses sent at once on a line; the line stops at the first chunk the selection didn't follow to its end
 
 
 def keys(*codes, wait=170):
@@ -218,13 +221,23 @@ class Audit:
         return self.luau(SELECT.replace("%PATH%", path.replace('"', "")))
 
     def line(self, node, direction, count):
-        """Selects `node`, presses `direction` `count` times, and returns every control the selection passed through."""
+        """Selects `node`, presses `direction` up to `count` times, and returns every control the selection passed
+        through. The presses go CHUNK at a time: once a chunk moves the selection fewer times than it pressed, the line
+        has ended (an edge), so the rest aren't pressed (a full count of presses on every line made the Shop's walk
+        take longer than a run could)."""
         if "missing" in (self.select(node) or "missing"):
             return []
-        self.press(keys(*([direction] * count), wait=100))
-        text = self.luau(LOG) or ""
-        log = text.split("LOG:", 1)[1] if "LOG:" in text else ""
-        return [n.strip() for n in log.split("\n") if n.strip()]
+        passed, pressed = [], 0
+        while pressed < count:
+            chunk = min(CHUNK, count - pressed)
+            self.press(keys(*([direction] * chunk), wait=100))
+            pressed += chunk
+            text = self.luau(LOG) or ""
+            log = text.split("LOG:", 1)[1] if "LOG:" in text else ""
+            passed = [n.strip() for n in log.split("\n") if n.strip()]
+            if len(passed) - 1 < pressed:  # (the log starts with `node` itself)
+                break
+        return passed
 
     def walk(self, starts, wanted, inside):
         """Breadth first over D-pad moves: from every control reached, a line of presses each way (a control passed on a
@@ -297,7 +310,7 @@ class Audit:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("screens", nargs="*", help=f"screens to check (default: all of {', '.join(SCREENS)})")
+    parser.add_argument("screens", nargs="*", help=f"screens to check (default: all of {', '.join(SCREENS)}; also {', '.join(DEVELOPER_SCREENS)})")
     parser.add_argument("--size", default="", help="lay the UI out as on this screen (e.g. 1366x768)")
     parser.add_argument("--studio", help="the Studio id (default: the one in Play)")
     parser.add_argument("--keep", action="store_true", help="don't clear the Studio switches at the end")
