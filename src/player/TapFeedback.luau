@@ -420,6 +420,7 @@ end
 local bursts = {} -- the pool: { frame, parts..., startedAt (nil = free) }
 local nextBurst = 1
 local NUMBERS = EffectsConfig.DamageNumbers
+local NUMBER_FONT = SwingConfig.Juice.Font -- (the numbers' font and its size scale)
 local numbers = {} -- the pool: { label, badge, scale, startedAt (nil = free), at, tilt, fadeAt, serial, look, px }
 local serials = 0
 local hudFloor = nil -- () -> the lowest y (this gui's coordinates) of the block's bar, the streak meter and the chips
@@ -458,6 +459,7 @@ end
 
 local function newNumber()
 	local label = UIKit.Label(screen(), "DamageNumber", "", NUMBERS.Size, WHITE)
+	label.Font = NUMBER_FONT.Face
 	label.AnchorPoint = Vector2.new(0.5, 0.5)
 	label.TextXAlignment = Enum.TextXAlignment.Center
 	label.TextTruncate = Enum.TextTruncate.None
@@ -467,6 +469,7 @@ local function newNumber()
 	label.Outline.Color = NUMBERS.Outline
 	-- the Crescendo's "x3", just right of the number
 	local badge = UIKit.Label(label, "Badge", "", NUMBERS.Size, NUMBERS.Crescendo.Colour)
+	badge.Font = NUMBER_FONT.Face
 	badge.AnchorPoint = Vector2.new(0, 0.5)
 	badge.TextXAlignment = Enum.TextXAlignment.Left
 	badge.TextTruncate = Enum.TextTruncate.None
@@ -533,6 +536,7 @@ local function shineLayers(entry)
 	end
 	local function layer(parent: Instance, name: string, colour: Color3): TextLabel
 		local label = UIKit.Label(parent, name, "", NUMBERS.Size, colour)
+		label.Font = NUMBER_FONT.Face
 		label.AnchorPoint = Vector2.zero
 		label.Position, label.Size = UDim2.fromScale(0, 0), UDim2.fromScale(1, 1)
 		label.TextXAlignment = Enum.TextXAlignment.Center
@@ -597,7 +601,7 @@ local function showNumber(at: Vector2, damage: number, look)
 	entry.fadeSeconds = if falling then FALL.FadeSeconds else NUMBERS.FadeSeconds
 	local crescendo = look.Kind == "Crescendo"
 	local size = if falling and crescendo then look.Size * FALL.Crescendo.Size else look.Size
-	local px = math.max(NUMBERS.MinPx, math.floor(size * UIKit.HudPx() + 0.5))
+	local px = math.max(NUMBERS.MinPx, math.floor(size * NUMBER_FONT.Scale * UIKit.HudPx() + 0.5))
 	entry.px = px
 	local label = entry.label
 	label.TextSize = px

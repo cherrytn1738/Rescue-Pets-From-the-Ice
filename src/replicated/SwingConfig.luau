@@ -299,6 +299,11 @@ SwingConfig.Juice = {
 		Step = 1, FastStep = 1.5, SlowRate = 3, FastRate = 10, Drift = 0.6, Shimmer = 1.2,
 		Gold = Color3.fromRGB(255, 205, 64), GoldOutline = 3, HueWait = 0.6,
 	},
+	-- 10b. the damage numbers' font (every hit's and the Crescendo's, its "x3" too): Face, drawn at Scale x the
+	-- number's size. Roblox sizes text by the font's line height: Luckiest Guy's line is tighter than Fredoka One's
+	-- (1.0 against 1.21 of its em, the digits the same 0.76 of the em in both), so at one TextSize its digits draw
+	-- 1.21x as tall; Scale 0.83 keeps them the size Fredoka One drew them. Never under DamageNumbers.MinPx.
+	Font = { Face = Enum.Font.LuckiestGuy, Scale = 0.83 },
 	-- 11. star burst: Count tiny stars and snowflakes (a Snowflakes share of them; Extra more at the top note) pop
 	-- Reach px out of the click or touch over Seconds, Size px, in the click's hue. Reduced effects: none.
 	Stars = { Count = 5, Extra = 1, Size = 14, Reach = 52, Seconds = 0.24, Snowflakes = 0.4 },
