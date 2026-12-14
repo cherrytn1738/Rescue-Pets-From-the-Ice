@@ -135,6 +135,31 @@ function RobuxShop.SimulatePurchase(player: Player, productKey)
 	return buyProduct(player, product, true)
 end
 
+-- Regional prices and gifts (MonetizationRules.GiftPriceAllowed): with Managed Pricing on the gift products, the
+-- buyer's price level must be at least the recipient's. The levels are asked fresh for each gift (Roblox: don't
+-- keep them beyond a session); a failed call refuses the gift.
+local function giftPriceAllowed(player: Player, recipient: Player): boolean
+	if not MonetizationConfig.RegionalGiftPricing then
+		return true
+	end
+	local levels = {}
+	local ok, result = pcall(MarketplaceService.GetUsersPriceLevelsAsync, MarketplaceService, { player.UserId, recipient.UserId })
+	if ok and type(result) == "table" then
+		for _, info in result do
+			if type(info) == "table" and type(info.UserId) == "number" then
+				levels[info.UserId] = info.PriceLevel
+			end
+		end
+	else
+		warn(`[Gift] price levels unavailable, gift refused: {tostring(result)}`)
+	end
+	local allowed = MonetizationRules.GiftPriceAllowed(true, levels[player.UserId], levels[recipient.UserId])
+	if not allowed then
+		print(`[Gift] {player.Name} -> {recipient.Name} refused: price levels {tostring(levels[player.UserId])} < {tostring(levels[recipient.UserId])}`)
+	end
+	return allowed
+end
+
 function actions.Gift(player: Player, productKey, recipientId)
 	local product = MonetizationConfig.GetGiftable(productKey) -- a product, or a pass
 	if not product or type(recipientId) ~= "number" or recipientId % 1 ~= 0 or math.abs(recipientId) >= 2 ^ 53 then
@@ -153,6 +178,9 @@ function actions.Gift(player: Player, productKey, recipientId)
 	end
 	if not MonetizationRules.GiftRequestReady(lastGiftAt[player], os.clock()) then
 		return reply(false, "Wait a moment before starting another gift.")
+	end
+	if not giftPriceAllowed(player, recipient) then
+		return reply(false, `You can't gift to {recipient.DisplayName}: Robux prices differ between your regions.`)
 	end
 	promptOpenUntil[player] = os.clock() + PROMPT_SECONDS
 	local ok, message = Gifting.Prepare(player, product, recipient)
@@ -197,28 +225,48 @@ local function onRequest(player: Player, action, key, extra)
 	return handler(player, key, extra)
 end
 
--- Roblox charges the Creator Hub price, not the config's. At server start this asks Roblox about
--- every configured id and warns about a wrong id, an item that isn't for sale, or a price that
--- differs from ExpectedPrice. It only reads and warns; nothing waits for it.
+-- At server start this asks Roblox about every configured id and warns about a wrong id, an item that
+-- isn't for sale, or a Creator Hub default price (UserBasePriceInRobux) that differs from ExpectedPrice.
+-- What a player is charged can be lower than the default (their Roblox Plus discount, a regional price):
+-- the UI shows each player their own price (PriceCache), so a discount is only noted, never a problem.
+-- (On a Studio server the account asked about is the developer's.) It only reads and warns; nothing waits for it.
 local function priceCheck()
 	local entries, hidden = MonetizationConfig.AllPriced()
-	local problems = 0
+	local problems, discounted, discounts = 0, 0, {}
 	for _, entry in entries do
 		local infoType = if entry.InfoType == "GamePass" then Enum.InfoType.GamePass else Enum.InfoType.Product
-		local ok, info = pcall(MarketplaceService.GetProductInfo, MarketplaceService, entry.Id, infoType)
+		local ok, info = pcall(MarketplaceService.GetProductInfoAsync, MarketplaceService, entry.Id, infoType)
 		local problem
 		if not ok or typeof(info) ~= "table" then
 			problem = `id {entry.Id} was not found as a {entry.InfoType} ({tostring(info)})`
 		elseif info.IsForSale == false or type(info.PriceInRobux) ~= "number" then
 			problem = "is not for sale on the Creator Hub"
-		elseif info.PriceInRobux ~= entry.ExpectedPrice then
-			problem = `costs {info.PriceInRobux} Robux on the Creator Hub, but MonetizationConfig expects {entry.ExpectedPrice}`
+		else
+			local base = if type(info.UserBasePriceInRobux) == "number" then info.UserBasePriceInRobux else info.PriceInRobux
+			if base ~= entry.ExpectedPrice then
+				problem = `costs {base} Robux on the Creator Hub, but MonetizationConfig expects {entry.ExpectedPrice}`
+			elseif info.PriceInRobux ~= base then
+				discounted += 1
+				for _, discount in (if type(info.PriceDiscountDetails) == "table" then info.PriceDiscountDetails else {}) do
+					if type(discount) == "table" then
+						discounts[`{tostring(discount.Type)} {tostring(discount.Percent)}%`] = true
+					end
+				end
+			end
 		end
 		if problem then
 			problems += 1
 			warn(`[PriceCheck] {entry.Label}: {problem}`)
 		end
 		task.wait(SECONDS_BETWEEN_PRICE_LOOKUPS)
+	end
+	if discounted > 0 then
+		local names = {}
+		for name in discounts do
+			table.insert(names, name)
+		end
+		table.sort(names)
+		print(`[PriceCheck] {discounted} items cost this account less than the default price ({table.concat(names, ", ")}): players see and pay their own price`)
 	end
 	local summary = `[PriceCheck] {#entries} items checked, {problems} problems, {hidden} hidden (no id yet)`
 	if problems > 0 then

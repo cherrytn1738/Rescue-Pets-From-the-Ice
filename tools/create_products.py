@@ -26,6 +26,10 @@ are kept in store-assets/icons/products_manifest.json. Icons: an item that exist
 after --icons, which sends store-assets/icons/<Key>.png to it and to its gift twin (PATCH, form field "imageFile"). After a successful run it writes every Id and GiftId
 into MonetizationConfig.luau and the doc's Items tables.
 
+Managed Pricing: after listing, it prints which items have regional prices or Price Optimization on (Roblox's
+enabledFeatures; it never changes them) and warns when a gift product has regional prices while
+MonetizationConfig.RegionalGiftPricing is false (gifts would then allow price arbitrage).
+
 The API key comes from the ROBLOX_API_KEY environment variable (game-pass and developer-product read and
 write for this universe). It is never printed, logged or written anywhere. If Roblox refuses a call
 (scope, ownership, beta access, moderation...), the script stops and prints Roblox's own error message.
@@ -150,10 +154,32 @@ def list_all(path, field, id_field):
             found[item["name"]] = {"id": int(item[id_field]),
                                    "price": (item.get("priceInformation") or {}).get("defaultPriceInRobux"),
                                    "description": item.get("description"),
-                                   "forSale": item.get("isForSale")}
+                                   "forSale": item.get("isForSale"),
+                                   "features": list((item.get("priceInformation") or {}).get("enabledFeatures") or [])}
         token = page.get("nextPageToken") or ""
         if not token:
             return found
+
+
+def pricing_report(passes, products):
+    """Managed Pricing (regional prices, Price Optimization) as Roblox reports it (each item's enabledFeatures), and a
+    warning when a gift product has regional prices but MonetizationConfig.RegionalGiftPricing is false (gifts would
+    allow price arbitrage: RobuxShop checks the buyer's and recipient's price levels only when it is true)."""
+    config = open(CONFIG, encoding="utf-8").read()
+    m = re.search(r"MonetizationConfig\.RegionalGiftPricing = (true|false)", config)
+    flag = bool(m and m.group(1) == "true")
+    featured = [(name, found["features"]) for name, found in list(passes.items()) + list(products.items()) if found.get("features")]
+    if not featured:
+        print("managed pricing: off on every pass and product (no regional prices, no Price Optimization)")
+    for name, features in featured:
+        print(f"  managed pricing: {name}: {', '.join(features)}")
+    regional_gifts = [name for name, features in featured
+                      if name.startswith("Gift: ") and any("egional" in f or "anaged" in f for f in features)]
+    if regional_gifts and not flag:
+        print(f"WARNING: {len(regional_gifts)} gift products have regional prices but MonetizationConfig.RegionalGiftPricing "
+              "is false: set it to true so gifts check price levels (price arbitrage)")
+    elif flag and not regional_gifts:
+        print("note: MonetizationConfig.RegionalGiftPricing is true but no gift product has regional prices")
 
 
 # Writing the ids back ----------------------------------------------------------------------------------------
@@ -198,6 +224,7 @@ def main():
         print("REFUSED while listing what exists:", e)
         return 1
     print(f"already in the universe: {len(passes)} game passes, {len(products)} developer products")
+    pricing_report(passes, products)
 
     created, repriced, described = 0, 0, 0
     try:

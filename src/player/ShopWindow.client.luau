@@ -427,7 +427,6 @@ local function card(entry, isPass: boolean, x: number, y: number, width: number,
 	-- a pass: owned by you, or (gifting) by the player it would go to (player attributes replicate to all)
 	local owner = if gifting then giftTarget else localPlayer
 	local owned = isPass and owner ~= nil and owner:GetAttribute("Owns_" .. entry.Key) == true
-	local id = if gifting then entry.GiftId else entry.Id
 	local live = if gifting then MonetizationConfig.IsGiftLive(entry) else MonetizationConfig.IsLive(entry)
 	if owned then
 		-- (a short card: its buy button says OWNED, and the sticker would cover the badge's honest label)
@@ -438,9 +437,10 @@ local function card(entry, isPass: boolean, x: number, y: number, width: number,
 		ShowcaseKit.Sticker(box, "NO ID YET", "Locked") -- (Studio only: live games never show these)
 	end
 
-	local function showPrice(price: number)
+	local function showPrice(price: number?)
 		if button.Parent then
-			setPrice("Buy", if gifting and giftTarget then `GIFT {price}` else tostring(price), true)
+			local text = PriceCache.Text(price)
+			setPrice("Buy", if gifting and giftTarget then `GIFT {text}` else text, true)
 		end
 	end
 	if owned then
@@ -448,10 +448,8 @@ local function card(entry, isPass: boolean, x: number, y: number, width: number,
 	elseif gifting and not live and not IS_STUDIO then
 		setPrice("Done", "NO GIFTING")
 	else
-		local fallback = entry.ExpectedPrice
-		-- (a gift is always a developer product, a pass's own purchase a game pass)
-		local infoType = if isPass and not gifting then Enum.InfoType.GamePass else Enum.InfoType.Product
-		showPrice(if live then PriceCache.Get(id, infoType, fallback, showPrice) else fallback)
+		-- this player's own price from Roblox (a gift is always a developer product, a pass's own purchase a game pass)
+		PriceCache.Watch(entry, if gifting then "Gift" elseif isPass then "Pass" else "Product", showPrice)
 	end
 
 	button.Activated:Connect(function()

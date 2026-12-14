@@ -24,8 +24,12 @@ Fields:
  * NoGift (products only): true for a product that can never be gifted (no gift twin; GiftId stays 0).
  * ShopHidden (products only): true for a product the shop window doesn't list (sold from its own screen);
    it has no Tab.
- * ExpectedPrice: the price set on the Creator Hub. Roblox charges the Hub's price, not this one: the
-   shop shows the live price, and PriceCheck warns at server start when they differ.
+ * ExpectedPrice: the default price set on the Creator Hub. Roblox charges each player their own price
+   (the Hub's price after their discounts, such as Roblox Plus's 10%, and their regional price if Managed
+   Pricing is on), so the UI never shows this number: every price on screen comes from PriceCache.Watch
+   (src/player/PriceCache.luau), which asks Roblox on the player's client and falls back to ExpectedPrice
+   only if Roblox can't answer (tests/Prices.spec.luau). PriceCheck warns at server start when the Hub's
+   default price differs from this one.
  * Tab (products only): the shop section it is shown in (an Id from Shop.Tabs).
  * Icon (optional): an image id ("rbxassetid://...") for the card's picture.
  * Reward (products only): what the server grants, { Kind = "...", ... }. The receipt handler reads
@@ -139,6 +143,13 @@ MonetizationConfig.Products = {
 -- Your taps count at your recent rate, but at least this many a second (so opening the shop, which stops
 -- you tapping, or having no buildings yet still pays something).
 MonetizationConfig.BundleTapsPerSecond = 4
+
+-- Set to true BEFORE enabling Managed (regional) Pricing on any "Gift: ..." developer product on the Creator Hub.
+-- Gifts then need the buyer's price level at or above the recipient's (MonetizationRules.GiftPriceAllowed: no buying
+-- cheaply in one region for players in a dearer one). On 2026-12-13 no pass or product had Managed Pricing on
+-- (Open Cloud's enabledFeatures empty on all 33); `python tools/create_products.py --dry-run` warns if this
+-- disagrees with the Hub.
+MonetizationConfig.RegionalGiftPricing = false
 
 MonetizationConfig.Shop = {
 	-- The shop's sections, in page order. A pass goes in "Passes" unless it names its Tab (Lucky Ice: "Luck"); a

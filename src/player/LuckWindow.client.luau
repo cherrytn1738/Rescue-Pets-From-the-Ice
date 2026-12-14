@@ -287,14 +287,11 @@ local function buildBuyRow()
 			button.Name = key .. "Buy"
 			button.Position = UDim2.fromOffset(math.floor(width * 0.5) + 3, y + rowA + 2)
 			button.Size = UDim2.fromOffset(width - math.floor(width * 0.5) - 3, itemHeight - rowA - 2)
-			local function showPrice(price: number)
+			PriceCache.Watch(product, "Product", function(price: number?)
 				if button.Parent then
-					setPrice("Buy", tostring(price), true)
+					setPrice("Buy", PriceCache.Text(price), true)
 				end
-			end
-			showPrice(if MonetizationConfig.IsLive(product)
-				then PriceCache.Get(product.Id, Enum.InfoType.Product, product.ExpectedPrice, showPrice)
-				else product.ExpectedPrice)
+			end)
 			button.Activated:Connect(function()
 				buy(key)
 			end)
@@ -325,14 +322,11 @@ local function buildBuyRow()
 			button.Name = key .. "Buy"
 			button.Position = UDim2.fromOffset(textX + math.floor(textWidth * 0.46) + 6, rowY)
 			button.Size = UDim2.fromOffset(textWidth - math.floor(textWidth * 0.46) - 6, height - rowY)
-			local function showPrice(price: number)
+			PriceCache.Watch(product, "Product", function(price: number?)
 				if button.Parent then
-					setPrice("Buy", tostring(price), true)
+					setPrice("Buy", PriceCache.Text(price), true)
 				end
-			end
-			showPrice(if MonetizationConfig.IsLive(product)
-				then PriceCache.Get(product.Id, Enum.InfoType.Product, product.ExpectedPrice, showPrice)
-				else product.ExpectedPrice)
+			end)
 			button.Activated:Connect(function()
 				buy(key)
 			end)

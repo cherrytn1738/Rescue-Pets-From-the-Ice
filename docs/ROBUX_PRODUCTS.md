@@ -12,6 +12,8 @@ The first 28 items were created through Open Cloud on 2026-11-26 by `python tool
 
 **Changing a description:** edit the store description in the table below and run the same two commands. The script PATCHes the description of any item whose Roblox description differs from the table (a gift twin's is always "A gift: <name> for another player in your server."), then reads every item back and prints its description. Auto Pick's ("2 times a second") was synced this way on 2026-11-28.
 
+**What players are charged, and what the game shows.** The prices below are each item's default price. Roblox charges each player their own price: the default less their discounts (a Roblox Plus subscription takes 10%: on 2026-12-13 Studio's price check read every item about 10% low on the developer's account, 349 as 315, 29 as 27, for this reason), and their region's price for an item with Managed Pricing on. So the game never shows the price written here: every price on screen is the player's own, from `MarketplaceService:GetProductInfoAsync` on their client (`src/player/PriceCache.luau`; `tests/Prices.spec.luau` fails on a hard-coded price). On 2026-12-13 no pass or product had Managed Pricing (regional prices) or Price Optimization on: `create_products.py` prints each item's setting. Before turning Managed Pricing on for a **gift** product, set `MonetizationConfig.RegionalGiftPricing = true`, so a gift needs the buyer's price level at or above the recipient's (no buying cheaply in one region for players in a dearer one).
+
 ## Creating an item by hand
 
 1. Creator Hub → the game → Monetization → **Passes** (bought once) or **Developer Products** (bought any number of times) → Create.
@@ -20,7 +22,7 @@ The first 28 items were created through Open Cloud on 2026-11-26 by `python tool
 4. **Gifts.** Every pass and every product can be bought for another player in the server, through a second **developer product** at the same price, named "Gift: <name>". Its id goes in the item's `GiftId` (passes too: a gifted pass is saved in the recipient's data, since Roblox has no record of it).
 5. Every item's `Reward.Kind` already has a handler (`src/server/RobuxPerks.luau`).
 6. The Mythic Block and the Mythic Block x3 are paid random items (`PaidRandom = true`, with `Odds`): the shop shows its odds behind an INFO button before purchase, and players where paid random items are restricted can't buy it or be gifted it (PolicyService).
-7. Start a Play in Studio: `[PriceCheck] 33 items checked, 0 problems, 0 hidden` in Output means every id and price matches (17 items and 16 gift products; Double Welcome Back has no gift twin).
+7. Start a Play in Studio: `[PriceCheck] 33 items checked, 0 problems, 0 hidden` in Output means every id and default price matches (17 items and 16 gift products; Double Welcome Back has no gift twin). A line "N items cost this account less than the default price (RobloxPlusSubscription 10%)" is the developer's own discount, not a problem.
 8. Before launch: one real test purchase of a pass and of a product (`docs/LAUNCH_CHECKLIST.md`).
 
 ## Items (33: 6 passes, 11 products, 16 gift products)

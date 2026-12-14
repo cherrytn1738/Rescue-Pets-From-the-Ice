@@ -240,10 +240,7 @@ local function readOffer()
 end
 
 if PRODUCT then
-	setPrice(PRODUCT.ExpectedPrice)
-	if MonetizationConfig.IsLive(PRODUCT) then
-		setPrice(PriceCache.Get(PRODUCT.Id, Enum.InfoType.Product, PRODUCT.ExpectedPrice, setPrice))
-	end
+	PriceCache.Watch(PRODUCT, "Product", setPrice) -- (this player's own price from Roblox)
 end
 
 doubleButton.Activated:Connect(function()

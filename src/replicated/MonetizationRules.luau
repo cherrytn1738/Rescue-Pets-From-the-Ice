@@ -14,6 +14,22 @@ function MonetizationRules.GiftRequestReady(lastAt: number?, now: number): boole
 	return lastAt == nil or now - lastAt >= MonetizationRules.GiftRequestSeconds
 end
 
+-- May `sender` buy a gift for `recipient`, by their price levels? With Managed (regional) Pricing on the gift products,
+-- a player whose region pays less could buy items cheaply for players who would pay more (price arbitrage), so Roblox
+-- recommends comparing their price levels (MarketplaceService:GetUsersPriceLevelsAsync: 1-1000, 1000 = the full
+-- global price): a gift is allowed when the sender's level is at least the recipient's. Without regional prices on
+-- the gift products (MonetizationConfig.RegionalGiftPricing false) everyone pays the same, so every gift is allowed.
+-- A level that couldn't be read (nil) refuses the gift: fail closed.
+function MonetizationRules.GiftPriceAllowed(regional: boolean, senderLevel: number?, recipientLevel: number?): boolean
+	if not regional then
+		return true
+	end
+	if type(senderLevel) ~= "number" or type(recipientLevel) ~= "number" then
+		return false
+	end
+	return senderLevel >= recipientLevel
+end
+
 -- Receipts ---------------------------------------------------------------------------------------
 -- A saved receipt: { Id = PurchaseId, Product = product key, At = os.time(), For = recipient's user
 -- id (gifts only) }.

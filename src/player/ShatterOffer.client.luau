@@ -146,15 +146,7 @@ tagText.TextXAlignment = Enum.TextXAlignment.Center
 tagText.TextTruncate = Enum.TextTruncate.None
 tagText.ZIndex = 16
 
-local price = PRODUCT.ExpectedPrice
-setPrice(price)
-if MonetizationConfig.IsLive(PRODUCT) then
-	price = PriceCache.Get(PRODUCT.Id, Enum.InfoType.Product, PRODUCT.ExpectedPrice, function(live)
-		price = live
-		setPrice(live)
-	end)
-	setPrice(price)
-end
+PriceCache.Watch(PRODUCT, "Product", setPrice) -- (this player's own price from Roblox)
 
 local function inOwnPlot(index: number?): boolean
 	local character = player.Character

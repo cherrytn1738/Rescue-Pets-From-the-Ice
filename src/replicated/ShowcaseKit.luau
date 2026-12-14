@@ -943,8 +943,8 @@ end
 
 -- An offer's price hanging under its bottom edge (UITheme.Hud.Offer): "ONLY", the Robux icon in a dark round badge and the
 -- price, in green with a heavy outline. Returns the row (AnchorPoint 0.5, 0.5: put its centre on the edge) and
--- set(price).
-function ShowcaseKit.OfferPrice(parent: Instance): (Frame, (number) -> ())
+-- set(price): the player's own price from PriceCache.Watch (nil while it loads: "...").
+function ShowcaseKit.OfferPrice(parent: Instance): (Frame, (number?) -> ())
 	local O = Hud.Offer
 	local row = Instance.new("Frame")
 	row.Name = "Price"
@@ -992,8 +992,8 @@ function ShowcaseKit.OfferPrice(parent: Instance): (Frame, (number) -> ())
 	icon.ZIndex = 14
 	icon.Parent = badge
 	local price = word("Amount", "", 3)
-	return row, function(robux: number)
-		price.Text = tostring(robux)
+	return row, function(robux: number?)
+		price.Text = if type(robux) == "number" then tostring(robux) else "..."
 	end
 end
 

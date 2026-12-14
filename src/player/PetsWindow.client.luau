@@ -24,6 +24,7 @@ local UIKit = require(ReplicatedStorage.UIKit)
 local UITheme = require(ReplicatedStorage.UITheme)
 local ClientState = require(script.Parent.ClientState)
 local PetViewport = require(script.Parent.PetViewport)
+local PriceCache = require(script.Parent:WaitForChild("PriceCache"))
 
 local remote = ReplicatedStorage:WaitForChild("PetRequest") :: RemoteFunction
 local player = Players.LocalPlayer
@@ -390,7 +391,7 @@ local function slotUnlocks()
 				Key = pass.Key,
 				Picture = UITheme.ShopIcons[pass.Key],
 				Sign = UITheme.Assets.Robux,
-				Caption = tostring(pass.ExpectedPrice),
+				Pass = pass, -- (its caption: this player's price from Roblox, PriceCache)
 				Square = true, -- (a pass's picture is a square with its own background)
 			})
 		end
@@ -437,13 +438,20 @@ local function showUnlock(shows: Frame, unlock)
 	sign.Size = UDim2.fromOffset(captionHeight, captionHeight)
 	sign.ZIndex = 5
 	sign.Parent = caption
-	local label = UIKit.Label(caption, "Text", unlock.Caption, 18)
+	local label = UIKit.Label(caption, "Text", unlock.Caption or "", 18)
 	label.AutomaticSize = Enum.AutomaticSize.X
 	label.Size = UDim2.fromOffset(0, captionHeight)
 	label.TextTruncate = Enum.TextTruncate.None
 	label.LayoutOrder = 2
 	label.ZIndex = 5
 	label.Outline.Color = OUTLINE
+	if unlock.Pass then
+		PriceCache.Watch(unlock.Pass, "Pass", function(price: number?)
+			if label.Parent then
+				label.Text = PriceCache.Text(price)
+			end
+		end)
+	end
 end
 
 local busy = false
