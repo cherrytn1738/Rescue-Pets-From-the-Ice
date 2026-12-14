@@ -111,9 +111,10 @@ VideoShots.Shots = {
 	},
 	{
 		Id = "TikTokShowcase", Label = "11 TikTok 2: an Absolute Zero Glacier Titan shown as a preview (a slow turn round it)",
-		Seconds = 7.0, Look = "Night", Hud = "Hide", Fov = 50, Character = "Showcase", Frame = "Portrait", Wanderers = false,
+		Seconds = 10.0, Look = "Night", Hud = "Hide", Fov = 50, Character = "Showcase", Frame = "Portrait", Wanderers = false,
 		ShowPet = { Creature = "SpiritWhale", Variant = "AbsoluteZero" },
-		StandAt = Vector3.new(-30, 0, 34), FaceTo = Vector3.new(-60, 0, 70),
+		-- (the pet at PetAt facing FaceTo; you stand well behind the camera, out of the picture)
+		PetAt = Vector3.new(-30, 0, 34), FaceTo = Vector3.new(-60, 0, 70), StandAt = Vector3.new(-55, 0, 64),
 	},
 	{
 		Id = "TikTokBefore", Label = "12 TikTok 3: your plot at minute 1 (the economy sim's save, 4 taps a second)",
@@ -240,10 +241,14 @@ function VideoShots.Camera(n: number, t: number, at): (Vector3?, Vector3?)
 		end
 		local e = VideoShots.Ease(t, -VideoShots.Handle, shot.Seconds + VideoShots.Tail)
 		local look = at.PetLook or Vector3.zAxis
-		local angle = math.atan2(look.X, look.Z) + math.rad(-40 + 70 * e)
-		local radius = math.max(petSize.X, petSize.Y, petSize.Z) * (1.9 - 0.15 * e)
-		local position = pet + Vector3.new(math.sin(angle) * radius, petSize.Y * 0.2, math.cos(angle) * radius)
-		return position, pet + Vector3.new(0, petSize.Y * 0.04, 0)
+		local angle = math.atan2(look.X, look.Z) + math.rad(-40 + 52 * e)
+		-- (far enough that the pet fills about the middle 40% of the portrait picture, room for captions above and below,
+		-- and aimed a little to its right so the pet sits left of TikTok's buttons)
+		local size = math.max(petSize.X, petSize.Y, petSize.Z)
+		local radius = size * (2.7 - 0.2 * e)
+		local position = pet + Vector3.new(math.sin(angle) * radius, petSize.Y * 0.25, math.cos(angle) * radius)
+		local right = (pet - position).Unit:Cross(Vector3.yAxis).Unit
+		return position, pet + right * size * 0.1 - Vector3.new(0, petSize.Y * 0.06, 0)
 	elseif n == 12 or n == 13 then
 		-- the plot from high on the plaza side, the ice in the middle and every pad in the picture; the same for both,
 		-- easing in a little

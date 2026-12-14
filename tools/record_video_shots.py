@@ -35,7 +35,7 @@ SCREEN = (1920, 1080)
 FPS = 60
 # (VideoShots: kept in step with src/replicated/VideoShots.luau, which the take logs also carry)
 COUNTDOWN, TAIL = 3.0, 2.0
-SECONDS = {1: 4.0, 2: 6.6, 3: 3.8, 4: 3.6, 5: 4.8, 6: 16.5, 7: 4.0, 8: 2.6, 9: 16.5, 10: 5.0, 11: 7.0, 12: 5.0, 13: 5.0}
+SECONDS = {1: 4.0, 2: 6.6, 3: 3.8, 4: 3.6, 5: 4.8, 6: 16.5, 7: 4.0, 8: 2.6, 9: 16.5, 10: 5.0, 11: 10.0, 12: 5.0, 13: 5.0}
 TIKTOK_RAW = os.path.join(ROOT, "store-assets", "social", "tiktok", "raw")
 # The frames (VideoShots' Frame): where Studio's viewport goes on the screen (x, y, w, h; it may run off the screen) and
 # the part of the screen recorded (x, y, w, h)
