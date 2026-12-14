@@ -7,6 +7,7 @@ Re-runnable: the edit is all in the tables below.
 
     python tools/make_store_video.py            (the best take of each shot: where the game ran smoothest)
     python tools/make_store_video.py --take 6=2 --take 1=3
+    python tools/make_store_video.py --music cozyA --music cozyB --music cozyC   (v2's picture, another music bed: BEDS)
 
 What it does:
   - Lines each take up with its sound log: the white sync flash at VideoShots.FlashAt is found in the picture, and the log
@@ -73,6 +74,31 @@ RISER = ("GrandRiserMythic", 0.75)
 # the take's log, else the server's "Built" at 0 + BuildMoments' 0.1 s + EruptAt 1.35
 ERUPT_SOUND, ERUPT_AT = "CometLand", 1.45
 GRADE = "eq=contrast=1.04:saturation=1.06"
+
+# --music NAME: the same video with another music bed (store_video_christmas_v3_<NAME>.mp4). The picture is v2's,
+# copied stream for stream; every game sound is rebuilt exactly as for v2 (same takes, gains and normalisation), and
+# only the music changes. A bed comes in over the first second and goes out over the end card, sits `Level` dB under
+# v2's "Jingle Bells" (measured over the same stretch), takes the game's own duck under the roulette (shot 6) and
+# `Shot2` dB more under the Rhythm Streak (shot 2: the hammer's marimba climbs C4..C5 in C major and the Crescendo is a
+# C major chord; tools/music_key.py measures a bed's key, "off C major" its share of notes outside the scale).
+# Creator Store tracks have no file to read: they are recorded from Studio's playback (tools/record_loopback.py with
+# tools/studio/music_take.luau: two takes that must match, so nothing else on the PC gets in) into raw/music/.
+MUSIC_RAW = os.path.join(VIDEO, "raw", "music")
+BEDS = {
+    # "Winter Hearth (Cozy Piano & Strings)", Creator Store (DistroKid), from 20 s in: G/C pitches, in tune (+1 cent),
+    # 12% off C major
+    "cozyA": dict(Title="Winter Hearth (Cozy Piano & Strings)", AssetId=100446674729390,
+                  File=os.path.join(MUSIC_RAW, "cand_100446674729390.wav"), From=0.0, Level=-1.0, Shot2=-3.0),
+    # "O Christmas Tree", the game's own plot carol (AudioConfig.EventMusic.Christmas.Plot: music box and felt piano),
+    # from its first bar: G major, A440, 10% off C major
+    "cozyB": dict(Title="O Christmas Tree (the game's own: ChristmasPlot)", AssetId=139543942528193,
+                  File=os.path.join(AUDIO, "music", "ChristmasPlot.ogg"), From=0.0, Level=-1.0, Shot2=-3.0),
+    # "Merry Christmas 30", Creator Store (APM, Juice Music: a minimal orchestral "We Wish You a Merry Christmas"), from
+    # its start: G major, +2 cents, 19% off C major (its F# against the streak's F): further under the streak
+    "cozyC": dict(Title="Merry Christmas 30", AssetId=1840028974,
+                  File=os.path.join(MUSIC_RAW, "cand_1840028974.wav"), From=0.0, Level=-1.0, Shot2=-7.0),
+}
+BED_FADE_IN = 1.0
 
 
 def ffmpeg_exe(name="ffmpeg"):
@@ -332,7 +358,43 @@ def music_track(length, duck):
     return track * MUSIC_VOLUME * duck[:, None]
 
 
-def soundtrack(takes, pieces, length):
+def stretch_ramp(length, a, b, db, ramp=0.3):
+    """A gain curve: 1, then `db` from a to b (s), eased in and out over `ramp` s."""
+    curve = np.ones(length)
+    t = np.arange(length) / RATE
+    low = 10 ** (db / 20)
+    k = np.clip(np.minimum((t - (a - ramp)) / ramp, ((b + ramp) - t) / ramp), 0, 1)
+    k = 0.5 - 0.5 * np.cos(np.pi * k)
+    return curve + (low - 1) * k
+
+
+def bed_track(bed, length, duck, reference):
+    """The bed: from its recording, faded in over the first second and out over the end card, at `Level` dB under
+    v2's music (RMS over shots 2-7), with the game's reveal duck and its extra duck under the streak."""
+    data, rate = soundfile.read(bed["File"], always_2d=True)
+    data = data.astype(np.float64)
+    if rate != RATE:
+        data = signal.resample_poly(data, RATE, rate)
+    if data.shape[1] == 1:
+        data = np.repeat(data, 2, axis=1)
+    part = data[int(bed["From"] * RATE):][:length]
+    track = np.zeros((length, 2))
+    track[: len(part)] = part
+    end = len(part)
+    fade_in = int(BED_FADE_IN * RATE)
+    track[:fade_in] *= (np.linspace(0, 1, fade_in) ** 2)[:, None]
+    card = int(SHOTS[8][0] * BEAT * RATE)
+    stop = min(end, length)
+    if stop > card:
+        track[card:stop] *= np.linspace(1, 0, stop - card)[:, None] ** 1.5
+    a, b = int(MUSIC_IN_BEAT * BEAT * RATE), card
+    level = np.sqrt(np.mean(track[a:b] ** 2))
+    track *= reference / level * 10 ** (bed["Level"] / 20)
+    shot2 = SHOTS[2][0] * BEAT, (SHOTS[2][0] + SHOTS[2][1]) * BEAT
+    return track * (duck * stretch_ramp(length, shot2[0], shot2[1], bed["Shot2"]))[:, None]
+
+
+def soundtrack(takes, pieces, length, bed=None):
     files = sound_files()
     sfx = np.zeros(length)
     duck = np.ones(length)
@@ -370,10 +432,29 @@ def soundtrack(takes, pieces, length):
     # the hook: the riser into the music's entry
     riser = load(os.path.join(AUDIO, RISER[0] + ".ogg")) * RISER[1]
     place(sfx, riser, MUSIC_IN_BEAT * BEAT - len(riser) / RATE)
-    mix = music_track(length, duck) + sfx[:, None]
+    jingle = music_track(length, duck)
+    mix = jingle + sfx[:, None]
     peak = np.max(np.abs(mix))
     target = 10 ** (-1.5 / 20)
-    mix *= target / peak
+    scale = target / peak  # (v2's: a new bed keeps it, so every game sound stays exactly as loud as in v2)
+    if bed is None:
+        mix *= scale
+        return mix, 20 * np.log10(np.max(np.abs(mix)))
+    a, b = int(MUSIC_IN_BEAT * BEAT * RATE), int(SHOTS[8][0] * BEAT * RATE)
+    undocked = music_track(length, np.ones(length))
+    reference = np.sqrt(np.mean(undocked[a:b] ** 2))
+    music = bed_track(bed, length, duck, reference)
+    mix = (music + sfx[:, None]) * scale
+    peak = np.max(np.abs(mix))
+    if peak > 10 ** (-1.0 / 20):  # (never louder than v2's ceiling: the bed comes down, the game sounds don't)
+        print(f"  (the bed peaks the mix at {20 * np.log10(peak):.2f} dBFS: brought down)")
+        for _ in range(40):
+            music *= 10 ** (-0.25 / 20)
+            mix = (music + sfx[:, None]) * scale
+            if np.max(np.abs(mix)) <= 10 ** (-1.0 / 20):
+                break
+    music_db = 20 * np.log10(np.sqrt(np.mean((music * scale)[a:b] ** 2)) / np.sqrt(np.mean((jingle * scale)[a:b] ** 2)))
+    print(f"  bed {bed['Title']}: {music_db:+.1f} dB against v2's music (RMS, shots 2-7, ducks included)")
     return mix, 20 * np.log10(np.max(np.abs(mix)))
 
 
@@ -486,15 +567,45 @@ def check_only():
     print(f"{checked} frames checked (every 10th): {'no problems' if not problems else problems}")
 
 
+def make_with_bed(name, takes, pieces, length):
+    """v2's picture (its video stream copied, not re-encoded) with the soundtrack rebuilt on another bed."""
+    out = os.path.join(VIDEO, f"store_video_christmas_v3_{name}.mp4")
+    print(f"{name}:")
+    mix, peak_db = soundtrack(takes, pieces, length, BEDS[name])
+    wav = os.path.join(WORK, f"soundtrack_{name}.wav")
+    soundfile.write(wav, mix.astype(np.float32), RATE, subtype="FLOAT")
+    run([FFMPEG, "-v", "error", "-y", "-i", OUT, "-i", wav, "-map", "0:v", "-map", "1:a", "-c:v", "copy",
+         "-c:a", "aac", "-b:a", "192k", "-ar", str(RATE), "-t", f"{length / RATE:.4f}", "-movflags", "+faststart", out])
+    info = json.loads(run([FFPROBE, "-v", "error", "-print_format", "json", "-show_format", "-show_streams", out]).stdout)
+    duration = float(info["format"]["duration"])
+    same = video_hash(out) == video_hash(OUT)
+    size = os.path.getsize(out)
+    print(f"  {os.path.relpath(out, ROOT)}: {duration:.3f} s, {size / 1e6:.1f} MB, audio peak {peak_db:.2f} dBFS, "
+          f"picture {'identical to v2' if same else 'DIFFERENT from v2'}")
+    print(f"  {'OK' if duration < 30.0 and peak_db < -1 and same else 'CHECK'}: under 30 s, peaks under -1 dBFS, v2's picture")
+
+
+def video_hash(path):
+    """The video stream's packets, hashed (ffmpeg's streamhash): equal = the very same picture."""
+    result = run([FFMPEG, "-v", "error", "-i", path, "-map", "0:v", "-c", "copy", "-f", "streamhash", "-hash", "sha256", "-"])
+    return result.stdout.strip()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--take", action="append", default=[], help="SHOT=TAKE: use that take")
+    parser.add_argument("--music", action="append", choices=sorted(BEDS), default=[],
+                        help="another music bed under v2's picture: store_video_christmas_v3_<NAME>.mp4 (repeatable)")
     args = parser.parse_args()
     overrides = {int(a): int(b) for a, b in (item.split("=") for item in args.take)}
     print("takes:")
     takes = pick_takes(overrides)
     pieces = plan(takes)
     length = int(round(END_BEATS * BEAT * RATE))
+    if args.music:
+        for name in args.music:
+            make_with_bed(name, takes, pieces, length)
+        return
     print("pictures, sound...")
     pictures = make_pictures(takes)
     mix, peak_db = soundtrack(takes, pieces, length)
