@@ -95,6 +95,36 @@ VideoShots.Shots = {
 		Seconds = 2.6, Look = "Night", Hud = "Hide", Fov = 50, Character = "Away",
 		Creature = "AuroraFox", Variant = "Normal", Await = true,
 	},
+
+	-- The TikTok clips (tools/record_video_shots.py --tiktok, edited by tools/make_tiktok.py). Frame: "Portrait" (filmed
+	-- on a 584 x 1038 portrait viewport, Roblox's top bar above the screen) or "Landscape" (1920 x 1080, cropped in the
+	-- edit). Hud "Reveal": only the roulette reveal's overlay; "Window": only the screen named by Window.
+	{
+		Id = "TikTokPull", Label = "9 TikTok 1: a real rescue of a held Aurora Glacier Titan with a random title (the game's own reveal camera)",
+		Seconds = 16.5, Look = "PinkDusk", Hud = "Reveal", Fov = 70, Character = "Ring", Frame = "Portrait", GameCamera = true,
+		Creature = "SpiritWhale", Variant = "Aurora", Await = true, Taps = { 0.3 }, Wanderers = false,
+	},
+	{
+		Id = "TikTokOdds", Label = "10 TikTok 2: the Luck window's VARIANTS odds (a plain player: no passes, no luck)",
+		Seconds = 5.0, Look = "PinkDusk", Hud = "Window", Window = "LuckWindow", OpenLuck = "Variants", Fov = 70,
+		Character = "Ring", Frame = "Landscape", GameCamera = true, Wanderers = false,
+	},
+	{
+		Id = "TikTokShowcase", Label = "11 TikTok 2: an Absolute Zero Glacier Titan shown as a preview (a slow turn round it)",
+		Seconds = 7.0, Look = "Night", Hud = "Hide", Fov = 50, Character = "Showcase", Frame = "Portrait", Wanderers = false,
+		ShowPet = { Creature = "SpiritWhale", Variant = "AbsoluteZero" },
+		StandAt = Vector3.new(-30, 0, 34), FaceTo = Vector3.new(-60, 0, 70),
+	},
+	{
+		Id = "TikTokBefore", Label = "12 TikTok 3: your plot at minute 1 (the economy sim's save, 4 taps a second)",
+		Seconds = 5.0, Look = "PinkDusk", Hud = "Hide", Fov = 72, Character = "Ring", Frame = "Portrait",
+		State = "60", Reveal = "Quick", Taps = { 1.0, 1.25, 1.5, 1.75, 2.0, 2.25 },
+	},
+	{
+		Id = "TikTokAfter", Label = "13 TikTok 3: the same plot at hour 2 (the economy sim's save, 4 taps a second)",
+		Seconds = 5.0, Look = "PinkDusk", Hud = "Hide", Fov = 72, Character = "Ring", Frame = "Portrait",
+		State = "7200", Reveal = "Quick", Taps = { 1.0, 1.25, 1.5, 1.75, 2.0, 2.25 },
+	},
 }
 
 function VideoShots.Get(n: number)
@@ -102,7 +132,7 @@ function VideoShots.Get(n: number)
 end
 
 function VideoShots.Space(n: number): string
-	return if n == 7 then "World" else "Plot"
+	return if n == 7 or n == 11 then "World" else "Plot"
 end
 
 -- Where an "Away" shot puts you (plot space): its own AwayAt, or behind the scripted camera.
@@ -201,6 +231,27 @@ function VideoShots.Camera(n: number, t: number, at): (Vector3?, Vector3?)
 	elseif n == 8 then
 		local floor = block.Y - size.Y / 2
 		return Vector3.new(3, floor + 3.5, block.Z + size.Z / 2 + 26), block + Vector3.new(0, size.Y * 0.12, 0)
+	elseif n == 11 then
+		-- round the pet from its front, slowly, a little above its middle (at.Pet: its box's centre; at.PetSize; at.PetLook:
+		-- the way it faces, flat)
+		local pet, petSize = at.Pet, at.PetSize
+		if not pet then
+			return nil, nil
+		end
+		local e = VideoShots.Ease(t, -VideoShots.Handle, shot.Seconds + VideoShots.Tail)
+		local look = at.PetLook or Vector3.zAxis
+		local angle = math.atan2(look.X, look.Z) + math.rad(-40 + 70 * e)
+		local radius = math.max(petSize.X, petSize.Y, petSize.Z) * (1.9 - 0.15 * e)
+		local position = pet + Vector3.new(math.sin(angle) * radius, petSize.Y * 0.2, math.cos(angle) * radius)
+		return position, pet + Vector3.new(0, petSize.Y * 0.04, 0)
+	elseif n == 12 or n == 13 then
+		-- the plot from high on the plaza side, the ice in the middle and every pad in the picture; the same for both,
+		-- easing in a little
+		local e = VideoShots.Ease(t, -VideoShots.Handle, shot.Seconds + VideoShots.Tail)
+		local floor = block.Y - size.Y / 2
+		local from = Vector3.new(10, floor + 62, block.Z + 86)
+		local to = Vector3.new(9, floor + 58, block.Z + 80)
+		return from:Lerp(to, e), Vector3.new(-1, floor + 2, block.Z - 10)
 	end
 	return nil, nil
 end

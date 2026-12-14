@@ -7,6 +7,12 @@ tools/make_store_video.py edits them.
     python tools/record_video_shots.py                 every shot, 3 takes each
     python tools/record_video_shots.py 6 --takes 2     some shots
     python tools/record_video_shots.py --calibrate     only place the window and check the picture fills the screen
+    python tools/record_video_shots.py --tiktok        the TikTok shots (9-13) into store-assets/social/tiktok/raw/,
+                                                       each on its own frame (VideoShots' Frame): "Portrait" = Studio's
+                                                       viewport 584 x 1102 with its top 64 px (Roblox's top bar) above
+                                                       the screen, the 584 x 1038 below them recorded (above the taskbar); "Landscape" =
+                                                       1920 x 1080 as for the store video. The reveal's card and texts are
+                                                       laid out in TikTok's safe area (StudioRevealArea).
 
 Needs: a solo Play running in Studio, ffmpeg (ddagrab), the monitor at 1920x1080. Native 1080p without upscaling: the
 monitor is 1920x1080 and Studio's own bars take room, so the script moves and stretches Studio's window until its game
@@ -29,7 +35,20 @@ SCREEN = (1920, 1080)
 FPS = 60
 # (VideoShots: kept in step with src/replicated/VideoShots.luau, which the take logs also carry)
 COUNTDOWN, TAIL = 3.0, 2.0
-SECONDS = {1: 4.0, 2: 6.6, 3: 3.8, 4: 3.6, 5: 4.8, 6: 16.5, 7: 4.0, 8: 2.6}
+SECONDS = {1: 4.0, 2: 6.6, 3: 3.8, 4: 3.6, 5: 4.8, 6: 16.5, 7: 4.0, 8: 2.6, 9: 16.5, 10: 5.0, 11: 7.0, 12: 5.0, 13: 5.0}
+TIKTOK_RAW = os.path.join(ROOT, "store-assets", "social", "tiktok", "raw")
+# The frames (VideoShots' Frame): where Studio's viewport goes on the screen (x, y, w, h; it may run off the screen) and
+# the part of the screen recorded (x, y, w, h)
+TOP_BAR = 64  # (Roblox's top bar, which no script can hide, is drawn in the viewport's top 58 px)
+FRAMES = {
+    "Landscape": ((0, 0, 1920, 1080), (0, 0, 1920, 1080)),
+    # (584 x 1038, 9:16, above the Windows taskbar's 40 px: a window that doesn't cover the whole screen leaves it on top)
+    "Portrait": ((0, -TOP_BAR, 584, 1038 + TOP_BAR), (0, 0, 584, 1038)),
+}
+SHOT_FRAMES = {9: "Portrait", 10: "Landscape", 11: "Portrait", 12: "Portrait", 13: "Portrait"}
+# TikTok's safe area on the 1080 x 1920 picture: nothing that matters in the top 10%, the bottom 20% or the right 15%
+SAFE = (60, 192, 918, 1536)
+# (the calibration screen's marker lines cross at the viewport's middle, which is on the screen even when its edges aren't)
 
 user32 = ctypes.windll.user32
 kernel32 = ctypes.windll.kernel32
@@ -132,11 +151,75 @@ class Recorder:
         self.mcp.call("user_keyboard_input", {"datamodel_type": "Client", "studio_id": self.sid,
                                               "actions": [{"action": "keyPress", "key_code": code}]}, 60)
 
-    def sync_screen(self, on):
-        # (magenta while calibrating: nothing else on screen is that colour; the takes' flash stays white)
+    def sync_screen(self, on, marks=False):
+        # (magenta while calibrating: nothing else on screen is that colour; the takes' flash stays white. marks: two
+        # cyan lines through the viewport's middle, to find where it is when its edges run off the screen)
         colour = "Color3.fromRGB(255, 0, 255)" if on else "Color3.new(1, 1, 1)"
-        self.luau(f'local g = me.PlayerGui:FindFirstChild("VideoSync") if g then g.Frame.BackgroundColor3 = {colour} '
+        lines = ""
+        if marks and on:
+            lines = ('for _, spec in { { "MarkX", UDim2.new(0, 4, 1, 0), UDim2.fromScale(0.5, 0) }, '
+                     '{ "MarkY", UDim2.new(1, 0, 0, 4), UDim2.fromScale(0, 0.5) } } do '
+                     'local f = g.Frame:FindFirstChild(spec[1]) or Instance.new("Frame") f.Name = spec[1] f.BorderSizePixel = 0 '
+                     'f.BackgroundColor3 = Color3.fromRGB(0, 255, 255) f.Size = spec[2] f.Position = spec[3] f.Parent = g.Frame end ')
+        clear = 'for _, f in g.Frame:GetChildren() do f:Destroy() end ' if not (marks and on) else ""
+        self.luau(f'local g = me.PlayerGui:FindFirstChild("VideoSync") if g then {clear}{lines}g.Frame.BackgroundColor3 = {colour} '
                   f'g.Enabled = {str(on).lower()} end return "ok"')
+
+    def calibrate_to(self, frame):
+        """Moves and sizes Studio's window until its viewport is exactly FRAMES[frame][0] on the screen (found from the
+        calibration screen's marker lines), and keeps where the window was for the end."""
+        target, _ = FRAMES[frame]
+        if not getattr(self, "saved", None):
+            x, y, w, h = window_rect(self.window)
+            self.saved = (x, y, w, h) if x >= 0 and y >= 0 else (0, 0, SCREEN[0], SCREEN[1])
+        guess = list(window_rect(self.window))
+        if guess[0] >= 0 and guess[1] >= 0:  # (Studio's usual layout: its bars and panels round the viewport)
+            guess = [target[0] - 286, target[1] - 184, target[2] + 286 + 353, target[3] + 184 + 251]
+            move_window(self.window, *guess)
+        import numpy as np
+        for _ in range(8):
+            to_front()
+            time.sleep(1.2)
+            self.sync_screen(True, marks=True)
+            size = self.luau('local v = workspace.CurrentCamera.ViewportSize return string.format("%d,%d", v.X, v.Y)')
+            vw, vh = (int(v) for v in size.split(","))
+            corner = None
+            for _ in range(4):
+                time.sleep(0.8)
+                a = np.asarray(grab().convert("RGB")).astype(int)
+                cyan = (a[:, :, 0] < 40) & (a[:, :, 1] > 215) & (a[:, :, 2] > 215)
+                magenta = (a[:, :, 0] > 215) & (a[:, :, 1] < 40) & (a[:, :, 2] > 215)
+                rows = np.where(cyan.sum(axis=1) > 150)[0]
+                cols = np.where(cyan.sum(axis=0) > 150)[0]
+                if len(rows) and len(cols) and magenta.sum() > 10000:
+                    corner = (int(cols[0]) - vw // 2, int(rows[0]) - vh // 2)
+                    break
+                to_front()
+            self.sync_screen(False)
+            print(f"  {frame}: window {guess}, viewport corner {corner}, size {size}", flush=True)
+            if corner is None:
+                return False
+            if (corner[0], corner[1], vw, vh) == tuple(target):
+                return True
+            guess[0] += target[0] - corner[0]
+            guess[1] += target[1] - corner[1]
+            guess[2] += target[2] - vw
+            guess[3] += target[3] - vh
+            move_window(self.window, *guess)
+        return False
+
+    def reveal_area(self, frame):
+        """StudioRevealArea on the client: TikTok's safe area in the viewport's pixels (a portrait frame), or none."""
+        if frame != "Portrait":
+            self.luau('workspace:SetAttribute("StudioRevealArea", nil) return "ok"')
+            return
+        view, grab_rect = FRAMES[frame]
+        k = 1080 / grab_rect[2]  # (the recorded picture to the 1080-wide video)
+        left, top, right, bottom = SAFE
+        x0, x1 = left / k + 6, right / k - 6
+        y0, y1 = top / k + (grab_rect[1] - view[1]) + 6, bottom / k + (grab_rect[1] - view[1]) - 6
+        self.luau(f'workspace:SetAttribute("StudioRevealArea", Rect.new({x0:.0f}, {y0:.0f}, {x1:.0f}, {y1:.0f})) return "ok"')
+        print(f"  StudioRevealArea = ({x0:.0f}, {y0:.0f}) - ({x1:.0f}, {y1:.0f})", flush=True)
 
     def calibrate(self):
         """Moves Studio's window until its viewport covers exactly the screen (the white sync screen fills it)."""
@@ -185,7 +268,7 @@ class Recorder:
             self.key("ButtonB")
             time.sleep(0.6)
 
-    def record(self, shot, take):
+    def record(self, shot, take, grab_rect=(0, 0, SCREEN[0], SCREEN[1])):
         os.makedirs(RAW, exist_ok=True)
         name = f"shot{shot}_take{take}"
         video = os.path.join(RAW, name + ".mp4")
@@ -200,7 +283,8 @@ class Recorder:
         # (ffmpeg's Desktop Duplication grabber: gdigrab kept up only about 43 fps at 1920x1080 here, while the game ran
         # at 58-60; ddagrab holds 60)
         command = [self.ffmpeg, "-hide_banner", "-y", "-f", "lavfi", "-i",
-                   f"ddagrab=output_idx=0:framerate={FPS}:draw_mouse=0:video_size={SCREEN[0]}x{SCREEN[1]}:offset_x=0:offset_y=0",
+                   f"ddagrab=output_idx=0:framerate={FPS}:draw_mouse=0:video_size={grab_rect[2]}x{grab_rect[3]}"
+                   f":offset_x={grab_rect[0]}:offset_y={grab_rect[1]}",
                    "-t", f"{duration:.2f}", "-vf", "hwdownload,format=bgra",
                    "-c:v", "libx264", "-preset", "ultrafast", "-crf", "12", "-pix_fmt", "yuv420p", video]
         with open(os.path.join(RAW, name + ".log"), "w", encoding="utf-8") as log:
@@ -237,10 +321,15 @@ def main():
     parser.add_argument("--calibrate", action="store_true")
     parser.add_argument("--keep-window", action="store_true", help="leave Studio's window stretched afterwards")
     parser.add_argument("--raw", default=None, help="the folder for the takes (default store-assets/launch/video/raw)")
+    parser.add_argument("--tiktok", action="store_true", help="the TikTok shots, each on its own frame (FRAMES)")
     args = parser.parse_args()
     global RAW
     if args.raw:
         RAW = os.path.abspath(args.raw)
+    if args.tiktok:
+        if not args.raw:
+            RAW = TIKTOK_RAW
+        return record_tiktok(args)
     recorder = Recorder()
     keep_awake(True)
     try:
@@ -257,6 +346,36 @@ def main():
                 time.sleep(4 if shot != 6 else 6)  # (the next block on its sled)
     finally:
         recorder.luau('dbg("VideoHud", { Hud = "Show" }) return "ok"')
+        if not args.keep_window:
+            recorder.restore_window()
+        keep_awake(False)
+
+
+def record_tiktok(args):
+    shots = [n for n in (args.shots if args.shots != list(SECONDS) else sorted(SHOT_FRAMES)) if n in SHOT_FRAMES]
+    recorder = Recorder()
+    keep_awake(True)
+    frame_now = None
+    try:
+        for shot in shots:
+            frame = SHOT_FRAMES[shot]
+            if frame != frame_now:
+                recorder.close_windows()
+                if not recorder.calibrate_to(frame):
+                    print(f"The viewport isn't where the {frame} frame needs it: not recording", flush=True)
+                    return
+                recorder.reveal_area(frame)
+                frame_now = frame
+                if args.calibrate:
+                    continue
+            if args.calibrate:
+                continue
+            for take in range(args.first_take, args.first_take + args.takes):
+                recorder.close_windows()
+                recorder.record(shot, take, FRAMES[frame][1])
+                time.sleep(4 if shot not in (9,) else 6)
+    finally:
+        recorder.luau('workspace:SetAttribute("StudioRevealArea", nil) dbg("VideoHud", { Hud = "Show" }) return "ok"')
         if not args.keep_window:
             recorder.restore_window()
         keep_awake(False)

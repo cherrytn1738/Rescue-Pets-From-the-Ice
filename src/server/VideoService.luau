@@ -37,6 +37,8 @@ local PickService = require(script.Parent.PickService)
 local PlayerData = require(script.Parent.PlayerData)
 local PlotService = require(script.Parent.PlotService)
 local PlotPets = require(script.Parent.WorldDressing.PlotPets)
+local RankService = require(script.Parent.RankService)
+local VideoStates = require(script.Parent.VideoStates)
 
 local VideoService = {}
 
@@ -229,6 +231,40 @@ local function setBuilding(player: Player, buildingId: string, owned: number, mo
 end
 
 -- Two small pets out (and room for one more), so the rescued one joins the group (auto-equip).
+-- A shot's State (VideoStates: the economy sim's player at that many seconds of play): its whole save's gameplay put in
+-- place for the session (the snapshot puts the save's own back on leaving), and its block's HP share.
+local STATE_KEYS = { "BlockLevel", "MaxLayerOpened", "Rebirths", "FrostCores", "Crystals", "CrystalsThisRun", "CreaturesRescued" }
+local STATE_TABLES = { "Buildings", "Upgrades", "Pets", "Equipped", "BookSeen", "BookGolden" }
+
+local function loadState(player: Player, data, name: string): number?
+	local state = VideoStates[name]
+	if not state then
+		return nil
+	end
+	local save = state.Save
+	for _, key in STATE_KEYS do
+		if save[key] ~= nil then
+			data[key] = save[key]
+		end
+	end
+	for _, key in STATE_TABLES do
+		if type(data[key]) ~= "table" then
+			data[key] = {}
+		end
+		restoreInPlace(data[key], save[key])
+	end
+	data.EquippedTool = nil -- (the best tool it owns in hand)
+	data.EquippedExclusive = nil
+	data.CurrentBlock = nil
+	PlotService.RefreshBuildings(player, data)
+	PetService.Publish(player, data)
+	PickService.Refresh(player)
+	RankService.Refresh(player)
+	LuckService.Refresh(player)
+	PlotPets.Publish()
+	return state.HpShare
+end
+
 local function smallPets(player: Player, data, count: number)
 	local kept = {}
 	for _, pet in data.Pets do
@@ -317,6 +353,13 @@ function VideoService.Shot(player: Player, n: number): (string?, string?)
 		end
 		PetService.Publish(player, data)
 	end
+	local stateHp = nil
+	if shot.State then
+		stateHp = loadState(player, data, shot.State)
+		if not stateHp then
+			return nil, "No video state " .. tostring(shot.State) .. " (python tools/economy_sim.py --states=...)"
+		end
+	end
 	if shot.Wanderers == false then
 		-- (no pets wandering the plot: the save's best ones are giants that would stand in front of the tower or the
 		-- reveal; the pets not equipped are set aside for the session, put back on leaving)
@@ -329,9 +372,11 @@ function VideoService.Shot(player: Player, n: number): (string?, string?)
 		PlotPets.Publish()
 	end
 
-	-- the block: the Frozen Core, the shot's creature
-	data.BlockLevel = SHOT_LEVEL
-	data.MaxLayerOpened = math.max(data.MaxLayerOpened or 1, #LayerConfig.Layers)
+	-- the block: the Frozen Core, the shot's creature (a State's own level and a creature of its layer)
+	if not shot.State then
+		data.BlockLevel = SHOT_LEVEL
+		data.MaxLayerOpened = math.max(data.MaxLayerOpened or 1, #LayerConfig.Layers)
+	end
 	if shot.Creature then
 		IceBlockService.ForceNextCreature(player, shot.Creature)
 		IceBlockService.ForceNextVariant(player, shot.Variant or "Normal")
@@ -345,11 +390,11 @@ function VideoService.Shot(player: Player, n: number): (string?, string?)
 	if shot.Character ~= "Walk" then
 		PlotService.SendHome(player)
 	end
-	if shot.Creature and not waitForMound(player, 10) then
+	if (shot.Creature or shot.State) and not waitForMound(player, 10) then
 		return nil, "The block didn't reach the mound (the sled is still bringing it); try again"
 	end
-	if shot.HpShare then
-		setHpShare(player, shot.HpShare)
+	if shot.HpShare or stateHp then
+		setHpShare(player, shot.HpShare or stateHp)
 	end
 	if shot.Await then
 		holdForTap(player)

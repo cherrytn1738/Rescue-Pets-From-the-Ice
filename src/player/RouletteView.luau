@@ -28,6 +28,7 @@ colours in RouletteConfig.Look; RescueReveal drives it frame by frame). Display 
 ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 local GuiService = game:GetService("GuiService")
 
@@ -44,6 +45,20 @@ local player = Players.LocalPlayer
 
 local function screenSize(): Vector2
 	return Workspace.CurrentCamera.ViewportSize
+end
+
+-- Studio only: the switch StudioRevealArea (a Rect in viewport pixels, set on the CLIENT) lays the card and its texts
+-- out inside that rectangle instead of the whole screen (a portrait video's safe area: tools/record_video_shots.py
+-- --tiktok); the bars, the backdrop, the flash and the confetti still cover the screen.
+local function revealArea(): Rect?
+	if not RunService:IsStudio() then
+		return nil
+	end
+	local area = Workspace:GetAttribute("StudioRevealArea")
+	if typeof(area) == "Rect" and area.Width > 50 and area.Height > 50 then
+		return area
+	end
+	return nil
 end
 
 -- Where the HUD's top centre (the block bar and the chips under it) ends, in this overlay's pixels (it ignores the top
@@ -137,7 +152,19 @@ function RouletteView.new(full: boolean, grand: string?)
 	gui.DisplayOrder = 30 -- (over the HUD; the banners wait for it, and a window ends it)
 	gui.Parent = player:WaitForChild("PlayerGui")
 	self.gui = gui
-	local size = screenSize()
+	local screen = screenSize()
+	local size = screen
+	-- (the card and its texts go in `layer`: the screen, or the StudioRevealArea rectangle)
+	local layer: Instance = gui
+	local area = revealArea()
+	if area then
+		local holder = frame(gui, "Area")
+		holder.Position = UDim2.fromOffset(area.Min.X, area.Min.Y)
+		holder.Size = UDim2.fromOffset(area.Width, area.Height)
+		holder.ZIndex = 4
+		layer = holder
+		size = Vector2.new(area.Width, area.Height)
+	end
 	local h = size.Y
 	-- the backdrop and the bars (the full version)
 	self.backdrop = frame(gui, "Backdrop", LOOK.Backdrop.Colour, 1)
@@ -150,7 +177,11 @@ function RouletteView.new(full: boolean, grand: string?)
 		bar.Size = UDim2.new(1, 0, 0, 0)
 		bar.ZIndex = 20
 	end
-	self.barHeight = math.floor(h * RouletteConfig.Timing.Bars.Share + 0.5)
+	self.barHeight = math.floor(screen.Y * RouletteConfig.Timing.Bars.Share + 0.5)
+	-- (where the bars end, in the layer's pixels)
+	local originY = if area then area.Min.Y else 0
+	local topClear = math.max(0, self.barHeight - originY)
+	local bottomClear = math.min(h, screen.Y - self.barHeight - originY)
 	-- the card: the creature's square frame, centred (the quick version: just under the HUD's block bar and chips, with
 	-- its texts above it, so it never covers the HP or a chip)
 	local card = math.floor(h * (if grand then LOOK.GrandCard elseif full then LOOK.Card else LOOK.QuickCard))
@@ -166,7 +197,7 @@ function RouletteView.new(full: boolean, grand: string?)
 		end
 	end
 	local centreY = 0 -- (every position below: the card's centre in pixels, from the screen's top)
-	self.card = frame(gui, "Card")
+	self.card = frame(layer, "Card")
 	self.card.AnchorPoint = Vector2.new(0.5, 0.5)
 	self.card.Position = UDim2.new(0.5, 0, 0, centre)
 	self.card.Size = UDim2.fromOffset(card, card)
@@ -198,7 +229,7 @@ function RouletteView.new(full: boolean, grand: string?)
 	self.spin = 0
 	self.slots = {} -- [creature id] = { frame, rim, shadow }
 	-- "1 in X" over the card, a variant's name above it
-	self.oneIn = textLabel(gui, "OneIn")
+	self.oneIn = textLabel(layer, "OneIn")
 	self.oneIn.AnchorPoint = Vector2.new(0.5, 1)
 	self.oneIn.Size = UDim2.fromOffset(math.floor(size.X * 0.8), oneInHeight)
 	self.oneIn.Position = UDim2.new(0.5, 0, centreY, centre - math.floor(card / 2) - 2)
@@ -219,7 +250,7 @@ function RouletteView.new(full: boolean, grand: string?)
 	self.gift.AnchorPoint = Vector2.new(1, 0.5)
 	self.gift.Size = UDim2.fromOffset(math.floor(textBand * 1.15), math.floor(textBand * 1.15))
 	self.gift.Parent = self.oneIn
-	self.tag = textLabel(gui, "Tag")
+	self.tag = textLabel(layer, "Tag")
 	self.tag.AnchorPoint = Vector2.new(0.5, 1)
 	self.tag.Size = UDim2.fromOffset(math.floor(size.X * 0.6), tagHeight)
 	self.tag.Position = UDim2.new(0.5, 0, centreY, centre - math.floor(card / 2) - 2 - oneInHeight)
@@ -227,7 +258,7 @@ function RouletteView.new(full: boolean, grand: string?)
 	if grand then
 		local titleHeight = math.max(math.floor(h * LOOK.Title), LOOK.MinTextPixels + 10)
 		local titleBottom = centre - math.floor(card / 2) - 2 - oneInHeight
-		self.title = textLabel(gui, "Title")
+		self.title = textLabel(layer, "Title")
 		self.title.AnchorPoint = Vector2.new(0.5, 1)
 		self.title.Size = UDim2.fromOffset(math.floor(size.X * 0.9), titleHeight)
 		self.title.Position = UDim2.new(0.5, 0, 0, titleBottom)
@@ -255,7 +286,7 @@ function RouletteView.new(full: boolean, grand: string?)
 		self.shineGradient.Rotation = 20
 		self.shineGradient.Parent = self.shine
 		-- (the title is the lowest it can be under the top bar: on a short screen the card moves down a little)
-		local topRoom = self.barHeight + 4
+		local topRoom = topClear + 4
 		local titleTop = titleBottom - titleHeight
 		if titleTop < topRoom then
 			local drop = topRoom - titleTop
@@ -267,13 +298,13 @@ function RouletteView.new(full: boolean, grand: string?)
 	end
 	-- the big word under the card (a rung, then the name) and its smaller second line
 	local wordBand = math.floor(h * LOOK.Rung)
-	self.word = textLabel(gui, "Word")
+	self.word = textLabel(layer, "Word")
 	self.word.AnchorPoint = Vector2.new(0.5, 0)
 	self.word.Size = UDim2.fromOffset(math.floor(size.X * 0.9), math.max(wordBand, LOOK.MinTextPixels + 8))
 	self.word.Position = UDim2.new(0.5, 0, centreY, centre + math.floor(card / 2) + 2)
 	self.wordScale = Instance.new("UIScale")
 	self.wordScale.Parent = self.word
-	self.sub = textLabel(gui, "Sub")
+	self.sub = textLabel(layer, "Sub")
 	self.sub.AnchorPoint = Vector2.new(0.5, 0)
 	self.sub.Size = UDim2.fromOffset(math.floor(size.X * 0.8), math.max(math.floor(h * LOOK.OneIn * 0.75), LOOK.MinTextPixels + 4))
 	self.sub.Position = UDim2.new(0.5, 0, centreY, centre + math.floor(card / 2) + 2 + self.word.Size.Y.Offset)
@@ -286,7 +317,7 @@ function RouletteView.new(full: boolean, grand: string?)
 	if full then
 		local margin = 6 + (if subOutline then subOutline.Thickness else 0)
 		local lowest = self.sub.Position.Y.Offset + self.sub.Size.Y.Offset + margin
-		local room = h - self.barHeight
+		local room = bottomClear
 		if lowest > room then
 			local lift = math.floor(lowest - room)
 			for _, label in { self.word, self.sub } do
@@ -299,7 +330,7 @@ function RouletteView.new(full: boolean, grand: string?)
 	self.flash.Size = UDim2.fromScale(1, 1)
 	self.flash.ZIndex = 15
 	self.flashLevel = 0
-	self.ring = frame(gui, "Ring", WHITE, 1)
+	self.ring = frame(layer, "Ring", WHITE, 1)
 	self.ring.AnchorPoint = Vector2.new(0.5, 0.5)
 	self.ring.Position = self.card.Position
 	self.ring.ZIndex = 3

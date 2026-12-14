@@ -4,7 +4,8 @@ GameEvent "VideoHud", "VideoCamera" and "VideoShot").
   - The HUD: "Hide" hides every screen of the game and Roblox's own (chat, player list, the top bar...), and keeps them
     hidden as new ones appear (banners, toasts), until "Show". The debug menu itself stays: F2 still opens it (its DEBUG
     button is hidden too). The storyboard shots also use "Game" (the game's own HUD, without the DEBUG and ADMIN buttons
-    or Roblox's bars) and "Moments" (only the banners).
+    or Roblox's bars), "Moments" (only the banners), "Reveal" (only the roulette reveal's overlay) and "Window" (only
+    the shot's Window, e.g. the Luck window: OpenLuck opens it on that tab).
   - Camera moves (VideoPaths): the camera follows the move smoothly and holds its last frame, so a recording never
     snaps back mid-shot; "Stop" gives the camera back (or another move takes over).
   - The store video's storyboard shots (VideoShots): the character placed, your name hidden (your rank tag, your plot's
@@ -13,7 +14,9 @@ GameEvent "VideoHud", "VideoCamera" and "VideoShot").
     VideoShots.FlashAt, the mouse pointer hidden, and every game sound logged (Audio.StartLog) with the music's volume
     each frame. The take's log stays in the BindableFunction VideoTakeLog (under this script) for the recorder
     (tools/record_video_shots.py): { Shot, Zero = os.clock() at t = 0, Events, Music = { { At, Name, Volume } },
-    Groups = { Music, SFX } }.
+    Groups = { Music, SFX } }. Every text the reveal's overlay shows is logged too (a Mark "Text": { Name, Text }), so
+    an edit can quote the "1 in X" the game really showed. A ShowPet shot builds that pet in the world with the game's
+    own pet looks (PetLooks, PetVariants: what an owned one looks like), standing still for the camera to turn round.
 Nothing here is saved: leaving Play resets it all.
 ]]
 local Players = game:GetService("Players")
@@ -30,12 +33,16 @@ end
 
 local Audio = require(ReplicatedStorage.Audio)
 local BuildingConfig = require(ReplicatedStorage.BuildingConfig)
+local CreatureConfig = require(ReplicatedStorage.CreatureConfig)
+local PetLooks = require(ReplicatedStorage.Pets.PetLooks)
 local MapConfig = require(ReplicatedStorage.MapConfig)
 local VideoPaths = require(ReplicatedStorage.VideoPaths)
 local VideoShots = require(ReplicatedStorage.VideoShots)
 local ClientState = require(script.Parent:WaitForChild("ClientState"))
 local RescueReveal = require(script.Parent:WaitForChild("RescueReveal"))
 local SwingRules = require(ReplicatedStorage.SwingRules)
+local Effects = require(script.Parent:WaitForChild("Effects"))
+local PetVariants = require(script.Parent:WaitForChild("PetVariants"))
 
 local player = Players.LocalPlayer
 local KEEP_SHOWN = { DebugMenu = true, VideoSync = true } -- (the menu's window: F2 still opens it; the sync flash)
@@ -43,7 +50,8 @@ local EDGE_BUTTONS = { { "DebugMenu", "DebugButton" }, { "AdminWindow", "AdminBu
 
 -- ---------------------------------------------------------------- the HUD
 
-local mode = "Show" -- "Show", "Hide", "Game" or "Moments"
+local mode = "Show" -- "Show", "Hide", "Game", "Moments", "Reveal" or "Window"
+local keepWindow = nil -- ("Window": the one screen kept)
 local was = {} -- [ScreenGui] = Enabled before hiding
 
 -- (never in a store video: a Robux price or a paid boost's timer; Roblox's rules allow in-game UI but no prices or
@@ -56,6 +64,7 @@ local function hides(gui: Instance): boolean
 		return false
 	end
 	return mode == "Hide" or (mode == "Moments" and gui.Name ~= "Banners") or (mode == "Game" and NOT_IN_VIDEO_SCREENS[gui.Name] == true)
+		or (mode == "Reveal" and gui.Name ~= "RouletteReveal") or (mode == "Window" and gui.Name ~= keepWindow)
 end
 
 local function hideOne(gui)
@@ -331,6 +340,7 @@ local function runShot(n: number, startsAt: number)
 	end
 
 	Audio.StartLog()
+	keepWindow = shot.Window
 	setHud(shot.Hud)
 	UserInputService.MouseIconEnabled = false
 	camera.FieldOfView = shot.Fov or 70
@@ -374,6 +384,8 @@ local function runShot(n: number, startsAt: number)
 	elseif shot.Character == "Away" then
 		local spot = plotFrame:PointToWorldSpace(VideoShots.Away(n))
 		standAt(spot, blockWorld - spot)
+	elseif shot.Character == "Showcase" then
+		standAt(shot.StandAt, shot.FaceTo - shot.StandAt)
 	elseif shot.Character == "Walk" then
 		standAt(shot.WalkFrom, shot.WalkTo - shot.WalkFrom)
 		at(shot.WalkAt, function()
@@ -384,6 +396,36 @@ local function runShot(n: number, startsAt: number)
 		end)
 	end
 
+	-- a pet to show (ShowPet): built where it stands, still, with its variant's look and its idle animation
+	local showcase = nil
+	if shot.ShowPet then
+		local creatureId, variantId = shot.ShowPet.Creature, shot.ShowPet.Variant
+		local spot = shot.PetAt or shot.StandAt
+		local ground = Vector3.new(spot.X, groundAt(spot), spot.Z)
+		local facing = Vector3.new(shot.FaceTo.X - spot.X, 0, shot.FaceTo.Z - spot.Z).Unit
+		local model = PetLooks.Build(creatureId, CFrame.lookAt(ground, ground + facing), PetVariants.BuildLook(variantId, false),
+			{ Strip = true, KeepTwin = PetVariants.KeepsTwin(variantId) })
+		if model then
+			local variant = PetVariants.Apply(model, creatureId, variantId, CreatureConfig.PetSize(creatureId))
+			for _, part in model:GetDescendants() do
+				if part:IsA("BasePart") then
+					part.CanCollide, part.CanQuery, part.CanTouch = false, false, false
+				end
+			end
+			model.Name = "VideoShowcase"
+			model.Parent = Effects.Folder()
+			for _, emitter in if variant then variant.emitters else {} do
+				emitter.Enabled = true
+			end
+			local animator = PetLooks.Animator(model, creatureId)
+			if animator then
+				animator:Play("Idle", true, 0)
+			end
+			local box, boxSize = model:GetBoundingBox()
+			showcase = { model = model, variant = variant, animator = animator, centre = box.Position, size = boxSize, look = facing }
+		end
+	end
+
 	-- the camera: scripted, or the game's own (shot 6: just set behind you to start)
 	local heading = if shot.WalkTo then Vector3.new(shot.WalkTo.X - shot.WalkFrom.X, 0, shot.WalkTo.Z - shot.WalkFrom.Z).Unit else nil
 	local function scripted(t: number): CFrame?
@@ -391,6 +433,7 @@ local function runShot(n: number, startsAt: number)
 		local position, lookAt = VideoShots.Camera(n, t, {
 			Block = blockLocal, BlockSize = blockSize, Pads = pads, Strike = strike,
 			Walker = if root then root.Position else Vector3.zero, Heading = heading,
+			Pet = showcase and showcase.centre, PetSize = showcase and showcase.size, PetLook = showcase and showcase.look,
 		})
 		if not position then
 			return nil
@@ -438,6 +481,51 @@ local function runShot(n: number, startsAt: number)
 			syncGui.Enabled = false
 		end)
 	end)
+	if showcase then
+		local lastVariant = 0
+		table.insert(connections, RunService.RenderStepped:Connect(function(dt)
+			if showcase.animator then
+				pcall(showcase.animator.Step, showcase.animator, dt)
+			end
+			local now = os.clock()
+			if showcase.variant and now - lastVariant > 0.05 then
+				lastVariant = now
+				showcase.variant.Step(now)
+			end
+		end))
+	end
+	if shot.OpenLuck then
+		at(0.1, function()
+			local window = player.PlayerScripts:FindFirstChild("LuckWindow")
+			local open = window and window:FindFirstChild("LuckPreview")
+			if open then
+				open:Fire(nil, shot.OpenLuck)
+			end
+		end)
+	end
+	-- every text the reveal's overlay shows, logged as it changes ("1 in X", the title, the ladder's words, the name)
+	local function watchTexts(gui: Instance)
+		local function watch(label: Instance)
+			if label:IsA("TextLabel") then
+				local function logText()
+					if label.Text ~= "" then
+						Audio.Mark("Text", { Name = label.Name, Text = label.Text, T = clockT() })
+					end
+				end
+				logText()
+				table.insert(connections, label:GetPropertyChangedSignal("Text"):Connect(logText))
+			end
+		end
+		for _, label in gui:GetDescendants() do
+			watch(label)
+		end
+		table.insert(connections, gui.DescendantAdded:Connect(watch))
+	end
+	table.insert(connections, player.PlayerGui.ChildAdded:Connect(function(gui)
+		if gui.Name == "RouletteReveal" then
+			watchTexts(gui)
+		end
+	end))
 	table.insert(connections, RunService.Heartbeat:Connect(function()
 		local loudest, volume = nil, 0
 		for _, sound in SoundService:GetChildren() do
@@ -458,6 +546,9 @@ local function runShot(n: number, startsAt: number)
 			connection:Disconnect()
 		end
 		syncGui.Enabled = false
+		if showcase then
+			showcase.model:Destroy()
+		end
 		for _, gui in namesOff do
 			gui.Enabled = true
 		end

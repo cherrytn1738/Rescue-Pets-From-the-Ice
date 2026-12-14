@@ -44,7 +44,7 @@ return function(sources)
 	for _, name in { "GameConfig", "BuildingConfig", "CreatureConfig", "LayerConfig", "RebirthConfig", "UpgradeConfig", "NumberFormat", "LuckConfig", "VariantConfig", "VariantRules", "TitleConfig", "TitleRules", "EconomyRules", "LuckConfig", "LuckRules", "BlockRules", "PetRules", "MonetizationConfig" } do
 		load(name)
 	end
-	if sources.SimOnly == "streak" or sources.SimOnly == "first2h" then
+	if sources.SimOnly == "streak" or sources.SimOnly == "first2h" or sources.SimOnly == "states" then
 		for _, name in { "SwingTuning", "SwingConfig", "SwingRules" } do
 			load(name)
 		end
@@ -436,6 +436,10 @@ return function(sources)
 					end
 				end
 			end
+			-- (--states: the save as it is at the asked times, seconds into this run; onSnap gets the block's HP left too)
+			if scenario.snapAt and scenario.snapAt[1] and t >= scenario.snapAt[1] then
+				scenario.onSnap(table.remove(scenario.snapAt, 1), data, hp)
+			end
 			if t >= nextSample then
 				nextSample += sampleEvery
 				table.insert(log.samples, { t = t, level = data.BlockLevel, crystals = data.Crystals, earned = data.CrystalsThisRun, layer = layer.Number, buildingDps = EconomyRules.TotalBuildingDps(data),
@@ -632,6 +636,47 @@ return function(sources)
 		end
 		streakOn = false
 		return HttpService:JSONEncode(players)
+	end
+
+	-- --states: one player's whole save at the asked times (seconds of play from a fresh save, rebirths included), as
+	-- --first2h plays it (the streak on): SimStateTimes "60,7200", SimStateTaps (4), SimStateAuto (0), SimStateSeed (1).
+	-- Returns JSON { [time] = { Save = the save, HpShare = the block's HP left / its full HP, Run = the run (1 = the
+	-- first), RunSeconds = seconds into that run } }: the TikTok before/after loads two of them (VideoService, State).
+	if only == "states" then
+		local HttpService = game:GetService("HttpService")
+		local times = {}
+		for text in string.gmatch(sources.SimStateTimes or "60,7200", "[^,]+") do
+			table.insert(times, tonumber(text))
+		end
+		table.sort(times)
+		local horizon = times[#times] + 1
+		streakOn = true
+		local data = newSave()
+		local rng = seedRng(tonumber(sources.SimStateSeed) or 1)
+		local clock = { uid = 1 }
+		local elapsed, out = 0, {}
+		while elapsed < horizon - 1 and #times > 0 do
+			local snapAt = {}
+			for _, at in times do
+				table.insert(snapAt, at - elapsed)
+			end
+			local scenario = { taps = tonumber(sources.SimStateTaps) or 4, auto = tonumber(sources.SimStateAuto) or 0,
+				limitSeconds = horizon - elapsed, snapAt = snapAt, onSnap = function(at, save, hp)
+					local total = at + elapsed
+					table.remove(times, 1)
+					out[tostring(math.floor(total + 0.5))] = { Save = deepCopy(save), HpShare = hp / LayerConfig.BlockHp(save.BlockLevel),
+						Run = save.Rebirths + 1, RunSeconds = math.floor(at + 0.5) }
+				end }
+			local log = playRun(data, scenario, rng, clock)
+			elapsed += log.length
+			if #times > 0 and data.BlockLevel >= RebirthConfig.RequiredLevel then
+				rebirth(data)
+			else
+				break
+			end
+		end
+		streakOn = false
+		return HttpService:JSONEncode(out)
 	end
 
 	-- 0. Building tiers: when a normal (4 taps/s) and a fast (7 taps/s) player first reach each station tier (1, 10, 25,

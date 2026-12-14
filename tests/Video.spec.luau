@@ -127,7 +127,19 @@ return function(sources)
 		PickService = { SetTier = function(_, tier)
 			toolTier = tier
 			return true
-		end },
+		end, Refresh = function() end },
+		RankService = { Refresh = function() end },
+		-- (two of the economy sim's saves, as tools/economy_sim.py --states writes them)
+		VideoStates = {
+			["60"] = { HpShare = 0.6, Run = 1, RunSeconds = 60, Save = { BlockLevel = 4, Rebirths = 0, FrostCores = 0,
+				MaxLayerOpened = 5, Crystals = 12, CrystalsThisRun = 99, Buildings = { IcePickPost = 4, HeatLamp = 6 },
+				Upgrades = { "Tool2" }, Pets = { { Uid = "1", CreatureId = "SnowBunny", Golden = false } }, Equipped = { "1" },
+				BookSeen = { SnowBunny = 1 }, BookGolden = {} } },
+			["7200"] = { HpShare = 0.3, Run = 5, RunSeconds = 100, Save = { BlockLevel = 42, Rebirths = 4, FrostCores = 176,
+				MaxLayerOpened = 6, Crystals = 5e12, CrystalsThisRun = 1e13, Buildings = { IcePickPost = 81, SunMirrorTower = 47 },
+				Upgrades = { "Tool2", "Tool16" }, Pets = { { Uid = "1", CreatureId = "SnowBunny", Golden = false }, { Uid = "2", CreatureId = "PenguinChick", Golden = false } },
+				Equipped = { "1", "2" }, BookSeen = { SnowBunny = 9, PenguinChick = 3 }, BookGolden = {} } },
+		},
 		PlotService = {
 			ClearDummies = function()
 				dummies = false
@@ -252,17 +264,20 @@ return function(sources)
 	check(#data.Pets == 55 and data.Pets[55].Uid == "small53", "...and leaving puts the set-aside pets back")
 
 	-- The storyboard (VideoShots) ----------------------------------------------------------------------
-	check(#VideoShots.Shots == 8, "eight storyboard shots")
+	check(#VideoShots.Shots == 13, "eight storyboard shots and five TikTok shots")
 	check(VideoShots.FlashAt < 0 and VideoShots.FlashAt > -VideoShots.Handle - 0.5 and VideoShots.FlashAt + VideoShots.FlashSeconds < -VideoShots.Handle + 0.5,
 		"the sync flash comes in the head handle, before the frames the edit may use")
 	check(VideoShots.Countdown == 3 and VideoShots.Handle >= 2 and VideoShots.Tail >= 2, "a 3-second countdown and 2 s handles")
-	local shotPlaces = { Block = Vector3.new(0, 9, 0), BlockSize = Vector3.new(12, 12, 12), Pads = {}, Walker = Vector3.new(-40, 3, 26), Heading = Vector3.new(1, 0, 0) }
+	local shotPlaces = { Block = Vector3.new(0, 9, 0), BlockSize = Vector3.new(12, 12, 12), Pads = {}, Walker = Vector3.new(-40, 3, 26), Heading = Vector3.new(1, 0, 0),
+		Pet = Vector3.new(-30, 9, 34), PetSize = Vector3.new(14, 17, 10), PetLook = Vector3.new(-1, 0, 1).Unit }
 	for _, building in BuildingConfig.Buildings do
 		shotPlaces.Pads[building.Id] = Vector3.new(building.Pad.X, 0, building.Pad.Z)
 	end
 	for n, shot in VideoShots.Shots do
-		check(type(shot.Label) == "string" and string.sub(shot.Label, 1, 1) == tostring(n), `shot {n} is labelled with its number`)
-		check(shot.Hud == "Hide" or shot.Hud == "Game" or shot.Hud == "Moments", `shot {n}: a known HUD mode`)
+		check(type(shot.Label) == "string" and string.match(shot.Label, "^%d+") == tostring(n), `shot {n} is labelled with its number`)
+		check(shot.Hud == "Hide" or shot.Hud == "Game" or shot.Hud == "Moments" or shot.Hud == "Reveal" or (shot.Hud == "Window" and type(shot.Window) == "string"),
+			`shot {n}: a known HUD mode`)
+		check(shot.Frame == nil or shot.Frame == "Portrait" or shot.Frame == "Landscape", `shot {n}: a known frame`)
 		if shot.Creature then
 			check(CreatureConfig.Get(shot.Creature) ~= nil, `shot {n}: its creature exists ({shot.Creature})`)
 		end
@@ -277,8 +292,8 @@ return function(sources)
 		for step = 0, 300 do
 			local t = -VideoShots.Handle + (shot.Seconds + VideoShots.Handle + VideoShots.Tail) * step / 300
 			local position, lookAt = VideoShots.Camera(n, t, shotPlaces)
-			if n == 6 then
-				check(position == nil, "shot 6 uses the game's own reveal camera")
+			if n == 6 or shot.GameCamera then
+				check(position == nil, `shot {n} uses the game's own camera`)
 				break
 			end
 			check(position.Y > 1 and (position - lookAt).Magnitude > 4, `shot {n}: the camera is above the ground and off what it looks at`)
@@ -295,6 +310,20 @@ return function(sources)
 		end
 	end
 	check(VideoShots.Get(6).Creature == "SpiritWhale" and VideoShots.Get(6).Variant == "Aurora" and VideoShots.Get(6).Await, "shot 6: a held Aurora Glacier Titan, broken by a real tap")
+	-- the TikTok shots
+	local pull = VideoShots.Get(9)
+	check(pull.Creature == "SpiritWhale" and pull.Variant == "Aurora" and pull.Await and #pull.Taps == 1 and pull.Hud == "Reveal",
+		"TikTok 1: a held Aurora Glacier Titan broken by a real tap, only the reveal's overlay on screen")
+	check(VideoShots.Get(10).OpenLuck == "Variants" and VideoShots.Get(10).Window == "LuckWindow", "TikTok 2: the Luck window on its VARIANTS tab")
+	check(VideoShots.Get(11).ShowPet.Variant == "AbsoluteZero" and CreatureConfig.Get(VideoShots.Get(11).ShowPet.Creature) ~= nil, "TikTok 2: an Absolute Zero pet to show")
+	check(VideoShots.Get(12).State ~= nil and VideoShots.Get(13).State ~= nil and VideoShots.Get(12).State ~= VideoShots.Get(13).State,
+		"TikTok 3: two of the economy sim's saves")
+	for step = 0, 20 do
+		local t = -VideoShots.Handle + (VideoShots.Get(12).Seconds + VideoShots.Handle + VideoShots.Tail) * step / 20
+		local a, aLook = VideoShots.Camera(12, t, shotPlaces)
+		local b, bLook = VideoShots.Camera(13, t, shotPlaces)
+		check(a == b and aLook == bLook, "TikTok 3: the same camera for the before and the after")
+	end
 	local streakTaps, steady = VideoShots.Get(2).Taps, true
 	for i = 2, #streakTaps do
 		steady = steady and streakTaps[i] - streakTaps[i - 1] > 0.1 and streakTaps[i] - streakTaps[i - 1] < 0.5
@@ -322,7 +351,14 @@ return function(sources)
 	check(dummies and #data.Equipped == 4 and lookSet == "Night", "shot 7: night, the four giants, the other plots filled")
 	VideoService.Shot(me, 1)
 	check(not dummies, "...and the next shot frees those plots again")
-	check(VideoService.Shot(me, 9) == nil, "an unknown shot is refused")
+	VideoService.Shot(me, 13)
+	check(data.BlockLevel == 42 and data.Rebirths == 4 and data.FrostCores == 176 and data.Buildings.SunMirrorTower == 47 and #data.Pets == 2
+		and #data.Equipped == 2 and table.find(data.Upgrades, "Tool16") ~= nil, "TikTok 3's after: the sim's hour-2 save in place (level, rank, buildings, pets, tools)")
+	check(data.CurrentBlock ~= nil and math.abs(data.CurrentBlock.HpLeft - 0.3 * 42 * 1000) < 1, "...its block at the sim's HP share")
+	VideoService.Shot(me, 12)
+	check(data.BlockLevel == 4 and data.Rebirths == 0 and data.Buildings.IcePickPost == 4 and data.Buildings.SunMirrorTower == nil and #data.Pets == 1
+		and table.find(data.Upgrades, "Tool16") == nil, "...and the before: the minute-1 save, nothing of the other left")
+	check(VideoService.Shot(me, 99) == nil, "an unknown shot is refused")
 	beforeClose(me, data)
 	check(data.Crystals == 500 and data.BlockLevel == 42 and #data.Pets == 2 and data.Buildings.IcePickPost == 100 and data.LuckPotion == 600,
 		"leaving Play puts the save back after the shots too (the Luck Potion's time included)")
