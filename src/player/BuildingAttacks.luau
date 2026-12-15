@@ -9,6 +9,13 @@ detail": "How each building attacks"; AttackConfig, AttackRules). Visuals only: 
    originals hidden meanwhile) or turn them towards the block (Aim: the lamp, the gun, the mirror); a dark tower (tier
    5) and a greybox stand-in build their own pieces at tower scale in the attack's colour (a spiked iron ball, a dark
    spike, a dark drill). Glow, Stream, Arc and Beam send light, fire, lava or sunlight.
+ - The weighty pilot (the Wrecking Crane and the Flamethrower Turret; AttackConfig.Timings.Swing and .Stream, AttackMotion):
+   rigid parts only turn about a real pivot and keep their size. The crane's boom turns to face the strike, its ball is
+   pulled back on its rigid cable, drops through the bottom of its swing and lets go, flies to the face, holds there
+   squashed (the hit-stop), bounces off into the snow and sinks; a new ball fades in on the hook and swings to rest. The
+   turret turns and lifts its gun about its pivot, the muzzle dips (the charge), kicks up as it fires, and a stream of
+   fire travels to the block, splashes, pulses and is cut; the gun settles and turns back. Each: the whoosh as the strike
+   starts, the impact at contact, a white glint. Studio: FireNow(id), SetTimeScale(scale) (the Swing Lab).
  - Where it lands (AttackRules.PickFace: a face it can reach that the camera sees, never the face you tap from): a hit
    flash, a burst of particles (your own plot with full effects), a small mark that fades (capped per block), the jolt
    of a heavy hit (IceBlocks.Jolt), its sound (AttackRules.Db/Volume, the sound gate's caps), the station's hit
@@ -24,6 +31,7 @@ Step(dt) every frame. Studio switches (Workspace attributes): StudioNoBuildingAt
 bursts, as before), StudioAttacksCost (publishes StudioAttacksMs, this script's time a frame averaged each second, and
 StudioAttacksParts, JSON: its ms a frame by part: each attack kind's poses, Launch, Flashes, Marks, Move),
 StudioAttackHold (a building id or "All", set on the client: its attacks freeze at their first strike, for still pictures).
+StudioAttackAt (seconds, set on the client: every attack that has started is pinned at that second of its timeline).
 In Studio it also publishes StudioAttackStrikes (JSON: strikes shown per building) each second.
 ]]
 local HttpService = game:GetService("HttpService")
@@ -33,6 +41,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local AttackConfig = require(ReplicatedStorage.AttackConfig)
+local AttackMotion = require(ReplicatedStorage.AttackMotion)
 local AttackRules = require(ReplicatedStorage.AttackRules)
 local Audio = require(ReplicatedStorage.Audio)
 local EffectsConfig = require(ReplicatedStorage.EffectsConfig)
@@ -57,6 +66,7 @@ local flashPool = {}
 local markLists = {} -- [view] = { mark }
 local markPool = {}
 local strikeCounts = {} -- (Studio: strikes shown per building, StudioAttackStrikes)
+local timeScale = 1 -- (Studio: the Swing Lab's slow motion for the attacks, SetTimeScale)
 
 local folder = Instance.new("Folder")
 folder.Name = "BuildingAttacks"
@@ -641,6 +651,10 @@ local function strike(actor, index: number)
 	rec.station.hitAt = now -- (the aura flares: BuildingEffects)
 	if not actor.soft and actor.mode ~= nil then
 		flash(point + normal * 0.15, rec.look.Light or rec.look.Colour, RULES.Flash.Size * actor.scale)
+		if actor.weighty then
+			-- (a white glint on the ice at the contact)
+			flash(point + normal * 0.3, Color3.new(1, 1, 1), RULES.Flash.Glint * actor.scale, RULES.Flash.GlintSeconds)
+		end
 	end
 	if actor.mode == "Full" and takeImpact(now) then
 		burst(rec, point, normal, actor.across, actor.scale, index)
@@ -657,10 +671,46 @@ local function strike(actor, index: number)
 	end
 end
 
+-- (the pilot's: the ball's sizes back after a squash; the turret's charge glow, fire front and flow off)
+local function unsquash(set)
+	for _, piece in set and set.pieces or {} do
+		if piece.squashed then
+			piece.squashed = false
+			piece.copy.Size = piece.size0
+		end
+	end
+end
+
+local function streamOff(rec)
+	if rec.charge and rec.charge.Transparency < 1 then
+		rec.charge.Transparency = 1
+	end
+	if rec.fireHead then
+		rec.fireHead.emitter.Rate = 0
+	end
+	if rec.flow then
+		rec.flow.emitter.Rate = 0
+	end
+end
+
 local function finish(actor)
 	local rec = actor.rec
 	if actor.set then
+		unsquash(actor.set)
 		showOriginals(rec, actor.set.pieces, true)
+	end
+	if actor.crane and actor.crane.rig then
+		showOriginals(rec, actor.crane.rig.pieces, true)
+	end
+	if actor.turret and actor.turret.rig then
+		showOriginals(rec, actor.turret.rig.pieces, true)
+		showOriginals(rec, actor.turret.rig.yawPieces, true)
+	end
+	if rec.smear then
+		rec.smear.beam.Enabled = false
+	end
+	if actor.turret then
+		streamOff(rec)
 	end
 	if actor.aimSet then
 		showOriginals(rec, actor.aimSet.pieces, true)
@@ -708,6 +758,7 @@ local function beamsFor(rec)
 		beams.core.TextureSpeed = 2.5
 		beams.core.TextureLength = 3
 		beams.core.TextureMode = Enum.TextureMode.Wrap
+		beams.wide.Segments, beams.core.Segments = 10, 10 -- (it bends from the barrel: AttackConfig Timings.Stream.Bend)
 	elseif kind == "Beam" then
 		beams.wide = glowBeam(a0, a1, look, if look.Rim then "Rim" else "Wide", "BeamGlow")
 		beams.core = glowBeam(a0, a1, look, "Core", "BeamGlow")
@@ -743,6 +794,690 @@ local function aimAt(rec, view, from: Vector3, soft: boolean)
 	return point, normal, across, top
 end
 
+-- The weighty pilot: the Wrecking Crane and the Flamethrower Turret ------------------------------------------------------
+-- (AttackConfig.Timings.Swing and .Stream, AttackMotion; BUILDING_ATTACKS_REPORT.md, "Redo".) Rigid parts only turn about
+-- a real pivot and keep their size (but the ball's squash at contact, at most 10%). What can't reach the block from its
+-- pad sends something that travels: the crane lets its ball go at the bottom of its swing, the turret fires a stream.
+-- Anticipation, a fast strike, a hit-stop at contact (its length kept in real time), a recoil that overshoots and
+-- settles; the whoosh as the strike starts, the impact at contact (strike).
+
+local function flat(v: Vector3): Vector3?
+	local f = Vector3.new(v.X, 0, v.Z)
+	return if f.Magnitude > 1e-4 then f.Unit else nil
+end
+
+-- The turn about the vertical that takes direction `from` onto `to` (both flat), radians.
+local function signedYaw(from: Vector3, to: Vector3): number
+	return math.atan2(from:Cross(to).Y, from:Dot(to))
+end
+
+local function aboutVertical(point: Vector3, angle: number): CFrame
+	return CFrame.new(point) * CFrame.Angles(0, angle, 0) * CFrame.new(-point)
+end
+
+local function place(part: BasePart, frame: CFrame)
+	table.insert(moveParts, part)
+	table.insert(moveFrames, frame)
+end
+
+local function setFade(pieces, value: number)
+	for _, piece in pieces do
+		if piece.copy.LocalTransparencyModifier ~= value then
+			piece.copy.LocalTransparencyModifier = value
+		end
+	end
+end
+
+-- The pieces at `frame`, squashed by q (0..0.1) against the face at `point`: q shorter along the face's normal, half that
+-- wider across it (each piece's size along its own axes, so a squash of the ball's own mesh); q = 0 puts sizes back.
+local function placeSquashed(set, frame: CFrame, point: Vector3, normal: Vector3, q: number)
+	for _, piece in set.pieces do
+		local copy = piece.copy
+		piece.size0 = piece.size0 or copy.Size
+		local cf = frame * piece.offset
+		if q > 1e-3 then
+			local rel = cf.Position - point
+			local along = normal * rel:Dot(normal)
+			local function grow(axis: Vector3): number
+				local d = axis:Dot(normal)
+				return math.sqrt(((1 - q) * d) ^ 2 + (1 + q / 2) ^ 2 * (1 - d * d))
+			end
+			local size0 = piece.size0
+			copy.Size = Vector3.new(size0.X * grow(cf.RightVector), size0.Y * grow(cf.UpVector), size0.Z * grow(cf.LookVector))
+			piece.squashed = true
+			cf = CFrame.new(point + along * (1 - q) + (rel - along) * (1 + q / 2)) * cf.Rotation
+		elseif piece.squashed then
+			piece.squashed = false
+			copy.Size = piece.size0
+		end
+		place(copy, cf)
+	end
+end
+
+-- A building's whoosh as its strike starts (your own plot only: another plot's one sound is its impact).
+local function playCue(actor, cue: string?, db: number?, speed: number, point: Vector3)
+	local rec = actor.rec
+	if not cue or not db or not rec.mine or not actor.mode then
+		return
+	end
+	local now = os.clock()
+	local camera = Workspace.CurrentCamera
+	local distance = if camera then (camera.CFrame.Position - point).Magnitude else 0
+	local options = { Faded = actor.faded, Soft = actor.soft, Ducked = now - IceBlocks.LastOwnTap() < RULES.Sound.QuietAfterTap }
+	local volume = AttackRules.Volume(AttackRules.Db({ Db = db }, rec.tier, options), distance, true)
+	if volume < 0.002 or not gate:Take(now, rec.key .. ":Whoosh", true) then
+		return
+	end
+	Audio.Play(cue, { Volume = volume, Speed = speed })
+end
+
+local groundParams = RaycastParams.new()
+groundParams.FilterType = Enum.RaycastFilterType.Exclude
+groundParams.RespectCanCollide = true
+
+-- The ground's height under a point (the snow, the mound), or fallback.
+local function groundBelow(at: Vector3, fallback: number): number
+	local skip = { folder }
+	for _, other in Players:GetPlayers() do
+		if other.Character then
+			table.insert(skip, other.Character)
+		end
+	end
+	groundParams.FilterDescendantsInstances = skip
+	local hit = Workspace:Raycast(at + UP * 12, -UP * 60, groundParams)
+	return if hit then hit.Position.Y else fallback
+end
+
+-- The crane ---------------------------------------------------------------------------------------------------------------
+
+-- The parts that turn with the boom (copies), tiers 1-4.
+local function slewSet(rec)
+	if rec.rig ~= nil then
+		return rec.rig or nil
+	end
+	local rig = rec.spec.Rig and rec.spec.Rig[rec.tier]
+	local set = false
+	if rig and rec.station.real then
+		local found = findParts(rec.station, rig.Slew)
+		if #found > 0 then
+			set = { pieces = copyPieces(found), spec = rig }
+		end
+	end
+	rec.rig = set
+	return set or nil
+end
+
+-- A point on the vertical the boom turns about.
+local function slewAxis(rec, rig): Vector3?
+	local axis = rig.spec.Axis or {}
+	local station = rec.station
+	if axis.Local then
+		local scale = if station.inst:IsA("Model") then (station.inst :: Model):GetScale() else 1
+		return station.part.CFrame:PointToWorldSpace(axis.Local * scale)
+	end
+	for _, item in (axis.Part and findParts(station, { axis.Part })) or {} do
+		if not item.upgrade then
+			return item.orig.Position
+		end
+	end
+	return nil
+end
+
+-- The boom's turn at t (radians): to face the strike (InOut), held through the hit, back past rest and settling.
+local function slewAt(c, t: number): number
+	if c.slewTo == 0 then
+		return 0
+	end
+	local m, times = c.m, c.T
+	if t < times.Free then
+		return c.slewTo * AttackMotion.InOut(t / math.max(m.Slew, 1e-3), m.SlewPower)
+	elseif t < times.Free + m.SlewBack then
+		return c.slewTo * (1 - AttackMotion.Settle((t - times.Free) / m.SlewBack, m.SlewBounces, m.SlewDecay))
+	end
+	return 0
+end
+
+-- The ball's frame hanging on its rigid cable, swung theta (radians, + towards the strike) in the strike's plane, the boom
+-- turned phi.
+local function craneHung(c, phi: number, theta: number): CFrame
+	local hung = CFrame.new(c.hang) * CFrame.fromAxisAngle(c.axisRest, theta) * CFrame.new(c.centre - c.hang) * c.rot
+	return if phi ~= 0 then aboutVertical(c.axisPoint, phi) * hung else hung
+end
+
+local function launchCrane(rec, view, actor): boolean
+	local station, spec = rec.station, rec.spec
+	local m = table.clone(TIMINGS.Swing)
+	local set = flyingSet(rec, "A")
+	if not set then
+		return false
+	end
+	local rot = station.part.CFrame.Rotation
+	local hang, centre, back
+	if set.copies then
+		-- the station's own ball, hanging from its Pivot (the boom's tip) with its centre at Work
+		local pivot = workPoint(station, "Pivot")
+		if not pivot then
+			return false
+		end
+		hang, centre = pivot.WorldPosition, set.work.WorldPosition
+		local rig = spec.Rig and spec.Rig[rec.tier]
+		back = if rig and rig.Back then rig.Back else m.PhantomBack
+	else
+		-- a dark tower's (a stand-in's) spiked ball on a glowing chain under its Work point
+		hang = set.work.WorldPosition
+		centre = hang - UP * m.PhantomChain * actor.scale
+		back = m.PhantomBack
+	end
+	local length = (hang - centre).Magnitude
+	if length < 0.3 then
+		return false
+	end
+	local radius
+	if set.copies then
+		local low, high = restLayout(set, CFrame.new(centre) * rot)
+		radius = math.max(high.X - low.X, high.Z - low.Z) / 2
+	else
+		radius = set.radius
+	end
+	local point, normal, across = aimAt(rec, view, centre, actor.soft)
+	actor.normal, actor.across, actor.point, actor.from = normal, across, point, centre
+	actor.points = { point }
+	local contact = point + normal * radius * (1 - m.ContactDepth)
+	-- the boom turns about its own vertical to face the strike (at most SlewMax)
+	local rig = slewSet(rec)
+	local axisPoint = rig and slewAxis(rec, rig)
+	local slewTo = 0
+	if rig and axisPoint then
+		local from, to = flat(hang - axisPoint), flat(contact - axisPoint)
+		if from and to then
+			local limit = math.rad(m.SlewMax)
+			slewTo = math.clamp(signedYaw(from, to), -limit, limit)
+		end
+		for _, piece in rig.pieces do
+			piece.rest = piece.orig.CFrame
+		end
+		showOriginals(rec, rig.pieces, false)
+	else
+		rig, axisPoint = nil, hang
+	end
+	-- the pendulum swings in the plane towards the strike, as seen from the boom once turned
+	local dir = flat(contact - aboutVertical(axisPoint, slewTo) * hang) or flat(contact - hang) or flat(-rot.LookVector) or Vector3.zAxis
+	local dirRest = CFrame.Angles(0, -slewTo, 0):VectorToWorldSpace(dir)
+	local times = AttackMotion.SwingTimes(m)
+	local c = {
+		m = m, T = times, set = set, rig = rig, axisPoint = axisPoint, slewTo = slewTo, hang = hang, centre = centre, rot = rot,
+		radius = radius, length = length, back = back, axisRest = dirRest:Cross(UP).Unit, contact = contact, trail = {},
+		rope = rot:VectorToObjectSpace(UP), -- (from the ball up its cable, in the ball's own frame)
+	}
+	-- the release: where the cable lets go, and the flight from there to the face
+	local phi = slewAt(c, times.Release)
+	local releaseCF = craneHung(c, phi, AttackMotion.SwingAngle(m, times.Release, back))
+	local velocity = AttackMotion.Ballistic(releaseCF.Position, contact, m.Fly, m.FlyGravity)
+	local ropeDir = (aboutVertical(axisPoint, phi) * hang - releaseCF.Position).Unit
+	c.releaseCF, c.velocity = releaseCF, velocity
+	c.trailTurn = rotationBetween(ropeDir, -velocity.Unit) -- (its rope swings round to trail behind it)
+	c.contactCF = CFrame.new(contact) * c.trailTurn * releaseCF.Rotation
+	-- the bounce off the face, landing in the snow exactly Recoil seconds later, tumbling
+	local k = math.sqrt(math.max(actor.scale, 0.3))
+	c.bounce = AttackMotion.Bounce(normal, m.BounceOut * k, m.BounceUp * k)
+	local landAt = contact + Vector3.new(c.bounce.X, 0, c.bounce.Z) * m.Recoil
+	c.landY = groundBelow(landAt, station.part.Position.Y) + radius * 0.55
+	c.bounceGravity = AttackMotion.BounceGravity(contact.Y, c.bounce.Y, c.landY, m.Recoil)
+	local spin = normal:Cross(UP)
+	c.spinAxis = if spin.Magnitude > 1e-3 then spin.Unit else Vector3.xAxis
+	c.landCF = CFrame.new(AttackMotion.At(contact, c.bounce, c.bounceGravity, m.Recoil)) * CFrame.fromAxisAngle(c.spinAxis, m.BounceSpin * m.Recoil)
+		* c.contactCF.Rotation
+	actor.set = set
+	actor.crane = c
+	actor.holds = { { times.Contact, times.Free } }
+	showOriginals(rec, set.pieces, false)
+	if not set.copies then
+		setFade(set.pieces, 1) -- (the phantom fades in)
+	end
+	local beams = beamsFor(rec)
+	actor.beams = if set.copies or not beams.line then {} else { beams.line }
+	return true
+end
+
+local function smearFor(rec)
+	if rec.smear then
+		return rec.smear
+	end
+	local a0, a1 = terrainAttachment("AttackSmearFrom"), terrainAttachment("AttackSmearTo")
+	local beam = Instance.new("Beam")
+	beam.Name = "AttackSmear"
+	beam.Attachment0, beam.Attachment1 = a0, a1
+	beam.Texture = texture("BeamGlow", "SoftGlow")
+	beam.TextureMode = Enum.TextureMode.Stretch
+	beam.Color = ColorSequence.new(rec.look.Light or rec.look.Colour)
+	beam.LightEmission = 0.25
+	beam.LightInfluence = 0.4
+	beam.FaceCamera = true
+	beam.Segments = 1
+	beam.Transparency = NumberSequence.new(1, 0.35)
+	beam.Enabled = false
+	beam.Parent = a0
+	rec.smear = { a0 = a0, a1 = a1, beam = beam }
+	return rec.smear
+end
+
+-- The smear behind the ball: from where it was Smear seconds ago (the timeline's) to where it is.
+local function smearStep(actor, c, t: number, position: Vector3?)
+	local smear = (position or actor.rec.smear) and smearFor(actor.rec)
+	if not smear then
+		return
+	end
+	if not position or c.m.Smear <= 0 then
+		smear.beam.Enabled = false
+		return
+	end
+	local trail = c.trail
+	table.insert(trail, { t = t, p = position })
+	while #trail > 2 and trail[2].t <= t - c.m.Smear do
+		table.remove(trail, 1)
+	end
+	local from = trail[1].p
+	if #trail >= 2 and trail[1].t < t - c.m.Smear then
+		local a, b = trail[1], trail[2]
+		from = a.p:Lerp(b.p, math.clamp((t - c.m.Smear - a.t) / math.max(b.t - a.t, 1e-4), 0, 1))
+	end
+	local show = (position - from).Magnitude > c.radius * 0.6
+	smear.beam.Enabled = show
+	if show then
+		smear.a0.WorldPosition = from
+		smear.a1.WorldPosition = position
+		smear.beam.Width0, smear.beam.Width1 = c.radius * 0.4, c.radius * 1.8
+	end
+end
+
+-- A puff of snow where the ball lands (your own plot, full effects).
+local function landPuff(actor, position: Vector3)
+	if actor.mode ~= "Full" then
+		return
+	end
+	local impact = impactEmitters(actor.rec)
+	for _, item in impact.emitters do
+		if item.spec == AttackConfig.Particles.Puff then
+			(item.emitter.Parent :: Attachment).CFrame = upFrame(position, UP)
+			sized(item.emitter, item.spec, actor.scale)
+			item.emitter:Emit(2)
+		end
+	end
+end
+
+local function poseCrane(actor, t: number)
+	local rec, c = actor.rec, actor.crane
+	local m, times, set = c.m, c.T, c.set
+	if actor.aborting and not actor.abortFrom then
+		actor.abortFrom = { t = t, phi = slewAt(c, t), theta = c.theta or 0 }
+	end
+	local phi
+	local ballCF, fade, squash = nil, 0, 0
+	local smearAt = nil
+	if actor.abortFrom then
+		-- hurrying home: the boom and a hanging ball back to rest, a flying one fading where it is
+		local s = smooth((t - actor.abortFrom.t) / 0.25)
+		if s >= 1 then
+			return false
+		end
+		phi = actor.abortFrom.phi * (1 - s)
+		if c.released then
+			ballCF, fade = c.lastCF, s
+		else
+			ballCF = craneHung(c, phi, actor.abortFrom.theta * (1 - s))
+			fade = if set.copies then 0 else s
+		end
+	else
+		if t >= times.End or (not set.copies and t >= math.max(times.Gone, times.SlewHome)) then
+			return false
+		end
+		phi = slewAt(c, t)
+		if t < times.Release then
+			-- the wind-up (pulled back on its rigid cable), the breath at the top, the drop through the bottom
+			c.theta = AttackMotion.SwingAngle(m, t, c.back)
+			ballCF = craneHung(c, phi, c.theta)
+			if not set.copies then
+				fade = 1 - AttackMotion.Out(t / math.max(m.ReloadFade, 1e-3), 2)
+			end
+			if t >= times.Drop then
+				smearAt = ballCF.Position
+			end
+		elseif t < times.Contact then
+			-- let go: it flies to the face, its rope swinging round to trail behind it
+			c.released = true
+			local u = t - times.Release
+			local turn = CFrame.identity:Lerp(c.trailTurn, AttackMotion.InOut(u / math.max(m.Fly * m.TrailShare, 1e-3), 2))
+			ballCF = CFrame.new(AttackMotion.At(c.releaseCF.Position, c.velocity, m.FlyGravity, u)) * turn * c.releaseCF.Rotation
+			smearAt = ballCF.Position
+		elseif t < times.Free then
+			-- contact: frozen, squashed against the face
+			c.released = true
+			ballCF, squash = c.contactCF, m.Squash
+		elseif t < times.Landed then
+			-- the bounce off the face, tumbling into the snow
+			local u = t - times.Free
+			ballCF = CFrame.new(AttackMotion.At(c.contact, c.bounce, c.bounceGravity, u)) * CFrame.fromAxisAngle(c.spinAxis, m.BounceSpin * u)
+				* c.contactCF.Rotation
+			squash = m.Squash * (1 - AttackMotion.Out(u / 0.06, 2))
+		elseif t < times.Gone then
+			-- landed: it sinks out of sight
+			if not c.puffed then
+				c.puffed = true
+				landPuff(actor, c.landCF.Position - UP * c.radius * 0.4)
+			end
+			local u = (t - times.Landed) / math.max(m.Sink, 1e-3)
+			ballCF = CFrame.new(-UP * c.radius * 2.2 * AttackMotion.In(u, 2)) * c.landCF
+			fade = AttackMotion.In(u, 3)
+		else
+			-- a new ball fades in on the hook, swinging, and settles to rest
+			local u = t - times.Gone
+			ballCF = craneHung(c, phi, math.rad(m.ReloadAngle) * AttackMotion.Wobble(u / math.max(m.Reload, 1e-3), m.ReloadBounces, m.ReloadDecay))
+			fade = 1 - AttackMotion.Out(u / math.max(m.ReloadFade, 1e-3), 2)
+		end
+		-- the whoosh as the drop starts
+		if not c.whooshed and t >= times.Drop then
+			c.whooshed = true
+			playCue(actor, rec.spec.Whoosh, rec.spec.WhooshDb, m.WhooshSpeed, ballCF.Position)
+		end
+	end
+	c.lastCF = ballCF
+	-- the boom (its copies turned about its axis)
+	if c.rig then
+		local turn = aboutVertical(c.axisPoint, phi)
+		for _, piece in c.rig.pieces do
+			place(piece.copy, turn * piece.rest)
+		end
+	end
+	placeSquashed(set, ballCF, actor.point, actor.normal, squash)
+	setFade(set.pieces, fade)
+	smearStep(actor, c, t, smearAt)
+	-- a phantom's glowing chain: up to the hook while it hangs, trailing behind it once let go
+	local beams = rec.beams
+	if beams and beams.line and not set.copies then
+		local show = fade < 0.6 and (t < times.Landed or actor.abortFrom ~= nil)
+		beams.line.Enabled = show
+		if show then
+			local up = ballCF:VectorToWorldSpace(c.rope)
+			beams.a0.WorldPosition = ballCF.Position + up * c.radius * 0.8
+			beams.a1.WorldPosition = if c.released then ballCF.Position + up * c.length else aboutVertical(c.axisPoint, phi) * c.hang
+		end
+	end
+	return true
+end
+
+-- The turret --------------------------------------------------------------------------------------------------------------
+
+-- The parts that aim (copies): the gun, which turns and pitches about the pivot, and its mount, which only turns.
+local function turretRig(rec)
+	if rec.turret ~= nil then
+		return rec.turret or nil
+	end
+	local aim = rec.spec.Aim and rec.spec.Aim[rec.tier]
+	local rig = false
+	if aim and rec.station.real then
+		local found = findParts(rec.station, aim.A)
+		if #found > 0 then
+			local yaw = if aim.Yaw and #aim.Yaw > 0 then findParts(rec.station, aim.Yaw) else {}
+			rig = { pieces = copyPieces(found), yawPieces = copyPieces(yaw), aim = aim }
+		end
+	end
+	rec.turret = rig
+	return rig or nil
+end
+
+-- The point the gun turns and pitches about (AttackConfig Aim Axis).
+local function turretPivot(rec, rig, work: Attachment): Vector3?
+	local axis = rig.aim.Axis or {}
+	if axis.Attachment then
+		local att = workPoint(rec.station, axis.Attachment)
+		return att and att.WorldPosition
+	end
+	local name = axis.Centre or axis.Part
+	local part = nil
+	for _, item in (name and findParts(rec.station, { name })) or {} do
+		if not item.upgrade then
+			part = item.orig
+			break
+		end
+	end
+	if not part then
+		return nil
+	elseif axis.Centre then
+		return part.Position
+	end
+	-- the vertical through the part: the pivot is where the barrel's line back from the nozzle meets it
+	local nozzle, barrel = work.WorldPosition, work.WorldCFrame.UpVector
+	local flatBarrel = Vector3.new(barrel.X, 0, barrel.Z)
+	if flatBarrel.Magnitude < 1e-3 then
+		return Vector3.new(part.Position.X, nozzle.Y, part.Position.Z)
+	end
+	local rel = Vector3.new(nozzle.X - part.Position.X, 0, nozzle.Z - part.Position.Z)
+	return nozzle - barrel * (rel:Dot(flatBarrel) / flatBarrel:Dot(flatBarrel))
+end
+
+local function launchTurret(rec, view, actor): boolean
+	local station, spec = rec.station, rec.spec
+	local m = table.clone(TIMINGS.Stream)
+	local work = workPoint(station, "Work")
+	if not work then
+		return false
+	end
+	local nozzle, barrel = work.WorldPosition, work.WorldCFrame.UpVector
+	local point, normal, across = aimAt(rec, view, nozzle, actor.soft)
+	actor.normal, actor.across, actor.point, actor.from, actor.work = normal, across, point, nozzle, work
+	actor.points = { point }
+	for index = 2, spec.Strikes do
+		actor.points[index] = point + across * ((math.random() - 0.5) * 0.8 * actor.scale)
+	end
+	local tu = { m = m, T = AttackMotion.StreamTimes(m, spec.Strikes), nozzle = nozzle, barrel = barrel, yaw = 0, pitch = 0 }
+	local rig = turretRig(rec)
+	local pivot = rig and turretPivot(rec, rig, work)
+	if rig and pivot then
+		tu.rig, tu.pivot = rig, pivot
+		for _, piece in rig.pieces do
+			piece.rest = piece.orig.CFrame
+		end
+		for _, piece in rig.yawPieces do
+			piece.rest = piece.orig.CFrame
+		end
+		local to = point - pivot
+		local from, toFlat = flat(barrel), flat(to)
+		if from and toFlat then
+			local limit = math.rad(rig.aim.YawMax or m.YawMax)
+			tu.yaw = math.clamp(signedYaw(from, toFlat), -limit, limit)
+		end
+		local limit = math.rad(m.PitchMax)
+		tu.pitch = math.clamp(math.asin(math.clamp(to.Unit.Y, -1, 1)) - math.asin(math.clamp(barrel.Y, -1, 1)), -limit, limit)
+		tu.pitchAxis = (from or Vector3.zAxis):Cross(UP).Unit -- (+ raises the muzzle)
+		showOriginals(rec, rig.pieces, false)
+		showOriginals(rec, rig.yawPieces, false)
+	end
+	local beams = beamsFor(rec)
+	-- (mostly its own colour, so it reads on snow by day: AttackConfig Timings.Stream CoreGlow, WideGlow, CoreSee, WideSee)
+	beams.core.LightEmission, beams.wide.LightEmission = m.CoreGlow, m.WideGlow
+	beams.core.Transparency = NumberSequence.new(m.CoreSee, math.min(m.CoreSee + 0.25, 1))
+	beams.wide.Transparency = NumberSequence.new(m.WideSee, math.min(m.WideSee + 0.15, 1))
+	actor.beams = { beams.wide, beams.core }
+	actor.turret = tu
+	actor.holds = { { tu.T.Contact, tu.T.Contact + m.HitStop } }
+	return true
+end
+
+-- The gun turned yaw about the vertical through its pivot and pitched about its own horizontal there.
+local function gunAt(tu, yaw: number, pitch: number): CFrame
+	return CFrame.new(tu.pivot) * CFrame.Angles(0, yaw, 0) * CFrame.fromAxisAngle(tu.pitchAxis, pitch) * CFrame.new(-tu.pivot)
+end
+
+-- A recoil kick's share at tau seconds after its shot: up fast (Out), then past rest and back, settling (Wobble).
+local function kickCurve(m, tau: number): number
+	if tau <= 0 then
+		return 0
+	elseif tau < m.Kick then
+		return AttackMotion.Out(tau / m.Kick, 2)
+	end
+	tau -= m.Kick
+	return if tau < m.Settle then AttackMotion.Wobble(tau / m.Settle, m.SettleBounces, m.SettleDecay) else 0
+end
+
+local function chargePart(rec): Part
+	if not rec.charge then
+		rec.charge = newPart("AttackCharge", Enum.PartType.Ball)
+		rec.charge.Material = Enum.Material.Neon
+		rec.charge.Transparency = 1
+	end
+	rec.charge.Color = rec.look.Light or rec.look.Colour
+	return rec.charge
+end
+
+local function fireHeadFor(rec)
+	if not rec.fireHead then
+		local att = terrainAttachment("AttackFireHead")
+		rec.fireHead = { att = att, emitter = makeEmitter(AttackConfig.Particles.FireHead, rec.look, att) }
+	end
+	return rec.fireHead
+end
+
+local function poseTurret(actor, t: number)
+	local rec, tu = actor.rec, actor.turret
+	local m, times = tu.m, tu.T
+	local k = actor.scale
+	local beams = rec.beams
+	if actor.aborting and not actor.abortFrom then
+		actor.abortFrom = { t = t, yaw = tu.yawNow or 0, pitch = tu.pitchNow or 0 }
+	end
+	-- (the hit-stop: the first kick and the stream's flicker hold still)
+	local held = if t < times.Contact then t elseif t < times.Contact + m.HitStop then times.Contact else t - m.HitStop
+	local yaw, pitch
+	if actor.abortFrom then
+		local s = smooth((t - actor.abortFrom.t) / 0.25)
+		if s >= 1 then
+			return false
+		end
+		yaw, pitch = actor.abortFrom.yaw * (1 - s), actor.abortFrom.pitch * (1 - s)
+	else
+		if t >= times.End then
+			return false
+		end
+		-- the aim: turned and lifted to the strike, past it and back; held through the blast; back to rest after
+		local aim
+		if t < m.Aim then
+			aim = AttackMotion.Settle(t / m.Aim, m.AimBounces, m.AimDecay)
+		elseif t < times.Cut then
+			aim = 1
+		else
+			aim = 1 - AttackMotion.Settle((t - times.Cut) / math.max(m.Return, 1e-3), m.ReturnBounces, m.ReturnDecay)
+		end
+		-- the charge: the muzzle dips, then the recoil kicks it up; each later pulse a smaller kick
+		local charge = 0
+		if t >= m.Aim and t < times.Fire then
+			charge = -m.ChargeDegrees * AttackMotion.In((t - m.Aim) / math.max(m.Charge, 1e-3), m.ChargePower)
+		elseif t >= times.Fire and t < times.Fire + m.Kick then
+			charge = -m.ChargeDegrees * (1 - AttackMotion.Out((t - times.Fire) / m.Kick, 2))
+		end
+		local kick = m.KickDegrees * kickCurve(m, held - times.Fire)
+		for index = 2, #times.Launches do
+			kick += m.PulseDegrees * kickCurve(m, t - times.Launches[index])
+		end
+		yaw, pitch = tu.yaw * aim, tu.pitch * aim + math.rad(charge + kick)
+	end
+	tu.yawNow, tu.pitchNow = yaw, pitch
+	local nozzle, barrel = tu.nozzle, tu.barrel
+	if tu.rig then
+		local gun = gunAt(tu, yaw, pitch)
+		local turn = aboutVertical(tu.pivot, yaw)
+		for _, piece in tu.rig.pieces do
+			place(piece.copy, gun * piece.rest)
+		end
+		for _, piece in tu.rig.yawPieces do
+			place(piece.copy, turn * piece.rest)
+		end
+		nozzle, barrel = gun * tu.nozzle, gun:VectorToWorldSpace(tu.barrel)
+	end
+	if actor.abortFrom then
+		for _, beam in actor.beams do
+			beam.Enabled = false
+		end
+		streamOff(rec)
+		return true
+	end
+	-- the charge glowing in the nozzle
+	if t >= m.Aim and t < times.Fire then
+		local glow = chargePart(rec)
+		local s = math.clamp((t - m.Aim) / math.max(m.Charge, 1e-3), 0, 1)
+		glow.Size = Vector3.one * (0.3 + 0.6 * AttackMotion.In(s, 2)) * k
+		glow.Transparency = 0.55 - 0.45 * s
+		place(glow, CFrame.new(nozzle))
+	elseif rec.charge and rec.charge.Transparency < 1 then
+		rec.charge.Transparency = 1
+	end
+	-- the shot: a muzzle flash and the whoosh
+	if not tu.fired and t >= times.Fire then
+		tu.fired = true
+		tu.fireFrom = nozzle
+		flash(nozzle + barrel * 0.3 * k, rec.look.Light or rec.look.Colour, 1.3 * k, 0.12)
+		playCue(actor, rec.spec.Whoosh, rec.spec.WhooshDb, AttackRules.SoundSpeed(rec.spec, rec.tier), nozzle)
+	end
+	local live = t >= times.Fire and t < times.Cut + m.Cut
+	for _, beam in actor.beams do
+		beam.Enabled = live
+	end
+	local head = rec.fireHead
+	local headOn, flowOn = false, false
+	if live then
+		local index = math.clamp(actor.struck, 1, rec.spec.Strikes)
+		local from, to, bend, grow = nozzle, actor.points[index], m.Bend, 1
+		if t < times.Contact then
+			-- the fire's front travelling to the block, flames left hanging along its path
+			grow = AttackMotion.Out((t - times.Fire) / math.max(m.Travel, 1e-3), m.TravelPower)
+			to = tu.fireFrom:Lerp(actor.points[1], grow)
+			headOn = actor.mode == "Full"
+			if headOn then
+				head = fireHeadFor(rec)
+				head.att.CFrame = upFrame(to, UP)
+				sized(head.emitter, AttackConfig.Particles.FireHead, k)
+			end
+		elseif t >= times.Cut then
+			-- cut: its tail runs out to the block
+			tu.cutFrom = tu.cutFrom or nozzle
+			from = tu.cutFrom:Lerp(to, AttackMotion.Out((t - times.Cut) / math.max(m.Cut, 1e-3), 2))
+			bend = 0
+		else
+			flowOn = actor.mode == "Full"
+		end
+		-- (it leaves the nozzle along the barrel and bends to the block: a kick whips it)
+		local curve = if tu.rig then bend * (to - from).Magnitude else 0
+		beams.a0.CFrame = CFrame.lookAt(from, from + barrel) * CFrame.Angles(0, math.pi / 2, 0)
+		beams.a1.CFrame = CFrame.new(to)
+		local flicker = 1 + 0.15 * math.sin(held * 47) + 0.1 * math.sin(held * 29)
+		local nearWidth, farWidth = m.WidthNozzle * k * flicker, (m.WidthNozzle + (m.WidthBlock - m.WidthNozzle) * grow) * k * flicker
+		for _, beam in actor.beams do
+			beam.CurveSize0, beam.CurveSize1 = curve, 0
+			local wide = if beam == beams.wide then 2 else 1
+			beam.Width0, beam.Width1 = nearWidth * wide, farWidth * wide
+		end
+		if flowOn then
+			local spec = AttackConfig.Particles.Flow
+			local flow = rec.flow
+			if not flow then
+				local att = terrainAttachment("AttackFlow")
+				flow = { att = att, emitter = makeEmitter(spec, rec.look, att) }
+				rec.flow = flow
+			end
+			flow.att.CFrame = upFrame(from, (to - from).Unit)
+			flow.emitter.Size = NumberSequence.new(spec.Size[1] * k, spec.Size[2] * k)
+			flow.emitter.Speed = NumberRange.new((to - from).Magnitude / spec.Lifetime[2])
+			flow.emitter.Rate = spec.Rate * math.min(k, 1.5)
+		end
+	end
+	if head then
+		head.emitter.Rate = if headOn then AttackConfig.Particles.FireHead.Rate * math.min(k, 1.5) else 0
+	end
+	if rec.flow and not flowOn then
+		rec.flow.emitter.Rate = 0
+	end
+	return true
+end
+
 local function launch(rec, view, mode: string, now: number)
 	local station, spec = rec.station, rec.spec
 	local kind = spec.Kind
@@ -755,6 +1490,22 @@ local function launch(rec, view, mode: string, now: number)
 	}
 	if rec.fence then
 		actor.scale *= RULES.Fence.Scale
+	end
+	-- the weighty pilot: the crane and the turret
+	if kind == "Swing" or kind == "Stream" then
+		actor.weighty = true
+		local ok = if kind == "Swing" then launchCrane(rec, view, actor) else launchTurret(rec, view, actor)
+		if not ok then
+			if actor.set or actor.crane or actor.turret then
+				finish(actor)
+			end
+			return
+		end
+		rec.actor = actor
+		for _, callback in launchListeners do
+			task.spawn(callback, station, rec.mine)
+		end
+		return
 	end
 	-- where from: the working part (its set: the A and B picks or bits take turns), the vent, the lamp, the gun, the mirror
 	local set
@@ -769,7 +1520,7 @@ local function launch(rec, view, mode: string, now: number)
 		set.work = nil
 		set.restCF = upFrame(pick.Position, out)
 	elseif spec.Fly or not station.real or rec.tier >= 5 then
-		if kind == "Peck" or kind == "Chisel" or kind == "Drill" or kind == "Swing" then
+		if kind == "Peck" or kind == "Chisel" or kind == "Drill" then
 			rec.flip = not rec.flip
 			set = (if rec.flip then flyingSet(rec, "B") else nil) or flyingSet(rec, "A")
 			if not set then
@@ -798,7 +1549,7 @@ local function launch(rec, view, mode: string, now: number)
 			lateral = (index - 2) * 0.9 * actor.scale
 		elseif kind == "Drill" then
 			lateral = (index - 2) * 0.35 * actor.scale
-		elseif kind == "Stream" or kind == "Beam" then
+		elseif kind == "Beam" then
 			lateral = (math.random() - 0.5) * 0.8 * actor.scale
 		end
 		actor.points[index] = point + across * lateral
@@ -824,31 +1575,11 @@ local function launch(rec, view, mode: string, now: number)
 			dir = -normal
 		end
 		actor.dir = dir
-		if kind == "Swing" then
-			-- the ball: its middle swings, its rest pose turned only by its roll
-			local centre = if set.copies then (low + high) / 2 else Vector3.zero
-			local radius = if set.copies then math.max(high.X - low.X, high.Y - low.Y, high.Z - low.Z) / 2 else set.radius
-			-- (the pieces' offsets re-taken from the ball's middle)
-			local centreCF = restCF * CFrame.new(centre)
-			if set.copies then
-				for _, piece in set.pieces do
-					piece.offset = centreCF:ToObjectSpace(piece.orig.CFrame)
-				end
-			end
-			actor.restPose = if set.copies then centreCF else CFrame.new(restCF.Position) * restRot
-			actor.radius = radius
-			actor.hook = actor.restPose.Position + UP * radius
-		else
-			actor.restPose = if set.copies then restCF else CFrame.new(restCF.Position) * restRot
-			actor.tip = tip
-			actor.reach = tip.Y
-		end
-		if kind ~= "Swing" then
-			local rotation = rotationBetween(actor.restPose.UpVector, dir) * actor.restPose.Rotation
-			actor.hitPose = CFrame.new(point - rotation:VectorToWorldSpace(tip)) * rotation
-		else
-			actor.hitPose = CFrame.new(point + normal * actor.radius * 0.85) * actor.restPose.Rotation
-		end
+		actor.restPose = if set.copies then restCF else CFrame.new(restCF.Position) * restRot
+		actor.tip = tip
+		actor.reach = tip.Y
+		local rotation = rotationBetween(actor.restPose.UpVector, dir) * actor.restPose.Rotation
+		actor.hitPose = CFrame.new(point - rotation:VectorToWorldSpace(tip)) * rotation
 		showOriginals(rec, set.pieces, false)
 		if kind == "Drill" then
 			for _, piece in set.pieces do
@@ -856,8 +1587,8 @@ local function launch(rec, view, mode: string, now: number)
 			end
 		end
 	end
-	-- the lamp, gun or mirror turning towards the block
-	if kind == "Glow" or kind == "Stream" or kind == "Beam" then
+	-- the lamp or mirror turning towards the block
+	if kind == "Glow" or kind == "Beam" then
 		local aim = aimSet(rec)
 		local work = actor.work
 		if aim and work then
@@ -1010,57 +1741,14 @@ local function poseMovable(actor, t: number)
 		else
 			return false
 		end
-	elseif kind == "Swing" then
-		local windAt, hitAt = timing.WindUp, timing.WindUp + timing.Swing
-		local holdEnd, endAt = hitAt + timing.Hold, hitAt + timing.Hold + timing.Back
-		local rest = actor.restPose
-		local towards = actor.point - rest.Position
-		local flat = Vector3.new(towards.X, 0, towards.Z)
-		flat = if flat.Magnitude > 1e-3 then flat.Unit else Vector3.zAxis
-		local wind = rest.Position - flat * 2.5 * actor.scale + UP * 1.4 * actor.scale
-		local rollAxis = flat:Cross(UP)
-		if actor.aborting and not actor.abortFrom then
-			actor.abortFrom = { pose = actor.lastPose or rest, t = t }
-		end
-		local position, roll
-		if actor.abortFrom then
-			local s = smooth((t - actor.abortFrom.t) / timing.Back)
-			if s >= 1 then
-				return false
-			end
-			frame = actor.abortFrom.pose:Lerp(rest, s)
-		else
-			if t < windAt then
-				local s = easeOut(t / windAt)
-				position, roll = rest.Position:Lerp(wind, s), -0.6 * s
-			elseif t < hitAt then
-				local s = easeIn((t - windAt) / timing.Swing)
-				local target = actor.hitPose.Position
-				local control = (wind + target) / 2 - UP * ((target - wind).Magnitude * 0.18)
-				position, roll = bezier(wind, control, target, s), -0.6 + 5 * s
-			elseif t < holdEnd then
-				local s = (t - hitAt) / timing.Hold
-				position, roll = actor.hitPose.Position + actor.normal * 0.4 * actor.scale * math.sin(s * math.pi), 4.4
-			elseif t < endAt then
-				local s = smooth((t - holdEnd) / timing.Back)
-				local from = actor.hitPose.Position
-				local control = (from + rest.Position) / 2 - UP * ((rest.Position - from).Magnitude * 0.12)
-				position, roll = bezier(from, control, rest.Position, s), 4.4 * (1 - s)
-			else
-				return false
-			end
-			frame = CFrame.new(position) * CFrame.fromAxisAngle(rollAxis, roll) * rest.Rotation
-		end
-		actor.lastPose = frame
-		lineTo = frame.Position + UP * actor.radius * 0.9
 	end
 	if frame then
 		placePieces(set, frame)
 	end
-	-- the line: from the station's work point (the crane: the ball's hook) to the flying part
+	-- the line: from the station's work point to the flying part
 	local beams = rec.beams
 	if beams and beams.line then
-		local from = if kind == "Swing" then actor.hook else actor.from
+		local from = actor.from
 		local away = lineTo and (lineTo - from).Magnitude > 0.6
 		beams.line.Enabled = away == true
 		if away then
@@ -1071,7 +1759,7 @@ local function poseMovable(actor, t: number)
 	return true
 end
 
--- The lamp, gun or mirror: turned towards the block by `s` (0..1); returns the work point's position now.
+-- The lamp or mirror: turned towards the block by `s` (0..1); returns the work point's position now.
 local function poseAim(actor, s: number): Vector3?
 	if not actor.aimSet then
 		return if actor.work then actor.work.WorldPosition else actor.from
@@ -1131,31 +1819,6 @@ local function poseRay(actor, t: number)
 		spot.Transparency = 0.25 + 0.75 * fade
 		table.insert(moveParts, spot)
 		table.insert(moveFrames, CFrame.fromMatrix(target + actor.normal * 0.1, actor.normal, if math.abs(actor.normal.Y) > 0.9 then Vector3.xAxis else UP))
-	elseif kind == "Stream" then
-		local grow = math.clamp(u / timing.Grow, 0, 1)
-		local tail = if t > fadeStart then fade else 0
-		beams.a0.WorldPosition = from:Lerp(target, tail)
-		beams.a1.WorldPosition = from:Lerp(target, grow)
-		local flicker = 1 + 0.15 * math.sin(t * 47) + 0.1 * math.sin(t * 29)
-		beams.core.Width0, beams.core.Width1 = 0.7 * k * flicker, 1.6 * k * flicker
-		beams.wide.Width0, beams.wide.Width1 = 1.3 * k, 3 * k * flicker
-		beams.core.Transparency = NumberSequence.new(0.1, 0.35)
-		beams.wide.Transparency = NumberSequence.new(0.65, 0.8)
-		-- the fire flowing along the jet (your own plot, full effects)
-		if actor.mode == "Full" then
-			local flow = rec.flow
-			if not flow then
-				local att = terrainAttachment("AttackFlow")
-				flow = { att = att, emitter = makeEmitter(AttackConfig.Particles.Flow, rec.look, att) }
-				rec.flow = flow
-			end
-			local spec = AttackConfig.Particles.Flow
-			local distance = (target - from).Magnitude
-			flow.att.CFrame = upFrame(from, (target - from).Unit)
-			flow.emitter.Size = NumberSequence.new(spec.Size[1] * k, spec.Size[2] * k)
-			flow.emitter.Speed = NumberRange.new(distance / spec.Lifetime[2])
-			flow.emitter.Rate = if grow >= 1 and t < fadeStart then spec.Rate * math.min(k, 1.5) else 0
-		end
 	else -- Beam: a wide glow focusing to a burning point, a bright core
 		local focus = math.clamp(u / timing.Focus, 0, 1)
 		beams.a1.WorldPosition = target
@@ -1274,6 +1937,14 @@ end
 local function stepActor(actor, dt: number): boolean
 	local rec = actor.rec
 	local speed = actor.speed * (if actor.aborting then RULES.Abort else 1)
+	if actor.holds and not actor.aborting then
+		for _, hold in actor.holds do
+			if actor.t >= hold[1] and actor.t < hold[2] then
+				speed = 1 -- (a hit-stop keeps its length in real time, however fast the building attacks)
+				break
+			end
+		end
+	end
 	if IS_STUDIO and actor.struck >= 1 and not actor.aborting then
 		-- (Studio, StudioAttackHold: a building id, or "All": its attack held at its first strike, for still pictures)
 		local hold = Workspace:GetAttribute("StudioAttackHold")
@@ -1281,7 +1952,13 @@ local function stepActor(actor, dt: number): boolean
 			speed = 0
 		end
 	end
-	actor.t += dt * speed
+	-- (Studio, StudioAttackAt: every started attack's clock pinned at that second, for frame-by-frame pictures)
+	local pinned = if IS_STUDIO and not actor.aborting then Workspace:GetAttribute("StudioAttackAt") else nil
+	if type(pinned) == "number" then
+		actor.t = math.max(pinned, 0)
+	else
+		actor.t += dt * speed * timeScale
+	end
 	local t = actor.t
 	-- strikes due
 	while not actor.aborting and actor.struck < #actor.strikes and t >= actor.strikes[actor.struck + 1] do
@@ -1298,7 +1975,11 @@ local function stepActor(actor, dt: number): boolean
 		end
 		rec.burrow.emitter.Rate = if t < TIMINGS.Drill.Burrow and not actor.aborting then AttackConfig.Particles.Burrow.Rate else 0
 	end
-	if kind == "Peck" or kind == "Chisel" or kind == "Drill" or kind == "Swing" then
+	if kind == "Swing" then
+		return poseCrane(actor, t)
+	elseif kind == "Stream" then
+		return poseTurret(actor, t)
+	elseif kind == "Peck" or kind == "Chisel" or kind == "Drill" then
 		return poseMovable(actor, t)
 	elseif kind == "Arc" then
 		return poseArc(actor, t)
@@ -1332,6 +2013,16 @@ local function destroyRecord(rec)
 	end
 	if rec.aim then
 		drop(rec.aim)
+	end
+	if rec.rig then
+		drop(rec.rig)
+	end
+	if rec.turret then
+		drop(rec.turret)
+		drop({ pieces = rec.turret.yawPieces })
+	end
+	for _, item in { rec.smear and rec.smear.a0, rec.smear and rec.smear.a1, rec.charge, rec.fireHead and rec.fireHead.att } do
+		item:Destroy()
 	end
 	for _, item in { rec.beams and rec.beams.a0, rec.beams and rec.beams.a1, rec.impact and rec.impact.out, rec.impact and rec.impact.up,
 		rec.impact and rec.impact.side, rec.flow and rec.flow.att, rec.burrow and rec.burrow.att, rec.mound, rec.spot, rec.jet and rec.jet.a0, rec.jet and rec.jet.a1 } do
@@ -1549,6 +2240,31 @@ function BuildingAttacks.Step(dt: number)
 			countsAt = now
 			Workspace:SetAttribute("StudioAttackStrikes", HttpService:JSONEncode(strikeCounts))
 		end
+	end
+end
+
+-- Studio (the Swing Lab): your own plot's building attacks now (its next attack starts at once if the block is there and
+-- the buildings are dealing damage); false if you have no such station.
+function BuildingAttacks.FireNow(id: string): boolean
+	if not IS_STUDIO then
+		return false
+	end
+	local found = false
+	for _, rec in records do
+		if rec.station.id == id and not rec.fence and rec.station.plot:GetAttribute("Owner") == player.UserId then
+			found = true
+			if not rec.actor then
+				rec.nextAt = 0
+			end
+		end
+	end
+	return found
+end
+
+-- Studio (the Swing Lab's slow motion): every attack's clock times this (1: normal).
+function BuildingAttacks.SetTimeScale(scale: number)
+	if IS_STUDIO then
+		timeScale = math.clamp(scale, 0.05, 1)
 	end
 end
 

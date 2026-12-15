@@ -18,6 +18,15 @@
    "sha256": "edf38ccfc970f6d85cde55407d923806fb6ceebc438764e2884ab6a9ee9294d2",
    "updated": "2026-12-15T09:33:30+00:00"
   },
+  "AttackFlamethrowerTurretHit.ogg": {
+   "assetId": "86130143068608",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "25e323294c7c831322b6edfd6f01841cd1815c9607b9577bc51d8f9a0e725f48",
+   "updated": "2026-12-15T12:39:15+00:00"
+  },
   "AttackHeatLamp.ogg": {
    "assetId": "112776948172991",
    "creator": {

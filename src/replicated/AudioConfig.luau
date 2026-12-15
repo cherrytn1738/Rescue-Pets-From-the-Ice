@@ -196,6 +196,8 @@ local Files = {
 	AttackLavaPump = id(73213247851441), -- make_sfx.py attack_lava; original, licence: the game's own
 	AttackSunMirrorTower = id(108068396229387), -- make_sfx.py attack_mirror (tuned: C4, G4, C5); original, licence: the game's own
 	AttackThump = id(107376522762687), -- make_sfx.py attack_thump; original, licence: the game's own
+	-- the weighty attacks' pilot (2026-12-15): the turret's stream splashing on the ice (its whoomph is AttackFlamethrowerTurret)
+	AttackFlamethrowerTurretHit = id(86130143068608), -- make_sfx.py attack_flame_hit; original, licence: the game's own
 }
 AudioConfig.Files = Files
 
@@ -283,6 +285,9 @@ AudioConfig.Sfx = {
 	AttackLavaPump = { Id = Files.AttackLavaPump, Volume = 1, Voices = 2, Cooldown = 0 },
 	AttackSunMirrorTower = { Id = Files.AttackSunMirrorTower, Volume = 1, Voices = 2, Cooldown = 0 },
 	AttackThump = { Id = Files.AttackThump, Volume = 1, Voices = 2, Cooldown = 0 },
+	AttackFlamethrowerTurretHit = { Id = Files.AttackFlamethrowerTurretHit, Volume = 1, Voices = 2, Cooldown = 0 },
+	-- the whoosh as a heavy attack's strike starts (the crane's ball dropping into its swing): the hammer's whoosh, slowed
+	AttackWhooshCrane = { Id = Files.WhooshHammer, Volume = 1, Voices = 2, Cooldown = 0 },
 	-- your block's crack stages (20/40/60/80%), each deeper
 	Crack1 = { Id = Files.Crack1, Volume = 0.4 },
 	Crack2 = { Id = Files.Crack2, Volume = 0.45 },

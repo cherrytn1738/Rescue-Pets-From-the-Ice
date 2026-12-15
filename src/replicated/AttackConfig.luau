@@ -23,7 +23,18 @@ AttackRules (pure rules) and tests/BuildingAttacks.spec.luau.
                name an A and a B set (two picks or bits, Work and Work2: they take turns). Tier 5 (a dark tower, its
                parts merged) and a stand-in build their own actor (BuildingAttacks: Actors).
      Aim       the station's own parts that turn towards the strike at tiers 1-4 (the lamp's head, the turret's gun, the
-               mirror), named like Fly: hidden while a copy of them turns about their middle, at most Rules.AimDegrees
+               mirror), named like Fly: hidden while a copy of them turns about their middle, at most Rules.AimDegrees.
+               The turret (the weighty pilot) turns its A parts about a real pivot instead: Yaw (parts that only turn
+               about the vertical: the mount, the turret ring) and Axis, where the pivot is: { Attachment = name } or
+               { Part = name } (the vertical through it; the pivot is where the barrel's line back from Work meets it),
+               or { Centre = name } (a floating part turning about its own middle); YawMax (degrees) caps its turn
+     Rig       the crane (the weighty pilot), tiers 1-4: Slew, the parts that turn with the boom to face the strike (the
+               ball and its cable, Fly A, turn with them and swing about the station's Pivot attachment), Axis, the
+               vertical they turn about: { Part = name } (its middle) or { Local = Vector3 } (in the station's own space),
+               and Back, the room behind the ball: how far (degrees) it can swing back on its cable before it would
+               touch the station (measured on the templates with the biggest ball, U1, and 0.3 studs to spare)
+     Whoosh    the cue played as the strike starts (the crane's drop, the turret's shot), WhooshDb its level; Sound is
+               then the impact at contact
      Tuned     its sound is tuned to the Rhythm Streak's C major (a note, a chord): it only ever plays at
                Rules.Sound.TunedSpeed (octaves and fourths that stay in C major), never TierSpeed
      Tiers[1..5]  the look at each tier: Colour (the attack's main colour: flash, beam, flame, lava, sparks), Light
@@ -128,13 +139,27 @@ AttackConfig.Buildings = {
 		},
 	},
 	WreckingCrane = {
-		Kind = "Swing", Interval = { 4.8, 2.6 }, Strikes = 1, Height = 0.45, Faces = "Sides", Mark = "Crater", Jolt = 0.3,
-		Sound = "AttackWreckingCrane", Db = -17, Thump = true,
+		Kind = "Swing", Interval = { 4.8, 2.6 }, Strikes = 1, Height = 0.45, Faces = "Sides", Mark = "Crater", Jolt = 0.4,
+		Sound = "AttackWreckingCrane", Db = -17, Thump = true, Whoosh = "AttackWhooshCrane", WhooshDb = -23,
 		Fly = {
 			[1] = { A = { "Ball", "BallGlow" } },
 			[2] = { A = { "Ball", "BallGlow" } },
 			[3] = { A = { "Ball", "BallGlow" } },
 			[4] = { A = { "Ball", "BallGlow" } },
+		},
+		Rig = {
+			-- a wooden derrick: the boom turns on the mast's post (the mast, the winch and the junk stay); the ball's
+			-- short rope swings back under the boom (Back: before it would touch the boom)
+			[1] = { Slew = { "Boom", "Ropes", "Pulley1" }, Axis = { Local = Vector3.new(0, 0, 1.7) }, Back = 22 },
+			-- a steam crane: everything on the turntable turns (the deck stays)
+			[2] = { Slew = { "Turntable", "Cab", "CabGlow", "Boiler", "Counterweight", "Gantry", "Boom", "BoomTrim", "Cables", "Sheave",
+				"Pulley1", "Pulley2", "Lamp1", "Lamp1Glow", "Lamp2", "Lamp2Glow" }, Axis = { Part = "Turntable" }, Back = 25 },
+			-- a tower crane: the cab, the boom and the magnet turn on top of the tower
+			[3] = { Slew = { "Cab", "CabGlow", "Boom", "BoomGlow", "Magnet", "MagnetGlow", "Pulley1", "Counterweight", "CounterweightGlow",
+				"Lamp1", "Lamp1Glow", "Lamp2", "Lamp2Glow" }, Axis = { Part = "Tower" }, Back = 18 },
+			-- the floating arm turns on its orb shoulder (the columns stay)
+			[4] = { Slew = { "Shoulder", "ArmRear", "ArmRearGlow", "ArmA", "ArmAGlow", "ArmB", "ArmBGlow", "ArmTip", "ArmTipGlow", "ArmRingsGlow",
+				"Pulley1", "Counterweight", "CounterweightGlow", "Lamp2", "Lamp2Glow" }, Axis = { Part = "Shoulder" }, Back = 22 },
 		},
 		Tiers = {
 			{ Colour = ICE_CHIP, Light = rgb(255, 255, 255), Line = ROPE },
@@ -146,12 +171,22 @@ AttackConfig.Buildings = {
 	},
 	FlamethrowerTurret = {
 		Kind = "Stream", Interval = { 3.0, 1.6 }, Strikes = 3, Height = 0.42, Faces = "SidesTop", Mark = "Scorch", Jolt = 0,
-		Sound = "AttackFlamethrowerTurret", Db = -21, Thump = false,
+		Sound = "AttackFlamethrowerTurretHit", Db = -22, RepeatDb = -27, Thump = false,
+		Whoosh = "AttackFlamethrowerTurret", WhooshDb = -21,
 		Aim = {
-			[1] = { A = { "Barrel", "Head", "FlameGlow", "Nozzle", "NozzleGlow" } },
-			[2] = { A = { "Gun", "FlameGlow", "Nozzle", "NozzleGlow" } },
-			[3] = { A = { "Turret", "TurretGlow", "Cannon", "CannonGlow", "CannonCoilsGlow", "CannonFins", "CannonFinsGlow", "FlameGlow", "Nozzle", "NozzleGlow" } },
-			[4] = { A = { "Horn", "HornGlow", "HornRing", "HornRingGlow", "FlameGlow", "Nozzle", "NozzleGlow" } },
+			-- a torch in an iron fork: it pitches on the fork's pin (Gear1) and turns a little on the post
+			[1] = { A = { "Torch", "Head", "FlameGlow", "Nozzle", "NozzleGlow", "Pilot", "PilotGlow", "Plasma", "PlasmaGlow", "Gear1" },
+				Yaw = {}, Axis = { Attachment = "Gear1" }, YawMax = 12 },
+			-- a brass gun on a trunnion: the mount turns, the gun pitches in its yoke
+			[2] = { A = { "Gun", "FlameGlow", "Nozzle", "NozzleGlow", "Pilot", "PilotGlow", "Plasma", "PlasmaGlow" },
+				Yaw = { "Mount", "Gear1" }, Axis = { Part = "Mount" } },
+			-- a crystal cannon: the turret turns on its pedestal, the cannon pitches between its cheeks
+			[3] = { A = { "Cannon", "CannonGlow", "CannonCoilsGlow", "CannonFins", "CannonFinsGlow", "Chamber", "ChamberGlow", "FlameGlow",
+				"Nozzle", "NozzleGlow", "Pilot", "PilotGlow", "Plasma", "PlasmaGlow" },
+				Yaw = { "Turret", "TurretGlow", "Lamp1", "Lamp1Glow", "Lamp2", "Lamp2Glow" }, Axis = { Part = "Turret" } },
+			-- a floating golden horn: it turns about its own middle
+			[4] = { A = { "Horn", "HornGlow", "HornRing", "HornRingGlow", "FlameGlow", "Nozzle", "NozzleGlow", "Pilot", "PilotGlow", "Plasma", "PlasmaGlow" },
+				Yaw = {}, Axis = { Centre = "Horn" } },
 		},
 		Tiers = {
 			{ Colour = rgb(255, 120, 30), Light = rgb(255, 215, 120) },
@@ -243,7 +278,7 @@ AttackConfig.Rules = {
 	-- the fence ring (old Ice Pick Posts): a post now and then pecks lightly
 	Fence = { Interval = { 2.6, 1.6 }, Db = -29, Scale = 0.7 },
 	-- an attack's flash where it lands (reduced effects keep it): seconds, and its size x the attack's scale
-	Flash = { Seconds = 0.14, Size = 1.6 },
+	Flash = { Seconds = 0.14, Size = 1.6, Glint = 1.1, GlintSeconds = 0.09 }, -- (Glint: the weighty pilot's white glint at contact)
 	-- in-flight attacks when the block goes away (a rescue, a reveal): they hurry home this many times faster
 	Abort = 3,
 }
@@ -254,13 +289,64 @@ AttackConfig.Rules = {
 -- Beam first turn their lamp, gun or mirror towards the block (Aim). Glow: Rise (lands at its end), Hold, Fade. Stream:
 -- Grow to the block, Blast (the strikes), Fade. Arc: Blobs of lava Spacing apart, each Fly seconds in the air (the
 -- first lands at Fly), Tail. Beam: Focus, Burn (the strikes), Fade.
+-- Swing (the Wrecking Crane) and Stream (the Flamethrower Turret) are the weighty pilot: anticipation, a fast strike, a
+-- hit-stop at contact, a recoil that overshoots and settles; every time and curve below (AttackMotion: In, Out, InOut
+-- powers; Settle and Wobble: Bounces half-swings past rest, Decay how fast they die away), each a Swing Lab slider
+-- (Tunables, group "Building attacks: tuning").
 AttackConfig.Timings = {
 	Peck = { Out = 0.28, Strike = 0.13, Back = 0.34 },
 	Chisel = { Out = 0.32, Strike = 0.14, Back = 0.36 },
 	Drill = { Burrow = 0.4, Rise = 0.16, Grind = 0.55, Sink = 0.18 },
-	Swing = { WindUp = 0.32, Swing = 0.48, Hold = 0.1, Back = 0.7 },
+	Swing = {
+		-- the boom turns to face the strike (InOut) while the ball is pulled back; at most SlewMax degrees
+		Slew = 0.32, SlewPower = 2.2, SlewMax = 30,
+		-- anticipation: the ball pulled back on its rigid cable (WindRoom: this share of the tier's room behind it, the
+		-- Rig's Back degrees; InOut WindPower), a breath at the top
+		WindUp = 0.34, WindRoom = 1, WindPower = 2.2, Hang = 0.07,
+		-- the strike: the ball drops through the bottom of its swing, accelerating (In SwingPower), and the cable lets go
+		-- ReleaseAngle degrees past the bottom; it flies to the block in Fly seconds on an arc (FlyGravity studs/s²), its
+		-- rope swinging round to trail behind it over TrailShare of the flight, a smear Smear seconds long behind it
+		Swing = 0.09, SwingPower = 2.2, ReleaseAngle = 22, Fly = 0.1, FlyGravity = 90, TrailShare = 0.6, Smear = 0.07,
+		-- contact: the ball frozen HitStop seconds, squashed by Squash (at most 10%), ContactDepth of its radius into the face
+		HitStop = 0.07, Squash = 0.1, ContactDepth = 0.15,
+		-- recoil: off the face (BounceOut out, BounceUp up, studs/s, x the square root of the attack's scale), tumbling
+		-- (BounceSpin radians/s), landing in the snow exactly Recoil seconds later (its gravity worked out from where it
+		-- lands), then sinking out of sight over Sink
+		BounceOut = 11, BounceUp = 16, BounceSpin = 8, Recoil = 0.38, Sink = 0.3,
+		-- the boom swings back to rest after the hit, past it and back (Settle)
+		SlewBack = 0.4, SlewBounces = 1.5, SlewDecay = 2.2,
+		-- a new ball fades in on the hook (ReloadFade), swinging ReloadAngle degrees and settling to rest (Wobble)
+		Reload = 0.75, ReloadFade = 0.25, ReloadAngle = 14, ReloadBounces = 2.5, ReloadDecay = 2.4,
+		-- tier 5 (a dark tower) and a stand-in: their own spiked ball on a glowing chain this long (studs, x the attack's
+		-- scale) hanging from the Work point, faded in as the attack starts, with PhantomBack degrees of room behind it
+		-- (the Dread Crane's keep stands 6-8 studs behind its arm's tip)
+		PhantomChain = 4, PhantomBack = 18,
+		-- the whoosh's playback speed (the hammer's whoosh, lower and heavier)
+		WhooshSpeed = 0.72,
+	},
 	Glow = { Aim = 0.2, Rise = 0.35, Hold = 0.4, Fade = 0.4 },
-	Stream = { Aim = 0.22, Grow = 0.12, Blast = 0.7, Fade = 0.15 },
+	Stream = {
+		-- the gun turns to the strike and settles past it and back (Settle); at most YawMax and PitchMax degrees
+		-- (the guns rest pointing 16-24 degrees down; the strike is about level: they lift 20-33 degrees to it)
+		Aim = 0.24, AimBounces = 1.4, AimDecay = 2.6, YawMax = 28, PitchMax = 35,
+		-- anticipation: the muzzle dips ChargeDegrees, slow then fast (In ChargePower), a glow growing in the nozzle
+		Charge = 0.16, ChargeDegrees = 3, ChargePower = 2.2,
+		-- the shot: the recoil kicks the muzzle up KickDegrees in Kick seconds (Out), and the fire's front travels to the
+		-- block in Travel seconds (Out TravelPower)
+		Kick = 0.045, KickDegrees = 7, Travel = 0.15, TravelPower = 1.4,
+		-- contact: the stream and the gun hold HitStop seconds; then it blasts on for Blast seconds, its other strikes
+		-- pulses of fire, each a smaller kick (PulseDegrees)
+		HitStop = 0.05, Blast = 0.45, PulseDegrees = 3,
+		-- each kick settles past rest and back over Settle (Wobble); the stream stops and its tail runs to the block in Cut;
+		-- the gun turns back to rest over Return (Settle)
+		Settle = 0.32, SettleBounces = 2.5, SettleDecay = 2.4, Cut = 0.12, Return = 0.36, ReturnBounces = 1.4, ReturnDecay = 2.8,
+		-- the stream's width at the nozzle and at the block (studs, x the attack's scale); it leaves the nozzle along the
+		-- barrel and bends to the block (Bend: its curve, a share of the distance), so a kick whips it
+		WidthNozzle = 0.6, WidthBlock = 1.8, Bend = 0.3,
+		-- the stream's look: how much each beam adds light (0: its own colour, which reads on snow by day; 1: light, which
+		-- vanishes against snow and sky) and its see-through at the nozzle and at the block
+		CoreGlow = 0.3, WideGlow = 0.1, CoreSee = 0.05, WideSee = 0.45,
+	},
 	Arc = { Fly = 0.5, Spacing = 0.045, Blobs = 7, Tail = 0.35 },
 	Beam = { Aim = 0.22, Focus = 0.25, Burn = 1.0, Fade = 0.25 },
 }
@@ -273,7 +359,7 @@ AttackConfig.Timings = {
 AttackConfig.Particles = {
 	Chips = { Texture = "IceChip", Fallback = "Snowflake", Colour = "Chip", Count = 6, Size = { 0.55, 0.25 }, Lifetime = { 0.45, 0.8 },
 		Speed = { 7, 12 }, Spread = 55, Gravity = 35, Spin = 300 },
-	BigChips = { Texture = "IceChip", Fallback = "Snowflake", Colour = "Chip", Count = 11, Size = { 0.9, 0.35 }, Lifetime = { 0.5, 0.9 },
+	BigChips = { Texture = "IceChip", Fallback = "Snowflake", Colour = "Chip", Count = 14, Size = { 0.9, 0.35 }, Lifetime = { 0.5, 0.9 },
 		Speed = { 9, 15 }, Spread = 70, Gravity = 35, Spin = 300 },
 	Dust = { Texture = "Snowflake", Colour = "Chip", Count = 8, Size = { 0.45, 1.3 }, Lifetime = { 0.4, 0.7 }, Speed = { 8, 12 },
 		Spread = 20, Gravity = 8, Direction = "Side", Transparency = { 0.2, 1 }, Drag = 3 },
@@ -285,6 +371,9 @@ AttackConfig.Particles = {
 		Spread = 30, Gravity = 30, Direction = "Down" },
 	Fire = { Texture = "Flame", Fallback = "SoftGlow", Colour = "Flame", Count = 5, Size = { 1.4, 0.4 }, Lifetime = { 0.3, 0.5 },
 		Speed = { 2, 5 }, Spread = 45, Gravity = -8, LightEmission = 1, Transparency = { 0.1, 1 } },
+	-- the turret's stream splashing flat across the face it hits
+	Splash = { Texture = "Flame", Fallback = "SoftGlow", Colour = "Flame", Count = 9, Size = { 1.5, 0.45 }, Lifetime = { 0.22, 0.4 },
+		Speed = { 7, 13 }, Spread = 82, Gravity = -4, LightEmission = 1, Transparency = { 0.05, 1 }, Drag = 5 },
 	Drops = { Texture = "Ember", Colour = "Flame", Count = 7, Size = { 0.6, 0.15 }, Lifetime = { 0.5, 0.9 }, Speed = { 8, 14 },
 		Spread = 60, Gravity = 30, LightEmission = 1 },
 	Sparks = { Texture = "Sparkle", Colour = "Flame", Count = 6, Size = { 0.6, 0.05 }, Lifetime = { 0.3, 0.6 }, Speed = { 8, 15 },
@@ -297,18 +386,99 @@ AttackConfig.Particles = {
 		Spread = 5, LightEmission = 1, Transparency = { 0.15, 0.9 } },
 	Burrow = { Texture = "SmokePuff", Colour = "Snow", Rate = 16, Size = { 0.8, 2 }, Lifetime = { 0.4, 0.7 }, Speed = { 1.5, 3 },
 		Spread = 70, Transparency = { 0.3, 1 }, Drag = 3 },
+	-- (not a burst: the turret's fire front as it travels to the block, Rate a second, left hanging along its path)
+	FireHead = { Texture = "Flame", Fallback = "SoftGlow", Colour = "Flame", Rate = 110, Size = { 1.1, 2.0 }, Lifetime = { 0.14, 0.24 },
+		Speed = { 0.5, 2 }, Spread = 30, Gravity = -5, LightEmission = 1, Transparency = { 0.1, 1 } },
 }
 -- Each kind's bursts where it lands; from tier SparksFrom (Frost-tech) the mechanical ones (Peck, Chisel, Drill, Swing)
 -- add sparks in the attack's colour.
 AttackConfig.Impacts = {
-	Peck = { "Chips" }, Chisel = { "Chips" }, Drill = { "Chips", "Dust" }, Swing = { "BigChips", "Puff" },
-	Glow = { "Steam", "Drips" }, Stream = { "Fire", "Steam" }, Arc = { "Drops", "Steam" }, Beam = { "Sparks", "Shimmer" },
+	Peck = { "Chips" }, Chisel = { "Chips" }, Drill = { "Chips", "Dust" }, Swing = { "BigChips", "Dust", "Puff" },
+	Glow = { "Steam", "Drips" }, Stream = { "Splash", "Fire", "Steam" }, Arc = { "Drops", "Steam" }, Beam = { "Sparks", "Shimmer" },
 	SparksFrom = 3, Mechanical = { Peck = true, Chisel = true, Drill = true, Swing = true },
 }
 AttackConfig.Colours = {
 	Chip = rgb(225, 242, 255), Snow = rgb(245, 250, 255), Steam = rgb(232, 238, 246), Water = rgb(170, 215, 255),
 	Iron = rgb(62, 60, 70), Stone = rgb(38, 33, 44), -- (the dark towers' and stand-ins' own attack pieces)
 }
+
+-- The weighty pilot's numbers the Swing Lab tunes live (F4, group "Building attacks: tuning"; Sub "Crane" or "Turret"):
+-- Path is "Swing.<name>" or "Stream.<name>" in Timings. Each Min..Max, Step; Unit "s" (shown in ms), "deg", "x".
+local function tune(path, sub, label, min, max, step, unit)
+	return { Path = path, Sub = sub, Label = label, Min = min, Max = max, Step = step, Unit = unit }
+end
+AttackConfig.LabGroup = "Building attacks: tuning"
+AttackConfig.Tunables = {
+	tune("Swing.Slew", "Crane", "Boom turns to face", 0.1, 0.6, 0.01, "s"),
+	tune("Swing.SlewPower", "Crane", "Boom turn: ease power", 1, 4, 0.1),
+	tune("Swing.SlewMax", "Crane", "Boom turn: at most", 0, 45, 1, "deg"),
+	tune("Swing.WindUp", "Crane", "Wind-up (ball pulled back)", 0.15, 0.35, 0.01, "s"),
+	tune("Swing.WindRoom", "Crane", "Wind-up: share of the room behind", 0.2, 1, 0.05, "x"),
+	tune("Swing.WindPower", "Crane", "Wind-up: ease power", 1, 4, 0.1),
+	tune("Swing.Hang", "Crane", "Breath at the top", 0, 0.15, 0.01, "s"),
+	tune("Swing.Swing", "Crane", "Drop through the bottom", 0.05, 0.2, 0.01, "s"),
+	tune("Swing.SwingPower", "Crane", "Drop: acceleration power", 1, 4, 0.1),
+	tune("Swing.ReleaseAngle", "Crane", "Lets go past the bottom", 0, 40, 1, "deg"),
+	tune("Swing.Fly", "Crane", "Flight to the block", 0.05, 0.2, 0.01, "s"),
+	tune("Swing.FlyGravity", "Crane", "Flight: gravity", 0, 300, 10),
+	tune("Swing.TrailShare", "Crane", "Rope swings round to trail", 0.2, 1, 0.05, "x"),
+	tune("Swing.Smear", "Crane", "Smear length", 0, 0.15, 0.01, "s"),
+	tune("Swing.HitStop", "Crane", "Hit-stop", 0.04, 0.08, 0.005, "s"),
+	tune("Swing.Squash", "Crane", "Squash at contact", 0, 0.1, 0.01, "x"),
+	tune("Swing.BounceOut", "Crane", "Bounce: out of the face", 0, 30, 1),
+	tune("Swing.BounceUp", "Crane", "Bounce: up", 0, 40, 1),
+	tune("Swing.BounceSpin", "Crane", "Bounce: tumble", 0, 20, 0.5),
+	tune("Swing.Recoil", "Crane", "Bounce to the snow", 0.2, 0.6, 0.01, "s"),
+	tune("Swing.Sink", "Crane", "Sinks into the snow", 0.1, 0.6, 0.01, "s"),
+	tune("Swing.SlewBack", "Crane", "Boom swings back", 0.2, 0.4, 0.01, "s"),
+	tune("Swing.SlewBounces", "Crane", "Boom back: overshoots", 0, 4, 0.1),
+	tune("Swing.SlewDecay", "Crane", "Boom back: settles", 1, 5, 0.1),
+	tune("Swing.Reload", "Crane", "New ball swings to rest", 0.3, 1.2, 0.05, "s"),
+	tune("Swing.ReloadAngle", "Crane", "New ball: swing", 0, 30, 1, "deg"),
+	tune("Swing.ReloadBounces", "Crane", "New ball: swings", 0.5, 5, 0.1),
+	tune("Swing.WhooshSpeed", "Crane", "Whoosh pitch", 0.5, 1.2, 0.01, "x"),
+	tune("Stream.Aim", "Turret", "Turns to aim", 0.1, 0.5, 0.01, "s"),
+	tune("Stream.AimBounces", "Turret", "Aim: overshoots", 0, 4, 0.1),
+	tune("Stream.AimDecay", "Turret", "Aim: settles", 1, 5, 0.1),
+	tune("Stream.Charge", "Turret", "Charge (muzzle dips)", 0.15, 0.35, 0.01, "s"),
+	tune("Stream.ChargeDegrees", "Turret", "Charge: dip", 0, 10, 0.5, "deg"),
+	tune("Stream.Kick", "Turret", "Recoil kick", 0.02, 0.1, 0.005, "s"),
+	tune("Stream.KickDegrees", "Turret", "Recoil kick: angle", 0, 15, 0.5, "deg"),
+	tune("Stream.Travel", "Turret", "Fire travels to the block", 0.05, 0.3, 0.01, "s"),
+	tune("Stream.TravelPower", "Turret", "Fire: slows as it goes", 1, 3, 0.1),
+	tune("Stream.HitStop", "Turret", "Hit-stop", 0.04, 0.08, 0.005, "s"),
+	tune("Stream.Blast", "Turret", "Blast", 0.2, 0.8, 0.01, "s"),
+	tune("Stream.PulseDegrees", "Turret", "Later pulses: kick", 0, 8, 0.5, "deg"),
+	tune("Stream.Settle", "Turret", "Kick settles", 0.2, 0.4, 0.01, "s"),
+	tune("Stream.SettleBounces", "Turret", "Kick: overshoots", 0.5, 5, 0.1),
+	tune("Stream.Cut", "Turret", "Stream's tail runs out", 0.05, 0.3, 0.01, "s"),
+	tune("Stream.Return", "Turret", "Turns back to rest", 0.2, 0.6, 0.01, "s"),
+	tune("Stream.ReturnBounces", "Turret", "Return: overshoots", 0, 4, 0.1),
+	tune("Stream.WidthBlock", "Turret", "Stream width at the block", 0.6, 3, 0.1),
+	tune("Stream.Bend", "Turret", "Stream bends from the barrel", 0, 0.6, 0.05, "x"),
+	tune("Stream.CoreGlow", "Turret", "Stream core: light (0 colour, 1 glow)", 0, 1, 0.05),
+	tune("Stream.WideGlow", "Turret", "Stream halo: light (0 colour, 1 glow)", 0, 1, 0.05),
+	tune("Stream.CoreSee", "Turret", "Stream core: see-through", 0, 0.8, 0.05),
+	tune("Stream.WideSee", "Turret", "Stream halo: see-through", 0, 0.9, 0.05),
+}
+
+-- A tunable's number now (path "Swing.WindUp"), and changes to them ({ [path] = number }, each kept in its range).
+function AttackConfig.TuningGet(path: string): number?
+	local kind, name = string.match(path, "^(%a+)%.(%a+)$")
+	local timing = kind and AttackConfig.Timings[kind]
+	local value = timing and timing[name]
+	return if type(value) == "number" then value else nil
+end
+
+function AttackConfig.TuningSet(values)
+	for _, entry in AttackConfig.Tunables do
+		local value = values[entry.Path]
+		if type(value) == "number" and value == value then
+			local kind, name = string.match(entry.Path, "^(%a+)%.(%a+)$")
+			AttackConfig.Timings[kind][name] = math.clamp(value, entry.Min, entry.Max)
+		end
+	end
+end
 
 function AttackConfig.Get(id: string)
 	return AttackConfig.Buildings[id]

@@ -1,6 +1,7 @@
 -- BuildingAttacks spec: the building attacks' config (AttackConfig) against the buildings, the models, the sounds and
 -- the doc ("How each building attacks" in docs/GAME_DESIGN.md), and their pure rules (AttackRules): the rhythm, the
--- caps, the sound levels and fades, the face an attack strikes. Run: python tools/run_specs.py BuildingAttacks
+-- caps, the sound levels and fades, the face an attack strikes; the weighty pilot's motion (AttackMotion: the crane and
+-- the turret, every timing inside the redo's ranges, their Swing Lab tunables). Run: python tools/run_specs.py BuildingAttacks
 return function(sources)
 	local passed = 0
 	local function check(condition, message)
@@ -23,11 +24,11 @@ return function(sources)
 		modules[name] = chunk()
 		return modules[name]
 	end
-	for _, name in { "BuildingConfig", "EffectsConfig", "BuildingModels", "AudioConfig", "AttackConfig", "AttackRules" } do
+	for _, name in { "BuildingConfig", "EffectsConfig", "BuildingModels", "AudioConfig", "AttackConfig", "AttackMotion", "AttackRules" } do
 		loadPure(name)
 	end
 	local BuildingConfig, Effects, Models = modules.BuildingConfig, modules.EffectsConfig, modules.BuildingModels
-	local Audio, Config, Rules = modules.AudioConfig, modules.AttackConfig, modules.AttackRules
+	local Audio, Config, Rules, Motion = modules.AudioConfig, modules.AttackConfig, modules.AttackRules, modules.AttackMotion
 	local DesignDoc = loadstring(sources.DesignDoc)()
 	local doc = DesignDoc.new(sources["GAME_DESIGN.md"])
 	local R = Config.Rules
@@ -68,7 +69,12 @@ return function(sources)
 		check(cue ~= nil and type(cue.Id) == "string" and string.match(cue.Id, "^rbxassetid://%d+$") ~= nil,
 			`{id}: its sound {spec.Sound} is an uploaded cue`)
 		check(cue.Volume == 1 and (cue.Cooldown or 0) == 0, `{id}: its cue leaves the level and the cap to AttackRules`)
-		check(spec.Sound == "Attack" .. id, `{id}: its own sound (Attack{id})`)
+		check(string.sub(spec.Sound, 1, #("Attack" .. id)) == "Attack" .. id, `{id}: its own sound (Attack{id}...)`)
+		if spec.Whoosh then
+			local whoosh = Audio.Sfx[spec.Whoosh]
+			check(whoosh ~= nil and string.match(whoosh.Id, "^rbxassetid://%d+$") ~= nil and whoosh.Volume == 1, `{id}: its whoosh {spec.Whoosh} is an uploaded cue`)
+			check(type(spec.WhooshDb) == "number" and spec.WhooshDb <= TAP_DB - 12, `{id}: its whoosh well under the tap`)
+		end
 		check(spec.Db <= TAP_DB - 12, `{id}: {spec.Db} dB, at least 12 dB under the tap ({TAP_DB} dB)`)
 		check(spec.RepeatDb == nil or spec.RepeatDb < spec.Db, `{id}: later strikes quieter or silent`)
 		check(Rules.Db(spec, 5) <= TAP_DB - 10, `{id}: its dark tower still at least 10 dB under the tap`)
@@ -208,6 +214,104 @@ return function(sources)
 		end
 	end
 	check(other == R.Sound.OtherMaxAtOnce, "other plots: their own, smaller cap")
+
+
+	-- The weighty pilot (the Wrecking Crane and the Flamethrower Turret): the curves, the timelines, the redo's ranges.
+	local function near(a, b, tolerance)
+		return math.abs(a - b) <= (tolerance or 1e-6)
+	end
+	for _, curve in { Motion.In, Motion.Out, Motion.InOut } do
+		check(near(curve(0, 2.2), 0) and near(curve(1, 2.2), 1) and near(curve(-1, 2), 0) and near(curve(2, 2), 1), "a curve runs 0 to 1, clamped")
+	end
+	check(Motion.In(0.5, 2) < 0.5 and Motion.Out(0.5, 2) > 0.5, "In starts slow (a heavy thing accelerating), Out ends slow")
+	check(near(Motion.Settle(0, 1.5, 2), 0) and near(Motion.Settle(1, 1.5, 2), 1), "Settle runs 0 to 1")
+	local overshoot = 0
+	for step = 1, 99 do
+		overshoot = math.max(overshoot, Motion.Settle(step / 100, 1.5, 2.2))
+	end
+	check(overshoot > 1.02, "Settle overshoots before it settles (heavy things overshoot on the way back)")
+	check(near(Motion.Wobble(0, 2.5, 2.4), 1) and near(Motion.Wobble(1, 2.5, 2.4), 0), "Wobble runs from the kick back to rest")
+	local from, to = Vector3.new(0, 30, 0), Vector3.new(20, 12, -6)
+	local velocity = Motion.Ballistic(from, to, 0.1, 90)
+	check((Motion.At(from, velocity, 90, 0.1) - to).Magnitude < 1e-4, "a launched ball lands where it was aimed, when it was meant to")
+	local g = Motion.BounceGravity(12, 16, 2, 0.38)
+	check(near(Motion.At(Vector3.new(0, 12, 0), Vector3.new(0, 16, 0), g, 0.38).Y, 2, 1e-4), "a bounce lands in the snow exactly when its recoil ends")
+
+	local swing = Config.Timings.Swing
+	local T = Motion.SwingTimes(swing)
+	check(T.Top < T.Drop and T.Drop < T.Release and T.Release < T.Contact and T.Contact < T.Free and T.Free < T.Landed and T.Landed < T.Gone
+		and T.Gone < T.End and T.SlewHome <= T.End, "the crane: wind-up, drop, release, contact, hit-stop, bounce, sink, reload, in order")
+	check(swing.Slew <= T.Release, "the boom faces the strike before the ball lets go")
+	check(swing.WindUp >= 0.15 and swing.WindUp <= 0.35, "the crane's anticipation lasts 0.15-0.35 s")
+	check(swing.Fly >= 0.05 and swing.Fly <= 0.1 and swing.Swing <= 0.1, "the crane's strike is fast: 0.05-0.1 s")
+	check(swing.HitStop >= 0.04 and swing.HitStop <= 0.08, "the crane's hit-stop lasts 40-80 ms")
+	check(swing.Squash > 0 and swing.Squash <= 0.1, "the ball squashes at most 10% at contact")
+	check(swing.SlewBack >= 0.2 and swing.SlewBack <= 0.4 and swing.Recoil >= 0.2 and swing.Recoil <= 0.4, "the crane's recoil settles over 0.2-0.4 s")
+	check(swing.SwingPower > 1 and swing.WindPower > 1, "the crane accelerates into the hit (custom curves, not linear)")
+	check(swing.SlewBounces > 0, "the boom overshoots on its way back")
+	check(swing.WindRoom > 0 and swing.WindRoom <= 1, "the wind-up never swings further back than the room behind the ball")
+	check(near(Motion.SwingAngle(swing, 0, 20), 0) and near(Motion.SwingAngle(swing, T.Top, 20), -math.rad(20 * swing.WindRoom))
+		and near(Motion.SwingAngle(swing, T.Release, 20), math.rad(swing.ReleaseAngle)), "the pendulum: rest, pulled back, let go past the bottom")
+	check(near(Rules.StrikeTimes("Swing", 1)[1], T.Contact) and near(Rules.Duration("Swing", 1), T.End), "the crane's strike lands at contact")
+
+	local stream = Config.Timings.Stream
+	local S = Motion.StreamTimes(stream, 3)
+	check(S.Fire < S.Contact and S.Contact < S.Strikes[2] and S.Strikes[2] < S.Strikes[3] and S.Strikes[3] <= S.Cut and S.Cut < S.End,
+		"the turret: aim, charge, fire, contact, pulses, cut, in order")
+	check(near(S.Contact - S.Fire, stream.Travel) and stream.Travel >= 0.1 and stream.Travel <= 0.2, "the fire travels to the block in about 0.15 s")
+	for index = 2, 3 do
+		check(S.Launches[index] >= S.Fire and near(S.Strikes[index] - S.Launches[index], stream.Travel), `pulse {index} left the nozzle its travel time before it lands`)
+	end
+	check(stream.Charge >= 0.15 and stream.Charge <= 0.35, "the turret's anticipation lasts 0.15-0.35 s")
+	check(stream.Kick >= 0.02 and stream.Kick <= 0.1, "the turret's kick is fast")
+	check(stream.HitStop >= 0.04 and stream.HitStop <= 0.08, "the turret's hit-stop lasts 40-80 ms")
+	check(stream.Settle >= 0.2 and stream.Settle <= 0.4 and stream.Return >= 0.2 and stream.Return <= 0.4, "the turret's recoil settles over 0.2-0.4 s")
+	check(stream.SettleBounces > 0 and stream.AimBounces > 0, "the gun overshoots and settles")
+	check(near(Rules.StrikeTimes("Stream", 3)[1], S.Contact) and near(Rules.Duration("Stream", 3), S.End), "the turret's first strike lands at contact")
+
+	-- the crane's rig and the turret's pivots, tiers 1-4
+	local crane, turret = Config.Get("WreckingCrane"), Config.Get("FlamethrowerTurret")
+	check(crane.Kind == "Swing" and turret.Kind == "Stream", "the pilot: the crane swings, the turret streams")
+	for tier = 1, 4 do
+		local rig = crane.Rig and crane.Rig[tier]
+		check(rig ~= nil and #rig.Slew > 0 and (rig.Axis.Part ~= nil or rig.Axis.Local ~= nil), `crane tier {tier}: the parts that turn with the boom, about an axis`)
+		check(rig.Back > 0 and rig.Back <= 60, `crane tier {tier}: the room behind its ball ({rig.Back} degrees)`)
+		check(Models.Buildings.WreckingCrane[tier].Attachments.Pivot ~= nil, `crane tier {tier}: its ball hangs from a Pivot`)
+		local aim = turret.Aim[tier]
+		local axes = (if aim.Axis.Attachment then 1 else 0) + (if aim.Axis.Part then 1 else 0) + (if aim.Axis.Centre then 1 else 0)
+		check(axes == 1 and type(aim.Yaw) == "table", `turret tier {tier}: one pivot, and the parts that only turn`)
+		if aim.Axis.Attachment then
+			check(Models.Buildings.FlamethrowerTurret[tier].Attachments[aim.Axis.Attachment] ~= nil, `turret tier {tier}: its pivot {aim.Axis.Attachment} exists`)
+		end
+	end
+	check(swing.PhantomBack > 0 and swing.PhantomChain > 0, "a dark tower's ball hangs on its own chain, with room to swing")
+	check(Config.Particles.Splash ~= nil and table.find(Config.Impacts.Stream, "Splash") ~= nil, "the fire splashes on the block")
+	check(Config.Particles.FireHead ~= nil and Config.Particles.FireHead.Rate > 0, "the fire's front leaves flames along its way")
+
+	-- the Swing Lab's group "Building attacks: tuning": every tunable is a real number, inside its range
+	check(Config.LabGroup == "Building attacks: tuning", "the Lab's group")
+	local paths = {}
+	for _, entry in Config.Tunables do
+		local value = Config.TuningGet(entry.Path)
+		check(value ~= nil and entry.Min < entry.Max and entry.Step > 0 and value >= entry.Min - 1e-9 and value <= entry.Max + 1e-9,
+			`tunable {entry.Path}: {value} in {entry.Min}..{entry.Max}`)
+		check(entry.Sub == "Crane" or entry.Sub == "Turret", `tunable {entry.Path}: the crane's or the turret's`)
+		check(not paths[entry.Path], `tunable {entry.Path}: listed once`)
+		paths[entry.Path] = true
+	end
+	for path, range in { ["Swing.WindUp"] = { 0.15, 0.35 }, ["Stream.Charge"] = { 0.15, 0.35 }, ["Swing.HitStop"] = { 0.04, 0.08 },
+		["Stream.HitStop"] = { 0.04, 0.08 }, ["Swing.SlewBack"] = { 0.2, 0.4 }, ["Stream.Settle"] = { 0.2, 0.4 }, ["Swing.Squash"] = { 0, 0.1 } } do
+		for _, entry in Config.Tunables do
+			if entry.Path == path then
+				check(entry.Min >= range[1] - 1e-9 and entry.Max <= range[2] + 1e-9, `the Lab can't push {path} outside {range[1]}-{range[2]}`)
+			end
+		end
+	end
+	local before = Config.TuningGet("Swing.HitStop")
+	Config.TuningSet({ ["Swing.HitStop"] = 5 })
+	check(near(Config.TuningGet("Swing.HitStop"), 0.08), "a tuned number is kept in its range")
+	Config.TuningSet({ ["Swing.HitStop"] = before })
+	check(near(Config.TuningGet("Swing.HitStop"), before), "and put back")
 
 	-- Rules: the face an attack strikes.
 	local block = CFrame.new(0, 10, 0)

@@ -5,7 +5,7 @@ attacks"), used by BuildingAttacks (client) and tests/BuildingAttacks.spec.luau.
   Interval(spec, owned)            seconds between a building's attacks: Interval[1] with 1 copy, faster with more (a log
                                    scale) down to Interval[2] at Rules.SpeedCap copies.
   Speed(spec, owned)               how much faster its animation plays (1 with one copy, at most Rules.MaxSpeed).
-  Duration(kind, strikes)          an attack's length at speed 1, seconds.
+  Duration(kind, strikes)          an attack's length at speed 1, seconds (the crane's and the turret's: AttackMotion).
   StrikeTimes(kind, strikes)       when each of its strikes lands, seconds from its start (speed 1).
   Mode(isOwnPlot, distance, reduced)  "Full" (your plot), "Reduced" (your plot with reduced effects: the motion, a
                                    flash and a few marks, no particles), "Simple" (another plot within OtherDistance:
@@ -26,6 +26,7 @@ attacks"), used by BuildingAttacks (client) and tests/BuildingAttacks.spec.luau.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local AttackConfig = require(ReplicatedStorage.AttackConfig)
+local AttackMotion = require(ReplicatedStorage.AttackMotion)
 
 local AttackRules = {}
 local RULES = AttackConfig.Rules
@@ -51,11 +52,11 @@ function AttackRules.StrikeTimes(kind: string, strikes: number): { number }
 		elseif kind == "Drill" then
 			at = t.Burrow + t.Rise + t.Grind * (index - 0.5) / strikes
 		elseif kind == "Swing" then
-			at = t.WindUp + t.Swing
+			at = AttackMotion.SwingTimes(t).Contact
 		elseif kind == "Glow" then
 			at = t.Aim + t.Rise
 		elseif kind == "Stream" then
-			at = t.Aim + t.Grow + t.Blast * (index - 0.5) / strikes
+			at = AttackMotion.StreamTimes(t, strikes).Strikes[index]
 		elseif kind == "Arc" then
 			at = t.Fly
 		else -- Beam
@@ -73,11 +74,11 @@ function AttackRules.Duration(kind: string, strikes: number): number
 	elseif kind == "Drill" then
 		return t.Burrow + t.Rise + t.Grind + t.Sink
 	elseif kind == "Swing" then
-		return t.WindUp + t.Swing + t.Hold + t.Back
+		return AttackMotion.SwingTimes(t).End
 	elseif kind == "Glow" then
 		return t.Aim + t.Rise + t.Hold + t.Fade
 	elseif kind == "Stream" then
-		return t.Aim + t.Grow + t.Blast + t.Fade
+		return AttackMotion.StreamTimes(t, strikes).End
 	elseif kind == "Arc" then
 		return t.Fly + t.Spacing * (t.Blobs - 1) + t.Tail
 	end

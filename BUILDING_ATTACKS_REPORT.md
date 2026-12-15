@@ -103,6 +103,133 @@ So under the new rules, every attack sends something that travels:
 - **Turret:** a fire stream.
 - **Later, for the other six (not in this pilot):** the drill burrowing as a crack, the lava jet, light, and thrown heads.
 
+### Step 2: the pilot (the Wrecking Crane and the Flamethrower Turret, tiers 1-5)
+
+Nothing on these two stretches or slides any more. Rigid parts only turn about a real pivot and stay their real size,
+and since nothing rigid can reach the block (above), each building sends something that travels.
+
+#### The Wrecking Crane (contact at 0.60 s, the whole attack 2.1 s)
+
+| Phase | Time (s) | What happens |
+| --- | --- | --- |
+| Anticipation | 0 → 0.34, a 0.07 hang at the top | The boom turns on its turntable (or tower, or shoulder) to face the strike, at most 30°, easing in and out. Meanwhile the ball is pulled back on its rigid cable from the station's own cable point, easing in and out, as far as the room behind it allows: 22° at tier 1, 25° at 2, 18° at 3, 22° at 4. The cable keeps its length. |
+| The strike | 0.41 → 0.50 | The ball drops through the bottom of its swing, accelerating, and a whoosh plays as it starts down (the hammer's whoosh, lower). 22° past the bottom the cable lets go. |
+| Flight | 0.50 → 0.60 | The ball flies to the face on a slight arc. Its rope or chain swings round to trail behind it, with a smear behind the ball. |
+| Contact | 0.60 → 0.67 | The ball freezes for 70 ms, squashed 10% against the face (the only squash). The block jolts, with a white glint and a flash. Big chips, dust and a snow puff burst out. A crater appears, and the crane's thunk plays with its low thump. |
+| Recoil | 0.67 → 1.05 | The ball bounces off, tumbling, and lands in the snow exactly 0.38 s later. The boom swings home past its rest and back (1.5 overshoots over 0.4 s). |
+| Reload | 1.05 → 2.1 | The ball sinks into the snow (0.3 s). A new ball fades in on the hook, swinging 14° and settling. |
+
+At tier 5 (the Dread Crane) the tower doesn't turn: it is one merged mesh. Its own spiked ball on a glowing chain fades in
+under the jib and does the same pendulum, release, hit and bounce, at tower scale.
+
+#### The Flamethrower Turret (first contact at 0.55 s, the whole attack 1.4 s)
+
+| Phase | Time (s) | What happens |
+| --- | --- | --- |
+| Aim | 0 → 0.24 | The gun turns and pitches about its real mount, overshooting a little and settling: at tier 1 the torch pitches on its fork pin; at 2 the mount turns and the brass gun pitches in its yoke; at 3 the turret turns on its pedestal and the crystal cannon pitches; at 4 the golden horn turns about its middle. At most 28° of turn and 35° of pitch. |
+| Charge | 0.24 → 0.40 | The muzzle dips 3°, slowly then fast, with a glow growing in the nozzle. |
+| Fire | 0.40 → 0.55 | The gun kicks back 7° in 45 ms. The whoosh plays. The stream's front races from the nozzle to the block in 0.15 s, bending a little out of the barrel. It is Beams and particles, never parts: the fire core, the halo and the flame at its head. |
+| Contact | 0.55 → 0.60 | The stream and the gun hold 50 ms. A splash, fire and steam burst out with a white glint, a scorch appears, and the hiss and crackle play. |
+| Blast | 0.60 → 1.05 | Two more pulses of fire hit the block, each a smaller kick of 3°. Each kick overshoots and settles over 0.32 s. |
+| Stop | 1.05 → 1.41 | The stream's tail runs to the block (0.12 s), and the gun turns back to rest with an overshoot. |
+
+At tier 5 (the Darkfire Turret) the tower stays still and its dark fire streams from its nozzle the same way.
+
+#### Why the crane throws its ball, and the alternatives
+
+From the measurements above, the crane's cable is 2.9-17 studs at tiers 1-4 and its cable point is 26-30 studs from the
+block. A pendulum can't reach. The pilot keeps the real pendulum for the wind-up and the drop, then lets go at the
+bottom, so the hit itself is a thrown ball (a "launched head" in your brief). Two other ways would let the ball slam
+the block on its cable:
+
+- **A longer-cable crane.** Rebuild the crane models (Blender, every tier, then upload and rebuild the templates) with a
+  boom long enough to hang the ball beside the block. That means a cable of 26 studs or more, so a crane about 35 studs
+  tall, which towers over its pad at tiers 1-2 and changes the look you approved.
+- **Move the pads in.** Put the crane's pad within reach of the block (3-17 studs, depending on the tier). It would sit
+  against the ring round the ice, where you stand and tap, and the plot layout (and every building on it) would change.
+
+Both are bigger changes than the pilot, so I didn't make either. Say if you'd rather have one of them.
+
+#### Tuning it live: the Swing Lab (F4)
+
+Under the swing's sliders there is a new group, **"BUILDING ATTACKS: TUNING"**. It has a slider for every timing and
+curve of both buildings (`AttackConfig.Tunables`), with sub-groups "Wrecking Crane" and "Flamethrower Turret". A change
+applies to the next attack.
+
+The panel also has three buttons:
+
+- **Crane now** and **Turret now:** start your plot's next attack at once.
+- **Attacks 0.25x:** slow-motion for every building attack.
+
+**Save** prints the numbers you changed in Output, as `[SwingLab] Building attacks tuned (AttackConfig.Timings): Swing.WindUp = 0.3, ...`, ready to go into `AttackConfig.Timings`. A/B and Reset cover them too. Each slider stays inside your brief's ranges:
+
+- wind-up and charge: 0.15-0.35 s;
+- hit-stops: 40-80 ms;
+- recoil and settle: 0.2-0.4 s;
+- squash: at most 10%.
+
+#### Checks done
+
+- **Specs:** all 48 pass, 41,914 checks. `tests/BuildingAttacks.spec.luau` now also checks:
+  - the curves, the ballistic and bounce maths, and both timelines against your brief's ranges;
+  - every tier's rig and aim parts;
+  - the tunables, and that `TuningSet` keeps each in range;
+  - the whoosh cues.
+- **Play on a fresh save, the pilot at tiers 1 to 5, upgrades 0 and 5:**
+  - no errors or warnings in Output;
+  - both buildings attack at every tier;
+  - stills taken with every attack pinned at a time (`StudioAttackAt`): the crane at rest, at the top of its wind-up,
+    in flight, at contact and bouncing off; the turret mid-blast from the side and from behind.
+- **A fix from those stills:** the turret's stream was nearly invisible against the snow by day, because its beams added
+  light. It now draws mostly in its own colour (`Stream.CoreGlow`, `WideGlow`, `CoreSee`, `WideSee`, also sliders).
+- **The new impact sound** (`AttackFlamethrowerTurretHit`, 86130143068608) is approved.
+- **Not checked yet:**
+  - the sounds by ear (I can't listen);
+  - another player's view of these attacks (a 2-player test);
+  - the frame cost;
+  - the stills tool and the text-size audit (you asked me to wait).
+
+### What to look at (the pilot)
+
+Play is running in Studio on a fresh save, with your plot set by the debug action **"Building attacks: the pilot"**:
+the crane and the turret at **tier 3, 4 upgrades** (fire, not the 5th upgrade's purple plasma), nothing else built,
+block level 400.
+
+To try another tier, use F2 > Building attacks > "Building attacks: the pilot" (Tier 1-5, Upgrades 0-5). Stand at
+your plot (PLOT) facing the block. F4 opens the Lab: **Crane now**, **Turret now**, **Attacks 0.25x**.
+
+Things to judge, at each tier:
+
+1. **Nothing stretches.**
+   - The boom and the gun turn about their own mounts and keep their size.
+   - The cable never changes length.
+   - No beam "rope" grows.
+2. **The crane has weight.**
+   - Its wind-up is visible: the ball pulled back as the boom turns, a breath at the top.
+   - The drop is the fastest moment.
+   - The ball holds, squashed, on the face for a beat.
+   - The block jolts, with chips, dust and the crater.
+   - The ball bounces off into the snow, and the boom overshoots and settles.
+3. **The turret has a kick.**
+   - It aims with a small overshoot, then dips as it charges.
+   - It kicks on the shot and again, smaller, on the two pulses.
+   - The fire races to the block and splashes, with steam and a scorch.
+4. **The sound lines up.** The whoosh comes as the strike starts (the ball's drop, the shot), and the impact on contact.
+
+Points I'm unsure of, each with its slider:
+
+- **Tier 1-2's pull-back is small.** The Scrappy crane's cable is 2.9 studs, so 22° is under a stud of travel. The room
+  behind the ball limits it: any further back and it would go through the boom. The slider "Wind-up: share of the room
+  behind" is already at its top (1). A bigger pull-back needs a larger `Back` in that tier's `Rig` (`AttackConfig`),
+  and the ball would then pass through the station.
+- **The thrown ball is fast.** It covers 24-30 studs in 0.1 s. Slider: "Flight to the block", 0.05-0.2 s.
+- **The chain flies with the ball.** At tiers 3-4 the ball's chain is one mesh with it, so the chain flies too, trailing
+  straight behind like a rod. The upgrades' balls (U1, U5) fly with it.
+- **The reload.** The thrown ball sinks into the snow and a new one fades in on the hook. The other choice would be the
+  ball flying back to the hook, which would be a slide again.
+
+When you're happy (or say what to change), I'll tune these two, then redo the other six the same way.
+
 ## Progress
 
 | Step | State |
@@ -115,6 +242,9 @@ So under the new rules, every attack sends something that travels:
 | 5. Performance and settings | Within budget: about +0.3 ms script a frame, render and frame times within noise (Performance) |
 | 6. Debug "Building attacks: show all" | Built |
 | 7. Checks | Specs pass; Play checks and the 2-player check pass; perf done; text-size audit and still pictures: see Checks |
+| Redo 1. Diagnosis | Done (233e75b, above) |
+| Redo 2. Pilot: the crane and the turret, tiers 1-5, the Lab's tuning group | Built and checked in Play; waiting for your look ("What to look at (the pilot)") |
+| Redo 3. The other six buildings | Not started: after you approve the pilot |
 
 Commits on the branch (all pushed): d22b2d7 step 1 (every building reaches the block and hits it), bc0118b step 2
 (soft beams, a lava jet, still pictures), 3dac23d step 3 (a cheaper frame, the real textures, the perf tool), 8ad6115

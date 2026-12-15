@@ -1448,6 +1448,19 @@ def attack_flame():
     return hard_cut(summed(whoomph * 1.6, body, np.concatenate([np.zeros(int(0.06 * RATE)), crackle])), seconds, fade=0.06)
 
 
+def attack_flame_hit():
+    """The Flamethrower Turret's stream splashing on the ice (the pilot of the weighty attacks: its whoomph,
+    AttackFlamethrowerTurret, plays as it fires): a soft 'fwump' as the fire lands, a short steam hiss falling away
+    (band noise under 2.8 kHz) and a few warm crackles."""
+    rng = np.random.default_rng(5650)
+    seconds = 0.42
+    t = t_axis(seconds)
+    fwump = lowpass(sweep_band(rng, seconds, 420, 220, 1.6), 900) * soft_env(t, 0.006, 0.06) * 1.3
+    hiss = lowpass(band(noise(rng, seconds), 1100, 2600), 2800) * soft_env(t, 0.012, 0.16) * 0.42
+    crackle = lowpass(grains(rng, 6, 0.22, 700, 1700, 0.0007, 0.0014, 0.16), 2000) * 0.22
+    return hard_cut(summed(fwump, hiss, np.concatenate([np.zeros(int(0.03 * RATE)), crackle])), seconds, fade=0.07)
+
+
 def attack_lava():
     """The Lava Pump's splash: a deep round 'bloop', a soft splatter and a short low steam hiss (all under 2 kHz)."""
     rng = np.random.default_rng(5700)
@@ -1495,6 +1508,7 @@ SOUNDS = {
     "AttackIceDrill": attack_drill,
     "AttackWreckingCrane": attack_crane,
     "AttackFlamethrowerTurret": attack_flame,
+    "AttackFlamethrowerTurretHit": attack_flame_hit,
     "AttackLavaPump": attack_lava,
     "AttackSunMirrorTower": attack_mirror,
     "AttackThump": attack_thump,
