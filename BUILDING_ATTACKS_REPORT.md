@@ -6,6 +6,103 @@ Every building now visibly reaches the ice block and hits it, on its own rhythm,
 `docs/GAME_DESIGN.md` ("How each building attacks" under Buildings in detail, plus Effects and auras and Sound and
 effects).
 
+## Redo, after the first look in Play (2026-12-15)
+
+You found the attacks stretchy, unnatural and without oomph. The first part of the redo is the diagnosis below. Then
+comes a pilot on two buildings, the Wrecking Crane and the Flamethrower Turret, at all five tiers, under new rules: no
+stretching, weight in every hit, and something that travels where a rigid part can't reach. The other six buildings
+stay as they are until you approve the pilot.
+
+### Step 1: diagnosis
+
+#### How each attack moves today (as of 10968b1)
+
+No TweenService anywhere. Every attack is posed by hand each frame (`BuildingAttacks` `stepActor`) and moved with one
+`BulkMoveTo`. The curves are:
+
+- `smooth`, the smoothstep s²(3 − 2s): symmetric ease-in-out.
+- `easeOut` 1 − (1 − s)² and `easeIn` s².
+- Quadratic Béziers for every path.
+- A cosine bob for repeated strikes.
+
+Nothing has a hit-stop, nothing overshoots, and every return is a smoothstep that lands dead on the rest pose.
+
+| Kind (building) | What moves, and how |
+| --- | --- |
+| Peck (Ice Pick Post), Chisel (Chisel Mill) | **A copy of the pick or chisels slides the whole way to the block.** Out is 0.28 or 0.32 s on a Bézier arc (up 30% of the distance) with smoothstep; the rotation is a straight lerp from rest to strike. Each strike is a cosine pull-back and return of 0.25 × reach + 0.4 studs, 0.13 or 0.14 s, as fast out as in. Back is the same arc reversed. **A line Beam** (rope, brass rod or glowing line) runs from the station's Work point to the flying piece. |
+| Drill (Ice Drill) | The bit doesn't travel: it is hidden, a snow-ball part slides 30 studs along the ground (a lerp with smoothstep, 0.4 s), then the bit appears under the block. It rises with easeOut over 0.16 s, grinds (a 0.12-stud sine jitter and a spin) and sinks with smoothstep. |
+| Swing (Wrecking Crane) | **A copy of the ball moves by translation, not on its cable.** At tiers 1-2 the copy includes the ball's rope or cable (one mesh); at tiers 3-4 it includes its 12- or 19-stud glowing chain. The phases: a 0.32 s easeOut wind-up (2.5 studs back, 1.4 up); a 0.48 s easeIn Bézier straight to the block, 26-30 studs away, sagging 18%; a 0.1 s hold (a 0.4-stud sine bob); then a 0.7 s smoothstep back. It rolls up to 5 radians about its own middle as it goes. **A line Beam from the rest hook to the ball's top grows from 0 to about 28 studs.** |
+| Glow (Heat Lamp), Stream (Flamethrower Turret), Beam (Sun Mirror Tower) | **A copy of the lamp head, gun or mirror turns about the middle of its bounding box**, not about its mount: smoothstep over 0.2-0.22 s, at most 24°. Then two Beams. The Stream's head end lerps linearly from the nozzle to the block in 0.12 s, and its width flickers; its three "strikes" are only timestamps during 0.7 s of steady blast. It fades by sliding the tail to the block. Glow widens its beam and grows a Neon spot (0.4 → 1.8 studs). Beam narrows its wide beam and pulses a spot. No recoil anywhere. |
+| Arc (Lava Pump) | 7 Neon balls along a parabola at a constant speed, under one curved Beam. Nothing on the pump moves. |
+
+**What scales or stretches:**
+
+- **No rigid station part changes size.**
+- These change size every frame: the hit flash (a ball growing from ×1 to ×2 over 0.14 s), the lamp and mirror spots,
+  and the beams' widths.
+- These change length: **the line Beams of Peck, Chisel and Swing (0 → 25-30 studs and back: a rope growing tenfold)**,
+  the Stream's jet (a travelling front: fine for fire) and the light rays (fine for light).
+
+#### How far each pad is from the block
+
+Measured in Play on plot 1. The block is 16 × 20 × 16, its centre at (0, 13.5, 175), its bottom at y 3.5 and its top
+at y 23.5. Each pad sits the same distance away at every tier; only the station on it grows.
+
+| Building | Pad centre → block centre (flat) | Pad centre → nearest face (flat) | Working point → block (tier 3) |
+| --- | --- | --- | --- |
+| Ice Pick Post (front) | 44.9 | 34.0 | 32.2 |
+| Heat Lamp (front) | 45.5 | 34.5 | 34.6 |
+| Chisel Mill (side) | 43.9 | 33.5 | 29.4 |
+| Ice Drill (side) | 41.8 | 32.2 | 31.5 |
+| Wrecking Crane (back) | 45.5 | 34.5 | 26.2 |
+| Flamethrower Turret (back) | 42.0 | 34.0 | 28.2 |
+| Lava Pump (back) | 46.9 | 35.8 | 30.2 |
+| Sun Mirror Tower (back) | 41.0 | 32.0 | 27.6 |
+
+The two pilot buildings, at every tier (the cable point is the station's `Pivot` attachment; the ball and nozzle
+are its `Work`):
+
+| Tier | Crane: cable point height | Crane: cable length (point → ball) | Crane: cable point → block | Turret: nozzle height | Turret: nozzle → block |
+| --- | --- | --- | --- | --- | --- |
+| 1 Scrappy | 5.7 | 2.9 | 30.2 | 4.5 | 30.1 |
+| 2 Workshop | 10.6 | 7.2 | 28.6 | 4.4 | 27.3 |
+| 3 Frost-tech | 16.0 | 12.0 | 26.2 | 7.7 | 28.2 |
+| 4 Enchanted | 23.3 | 17.0 | 26.0 | 10.3 | 26.3 |
+| 5 Dread Crane / Darkfire Turret | about 69 (the jib tip; merged, no attachment) | about 37 | ball 24.1 from the block | 14.6 | 27.0 |
+
+#### Why it looks stretchy and weightless
+
+1. **The ropes are elastic.** A line Beam between the station and the flying part grows from nothing to 25-30 studs
+   and back. A rope that grows tenfold reads as rubber; this is the main "stretchy" look (pick, chisels, crane).
+2. **Rigid parts slide instead of pivoting.** The pick, chisels and ball translate 25-30 studs on Bézier rails, and
+   their rotation is a straight lerp. Nothing turns about a hinge, a boom joint or a cable point. The crane's ball
+   flies sideways with its own cable or chain mesh still attached and pointing up, beside a stretching beam "rope".
+3. **The curves are soft at both ends.** Smoothstep starts slowly and arrives slowly, so every piece *decelerates into
+   the block*. That is the opposite of a hit.
+4. **No anticipation, hit-stop or overshoot.** The crane's 0.32 s pull-back is an easeOut (fast, then slowing into
+   the top), and then the swing eases in from zero, which reads as floaty. Strikes are cosine bobs, as fast away as in.
+   Nothing freezes at contact, and every return glides dead onto the rest pose.
+5. **Fake pivots.** The aiming parts turn about their bounding box's middle, not their mount. The turret's tier-1 aim
+   set is the fuel keg (`Barrel`) and the torch head, while the `Torch` that fires stays still.
+6. **The impact isn't where the motion is.** The flash, chips and sound fire at timestamps. The turret's three
+   "strikes" happen while the stream doesn't change on screen. The crane's contact comes at the end of an ease-in Bézier
+   whose arrival isn't its fastest moment in the frame.
+
+#### Can a rigid part reach the block?
+
+**No building can, at any tier.**
+
+- **Crane:** a ball on a rigid cable reaches at most its cable's length from the cable point: 2.9-17 studs at tiers
+  1-4, against 26-30 studs to the block. At tier 5 the 37-stud chain hangs from about y 69, so the ball's lowest point
+  is about y 29, above the block's top (23.5), and 22 studs out.
+- **The others:** the pick, chisels, bit and gun are 2-13 studs long, against 26-35 studs.
+
+So under the new rules, every attack sends something that travels:
+
+- **Crane:** a real pendulum swing on the station's own cable point that hurls the ball (the "launched head").
+- **Turret:** a fire stream.
+- **Later, for the other six (not in this pilot):** the drill burrowing as a crack, the lava jet, light, and thrown heads.
+
 ## Progress
 
 | Step | State |
