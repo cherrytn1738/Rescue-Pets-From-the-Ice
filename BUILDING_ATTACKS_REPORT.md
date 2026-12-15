@@ -11,13 +11,17 @@ effects).
 | Step | State |
 | --- | --- |
 | 0. Before: what the buildings did, measured in Play | Done (below) |
-| 1. Each building's attack, every tier | Built (`AttackConfig`, `AttackRules`, `BuildingAttacks`) |
-| 2. On the block: marks, jolts, never over your own hit | Built |
-| 3. Timing: client-side, own rhythms, speed with copies, faded, soft, reveal pause | Built |
-| 4. Sound: 8 hits + a thump, style A, uploaded | Built and uploaded (moderation: see Sounds) |
-| 5. Performance and settings | See Performance |
+| 1. Each building's attack, every tier | Built (`AttackConfig`, `AttackRules`, `BuildingAttacks`), checked in Play at tiers 1, 3 and 5 |
+| 2. On the block: marks, jolts, never over your own hit | Built, checked in Play |
+| 3. Timing: client-side, own rhythms, speed with copies, faded, soft, reveal pause | Built, checked in Play |
+| 4. Sound: 8 hits + a thump, style A, uploaded | Uploaded as the group, all 9 Approved |
+| 5. Performance and settings | Within budget: about +0.3 ms script a frame, render and frame times within noise (Performance) |
 | 6. Debug "Building attacks: show all" | Built |
-| 7. Checks | Specs pass (48/48); Play checks, text audit and perf: see below |
+| 7. Checks | Specs pass; Play checks and the 2-player check pass; perf done; text-size audit and still pictures: see Checks |
+
+Commits on the branch (all pushed): d22b2d7 step 1 (every building reaches the block and hits it), bc0118b step 2
+(soft beams, a lava jet, still pictures), 3dac23d step 3 (a cheaper frame, the real textures, the perf tool), 8ad6115
+step 4 (within the frame budget on phones), then the docs and this report.
 
 ## 0. Before
 
@@ -58,4 +62,167 @@ towers' storm, lightning, shards and corona, the Masterwork plates and gold, the
 - **Sounds tuned or unpitched:** the lamp, the mill and the mirror are tuned in C major and only ever play at C or a
   fourth down (G, still in C major); the others are unpitched and play slightly lower at higher tiers.
 - **Ice chip and flame textures:** two new particle textures (`ice_chip.png`, `flame.png`, made by
-  `tools/make_particle_textures.py`), uploaded as the group.
+  `tools/make_particle_textures.py`), uploaded as the group, and a soft beam texture (`beam_glow.png`) for the lamp's
+  glow, the flame jet and the sunbeam (a hard-edged Beam looked like a plank).
+- **No preload fallback for the new textures.** `ContentProvider:PreloadAsync` answered Failure for the three new
+  pictures in Studio long after they drew fine on screen (checked with ImageLabels; Open Cloud shows all three Active
+  and Approved), so the attacks use their ids directly; only a texture without an id falls back to an older one.
+- **Particles not trimmed.** Pricing the attacks' particles on their own (full against none, the busy scene): +0.05 ms
+  render CPU, +0.03 ms script, +17 draw calls. The cost is the motion (every frame's moves), which the brief says never
+  to trim; the particles were left as designed.
+- **A quiet plot costs nothing.** Records are kept by plot; a plot whose block isn't dealing building damage (or is
+  hidden by a reveal, or beyond 70 studs for another player's) is skipped in one check, and another player's quiet
+  plot is looked at again only every 0.2 s.
+
+## 1. Each building's attack, per tier
+
+Tiers 1-4 throw or turn the station's own working part (a copy: the original is hidden while it's away), sized x1,
+x1.15, x1.3, x1.5. Tier 5, the dark tower (its parts merged into a few meshes), builds its pieces at tower scale (x2.4)
+in its accent colour. With the 5th upgrade, three buildings take their signature at tiers 1-4.
+
+| Building | Tier 1 Scrappy | Tier 2 Workshop | Tier 3 Frost-tech | Tier 4 Enchanted | Tier 5 dark tower |
+| --- | --- | --- | --- | --- | --- |
+| Ice Pick Post (Peck, every 2.2 → 0.9 s, 2 pecks, a chip) | Its pick flies out on a rope and pecks twice, ice chips | Its brass arm and pick on a brass rod | Two crystal picks taking turns, on a glowing cyan line; sparks with the chips | Two twin picks taking turns, brighter, glowing | An obsidian spike (iron shaft, glowing icy-cyan collar) on a glowing cyan line |
+| Heat Lamp (Glow, 2.4 → 1.2 s, a melt spot) | The lantern turns to the block and pulses; a warm orange glow spot grows, steam wisps and drips | The lamp head, warmer | The frost-tech head, a cold blue glow | The lens, amber-gold | A violet glow from the Void Lantern. Signature (5th upgrade): a white-hot sun |
+| Chisel Mill (Chisel, 2.8 → 1.3 s, 3 chisels in sequence, chips) | Its chisels fly out on a rope and hammer the side, stepping along it | On a brass rod | Glowing blue line, sparks | With their runes, brighter | Three spiked chisels on a toxic-green line |
+| Ice Drill (Drill, 3.2 → 1.6 s, 3 grinds, a bore hole) | The bit burrows under the snow (a mound running to the block), rises into the underside and grinds, ice dust out the side | Steel bit with its glow | Two bits taking turns, blue sparks | The bit with its collar and ring | A dark bit (iron shaft, deep-blue ring, stone tip) |
+| Wrecking Crane (Swing, 4.8 → 2.6 s, 1 slam, a crater, jolts) | The ball winds back, swings out on its rope and slams in; big chips and a snow puff | On a grey chain | On a glowing cyan chain | A pale-gold glow, on a silver chain | A spiked iron ball with an electric-yellow band, on a glowing yellow chain |
+| Flamethrower Turret (Stream, 3.0 → 1.6 s, 3 bursts, a scorch) | The barrel turns to the block and blasts a short orange stream: fire, steam | The gun | The cannon, blue flame | The horn, violet flame. Signature: white-purple plasma | Crimson dark fire |
+| Lava Pump (Arc, 3.6 → 2.0 s, 7 blobs, a glowing burn, jolts) | A jet of glowing lava arcs out of the ground onto the block, splashing drops and hissing steam | Hotter orange | Hotter | Brightest | Molten orange at tower scale |
+| Sun Mirror Tower (Beam, 3.0 → 2.0 s, 3 burns, a sear, jolts) | The shield-mirror tilts; a warm beam focuses on one burning spot, sparks and a heat shimmer | The mirror on its fork | A cold blue-white beam | Golden, with its ring. Signature: the rainbow beam | A gold-and-orange beam with a purple dark-energy rim |
+
+The intervals are with 1 copy → with 100 copies (a log scale between); the animation runs up to 1.6 times faster as
+the interval shortens. Every attack is a little early or late (15% of its interval), so the plot never strikes in step.
+
+## 2-3. On the block, and when
+
+- Each hit lands on a face the camera sees, never the face you tap at if another can be reached, with a short flash, a
+  burst (at most 14 a second on your block) and a small mark that fades in 2.5-3.5 s (at most 8 at once; 4 with
+  reduced effects; the oldest goes first). No damage numbers.
+- The crane, the lava and the beam jolt the block (0.3, 0.18, 0.12 studs over 0.22 s), never within 0.3 s of your own
+  tap, never on a soft, faded or other player's attack. Your own squash, glint, chips and numbers are untouched.
+- Faded stations: 60% the size, 7 dB quieter, 1.4 times slower, no jolt. The fence ring: a post now and then pecks
+  lightly (2.6 → 1.6 s, -29 dB).
+- While the block waits for your final blow: soft (70% size, 9 dB quieter, 1.7 times slower), low on the block (under
+  45% of its height), no flash or jolt, so the TAP! prompt above it is never covered.
+- During a reveal, while your next block is hidden, the attacks pause; in-flight ones hurry home (3 times faster). They
+  start again 0.4-1 s after the block fades in, each building at its own moment.
+
+## 4. Sounds
+
+All original, made by `tools/make_sfx.py` (`attack_*`), style A, uploaded as group 921449746, all **Approved**:
+
+| Sound | Asset id | What it is | Level (a tap is -4) |
+| --- | --- | --- | --- |
+| AttackIcePickPost | 138995191406403 | A small woody tock and a tiny crunch | -22 (2nd peck -25) |
+| AttackHeatLamp | 112776948172991 | A warm C-G swell, a few crackles, a drip (tuned) | -21 |
+| AttackChiselMill | 74599451924978 | A C-major tink and a woody tock per chisel (tuned) | -22 (later chisels -25) |
+| AttackIceDrill | 131089554274331 | A soft grainy "brrr" over a low rumble | -21 |
+| AttackWreckingCrane | 70635603943027 | A big round thunk and a muffled crunch | -17, with the thump |
+| AttackFlamethrowerTurret | 137566356320036 | A soft whoomph and warm crackles | -21 |
+| AttackLavaPump | 73213247851441 | A deep bloop, a splatter and a soft hiss | -19, with the thump |
+| AttackSunMirrorTower | 108068396229387 | A soft glassy C-major "shing" with tiny bells (tuned) | -20, with the thump |
+| AttackThump | 107376522762687 | The soft low thump under the heavy hits | -18 |
+
+- Tuned sounds play only at C or a fourth down (G), so they stay in the Rhythm Streak's C major; the others are
+  unpitched and play a little deeper at higher tiers.
+- At most 3 at once from your plot, none from the same building within 0.12 s, 6 dB quieter just after your own tap.
+- Other plots: 9 dB quieter, one at a time, fading from 20 studs to nothing at 60.
+
+Particle textures (uploaded as the group): IceChip 113684821129842, Flame 109130097942348, BeamGlow 128906878858731.
+
+## 5. Performance
+
+**Method.** `tools/studio/attacks_perf.luau` (new) is `juice_perf.luau`'s method with the attacks as the switched
+piece. One session, ABBA, 6 s phases: the attacks off (`StudioNoBuildingAttacks`: the old station-only bursts) and on,
+idle and tapping 10 a second (TapInput's `VideoTap`: the juice and the Rhythm Streak as in play). It reports the median
+frame's render CPU and GPU, the frame time, draw calls and triangles (SceneAnalysisService), and the attacks' own
+script time a frame (`StudioAttacksMs`) by part.
+
+**Scene.** The busy-plot test: your plot with all eight buildings as Masterwork dark towers (debug "show all", tier 5,
+5 upgrades), seven maxed dummy plots, night, block level 400, every window closed, the Device Simulator at "Phone
+844x390" and "Phone 667x375" (Fit to Window, `StudioScreenSize` set for the touch layout). Two camera views: the Play
+camera, and busy_server_perf's plot_tapping view ("Behind"). Runs where Studio fell behind another window (15 fps:
+frames over 30 ms) are left out.
+
+**Result: within the 0.5 ms budget.** Tapping 10 a second, attacks on minus off (each line one ABBA run):
+
+| Phone | View | Script (attacks) | Render CPU | Render GPU | Frame time | Draw calls | Triangles |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 844x390 | Play | +0.28 | +0.10 | 0 | +0.09 | +20 | +1.3% |
+| 844x390 | Behind | +0.28 | -0.05 | 0 | -0.11 | +27 | +2.1% |
+| 844x390 | Play | +0.28 | -0.10 | -0.05 | -0.25 | +26 | +1.2% |
+| 667x375 | Play | +0.29 | -0.20 | 0 | +0.02 | +31 | +1.2% |
+| 667x375 | Behind | +0.28 | -0.25 | 0 | -0.69 | +33 | +2.0% |
+
+- The attacks' script time is 0.30-0.32 ms a frame on, 0.02-0.03 off (the bookkeeping that runs either way). By part
+  (ms a frame): moving the parts 0.08-0.10, flashes 0.02, marks 0.015, each attack kind 0.007-0.025, launches 0.01.
+- Render CPU, GPU and frame time differ by less than the noise (±0.3 ms between identical phases).
+- Before this step's trims the same test gave 0.43 ms of script a frame (step 3: 0.17 ms of it was idle bookkeeping,
+  now 0.02-0.03).
+- `busy_server_perf.luau` (idle, no tapping; 667x375, four ABBA runs): plot_tapping +9.5 draw calls (+2.1%),
+  +1.6% triangles, render CPU within noise once its first, warm-up run is left out (off 16.6 against on 16.5 ms);
+  plots_across +0.7% triangles, render CPU +0.6 ms over three runs (one more was disturbed), but its own "off" runs
+  differ by 87 draw calls, and **the dummy plots don't run attacks** (they never set `BuildingsOn`), so nothing of
+  the attacks was on screen there: that difference is noise.
+
+## 6. Debug
+
+Group "Building attacks" in F2 (Studio only):
+- **"Building attacks: show all (all eight buildings at a tier, none faded)"**: Tier 1-5 (1, 10, 25, 50, 100 owned;
+  5 = the dark towers), Upgrades 0-5 (5 = the signatures; with tier 5, Masterwork), block level (400 by default, so the
+  block lasts), Unfaded On/Off.
+- **"Building attacks: off"**: the old behaviour, for comparing.
+
+Studio switches (Workspace attributes; none saved): `StudioNoBuildingAttacks`, `StudioAttacksCost` (publishes
+`StudioAttacksMs` and `StudioAttacksParts`), `StudioAttackHold` ("All" or a building id, on the client: each attack
+freezes at its first strike, for still pictures), and `StudioAttackStrikes` (published in Studio: strikes shown per
+building).
+
+## 7. Checks
+
+- **Specs:** `python tools/run_specs.py`: every spec passes, `tests/BuildingAttacks.spec.luau` included (every
+  building and tier has an attack, a look, a sound that exists in AudioConfig, its caps; the rules: intervals, speed
+  cap, faces, soft, faded, fence, other plots' modes, sound levels and caps, tuned speeds stay in C major).
+- **Play (solo), at tiers 1, 3 and 5:** all eight strike; every piece reaches the block's surface; the marks fade and
+  stay within the cap; soft attacks while the block waits for the final blow; the pause during a reveal and the restart
+  when the next block fades in; faded stations smaller and slower; no errors in Output. After the step 4
+  restructure, `StudioAttackStrikes` counted strikes for all eight again.
+- **Reduced effects:** the motion, flashes and marks stay; no particles. An A/B with the attacks on in both (reduced
+  against full) showed 17 fewer draw calls and the same script time: the bursts gone, the motion kept.
+- **Another player's plot (a 2-player test, 2026-12-15):** Player2 with all eight buildings at tier 3, Player1 with
+  none. With Player1's camera 21 studs from Player2's block, all eight attacked in 10 s (3 crane swings to 18 chisel
+  strikes) with no marks and no particle emitters at all (the motion and flashes only). At 115 studs: none. No errors
+  on the server or either client.
+- **Text-size audit and still pictures:** see "Still to do". Studio couldn't be brought to the front for part of this
+  run (another game's window was in front), and both need it.
+
+## What to look at in Studio
+
+1. **Every attack at each tier.** Play, F2, "Building attacks: show all" with Tier 1, then 2, 3, 4 and 5 (Upgrades 5
+   shows the signatures: the Heat Lamp's white-hot sun, the Flamethrower's white-purple plasma, the Sun Mirror's
+   rainbow beam; at tier 5 the Masterwork towers). Press PLOT and watch from where you tap, then walk round the block.
+   To study one attack frame by frame, set the client's Workspace attribute `StudioAttackHold` to "All" or a building
+   id (each attack freezes at its first strike); remove it after.
+2. **The sound mix (the most important).** Tap at your usual pace and at 10 a second through a Rhythm Streak to its
+   Crescendo, and rescue a creature: the buildings should be a cozy hum under the taps, the notes and the chord,
+   never on top. The levels are in `AttackConfig.Buildings[...].Db` (the tap is -4); the caps in `AttackConfig.Rules.Sound`.
+3. **The beams by day and by night** (F2 "pink dusk / day / night"): the lamp's glow, the flame jet and the sunbeam
+   use the new soft BeamGlow texture; check they read on snow by day and don't bloom to white blobs at night.
+4. **The dark towers' flash size.** At tier 5 the flash where an attack lands is 2.4 times the tier-1 one; if it
+   reads too big, `AttackConfig.Rules.Flash.Size` (or scale it by half the tier growth in `BuildingAttacks`' `strike`).
+5. **The front pads' ropes and chains.** The Ice Pick Post and Heat Lamp stand on the front pads, between the camera
+   and the block: check their rope or chain never cuts across your view of the block or the TAP! prompt.
+6. **The final blow.** Let the buildings bring a block to its last sliver (a low block level, or wait): the attacks
+   go soft and low, and must never hide the TAP! prompt.
+7. **A reveal.** Rescue something rare (F2 "Force the next block's creature"): the attacks stop while the next block
+   is hidden and start again, one by one, when it fades in.
+8. **Reduced effects** (Settings): the motion, flash and marks stay; no chips, steam, fire or sparks.
+9. **Before and after:** F2 "Building attacks: off" brings back the old station-only bursts; switch it off again.
+
+## Still to do
+
+- **Still pictures** (`python tools/attack_shots.py`, new: tiers 1, 3 and 5, every attack frozen at its strike by day
+  and by night, close-ups at tiers 1 and 5, a sheet `store-assets/visual-review/building-attacks/BUILDING_ATTACKS.png`)
+  need Studio in front on the Device Simulator's hd_1080; see below whether they were taken.
+- **Text-size audit** (`python tools/text_size_audit.py`): the attacks add no UI; see below whether it ran.
