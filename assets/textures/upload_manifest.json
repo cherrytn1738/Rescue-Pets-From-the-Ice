@@ -203,6 +203,15 @@
    "sha256": "1a5140d53ec43b8e227c89f02d1e3f548cf55ac3436e37b5ea3ea0746d899a2e",
    "updated": "2026-11-27T12:42:24+00:00"
   },
+  "particles/beam_glow.png": {
+   "assetId": "128906878858731",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "5cc497146ce07e69921742c7f029d535bd23fbd6d6486507f15b0621a0bf3afc",
+   "updated": "2026-12-15T09:47:05+00:00"
+  },
   "particles/corona.png": {
    "assetId": "123528265798401",
    "creator": {
@@ -226,7 +235,7 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "sha256": "01a8ddb99852333bc96892cbcff7dd64827c6e129fc3042e9944562d9bdd9ae2",
    "updated": "2026-12-15T09:22:50+00:00"
   },
@@ -235,7 +244,7 @@
    "creator": {
     "groupId": "921449746"
    },
-   "moderationState": "Reviewing",
+   "moderationState": "Approved",
    "sha256": "ed25278c6b85e7211e173f3338cb1beb80e0a53e53bb5932cb9aee10ef34091f",
    "updated": "2026-12-15T09:22:52+00:00"
   },

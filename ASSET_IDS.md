@@ -141,8 +141,9 @@ Every uploaded asset of the game, created by the group 921449746 with `tools/upl
 | Image | Particle texture Rune3 | `assets/textures/particles/rune_3.png` | 138045371002432 | Approved |
 | Image | Particle texture Rune4 | `assets/textures/particles/rune_4.png` | 80271496086902 | Approved |
 | Image | Particle texture Corona | `assets/textures/particles/corona.png` | 123528265798401 | Approved |
-| Image | Particle texture IceChip | `assets/textures/particles/ice_chip.png` | 113684821129842 | Reviewing |
-| Image | Particle texture Flame | `assets/textures/particles/flame.png` | 109130097942348 | Reviewing |
+| Image | Particle texture IceChip | `assets/textures/particles/ice_chip.png` | 113684821129842 | Approved |
+| Image | Particle texture Flame | `assets/textures/particles/flame.png` | 109130097942348 | Approved |
+| Image | Particle texture BeamGlow | `assets/textures/particles/beam_glow.png` | 128906878858731 | Approved |
 | Image | Ice block texture FreshSnow | `assets/textures/ice/IceFreshSnowAtlas.png` | 112783237432685 | Approved |
 | Image | Ice block texture BlueIce | `assets/textures/ice/IceBlueIceAtlas.png` | 97114150892897 | Approved |
 | Image | Ice block texture AncientIce | `assets/textures/ice/IceAncientIceAtlas.png` | 111223972877647 | Approved |
@@ -156,4 +157,4 @@ Every uploaded asset of the game, created by the group 921449746 with `tools/upl
 | Image | Ice block texture Flame | `assets/textures/ice/IceFlame.png` | 71126004192467 | Approved |
 | Model | Ice block kit | `store-assets/ice-block/IceBlockKit.fbx` | 121512291794378 | Approved |
 
-Not approved yet: Particle texture IceChip (Reviewing), Particle texture Flame (Reviewing)
+Not approved yet: none.

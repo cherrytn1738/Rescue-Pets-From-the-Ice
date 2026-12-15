@@ -21,7 +21,9 @@ detail": "How each building attacks"; AttackConfig, AttackRules). Visuals only: 
    Reduced effects: the motion, the flash and a few marks, no particles.
 BuildingEffects calls Attach(station) after it builds a station's effects, Detach(station) when it clears them, and
 Step(dt) every frame. Studio switches (Workspace attributes): StudioNoBuildingAttacks (off: the old station-only hit
-bursts, as before), StudioAttacksCost (publishes StudioAttacksMs, this script's time a frame averaged each second).
+bursts, as before), StudioAttacksCost (publishes StudioAttacksMs, this script's time a frame averaged each second),
+StudioAttackHold (a building id or "All", set on the client: its attacks freeze at their first strike, for still pictures).
+In Studio it also publishes StudioAttackStrikes (JSON: strikes shown per building) each second.
 ]]
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
@@ -122,9 +124,61 @@ local function upFrame(position: Vector3, up: Vector3): CFrame
 	return CFrame.fromMatrix(position, right.Unit, up)
 end
 
-local function texture(key: string, fallback: string?): string
-	return EffectsConfig.Textures[key] or (fallback and EffectsConfig.Textures[fallback]) or EffectsConfig.Placeholder
+-- A new texture still being processed or moderated by Roblox (or refused) draws nothing, so a texture with a fallback
+-- shows its fallback until ContentProvider has loaded it; the emitters and beams made meanwhile switch over then.
+local textureReady = {} -- [key] = true once it has loaded
+local onFallback = setmetatable({}, { __mode = "k" }) -- [emitter or beam] = the key it waits for
+
+local function texture(key: string, fallback: string?, instance: Instance?): string
+	local id = EffectsConfig.Textures[key]
+	if id and (fallback == nil or textureReady[key]) then
+		return id
+	end
+	local stand = fallback and EffectsConfig.Textures[fallback]
+	if id and stand and instance then
+		onFallback[instance] = key
+	end
+	return stand or id or EffectsConfig.Placeholder
 end
+
+task.spawn(function()
+	local waiting = {} -- [id] = key
+	for _, spec in AttackConfig.Particles do
+		if spec.Fallback and EffectsConfig.Textures[spec.Texture] then
+			waiting[EffectsConfig.Textures[spec.Texture]] = spec.Texture
+		end
+	end
+	for _, key in { "Flame", "BeamGlow" } do -- (the beams' textures)
+		if EffectsConfig.Textures[key] then
+			waiting[EffectsConfig.Textures[key]] = key
+		end
+	end
+	local ContentProvider = game:GetService("ContentProvider")
+	for _ = 1, 20 do -- (every 30 s for 10 minutes: a texture finishing moderation mid-session)
+		local ids = {}
+		for id in waiting do
+			table.insert(ids, id)
+		end
+		if #ids == 0 then
+			break
+		end
+		pcall(ContentProvider.PreloadAsync, ContentProvider, ids, function(contentId, status)
+			if status == Enum.AssetFetchStatus.Success and waiting[contentId] then
+				textureReady[waiting[contentId]] = true
+				waiting[contentId] = nil
+			end
+		end)
+		for instance, key in onFallback do
+			if textureReady[key] then
+				onFallback[instance] = nil
+				instance.Texture = EffectsConfig.Textures[key]
+			end
+		end
+		if next(waiting) then
+			task.wait(30)
+		end
+	end
+end)
 
 local function newPart(name: string, shape: Enum.PartType?): Part
 	local part = Instance.new("Part")
@@ -187,7 +241,7 @@ local function glowBeam(a0: Attachment, a1: Attachment, look, key: string, textu
 	local beam = Instance.new("Beam")
 	beam.Name = "Attack" .. key
 	beam.Attachment0, beam.Attachment1 = a0, a1
-	beam.Texture = if textureKey then texture(textureKey, "SoftGlow") else ""
+	beam.Texture = if textureKey then texture(textureKey, "SoftGlow", beam) else ""
 	beam.TextureMode = Enum.TextureMode.Stretch
 	if look.Rainbow then
 		beam.Color = RAINBOW
@@ -198,7 +252,8 @@ local function glowBeam(a0: Attachment, a1: Attachment, look, key: string, textu
 	else
 		beam.Color = ColorSequence.new(look.Colour)
 	end
-	beam.LightEmission = 1
+	-- (only partly additive: fully additive light vanishes against snow and sky by day; the core glows the most)
+	beam.LightEmission = if key == "Core" then 0.8 else 0.45
 	beam.LightInfluence = 0
 	beam.FaceCamera = true
 	beam.Segments = 1
@@ -307,7 +362,7 @@ end
 local function makeEmitter(spec, look, parent: Attachment): ParticleEmitter
 	local emitter = Instance.new("ParticleEmitter")
 	emitter.Name = "Attack"
-	emitter.Texture = texture(spec.Texture, spec.Fallback)
+	emitter.Texture = texture(spec.Texture, spec.Fallback, emitter)
 	if spec.Colour == "Flame" then
 		emitter.Color = ColorSequence.new(look.Light or look.Colour, look.Deep or look.Colour)
 	else
@@ -659,6 +714,9 @@ local function finish(actor)
 	for _, blob in actor.blobs or {} do
 		blob.Transparency = 1
 	end
+	if rec.jet then
+		rec.jet.beam.Enabled = false
+	end
 	if actor.spot then
 		actor.spot.Transparency = 1
 	end
@@ -677,16 +735,16 @@ local function beamsFor(rec)
 		local line = look.Line or { Colour = COLOURS.Iron, Width = 0.25, Glow = 0 }
 		beams.line = lineBeam(a0, a1, line, if rec.fence then AttackConfig.Rules.Fence.Scale else 1)
 	elseif kind == "Glow" then
-		beams.wide = glowBeam(a0, a1, look, "Wide", "SoftGlow")
+		beams.wide = glowBeam(a0, a1, look, "Wide", "BeamGlow")
 	elseif kind == "Stream" then
-		beams.wide = glowBeam(a0, a1, look, "Wide", "SoftGlow")
+		beams.wide = glowBeam(a0, a1, look, "Wide", "BeamGlow")
 		beams.core = glowBeam(a0, a1, look, "Core", "Flame")
 		beams.core.TextureSpeed = 2.5
 		beams.core.TextureLength = 3
 		beams.core.TextureMode = Enum.TextureMode.Wrap
 	elseif kind == "Beam" then
-		beams.wide = glowBeam(a0, a1, look, if look.Rim then "Rim" else "Wide", "SoftGlow")
-		beams.core = glowBeam(a0, a1, look, "Core", nil)
+		beams.wide = glowBeam(a0, a1, look, if look.Rim then "Rim" else "Wide", "BeamGlow")
+		beams.core = glowBeam(a0, a1, look, "Core", "BeamGlow")
 	end
 	rec.beams = beams
 	return beams
@@ -1095,8 +1153,10 @@ local function poseRay(actor, t: number)
 	if kind == "Glow" then
 		local grow = math.clamp(u / timing.Rise, 0, 1)
 		beams.a1.WorldPosition = target
-		beams.wide.Width0, beams.wide.Width1 = 1.1 * k, (0.6 + 1.6 * grow) * k
-		beams.wide.Transparency = NumberSequence.new(0.6 + 0.4 * fade, 0.45 + 0.55 * fade)
+		-- a soft cone of warmth: narrow and faint at the lamp, wide and warm on the ice
+		local pulse = 1 + 0.12 * math.sin(t * 18)
+		beams.wide.Width0, beams.wide.Width1 = 0.6 * k, (1.2 + 2.6 * grow) * k * pulse
+		beams.wide.Transparency = NumberSequence.new(0.88 + 0.12 * fade, 0.5 - 0.1 * grow + 0.5 * fade)
 		local spot = spotPart(rec)
 		actor.spot = spot
 		spot.Color = rec.look.Light or rec.look.Colour
@@ -1133,10 +1193,11 @@ local function poseRay(actor, t: number)
 	else -- Beam: a wide glow focusing to a burning point, a bright core
 		local focus = math.clamp(u / timing.Focus, 0, 1)
 		beams.a1.WorldPosition = target
-		beams.wide.Width0, beams.wide.Width1 = 3.2 * k, (3.2 - 2.6 * focus) * k
-		beams.wide.Transparency = NumberSequence.new(0.75 + 0.25 * fade, (0.75 - 0.2 * focus) + 0.25 * fade)
-		beams.core.Width0, beams.core.Width1 = 0.45 * k * focus, 0.3 * k * focus
-		beams.core.Transparency = NumberSequence.new(0.15 + 0.85 * fade)
+		beams.wide.Width0, beams.wide.Width1 = 3.6 * k, (3.6 - 2.6 * focus) * k
+		beams.wide.Transparency = NumberSequence.new(0.7 + 0.3 * fade, (0.65 - 0.25 * focus) + 0.35 * fade)
+		local shimmer = 1 + 0.08 * math.sin(t * 37)
+		beams.core.Width0, beams.core.Width1 = 1.1 * k * focus * shimmer, 0.8 * k * focus * shimmer
+		beams.core.Transparency = NumberSequence.new(0.05 + 0.95 * fade)
 		if focus >= 1 then
 			local spot = spotPart(rec)
 			actor.spot = spot
@@ -1172,6 +1233,50 @@ local function poseArc(actor, t: number)
 		local distance = (actor.point - actor.from).Magnitude
 		actor.apex = math.max(5, distance * 0.35) * (if actor.soft then 0.6 else 1)
 	end
+	-- the jet: one curved Beam along the parabola between its tail and its head (the blobs are droplets on it). The
+	-- arc A + s(B - A) + 4h s(1 - s) up is the quadratic Bezier with control C = mid + 2h up; the piece from s0 to s1 is a
+	-- quadratic too, drawn by the Beam's cubic curve (control points 2/3 of the way to its control).
+	local jet = rec.jet
+	if not jet then
+		local a0, a1 = terrainAttachment("AttackJetFrom"), terrainAttachment("AttackJetTo")
+		local beam = glowBeam(a0, a1, rec.look, "Jet", "BeamGlow")
+		beam.Color = ColorSequence.new(rec.look.Light or rec.look.Colour, rec.look.Colour)
+		beam.LightEmission = 0.2 -- (molten: its colour, not light, so it reads on snow)
+		beam.Segments = 12
+		jet = { a0 = a0, a1 = a1, beam = beam }
+		rec.jet = jet
+	end
+	local head = math.clamp(t / timing.Fly, 0, 1)
+	local tail = math.clamp((t - timing.Spacing * (timing.Blobs - 1)) / timing.Fly, 0, 1)
+	if actor.abortFrom or tail >= head - 0.01 then
+		jet.beam.Enabled = false
+	else
+		local a, b = actor.from, actor.point
+		local c = (a + b) / 2 + UP * 2 * actor.apex
+		local function at(s)
+			return a * ((1 - s) * (1 - s)) + c * (2 * s * (1 - s)) + b * (s * s)
+		end
+		local q0, q1 = at(tail), at(head)
+		local control = q0 + ((c - a) * (1 - tail) + (b - c) * tail) * (head - tail)
+		local p1, p2 = q0 + (control - q0) * (2 / 3), q1 + (control - q1) * (2 / 3)
+		local function frame(position, axis)
+			if axis.Magnitude < 1e-4 then
+				return CFrame.new(position), 0
+			end
+			local x = axis.Unit
+			local y = x:Cross(UP):Cross(x)
+			y = if y.Magnitude > 1e-3 then y.Unit else x:Cross(Vector3.xAxis).Unit
+			return CFrame.fromMatrix(position, x, y), axis.Magnitude
+		end
+		local cf0, size0 = frame(q0, p1 - q0)
+		local cf1, size1 = frame(q1, q1 - p2)
+		jet.a0.CFrame, jet.a1.CFrame = cf0, cf1
+		jet.beam.CurveSize0, jet.beam.CurveSize1 = size0, size1
+		local k = actor.scale
+		jet.beam.Width0, jet.beam.Width1 = 0.75 * k, 1.05 * k
+		jet.beam.Transparency = NumberSequence.new(0.35, 0.05)
+		jet.beam.Enabled = true
+	end
 	for index, blob in actor.blobs do
 		local launchAt = (index - 1) * timing.Spacing
 		local s = (t - launchAt) / timing.Fly
@@ -1189,7 +1294,7 @@ local function poseArc(actor, t: number)
 			blob.Transparency = 1
 		else
 			local position = actor.from:Lerp(actor.point, s) + UP * actor.apex * 4 * s * (1 - s)
-			local size = (0.95 - 0.07 * (index - 1)) * actor.scale
+			local size = (1.2 - 0.07 * (index - 1)) * actor.scale
 			blob.Size = Vector3.one * size
 			blob.Color = (rec.look.Light or rec.look.Colour):Lerp(rec.look.Colour, s)
 			blob.Transparency = 0
@@ -1203,6 +1308,13 @@ end
 local function stepActor(actor, dt: number): boolean
 	local rec = actor.rec
 	local speed = actor.speed * (if actor.aborting then RULES.Abort else 1)
+	if IS_STUDIO and actor.struck >= 1 and not actor.aborting then
+		-- (Studio, StudioAttackHold: a building id, or "All": its attack held at its first strike, for still pictures)
+		local hold = Workspace:GetAttribute("StudioAttackHold")
+		if hold == "All" or hold == rec.station.id then
+			speed = 0
+		end
+	end
 	actor.t += dt * speed
 	local t = actor.t
 	-- strikes due
@@ -1256,7 +1368,7 @@ local function destroyRecord(rec)
 		drop(rec.aim)
 	end
 	for _, item in { rec.beams and rec.beams.a0, rec.beams and rec.beams.a1, rec.impact and rec.impact.out, rec.impact and rec.impact.up,
-		rec.impact and rec.impact.side, rec.flow and rec.flow.att, rec.burrow and rec.burrow.att, rec.mound, rec.spot } do
+		rec.impact and rec.impact.side, rec.flow and rec.flow.att, rec.burrow and rec.burrow.att, rec.mound, rec.spot, rec.jet and rec.jet.a0, rec.jet and rec.jet.a1 } do
 		if item then
 			item:Destroy()
 		end

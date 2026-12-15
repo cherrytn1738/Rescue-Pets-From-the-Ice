@@ -40,6 +40,7 @@ EffectsConfig.Textures = {
 	Corona = "rbxassetid://123528265798401",
 	IceChip = "rbxassetid://113684821129842",
 	Flame = "rbxassetid://109130097942348",
+	BeamGlow = "rbxassetid://128906878858731",
 }
 -- END ASSET IDS
 -- Until the textures are uploaded (as group 921449746): Roblox's built-in particle texture.
@@ -49,7 +50,7 @@ EffectsConfig.TextureFiles = { -- for the upload: assets/textures/particles/<fil
 	SmokePuff = "smoke_puff.png", Star = "star.png", WaterDroplet = "water_droplet.png",
 	Rune1 = "rune_1.png", Rune2 = "rune_2.png", Rune3 = "rune_3.png", Rune4 = "rune_4.png",
 	Corona = "corona.png", -- (premultiplied: the eclipse's fiery ring, DarkTower.Coronas)
-	IceChip = "ice_chip.png", Flame = "flame.png", -- (the building attacks: BuildingAttacks)
+	IceChip = "ice_chip.png", Flame = "flame.png", BeamGlow = "beam_glow.png", -- (the building attacks: BuildingAttacks)
 }
 
 EffectsConfig.Rules = {

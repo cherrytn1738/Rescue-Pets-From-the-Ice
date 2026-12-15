@@ -4,7 +4,7 @@ emitters give them their colour (ParticleEmitter.Color). 256 x 256 PNGs in asset
     python tools/make_particle_textures.py
 
 soft_glow, sparkle, snowflake, ember, smoke_puff, star, water_droplet, rune_1..rune_4 (rune glyphs), corona, and the
-building attacks' ice_chip and flame (AttackConfig). Names on the command line make only those.
+building attacks' ice_chip, flame and beam_glow (AttackConfig). Names on the command line make only those.
 """
 import math
 import os
@@ -185,8 +185,24 @@ def flame():
     save(a.filter(ImageFilter.GaussianBlur(4)), "flame")
 
 
+def beam_glow():
+    """A Beam's soft light (the building attacks' lamp glow, flame jet and sunbeam, BuildingAttacks): even along the
+    beam (the image's x, so its brightness along it is the Beam's own Transparency) and soft across it (the image's y):
+    a bright core in a wide halo, fading to nothing at the edges. A stretched soft_glow was brightest halfway along."""
+    a = canvas()
+    px = a.load()
+    for y in range(SIZE):
+        v = (y - C + 0.5) / C  # -1 .. 1 across the beam
+        value = 0.62 * math.exp(-(v / 0.2) ** 2) + 0.38 * math.exp(-(v / 0.5) ** 2)
+        value *= max(0.0, 1 - abs(v) ** 6)  # (to nothing at the very edges)
+        for x in range(SIZE):
+            px[x, y] = int(255 * min(1.0, value))
+    save(a, "beam_glow")
+
+
 MAKERS = {"soft_glow": soft_glow, "sparkle": sparkle, "snowflake": snowflake, "ember": ember, "smoke_puff": smoke_puff,
-          "star": star, "water_droplet": water_droplet, "runes": runes, "corona": corona, "ice_chip": ice_chip, "flame": flame}
+          "star": star, "water_droplet": water_droplet, "runes": runes, "corona": corona, "ice_chip": ice_chip, "flame": flame,
+          "beam_glow": beam_glow}
 
 if __name__ == "__main__":
     import sys
