@@ -146,6 +146,7 @@ local function publish(player: Player, data)
 	-- held for the owner's final blow (not while a full inventory holds it: that notice comes first)
 	local awaiting = state.awaitingTap == true and present and block ~= nil and PetService.HasRoom(data, block.CreatureId)
 	folder:SetAttribute("AwaitTap", awaiting)
+	folder:SetAttribute("BuildingsOn", state.buildingsOn == true and present)
 	folder:SetAttribute("ArriveAt", if state.arriveAt then Workspace:GetServerTimeNow() + (state.arriveAt - os.clock()) else 0)
 	player:SetAttribute("BlockLevel", data.BlockLevel)
 	player:SetAttribute("BlockHp", if block then block.HpLeft else hpMax)
@@ -636,7 +637,8 @@ function IceBlockService.Start()
 		if not state.arriveAt and not data.CurrentBlock then
 			rollBlock(player, data)
 		end
-		IceBlockService.Damage(player, data, EconomyRules.TotalBuildingDps(data) * dt, "Buildings")
+		-- (BuildingsOn: the buildings dealt damage this tick, so every client shows their attacks: BuildingAttacks)
+		state.buildingsOn = IceBlockService.Damage(player, data, EconomyRules.TotalBuildingDps(data) * dt, "Buildings") > 0
 		publish(player, data)
 	end)
 end

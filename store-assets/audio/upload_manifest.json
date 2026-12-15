@@ -1,5 +1,86 @@
 {
  "assets": {
+  "AttackChiselMill.ogg": {
+   "assetId": "74599451924978",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Reviewing",
+   "sha256": "2c7e33c44ae3b864d2fb17e461c5caa1d5f2f245e634624882bf92578c86ddab",
+   "updated": "2026-12-15T09:33:28+00:00"
+  },
+  "AttackFlamethrowerTurret.ogg": {
+   "assetId": "137566356320036",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Reviewing",
+   "sha256": "edf38ccfc970f6d85cde55407d923806fb6ceebc438764e2884ab6a9ee9294d2",
+   "updated": "2026-12-15T09:33:30+00:00"
+  },
+  "AttackHeatLamp.ogg": {
+   "assetId": "112776948172991",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Reviewing",
+   "sha256": "d0e3c191f9b21c5e7dc4dfd5cc6791d7d38ffe44c30e90d1a861f1e512ecd02c",
+   "updated": "2026-12-15T09:33:32+00:00"
+  },
+  "AttackIceDrill.ogg": {
+   "assetId": "131089554274331",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Reviewing",
+   "sha256": "24bb246cd7fd6d551ea35d1754b763b12400ddac42f61f883dc14197975ba02b",
+   "updated": "2026-12-15T09:33:34+00:00"
+  },
+  "AttackIcePickPost.ogg": {
+   "assetId": "138995191406403",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Reviewing",
+   "sha256": "b920b9145c7cdd0d257a047e7d12521259796bace7f86952a0f7f04275ef808c",
+   "updated": "2026-12-15T09:33:36+00:00"
+  },
+  "AttackLavaPump.ogg": {
+   "assetId": "73213247851441",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Reviewing",
+   "sha256": "6d0627f60fa184655739fae0d95b5ec45c191a32fed093f4390cf2a26a7fbe77",
+   "updated": "2026-12-15T09:33:38+00:00"
+  },
+  "AttackSunMirrorTower.ogg": {
+   "assetId": "108068396229387",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Reviewing",
+   "sha256": "3598fa1b6cc6c3ee1a54778b8f7cee8dad0d326fc62fcf0645f46f4cd54dc8ec",
+   "updated": "2026-12-15T09:33:41+00:00"
+  },
+  "AttackThump.ogg": {
+   "assetId": "107376522762687",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Reviewing",
+   "sha256": "721737fbc071068b2d5f40bbc879ed04518b712783916cc7ad0d61a106384029",
+   "updated": "2026-12-15T09:33:43+00:00"
+  },
+  "AttackWreckingCrane.ogg": {
+   "assetId": "70635603943027",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Reviewing",
+   "sha256": "5d63fe1862f459eb3ad16889c7ef234173ad257d88f1370e7c62cadd7cc63f85",
+   "updated": "2026-12-15T09:33:45+00:00"
+  },
   "BookNew.ogg": {
    "assetId": "116859084848172",
    "creator": {

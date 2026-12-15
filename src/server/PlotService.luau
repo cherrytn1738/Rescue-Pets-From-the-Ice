@@ -674,6 +674,13 @@ local function standInSize(building, order: number, owned: number): Vector3
 	return Vector3.new(footprint, height, footprint)
 end
 
+-- Debug (Studio: "Building attacks: show all"): the player's stations all shown unfaded, whatever is owned above them,
+-- until switched off or the player leaves.
+local showAll = setmetatable({}, { __mode = "k" })
+function PlotService.SetShowAll(player: Player, on: boolean)
+	showAll[player] = if on then true else nil
+end
+
 -- Redraws the player's stations from their save. A station is rebuilt only when its look changes
 -- (tier, owned upgrade sets, faded); otherwise just its badge and attributes update.
 function PlotService.RefreshBuildings(player: Player, data)
@@ -701,7 +708,7 @@ function PlotService.RefreshBuildings(player: Player, data)
 			continue
 		end
 		local tier = tierFor(owned)
-		local faded = BuildingConfig.Fades(building.Id, tier, order, topOrder) -- (a dark tower never fades)
+		local faded = not showAll[player] and BuildingConfig.Fades(building.Id, tier, order, topOrder) -- (a dark tower never fades)
 		local upgrades, upgradeKey = ownedUpgrades(data, building.Id)
 		local source = template(building.Id, tier)
 		local fenced = faded and building.Id == BuildingConfig.Fence.Building

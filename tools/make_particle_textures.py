@@ -3,7 +3,8 @@ emitters give them their colour (ParticleEmitter.Color). 256 x 256 PNGs in asset
 
     python tools/make_particle_textures.py
 
-soft_glow, sparkle, snowflake, ember, smoke_puff, star, water_droplet, and rune_1..rune_4 (rune glyphs).
+soft_glow, sparkle, snowflake, ember, smoke_puff, star, water_droplet, rune_1..rune_4 (rune glyphs), corona, and the
+building attacks' ice_chip and flame (AttackConfig). Names on the command line make only those.
 """
 import math
 import os
@@ -153,7 +154,43 @@ def corona():
     print("wrote corona")
 
 
+def ice_chip():
+    """A chip of ice knocked off the block by a building's hit (AttackConfig): an angular shard with a brighter edge
+    facet, so a burst of them reads as broken ice, not snow or dust."""
+    a = canvas()
+    d = ImageDraw.Draw(a)
+    shard = [(C - 70, C + 58), (C - 30, C - 92), (C + 46, C - 70), (C + 82, C + 18), (C + 18, C + 86)]
+    d.polygon(shard, fill=200)
+    d.polygon([(C - 30, C - 92), (C + 46, C - 70), (C + 6, C - 8)], fill=255)  # the lit facet
+    d.line([(C - 30, C - 92), (C + 6, C - 8), (C + 18, C + 86)], fill=150, width=6)  # a crease between facets
+    save(a.filter(ImageFilter.GaussianBlur(1.2)), "ice_chip")
+
+
+def flame():
+    """A tongue of flame for a building's fire (the Flamethrower Turret's stream, AttackConfig): a soft teardrop,
+    brightest low in its body, fading to a pointed top."""
+    a = canvas()
+    px = a.load()
+    for y in range(SIZE):
+        for x in range(SIZE):
+            v = (y - C) / C  # -1 at the top, +1 at the bottom
+            half = 0.62 * (1 - ((v - 0.35) / 1.35) ** 2) if v < 0.35 else 0.62 * math.sqrt(max(0.0, 1 - ((v - 0.35) / 0.6) ** 2))
+            if half <= 0:
+                continue
+            dx = abs(x - C + 0.5) / (C * half)
+            if dx >= 1:
+                continue
+            core = (1 - dx) ** 1.2 * (0.55 + 0.45 * max(0.0, 1 - abs(v - 0.25)))
+            px[x, y] = int(255 * min(1.0, core))
+    save(a.filter(ImageFilter.GaussianBlur(4)), "flame")
+
+
+MAKERS = {"soft_glow": soft_glow, "sparkle": sparkle, "snowflake": snowflake, "ember": ember, "smoke_puff": smoke_puff,
+          "star": star, "water_droplet": water_droplet, "runes": runes, "corona": corona, "ice_chip": ice_chip, "flame": flame}
+
 if __name__ == "__main__":
+    import sys
     os.makedirs(OUT, exist_ok=True)
-    for make in (soft_glow, sparkle, snowflake, ember, smoke_puff, star, water_droplet, runes, corona):
-        make()
+    # (names to make only those: python tools/make_particle_textures.py ice_chip flame)
+    for name in sys.argv[1:] or list(MAKERS):
+        MAKERS[name]()

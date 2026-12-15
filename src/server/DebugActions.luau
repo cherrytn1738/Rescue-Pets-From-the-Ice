@@ -1344,6 +1344,57 @@ local ACTIONS = {
 		end,
 	},
 
+	-- Building attacks (BuildingAttacks: every building attacking the ice; Studio only)
+	{
+		Id = "AttacksShowAll", Group = "Building attacks", Label = "Building attacks: show all (all eight buildings at a tier, none faded)",
+		Params = {
+			amountParam("Tier", "Tier (1-5: 1, 10, 25, 50, 100 owned; 5 = the dark towers)", 1, 5, 5),
+			amountParam("Upgrades", "Each building's upgrades bought (5 = its signature; with tier 5, Masterwork)", 0, 5, 0),
+			amountParam("Level", "Block level (high, so the block lasts while you watch)", 1, 1000, 400),
+			{ Name = "Unfaded", Label = "Every station unfaded (Off: the lower ones fade, as owned)", Kind = "choice", Choices = onOff, Default = "On" },
+		},
+		Run = function(target, args)
+			studioOnly()
+			local data = dataOf(target)
+			local owned = BuildingConfig.StationMilestones[args.Tier]
+			local isBuildingUpgrade = {}
+			for _, building in BuildingConfig.Buildings do
+				data.Buildings[building.Id] = owned
+				for index = 1, 5 do
+					isBuildingUpgrade[building.Id .. "Upgrade" .. index] = true
+				end
+			end
+			local kept = {}
+			for _, id in data.Upgrades do
+				if not isBuildingUpgrade[id] then
+					table.insert(kept, id)
+				end
+			end
+			for _, building in BuildingConfig.Buildings do
+				for index = 1, args.Upgrades do
+					table.insert(kept, building.Id .. "Upgrade" .. index)
+				end
+			end
+			data.Upgrades = kept
+			data.BlockLevel = args.Level
+			data.CurrentBlock = nil -- (the block rolls again at this level)
+			PlotService.SetShowAll(target, args.Unfaded == "On")
+			PlotService.RefreshBuildings(target, data)
+			PlayerData.MarkImportant(target)
+			PlayerData.Publish(target)
+			return `{target.Name}: all eight buildings at tier {args.Tier} ({owned} owned), {args.Upgrades} upgrade(s) each, block level {args.Level}, {if args.Unfaded == "On" then "none faded" else "faded as owned"}`
+		end,
+	},
+	{
+		Id = "AttacksOff", Group = "Building attacks", Label = "Building attacks: off (the old hit bursts at the station only, to compare)",
+		NoTarget = true,
+		Params = { stateParam() },
+		Run = function(_, args)
+			studioSwitch("StudioNoBuildingAttacks", "Building attacks off", args.State)
+			return if args.State == "On" then "Building attacks off: the old hit bursts at the stations" else "Building attacks on"
+		end,
+	},
+
 	-- Player
 	{
 		Id = "TeleportToPlayer", Group = "Player", Label = "Teleport the target next to another player",

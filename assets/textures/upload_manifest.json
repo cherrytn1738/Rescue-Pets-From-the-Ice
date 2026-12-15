@@ -221,6 +221,24 @@
    "sha256": "4d9c321834703e31e71be9c054db27550b7b04fc60fc8d04b870405f007e8446",
    "updated": "2026-11-24T22:45:59+00:00"
   },
+  "particles/flame.png": {
+   "assetId": "109130097942348",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Reviewing",
+   "sha256": "01a8ddb99852333bc96892cbcff7dd64827c6e129fc3042e9944562d9bdd9ae2",
+   "updated": "2026-12-15T09:22:50+00:00"
+  },
+  "particles/ice_chip.png": {
+   "assetId": "113684821129842",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Reviewing",
+   "sha256": "ed25278c6b85e7211e173f3338cb1beb80e0a53e53bb5932cb9aee10ef34091f",
+   "updated": "2026-12-15T09:22:52+00:00"
+  },
   "particles/rune_1.png": {
    "assetId": "109204774117727",
    "creator": {

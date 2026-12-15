@@ -1,4 +1,13 @@
 {
+ "AttackChiselMill": "6e14ac907c32c64dad52fd227769fc7f9c9af353e7075de1cbda61222d18a0bf",
+ "AttackFlamethrowerTurret": "43ca512694a06bd68b6c60bec5c0d4f5adc515881ffb310619968a6e279b6236",
+ "AttackHeatLamp": "a3fc831f36942862cf01e5cd1289346ed0230fb90ee2d167ae1ce3213d8daf8e",
+ "AttackIceDrill": "00febeff0bea226068a69cbe8ff76a8eba3824a1df5737696950b4da79e87a1b",
+ "AttackIcePickPost": "6b4f6ff52c20b656d877f44b9c79956cc298503cf436f90575b1f192ea889c51",
+ "AttackLavaPump": "10f8dd6c253c140a3d8ae1c8f5fa8bb823e6e0ea90d09c88cc09349b6613ce2c",
+ "AttackSunMirrorTower": "82ed12ce20ecaa1bb581603b32b9e2c0426a9c827bc7041590705b343858a5ac",
+ "AttackThump": "3e76693501171dc69431ea2ff411cbe731c6f711f47d94606396cd622461435e",
+ "AttackWreckingCrane": "357eb1fc265eb16ec14447a9ce880b5752ad48413f3ee884dc6f2ac30d2e1aca",
  "BookNew": "bf25ca3251dee7f8da35aefd5bf4cc48ec5781dac14449490d7c40b99a75d445",
  "BookPage": "0fb3b92ec485b6c241fc6e4f57192dc41fb36de73949af9be57cc389eb0c7173",
  "BuyBuilding": "2b25fe4d549777587b6515fc24ed90b806fa1b8205b69e51aa688ec76e74ef35",
