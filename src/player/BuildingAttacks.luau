@@ -21,7 +21,8 @@ detail": "How each building attacks"; AttackConfig, AttackRules). Visuals only: 
    Reduced effects: the motion, the flash and a few marks, no particles.
 BuildingEffects calls Attach(station) after it builds a station's effects, Detach(station) when it clears them, and
 Step(dt) every frame. Studio switches (Workspace attributes): StudioNoBuildingAttacks (off: the old station-only hit
-bursts, as before), StudioAttacksCost (publishes StudioAttacksMs, this script's time a frame averaged each second),
+bursts, as before), StudioAttacksCost (publishes StudioAttacksMs, this script's time a frame averaged each second, and
+StudioAttacksParts, JSON: its ms a frame by part: each attack kind's poses, Launch, Flashes, Marks, Move),
 StudioAttackHold (a building id or "All", set on the client: its attacks freeze at their first strike, for still pictures).
 In Studio it also publishes StudioAttackStrikes (JSON: strikes shown per building) each second.
 ]]
@@ -47,6 +48,7 @@ local IS_STUDIO = RunService:IsStudio()
 local UP = Vector3.yAxis
 
 local records = {} -- [station] = record
+local plotRecords = {} -- [plot Model] = { [record] = true }: each plot's records, so a quiet plot costs nothing a frame
 local launchListeners = {}
 local gate = AttackRules.NewSoundGate()
 local impactTimes = {} -- your own plot's particle bursts in the last second
@@ -282,6 +284,8 @@ local function addMark(view, kind: string, point: Vector3, normal: Vector3, scal
 end
 
 local moveParts, moveFrames = {}, {}
+local markBlockCFs = setmetatable({}, { __mode = "k" }) -- [view] = its block's CFrame when its marks were last placed
+local MARK_STEP = 0.025 -- (a mark's fade is written each time it has moved this much)
 local function stepMarks(now: number)
 	for view, list in markLists do
 		if not view.present or view.reveal or not view.block.Parent then
@@ -289,6 +293,9 @@ local function stepMarks(now: number)
 			continue
 		end
 		local blockCF = view.block.CFrame
+		-- (a mark is moved only when it's new or the block has moved: the block mostly stands still)
+		local moved = markBlockCFs[view] ~= blockCF
+		markBlockCFs[view] = blockCF
 		for index = #list, 1, -1 do
 			local mark = list[index]
 			local t = (now - mark.born) / mark.spec.Life
@@ -296,13 +303,21 @@ local function stepMarks(now: number)
 				dropMark(mark)
 				table.remove(list, index)
 			else
+				-- (the fade written in visible steps only: a part's look changed every frame costs the renderer)
 				local spec = mark.spec
-				mark.part.Transparency = spec.Transparency + (1 - spec.Transparency) * t ^ 1.5
-				if spec.To then
-					mark.part.Color = spec.Colour:Lerp(spec.To, math.min(1, t * 1.6))
+				local transparency = spec.Transparency + (1 - spec.Transparency) * t ^ 1.5
+				if math.abs(transparency - (mark.shown or -1)) >= MARK_STEP then
+					mark.shown = transparency
+					mark.part.Transparency = transparency
+					if spec.To then
+						mark.part.Color = spec.Colour:Lerp(spec.To, math.min(1, t * 1.6))
+					end
 				end
-				table.insert(moveParts, mark.part)
-				table.insert(moveFrames, blockCF * mark.relative)
+				if moved or not mark.placed then
+					mark.placed = true
+					table.insert(moveParts, mark.part)
+					table.insert(moveFrames, blockCF * mark.relative)
+				end
 			end
 		end
 	end
@@ -1349,6 +1364,12 @@ function BuildingAttacks.Attach(station)
 		nextAt = os.clock() + 0.5 + math.random() * 1.5, flip = math.random() < 0.5,
 	}
 	records[station] = rec
+	local list = plotRecords[station.plot]
+	if not list then
+		list = {}
+		plotRecords[station.plot] = list
+	end
+	list[rec] = true
 end
 
 -- Before BuildingEffects clears a station's effects: its attack stops at once, the station's own parts shown again.
@@ -1356,29 +1377,42 @@ function BuildingAttacks.Detach(station)
 	local rec = records[station]
 	if rec then
 		records[station] = nil
+		local list = plotRecords[station.plot]
+		if list then
+			list[rec] = nil
+			if next(list) == nil then
+				plotRecords[station.plot] = nil
+			end
+		end
 		destroyRecord(rec)
 	end
 end
 
 -- The frame ------------------------------------------------------------------------------------------------------------
 
--- Each plot's state, worked out once a frame for all its stations (a busy server has 64 of them; reading every station's
--- plot attributes each frame cost 0.17 ms with nothing attacking).
-local plotStates = setmetatable({}, { __mode = "k" }) -- [plot Model] = { frame, view, mine, mode, active }
-local frameNumber = 0
+-- Each plot's state, worked out once a frame for all its stations (a busy server has 64 of them: reading every station's
+-- plot attributes each frame cost 0.17 ms with nothing attacking), and another player's quiet plot only every
+-- OTHER_CHECK seconds (whether it has come within reach).
+local plotStates = setmetatable({}, { __mode = "k" }) -- [plot Model] = { view, mine, mode, active, wasActive, draining, checkedAt }
+local OTHER_CHECK = 0.2
 local costTotal, costFrames, costAt = 0, 0, os.clock()
+local costParts = {} -- [part] = seconds since costAt (Studio, StudioAttacksCost: StudioAttacksParts)
 local countsAt = 0
 
-local function plotState(plot: Instance, enabled: boolean, cameraPos: Vector3, reducedOn: boolean)
+local function addCost(part: string, since: number)
+	costParts[part] = (costParts[part] or 0) + os.clock() - since
+end
+
+local function plotState(plot: Instance, enabled: boolean, cameraPos: Vector3, reducedOn: boolean, now: number)
 	local state = plotStates[plot]
 	if state == nil then
 		state = {}
 		plotStates[plot] = state
 	end
-	if state.frame == frameNumber then
+	if state.mine == false and not state.active and not state.draining and state.checkedAt and now - state.checkedAt < OTHER_CHECK then
 		return state
 	end
-	state.frame = frameNumber
+	state.checkedAt = now
 	local index = plot:GetAttribute("Index")
 	local view = index and IceBlocks.View(index) or nil
 	state.view = view
@@ -1401,71 +1435,114 @@ function BuildingAttacks.Step(dt: number)
 	local camera = Workspace.CurrentCamera
 	local cameraPos = if camera then camera.CFrame.Position else Vector3.zero
 	local reducedOn = reduced()
-	frameNumber += 1
-	for station, rec in records do
-		local actor = rec.actor
-		local state = plotState(station.plot, enabled, cameraPos, reducedOn)
-		local active = state.active and not station.hidden
-		if not active and not actor then
-			-- nothing to move: only keep its next attack a moment away, so the attacks pick up staggered
-			if rec.nextAt < now + 0.4 then
-				rec.nextAt = now + 0.4 + math.random() * 0.6
+	local measuring = IS_STUDIO and Workspace:GetAttribute("StudioAttacksCost") == true
+	for plot, list in plotRecords do
+		local state = plotState(plot, enabled, cameraPos, reducedOn, now)
+		if state.active and not state.wasActive then
+			-- (the attacks pick up again staggered, each a moment after)
+			for rec in list do
+				rec.nextAt = math.max(rec.nextAt, now + 0.4 + math.random() * 0.6)
 			end
+		end
+		state.wasActive = state.active
+		if not state.active and not state.draining then
 			continue
 		end
-		if not station.inst.Parent then
-			continue
-		end
-		local view, mode = state.view, state.mode
-		rec.mine = state.mine
-		rec.faded = station.inst:GetAttribute("Faded") == true
-		if actor then
-			if not active then
-				abort(actor)
+		local anyActor = false
+		for rec in list do
+			local station = rec.station
+			local actor = rec.actor
+			local active = state.active and not station.hidden
+			if not active and not actor then
+				if rec.nextAt < now + 0.4 then
+					rec.nextAt = now + 0.4 + math.random() * 0.6
+				end
+				continue
 			end
-			local ok, alive = pcall(stepActor, actor, dt)
-			if not ok then
-				warn("[Attacks] " .. tostring(alive))
-				alive = false
+			if not station.inst.Parent then
+				continue
 			end
-			if not alive then
-				finish(actor)
-			end
-		end
-		if not active then
-			if rec.nextAt < now + 0.4 then
-				rec.nextAt = now + 0.4 + math.random() * 0.6
-			end
-		elseif not rec.actor and now >= rec.nextAt then
-			local soft = view.attrs:GetAttribute("AwaitTap") == true
-			local interval = if rec.fence
-				then RULES.Fence.Interval[1] + (RULES.Fence.Interval[2] - RULES.Fence.Interval[1]) * math.random()
-				else AttackRules.Interval(rec.spec, station.owned or 1)
-			interval *= (if rec.faded then RULES.Faded.Interval else 1) * (if soft then RULES.Soft.Interval else 1)
-			rec.nextAt = now + interval * (1 + (math.random() * 2 - 1) * RULES.Jitter)
-			local ok, err = pcall(launch, rec, view, mode, now)
-			if not ok then
-				warn("[Attacks] " .. tostring(err))
-				if rec.actor then
-					finish(rec.actor)
+			local view, mode = state.view, state.mode
+			rec.mine = state.mine
+			rec.faded = station.inst:GetAttribute("Faded") == true
+			if actor then
+				if not active then
+					abort(actor)
+				end
+				local poseAt = os.clock()
+				local ok, alive = pcall(stepActor, actor, dt)
+				if measuring then
+					addCost(rec.spec.Kind, poseAt)
+				end
+				if not ok then
+					warn("[Attacks] " .. tostring(alive))
+					alive = false
+				end
+				if not alive then
+					finish(actor)
 				end
 			end
+			if not active then
+				if rec.nextAt < now + 0.4 then
+					rec.nextAt = now + 0.4 + math.random() * 0.6
+				end
+			elseif not rec.actor and now >= rec.nextAt then
+				local soft = view.attrs:GetAttribute("AwaitTap") == true
+				local interval = if rec.fence
+					then RULES.Fence.Interval[1] + (RULES.Fence.Interval[2] - RULES.Fence.Interval[1]) * math.random()
+					else AttackRules.Interval(rec.spec, station.owned or 1)
+				interval *= (if rec.faded then RULES.Faded.Interval else 1) * (if soft then RULES.Soft.Interval else 1)
+				rec.nextAt = now + interval * (1 + (math.random() * 2 - 1) * RULES.Jitter)
+				local launchAt = os.clock()
+				local ok, err = pcall(launch, rec, view, mode, now)
+				if measuring then
+					addCost("Launch", launchAt)
+				end
+				if not ok then
+					warn("[Attacks] " .. tostring(err))
+					if rec.actor then
+						finish(rec.actor)
+					end
+				end
+			end
+			if rec.actor then
+				anyActor = true
+			end
 		end
+		-- (a plot that has gone quiet keeps stepping until its attacks have finished their way back)
+		state.draining = anyActor
 	end
+	local stepAt = os.clock()
 	stepFlashes(now)
+	if measuring then
+		addCost("Flashes", stepAt)
+		stepAt = os.clock()
+	end
 	stepMarks(now)
+	if measuring then
+		addCost("Marks", stepAt)
+		stepAt = os.clock()
+	end
 	if #moveParts > 0 then
 		Workspace:BulkMoveTo(moveParts, moveFrames, Enum.BulkMoveMode.FireCFrameChanged)
 		table.clear(moveParts)
 		table.clear(moveFrames)
 	end
 	if IS_STUDIO then
-		if Workspace:GetAttribute("StudioAttacksCost") == true then
+		if measuring then
+			addCost("Move", stepAt)
 			costTotal += os.clock() - started
 			costFrames += 1
 			if now - costAt >= 1 then
-				Workspace:SetAttribute("StudioAttacksMs", costTotal / math.max(1, costFrames) * 1000)
+				local frames = math.max(1, costFrames)
+				local parts = {}
+				for part, seconds in costParts do
+					parts[part] = math.floor(seconds / frames * 1e6 + 0.5) / 1000
+				end
+				Workspace:SetAttribute("StudioAttacksMs", costTotal / frames * 1000)
+				Workspace:SetAttribute("StudioAttacksParts", HttpService:JSONEncode(parts))
 				costTotal, costFrames, costAt = 0, 0, now
+				table.clear(costParts)
 			end
 		end
 		if now - countsAt >= 1 then

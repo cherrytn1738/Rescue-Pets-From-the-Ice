@@ -11,11 +11,12 @@ The busy scene first (debug): AttacksShowAll Tier 5 (all eight dark towers), Fil
 in front (a background Studio runs Play at 15 fps); every window closed (an open window blurs the world).
   python tools/run_studio_script.py --client tools/studio/attacks_perf.luau --timeout 300
   (--prepend 'VIEW_OVERRIDE = "Behind"': the camera held at busy_server_perf.luau's plot_tapping view instead)
-Returns JSON: { Phases = { { Name, FrameMs, MaxFrameMs, RenderCpuMs, RenderGpuMs, AttacksMs, Drawcalls, Triangles } } }
+Returns JSON: { Phases = { { Name, FrameMs, MaxFrameMs, RenderCpuMs, RenderGpuMs, AttacksMs, Drawcalls, Triangles, Parts } } }
 (draw calls and triangles: SceneAnalysisService, shadows and UI left out, sampled each second and averaged). Removes its
 Workspace attributes after.
 ]]
 local VIEW = VIEW_OVERRIDE or "Play"
+local SWITCH = SWITCH_OVERRIDE or "StudioNoBuildingAttacks" -- (the switch that turns the "off" phases off)
 local SECONDS = 6
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -64,12 +65,20 @@ local function measure(name: string, tapping: boolean)
 	end)
 	local started = os.clock()
 	local drawcalls, triangles, scenes = 0, 0, 0
+	local parts, partSamples = {}, 0
 	while os.clock() - started < SECONDS do
 		task.wait(1)
 		local ms = workspace:GetAttribute("StudioAttacksMs")
 		if type(ms) == "number" then
 			cost += ms
 			costSamples += 1
+		end
+		local ok, decoded = pcall(HttpService.JSONDecode, HttpService, workspace:GetAttribute("StudioAttacksParts") or "")
+		if ok and type(decoded) == "table" then
+			partSamples += 1
+			for part, partMs in decoded do
+				parts[part] = (parts[part] or 0) + partMs
+			end
 		end
 		-- (the scene drawn, sampled each second: attacks come and go, so one snapshot says little)
 		local ok, composition = pcall(function()
@@ -88,7 +97,11 @@ local function measure(name: string, tapping: boolean)
 	connection:Disconnect()
 	stop = true
 	task.wait(1)
+	for part, partMs in parts do
+		parts[part] = math.floor(partMs / math.max(1, partSamples) * 1000 + 0.5) / 1000
+	end
 	return {
+		Parts = if partSamples > 0 then parts else nil,
 		Name = name,
 		FrameMs = total / frames * 1000,
 		MaxFrameMs = worst * 1000,
@@ -119,7 +132,7 @@ local ORDER = { false, true, true, false } -- (the attacks on?)
 local sums, counts = {}, {}
 workspace:SetAttribute("StudioAttacksCost", true)
 for _, on in ORDER do
-	workspace:SetAttribute("StudioNoBuildingAttacks", if on then nil else true)
+	workspace:SetAttribute(SWITCH, if on then nil else true)
 	for _, tapping in { false, true } do
 		workspace:SetAttribute("StudioAttacksMs", nil)
 		local name = (if on then "on_" else "off_") .. (if tapping then "tapping" else "idle")
@@ -130,13 +143,21 @@ for _, on in ORDER do
 				sum[key] = (sum[key] or 0) + value
 			end
 		end
+		if on and result.Parts then
+			local partSums = sum.Parts or {}
+			for part, partMs in result.Parts do
+				partSums[part] = (partSums[part] or 0) + partMs
+			end
+			sum.Parts = partSums
+		end
 		sums[name] = sum
 		counts[name] = (counts[name] or 0) + 1
 	end
 end
-workspace:SetAttribute("StudioNoBuildingAttacks", nil)
+workspace:SetAttribute(SWITCH, nil)
 workspace:SetAttribute("StudioAttacksCost", nil)
 workspace:SetAttribute("StudioAttacksMs", nil)
+workspace:SetAttribute("StudioAttacksParts", nil)
 if heldCamera then
 	heldCamera:Disconnect()
 	task.delay(0.3, function()
@@ -148,8 +169,16 @@ local phases = {}
 for _, name in { "off_idle", "off_tapping", "on_idle", "on_tapping" } do
 	local phase = { Name = name }
 	for key, value in sums[name] do
-		phase[key] = math.floor(value / counts[name] * 100 + 0.5) / 100
+		if key == "Parts" then
+			local parts = {}
+			for part, partMs in value do
+				parts[part] = math.floor(partMs / counts[name] * 1000 + 0.5) / 1000
+			end
+			phase.Parts = parts
+		else
+			phase[key] = math.floor(value / counts[name] * 100 + 0.5) / 100
+		end
 	end
 	table.insert(phases, phase)
 end
-return HttpService:JSONEncode({ Phases = phases })
+return HttpService:JSONEncode({ View = VIEW, Switch = SWITCH, Phases = phases })
