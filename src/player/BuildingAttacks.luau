@@ -124,61 +124,12 @@ local function upFrame(position: Vector3, up: Vector3): CFrame
 	return CFrame.fromMatrix(position, right.Unit, up)
 end
 
--- A new texture still being processed or moderated by Roblox (or refused) draws nothing, so a texture with a fallback
--- shows its fallback until ContentProvider has loaded it; the emitters and beams made meanwhile switch over then.
-local textureReady = {} -- [key] = true once it has loaded
-local onFallback = setmetatable({}, { __mode = "k" }) -- [emitter or beam] = the key it waits for
-
-local function texture(key: string, fallback: string?, instance: Instance?): string
-	local id = EffectsConfig.Textures[key]
-	if id and (fallback == nil or textureReady[key]) then
-		return id
-	end
-	local stand = fallback and EffectsConfig.Textures[fallback]
-	if id and stand and instance then
-		onFallback[instance] = key
-	end
-	return stand or id or EffectsConfig.Placeholder
+-- A texture's id, or its fallback while it has none in EffectsConfig (not uploaded yet). (A fallback chosen by
+-- ContentProvider:PreloadAsync's answer was tried and dropped: in Studio it answered Failure for these new pictures
+-- long after they drew fine.)
+local function texture(key: string, fallback: string?): string
+	return EffectsConfig.Textures[key] or (fallback and EffectsConfig.Textures[fallback]) or EffectsConfig.Placeholder
 end
-
-task.spawn(function()
-	local waiting = {} -- [id] = key
-	for _, spec in AttackConfig.Particles do
-		if spec.Fallback and EffectsConfig.Textures[spec.Texture] then
-			waiting[EffectsConfig.Textures[spec.Texture]] = spec.Texture
-		end
-	end
-	for _, key in { "Flame", "BeamGlow" } do -- (the beams' textures)
-		if EffectsConfig.Textures[key] then
-			waiting[EffectsConfig.Textures[key]] = key
-		end
-	end
-	local ContentProvider = game:GetService("ContentProvider")
-	for _ = 1, 20 do -- (every 30 s for 10 minutes: a texture finishing moderation mid-session)
-		local ids = {}
-		for id in waiting do
-			table.insert(ids, id)
-		end
-		if #ids == 0 then
-			break
-		end
-		pcall(ContentProvider.PreloadAsync, ContentProvider, ids, function(contentId, status)
-			if status == Enum.AssetFetchStatus.Success and waiting[contentId] then
-				textureReady[waiting[contentId]] = true
-				waiting[contentId] = nil
-			end
-		end)
-		for instance, key in onFallback do
-			if textureReady[key] then
-				onFallback[instance] = nil
-				instance.Texture = EffectsConfig.Textures[key]
-			end
-		end
-		if next(waiting) then
-			task.wait(30)
-		end
-	end
-end)
 
 local function newPart(name: string, shape: Enum.PartType?): Part
 	local part = Instance.new("Part")
@@ -241,7 +192,7 @@ local function glowBeam(a0: Attachment, a1: Attachment, look, key: string, textu
 	local beam = Instance.new("Beam")
 	beam.Name = "Attack" .. key
 	beam.Attachment0, beam.Attachment1 = a0, a1
-	beam.Texture = if textureKey then texture(textureKey, "SoftGlow", beam) else ""
+	beam.Texture = if textureKey then texture(textureKey, "SoftGlow") else ""
 	beam.TextureMode = Enum.TextureMode.Stretch
 	if look.Rainbow then
 		beam.Color = RAINBOW
@@ -362,7 +313,7 @@ end
 local function makeEmitter(spec, look, parent: Attachment): ParticleEmitter
 	local emitter = Instance.new("ParticleEmitter")
 	emitter.Name = "Attack"
-	emitter.Texture = texture(spec.Texture, spec.Fallback, emitter)
+	emitter.Texture = texture(spec.Texture, spec.Fallback)
 	if spec.Colour == "Flame" then
 		emitter.Color = ColorSequence.new(look.Light or look.Colour, look.Deep or look.Colour)
 	else
@@ -1411,9 +1362,36 @@ end
 
 -- The frame ------------------------------------------------------------------------------------------------------------
 
-local viewCache = {}
+-- Each plot's state, worked out once a frame for all its stations (a busy server has 64 of them; reading every station's
+-- plot attributes each frame cost 0.17 ms with nothing attacking).
+local plotStates = setmetatable({}, { __mode = "k" }) -- [plot Model] = { frame, view, mine, mode, active }
+local frameNumber = 0
 local costTotal, costFrames, costAt = 0, 0, os.clock()
 local countsAt = 0
+
+local function plotState(plot: Instance, enabled: boolean, cameraPos: Vector3, reducedOn: boolean)
+	local state = plotStates[plot]
+	if state == nil then
+		state = {}
+		plotStates[plot] = state
+	end
+	if state.frame == frameNumber then
+		return state
+	end
+	state.frame = frameNumber
+	local index = plot:GetAttribute("Index")
+	local view = index and IceBlocks.View(index) or nil
+	state.view = view
+	state.mine = plot:GetAttribute("Owner") == player.UserId
+	state.mode = nil
+	state.active = false
+	if view and enabled then
+		state.mode = AttackRules.Mode(state.mine, (view.block.Position - cameraPos).Magnitude, reducedOn)
+		state.active = state.mode ~= nil and view.present == true and not view.reveal and not view.hideNext
+			and (view.fadeHidden or 0) <= 0.3 and not view.burstUntil and view.attrs:GetAttribute("BuildingsOn") == true
+	end
+	return state
+end
 
 function BuildingAttacks.Step(dt: number)
 	local started = os.clock()
@@ -1423,25 +1401,24 @@ function BuildingAttacks.Step(dt: number)
 	local camera = Workspace.CurrentCamera
 	local cameraPos = if camera then camera.CFrame.Position else Vector3.zero
 	local reducedOn = reduced()
-	table.clear(viewCache)
+	frameNumber += 1
 	for station, rec in records do
+		local actor = rec.actor
+		local state = plotState(station.plot, enabled, cameraPos, reducedOn)
+		local active = state.active and not station.hidden
+		if not active and not actor then
+			-- nothing to move: only keep its next attack a moment away, so the attacks pick up staggered
+			if rec.nextAt < now + 0.4 then
+				rec.nextAt = now + 0.4 + math.random() * 0.6
+			end
+			continue
+		end
 		if not station.inst.Parent then
 			continue
 		end
-		local index = station.plot:GetAttribute("Index")
-		local view = viewCache[station.plot]
-		if view == nil then
-			view = index and IceBlocks.View(index) or false
-			viewCache[station.plot] = view
-		end
-		rec.mine = station.plot:GetAttribute("Owner") == player.UserId
+		local view, mode = state.view, state.mode
+		rec.mine = state.mine
 		rec.faded = station.inst:GetAttribute("Faded") == true
-		local distance = if view then (view.block.Position - cameraPos).Magnitude else math.huge
-		local mode = AttackRules.Mode(rec.mine, distance, reducedOn)
-		local active = enabled and mode ~= nil and view ~= false and view.present == true and not view.reveal and not view.hideNext
-			and (view.fadeHidden or 0) <= 0.3 and not view.burstUntil and not station.hidden
-			and view.attrs:GetAttribute("BuildingsOn") == true
-		local actor = rec.actor
 		if actor then
 			if not active then
 				abort(actor)
@@ -1456,7 +1433,9 @@ function BuildingAttacks.Step(dt: number)
 			end
 		end
 		if not active then
-			rec.nextAt = math.max(rec.nextAt, now + 0.4 + math.random() * 0.6)
+			if rec.nextAt < now + 0.4 then
+				rec.nextAt = now + 0.4 + math.random() * 0.6
+			end
 		elseif not rec.actor and now >= rec.nextAt then
 			local soft = view.attrs:GetAttribute("AwaitTap") == true
 			local interval = if rec.fence
