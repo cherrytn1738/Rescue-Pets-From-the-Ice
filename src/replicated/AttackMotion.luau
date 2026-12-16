@@ -1,6 +1,7 @@
 --[[
-AttackMotion: the motion maths of the building attacks that hit with weight (the Wrecking Crane and the Flamethrower
-Turret so far: AttackConfig.Timings.Swing and .Stream), as pure functions. Used by AttackRules (strike times, lengths),
+AttackMotion: the motion maths of the building attacks, all eight of which hit with weight (AttackConfig.Timings: the
+Wrecking Crane's Swing and the Flamethrower Turret's Stream, the pilot; Peck, Glow, Chisel, Drill, Arc and Beam, the
+rollout; each kind's own timeline below, Timeline(kind, m, strikes) any of them), as pure functions. Used by AttackRules (strike times, lengths),
 BuildingAttacks (client: the poses) and tests/BuildingAttacks.spec.luau. No Instances, no clock: numbers and vectors in,
 numbers and vectors out.
 
@@ -162,6 +163,155 @@ function AttackMotion.StreamTimes(m, strikes: number)
 	times.Cut = times.Contact + m.HitStop + m.Blast
 	times.End = times.Cut + math.max(m.Cut, m.Return)
 	return times
+end
+
+-- The other six (the rollout: AttackConfig.Timings.Peck, .Glow, .Chisel, .Drill, .Arc, .Beam) ------------------------------
+-- Each timeline: Contact (the first strike), Free (its hit-stop ends), Strikes (each strike's time), End; and each kind's
+-- own phases (below). Every one: a wind-up, a fast strike, a hit-stop at contact, a recoil that overshoots and settles.
+
+-- 0 at both ends: a kick that rises at once, swings past rest `bounces` half-swings and dies away (a recoil from rest).
+function AttackMotion.Rebound(s: number, bounces: number, decay: number): number
+	s = clamp01(s)
+	return math.sin(math.pi * bounces * s) * (1 - s) ^ decay
+end
+
+-- The Ice Pick Post: Top (wound back), Snap (the spring arm shoots out), Contact, Free, Home (the arm folded again), End
+-- (the pick settled).
+function AttackMotion.PeckTimes(m)
+	local times = {}
+	times.Top = m.WindUp
+	times.Snap = times.Top + m.Hang
+	times.Contact = times.Snap + m.Snap
+	times.Free = times.Contact + m.HitStop
+	times.Home = times.Free + m.Recoil
+	times.End = times.Home + m.Settle
+	times.Strikes = { times.Contact }
+	return times
+end
+
+-- The Heat Lamp: Aimed, Pulse (the heat leaves the lamp), Contact, Free, Fade (the cone starts to fade), End.
+function AttackMotion.GlowTimes(m)
+	local times = {}
+	times.Aimed = m.Aim
+	times.Pulse = times.Aimed + m.Heat
+	times.Contact = times.Pulse + m.Travel
+	times.Free = times.Contact + m.HitStop
+	times.Fade = times.Free + m.Hold
+	times.End = times.Fade + math.max(m.Fade, m.Return)
+	times.Strikes = { times.Contact }
+	return times
+end
+
+-- The Chisel Mill: Launches (each chisel leaves the wheel), Strikes (each stabs the face), Pops (each pops out), SpinEnd
+-- (the wheel at rest again), End (the last chisel has fallen).
+function AttackMotion.ChiselTimes(m, strikes: number)
+	local times = { Launches = {}, Strikes = {}, Pops = {} }
+	for index = 1, strikes do
+		local at = m.SpinUp + m.Gap * (index - 1)
+		times.Launches[index] = at
+		times.Strikes[index] = at + m.Flight
+		times.Pops[index] = at + m.Flight + m.HitStop + m.Stick
+	end
+	times.Contact = times.Strikes[1]
+	times.Free = times.Contact + m.HitStop
+	times.SpinEnd = times.Launches[strikes] + m.SpinDown
+	times.End = math.max(times.Pops[strikes] + m.Fall, times.SpinEnd)
+	return times
+end
+
+-- The Ice Drill: Plunge (the bit feeds into the ground), Race (the crack runs to the block), Erupt (the bit bursts up
+-- under it), Contact, Free, Sink (it goes down again), Hidden (gone), End (risen back out at the station and settled).
+function AttackMotion.DrillTimes(m, strikes: number)
+	local times = { Strikes = {} }
+	times.Plunge = m.SpinUp
+	times.Race = times.Plunge + m.Plunge
+	times.Erupt = times.Race + m.Race
+	times.Contact = times.Erupt + m.Erupt
+	times.Free = times.Contact + m.HitStop
+	for index = 1, strikes do
+		times.Strikes[index] = if index == 1 then times.Contact else times.Free + m.Grind * (index - 1) / strikes
+	end
+	times.Sink = times.Free + m.Grind
+	times.Hidden = times.Sink + m.Sink
+	times.End = times.Hidden + m.Rise
+	return times
+end
+
+-- The Lava Pump: Top (heaved back), Stroke (the pump's stroke starts), Launch (the blob leaves the nozzle), Contact,
+-- Free, Rest (the pump settled), End (the splash gone and the pump at rest).
+function AttackMotion.ArcTimes(m)
+	local times = {}
+	times.Top = m.WindUp
+	times.Stroke = times.Top + m.Hang
+	times.Launch = times.Stroke + m.Stroke
+	times.Contact = times.Launch + m.Flight
+	times.Free = times.Contact + m.HitStop
+	times.Rest = times.Launch + m.Settle
+	times.End = math.max(times.Free + m.Splash, times.Rest)
+	times.Strikes = { times.Contact }
+	return times
+end
+
+-- The Sun Mirror Tower: Tilted (to the sun), Snap (it snaps to the block), Contact (the beam on the block), Free, Cut (the
+-- beam stops), End (the mirror at rest).
+function AttackMotion.BeamTimes(m, strikes: number)
+	local times = { Strikes = {} }
+	times.Tilted = m.Tilt
+	times.Snap = times.Tilted + m.Charge
+	times.Contact = times.Snap + m.Snap
+	times.Free = times.Contact + m.HitStop
+	for index = 1, strikes do
+		times.Strikes[index] = if index == 1 then times.Contact else times.Free + m.Burn * (index - 1) / strikes
+	end
+	times.Cut = times.Free + m.Burn
+	times.End = times.Cut + math.max(m.Cut, m.Return)
+	return times
+end
+
+-- Any kind's timeline (the pilot's too): its strikes and its End.
+function AttackMotion.Timeline(kind: string, m, strikes: number)
+	if kind == "Swing" then
+		local times = AttackMotion.CraneTimes(m)
+		times.Strikes = { times.Contact }
+		return times
+	elseif kind == "Stream" then
+		return AttackMotion.StreamTimes(m, strikes)
+	elseif kind == "Peck" then
+		return AttackMotion.PeckTimes(m)
+	elseif kind == "Glow" then
+		return AttackMotion.GlowTimes(m)
+	elseif kind == "Chisel" then
+		return AttackMotion.ChiselTimes(m, strikes)
+	elseif kind == "Drill" then
+		return AttackMotion.DrillTimes(m, strikes)
+	elseif kind == "Arc" then
+		return AttackMotion.ArcTimes(m)
+	end
+	return AttackMotion.BeamTimes(m, strikes)
+end
+
+-- The pick's spring arm, a lazy-tongs: `cells` crossed pairs of rigid bars `bar` long pinned at their middles and ends,
+-- with half bars to a pin at each end. At a length (pin to pin) it returns each cell's length along the arm and how far
+-- the bars' outer pins stand off its line. Every bar keeps its length at any length; past (cells + 1) x bar it can't
+-- reach (it stays straight).
+function AttackMotion.Tongs(length: number, cells: number, bar: number): (number, number)
+	local cell = math.min(length / (cells + 1), bar)
+	return cell, math.sqrt(math.max(bar * bar - cell * cell, 0)) / 2
+end
+
+-- The bar length that lets the arm fold to `fold` degrees from its line and open to `open` degrees reaching `reach` more.
+function AttackMotion.TongsBar(reach: number, cells: number, open: number, fold: number): number
+	return reach / ((cells + 1) * (math.cos(math.rad(open)) - math.cos(math.rad(fold))))
+end
+
+-- A thrown thing's path: from a to b, Apex studs above the straight line at its middle (a parabola under gravity).
+function AttackMotion.Lob(a: Vector3, b: Vector3, apex: number, s: number): Vector3
+	return a:Lerp(b, s) + Vector3.yAxis * (4 * apex * s * (1 - s))
+end
+
+-- Its direction of travel at s (not unit).
+function AttackMotion.LobVelocity(a: Vector3, b: Vector3, apex: number, s: number): Vector3
+	return (b - a) + Vector3.yAxis * (4 * apex * (1 - 2 * s))
 end
 
 return AttackMotion

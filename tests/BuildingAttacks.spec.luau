@@ -1,7 +1,8 @@
 -- BuildingAttacks spec: the building attacks' config (AttackConfig) against the buildings, the models, the sounds and
 -- the doc ("How each building attacks" in docs/GAME_DESIGN.md), and their pure rules (AttackRules): the rhythm, the
--- caps, the sound levels and fades, the face an attack strikes; the weighty pilot's motion (AttackMotion: the crane and
--- the turret, every timing inside the redo's ranges, their Swing Lab tunables). Run: python tools/run_specs.py BuildingAttacks
+-- caps, the sound levels and fades, the face an attack strikes; every building's weighty motion (AttackMotion: the crane,
+-- the turret and the other six's timelines, every timing inside the redo's ranges, the pick's arm, their Swing Lab
+-- tunables); and that the client's attack modules compile. Run: python tools/run_specs.py BuildingAttacks
 return function(sources)
 	local passed = 0
 	local function check(condition, message)
@@ -37,7 +38,8 @@ return function(sources)
 	for _, kind in Config.Kinds do
 		kinds[kind] = true
 	end
-	local MOVING = { Peck = true, Chisel = true, Drill = true } -- (pieces fly to the block; the crane swings its own: Rig)
+	local FLYING = { Peck = true, Drill = true } -- (the station's own pick or bit travels: Fly; the others turn theirs: Rig)
+	local RIGGED = { Glow = true, Chisel = true, Arc = true, Beam = true }
 	local TAP_DB = Audio.Swing.Impact.Db -- (the player's own tap: every building sits well under it)
 
 	-- Every building has an attack, at every tier: a kind, a rhythm, a look, a sound and a mark.
@@ -97,16 +99,39 @@ return function(sources)
 			if spec.Kind == "Arc" then
 				check(Models.Buildings[id][tier].Attachments.Hit ~= nil, `{id} tier {tier}: the lava leaves the ground at its Hit point`)
 			end
-			if MOVING[spec.Kind] and tier <= 4 then
+			if FLYING[spec.Kind] and tier <= 4 then
 				local set = spec.Fly and spec.Fly[tier]
-				check(set ~= nil and type(set.A) == "table" and #set.A > 0, `{id} tier {tier}: its own parts fly to the block (Fly)`)
+				check(set ~= nil and type(set.A) == "table" and #set.A > 0, `{id} tier {tier}: its own part travels to the block (Fly)`)
 				for _, list in { set.A, set.B } do
 					for _, name in list or {} do
 						check(type(name) == "string" and not string.find(name, "^" .. id), `{id} tier {tier}: Fly names without the station prefix ({name})`)
 					end
 				end
 			end
-			if spec.Aim and tier <= 4 then
+			if RIGGED[spec.Kind] and tier <= 4 then
+				-- its own parts turn about a real pivot (Aim: yaw and pitch, Turn: about the pivot's axis) or spin in place
+				local rig = spec.Rig and spec.Rig[tier]
+				check(rig ~= nil, `{id} tier {tier}: its own parts turn (Rig)`)
+				local moving = #(rig.Aim or {}) + #(rig.Turn or {}) + #(rig.Spin or {})
+				check(moving > 0, `{id} tier {tier}: something on the station moves`)
+				if (rig.Aim and #rig.Aim > 0) or (rig.Turn and #rig.Turn > 0) then
+					local pivot = rig.Pivot
+					check(pivot ~= nil and ((pivot.Centre ~= nil) or (pivot.Top ~= nil) or (pivot.End ~= nil and pivot.Toward ~= nil)
+						or (pivot.Attachment ~= nil)), `{id} tier {tier}: a real pivot`)
+				end
+				if rig.Turn and #rig.Turn > 0 then
+					check(rig.Axis == "X" or rig.Axis == "Y" or rig.Axis == "Z", `{id} tier {tier}: the axis it rocks about`)
+				end
+				if rig.Spin and #rig.Spin > 0 then
+					check(rig.SpinAxis == "X" or rig.SpinAxis == "Y" or rig.SpinAxis == "Z", `{id} tier {tier}: the axis it spins about`)
+				end
+				for _, key in { "Aim", "Yaw", "Turn", "Spin" } do
+					for _, name in rig[key] or {} do
+						check(type(name) == "string" and not string.find(name, "^" .. id), `{id} tier {tier}: Rig names without the station prefix ({name})`)
+					end
+				end
+			end
+			if spec.Kind == "Stream" and tier <= 4 then
 				check(spec.Aim[tier] ~= nil and #spec.Aim[tier].A > 0, `{id} tier {tier}: its aiming part (Aim)`)
 			end
 			if tier == 5 then
@@ -127,15 +152,13 @@ return function(sources)
 	check(count == #BuildingConfig.Buildings and count == 8, "all eight buildings attack")
 	check(Audio.Sfx[R.Sound.Thump] ~= nil and string.match(Audio.Sfx[R.Sound.Thump].Id, "^rbxassetid://%d+$") ~= nil, "the heavy hits' thump is uploaded")
 	check(R.Sound.ThumpDb <= TAP_DB - 12, "the thump well under the tap")
-	local heavy = 0
-	for _, spec in Config.Buildings do
-		if spec.Jolt > 0 then
-			heavy += 1
-			check(spec.Thump == true, `{spec.Kind}: a heavy hit (it jolts the block) has the low thump`)
-		end
+	-- every hit jolts the block but the turret's (a stream of fire has no weight); the heavy ones (from 0.12 studs) thump
+	for id, spec in Config.Buildings do
+		check((spec.Jolt > 0) == (spec.Kind ~= "Stream"), `{id}: jolts the block ({spec.Jolt}), the turret alone not`)
+		check((spec.Thump == true) == (spec.Jolt >= 0.12), `{id}: the low thump on a heavy hit only (jolt {spec.Jolt})`)
 	end
-	check(heavy == 3 and Config.Buildings.WreckingCrane.Jolt > 0 and Config.Buildings.LavaPump.Jolt > 0
-		and Config.Buildings.SunMirrorTower.Jolt > 0, "the crane, the lava and the beam jolt the block; nothing else")
+	check(Config.Buildings.WreckingCrane.Jolt >= Config.Buildings.IceDrill.Jolt and Config.Buildings.IceDrill.Jolt > Config.Buildings.IcePickPost.Jolt,
+		"the crane jolts hardest, a pick lightly")
 	check(Config.Buildings.IcePickPost.Interval[1] < Config.Buildings.WreckingCrane.Interval[1]
 		and Config.Buildings.IcePickPost.Interval[2] < Config.Buildings.WreckingCrane.Interval[2], "picks fast, the crane slow")
 
@@ -309,6 +332,60 @@ return function(sources)
 	check(stream.Settle >= 0.2 and stream.Settle <= 0.4 and stream.Return >= 0.2 and stream.Return <= 0.4, "the turret's recoil settles over 0.2-0.4 s")
 	check(stream.SettleBounces > 0 and stream.AimBounces > 0, "the gun overshoots and settles")
 	check(near(Rules.StrikeTimes("Stream", 3)[1], S.Contact) and near(Rules.Duration("Stream", 3), S.End), "the turret's first strike lands at contact")
+
+	-- The other six: each timeline in order, its hit-stop 40-80 ms, its strikes inside it, and the same times as AttackRules.
+	local SIX = {
+		Peck = { "Top", "Snap", "Contact", "Free", "Home", "End" },
+		Glow = { "Aimed", "Pulse", "Contact", "Free", "Fade", "End" },
+		Chisel = { "Contact", "Free", "End" },
+		Drill = { "Plunge", "Race", "Erupt", "Contact", "Free", "Sink", "Hidden", "End" },
+		Arc = { "Top", "Stroke", "Launch", "Contact", "Free", "End" },
+		Beam = { "Tilted", "Snap", "Contact", "Free", "Cut", "End" },
+	}
+	for kind, order in SIX do
+		local m = Config.Timings[kind]
+		local strikes = 3
+		for _, spec in Config.Buildings do
+			if spec.Kind == kind then
+				strikes = spec.Strikes
+			end
+		end
+		local times = Motion.Timeline(kind, m, strikes)
+		for index = 2, #order do
+			check(times[order[index - 1]] < times[order[index]], `{kind}: {order[index - 1]} before {order[index]}`)
+		end
+		check(m.HitStop >= 0.04 and m.HitStop <= 0.08 and near(times.Free - times.Contact, m.HitStop), `{kind}: a hit-stop of 40-80 ms at contact`)
+		check(#times.Strikes == strikes and near(times.Strikes[1], times.Contact), `{kind}: {strikes} strikes, the first at contact`)
+		for index, at in times.Strikes do
+			check(at > 0 and at < times.End and (index == 1 or at > times.Strikes[index - 1]), `{kind}: strike {index} in order, inside the attack`)
+		end
+		check(near(Rules.Duration(kind, strikes), times.End) and near(Rules.StrikeTimes(kind, strikes)[1], times.Contact), `{kind}: AttackRules' times are its timeline's`)
+	end
+	check(Config.Timings.Peck.WindUp >= 0.15 and Config.Timings.Peck.WindUp <= 0.35 and Config.Timings.Arc.WindUp >= 0.15 and Config.Timings.Arc.WindUp <= 0.35
+		and Config.Timings.Glow.Heat >= 0.15 and Config.Timings.Glow.Heat <= 0.35 and Config.Timings.Beam.Charge >= 0.15 and Config.Timings.Beam.Charge <= 0.35
+		and Config.Timings.Chisel.SpinUp >= 0.15 and Config.Timings.Chisel.SpinUp <= 0.35, "each wind-up (swing back, heave, heat, charge, spin-up) lasts 0.15-0.35 s")
+	check(Config.Timings.Peck.Snap <= 0.1 and Config.Timings.Drill.Erupt <= 0.1 and Config.Timings.Beam.Snap <= 0.1, "the strikes themselves are fast")
+	-- the pick's spring arm: rigid bars (each keeps its length at every stretch), reaching exactly the distance asked
+	local bar = Motion.TongsBar(30, 9, 30, Config.Timings.Peck.FoldDegrees)
+	local folded = 10 * bar * math.cos(math.rad(Config.Timings.Peck.FoldDegrees))
+	check(near(10 * bar * math.cos(math.rad(30)) - folded, 30, 1e-6), "the arm's bars are sized to reach the block, folded to open")
+	for _, length in { folded, folded + 10, folded + 30 } do
+		local cell, h = Motion.Tongs(length, 9, bar)
+		check(near(cell * cell + 4 * h * h, bar * bar, 1e-6) and near(cell * 10, length, 1e-6), `the arm at {length} studs: rigid bars on pins`)
+	end
+	-- the lava's arc: from the nozzle to the face, its apex in the middle, its velocity along the curve
+	local a, b = Vector3.new(0, 2, 0), Vector3.new(20, 4, 0)
+	check((Motion.Lob(a, b, 5, 0) - a).Magnitude < 1e-6 and (Motion.Lob(a, b, 5, 1) - b).Magnitude < 1e-6
+		and near(Motion.Lob(a, b, 5, 0.5).Y, 3 + 5), "the lob runs from the nozzle to the face, apex in the middle")
+	local d = (Motion.Lob(a, b, 5, 0.3 + 1e-4) - Motion.Lob(a, b, 5, 0.3)) / 1e-4
+	check((d - Motion.LobVelocity(a, b, 5, 0.3)).Magnitude < 1e-2, "the blob flies along its curve")
+	check(near(Motion.Rebound(0, 1, 1.5), 0) and near(Motion.Rebound(1, 1, 1.5), 0) and Motion.Rebound(0.3, 1, 1.5) > 0, "a kick out and back to rest")
+
+	-- the client's attack modules compile (they can't run here: they need the game)
+	for _, name in { "BuildingAttacks", "AttackMachines" } do
+		local chunk, problem = loadstring(sources[name], name)
+		check(chunk ~= nil, `{name} compiles: {problem}`)
+	end
 
 	-- the crane's rig and the turret's pivots, tiers 1-4
 	local crane, turret = Config.Get("WreckingCrane"), Config.Get("FlamethrowerTurret")

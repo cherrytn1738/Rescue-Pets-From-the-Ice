@@ -482,6 +482,76 @@ base shrank to a speck. The crane gets its own camera (`render_icons.py` `CRANE_
 All five were re-rendered and uploaded as the group, and their new ids are in `UITheme.Icons`. They were **pending
 review** at upload: until Roblox approves them, the Build card shows nothing for the crane.
 
+#### Step 1: the six machines
+
+The six buildings are now `src/player/AttackMachines.luau`: one module that launches and poses each machine, called by
+`BuildingAttacks` like the crane and the turret. The old flying and aiming code (the stretching spring, the sliding
+copies) is gone. Every number is in `AttackConfig.Timings.<Kind>` and every colour in the tier's look. The timelines are
+in pure `AttackMotion` (and `AttackRules.StrikeTimes`), so the spec checks their order, the hit-stop and the strikes.
+
+| Building | How it attacks | First contact | Whole attack | Jolt |
+| --- | --- | --- | --- | --- |
+| Ice Pick Post | The pick winds back 55 degrees about its pivot. Its arm, a lazy-tongs of rigid bars turning on pins, shoots out and the pick bites into the face. It springs back as the pick kicks up, then settles. Chips and a crack mark. | 0.34 s | 0.94 s | 0.08 |
+| Heat Lamp | The head turns to the block, overshoots and settles, and glows hotter, trembling. A pulse of heat travels to the block along a shimmering cone (an orange body, a hot core, a soft halo). The melt spot glows, drips and steams, and the light flashes on the block. The head kicks back. | 0.64 s | 1.34 s | 0.05 |
+| Chisel Mill | The wheel spins up (a whole number of turns, fastest as the chisels leave) and launches three chisels. Each flies end over end on an arc and stabs in blade first with a crack. It quivers, pops out and falls. | 0.56 s | 1.48 s | 0.06 |
+| Ice Drill | The bit spins up and feeds down into the ground along its own axis. A crack races over the snow to the block. The bit erupts up under the block at 35 degrees with a spray of ice, and the block jolts upward. It grinds through two more strikes, sinks back and rises out at the station past rest. | 0.73 s | 1.67 s | 0.22 (up) |
+| Lava Pump | The pump heaves back on its lever, then its stroke launches a lava blob (a glowing core in a darker rim, stretched along its flight). The blob arcs, dripping embers, and splats on the face. Steam rises and glowing drips run down and cool. A turning nozzle (tiers 3-4) aims and kicks. | 0.79 s | 1.20 s | 0.18 |
+| Sun Mirror Tower | The mirror tilts to the sun and charges while a sunbeam comes down from the sky into it. It snaps to the block and the beam snaps on (a saturated rim, a glowing core, a soft halo). It burns in three pulses with sparks and a heat shimmer, is cut, and the mirror turns back. | 0.59 s | 1.49 s | 0.12 |
+
+Every hit has a wind-up (0.15-0.35 s), a fast strike, a hit-stop at contact (40-80 ms, 50-60 by default), a jolt and
+chips, then a recoil and a settle. The sound plays at contact. Each tier grows (`TierScale`: 1, 1.15, 1.3, 1.5, and 2.4
+for the dark tower), and from Frost-tech (tier 3) the mechanical kinds add sparks in the attack's colour. The dark
+towers build their pieces at tower scale in their accent: an iron pick on a glowing arm, a dark chisel with a glowing
+blade, a dark drill.
+
+**Choices made, without asking:**
+
+1. **The Ice Pick Post's arm is a lazy-tongs.** The pick stands about 34 studs from the block, so it can't swing into
+   it. A spring would stretch, so the arm is a scissor arm of rigid bars on pins: every bar keeps its length and only
+   turns about its pins (the spec checks it). The fence's old posts use the same machine with a short arm. They never
+   jolt the block.
+2. **The pick strikes once per attack (it was twice) and leaves a crack.** One clean snap reads better than two small
+   pecks. The mill's chisels leave cracks too.
+3. **The drill feeds along its own axis.** That is the one move along a line instead of a turn: a drill bit going
+   straight into the ground is how a drill works.
+4. **The turret keeps no jolt.** Fire doesn't push. Every other kind jolts, and the low thump under the impact plays
+   exactly when the jolt is 0.12 studs or more (the drill, crane, pump and mirror).
+5. **Beams get a saturated rim.** On white snow by day a pale beam vanished in the middle. The lamp's cone and the
+   mirror's beam now have three layers, like the turret's fire: a solid coloured body (no added light), a glowing
+   core and an additive halo. Each tier's `Rim` colour is a slider.
+6. **The drill's eruption has its own spray** (`Particles.Erupt`: ice chips thrown up and out), so it reads as
+   bursting up from under the snow.
+7. **The chisels are bigger** (4.2 by 0.8 studs, from 3 by 0.62). At the size of a level-400 block they were too small
+   to read.
+8. **The mirror's sunbeam from the sky stays on while it burns,** so you can see where the light comes from.
+9. **The hit-stop sliders are limited to 40-80 ms,** the brief's range.
+10. **A new Studio switch, `StudioAttackOnly`** (a building id, "Fence" or "None", set on the client): only that
+    building's attacks start. It lets the stills catch one building without the others' flashes in the picture.
+11. **No Build card icons changed:** none of the six models changed.
+
+**The tuning group.** Every timing, colour and size of the six is a slider in the Swing Lab's "Building attacks:
+tuning" group, one subgroup a building. The Lab's buttons now include "Pick now", "Lamp now", "Mill now", "Drill now",
+"Pump now" and "Mirror now", beside the crane's and the turret's.
+
+**Stills.** `python tools/attack_stills.py` (solo Play, Studio in front) takes every building at tiers 1-5, by day, at
+pink dusk and at night. For each picture it:
+
+1. sets up "show all" at the tier;
+2. lets only that building attack (`StudioAttackOnly`);
+3. pins the attack just after its first contact (`StudioAttackAt`) and freezes the particles;
+4. picks a camera from the side whose view of the attack nothing solid crosses.
+
+Most station meshes can't be raycast (`CanQuery` off), so it also tests their boxes. At tier 5 it tries closer and
+higher spots and avoids standing right beside a tower. Eight dark towers crowd the plot, so a few tier-5 pictures
+still have a tower down one side.
+
+**Checks so far:**
+
+- `run_specs.py BuildingAttacks`: 2,728 checks pass.
+- No `[Attacks]` errors in Output.
+- The fence pecks: with only the fence allowed, the posts struck 4 times in 12 s.
+- The stills by day (tiers 1-5) and at pink dusk and night (tiers 1 and 3) read for every building.
+
 ## Progress
 
 | Step | State |

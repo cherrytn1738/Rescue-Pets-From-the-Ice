@@ -5,7 +5,7 @@ attacks"), used by BuildingAttacks (client) and tests/BuildingAttacks.spec.luau.
   Interval(spec, owned)            seconds between a building's attacks: Interval[1] with 1 copy, faster with more (a log
                                    scale) down to Interval[2] at Rules.SpeedCap copies.
   Speed(spec, owned)               how much faster its animation plays (1 with one copy, at most Rules.MaxSpeed).
-  Duration(kind, strikes)          an attack's length at speed 1, seconds (the crane's and the turret's: AttackMotion).
+  Duration(kind, strikes)          an attack's length at speed 1, seconds (its kind's timeline: AttackMotion.Timeline).
   StrikeTimes(kind, strikes)       when each of its strikes lands, seconds from its start (speed 1).
   Mode(isOwnPlot, distance, reduced)  "Full" (your plot), "Reduced" (your plot with reduced effects: the motion, a
                                    flash and a few marks, no particles), "Simple" (another plot within OtherDistance:
@@ -43,46 +43,11 @@ function AttackRules.Speed(spec, owned: number): number
 end
 
 function AttackRules.StrikeTimes(kind: string, strikes: number): { number }
-	local t = AttackConfig.Timings[kind]
-	local times = {}
-	for index = 1, strikes do
-		local at
-		if kind == "Peck" or kind == "Chisel" then
-			at = t.Out + t.Strike * (index - 0.5)
-		elseif kind == "Drill" then
-			at = t.Burrow + t.Rise + t.Grind * (index - 0.5) / strikes
-		elseif kind == "Swing" then
-			at = AttackMotion.CraneTimes(t).Contact
-		elseif kind == "Glow" then
-			at = t.Aim + t.Rise
-		elseif kind == "Stream" then
-			at = AttackMotion.StreamTimes(t, strikes).Strikes[index]
-		elseif kind == "Arc" then
-			at = t.Fly
-		else -- Beam
-			at = t.Aim + t.Focus + t.Burn * (index - 1) / strikes
-		end
-		times[index] = at
-	end
-	return times
+	return AttackMotion.Timeline(kind, AttackConfig.Timings[kind], strikes).Strikes
 end
 
 function AttackRules.Duration(kind: string, strikes: number): number
-	local t = AttackConfig.Timings[kind]
-	if kind == "Peck" or kind == "Chisel" then
-		return t.Out + t.Strike * strikes + t.Back
-	elseif kind == "Drill" then
-		return t.Burrow + t.Rise + t.Grind + t.Sink
-	elseif kind == "Swing" then
-		return AttackMotion.CraneTimes(t).End
-	elseif kind == "Glow" then
-		return t.Aim + t.Rise + t.Hold + t.Fade
-	elseif kind == "Stream" then
-		return AttackMotion.StreamTimes(t, strikes).End
-	elseif kind == "Arc" then
-		return t.Fly + t.Spacing * (t.Blobs - 1) + t.Tail
-	end
-	return t.Aim + t.Focus + t.Burn + t.Fade -- Beam
+	return AttackMotion.Timeline(kind, AttackConfig.Timings[kind], strikes).End
 end
 
 function AttackRules.Mode(isOwnPlot: boolean, distance: number, reduced: boolean): string?

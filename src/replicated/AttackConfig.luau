@@ -5,9 +5,12 @@ attribute BuildingsOn, IceBlockService) and change nothing the server decides. R
 AttackRules (pure rules) and tests/BuildingAttacks.spec.luau.
 
  * Buildings[id]:
-     Kind      how it attacks: Peck (a pick on a spring), Glow (a warm light melting a spot), Chisel (a row of chisels
-               hammering in turn), Drill (a bit boring up into the underside), Swing (a wrecking ball), Stream (a jet of
-               fire), Arc (a lava jet arcing out of the ground), Beam (focused sunlight)
+     Kind      how it attacks: Peck (a pick on a scissor arm of rigid bars on pins), Glow (the lamp's head swivels and
+               a pulse of heat travels to the block and melts a spot), Chisel (the wheel spins up and launches chisels
+               that stab in, then pop out and fall), Drill (the bit plunges into the ground, a crack races over the
+               snow and the bit erupts under the block), Swing (a wrecking ball on its boom's cable), Stream (a stream
+               of cartoon fire), Arc (the pump heaves a lava blob on an arc), Beam (the mirror tilts to the sun,
+               charges and snaps a beam to the block); every timing in Timings[Kind]
      Interval  seconds between attacks: { with 1 copy, with Rules.SpeedCap copies or more } (its own rhythm: picks
                fast, the crane slow, the beam steady)
      Strikes   hits per attack (each a chip burst; the first plays the sound, the others RepeatDb quieter or none)
@@ -15,20 +18,22 @@ AttackRules (pure rules) and tests/BuildingAttacks.spec.luau.
                player's final blow)
      Faces     which of the block's faces it can strike: "Sides" (the four upright faces) or "SidesTop" (the top too)
      Mark      the small mark it leaves where it lands (Marks below)
-     Jolt      how far the block is pushed on a heavy hit, studs (0: none)
+     Jolt      how far the block is pushed on a hit, studs (every kind but the turret's fire; the drill's is upward)
      Sound     its AudioConfig.Sfx cue, Db its level (dB from AudioConfig.Swing.Reference, like the swing's: a tap's
                impact is -4), RepeatDb (the attack's later strikes; nil: silent), Thump (the soft low thump under it)
-     Fly       the station's own working parts that fly to the block at tiers 1-4, by their names without the
-               "<Id>T<tier>" and "U<n>" prefixes (the station's copy and its upgrade sets' copies all go); a tier may
-               name an A and a B set (two picks or bits, Work and Work2: they take turns). Tier 5 (a dark tower, its
-               parts merged) and a stand-in build their own actor (BuildingAttacks: Actors).
+     Fly       the station's own working parts that leave their place at tiers 1-4 (the pick on its arm, the drill's
+               bit), by their names without the "<Id>T<tier>" and "U<n>" prefixes (the station's copy and its upgrade
+               sets' copies all go); a tier may name an A and a B set (two picks or bits, Work and Work2: they take
+               turns). Tier 5 (a dark tower, its parts merged) and a stand-in build their own pieces.
      Aim       the station's own parts that turn towards the strike at tiers 1-4 (the lamp's head, the turret's gun, the
                mirror), named like Fly: hidden while a copy of them turns about their middle, at most Rules.AimDegrees.
                The turret (the weighty pilot) turns its A parts about a real pivot instead: Yaw (parts that only turn
                about the vertical: the mount, the turret ring) and Axis, where the pivot is: { Attachment = name } or
                { Part = name } (the vertical through it; the pivot is where the barrel's line back from Work meets it),
                or { Centre = name } (a floating part turning about its own middle); YawMax (degrees) caps its turn
-     Rig       the crane (the weighty pilot), tiers 1-5: its long boom reaches over the block, so its ball hits the
+     Rig       the lamp's head, the mill's wheel, the pump's handle and the mirror (tiers 1-4): the parts that turn
+               (Turn, about Pivot along Axis) or spin (Spin, about their own middle along SpinAxis).
+               The crane (the weighty pilot), tiers 1-5: its long boom reaches over the block, so its ball hits the
                face still on its cable. Slew: the parts that turn with the boom (the boom and the superstructure on its
                turntable, tower or shoulder) about the vertical through the station's SlewAxis attachment; Swing: the
                ball (its upgrades' balls) and a rope, swinging rigidly on the cable about the Pivot attachment (the
@@ -40,7 +45,8 @@ AttackRules (pure rules) and tests/BuildingAttacks.spec.luau.
      Tuned     its sound is tuned to the Rhythm Streak's C major (a note, a chord): it only ever plays at
                Rules.Sound.TunedSpeed (octaves and fourths that stay in C major), never TierSpeed
      Tiers[1..5]  the look at each tier: Colour (the attack's main colour: flash, beam, flame, lava, sparks), Light
-               (its hot core), Line (the spring, rope or chain from the station to a flying part: Colour, Width, Glow),
+               (its hot core), Rim (a beam's saturated body, so it reads on snow by day), Piece (the flying chisels:
+               handle and blade), Crack (the drill's crack line), Line (the pick's arm, a rope or chain: Colour, Width, Glow),
                Palette (the turret: its fire's palette in Fire.Palettes), Signature (with the building's 5th upgrade,
                tiers 1-4: its signature colours)
  * TierScale: every attack grows with the look; the dark tower's at tower scale.
@@ -70,74 +76,86 @@ local ICE_CHIP = rgb(225, 242, 255)
 local function dark(id)
 	local accent = EffectsConfig.Accents[id]
 	return { Colour = accent.Main, Light = accent.Light, Deep = accent.Deep,
-		Line = { Colour = accent.Main, Width = 0.5, Glow = 0.8 } }
+		Line = { Colour = accent.Main, Width = 0.5, Glow = 0.8 },
+		Piece = { Colour = rgb(62, 60, 70), Material = Enum.Material.Metal, Glow = accent.Main }, Crack = accent.Main }
 end
 
 AttackConfig.Buildings = {
 	IcePickPost = {
-		Kind = "Peck", Interval = { 2.2, 0.9 }, Strikes = 2, Height = 0.5, Faces = "Sides", Mark = "Chip", Jolt = 0,
-		Sound = "AttackIcePickPost", Db = -22, RepeatDb = -25, Thump = false,
+		Kind = "Peck", Interval = { 2.2, 0.9 }, Strikes = 1, Height = 0.5, Faces = "Sides", Mark = "Crack", Jolt = 0.08,
+		Sound = "AttackIcePickPost", Db = -22, Thump = false,
+		-- the pick (the station's own: tiers 3-4 two, A and B on Work and Work2, taking turns) rides the end of its spring
+		-- arm, a lazy-tongs of rigid bars on pins (Timings.Peck); the fence's posts peck the same way, with short arms
 		Fly = {
 			[1] = { A = { "Pick", "PickA", "PickAGlow" } },
 			[2] = { A = { "Arm", "PickA", "PickAGlow" } },
 			[3] = { A = { "PickA", "PickAGlow" }, B = { "PickB", "PickBGlow" } },
 			[4] = { A = { "PickA", "PickAGlow" }, B = { "PickB", "PickBGlow" } },
 		},
+		-- Piece: the arm's bars (Colour, Material) and its pins (Glow: tiers 3-5, glowing)
 		Tiers = {
-			{ Colour = ICE_CHIP, Light = rgb(255, 255, 255), Line = ROPE },
-			{ Colour = ICE_CHIP, Light = rgb(255, 230, 160), Line = BRASS },
-			{ Colour = rgb(120, 220, 255), Light = rgb(210, 245, 255), Line = { Colour = rgb(110, 215, 255), Width = 0.26, Glow = 0.6 } },
-			{ Colour = rgb(160, 242, 255), Light = rgb(230, 250, 255), Line = { Colour = rgb(160, 242, 255), Width = 0.3, Glow = 0.8 } },
+			{ Colour = ICE_CHIP, Light = rgb(255, 255, 255), Piece = { Colour = rgb(150, 110, 70), Material = Enum.Material.Wood } },
+			{ Colour = ICE_CHIP, Light = rgb(255, 230, 160), Piece = { Colour = rgb(205, 160, 70), Material = Enum.Material.Metal } },
+			{ Colour = rgb(120, 220, 255), Light = rgb(210, 245, 255), Piece = { Colour = rgb(236, 244, 252), Material = Enum.Material.SmoothPlastic, Glow = rgb(110, 215, 255) } },
+			{ Colour = rgb(160, 242, 255), Light = rgb(230, 250, 255), Piece = { Colour = rgb(214, 224, 248), Material = Enum.Material.SmoothPlastic, Glow = rgb(255, 214, 110) } },
 			dark("IcePickPost"),
 		},
 	},
 	HeatLamp = {
-		Kind = "Glow", Interval = { 2.4, 1.2 }, Strikes = 1, Height = 0.5, Faces = "Sides", Mark = "Melt", Jolt = 0,
+		Kind = "Glow", Interval = { 2.4, 1.2 }, Strikes = 1, Height = 0.5, Faces = "Sides", Mark = "Melt", Jolt = 0.05,
 		Sound = "AttackHeatLamp", Db = -21, Thump = false, Tuned = true,
-		Aim = {
-			[1] = { A = { "Lantern", "LanternGlow", "Reflector" } },
-			[2] = { A = { "LampHead", "LampHeadGlow" } },
-			[3] = { A = { "Head", "HeadGlow" } },
-			[4] = { A = { "Lens", "LensGlow" } },
+		-- the lamp's head turns (yaw and pitch) about a real pivot (Pivot: { Centre = part }, { Top = part }: the top of its
+		-- box, where it hangs), its Yaw parts (the yoke) only about the vertical there
+		Rig = {
+			[1] = { Aim = { "Lantern", "LanternGlow", "Bulbs", "BulbsGlow", "SunBulb", "SunBulbGlow" }, Pivot = { Top = "Lantern" } },
+			[2] = { Aim = { "LampHead", "LampHeadGlow", "Bulbs", "BulbsGlow", "SunBulb", "SunBulbGlow" }, Pivot = { Top = "LampHead" } },
+			[3] = { Aim = { "Head", "HeadGlow", "Bulbs", "BulbsGlow", "SunBulb", "SunBulbGlow" }, Pivot = { Centre = "Head" },
+				Yaw = { "Yoke", "Reflector1", "Reflector1Glow", "Reflector2", "Reflector2Glow" } },
+			[4] = { Aim = { "Lens", "LensGlow", "Bulbs", "BulbsGlow", "SunBulb", "SunBulbGlow" }, Pivot = { Centre = "Lens" } },
 		},
+		-- the heat's cone: a saturated Rim (reads on snow by day) round its glowing Light core, in a Colour glow
 		Tiers = {
-			{ Colour = rgb(255, 150, 60), Light = rgb(255, 215, 140) },
-			{ Colour = rgb(255, 170, 70), Light = rgb(255, 230, 160) },
-			{ Colour = rgb(60, 165, 255), Light = rgb(170, 230, 255) },
-			{ Colour = rgb(255, 165, 40), Light = rgb(255, 235, 150) },
+			{ Colour = rgb(255, 150, 60), Light = rgb(255, 215, 140), Rim = rgb(235, 95, 20) },
+			{ Colour = rgb(255, 170, 70), Light = rgb(255, 230, 160), Rim = rgb(240, 110, 25) },
+			{ Colour = rgb(60, 165, 255), Light = rgb(170, 230, 255), Rim = rgb(25, 105, 235) },
+			{ Colour = rgb(255, 165, 40), Light = rgb(255, 235, 150), Rim = rgb(240, 105, 10) },
 			dark("HeatLamp"),
 		},
-		Signature = { Colour = rgb(255, 210, 120), Light = rgb(255, 252, 235) }, -- white-hot sun bulb
+		Signature = { Colour = rgb(255, 210, 120), Light = rgb(255, 252, 235), Rim = rgb(255, 150, 30) }, -- white-hot sun bulb
 	},
 	ChiselMill = {
-		Kind = "Chisel", Interval = { 2.8, 1.3 }, Strikes = 3, Height = 0.32, Faces = "Sides", Mark = "Chip", Jolt = 0,
+		Kind = "Chisel", Interval = { 2.8, 1.3 }, Strikes = 3, Height = 0.32, Faces = "Sides", Mark = "Crack", Jolt = 0.06,
 		Sound = "AttackChiselMill", Db = -22, RepeatDb = -25, Thump = false, Tuned = true,
-		Fly = {
-			[1] = { A = { "Chisels", "ChiselsGlow" } },
-			[2] = { A = { "Chisels", "ChiselsGlow" } },
-			[3] = { A = { "Chisels", "ChiselsGlow" } },
-			[4] = { A = { "Chisels", "ChiselsGlow", "ChiselRunesGlow" } },
+		-- the wheel (Spin, about its own SpinAxis through its middle) spins up and launches a chisel per strike
+		Rig = {
+			[1] = { Spin = { "Wheel" }, SpinAxis = "X" },
+			[2] = { Spin = { "Wheel" }, SpinAxis = "X" },
+			[3] = { Spin = { "Turbine", "TurbineGlow" }, SpinAxis = "X" },
+			[4] = { Spin = { "Wheel", "WheelGems", "WheelGemsGlow" }, SpinAxis = "Z" },
 		},
+		-- Piece: the flying chisels' handles (Colour, Material) and blades (Glow: a glowing blade; none: iron)
 		Tiers = {
-			{ Colour = ICE_CHIP, Light = rgb(255, 255, 255), Line = ROPE },
-			{ Colour = ICE_CHIP, Light = rgb(255, 225, 150), Line = BRASS },
-			{ Colour = rgb(90, 200, 255), Light = rgb(200, 240, 255), Line = { Colour = rgb(90, 200, 255), Width = 0.34, Glow = 0.7 } },
-			{ Colour = rgb(150, 230, 255), Light = rgb(225, 250, 255), Line = { Colour = rgb(150, 230, 255), Width = 0.4, Glow = 0.8 } },
+			{ Colour = ICE_CHIP, Light = rgb(255, 255, 255), Piece = { Colour = rgb(150, 110, 70), Material = Enum.Material.Wood } },
+			{ Colour = ICE_CHIP, Light = rgb(255, 225, 150), Piece = { Colour = rgb(205, 160, 70), Material = Enum.Material.Metal } },
+			{ Colour = rgb(90, 200, 255), Light = rgb(200, 240, 255), Piece = { Colour = rgb(236, 244, 252), Material = Enum.Material.SmoothPlastic, Glow = rgb(90, 200, 255) } },
+			{ Colour = rgb(150, 230, 255), Light = rgb(225, 250, 255), Piece = { Colour = rgb(214, 224, 248), Material = Enum.Material.SmoothPlastic, Glow = rgb(255, 214, 110) } },
 			dark("ChiselMill"),
 		},
 	},
 	IceDrill = {
-		Kind = "Drill", Interval = { 3.2, 1.6 }, Strikes = 3, Height = 0.1, Faces = "Sides", Mark = "Bore", Jolt = 0,
-		Sound = "AttackIceDrill", Db = -21, Thump = false,
+		Kind = "Drill", Interval = { 3.2, 1.6 }, Strikes = 3, Height = 0.1, Faces = "Sides", Mark = "Bore", Jolt = 0.22,
+		Sound = "AttackIceDrill", Db = -21, Thump = true,
+		-- the bit (the station's own; tier 3's two take turns) feeds down into the ground and erupts under the block
 		Fly = {
 			[1] = { A = { "BitA" } },
 			[2] = { A = { "BitA", "BitAGlow" } },
 			[3] = { A = { "BitA", "BitAGlow" }, B = { "BitB", "BitBGlow" } },
 			[4] = { A = { "BitA", "BitAGlow", "BitACollar", "BitACollarGlow", "BitRing", "BitRingGlow" } },
 		},
+		-- Crack: the crack racing over the snow (tiers 3-5 glowing in the look's colour)
 		Tiers = {
-			{ Colour = ICE_CHIP, Light = rgb(255, 255, 255) },
-			{ Colour = ICE_CHIP, Light = rgb(255, 220, 150) },
+			{ Colour = ICE_CHIP, Light = rgb(255, 255, 255), Crack = rgb(96, 128, 160) },
+			{ Colour = ICE_CHIP, Light = rgb(255, 220, 150), Crack = rgb(96, 128, 160) },
 			{ Colour = rgb(60, 165, 255), Light = rgb(190, 230, 255) },
 			{ Colour = rgb(130, 175, 255), Light = rgb(215, 230, 255) },
 			dark("IceDrill"),
@@ -205,6 +223,14 @@ AttackConfig.Buildings = {
 	LavaPump = {
 		Kind = "Arc", Interval = { 3.6, 2.0 }, Strikes = 1, Height = 0.75, Faces = "SidesTop", Mark = "Burn", Jolt = 0.18,
 		Sound = "AttackLavaPump", Db = -19, Thump = true,
+		-- the pump heaves: Turn parts rock about a real pivot (Pivot; Axis: the pivot part's own axis), Spin parts spin
+		-- about their own SpinAxis, Aim parts turn (yaw and pitch) to the strike about Pivot and kick as it fires
+		Rig = {
+			[1] = { Turn = { "Lever" }, Pivot = { End = "Lever", Toward = "Pump" }, Axis = "X" },
+			[2] = { Turn = { "Beam" }, Pivot = { Centre = "Beam" }, Axis = "X", Spin = { "Flywheel" }, SpinAxis = "X" },
+			[3] = { Aim = { "Turret", "Nozzle", "NozzleGlow", "TurretRingGlow" }, Pivot = { Centre = "Turret" } },
+			[4] = { Aim = { "Horn", "HornGlow", "HornRing", "HornRingGlow" }, Pivot = { Centre = "Horn" } },
+		},
 		Tiers = {
 			{ Colour = rgb(225, 70, 10), Light = rgb(255, 165, 40) },
 			{ Colour = rgb(230, 80, 15), Light = rgb(255, 175, 50) },
@@ -216,17 +242,24 @@ AttackConfig.Buildings = {
 	SunMirrorTower = {
 		Kind = "Beam", Interval = { 3.0, 2.0 }, Strikes = 3, Height = 0.6, Faces = "SidesTop", Mark = "Sear", Jolt = 0.12,
 		Sound = "AttackSunMirrorTower", Db = -20, Thump = true, Tuned = true,
-		Aim = {
-			[1] = { A = { "Shield", "ShieldGlow", "PolishedMirror", "PolishedMirrorGlow" } },
-			[2] = { A = { "Mirror", "MirrorGlow", "MirrorFork", "PolishedMirror", "PolishedMirrorGlow" } },
-			[3] = { A = { "Mirror", "MirrorGlow", "PolishedMirror", "PolishedMirrorGlow" } },
-			[4] = { A = { "Mirror", "MirrorGlow", "MirrorRing", "MirrorRingGlow", "PolishedMirror", "PolishedMirrorGlow" } },
+		-- the mirror turns (yaw and pitch) about its middle: to the sun, then snaps to the block; its Yaw parts (the
+		-- yoke, the fork) only about the vertical there
+		Rig = {
+			[1] = { Aim = { "Shield", "ShieldGlow", "PolishedMirror", "PolishedMirrorGlow", "RainbowLens", "RainbowLensGlow", "BeamGlow" },
+				Pivot = { Centre = "Shield" }, Yaw = { "Yoke" } },
+			[2] = { Aim = { "Mirror", "MirrorGlow", "PolishedMirror", "PolishedMirrorGlow", "RainbowLens", "RainbowLensGlow", "BeamGlow" },
+				Pivot = { Centre = "Mirror" }, Yaw = { "MirrorFork" } },
+			[3] = { Aim = { "Mirror", "MirrorGlow", "PolishedMirror", "PolishedMirrorGlow", "RainbowLens", "RainbowLensGlow", "BeamGlow" },
+				Pivot = { Centre = "Mirror" } },
+			[4] = { Aim = { "Mirror", "MirrorGlow", "MirrorRing", "MirrorRingGlow", "PolishedMirror", "PolishedMirrorGlow", "RainbowLens",
+				"RainbowLensGlow", "BeamGlow" }, Pivot = { Centre = "Mirror" } },
 		},
+		-- the beam: a saturated Rim (reads on snow by day) round its white-hot Light core, in a Colour glow
 		Tiers = {
-			{ Colour = rgb(255, 225, 140), Light = rgb(255, 250, 215) },
-			{ Colour = rgb(255, 230, 160), Light = rgb(255, 252, 230) },
-			{ Colour = rgb(150, 225, 255), Light = rgb(235, 250, 255) },
-			{ Colour = rgb(255, 205, 90), Light = rgb(255, 245, 200) },
+			{ Colour = rgb(255, 225, 140), Light = rgb(255, 250, 215), Rim = rgb(255, 160, 30) },
+			{ Colour = rgb(255, 230, 160), Light = rgb(255, 252, 230), Rim = rgb(250, 165, 40) },
+			{ Colour = rgb(150, 225, 255), Light = rgb(235, 250, 255), Rim = rgb(40, 150, 255) },
+			{ Colour = rgb(255, 205, 90), Light = rgb(255, 245, 200), Rim = rgb(250, 140, 20) },
 			dark("SunMirrorTower"),
 		},
 		Signature = { Rainbow = true }, -- the rainbow beam
@@ -246,6 +279,9 @@ AttackConfig.Marks = {
 	Scorch = { Colour = rgb(62, 46, 40), Material = Enum.Material.SmoothPlastic, Transparency = 0.2, Size = 1.8, Life = 3.5 },
 	Burn = { Colour = rgb(255, 120, 25), To = rgb(120, 30, 10), Material = Enum.Material.Neon, Transparency = 0.05, Size = 1.5, Life = 3 },
 	Sear = { Colour = rgb(255, 240, 170), To = rgb(255, 120, 30), Material = Enum.Material.Neon, Transparency = 0.05, Size = 0.9, Life = 2.5 },
+	-- (a chip with Lines crack lines running out of it: LineColour, LineWidth and LineLength studs x the scale)
+	Crack = { Colour = rgb(222, 240, 255), Material = Enum.Material.SmoothPlastic, Transparency = 0.1, Size = 0.9, Life = 2.8,
+		Lines = 3, LineColour = rgb(110, 158, 210), LineWidth = 0.13, LineLength = 1.5 },
 }
 
 AttackConfig.Rules = {
@@ -274,8 +310,9 @@ AttackConfig.Rules = {
 	Marks = { Own = 8, Reduced = 4, Other = 0 },
 	-- impact particle bursts on your own block, at most this many a second (a busy plot never floods the screen)
 	ImpactsPerSecond = 14,
-	-- the jolt (Swing, Arc, Beam): the block pushed along the hit and back over Seconds; never within QuietAfterTap of your
-	-- own tap (the tap's squash is the player's), never on a soft or faded attack, never on another plot
+	-- the jolt (every kind but the turret's Stream; each building's Jolt, the drill's upward): the block pushed along the
+	-- hit and back over Seconds; never within QuietAfterTap of your own tap (the tap's squash is the player's), never on a
+	-- soft or faded attack, the fence or another plot
 	Jolt = { Seconds = 0.22, QuietAfterTap = 0.3 },
 	-- a faded station (a later building owned): its attacks Scale times smaller, Db quieter, Interval times slower
 	Faded = { Scale = 0.6, Db = -7, Interval = 1.4 },
@@ -290,20 +327,37 @@ AttackConfig.Rules = {
 	Abort = 3,
 }
 
--- Each kind's timeline at speed 1, seconds (AttackRules.Duration and StrikeTimes; faster with more copies, up to
--- Rules.MaxSpeed). Peck and Chisel: Out to the block, Strike per hit, Back home. Drill: Burrow along the ground, Rise
--- into the underside, Grind (the strikes), Sink. Swing: a pendulum (lands at the drop's end), below. Glow, Stream and
--- Beam first turn their lamp, gun or mirror towards the block (Aim). Glow: Rise (lands at its end), Hold, Fade. Stream:
--- Grow to the block, Blast (the strikes), Fade. Arc: Blobs of lava Spacing apart, each Fly seconds in the air (the
--- first lands at Fly), Tail. Beam: Focus, Burn (the strikes), Fade.
--- Swing (the Wrecking Crane) and Stream (the Flamethrower Turret) are the weighty pilot: anticipation, a fast strike, a
--- hit-stop at contact, a recoil that overshoots and settles; every time and curve below (AttackMotion: In, Out, InOut
--- powers; Settle and Wobble: Bounces half-swings past rest, Decay how fast they die away), each a Swing Lab slider
--- (Tunables, group "Building attacks: tuning").
+-- Each kind's timeline at speed 1, seconds (AttackMotion's <Kind>Times; AttackRules.Duration and StrikeTimes; faster
+-- with more copies, up to Rules.MaxSpeed, but a hit-stop keeps its length in real time). All eight hit with weight:
+-- anticipation, a fast strike, a hit-stop at contact, a jolt and chips on the block, a recoil that overshoots and
+-- settles. Every time, curve and size below (AttackMotion: In, Out, InOut powers; Settle and Wobble: Bounces half-swings
+-- past rest, Decay how fast they die away) is a Swing Lab slider (Tunables, group "Building attacks: tuning"). Sizes are
+-- studs x the attack's scale (it grows with the tier: TierScale).
 AttackConfig.Timings = {
-	Peck = { Out = 0.28, Strike = 0.13, Back = 0.34 },
-	Chisel = { Out = 0.32, Strike = 0.14, Back = 0.36 },
-	Drill = { Burrow = 0.4, Rise = 0.16, Grind = 0.55, Sink = 0.18 },
+	-- the Ice Pick Post (and the fence's posts): the pick winds back about its pivot (WindDegrees, InOut WindPower), a
+	-- breath, then its spring arm, a lazy-tongs of rigid bars turning on pins (CellLength studs a cell; folded at
+	-- FoldDegrees from its line), shoots out to the block (Snap, Out SnapPower) as the pick swings into line and bites
+	-- ContactDepth into the face; the hit-stop; the arm springs back (Recoil, Out RecoilPower) as the pick kicks up
+	-- (KickDegrees) and settles to rest (Settle). The arm fades in and out over ArmFade (it folds away into the post).
+	Peck = { WindUp = 0.2, WindDegrees = 55, WindPower = 2, Hang = 0.04, Snap = 0.1, SnapPower = 2.6, ContactDepth = 0.25,
+		HitStop = 0.05, Recoil = 0.3, RecoilPower = 2.2, KickDegrees = 16, Settle = 0.25, SettleBounces = 1.5, SettleDecay = 2.4,
+		CellLength = 3.4, FoldDegrees = 86, BarWidth = 0.32, BarDepth = 0.18, PinSize = 0.42, ArmFade = 0.08 },
+	-- the Chisel Mill: the wheel spins up (a whole number of Turns over the attack, fastest as the chisels leave) and
+	-- launches a chisel every Gap from SpinUp; each flies Flight seconds on an arc (Apex: its height, a share of the
+	-- distance), turning end over end (Flips) to stab in blade first StickDepth deep; the hit-stop; it quivers about its
+	-- tip (QuiverDegrees, Wobble) for Stick seconds, then pops out (PopOut along the face's normal, PopUp, PopGravity,
+	-- PopSpin degrees/s) and falls, fading over Fall. Each chisel Length long, Width wide; Spread: across the face.
+	Chisel = { SpinUp = 0.3, Gap = 0.1, SpinDown = 0.6, Turns = 2, Flight = 0.26, Apex = 0.15, Flips = 1, HitStop = 0.05,
+		StickDepth = 0.5, Stick = 0.22, QuiverDegrees = 7, QuiverBounces = 4, QuiverDecay = 1.5, PopOut = 7, PopUp = 9,
+		PopGravity = 50, PopSpin = 540, Fall = 0.45, Length = 4.2, Width = 0.8, Spread = 1 },
+	-- the Ice Drill: the bit spins up (SpinUp; Spin turns a second at full speed) and feeds down into the ground along its
+	-- own axis (Plunge, Bury studs under), a crack races over the snow to the block (Race; CrackWidth wide, CrackJag of
+	-- zigzag, CrackSegments pieces, fading over CrackLife), the bit erupts up under it at EruptAngle from the vertical into
+	-- the face (Erupt, EruptDepth into it); the hit-stop; it grinds (Grind, GrindJitter) through the other strikes, sinks
+	-- back (Sink) and rises out of the ground at the station, past rest and back (Rise, RiseBounces, RiseDecay)
+	Drill = { SpinUp = 0.15, Plunge = 0.22, Race = 0.28, Erupt = 0.08, HitStop = 0.06, Grind = 0.4, Sink = 0.18, Rise = 0.3,
+		RiseBounces = 1.3, RiseDecay = 2.4, Spin = 5, Bury = 1, EruptAngle = 35, EruptDepth = 0.4, GrindJitter = 0.1,
+		CrackWidth = 0.35, CrackJag = 0.55, CrackSegments = 9, CrackLife = 1.3 },
 	Swing = {
 		-- the boom turns to face the strike (InOut SlewPower) while the ball swings back; at most SlewMax degrees
 		Slew = 0.34, SlewPower = 2.2, SlewMax = 30,
@@ -331,7 +385,17 @@ AttackConfig.Timings = {
 		-- the whoosh's playback speed (the hammer's whoosh, lower and heavier)
 		WhooshSpeed = 0.72,
 	},
-	Glow = { Aim = 0.2, Rise = 0.35, Hold = 0.4, Fade = 0.4 },
+	-- the Heat Lamp: the head turns to the block (Aim, settling past it: AimBounces, AimDecay; at most AimMax degrees),
+	-- glows hotter (Heat: a glow of ChargeSize growing in it, the light warming to HeatLight, a Tremble of degrees), then
+	-- a pulse of heat travels to the block along a shimmering cone (Travel, Out TravelPower; WidthLamp at the lamp,
+	-- WidthBlock at the block, a hot core CoreShare of it in a soft halo HaloShare times it, ConeSee see-through,
+	-- Shimmer: its ripples' speed); the hit-stop; the cone holds (Hold) and fades (Fade) as the head kicks back
+	-- (KickDegrees) and turns back to rest (Return). The melt spot glows in the look's Light for MeltHot of its life, drips
+	-- (DripRate a second for DripTime) and steams; the light flashes on the block (HitLight; LightRange)
+	Glow = { Aim = 0.22, AimBounces = 1.2, AimDecay = 2.6, AimMax = 35, Heat = 0.3, ChargeSize = 1.4, Tremble = 1.5,
+		Travel = 0.12, TravelPower = 1.6, HitStop = 0.05, Hold = 0.3, Fade = 0.3, Return = 0.35, ReturnBounces = 1.4, ReturnDecay = 2.6,
+		KickDegrees = 4, WidthLamp = 0.8, WidthBlock = 3.2, CoreShare = 0.4, HaloShare = 1.8, ConeSee = 0.3, Shimmer = 3,
+		LightRange = 14, HeatLight = 2.5, HitLight = 4, DripRate = 10, DripTime = 0.6, MeltHot = 0.45 },
 	Stream = {
 		-- the gun turns to the strike and settles past it and back (Settle); at most YawMax and PitchMax degrees
 		-- (the guns rest pointing 16-24 degrees down; the strike is about level: they lift 20-33 degrees to it)
@@ -352,8 +416,25 @@ AttackConfig.Timings = {
 		-- curve, a share of the distance), so a kick whips it. Its look: AttackConfig.Fire.
 		WidthNozzle = 0.6, WidthBlock = 1.8, Bend = 0.3,
 	},
-	Arc = { Fly = 0.5, Spacing = 0.045, Blobs = 7, Tail = 0.35 },
-	Beam = { Aim = 0.22, Focus = 0.25, Burn = 1.0, Fade = 0.25 },
+	-- the Lava Pump: the pump heaves back (WindUp, InOut WindPower; HeaveDegrees: the lever, the beam), a breath, then
+	-- its stroke (Stroke: StrokeDegrees past rest) launches a blob of lava (BlobSize: a glowing core in a darker rim
+	-- RimShare bigger, RimSee see-through, stretched along its flight by Stretch) on an arc (Flight; Apex: a share of the
+	-- distance, ApexLift studs more), dripping embers (TrailRate a second); it splats on the face (Splat) and is gone over
+	-- Splash; the hit-stop; the pump settles (Settle). A turning nozzle (tiers 3-4) aims (at most AimMax degrees) and kicks
+	-- up KickDegrees as it fires; a flywheel turns FlyTurns. The burn glows for BurnHot of its life; glowing drips run down
+	-- (DripRate a second for DripTime) and cool. The light: LaunchLight at the nozzle, HitLight on the block.
+	Arc = { WindUp = 0.25, WindPower = 2, HeaveDegrees = 18, Hang = 0.04, Stroke = 0.08, StrokeDegrees = 10, Flight = 0.42,
+		Apex = 0.3, ApexLift = 3, HitStop = 0.06, Splat = 0.08, Splash = 0.35, Settle = 0.45, SettleBounces = 1.6, SettleDecay = 2.4,
+		AimMax = 30, KickDegrees = 8, FlyTurns = 1, BlobSize = 1.5, RimShare = 1.3, RimSee = 0.35, Stretch = 0.8, TrailRate = 30,
+		DripRate = 12, DripTime = 0.7, BurnHot = 0.5, LightRange = 14, LaunchLight = 3, HitLight = 4 },
+	-- the Sun Mirror Tower: the mirror tilts to the sun (Tilt, at most TiltMax degrees), charges (Charge: a sunbeam from
+	-- the sky into it, SkyLength studs long, SkyWidth wide, SkySee see-through; a glow of ChargeSize growing on it, the
+	-- light to ChargeLight), snaps to the block (Snap, Out SnapPower; at most AimMax degrees) and the beam snaps on at
+	-- contact (Width; a CoreShare core in a RimShare rim); the hit-stop; it burns (Burn: the other strikes, each a pulse
+	-- PulseWidth wider), is cut (Cut) and the mirror turns back to rest (Return). The spot glows for SearHot of its life.
+	Beam = { Tilt = 0.2, TiltMax = 25, Charge = 0.32, Snap = 0.07, SnapPower = 3, AimMax = 35, HitStop = 0.05, Burn = 0.5, Cut = 0.12,
+		Return = 0.35, ReturnBounces = 1.4, ReturnDecay = 2.6, Width = 0.9, CoreShare = 0.45, RimShare = 1.6, PulseWidth = 0.35,
+		SkyLength = 40, SkyWidth = 1.4, SkySee = 0.55, ChargeSize = 1.6, LightRange = 16, ChargeLight = 2.5, HitLight = 4, SearHot = 0.4 },
 }
 
 -- The bursts where an attack lands (your own plot with full effects only; at most Rules.ImpactsPerSecond a second):
@@ -383,12 +464,21 @@ AttackConfig.Particles = {
 	-- (not a burst: the drill's snow puffs as it burrows, Rate a second)
 	Burrow = { Texture = "SmokePuff", Colour = "Snow", Rate = 16, Size = { 0.8, 2 }, Lifetime = { 0.4, 0.7 }, Speed = { 1.5, 3 },
 		Spread = 70, Transparency = { 0.3, 1 }, Drag = 3 },
+	-- (not bursts: the lava blob's embers in flight, Timings.Arc.TrailRate a second, and the burn's glowing drips,
+	-- DripRate a second)
+	-- (the drill's spray of ice where it bursts out of the ground, Count at once, up along its eruption)
+	Erupt = { Texture = "IceChip", Fallback = "Snowflake", Colour = "Chip", Count = 14, Size = { 0.8, 0.3 }, Lifetime = { 0.5, 0.9 },
+		Speed = { 12, 20 }, Spread = 30, Gravity = 45, Spin = 300 },
+	LavaTrail = { Texture = "Ember", Colour = "Flame", Size = { 0.5, 0.1 }, Lifetime = { 0.3, 0.5 }, Speed = { 0.5, 1.5 },
+		Spread = 180, Gravity = 20, LightEmission = 0.8 },
+	LavaDrip = { Texture = "WaterDroplet", Colour = "Flame", Size = { 0.4, 0.25 }, Lifetime = { 0.5, 0.8 }, Speed = { 0.3, 1 },
+		Spread = 20, Gravity = 25, Direction = "Down", LightEmission = 0.7 },
 }
 -- Each kind's bursts where it lands; from tier SparksFrom (Frost-tech) the mechanical ones (Peck, Chisel, Drill, Swing)
 -- add sparks in the attack's colour. (The turret's splash is its fire's own: AttackConfig.Fire.)
 AttackConfig.Impacts = {
-	Peck = { "Chips" }, Chisel = { "Chips" }, Drill = { "Chips", "Dust" }, Swing = { "BigChips", "Dust", "Puff" },
-	Glow = { "Steam", "Drips" }, Arc = { "Drops", "Steam" }, Beam = { "Sparks", "Shimmer" },
+	Peck = { "Chips" }, Chisel = { "Chips" }, Drill = { "BigChips", "Dust", "Puff" }, Swing = { "BigChips", "Dust", "Puff" },
+	Glow = { "Steam", "Drips", "Chips" }, Arc = { "Drops", "Steam", "Chips" }, Beam = { "Sparks", "Shimmer", "Chips" },
 	SparksFrom = 3, Mechanical = { Peck = true, Chisel = true, Drill = true, Swing = true },
 }
 AttackConfig.Colours = {
@@ -459,9 +549,11 @@ function AttackConfig.FirePalette(name: string?)
 	return AttackConfig.Fire.Palettes[name or "Fire"] or AttackConfig.Fire.Palettes.Fire
 end
 
--- The weighty pilot's numbers the Swing Lab tunes live (F4, group "Building attacks: tuning"; Sub: one of LabSubs):
--- Path is "Swing.<name>" or "Stream.<name>" in Timings, or "Fire.<name>" in Fire ("Fire.Heat.3": a tier's; a colour's
--- channel: "Fire.Palettes.Fire.Body.R", 0-255). Each Min..Max, Step; Unit "s" (shown in ms), "deg", "x".
+-- The attacks' numbers the Swing Lab tunes live (F4, group "Building attacks: tuning"; Sub: one of LabSubs): Path is
+-- "<Kind>.<name>" in Timings ("Swing.WindUp", "Peck.Snap"), "Fire.<name>" in Fire ("Fire.Heat.3": a tier's; a colour's
+-- channel: "Fire.Palettes.Fire.Body.R", 0-255), or "Look.<building id>.Tiers.<tier>.<key>.<channel>" a look's colour
+-- ("Look.HeatLamp.Tiers.3.Light.G"; "...Piece.Colour.R": the pick's arm, the chisels). Each Min..Max, Step; Unit "s"
+-- (shown in ms), "deg", "x".
 local function tune(path, sub, label, min, max, step, unit)
 	return { Path = path, Sub = sub, Label = label, Min = min, Max = max, Step = step, Unit = unit }
 end
@@ -473,6 +565,18 @@ AttackConfig.LabSubs = { -- (in the Lab's order: each Sub and its heading)
 	{ "FireColours", "Fire colours (tiers 1-4)" },
 	{ "PlasmaColours", "Plasma colours (the 5th upgrade)" },
 	{ "DarkColours", "Dark fire colours (the Darkfire Turret)" },
+	{ "Pick", "Ice Pick Post: the spring arm" },
+	{ "Lamp", "Heat Lamp: the heat pulse" },
+	{ "Mill", "Chisel Mill: the flying chisels" },
+	{ "Drill", "Ice Drill: under the snow" },
+	{ "Pump", "Lava Pump: the lava blob" },
+	{ "Mirror", "Sun Mirror Tower: the sunbeam" },
+	{ "IcePickPostColours", "Ice Pick Post colours (tiers 1-5)" },
+	{ "HeatLampColours", "Heat Lamp colours (tiers 1-5)" },
+	{ "ChiselMillColours", "Chisel Mill colours (tiers 1-5)" },
+	{ "IceDrillColours", "Ice Drill colours (tiers 1-5)" },
+	{ "LavaPumpColours", "Lava Pump colours (tiers 1-5)" },
+	{ "SunMirrorTowerColours", "Sun Mirror Tower colours (tiers 1-5)" },
 }
 AttackConfig.Tunables = {
 	tune("Swing.Slew", "Crane", "Boom turns to face", 0.1, 0.5, 0.01, "s"),
@@ -525,6 +629,118 @@ AttackConfig.Tunables = {
 	tune("Stream.WidthBlock", "Fire", "Stream width at the block", 0.6, 3, 0.1),
 	tune("Stream.Bend", "Turret", "Stream bends from the barrel", 0, 0.6, 0.05, "x"),
 }
+-- the other six's numbers (the rollout): each kind's, in its order
+do
+	local function add(sub, kind, list)
+		for _, item in list do
+			table.insert(AttackConfig.Tunables, tune(kind .. "." .. item[1], sub, item[2], item[3], item[4], item[5], item[6]))
+		end
+	end
+	add("Pick", "Peck", {
+		{ "WindUp", "Wind-up (the pick swings back)", 0.1, 0.4, 0.01, "s" }, { "WindDegrees", "Wind-up: how far back", 0, 90, 1, "deg" },
+		{ "WindPower", "Wind-up: ease power", 1, 4, 0.1 }, { "Hang", "Breath at the top", 0, 0.15, 0.01, "s" },
+		{ "Snap", "Snap: the arm shoots out", 0.05, 0.25, 0.01, "s" }, { "SnapPower", "Snap: slows as it lands", 1, 5, 0.1 },
+		{ "ContactDepth", "Contact: into the face (studs)", 0, 0.8, 0.05 }, { "HitStop", "Hit-stop", 0.04, 0.08, 0.005, "s" },
+		{ "Recoil", "Recoil: the arm springs back", 0.1, 0.6, 0.01, "s" }, { "RecoilPower", "Recoil: ease power", 1, 4, 0.1 },
+		{ "KickDegrees", "Recoil: the pick kicks up", 0, 40, 1, "deg" }, { "Settle", "Pick settles", 0.1, 0.6, 0.01, "s" },
+		{ "SettleBounces", "Settle: overshoots", 0, 4, 0.1 }, { "SettleDecay", "Settle: dying away", 1, 5, 0.1 },
+		{ "CellLength", "Arm: studs a cell", 1.5, 6, 0.1 }, { "FoldDegrees", "Arm: folded at", 70, 89, 0.5, "deg" },
+		{ "BarWidth", "Arm: bar width", 0.1, 0.8, 0.01 }, { "BarDepth", "Arm: bar depth", 0.05, 0.5, 0.01 },
+		{ "PinSize", "Arm: pin size", 0.1, 1, 0.01 }, { "ArmFade", "Arm: fades in and out", 0, 0.3, 0.01, "s" },
+	})
+	add("Lamp", "Glow", {
+		{ "Aim", "Head turns to aim", 0.1, 0.5, 0.01, "s" }, { "AimBounces", "Aim: overshoots", 0, 4, 0.1 },
+		{ "AimDecay", "Aim: settles", 1, 5, 0.1 }, { "AimMax", "Aim: at most", 0, 60, 1, "deg" },
+		{ "Heat", "Glows hotter", 0.1, 0.6, 0.01, "s" }, { "ChargeSize", "Glow in the head: size", 0.3, 4, 0.05 },
+		{ "Tremble", "Trembles as it heats", 0, 5, 0.1, "deg" }, { "Travel", "Heat pulse travels", 0.05, 0.3, 0.01, "s" },
+		{ "TravelPower", "Pulse: slows as it goes", 1, 3, 0.1 }, { "HitStop", "Hit-stop", 0.04, 0.08, 0.005, "s" },
+		{ "Hold", "Cone holds", 0.05, 0.8, 0.01, "s" }, { "Fade", "Cone fades", 0.1, 0.8, 0.01, "s" },
+		{ "Return", "Head turns back", 0.2, 0.6, 0.01, "s" }, { "ReturnBounces", "Return: overshoots", 0, 4, 0.1 },
+		{ "ReturnDecay", "Return: settles", 1, 5, 0.1 }, { "KickDegrees", "Head kicks back at contact", 0, 15, 0.5, "deg" },
+		{ "WidthLamp", "Cone width at the lamp", 0.2, 3, 0.05 }, { "WidthBlock", "Cone width at the block", 0.5, 8, 0.1 },
+		{ "CoreShare", "Cone core: share", 0.1, 0.9, 0.01, "x" }, { "HaloShare", "Cone halo: width", 1, 4, 0.1, "x" },
+		{ "ConeSee", "Cone: see-through", 0, 0.9, 0.05 }, { "Shimmer", "Cone: shimmer speed", 0, 10, 0.1 },
+		{ "LightRange", "Light: range", 4, 40, 0.5 }, { "HeatLight", "Light: heating", 0, 10, 0.1 },
+		{ "HitLight", "Light: on the block", 0, 15, 0.1 }, { "DripRate", "Melt drips (a second)", 0, 40, 1 },
+		{ "DripTime", "Melt drips: how long", 0, 2, 0.05, "s" }, { "MeltHot", "Melt spot: glowing share of its life", 0, 1, 0.05, "x" },
+	})
+	add("Mill", "Chisel", {
+		{ "SpinUp", "Wheel spins up", 0.1, 0.6, 0.01, "s" }, { "Gap", "Chisels: time apart", 0.03, 0.3, 0.01, "s" },
+		{ "SpinDown", "Wheel slows down", 0.2, 1.2, 0.01, "s" }, { "Turns", "Wheel: turns", 0, 6, 1 },
+		{ "Flight", "Chisel's flight", 0.12, 0.5, 0.01, "s" }, { "Apex", "Flight: arc height", 0, 0.5, 0.01, "x" },
+		{ "Flips", "Flight: turns end over end", 0, 3, 1 }, { "HitStop", "Hit-stop", 0.04, 0.08, 0.005, "s" },
+		{ "StickDepth", "Stabs in (studs)", 0, 1.5, 0.05 }, { "Stick", "Stuck in the ice", 0.05, 0.6, 0.01, "s" },
+		{ "QuiverDegrees", "Quivers", 0, 20, 0.5, "deg" }, { "QuiverBounces", "Quiver: shakes", 1, 8, 0.1 },
+		{ "QuiverDecay", "Quiver: dying away", 0.5, 4, 0.1 }, { "PopOut", "Pops out: speed off the face", 0, 20, 0.5 },
+		{ "PopUp", "Pops out: speed up", 0, 20, 0.5 }, { "PopGravity", "Falling: gravity", 10, 120, 1 },
+		{ "PopSpin", "Falling: spin", 0, 1440, 10, "deg" }, { "Fall", "Falls and fades", 0.2, 1, 0.01, "s" },
+		{ "Length", "Chisel length", 1, 7, 0.05 }, { "Width", "Chisel width", 0.2, 1.6, 0.01 },
+		{ "Spread", "Across the face", 0, 2, 0.05 },
+	})
+	add("Drill", "Drill", {
+		{ "SpinUp", "Bit spins up", 0.05, 0.4, 0.01, "s" }, { "Plunge", "Plunges into the ground", 0.1, 0.5, 0.01, "s" },
+		{ "Race", "Crack races to the block", 0.1, 0.6, 0.01, "s" }, { "Erupt", "Erupts under the block", 0.04, 0.2, 0.01, "s" },
+		{ "HitStop", "Hit-stop", 0.04, 0.08, 0.005, "s" }, { "Grind", "Grinds", 0.1, 0.8, 0.01, "s" },
+		{ "Sink", "Sinks back", 0.1, 0.4, 0.01, "s" }, { "Rise", "Rises at the station", 0.15, 0.6, 0.01, "s" },
+		{ "RiseBounces", "Rise: overshoots", 0, 4, 0.1 }, { "RiseDecay", "Rise: settles", 1, 5, 0.1 },
+		{ "Spin", "Spin (turns a second)", 0, 12, 0.1 }, { "Bury", "Buried under the snow (studs)", 0, 3, 0.1 },
+		{ "EruptAngle", "Erupts at (from upright)", 0, 60, 1, "deg" }, { "EruptDepth", "Into the face (studs)", 0, 1.2, 0.05 },
+		{ "GrindJitter", "Grind: judder", 0, 0.4, 0.01 }, { "CrackWidth", "Crack: width", 0.1, 1, 0.01 },
+		{ "CrackJag", "Crack: zigzag", 0, 1.5, 0.05 }, { "CrackSegments", "Crack: pieces", 3, 16, 1 },
+		{ "CrackLife", "Crack: fades over", 0.3, 3, 0.05, "s" },
+	})
+	add("Pump", "Arc", {
+		{ "WindUp", "Pump heaves back", 0.1, 0.5, 0.01, "s" }, { "WindPower", "Heave: ease power", 1, 4, 0.1 },
+		{ "HeaveDegrees", "Heave: how far", 0, 40, 1, "deg" }, { "Hang", "Breath at the top", 0, 0.15, 0.01, "s" },
+		{ "Stroke", "Stroke (launches the lava)", 0.04, 0.2, 0.01, "s" }, { "StrokeDegrees", "Stroke: past rest", 0, 30, 1, "deg" },
+		{ "Flight", "Lava's flight", 0.2, 0.8, 0.01, "s" }, { "Apex", "Flight: arc height", 0, 0.6, 0.01, "x" },
+		{ "ApexLift", "Flight: more height (studs)", 0, 10, 0.1 }, { "HitStop", "Hit-stop", 0.04, 0.08, 0.005, "s" },
+		{ "Splat", "Splats on the face", 0.03, 0.2, 0.01, "s" }, { "Splash", "Splash fades", 0.1, 0.8, 0.01, "s" },
+		{ "Settle", "Pump settles", 0.2, 0.9, 0.01, "s" }, { "SettleBounces", "Settle: overshoots", 0, 4, 0.1 },
+		{ "SettleDecay", "Settle: dying away", 1, 5, 0.1 }, { "AimMax", "Nozzle aims: at most", 0, 60, 1, "deg" },
+		{ "KickDegrees", "Nozzle kicks up", 0, 20, 0.5, "deg" }, { "FlyTurns", "Flywheel turns", 0, 4, 1 },
+		{ "BlobSize", "Lava blob: size", 0.5, 4, 0.05 }, { "RimShare", "Blob rim: bigger by", 1, 2, 0.01, "x" },
+		{ "RimSee", "Blob rim: see-through", 0, 0.9, 0.05 }, { "Stretch", "Blob: stretched in flight", 0, 2, 0.05, "x" },
+		{ "TrailRate", "Ember trail (a second)", 0, 80, 1 }, { "DripRate", "Glowing drips (a second)", 0, 40, 1 },
+		{ "DripTime", "Glowing drips: how long", 0, 2, 0.05, "s" }, { "BurnHot", "Burn: glowing share of its life", 0, 1, 0.05, "x" },
+		{ "LightRange", "Light: range", 4, 40, 0.5 }, { "LaunchLight", "Light: at the nozzle", 0, 10, 0.1 },
+		{ "HitLight", "Light: on the block", 0, 15, 0.1 },
+	})
+	add("Mirror", "Beam", {
+		{ "Tilt", "Mirror tilts to the sun", 0.1, 0.5, 0.01, "s" }, { "TiltMax", "Tilt: at most", 0, 50, 1, "deg" },
+		{ "Charge", "Charges", 0.1, 0.8, 0.01, "s" }, { "Snap", "Snaps to the block", 0.03, 0.2, 0.005, "s" },
+		{ "SnapPower", "Snap: slows as it lands", 1, 5, 0.1 }, { "AimMax", "Aim: at most", 0, 60, 1, "deg" },
+		{ "HitStop", "Hit-stop", 0.04, 0.08, 0.005, "s" }, { "Burn", "Burns", 0.1, 1.2, 0.01, "s" },
+		{ "Cut", "Beam cut", 0.04, 0.4, 0.01, "s" }, { "Return", "Mirror turns back", 0.2, 0.6, 0.01, "s" },
+		{ "ReturnBounces", "Return: overshoots", 0, 4, 0.1 }, { "ReturnDecay", "Return: settles", 1, 5, 0.1 },
+		{ "Width", "Beam width", 0.2, 3, 0.05 }, { "CoreShare", "Beam core: share", 0.1, 0.9, 0.01, "x" },
+		{ "RimShare", "Beam rim: width", 1, 3, 0.05, "x" }, { "PulseWidth", "Pulses: wider by", 0, 1, 0.05, "x" },
+		{ "SkyLength", "Sunbeam from the sky: length", 5, 120, 1 }, { "SkyWidth", "Sunbeam: width", 0.2, 4, 0.05 },
+		{ "SkySee", "Sunbeam: see-through", 0, 0.95, 0.05 }, { "ChargeSize", "Glow on the mirror: size", 0.3, 4, 0.05 },
+		{ "LightRange", "Light: range", 4, 40, 0.5 }, { "ChargeLight", "Light: charging", 0, 10, 0.1 },
+		{ "HitLight", "Light: on the block", 0, 15, 0.1 }, { "SearHot", "Spot: glowing share of its life", 0, 1, 0.05, "x" },
+	})
+	-- each tier's colours: the attack's Colour and Light, the pick's arm and the chisels (Piece), the drill's crack
+	local labels = { Colour = "colour", Light = "hot core", Rim = "rim", ["Piece.Colour"] = "arm / chisel", ["Piece.Glow"] = "pins / blades glow",
+		Crack = "crack" }
+	for _, id in { "IcePickPost", "HeatLamp", "ChiselMill", "IceDrill", "LavaPump", "SunMirrorTower" } do
+		for tier = 1, 5 do
+			local look = AttackConfig.Buildings[id].Tiers[tier]
+			for _, key in { "Colour", "Light", "Rim", "Piece.Colour", "Piece.Glow", "Crack" } do
+				local value = look
+				for _, part in string.split(key, ".") do
+					value = type(value) == "table" and value[part] or nil
+				end
+				if typeof(value) == "Color3" then
+					for _, channel in { "R", "G", "B" } do
+						table.insert(AttackConfig.Tunables, tune(`Look.{id}.Tiers.{tier}.{key}.{channel}`, id .. "Colours",
+							`Tier {tier} {labels[key]}: {channel}`, 0, 255, 1))
+					end
+				end
+			end
+		end
+	end
+end
 -- the fire's numbers: each tier's heat and size, then the rest of AttackConfig.Fire in its order
 do
 	local function fire(name, label, min, max, step, unit)
@@ -624,7 +840,7 @@ end
 local CHANNELS = { R = true, G = true, B = true }
 local function place(path: string)
 	local parts = string.split(path, ".")
-	local node = if parts[1] == "Fire" then AttackConfig.Fire else AttackConfig.Timings[parts[1]]
+	local node = if parts[1] == "Fire" then AttackConfig.Fire elseif parts[1] == "Look" then AttackConfig.Buildings else AttackConfig.Timings[parts[1]]
 	local last = #parts
 	local channel = nil
 	if CHANNELS[parts[last]] and last >= 3 then

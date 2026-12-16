@@ -16,12 +16,12 @@ actions both check RunService:IsStudio().
  * Save sends the numbers that differ from SwingConfig's own to the server (debug SwingLabSave: checked there, kept in
    the Workspace attribute SwingLabTuning, never saved); python tools/swing_lab_save.py writes them into
    SwingTuning.luau.
- * Building attacks (the weighty pilot: AttackConfig.Tunables, group "Building attacks: tuning", under the swing's):
-   every timing and curve of the Wrecking Crane's and the Flamethrower Turret's attacks, the turret's fire (sizes,
-   glow, lifetimes, rates, light, and each palette's colours as R, G and B), in AttackConfig.LabSubs' order, applied at once
-   (AttackConfig.TuningSet: the next attack uses them). Crane now / Turret now start your plot's next attack at once
+ * Building attacks (AttackConfig.Tunables, group "Building attacks: tuning", under the swing's): every timing, size
+   and curve of the eight buildings' attacks, the turret's fire (sizes, glow, lifetimes, rates, light, and each
+   palette's colours as R, G and B), every building's colours by tier (R, G and B), in AttackConfig.LabSubs' order, applied at once
+   (AttackConfig.TuningSet: the next attack uses them). Pick now, Lamp now, ... Mirror now start that building's next attack on your plot at once
    (BuildingAttacks.FireNow), Attacks 0.25x slows them (BuildingAttacks.SetTimeScale). Save prints the changed ones in
-   Output, ready to paste into AttackConfig.Timings and AttackConfig.Fire (A/B and Reset cover them too).
+   Output, ready to paste into AttackConfig.Timings, AttackConfig.Fire and the looks (A/B and Reset cover them too).
 While the Lab has been opened, your swings play the animations it built from the current poses (the same as the
 uploads until something changes).
 ]]
@@ -261,13 +261,22 @@ local resetButton = button("Reset", LOOK.Card, { Name = "Reset" })
 local saveButton = button("Save", Color3.fromRGB(60, 140, 70), { Name = "Save" })
 row(34 + ROW * 4, { finalBlow, slowMo, abButton, resetButton, saveButton })
 
--- the building attacks (the weighty pilot)
-local craneNow = button("Crane now", LOOK.Card, { Name = "CraneNow" })
-local turretNow = button("Turret now", LOOK.Card, { Name = "TurretNow" })
+-- the building attacks: each building's next attack now, and slow motion
+local NOW = {
+	{ "Pick now", "IcePickPost", "Ice Pick Post" }, { "Lamp now", "HeatLamp", "Heat Lamp" }, { "Mill now", "ChiselMill", "Chisel Mill" },
+	{ "Drill now", "IceDrill", "Ice Drill" }, { "Crane now", "WreckingCrane", "Wrecking Crane" },
+	{ "Turret now", "FlamethrowerTurret", "Flamethrower Turret" }, { "Pump now", "LavaPump", "Lava Pump" },
+	{ "Mirror now", "SunMirrorTower", "Sun Mirror Tower" },
+}
+local nowButtons = {}
+for _, item in NOW do
+	table.insert(nowButtons, { button(item[1], LOOK.Card, { Name = string.gsub(item[1], " ", "") }), item[2], item[3] })
+end
 local attacksSlow = button("Attacks 0.25x", LOOK.Card, { Name = "AttacksSlow" })
-row(34 + ROW * 5, { craneNow, turretNow, attacksSlow })
+row(34 + ROW * 5, { nowButtons[1][1], nowButtons[2][1], nowButtons[3][1], nowButtons[4][1], nowButtons[5][1] })
+row(34 + ROW * 6, { nowButtons[6][1], nowButtons[7][1], nowButtons[8][1], attacksSlow })
 
-local TOP = 34 + ROW * 6 -- (below the buttons: the status line, then the sliders)
+local TOP = 34 + ROW * 7 -- (below the buttons: the status line, then the sliders)
 local status = label({ Name = "Status", Text = "", TextColor3 = LOOK.Muted, TextSize = 14, Position = UDim2.fromOffset(0, TOP), Size = UDim2.new(1, 0, 0, 20), Parent = panel })
 local function say(text: string, good: boolean?)
 	status.Text = text
@@ -469,12 +478,12 @@ finalBlow.Activated:Connect(function()
 	end
 end)
 
-for _, item in { { craneNow, "WreckingCrane", "Wrecking Crane" }, { turretNow, "FlamethrowerTurret", "Flamethrower Turret" } } do
+for _, item in nowButtons do
 	item[1].Activated:Connect(function()
 		if BuildingAttacks.FireNow(item[2]) then
 			say(`{item[3]}: attacking now (the block must be there, the buildings dealing damage)`)
 		else
-			say(`No {item[3]} on your plot: debug "Building attacks: the pilot"`, false)
+			say(`No {item[3]} on your plot: debug "Building attacks: show all"`, false)
 		end
 	end)
 end

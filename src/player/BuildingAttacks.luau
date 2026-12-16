@@ -3,12 +3,15 @@ BuildingAttacks (client): every building physically attacks its plot's ice block
 detail": "How each building attacks"; AttackConfig, AttackRules). Visuals only: they follow the server's building damage
 (the plot's Block attribute BuildingsOn, IceBlockService) and change nothing the server decides.
 
- - An attack starts at its station and travels to the block on the building's own rhythm (AttackRules.Interval: faster
-   with more copies, a little early or late each time), its animation faster too (AttackRules.Speed). Tiers 1-4 fly
-   the station's own working parts (AttackConfig Fly: the pick, the chisels, the bit, the wrecking ball; copies, the
-   originals hidden meanwhile) or turn them towards the block (Aim: the lamp, the gun, the mirror); a dark tower (tier
-   5) and a greybox stand-in build their own pieces at tower scale in the attack's colour (a spiked iron ball, a dark
-   spike, a dark drill). Glow, Stream, Arc and Beam send light, fire, lava or sunlight.
+ - An attack starts at its station and reaches the block on the building's own rhythm (AttackRules.Interval: faster
+   with more copies, a little early or late each time), its animation faster too (AttackRules.Speed). Every building
+   follows the same rules: rigid parts only turn about a real pivot and never stretch or slide (AttackConfig Rig, Aim,
+   Fly: the station's own parts, copies with the originals hidden meanwhile); what can't reach the block from its pad
+   sends something that travels; every hit has a wind-up, a fast strike, a hit-stop at contact, a jolt and chips on the
+   block (not the turret's fire), then a recoil and a settle. A dark tower (tier 5) and a greybox stand-in build their
+   own pieces at tower scale in the attack's colour. The crane and the turret are here; the other six are
+   AttackMachines (the pick's scissor arm, the lamp's heat pulse, the mill's flying chisels, the drill under the snow,
+   the pump's lava blob, the mirror's sunbeam), every number in AttackConfig.Timings.
  - The weighty pilot (the Wrecking Crane and the Flamethrower Turret; AttackConfig.Timings.Swing and .Stream, AttackMotion):
    rigid parts only turn about a real pivot and keep their size. The crane's long boom reaches over the block: it turns
    to face the strike while its ball swings back on its rigid cable, the ball drops into the face as a pendulum, holds
@@ -36,6 +39,7 @@ bursts, as before), StudioAttacksCost (publishes StudioAttacksMs, this script's 
 StudioAttacksParts, JSON: its ms a frame by part: each attack kind's poses, Launch, Flashes, Marks, Move),
 StudioAttackHold (a building id or "All", set on the client: its attacks freeze at their first strike, for still pictures).
 StudioAttackAt (seconds, set on the client: every attack that has started is pinned at that second of its timeline).
+StudioAttackOnly (a building id, "Fence" or "None", set on the client: only its attacks start, for still pictures).
 In Studio it also publishes StudioAttackStrikes (JSON: strikes shown per building) each second.
 ]]
 local HttpService = game:GetService("HttpService")
@@ -49,6 +53,7 @@ local AttackMotion = require(ReplicatedStorage.AttackMotion)
 local AttackRules = require(ReplicatedStorage.AttackRules)
 local Audio = require(ReplicatedStorage.Audio)
 local EffectsConfig = require(ReplicatedStorage.EffectsConfig)
+local AttackMachines = require(script.Parent.AttackMachines)
 local IceBlocks = require(script.Parent.IceBlocks)
 
 local BuildingAttacks = {}
@@ -100,16 +105,6 @@ end
 local function easeOut(s: number): number
 	s = math.clamp(s, 0, 1)
 	return 1 - (1 - s) * (1 - s)
-end
-
-local function easeIn(s: number): number
-	s = math.clamp(s, 0, 1)
-	return s * s
-end
-
-local function bezier(a: Vector3, control: Vector3, b: Vector3, s: number): Vector3
-	local u = 1 - s
-	return a * (u * u) + control * (2 * u * s) + b * (s * s)
 end
 
 -- The rotation that turns direction a onto direction b (both unit vectors), at most maxAngle radians of it.
@@ -178,58 +173,6 @@ local function colourOf(key: string, look): Color3
 	return COLOURS[key] or look.Colour
 end
 
--- A plain line (a Beam, no texture) between two attachments: the spring, rope or chain to a flying part.
-local function lineBeam(a0: Attachment, a1: Attachment, line, scale: number): Beam
-	local beam = Instance.new("Beam")
-	beam.Name = "AttackLine"
-	beam.Attachment0, beam.Attachment1 = a0, a1
-	beam.Texture = ""
-	beam.Color = ColorSequence.new(line.Colour)
-	beam.Width0, beam.Width1 = line.Width * scale, line.Width * scale
-	beam.LightEmission = line.Glow or 0
-	beam.LightInfluence = if (line.Glow or 0) > 0 then 0.3 else 1
-	beam.FaceCamera = true
-	beam.Segments = 1
-	beam.Transparency = NumberSequence.new(0)
-	beam.Enabled = false
-	beam.Parent = a0
-	return beam
-end
-
-local RAINBOW = ColorSequence.new({
-	ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 90, 90)),
-	ColorSequenceKeypoint.new(0.2, Color3.fromRGB(255, 190, 70)),
-	ColorSequenceKeypoint.new(0.4, Color3.fromRGB(255, 250, 120)),
-	ColorSequenceKeypoint.new(0.6, Color3.fromRGB(110, 240, 140)),
-	ColorSequenceKeypoint.new(0.8, Color3.fromRGB(110, 180, 255)),
-	ColorSequenceKeypoint.new(1, Color3.fromRGB(200, 120, 255)),
-})
-
-local function glowBeam(a0: Attachment, a1: Attachment, look, key: string, textureKey: string?): Beam
-	local beam = Instance.new("Beam")
-	beam.Name = "Attack" .. key
-	beam.Attachment0, beam.Attachment1 = a0, a1
-	beam.Texture = if textureKey then texture(textureKey, "SoftGlow") else ""
-	beam.TextureMode = Enum.TextureMode.Stretch
-	if look.Rainbow then
-		beam.Color = RAINBOW
-	elseif key == "Core" then
-		beam.Color = ColorSequence.new(look.Light or look.Colour, look.Colour)
-	elseif key == "Rim" and look.Rim then
-		beam.Color = ColorSequence.new(look.Rim)
-	else
-		beam.Color = ColorSequence.new(look.Colour)
-	end
-	-- (only partly additive: fully additive light vanishes against snow and sky by day; the core glows the most)
-	beam.LightEmission = if key == "Core" then 0.8 else 0.45
-	beam.LightInfluence = 0
-	beam.FaceCamera = true
-	beam.Segments = 1
-	beam.Enabled = false
-	beam.Parent = a0
-	return beam
-end
-
 -- Flashes and marks -------------------------------------------------------------------------------------------------
 
 local function flash(position: Vector3, colour: Color3, size: number, seconds: number?)
@@ -257,10 +200,16 @@ local function stepFlashes(now: number)
 	end
 end
 
+local linePool = {} -- (a crack mark's lines)
 local function dropMark(mark)
 	mark.part.Transparency = 1
 	mark.part.CFrame = CFrame.new(0, -500, 0)
 	table.insert(markPool, mark.part)
+	for _, line in mark.lines or {} do
+		line.part.Transparency = 1
+		line.part.CFrame = CFrame.new(0, -500, 0)
+		table.insert(linePool, line.part)
+	end
 end
 
 local function clearMarks(view)
@@ -274,7 +223,8 @@ local function clearMarks(view)
 end
 
 -- A small mark where an attack landed, on the block (it moves with the block), fading over its Life. hot: a colour it
--- glows in first (Neon) for hotShare of its life, cooling to its own (the turret's scorch).
+-- glows in first (Neon) for hotShare of its life, cooling to its own (the turret's scorch, the lamp's melt). A mark with
+-- Lines (the pick's and the mill's Crack) has that many thin crack lines running out from it across the face.
 local function addMark(view, kind: string, point: Vector3, normal: Vector3, scale: number, cap: number, hot: Color3?, hotShare: number?)
 	local spec = AttackConfig.Marks[kind]
 	if not spec or cap <= 0 then
@@ -297,8 +247,28 @@ local function addMark(view, kind: string, point: Vector3, normal: Vector3, scal
 	part.Transparency = spec.Transparency
 	local across = if math.abs(normal.Y) > 0.9 then Vector3.xAxis else UP
 	local world = CFrame.fromMatrix(point + normal * 0.08, normal, across) * CFrame.Angles(math.random() * math.pi * 2, 0, 0)
-	table.insert(list, { part = part, spec = spec, born = os.clock(), relative = view.block.CFrame:ToObjectSpace(world),
-		hot = if glowing then hot else nil, hotShare = hotShare })
+	local blockCF = view.block.CFrame
+	local mark = { part = part, spec = spec, born = os.clock(), relative = blockCF:ToObjectSpace(world),
+		hot = if glowing then hot else nil, hotShare = hotShare }
+	if (spec.Lines or 0) > 0 then
+		mark.lines = {}
+		local u = (across - normal * across:Dot(normal)).Unit
+		local v = normal:Cross(u)
+		local turn = math.random() * math.pi * 2
+		for index = 1, spec.Lines do
+			local line = table.remove(linePool) or newPart("AttackMarkLine")
+			line.Material = spec.Material
+			line.Color = spec.LineColour
+			line.Transparency = spec.Transparency
+			local angle = turn + (index - 1) * (2 * math.pi / spec.Lines) + (math.random() - 0.5) * 0.9
+			local dir = u * math.cos(angle) + v * math.sin(angle)
+			local length = spec.LineLength * scale * (0.7 + math.random() * 0.6)
+			line.Size = Vector3.new(spec.LineWidth * scale, 0.05, length)
+			local centre = point + normal * 0.1 + dir * (length / 2 + size * 0.2)
+			table.insert(mark.lines, { part = line, relative = blockCF:ToObjectSpace(CFrame.lookAt(centre, centre + dir, normal)) })
+		end
+	end
+	table.insert(list, mark)
 end
 
 local moveParts, moveFrames = {}, {}
@@ -327,6 +297,9 @@ local function stepMarks(now: number)
 				if math.abs(transparency - (mark.shown or -1)) >= MARK_STEP then
 					mark.shown = transparency
 					mark.part.Transparency = transparency
+					for _, line in mark.lines or {} do
+						line.part.Transparency = transparency
+					end
 					if spec.To then
 						mark.part.Color = spec.Colour:Lerp(spec.To, math.min(1, t * 1.6))
 					end
@@ -347,6 +320,10 @@ local function stepMarks(now: number)
 					mark.placed = true
 					table.insert(moveParts, mark.part)
 					table.insert(moveFrames, blockCF * mark.relative)
+					for _, line in mark.lines or {} do
+						table.insert(moveParts, line.part)
+						table.insert(moveFrames, blockCF * line.relative)
+					end
 				end
 			end
 		end
@@ -558,77 +535,6 @@ local function workPoint(station, name: string): Attachment?
 	return if point and point:IsA("Attachment") then point else nil
 end
 
--- A set of flying pieces: the station's copies (tiers 1-4) or built ones, and where they rest.
-local function flyingSet(rec, setName: string)
-	rec.sets = rec.sets or {}
-	if rec.sets[setName] ~= nil then
-		return rec.sets[setName] or nil
-	end
-	local station, spec = rec.station, rec.spec
-	local names = spec.Fly and spec.Fly[rec.tier] and spec.Fly[rec.tier][setName]
-	local set = false
-	if names and station.real then
-		local found = findParts(station, names)
-		if #found > 0 then
-			set = { pieces = copyPieces(found), copies = true, work = (if setName == "B" then workPoint(station, "Work2") else nil) or workPoint(station, "Work") }
-		end
-	end
-	-- a dark tower, a stand-in, or a station whose working part isn't there: built pieces
-	if not set and setName == "A" then
-		local k = AttackConfig.TierScale[rec.tier] * (if rec.faded then RULES.Faded.Scale else 1)
-		local pieces, tip, radius = buildPieces(spec.Kind, rec.look, k)
-		set = { pieces = pieces, copies = false, tip = tip, radius = radius, work = workPoint(station, "Work") }
-	end
-	if set and not set.work then
-		set = false
-	end
-	rec.sets[setName] = set
-	return set or nil
-end
-
-local function fencePost(rec)
-	local posts = {}
-	for _, child in rec.station.inst:GetChildren() do
-		if child:IsA("Model") and string.match(child.Name, "^FencePost") then
-			table.insert(posts, child)
-		end
-	end
-	if #posts == 0 then
-		return nil
-	end
-	local post = posts[math.random(1, #posts)]
-	rec.fenceSets = rec.fenceSets or {}
-	local set = rec.fenceSets[post]
-	if set == nil then
-		local found = {}
-		for _, item in post:GetChildren() do
-			if item:IsA("BasePart") and string.match(item.Name, "Pick$") then
-				table.insert(found, { orig = item, upgrade = false })
-			end
-		end
-		set = if #found > 0 then { pieces = copyPieces(found), copies = true, fence = true } else false
-		rec.fenceSets[post] = set
-	end
-	return set or nil
-end
-
-local function aimSet(rec)
-	if rec.aim ~= nil then
-		return rec.aim or nil
-	end
-	local station, spec = rec.station, rec.spec
-	local names = spec.Aim and spec.Aim[rec.tier] and spec.Aim[rec.tier].A
-	local set = false
-	if names and station.real then
-		local found = findParts(station, names)
-		if #found > 0 then
-			set = { pieces = copyPieces(found), copies = true }
-		end
-	end
-	rec.aim = set
-	return set or nil
-end
-
 -- Where the pieces rest, in the frame of the work point (its +Y the way it works): the frame, each piece's offset, the
 -- box round them in that frame (min, max).
 local function restLayout(set, restCF: CFrame)
@@ -646,13 +552,6 @@ local function restLayout(set, restCF: CFrame)
 		high = high:Max(cf.Position + extent)
 	end
 	return low, high
-end
-
-local function placePieces(set, frame: CFrame)
-	for _, piece in set.pieces do
-		table.insert(moveParts, piece.copy)
-		table.insert(moveFrames, frame * piece.offset)
-	end
 end
 
 -- Actors: one attack in flight --------------------------------------------------------------------------------------------
@@ -682,12 +581,13 @@ local function strike(actor, index: number)
 		end
 	end
 	if (actor.mode == "Full" or actor.mode == "Reduced") and (index == 1 or rec.spec.Kind == "Chisel" or rec.spec.Kind == "Beam") then
-		local hot = if fire then AttackConfig.FirePalette(rec.look.Palette).Body else nil
+		local hot = if fire then AttackConfig.FirePalette(rec.look.Palette).Body else actor.markHot
 		addMark(actor.view, rec.spec.Mark, point, normal, actor.scale * (if actor.soft then RULES.Soft.Scale else 1), AttackRules.MarkCap(actor.mode),
-			hot, if fire then AttackConfig.Fire.ScorchHot else nil)
+			hot, if fire then AttackConfig.Fire.ScorchHot else actor.markHotShare)
 	end
-	if rec.spec.Jolt > 0 and index == 1 and AttackRules.JoltAllowed(actor.mode, actor.soft, actor.faded, now - IceBlocks.LastOwnTap()) then
-		IceBlocks.Jolt(actor.view.index, -normal, rec.spec.Jolt * (1 + 0.15 * (rec.tier - 1)), RULES.Jolt.Seconds)
+	if rec.spec.Jolt > 0 and index == 1 and not rec.fence
+		and AttackRules.JoltAllowed(actor.mode, actor.soft, actor.faded, now - IceBlocks.LastOwnTap()) then
+		IceBlocks.Jolt(actor.view.index, actor.joltDir or -normal, rec.spec.Jolt * (1 + 0.15 * (rec.tier - 1)), RULES.Jolt.Seconds)
 	end
 	strikeSound(actor, index, point)
 	if IS_STUDIO then
@@ -716,10 +616,6 @@ end
 
 local function finish(actor)
 	local rec = actor.rec
-	if actor.set then
-		unsquash(actor.set)
-		showOriginals(rec, actor.set.pieces, true)
-	end
 	if actor.crane then
 		unsquash({ pieces = actor.crane.rig.swing })
 		craneShow(rec, actor.crane.rig, false)
@@ -734,61 +630,18 @@ local function finish(actor)
 	if actor.turret then
 		streamOff(rec)
 	end
-	if actor.aimSet then
-		showOriginals(rec, actor.aimSet.pieces, true)
-	end
-	for _, beam in actor.beams or {} do
-		beam.Enabled = false
-	end
-	if actor.mound then
-		actor.mound.Transparency = 1
-	end
-	if rec.flow then
-		rec.flow.emitter.Rate = 0
-	end
-	if rec.burrow then
-		rec.burrow.emitter.Rate = 0
-	end
-	for _, blob in actor.blobs or {} do
-		blob.Transparency = 1
-	end
-	if rec.jet then
-		rec.jet.beam.Enabled = false
-	end
-	if actor.spot then
-		actor.spot.Transparency = 1
+	if actor.machine then
+		AttackMachines.Finish(actor)
 	end
 	rec.actor = nil
 end
 
--- The record's beams and their two Terrain attachments, made once.
+-- The record's two Terrain attachments for its beams (the turret's fire), made once.
 local function beamsFor(rec)
-	if rec.beams then
-		return rec.beams
+	if not rec.beams then
+		rec.beams = { a0 = terrainAttachment("AttackFrom"), a1 = terrainAttachment("AttackTo") }
 	end
-	local a0, a1 = terrainAttachment("AttackFrom"), terrainAttachment("AttackTo")
-	local beams = { a0 = a0, a1 = a1 }
-	local kind, look = rec.spec.Kind, rec.look
-	if kind == "Peck" or kind == "Chisel" or kind == "Swing" then
-		local line = look.Line or { Colour = COLOURS.Iron, Width = 0.25, Glow = 0 }
-		beams.line = lineBeam(a0, a1, line, if rec.fence then AttackConfig.Rules.Fence.Scale else 1)
-	elseif kind == "Glow" then
-		beams.wide = glowBeam(a0, a1, look, "Wide", "BeamGlow")
-	elseif kind == "Beam" then
-		beams.wide = glowBeam(a0, a1, look, if look.Rim then "Rim" else "Wide", "BeamGlow")
-		beams.core = glowBeam(a0, a1, look, "Core", "BeamGlow")
-	end
-	rec.beams = beams
-	return beams
-end
-
-local function spotPart(rec)
-	if not rec.spot then
-		rec.spot = newPart("AttackSpot", Enum.PartType.Cylinder)
-		rec.spot.Material = Enum.Material.Neon
-		rec.spot.Transparency = 1
-	end
-	return rec.spot
+	return rec.beams
 end
 
 -- Where on the block an attack from `from` lands, and the strikes' points.
@@ -1902,6 +1755,13 @@ local function poseTurret(actor, t: number)
 	return true
 end
 
+AttackMachines.Init({
+	newPart = newPart, place = place, findParts = findParts, copyPieces = copyPieces, showOriginals = showOriginals,
+	workPoint = workPoint, aimAt = aimAt, buildPieces = buildPieces, restLayout = restLayout, flat = flat, signedYaw = signedYaw,
+	upFrame = upFrame, rotationBetween = rotationBetween, aboutVertical = aboutVertical, playCue = playCue,
+	makeEmitter = makeEmitter, sized = sized, texture = texture, terrainAttachment = terrainAttachment,
+})
+
 local function launch(rec, view, mode: string, now: number)
 	local station, spec = rec.station, rec.spec
 	local kind = spec.Kind
@@ -1920,7 +1780,7 @@ local function launch(rec, view, mode: string, now: number)
 		actor.weighty = true
 		local ok = if kind == "Swing" then launchCrane(rec, view, actor) else launchTurret(rec, view, actor)
 		if not ok then
-			if actor.set or actor.crane or actor.turret then
+			if actor.crane or actor.turret then
 				finish(actor)
 			end
 			return
@@ -1931,112 +1791,13 @@ local function launch(rec, view, mode: string, now: number)
 		end
 		return
 	end
-	-- where from: the working part (its set: the A and B picks or bits take turns), the vent, the lamp, the gun, the mirror
-	local set
-	if rec.fence then
-		set = fencePost(rec)
-		if not set then
-			return
-		end
-		local pick = set.pieces[1].orig
-		local toBlock = view.block.Position - pick.Position
-		local out = (Vector3.new(toBlock.X, 0, toBlock.Z).Unit - UP * 0.3).Unit
-		set.work = nil
-		set.restCF = upFrame(pick.Position, out)
-	elseif spec.Fly or not station.real or rec.tier >= 5 then
-		if kind == "Peck" or kind == "Chisel" or kind == "Drill" then
-			rec.flip = not rec.flip
-			set = (if rec.flip then flyingSet(rec, "B") else nil) or flyingSet(rec, "A")
-			if not set then
-				return
-			end
-		end
+	-- the other six (AttackMachines), the fence's pecks too
+	if not AttackMachines.Handles(kind) then
+		return
 	end
-	local from
-	if set then
-		set.restCF = if set.work then set.work.WorldCFrame else set.restCF
-		from = set.restCF.Position
-	else
-		local work = (if kind == "Arc" then workPoint(station, "Hit") else nil) or workPoint(station, "Work")
-		if not work then
-			return
-		end
-		from = work.WorldPosition
-		actor.work = work
-	end
-	local point, normal, across = aimAt(rec, view, from, soft)
-	actor.normal, actor.across = normal, across
-	actor.points = {}
-	for index = 1, spec.Strikes do
-		local lateral = 0
-		if kind == "Chisel" then
-			lateral = (index - 2) * 0.9 * actor.scale
-		elseif kind == "Drill" then
-			lateral = (index - 2) * 0.35 * actor.scale
-		elseif kind == "Beam" then
-			lateral = (math.random() - 0.5) * 0.8 * actor.scale
-		end
-		actor.points[index] = point + across * lateral
-	end
-	actor.point = point
-	actor.from = from
-	actor.set = set
-	-- the pieces' rest layout and their pose at the strike
-	if set then
-		local restCF = set.restCF
-		local low, high = restLayout(set, restCF)
-		local tip
-		if set.copies then
-			tip = Vector3.new((low.X + high.X) / 2, high.Y, (low.Z + high.Z) / 2)
-		else
-			tip = set.tip
-		end
-		local restRot = restCF.Rotation
-		local dir
-		if kind == "Drill" then
-			dir = (UP * 0.8 - normal * 0.6).Unit
-		else
-			dir = -normal
-		end
-		actor.dir = dir
-		actor.restPose = if set.copies then restCF else CFrame.new(restCF.Position) * restRot
-		actor.tip = tip
-		actor.reach = tip.Y
-		local rotation = rotationBetween(actor.restPose.UpVector, dir) * actor.restPose.Rotation
-		actor.hitPose = CFrame.new(point - rotation:VectorToWorldSpace(tip)) * rotation
-		showOriginals(rec, set.pieces, false)
-		if kind == "Drill" then
-			for _, piece in set.pieces do
-				piece.copy.LocalTransparencyModifier = 1 -- (it burrows first: shown as it rises)
-			end
-		end
-	end
-	-- the lamp or mirror turning towards the block
-	if kind == "Glow" or kind == "Beam" then
-		local aim = aimSet(rec)
-		local work = actor.work
-		if aim and work then
-			local restCF = work.WorldCFrame
-			local low, high = restLayout(aim, restCF)
-			local pivot = restCF * CFrame.new((low + high) / 2)
-			for _, piece in aim.pieces do
-				piece.offset = pivot:ToObjectSpace(piece.orig.CFrame)
-			end
-			actor.aimSet = aim
-			actor.aimRest = pivot
-			actor.aimTurn = rotationBetween(restCF.UpVector, (point - work.WorldPosition).Unit, math.rad(RULES.AimDegrees))
-			actor.workLocal = pivot:PointToObjectSpace(work.WorldPosition)
-			showOriginals(rec, aim.pieces, false)
-		end
-	end
-	if kind ~= "Drill" and kind ~= "Arc" then
-		local beams = beamsFor(rec)
-		actor.beams = {}
-		for _, key in { "line", "wide", "core" } do
-			if beams[key] then
-				table.insert(actor.beams, beams[key])
-			end
-		end
+	if not AttackMachines.Launch(rec, view, actor) then
+		AttackMachines.Finish(actor)
+		return
 	end
 	rec.actor = actor
 	for _, callback in launchListeners do
@@ -2051,311 +1812,6 @@ local function abort(actor)
 	end
 	actor.aborting = true
 	actor.struck = math.huge
-end
-
--- Each kind's pose at time t (seconds of its timeline); returns false once it's over.
-local function poseMovable(actor, t: number)
-	local rec, kind = actor.rec, actor.rec.spec.Kind
-	local set = actor.set
-	local timing = TIMINGS[kind]
-	local frame
-	local lineTo = nil
-	if kind == "Peck" or kind == "Chisel" then
-		local strikes = rec.spec.Strikes
-		local back = (0.25 * actor.reach + 0.4) * (if actor.soft then 0.6 else 1)
-		local pre = CFrame.new(-actor.dir * back) * actor.hitPose
-		local strikeEnd = timing.Out + timing.Strike * strikes
-		if actor.aborting and not actor.abortFrom then
-			actor.abortFrom = { pose = actor.lastPose or actor.restPose, t = t }
-		end
-		if actor.abortFrom then
-			local s = smooth((t - actor.abortFrom.t) / timing.Back)
-			if s >= 1 then
-				return false
-			end
-			frame = actor.abortFrom.pose:Lerp(actor.restPose, s)
-		elseif t < timing.Out then
-			local s = smooth(t / timing.Out)
-			local a, b = actor.restPose.Position, pre.Position
-			local control = (a + b) / 2 + UP * ((b - a).Magnitude * 0.3)
-			frame = CFrame.new(bezier(a, control, b, s)) * actor.restPose.Rotation:Lerp(pre.Rotation, s)
-		elseif t < strikeEnd then
-			local u = (t - timing.Out) / timing.Strike
-			local index = math.min(strikes, math.floor(u) + 1)
-			local within = u - (index - 1)
-			local pull = back * (1 + math.cos(2 * math.pi * within)) / 2
-			local shift = actor.points[index] - actor.point
-			frame = CFrame.new(shift - actor.dir * pull) * actor.hitPose
-		elseif t < strikeEnd + timing.Back then
-			local s = smooth((t - strikeEnd) / timing.Back)
-			local shift = actor.points[strikes] - actor.point
-			local from = CFrame.new(shift) * pre
-			local a, b = from.Position, actor.restPose.Position
-			local control = (a + b) / 2 + UP * ((b - a).Magnitude * 0.3)
-			frame = CFrame.new(bezier(a, control, b, s)) * from.Rotation:Lerp(actor.restPose.Rotation, s)
-		else
-			return false
-		end
-		actor.lastPose = frame
-		lineTo = frame.Position
-	elseif kind == "Drill" then
-		local tipAxis = actor.tip
-		local below = CFrame.new(-actor.dir * (actor.reach + 1.5)) * actor.hitPose
-		local riseAt, grindAt = timing.Burrow, timing.Burrow + timing.Rise
-		local sinkAt, endAt = grindAt + timing.Grind, grindAt + timing.Grind + timing.Sink
-		if actor.aborting and not actor.abortFrom then
-			actor.abortFrom = { t = t }
-		end
-		-- the mound burrowing from the station to the block
-		local mound = actor.mound
-		if t < riseAt and not actor.abortFrom then
-			if not mound then
-				mound = rec.mound or newPart("AttackMound", Enum.PartType.Ball)
-				rec.mound = mound
-				mound.Material = Enum.Material.Snow
-				mound.Color = COLOURS.Snow
-				mound.Size = Vector3.one * 2.4 * math.max(actor.scale, 0.7)
-				actor.mound = mound
-				-- (from the station's foot along the ground to just outside the face's foot)
-				local ground = rec.station.part.Position.Y - (if rec.station.real then 0 else rec.station.part.Size.Y / 2)
-				local foot = actor.view.block.Position.Y - actor.view.block.Size.Y / 2
-				actor.burrowFrom = Vector3.new(actor.from.X, ground, actor.from.Z)
-				actor.burrowTo = Vector3.new(actor.point.X, foot, actor.point.Z) + actor.normal * 1.2
-			end
-			mound.Transparency = 0
-			local s = smooth(t / riseAt)
-			local at = actor.burrowFrom:Lerp(actor.burrowTo, s)
-			table.insert(moveParts, mound)
-			table.insert(moveFrames, CFrame.new(at - UP * mound.Size.Y * 0.32))
-			if rec.burrow then
-				rec.burrow.att.WorldPosition = at
-			end
-		elseif mound then
-			mound.Transparency = 1
-		end
-		if actor.abortFrom then
-			if t - actor.abortFrom.t > timing.Sink then
-				return false
-			end
-			for _, piece in set.pieces do
-				piece.copy.LocalTransparencyModifier = 1
-			end
-			return true
-		end
-		if t < riseAt then
-			frame = below
-		elseif t < grindAt then
-			if not actor.risen then
-				actor.risen = true
-				for _, piece in set.pieces do
-					piece.copy.LocalTransparencyModifier = 0
-				end
-			end
-			frame = below:Lerp(actor.hitPose, easeOut((t - riseAt) / timing.Rise))
-		elseif t < sinkAt then
-			local u = (t - grindAt) / timing.Grind
-			local strikes = rec.spec.Strikes
-			local index = math.min(strikes, math.floor(u * strikes) + 1)
-			local shift = actor.points[index] - actor.point
-			local jitter = 0.12 * math.sin(t * 70) * actor.scale
-			local spin = CFrame.new(tipAxis.X, 0, tipAxis.Z) * CFrame.Angles(0, t * 16, 0) * CFrame.new(-tipAxis.X, 0, -tipAxis.Z)
-			frame = CFrame.new(shift - actor.dir * jitter) * actor.hitPose * spin
-		elseif t < endAt then
-			frame = actor.hitPose:Lerp(below, smooth((t - sinkAt) / timing.Sink))
-		else
-			return false
-		end
-	end
-	if frame then
-		placePieces(set, frame)
-	end
-	-- the line: from the station's work point to the flying part
-	local beams = rec.beams
-	if beams and beams.line then
-		local from = actor.from
-		local away = lineTo and (lineTo - from).Magnitude > 0.6
-		beams.line.Enabled = away == true
-		if away then
-			beams.a0.WorldPosition = from
-			beams.a1.WorldPosition = lineTo
-		end
-	end
-	return true
-end
-
--- The lamp or mirror: turned towards the block by `s` (0..1); returns the work point's position now.
-local function poseAim(actor, s: number): Vector3?
-	if not actor.aimSet then
-		return if actor.work then actor.work.WorldPosition else actor.from
-	end
-	local rest = actor.aimRest
-	local frame = CFrame.new(rest.Position) * (CFrame.identity:Lerp(actor.aimTurn, smooth(s))) * rest.Rotation
-	placePieces(actor.aimSet, frame)
-	return frame:PointToWorldSpace(actor.workLocal)
-end
-
-local function poseRay(actor, t: number)
-	local rec, kind = actor.rec, actor.rec.spec.Kind
-	local timing = TIMINGS[kind]
-	local beams = rec.beams
-	local k = actor.scale
-	local endAt = actor.duration
-	if actor.aborting and not actor.abortFrom then
-		actor.abortFrom = { t = t }
-	end
-	if actor.abortFrom and actor.abortFrom.t < timing.Aim then
-		return false -- (stopped before it shone: nothing to fade)
-	end
-	local fadeStart = endAt - timing.Fade
-	if actor.abortFrom then
-		-- (straight to the fade)
-		t = math.max(t, fadeStart + (t - actor.abortFrom.t))
-	end
-	if t >= endAt then
-		return false
-	end
-	local aimS = if t < timing.Aim then t / timing.Aim elseif t > fadeStart then 1 - (t - fadeStart) / timing.Fade else 1
-	local from = poseAim(actor, aimS)
-	local fade = if t > fadeStart then (t - fadeStart) / timing.Fade else 0
-	local index = math.clamp(actor.struck, 1, rec.spec.Strikes)
-	local target = actor.points[index]
-	local live = t >= timing.Aim
-	for _, beam in actor.beams do
-		beam.Enabled = live
-	end
-	if not live then
-		return true
-	end
-	local u = t - timing.Aim
-	beams.a0.WorldPosition = from
-	if kind == "Glow" then
-		local grow = math.clamp(u / timing.Rise, 0, 1)
-		beams.a1.WorldPosition = target
-		-- a soft cone of warmth: narrow and faint at the lamp, wide and warm on the ice
-		local pulse = 1 + 0.12 * math.sin(t * 18)
-		beams.wide.Width0, beams.wide.Width1 = 0.6 * k, (1.2 + 2.6 * grow) * k * pulse
-		beams.wide.Transparency = NumberSequence.new(0.88 + 0.12 * fade, 0.5 - 0.1 * grow + 0.5 * fade)
-		local spot = spotPart(rec)
-		actor.spot = spot
-		spot.Color = rec.look.Light or rec.look.Colour
-		local size = (0.4 + 1.4 * grow) * k * (1 - 0.6 * fade)
-		spot.Size = Vector3.new(0.08, size, size)
-		spot.Transparency = 0.25 + 0.75 * fade
-		table.insert(moveParts, spot)
-		table.insert(moveFrames, CFrame.fromMatrix(target + actor.normal * 0.1, actor.normal, if math.abs(actor.normal.Y) > 0.9 then Vector3.xAxis else UP))
-	else -- Beam: a wide glow focusing to a burning point, a bright core
-		local focus = math.clamp(u / timing.Focus, 0, 1)
-		beams.a1.WorldPosition = target
-		beams.wide.Width0, beams.wide.Width1 = 3.6 * k, (3.6 - 2.6 * focus) * k
-		beams.wide.Transparency = NumberSequence.new(0.7 + 0.3 * fade, (0.65 - 0.25 * focus) + 0.35 * fade)
-		local shimmer = 1 + 0.08 * math.sin(t * 37)
-		beams.core.Width0, beams.core.Width1 = 1.1 * k * focus * shimmer, 0.8 * k * focus * shimmer
-		beams.core.Transparency = NumberSequence.new(0.05 + 0.95 * fade)
-		if focus >= 1 then
-			local spot = spotPart(rec)
-			actor.spot = spot
-			spot.Color = rec.look.Light or rec.look.Colour
-			local size = (0.9 + 0.25 * math.sin(t * 31)) * k * (1 - fade)
-			spot.Size = Vector3.new(0.08, size, size)
-			spot.Transparency = 0.1 + 0.9 * fade
-			table.insert(moveParts, spot)
-			table.insert(moveFrames, CFrame.fromMatrix(target + actor.normal * 0.1, actor.normal, if math.abs(actor.normal.Y) > 0.9 then Vector3.xAxis else UP))
-		end
-	end
-	return true
-end
-
-local function poseArc(actor, t: number)
-	local rec = actor.rec
-	local timing = TIMINGS.Arc
-	if actor.aborting and not actor.abortFrom then
-		actor.abortFrom = { t = t }
-	end
-	if t >= actor.duration or (actor.abortFrom and t - actor.abortFrom.t > 0.1) then
-		return false
-	end
-	if not actor.blobs then
-		rec.blobs = rec.blobs or {}
-		actor.blobs = rec.blobs
-		for index = #actor.blobs + 1, timing.Blobs do
-			local blob = newPart("AttackLava", Enum.PartType.Ball)
-			blob.Material = Enum.Material.Neon
-			blob.Transparency = 1
-			actor.blobs[index] = blob
-		end
-		local distance = (actor.point - actor.from).Magnitude
-		actor.apex = math.max(5, distance * 0.35) * (if actor.soft then 0.6 else 1)
-	end
-	-- the jet: one curved Beam along the parabola between its tail and its head (the blobs are droplets on it). The
-	-- arc A + s(B - A) + 4h s(1 - s) up is the quadratic Bezier with control C = mid + 2h up; the piece from s0 to s1 is a
-	-- quadratic too, drawn by the Beam's cubic curve (control points 2/3 of the way to its control).
-	local jet = rec.jet
-	if not jet then
-		local a0, a1 = terrainAttachment("AttackJetFrom"), terrainAttachment("AttackJetTo")
-		local beam = glowBeam(a0, a1, rec.look, "Jet", "BeamGlow")
-		beam.Color = ColorSequence.new(rec.look.Light or rec.look.Colour, rec.look.Colour)
-		beam.LightEmission = 0.2 -- (molten: its colour, not light, so it reads on snow)
-		beam.Segments = 12
-		jet = { a0 = a0, a1 = a1, beam = beam }
-		rec.jet = jet
-	end
-	local head = math.clamp(t / timing.Fly, 0, 1)
-	local tail = math.clamp((t - timing.Spacing * (timing.Blobs - 1)) / timing.Fly, 0, 1)
-	if actor.abortFrom or tail >= head - 0.01 then
-		jet.beam.Enabled = false
-	else
-		local a, b = actor.from, actor.point
-		local c = (a + b) / 2 + UP * 2 * actor.apex
-		local function at(s)
-			return a * ((1 - s) * (1 - s)) + c * (2 * s * (1 - s)) + b * (s * s)
-		end
-		local q0, q1 = at(tail), at(head)
-		local control = q0 + ((c - a) * (1 - tail) + (b - c) * tail) * (head - tail)
-		local p1, p2 = q0 + (control - q0) * (2 / 3), q1 + (control - q1) * (2 / 3)
-		local function frame(position, axis)
-			if axis.Magnitude < 1e-4 then
-				return CFrame.new(position), 0
-			end
-			local x = axis.Unit
-			local y = x:Cross(UP):Cross(x)
-			y = if y.Magnitude > 1e-3 then y.Unit else x:Cross(Vector3.xAxis).Unit
-			return CFrame.fromMatrix(position, x, y), axis.Magnitude
-		end
-		local cf0, size0 = frame(q0, p1 - q0)
-		local cf1, size1 = frame(q1, q1 - p2)
-		jet.a0.CFrame, jet.a1.CFrame = cf0, cf1
-		jet.beam.CurveSize0, jet.beam.CurveSize1 = size0, size1
-		local k = actor.scale
-		jet.beam.Width0, jet.beam.Width1 = 0.75 * k, 1.05 * k
-		jet.beam.Transparency = NumberSequence.new(0.35, 0.05)
-		jet.beam.Enabled = true
-	end
-	for index, blob in actor.blobs do
-		local launchAt = (index - 1) * timing.Spacing
-		local s = (t - launchAt) / timing.Fly
-		if s < 0 or s >= 1 or actor.abortFrom then
-			if s >= 1 and not actor.splashed then
-				actor.splashed = {}
-			end
-			if s >= 1 and actor.splashed and not actor.splashed[index] and index > 1 and actor.mode then
-				actor.splashed[index] = true
-				if not actor.soft then
-					flash(actor.point + actor.normal * 0.2 + (Vector3.new(math.random(), math.random(), math.random()) - Vector3.one * 0.5) * actor.scale,
-						rec.look.Colour, 0.8 * actor.scale, 0.1)
-				end
-			end
-			blob.Transparency = 1
-		else
-			local position = actor.from:Lerp(actor.point, s) + UP * actor.apex * 4 * s * (1 - s)
-			local size = (1.2 - 0.07 * (index - 1)) * actor.scale
-			blob.Size = Vector3.one * size
-			blob.Color = (rec.look.Light or rec.look.Colour):Lerp(rec.look.Colour, s)
-			blob.Transparency = 0
-			table.insert(moveParts, blob)
-			table.insert(moveFrames, CFrame.new(position))
-		end
-	end
-	return true
 end
 
 local function stepActor(actor, dt: number): boolean
@@ -2390,25 +1846,12 @@ local function stepActor(actor, dt: number): boolean
 		strike(actor, actor.struck)
 	end
 	local kind = rec.spec.Kind
-	-- the drill's snow puffs as it burrows (your own plot, full effects)
-	if kind == "Drill" and actor.mode == "Full" then
-		if not rec.burrow then
-			local att = terrainAttachment("AttackBurrow")
-			rec.burrow = { att = att, emitter = makeEmitter(AttackConfig.Particles.Burrow, rec.look, att) }
-			sized(rec.burrow.emitter, AttackConfig.Particles.Burrow, actor.scale)
-		end
-		rec.burrow.emitter.Rate = if t < TIMINGS.Drill.Burrow and not actor.aborting then AttackConfig.Particles.Burrow.Rate else 0
-	end
 	if kind == "Swing" then
 		return poseCrane(actor, t)
 	elseif kind == "Stream" then
 		return poseTurret(actor, t)
-	elseif kind == "Peck" or kind == "Chisel" or kind == "Drill" then
-		return poseMovable(actor, t)
-	elseif kind == "Arc" then
-		return poseArc(actor, t)
 	end
-	return poseRay(actor, t)
+	return AttackMachines.Pose(actor, t)
 end
 
 -- Attach and detach ----------------------------------------------------------------------------------------------------
@@ -2425,19 +1868,7 @@ local function destroyRecord(rec)
 			piece.copy:Destroy()
 		end
 	end
-	for _, set in rec.sets or {} do
-		if set then
-			drop(set)
-		end
-	end
-	for _, set in rec.fenceSets or {} do
-		if set then
-			drop(set)
-		end
-	end
-	if rec.aim then
-		drop(rec.aim)
-	end
+	AttackMachines.Destroy(rec)
 	if rec.crane then
 		local rig = rec.crane
 		rec.occlusion = 0
@@ -2463,13 +1894,10 @@ local function destroyRecord(rec)
 		end
 	end
 	for _, item in { rec.beams and rec.beams.a0, rec.beams and rec.beams.a1, rec.impact and rec.impact.out, rec.impact and rec.impact.up,
-		rec.impact and rec.impact.side, rec.flow and rec.flow.att, rec.burrow and rec.burrow.att, rec.mound, rec.spot, rec.jet and rec.jet.a0, rec.jet and rec.jet.a1 } do
+		rec.impact and rec.impact.side } do
 		if item then
 			item:Destroy()
 		end
-	end
-	for _, blob in rec.blobs or {} do
-		blob:Destroy()
 	end
 end
 
@@ -2569,6 +1997,7 @@ function BuildingAttacks.Step(dt: number)
 	local cameraPos = if camera then camera.CFrame.Position else Vector3.zero
 	local reducedOn = reduced()
 	local measuring = IS_STUDIO and Workspace:GetAttribute("StudioAttacksCost") == true
+	local only = if IS_STUDIO then Workspace:GetAttribute("StudioAttackOnly") else nil -- (Studio: one building's attacks only)
 	for plot, list in plotRecords do
 		local state = plotState(plot, enabled, cameraPos, reducedOn, now)
 		if state.active and not state.wasActive then
@@ -2619,6 +2048,8 @@ function BuildingAttacks.Step(dt: number)
 				if rec.nextAt < now + 0.4 then
 					rec.nextAt = now + 0.4 + math.random() * 0.6
 				end
+			elseif not rec.actor and now >= rec.nextAt and only ~= nil and only ~= (if rec.fence then "Fence" else station.id) then
+				rec.nextAt = now + 0.1 + math.random() * 0.2
 			elseif not rec.actor and now >= rec.nextAt then
 				local soft = view.attrs:GetAttribute("AwaitTap") == true
 				local interval = if rec.fence
