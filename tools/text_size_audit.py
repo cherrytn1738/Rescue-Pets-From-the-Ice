@@ -14,6 +14,12 @@ TextScaled the largest size whose text fits its box (TextService, wrapped if it 
 (whose sizes are already screen pixels: the UIScales don't change them).
 It prints, per screen, the texts under --min (path, size, text), any text that doesn't fit its box (cut off or spilling
 over its neighbours: TextFits, or for TextScaled its minimum size bigger than what fits) and the smallest size seen, and exits non-zero if any are found. StudioScreenSize is cleared at the end.
+
+The screen "Ladder" is the roulette reveal's luck ladder (RouletteView's climb): it plays the climb to ABSOLUTE ZERO!
+(debug LadderClimb, no block breaks) laid out in a phone-sized rectangle (StudioRevealArea: the reveal sizes itself from
+the camera, not StudioScreenSize), pins the reveal's clock on its last rung (StudioRevealAt) and measures every text
+of the reveal (the ladder's seven words, the centre word, "1 in X"); it also counts the ladder's words drawn (all seven
+must show on every phone).
 """
 import argparse, json, os, re, sys, time
 
@@ -109,7 +115,7 @@ MEASURE = r'''
 local TextService = game:GetService("TextService")
 local me = game.Players.LocalPlayer
 local screen = "%SCREEN%"
-local gui = me.PlayerGui:FindFirstChild(if screen == "Hud" then "HUD" else screen .. "Window")
+local gui = me.PlayerGui:FindFirstChild(if screen == "Hud" then "HUD" elseif screen == "Ladder" then "RouletteReveal" else screen .. "Window")
 local limit = %MIN%
 local function shown(item)
 	local node = item
@@ -181,13 +187,45 @@ table.sort(small, function(a, b) return a.Size < b.Size end)
 return game:GetService("HttpService"):JSONEncode({ Small = small, Smallest = if smallest == math.huge then 0 else smallest, Found = gui ~= nil })
 '''
 
+# The luck ladder: the climb to ABSOLUTE ZERO!, its clock pinned on the last rung; -> the ladder's words drawn
+LADDER = r'''
+local me = game.Players.LocalPlayer
+local RS = game:GetService("ReplicatedStorage")
+workspace:SetAttribute("StudioRevealAt", nil)
+-- (the reveal lays itself out from the camera's viewport, not StudioScreenSize: its own switch StudioRevealArea lays the
+-- card, its texts and the ladder out in a phone-sized rectangle, so they are drawn at the phone's pixel sizes)
+local w, h = string.match("%SIZE%", "^(%d+)x(%d+)$")
+workspace:SetAttribute("StudioRevealArea", Rect.new(0, 0, tonumber(w), tonumber(h)))
+task.wait(0.5)
+RS.DebugRequest:InvokeServer("Run", { Action = "LadderClimb", Target = me.UserId, Args = { Rung = "7", Sounds = "Chosen", Reduced = "Off" }, Confirmed = true })
+task.wait(0.3)
+workspace:SetAttribute("StudioRevealAt", 3.5)
+task.wait(0.6)
+local gui = me.PlayerGui:FindFirstChild("RouletteReveal")
+local words = 0
+for _, item in (gui and gui:GetDescendants() or {}) do
+	if item:IsA("TextLabel") and string.match(item.Name, "^Word%d$") and item.Visible and item.AbsoluteSize.X > 2 then
+		words += 1
+	end
+end
+return tostring(words)
+'''
+
+LADDER_END = r'''
+workspace:SetAttribute("StudioRevealAt", nil)
+workspace:SetAttribute("StudioRevealArea", nil)
+return "ok"
+'''
+
 CLEANUP = r'''
+workspace:SetAttribute("StudioRevealAt", nil)
+workspace:SetAttribute("StudioRevealArea", nil)
 workspace:SetAttribute("StudioScreenSize", nil)
 game.Players.LocalPlayer:SetAttribute("TextAuditReady", nil)
 return "cleared"
 '''
 
-SCREENS = ["Hud", "Build", "Upgrades", "Pets", "Book", "Rebirth", "Shop", "Daily", "Codes", "Advent", "Settings", "Luck", "OfflineEarnings"]
+SCREENS = ["Hud", "Build", "Upgrades", "Pets", "Book", "Rebirth", "Shop", "Daily", "Codes", "Advent", "Settings", "Luck", "OfflineEarnings", "Ladder"]
 
 
 def parse(text):
@@ -224,6 +262,14 @@ class Audit:
         """-> [(where, measure result)]"""
         if screen == "Hud":
             return [("HUD", self.measure("Hud", minimum))]
+        if screen == "Ladder":
+            words = (self.luau(LADDER.replace("%SIZE%", self.size)) or "").strip().strip('"')
+            result = self.measure("Ladder", minimum)
+            self.luau(LADDER_END)
+            time.sleep(4)  # (the reveal plays out)
+            if words != "7":
+                result.setdefault("Small", []).append({"Path": "RouletteReveal ladder", "Size": 0, "Text": f"only {words} of the 7 rung words drawn"})
+            return [("the climb's last rung", result)]
         opener = (self.luau(OPENER.replace("%SCREEN%", screen)) or "").strip().strip('"')
         if opener == "NONE":
             return [("no button", {"Small": [], "Smallest": 0, "Found": False})]
@@ -272,6 +318,7 @@ def main():
     try:
         for size in args.size or ["844x390", "667x375"]:
             print(f"== {size} (readable from {args.min:g} px)", flush=True)
+            audit.size = size
             audit.luau(PREPARE.replace("%SIZE%", size))
             time.sleep(1.5)
             for screen in args.screens or SCREENS:
