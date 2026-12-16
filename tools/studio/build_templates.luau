@@ -140,6 +140,15 @@ local function style(p: MeshPart, collide: boolean, fidelity: Enum.CollisionFide
 	p.DoubleSided = false
 end
 
+-- The Wrecking Crane's long boom and what hangs from it: it reaches out over the plot to the ice block, so it never
+-- collides or catches a raycast (the camera's, the taps'), however big it is.
+local FREE_PARTS = { Boom = true, BoomGlow = true, Cable = true, Chain = true, ChainGlow = true, Link = true, LinkGlow = true, Ball = true, BallGlow = true }
+
+local function freePart(name: string): boolean
+	local role = string.match(name, "^WreckingCraneT%d(.+)$")
+	return role ~= nil and FREE_PARTS[role] == true
+end
+
 -- Collision: the base (the biggest footprint standing on the ground) Box-collides; big solid body parts
 -- Hull-collide; trim, glow, working parts and the rest don't collide.
 local function styleStation(parts)
@@ -154,6 +163,8 @@ local function styleStation(parts)
 		local glow = string.sub(p.Name, -4) == "Glow"
 		if p == base then
 			style(p, true, Enum.CollisionFidelity.Box)
+		elseif freePart(p.Name) then
+			style(p, false, Enum.CollisionFidelity.Box)
 		elseif not glow and p.Size.Magnitude > 6 and p.Size.X * p.Size.Y * p.Size.Z > 25 then
 			style(p, true, Enum.CollisionFidelity.Hull)
 		else
@@ -281,7 +292,8 @@ local function buildBuilding(building)
 		local r = root(info.Attachments)
 		r.Parent = model
 		model.PrimaryPart = r
-		local parts, factor = load(stationId, info.Height or info.Size.Y)
+		-- (the import's scale is told by the model's top: the crane's boom reaches above its tier's height)
+		local parts, factor = load(stationId, math.max(info.Height or 0, info.Size.Y))
 		local base = styleStation(parts)
 		for _, p in parts do
 			p.Parent = model
@@ -314,6 +326,9 @@ local function buildBuilding(building)
 		model.WorldPivot = CFrame.identity
 		model:SetAttribute("BuildingId", building.Id)
 		model:SetAttribute("Tier", tier)
+		if info.Height and info.Size.Y > info.Height * 1.15 then
+			model:SetAttribute("BodyHeight", info.Height) -- (the station's own height, under the crane's long boom: its badge)
+		end
 		model.Parent = out
 		buildFar(building, tier, out, parts, factor)
 		if tier == 5 and BuildingConfig.DarkTowers and BuildingConfig.DarkTowers[building.Id] then

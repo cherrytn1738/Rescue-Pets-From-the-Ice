@@ -617,7 +617,10 @@ local function realStation(source: Model, upgrades, faded: boolean): Model
 				d:Destroy() -- (a dark tower's glow: build_templates' styleDarkTower)
 			end
 		end
-		model:ScaleTo(BuildingConfig.FadedScale)
+		local scale = BuildingConfig.FadedScaleOf(model:GetAttribute("BuildingId"))
+		if scale ~= 1 then
+			model:ScaleTo(scale)
+		end
 	end
 	return model
 end
@@ -740,9 +743,10 @@ function PlotService.RefreshBuildings(player: Player, data)
 				station.Parent = folder
 				setLookOwner(station, player, true)
 			end
-			height = source:GetExtentsSize().Y * (if faded then BuildingConfig.FadedScale else 1)
+			-- (a template whose long arm reaches above it, the Wrecking Crane's boom, carries its own BodyHeight)
+			height = (source:GetAttribute("BodyHeight") or source:GetExtentsSize().Y) * (if faded then BuildingConfig.FadedScaleOf(building.Id) else 1)
 		else
-			local size = standInSize(building, order, owned) * (if faded then BuildingConfig.FadedScale else 1)
+			local size = standInSize(building, order, owned) * (if faded then BuildingConfig.FadedScaleOf(building.Id) else 1)
 			if not station then
 				station = part(folder, building.Id, size, CFrame.identity, STAND_IN_COLOURS[building.Id], Enum.Material.SmoothPlastic)
 				station.CanCollide = false

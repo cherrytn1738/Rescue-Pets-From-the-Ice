@@ -28,6 +28,13 @@ BuildingConfig.Tiers = {
 BuildingConfig.MasterworkBonus = 0.10 -- +10% damage at detail level 10
 BuildingConfig.MaxDetailLevel = 10
 BuildingConfig.FadedScale = 0.6 -- an older station once the next building up is owned
+-- Stations that keep their full size when they fade (they still dim): the Wrecking Crane's long boom reaches from its pad
+-- to the ice block, and a shrunk one would stop far short of it.
+BuildingConfig.FullSizeWhenFaded = { WreckingCrane = true }
+
+function BuildingConfig.FadedScaleOf(buildingId: string): number
+	return if BuildingConfig.FullSizeWhenFaded[buildingId] then 1 else BuildingConfig.FadedScale
+end
 -- How tall each tier stands, in studs to the top of the model, by where its pad is (docs/GAME_DESIGN.md,
 -- "Height grows fast with each tier"). The Blender pipeline grows every tier to these
 -- (tools/blender/buildings/heights.py); a tier without the room for it stops short (BuildingModels' Height).

@@ -402,7 +402,7 @@ end
 
 local function slotTop(slot): Vector3
 	local model = BuildingModels.Buildings[slot.id] and BuildingModels.Buildings[slot.id][slot.tier]
-	local height = (model and model.Height or 10) * (if slot.faded then BuildingConfig.FadedScale else 1)
+	local height = (model and model.Height or 10) * (if slot.faded then BuildingConfig.FadedScaleOf(slot.id) else 1)
 	return slot.pivot.Position + Vector3.new(0, height, 0)
 end
 
@@ -458,7 +458,9 @@ local function updateSlot(slot)
 		local copy = slot.template:Clone()
 		copy:PivotTo(slot.pivot) -- (the template's pivot is the pad centre, like the station's)
 		if slot.faded then -- (shrunk, its glow plain, like PlotService's faded station)
-			copy:ScaleTo(BuildingConfig.FadedScale)
+			if BuildingConfig.FadedScaleOf(slot.id) ~= 1 then
+				copy:ScaleTo(BuildingConfig.FadedScaleOf(slot.id))
+			end
 			for _, part in copy:GetDescendants() do
 				if part:IsA("BasePart") and part.Material == Enum.Material.Neon then
 					part.Material = Enum.Material.SmoothPlastic
