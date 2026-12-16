@@ -204,7 +204,7 @@ return function(sources)
 	-- Normal block), VariantRules.OneIn; and its clover (luck raised the creature, or a variant or a Rare+ title with luck)
 	local function finalFor(kind, layer, luck, creatureId, variant, title)
 		local creature = CreatureConfig.Get(creatureId)
-		local args = { Layer = layer, Rarity = creature.Rarity, Luck = luck }
+		local args = { Layer = layer, Rarity = creature.Rarity, Luck = luck, CreatureId = creatureId }
 		if kind == "MythicBlock" then
 			args.Odds = mythicOdds
 		elseif kind == "Present" then

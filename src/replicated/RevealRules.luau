@@ -11,7 +11,8 @@ rarity that roll could pick).
   - "Present": the Present Block's own odds (EventRules.PresentChance: the present's chance x the creature's share).
 
   RevealRules.Chance(kind, args) -> number in (0, 1], or nil
-      args: { Layer = number, Rarity = string, Luck = number?, Odds = Mythic Block odds, Chance = a Present's chance }
+      args: { Layer = number, Rarity = string, Luck = number?, Odds = Mythic Block odds, Chance = a Present's chance,
+              CreatureId = the creature (ResultChance's title odds for it: TitleRules.Odds) }
   RevealRules.OneIn(chance) -> number   1 / chance, rounded sensibly (RevealRules.Round)
   RevealRules.Round(x) -> number         under 100: the nearest whole number (at least 1); under 1,000: the nearest 10;
                                          under 10,000: the nearest 100; then the nearest 1,000
@@ -163,7 +164,7 @@ function RevealRules.ResultChance(kind: string, args, variant: string?, variantL
 	local chance = creatureChance * VariantRules.Chance(VariantRules.IdOf(variant), variantLuck)
 	if title ~= nil then
 		local TitleRules = require(ReplicatedStorage.TitleRules)
-		chance *= TitleRules.Chance(title, variantLuck)
+		chance *= TitleRules.Chance(title, variantLuck, args.CreatureId) -- (for that creature: no title repeats its name)
 	end
 	return chance
 end

@@ -221,15 +221,15 @@ end
 local function candidate(entry, variantId: string, titleId: string?, luck: number)
 	local chance = entry.Chance * VariantRules.Chance(variantId, luck)
 	if titleId ~= nil then
-		chance *= TitleRules.Chance(titleId, luck)
+		chance *= TitleRules.Chance(titleId, luck, entry.Id)
 	end
 	return { CreatureId = entry.Id, Variant = variantId, Title = titleId, OneIn = VariantRules.OneIn(chance),
 		Lucky = RevealRules.Lucky(entry.Helped, variantId, titleId, luck) }
 end
 
 -- a title rolled like the real roll's: weighted by the title table, with the roll's luck (most are Common)
-local function rollTitle(random, luck: number): string
-	return TitleRules.Roll(random(), luck)
+local function rollTitle(random, luck: number, creatureId: string): string
+	return TitleRules.Roll(random(), luck, creatureId)
 end
 
 function RouletteRules.Candidates(args)
@@ -264,7 +264,7 @@ function RouletteRules.Candidates(args)
 				if random() < tune.VariantShare then
 					variantId = VARIANT_LIST[pick(variantWeights, random())].Id
 				end
-				made = candidate(entry, variantId, rollTitle(random, luck), luck)
+				made = candidate(entry, variantId, rollTitle(random, luck, entry.Id), luck)
 				if not same(made, list[i - 1]) and not (i == count - 1 and made.CreatureId == result.CreatureId) then
 					break
 				end
@@ -282,7 +282,8 @@ function RouletteRules.Candidates(args)
 			end
 			if #rarer > 0 then
 				-- (its creature is rarer; its title is rolled like any other step's, never forced to a rare one)
-				list[count - 1] = candidate(rarer[math.floor(random() * #rarer) + 1], "Normal", rollTitle(random, luck), luck)
+				local picked = rarer[math.floor(random() * #rarer) + 1]
+				list[count - 1] = candidate(picked, "Normal", rollTitle(random, luck, picked.Id), luck)
 			end
 		end
 	end
@@ -366,7 +367,8 @@ function RouletteRules.GrandCandidates(args)
 	local luck = args.VariantLuck or 1
 	local tease
 	if #same > 0 then
-		tease = candidate(same[math.floor(random() * #same) + 1], "Normal", rollTitle(random, luck), luck)
+		local picked = same[math.floor(random() * #same) + 1]
+		tease = candidate(picked, "Normal", rollTitle(random, luck, picked.Id), luck)
 	else
 		local own = nil
 		for _, entry in args.Chances or {} do
@@ -374,7 +376,7 @@ function RouletteRules.GrandCandidates(args)
 				own = entry
 			end
 		end
-		tease = if own then candidate(own, "Normal", rollTitle(random, luck), luck)
+		tease = if own then candidate(own, "Normal", rollTitle(random, luck, own.Id), luck)
 			else { CreatureId = result.CreatureId, Variant = "Normal", Title = list[count].Title, OneIn = list[count].OneIn, Lucky = list[count].Lucky }
 	end
 	list[count - 2] = tease
@@ -390,7 +392,8 @@ function RouletteRules.GrandCandidates(args)
 				table.insert(best, entry)
 			end
 		end
-		list[count - 1] = candidate(best[math.floor(random() * #best) + 1], "Normal", rollTitle(random, luck), luck)
+		local picked = best[math.floor(random() * #best) + 1]
+		list[count - 1] = candidate(picked, "Normal", rollTitle(random, luck, picked.Id), luck)
 	end
 	return list
 end

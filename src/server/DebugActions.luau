@@ -561,7 +561,7 @@ local ACTIONS = {
 		},
 		Run = function(target, args)
 			dataOf(target)
-			local title = if args.Title == "Roll" then TitleRules.Roll(math.random()) else TitleRules.IdOf(args.Title)
+			local title = if args.Title == "Roll" then TitleRules.Roll(math.random(), 1, args.Creature) else TitleRules.IdOf(args.Title)
 			if not PetService.Give(target, args.Creature, args.Golden == "On", args.Variant, title) then
 				fail("No room (too many pets, none that can make room)")
 			end
@@ -607,17 +607,17 @@ local ACTIONS = {
 			local layer = LayerConfig.LayerForLevel(data.BlockLevel, data.MaxLayerOpened)
 			local layerNumber = math.max(layer.Number, creature.FirstLayer or 1)
 			local luck = if args.Luck == "On" then 2.5 else 1
-			local title = if args.Title == "Roll" then TitleRules.Roll(math.random(), luck) else TitleRules.IdOf(args.Title)
+			local title = if args.Title == "Roll" then TitleRules.Roll(math.random(), luck, creature.Id) else TitleRules.IdOf(args.Title)
 			local oneIn, exactOneIn
 			if args.Rung == "Real" then
-				local rollArgs = { Layer = layerNumber, Rarity = creature.Rarity, Luck = luck }
+				local rollArgs = { Layer = layerNumber, Rarity = creature.Rarity, Luck = luck, CreatureId = creature.Id }
 				oneIn = TitleRules.ExcitementOneIn(VariantRules.OneIn(RevealRules.ResultChance("Normal", rollArgs, args.Variant, luck)), title, luck)
 				exactOneIn = VariantRules.OneIn(RevealRules.ResultChance("Normal", rollArgs, args.Variant, luck, title))
 			else
 				-- a number on that rung (1.7 times its threshold; rung 0: 1 in 5)
 				local rung = RouletteConfig.Ladder[tonumber(args.Rung) or 0]
 				oneIn = VariantRules.OneIn(1 / (if rung then rung.From * 1.7 else 5))
-				exactOneIn = if title then VariantRules.OneIn(1 / oneIn * TitleRules.Chance(title, luck)) else oneIn
+				exactOneIn = if title then VariantRules.OneIn(1 / oneIn * TitleRules.Chance(title, luck, creature.Id)) else oneIn
 			end
 			local guaranteed = args.Guaranteed == "On"
 			if guaranteed then -- (as IceBlockService sends it: the variant's own odds for the rules, nothing shown)

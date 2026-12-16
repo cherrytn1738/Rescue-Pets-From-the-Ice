@@ -163,7 +163,7 @@ end
 -- -> the creature x variant "1 in X" (what the reveal's rules use), whether luck helped, and the exact result's
 -- (creature x variant x title: what every player sees) when a title is given
 local function oneInFor(kind: string, creature, layerNumber: number, luck: number, variant: string?, title: string?): (number?, boolean, number?)
-	local args = { Layer = layerNumber, Rarity = creature.Rarity, Luck = luck }
+	local args = { Layer = layerNumber, Rarity = creature.Rarity, Luck = luck, CreatureId = creature.Id }
 	if kind == "MythicBlock" then
 		local product = MonetizationConfig.GetProduct("MythicBlock")
 		args.Odds = product and product.Odds
@@ -270,7 +270,7 @@ local function rollBlock(player: Player, data, quiet: boolean?)
 	-- then the title: one roll, luck on the Rare, Epic and Mythic titles like the variants (TitleRules), every kind of block
 	local title = titleOverride[player]
 	titleOverride[player] = nil
-	title = title or TitleRules.Roll(VariantRules.Precise(random:NextNumber(), random:NextNumber()), variantLuck(kind, rolledLuck))
+	title = title or TitleRules.Roll(VariantRules.Precise(random:NextNumber(), random:NextNumber()), variantLuck(kind, rolledLuck), creature.Id)
 	local oneIn, oneInLucky, exactOneIn = oneInFor(kind, creature, layer.Number, rolledLuck, variant, title)
 	data.CurrentBlock = {
 		Variant = if variant ~= "Normal" then variant else nil,

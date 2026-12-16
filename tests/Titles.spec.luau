@@ -183,5 +183,62 @@ return function(sources)
 	check(group and #group == 5, "five Seal Pups with different titles (and none) combine")
 	check(PetRules.GoldenReady(five)[PetRules.KindOf(five[1])] ~= nil, "...and the Golden ready nudge counts them")
 
+	-- No title repeats a word of its creature's name ("Snowy Snowy Owlet"): the roll skips it, its tier's other titles
+	-- share its odds (each tier keeps its listed total) and the "1 in X" is that creature's exact odds ------------------
+	local everyCreature = {}
+	for _, creature in CreatureConfig.Creatures do
+		table.insert(everyCreature, creature)
+	end
+	for _, creature in CreatureConfig.HolidayCreatures or {} do
+		table.insert(everyCreature, creature)
+	end
+	local excludedSomewhere = 0
+	for _, creature in everyCreature do
+		local words = {}
+		for word in string.gmatch(string.lower(creature.Name), "%a+") do
+			words[word] = true
+		end
+		for _, luck in { 1, 2.5, LuckConfig.Cap } do
+			local total, byTier, plainByTier = 0, {}, {}
+			for _, entry in T.Odds(luck, creature.Id) do
+				check(not words[string.lower(entry.Id)], `{creature.Name}: never "{entry.Id}" (a word of its name)`)
+				check(entry.Chance > 0, `{creature.Name}: {entry.Id} can roll`)
+				total += entry.Chance
+				local tier = T.TierOf(entry.Id).Id
+				byTier[tier] = (byTier[tier] or 0) + entry.Chance
+			end
+			for _, entry in T.Odds(luck) do
+				local tier = T.TierOf(entry.Id).Id
+				plainByTier[tier] = (plainByTier[tier] or 0) + entry.Chance
+			end
+			check(near(total, 1, 1e-9), `{creature.Name} at x{luck}: its titles add up to 100%`)
+			for tier, chance in plainByTier do
+				check(near(byTier[tier] or 0, chance, 1e-12), `{creature.Name} at x{luck}: the {tier} titles keep their listed total`)
+			end
+			for _, title in Config.Titles do
+				if words[string.lower(title.Id)] then
+					excludedSomewhere += 1
+					check(T.Excluded(title.Id, creature.Id) and T.Chance(title.Id, luck, creature.Id) == 0, `{creature.Name}: "{title.Id}" excluded`)
+				end
+			end
+		end
+		-- the roll, across its whole range, never lands on a name word
+		for i = 0, 2000 do
+			local u = (i / 2001) ^ 3 -- (dense near 0, where the rare titles are)
+			local rolled = T.Roll(u, 2.5, creature.Id)
+			check(not words[string.lower(rolled)], `{creature.Name}: rolled "{rolled}"`)
+		end
+		-- the exact "1 in X" uses that creature's title odds
+		local args = { Layer = math.max(creature.FirstLayer or 1, 1), Rarity = creature.Rarity, Luck = 1, CreatureId = creature.Id }
+		local first = T.Odds(1, creature.Id)[1]
+		local base = Reveal.Chance("Normal", args)
+		if base then
+			check(Reveal.ResultChance("Normal", args, "Normal", 1, first.Id) == base * V.Chance("Normal", 1) * first.Chance,
+				`{creature.Name}: the exact odds use its own title odds`)
+		end
+	end
+	check(excludedSomewhere > 0, "the rule matters: some creature has a title word in its name (the Snowy Owlet)")
+	check(T.Excluded("Snowy", "SnowyOwlet") and not T.Excluded("Snowy", "SnowBunny"), "Snowy: excluded for the Snowy Owlet only")
+
 	return passed
 end

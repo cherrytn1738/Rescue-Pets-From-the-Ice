@@ -7,11 +7,16 @@ window's TITLES tab, the Pets window) and the specs.
   IdOf(id) -> string?                a saved Title field cleaned: a known id, else nil (no title)
   TierOf(id) -> tier?                its tier's entry (TitleConfig.Tiers)
   Tier(id) -> number                 0 no title, 1 Common .. 4 Mythic
-  Odds(luck) -> { { Id, Chance } }   every title's chance (0-1): Rare and up times luck (1 to the cap), the Common titles
-                                     sharing the rest equally (never below 0); adds up to 1
-  Chance(id, luck) -> number         one title's chance
+  Odds(luck, creatureId?) -> { { Id, Chance } }   every title's chance (0-1): Rare and up times luck (1 to the cap), the
+                                     Common titles sharing the rest equally (never below 0); adds up to 1. With a
+                                     creature: a title that is already a word of its name ("Snowy" for the Snowy Owlet)
+                                     is left out and its tier's other titles share its odds, so each tier keeps its listed
+                                     total (Excluded)
+  Excluded(id, creatureId) -> boolean   that title repeats a word of the creature's name
+  Chance(id, luck, creatureId?) -> number   one title's chance (for that creature: 0 for an excluded title)
   TierOdds(luck) -> { { Id, Name, Count, Chance, Each } }   per tier: its titles, their chance in all and each one's
-  Roll(u, luck) -> id                the title for a uniform roll u in [0, 1) (VariantRules.Precise for enough digits)
+  Roll(u, luck, creatureId?) -> id   the title for a uniform roll u in [0, 1) (VariantRules.Precise for enough digits),
+                                     never one of the creature's name words
   Protected(id) -> boolean           kept from make-room and "Delete all below" (TitleConfig.ProtectedFrom up)
   Announced(id) -> boolean           the whole server hears it, and it climbs the ladder by its own odds (AnnounceFrom)
   Analytics(id) -> boolean           the custom event TitleRolled (AnalyticsFrom up)
@@ -22,6 +27,7 @@ window's TITLES tab, the Pets window) and the specs.
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local CreatureConfig = require(ReplicatedStorage.CreatureConfig)
 local LuckConfig = require(ReplicatedStorage.LuckConfig)
 local TitleConfig = require(ReplicatedStorage.TitleConfig)
 local VariantRules = require(ReplicatedStorage.VariantRules)
@@ -58,28 +64,61 @@ function TitleRules.Tier(id): number
 	return if tier then tier.Tier else 0
 end
 
-local commonCount = 0
-for _, title in TitleConfig.Titles do
-	if not tierById[title.Tier].OneIn then
-		commonCount += 1
+-- the words of a creature's name, lower case ({ snowy = true, owlet = true })
+local nameWords = {}
+local function wordsOf(creatureId: string?)
+	if type(creatureId) ~= "string" then
+		return nil
 	end
+	local words = nameWords[creatureId]
+	if not words then
+		local creature = CreatureConfig.Get(creatureId)
+		words = {}
+		for word in string.gmatch(string.lower(creature and creature.Name or ""), "%a+") do
+			words[word] = true
+		end
+		nameWords[creatureId] = words
+	end
+	return words
 end
 
-function TitleRules.Odds(luck: number?)
+function TitleRules.Excluded(id: string?, creatureId: string?): boolean
+	local words = wordsOf(creatureId)
+	return words ~= nil and type(id) == "string" and words[string.lower(id)] == true
+end
+
+function TitleRules.Odds(luck: number?, creatureId: string?)
 	local L = luckOf(luck)
-	local list, rare = {}, 0
+	local words = wordsOf(creatureId)
+	local function allowed(title)
+		return not (words and words[string.lower(title.Id)])
+	end
+	-- each rare tier keeps its listed total (its titles' count x L / OneIn), shared by its allowed titles
+	local tierTotal, tierAllowed = {}, {}
+	local commonAllowed = 0
 	for _, title in TitleConfig.Titles do
 		local oneIn = tierById[title.Tier].OneIn
 		if oneIn then
-			local chance = L / oneIn
+			tierTotal[title.Tier] = (tierTotal[title.Tier] or 0) + L / oneIn
+			if allowed(title) then
+				tierAllowed[title.Tier] = (tierAllowed[title.Tier] or 0) + 1
+			end
+		elseif allowed(title) then
+			commonAllowed += 1
+		end
+	end
+	local list, rare = {}, 0
+	for _, title in TitleConfig.Titles do
+		if tierById[title.Tier].OneIn and allowed(title) then
+			local chance = tierTotal[title.Tier] / tierAllowed[title.Tier]
 			rare += chance
 			table.insert(list, { Id = title.Id, Chance = chance })
 		end
 	end
-	local each = math.max(0, 1 - rare) / commonCount
+	local each = math.max(0, 1 - rare) / math.max(1, commonAllowed)
 	local out = {}
 	for _, title in TitleConfig.Titles do
-		if not tierById[title.Tier].OneIn then
+		if not tierById[title.Tier].OneIn and allowed(title) then
 			table.insert(out, { Id = title.Id, Chance = each })
 		end
 	end
@@ -89,8 +128,8 @@ function TitleRules.Odds(luck: number?)
 	return out
 end
 
-function TitleRules.Chance(id: string?, luck: number?): number
-	for _, entry in TitleRules.Odds(luck) do
+function TitleRules.Chance(id: string?, luck: number?, creatureId: string?): number
+	for _, entry in TitleRules.Odds(luck, creatureId) do
 		if entry.Id == id then
 			return entry.Chance
 		end
@@ -119,9 +158,9 @@ function TitleRules.TierOdds(luck: number?)
 	return out
 end
 
-function TitleRules.Roll(u: number, luck: number?): string
+function TitleRules.Roll(u: number, luck: number?, creatureId: string?): string
 	-- the rarest at the bottom of the range: u near 0 is a Mythic title, the rest is spread over the Common ones
-	local odds = TitleRules.Odds(luck)
+	local odds = TitleRules.Odds(luck, creatureId)
 	local at = 0
 	for index = #odds, 1, -1 do
 		at += odds[index].Chance
