@@ -178,8 +178,7 @@ local function oneInFor(kind: string, creature, layerNumber: number, luck: numbe
 	local id = VariantRules.IdOf(variant)
 	local chance = RevealRules.ResultChance(kind, args, id, variantLuck(kind, luck))
 	local oneIn = VariantRules.OneIn(chance)
-	local helped = RevealRules.LuckHelped(kind, creature.Rarity, luck) or (id ~= "Normal" and variantLuck(kind, luck) > 1 + 1e-9)
-		or (TitleRules.Tier(title) >= 2 and variantLuck(kind, luck) > 1 + 1e-9)
+	local helped = RevealRules.Lucky(RevealRules.LuckHelped(kind, creature.Rarity, luck), id, title, variantLuck(kind, luck))
 	local exact = if title then VariantRules.OneIn(RevealRules.ResultChance(kind, args, id, variantLuck(kind, luck), title)) else nil
 	return oneIn, oneIn ~= nil and helped, exact
 end

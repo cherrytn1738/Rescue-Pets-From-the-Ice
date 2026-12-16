@@ -9,14 +9,23 @@ Shared by the client (RescueReveal) and the specs.
   StepCount(tier) -> number           the roulette's steps: Steps.Min for no rung .. Steps.Max at the top
   Gaps(count, tier) -> { number }     the time from each step to the next (count - 1 of them), slowing down (ease-out)
   Timeline(tier, count?) -> { ... }   when everything happens (seconds from the start), the total in End
-  CreatureChances(kind, layer, luck) -> { { Id, Rarity, Chance } }   every creature the roll could have given, and its
-                                      real chance (RevealRules.Chance split per creature): "Normal" with luck,
-                                      "MythicBlock" the Mythic Block's odds, otherwise ("Present", "Guarantee") the
-                                      layer's odds without luck ("Guarantee": only the guarantee's rarity and rarer,
-                                      CreatureConfig.FirstRunGuarantee, since nothing else could have come out)
-  Candidates(args) -> { { CreatureId, Variant, OneIn } }   the roulette's steps, the last one the real result.
-                                      args: { Chances, VariantLuck, Result = { CreatureId, Variant, OneIn }, Count,
-                                      Random = function() -> [0, 1) }
+  CreatureChances(kind, layer, luck) -> { { Id, Rarity, Chance, Helped } }   every creature the roll could have given,
+                                      its real chance (RevealRules.Chance, as the final reveal works it out) and whether
+                                      luck raised it (RevealRules.LuckHelped): "Normal" with luck, "MythicBlock" the
+                                      Mythic Block's odds, "Present" the Present Block's own pool and odds
+                                      (EventRules.PresentChance), "Guarantee" the layer's odds without luck (only the
+                                      guarantee's rarity and rarer, CreatureConfig.FirstRunGuarantee, since nothing else
+                                      could have come out)
+  Candidates(args) -> { { CreatureId, Variant, Title, OneIn, Lucky } }   the roulette's steps, the last one the real
+                                      result. Each step gets a title rolled like the real roll's (TitleRules.Roll with
+                                      the roll's luck), and its "1 in X" is creature x variant x title worked out as the
+                                      final reveal's (RevealRules.ResultChance, VariantRules.OneIn), its clover by
+                                      RevealRules.Lucky. args: { Chances, VariantLuck, Result = { CreatureId, Variant,
+                                      Title, OneIn, Lucky }, Count, Random = function() -> [0, 1) }
+  Shown(step, guaranteed) -> { Text, Title, TitleTier, Clover }   what a step shows over its silhouette: its "1 in X"
+                                      (RevealRules.Label: the same rounding and format as the final reveal), its title
+                                      word and tier (1 Common .. 4 Mythic) and the clover; a guaranteed reveal (the first
+                                      run's guaranteed Rare) none of them
   Grand(rarity) -> "Legendary" | "Mythic" | nil   the grand reveal's kind (RouletteConfig.Grand)
   GrandTimeline(kind, tier) -> { ... }   the grand reveal's moments: Break, Pulses, Steps (the last three: the tease, the
                                       near miss, the final press), Tease, NearMiss, Landed, Slam, Rungs (none below the
@@ -29,10 +38,13 @@ Shared by the client (RescueReveal) and the specs.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CreatureConfig = require(ReplicatedStorage.CreatureConfig)
+local EventConfig = require(ReplicatedStorage.EventConfig)
+local EventRules = require(ReplicatedStorage.EventRules)
 local LayerConfig = require(ReplicatedStorage.LayerConfig)
 local MonetizationConfig = require(ReplicatedStorage.MonetizationConfig)
 local RevealRules = require(ReplicatedStorage.RevealRules)
 local RouletteConfig = require(ReplicatedStorage.RouletteConfig)
+local TitleRules = require(ReplicatedStorage.TitleRules)
 local VariantConfig = require(ReplicatedStorage.VariantConfig)
 local VariantRules = require(ReplicatedStorage.VariantRules)
 
@@ -150,7 +162,18 @@ function RouletteRules.CreatureChances(kind: string, layerNumber: number?, luck:
 		for _, creature in CreatureConfig.Creatures do
 			local chance = RevealRules.Chance("MythicBlock", { Rarity = creature.Rarity, Odds = product and product.Odds })
 			if chance then
-				table.insert(out, { Id = creature.Id, Rarity = creature.Rarity, Chance = chance })
+				table.insert(out, { Id = creature.Id, Rarity = creature.Rarity, Chance = chance, Helped = false })
+			end
+		end
+		return out
+	end
+	if kind == "Present" then
+		-- the Present Block's own pool and odds (the holiday creatures), as its reveal works them out
+		for _, entry in EventRules.PresentChance(EventConfig.Christmas, layerNumber or 1, CreatureConfig) do
+			local creature = CreatureConfig.Get(entry.Id)
+			local chance = RevealRules.Chance("Present", { Chance = entry.Chance })
+			if creature and chance then
+				table.insert(out, { Id = creature.Id, Rarity = creature.Rarity, Chance = chance, Helped = false })
 			end
 		end
 		return out
@@ -162,7 +185,8 @@ function RouletteRules.CreatureChances(kind: string, layerNumber: number?, luck:
 		args.Rarity = creature.Rarity
 		local chance = RevealRules.Chance("Normal", args)
 		if chance and (ORDER[creature.Rarity] or 0) >= lowest and countIn(CreatureConfig.PoolForLayer(layer.Number), creature.Rarity) > 0 then
-			table.insert(out, { Id = creature.Id, Rarity = creature.Rarity, Chance = chance })
+			table.insert(out, { Id = creature.Id, Rarity = creature.Rarity, Chance = chance,
+				Helped = RevealRules.LuckHelped(kind, creature.Rarity, luck) })
 		end
 	end
 	return out
@@ -191,6 +215,23 @@ for _, variant in VariantConfig.Variants do
 	end
 end
 
+-- One step: a creature from the roll's pool (its CreatureChances entry), a variant and a title. Its "1 in X" is worked
+-- out exactly as the final reveal's (RevealRules.ResultChance: the creature's chance x the variant's x the title's, the
+-- roll's luck on both; VariantRules.OneIn), and its clover by the same rule (RevealRules.Lucky).
+local function candidate(entry, variantId: string, titleId: string?, luck: number)
+	local chance = entry.Chance * VariantRules.Chance(variantId, luck)
+	if titleId ~= nil then
+		chance *= TitleRules.Chance(titleId, luck)
+	end
+	return { CreatureId = entry.Id, Variant = variantId, Title = titleId, OneIn = VariantRules.OneIn(chance),
+		Lucky = RevealRules.Lucky(entry.Helped, variantId, titleId, luck) }
+end
+
+-- a title rolled like the real roll's: weighted by the title table, with the roll's luck (most are Common)
+local function rollTitle(random, luck: number): string
+	return TitleRules.Roll(random(), luck)
+end
+
 function RouletteRules.Candidates(args)
 	local random = args.Random
 	local chances = args.Chances or {}
@@ -206,13 +247,9 @@ function RouletteRules.Candidates(args)
 	for i, variant in VARIANT_LIST do
 		variantWeights[i] = (1 / VariantRules.Chance(variant.Id, luck)) ^ -tune.VariantFlatten
 	end
-	local chanceOf = {}
+	local entryOf = {}
 	for _, entry in chances do
-		chanceOf[entry.Id] = entry.Chance
-	end
-	local function candidate(entry, variantId: string)
-		local chance = entry.Chance * VariantRules.Chance(variantId, luck)
-		return { CreatureId = entry.Id, Variant = variantId, OneIn = VariantRules.OneIn(chance) }
+		entryOf[entry.Id] = entry
 	end
 	local function same(a, b): boolean
 		return a ~= nil and b ~= nil and a.CreatureId == b.CreatureId and a.Variant == b.Variant
@@ -227,7 +264,7 @@ function RouletteRules.Candidates(args)
 				if random() < tune.VariantShare then
 					variantId = VARIANT_LIST[pick(variantWeights, random())].Id
 				end
-				made = candidate(entry, variantId)
+				made = candidate(entry, variantId, rollTitle(random, luck), luck)
 				if not same(made, list[i - 1]) and not (i == count - 1 and made.CreatureId == result.CreatureId) then
 					break
 				end
@@ -244,18 +281,38 @@ function RouletteRules.Candidates(args)
 				end
 			end
 			if #rarer > 0 then
-				list[count - 1] = candidate(rarer[math.floor(random() * #rarer) + 1], "Normal")
+				-- (its creature is rarer; its title is rolled like any other step's, never forced to a rare one)
+				list[count - 1] = candidate(rarer[math.floor(random() * #rarer) + 1], "Normal", rollTitle(random, luck), luck)
 			end
 		end
 	end
-	-- the landing: the real result, with the server's own "1 in X"
+	-- the landing: the real result with its real title, and the server's own "1 in X" (the final reveal's number)
 	local variantId = VariantRules.IdOf(result.Variant)
-	local oneIn = result.OneIn
-	if oneIn == nil and chanceOf[result.CreatureId] then
-		oneIn = VariantRules.OneIn(chanceOf[result.CreatureId] * VariantRules.Chance(variantId, luck))
+	local titleId = TitleRules.IdOf(result.Title)
+	local landing = { CreatureId = result.CreatureId, Variant = variantId, Title = titleId, OneIn = result.OneIn,
+		Lucky = result.Lucky == true, Result = true }
+	if landing.OneIn == nil and entryOf[result.CreatureId] then
+		local worked = candidate(entryOf[result.CreatureId], variantId, titleId, luck)
+		landing.OneIn = worked.OneIn
+		if result.Lucky == nil then
+			landing.Lucky = worked.Lucky
+		end
 	end
-	table.insert(list, { CreatureId = result.CreatureId, Variant = variantId, OneIn = oneIn, Result = true })
+	table.insert(list, landing)
 	return list
+end
+
+function RouletteRules.Shown(step, guaranteed: boolean?)
+	if guaranteed then
+		return { Text = "", Title = nil, TitleTier = 0, Clover = false }
+	end
+	local title = TitleRules.Get(step.Title)
+	return {
+		Text = (RevealRules.Label(step.OneIn, false)),
+		Title = if title then title.Id else nil,
+		TitleTier = TitleRules.Tier(step.Title),
+		Clover = step.Lucky == true and step.OneIn ~= nil,
+	}
 end
 
 function RouletteRules.GrandTimeline(kind: string, tier: number)
@@ -306,12 +363,19 @@ function RouletteRules.GrandCandidates(args)
 		end
 	end
 	local random = args.Random
+	local luck = args.VariantLuck or 1
 	local tease
 	if #same > 0 then
-		local entry = same[math.floor(random() * #same) + 1]
-		tease = { CreatureId = entry.Id, Variant = "Normal", OneIn = VariantRules.OneIn(entry.Chance) }
+		tease = candidate(same[math.floor(random() * #same) + 1], "Normal", rollTitle(random, luck), luck)
 	else
-		tease = { CreatureId = result.CreatureId, Variant = "Normal", OneIn = list[count].OneIn }
+		local own = nil
+		for _, entry in args.Chances or {} do
+			if entry.Id == result.CreatureId then
+				own = entry
+			end
+		end
+		tease = if own then candidate(own, "Normal", rollTitle(random, luck), luck)
+			else { CreatureId = result.CreatureId, Variant = "Normal", Title = list[count].Title, OneIn = list[count].OneIn, Lucky = list[count].Lucky }
 	end
 	list[count - 2] = tease
 	if #lesser > 0 then
@@ -326,8 +390,7 @@ function RouletteRules.GrandCandidates(args)
 				table.insert(best, entry)
 			end
 		end
-		local entry = best[math.floor(random() * #best) + 1]
-		list[count - 1] = { CreatureId = entry.Id, Variant = "Normal", OneIn = VariantRules.OneIn(entry.Chance) }
+		list[count - 1] = candidate(best[math.floor(random() * #best) + 1], "Normal", rollTitle(random, luck), luck)
 	end
 	return list
 end

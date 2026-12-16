@@ -16,7 +16,11 @@ rarity that roll could pick).
   RevealRules.Round(x) -> number         under 100: the nearest whole number (at least 1); under 1,000: the nearest 10;
                                          under 10,000: the nearest 100; then the nearest 1,000
   RevealRules.Format(x) -> string        "1 in 5", "1 in 67", "1 in 400", "1 in 1,200"
-  RevealRules.LuckHelped(kind, rarity, luck) -> boolean   luck raised this roll's chance (the small clover)
+  RevealRules.LuckHelped(kind, rarity, luck) -> boolean   luck raised this creature's chance in the roll
+  RevealRules.Lucky(creatureHelped, variant, title, variantLuck) -> boolean   the small clover beside a "1 in X": luck
+                                         raised the creature's chance (LuckHelped), or the roll had luck (variantLuck
+                                         over 1) and the result is a variant or a Rare-or-rarer title. The final reveal
+                                         and every roulette candidate follow it.
   RevealRules.ResultChance(kind, args, variant, variantLuck, title?) -> number?   the exact result's chance as rolled:
                                          the creature's (Chance) x its variant's (VariantRules.Chance with variantLuck: the
                                          player's full luck on a Normal block, none on the others) x its title's
@@ -114,6 +118,18 @@ end
 
 function RevealRules.LuckHelped(kind: string, rarity: string, luck: number?): boolean
 	return kind == "Normal" and (tonumber(luck) or 1) > 1 + 1e-9 and (ORDER[rarity] or 0) >= ORDER[LuckConfig.FromRarity]
+end
+
+function RevealRules.Lucky(creatureHelped: boolean?, variant: string?, title: string?, variantLuck: number?): boolean
+	if creatureHelped then
+		return true
+	end
+	if (tonumber(variantLuck) or 1) <= 1 + 1e-9 then
+		return false
+	end
+	local VariantRules = require(ReplicatedStorage.VariantRules)
+	local TitleRules = require(ReplicatedStorage.TitleRules)
+	return VariantRules.IdOf(variant) ~= "Normal" or TitleRules.Tier(title) >= 2
 end
 
 -- The first run's guaranteed Rare: a block rolled as "Guarantee" whose creature has exactly the guarantee's rarity.

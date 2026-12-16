@@ -193,22 +193,65 @@ return function(sources)
 	local function random()
 		return rng:NextNumber()
 	end
-	local result = { CreatureId = "SnowBunny", Variant = "Crystal", OneIn = 1234 }
+	local TitleRules = modules.TitleRules
+	local EventRules, EventConfig = modules.EventRules, modules.EventConfig
+	local order = {}
+	for index, rarity in CreatureConfig.Rarities do
+		order[rarity.Id] = index
+	end
+	-- What the final reveal shows for a result, worked out as the server does (IceBlockService's oneInFor): the
+	-- creature's chance for that kind of block x the variant's x the title's, the roll's luck on both (none but on a
+	-- Normal block), VariantRules.OneIn; and its clover (luck raised the creature, or a variant or a Rare+ title with luck)
+	local function finalFor(kind, layer, luck, creatureId, variant, title)
+		local creature = CreatureConfig.Get(creatureId)
+		local args = { Layer = layer, Rarity = creature.Rarity, Luck = luck }
+		if kind == "MythicBlock" then
+			args.Odds = mythicOdds
+		elseif kind == "Present" then
+			for _, entry in EventRules.PresentChance(EventConfig.Christmas, layer, CreatureConfig) do
+				if entry.Id == creatureId then
+					args.Chance = entry.Chance
+				end
+			end
+		end
+		local variantLuck = if kind == "Normal" then luck else 1
+		local oneIn = VariantRules.OneIn(Reveal.ResultChance(kind, args, variant, variantLuck, title))
+		local lucky = Reveal.LuckHelped(kind, creature.Rarity, luck) or (variant ~= "Normal" and variantLuck > 1 + 1e-9)
+			or (TitleRules.Tier(title) >= 2 and variantLuck > 1 + 1e-9)
+		return oneIn, oneIn ~= nil and lucky
+	end
+	local function checkSteps(list, kind, layer, luck, label)
+		for i = 1, #list - 1 do
+			local c = list[i]
+			check(TitleRules.Get(c.Title) ~= nil, `{label}: step {i} has a title`)
+			local oneIn, lucky = finalFor(kind, layer, luck, c.CreatureId, c.Variant, c.Title)
+			check(c.OneIn == oneIn, `{label}: step {i} ({c.Title} {c.Variant} {c.CreatureId}) shows 1 in {c.OneIn}, the final reveal's way gives {oneIn}`)
+			check(c.Lucky == lucky, `{label}: step {i}'s clover as the final reveal's rule`)
+			local shown = R.Shown(c, false)
+			check(shown.Text == VariantRules.Format(oneIn) and shown.Title == c.Title and shown.Clover == lucky,
+				`{label}: step {i} shows its "1 in X", its title and its clover`)
+		end
+	end
+
+	local result = { CreatureId = "SnowBunny", Variant = "Crystal", Title = "Royal", OneIn = 1234, Lucky = true }
 	local variants, nearMiss, rounds = 0, 0, 200
+	local titled, commonTitles, nearCommon = 0, 0, 0
 	for _ = 1, rounds do
 		local count = math.random(8, 14)
 		local list = R.Candidates({ Chances = chances, VariantLuck = 3, Result = result, Count = count, Random = random })
 		check(#list == count, "a candidate per step")
 		local last = list[count]
-		check(last.Result and last.CreatureId == "SnowBunny" and last.Variant == "Crystal" and last.OneIn == 1234, "lands on the real result, its own 1 in X")
+		check(last.Result and last.CreatureId == "SnowBunny" and last.Variant == "Crystal" and last.Title == "Royal" and last.OneIn == 1234
+			and last.Lucky == true, "lands on the real result, its real title, its own 1 in X and clover")
+		checkSteps(list, "Normal", 5, 3, "a Normal block at x3")
 		for i = 1, count - 1 do
 			local c = list[i]
 			check(inPool[c.CreatureId] ~= nil, "every step from the roll's pool")
-			local expected = VariantRules.OneIn(inPool[c.CreatureId] * VariantRules.Chance(c.Variant, 3))
-			check(c.OneIn == expected, "each with its real odds (creature x variant, with luck)")
 			if c.Variant ~= "Normal" then
 				variants += 1
 			end
+			titled += 1
+			commonTitles += if TitleRules.Tier(c.Title) == 1 then 1 else 0
 			if i > 1 then
 				check(not (c.CreatureId == list[i - 1].CreatureId and c.Variant == list[i - 1].Variant) or i == count - 1, "never the same step twice running")
 			end
@@ -218,12 +261,51 @@ return function(sources)
 		if before.Rarity ~= "Common" then
 			nearMiss += 1
 		end
+		nearCommon += if TitleRules.Tier(list[count - 1].Title) == 1 then 1 else 0
 	end
 	check(variants > 0, "sometimes a variant")
 	check(nearMiss == rounds, "the step before a Common result: a rarer near miss")
-	-- a result outside the pool (a holiday creature from a Present Block) still lands
-	local present = R.Candidates({ Chances = R.CreatureChances("Present", 3), Result = { CreatureId = "JingleReindeer", OneIn = 40 }, Count = 9, Random = random })
-	check(present[9].CreatureId == "JingleReindeer" and present[9].OneIn == 40, "a holiday creature lands too")
+	check(commonTitles / titled > 0.9, `the steps' titles rolled like the real roll's: mostly Common ({commonTitles} of {titled})`)
+	check(nearCommon / rounds > 0.9, `the near miss's title is rolled like any step's, never forced rare ({nearCommon} of {rounds} Common)`)
+
+	-- every kind of block: its steps' numbers worked out as its final reveal's
+	for _, case in { { "Normal", 1, 1 }, { "Normal", 6, 10 }, { "Guarantee", 2, 1 }, { "MythicBlock", 4, 1 }, { "Present", 3, 1 }, { "Present", 1, 1 } } do
+		local kind, layer, luck = case[1], case[2], case[3]
+		local pool = R.CreatureChances(kind, layer, luck)
+		check(#pool > 0, `{kind} on layer {layer}: a pool`)
+		local pick = pool[#pool]
+		local exact, lucky = finalFor(kind, layer, luck, pick.Id, "Frosted", "Sleepy")
+		for round = 1, 20 do
+			local list = R.Candidates({ Chances = pool, VariantLuck = if kind == "Normal" then luck else 1, Count = 10, Random = random,
+				Result = { CreatureId = pick.Id, Variant = "Frosted", Title = "Sleepy", OneIn = exact, Lucky = lucky } })
+			checkSteps(list, kind, layer, luck, `{kind} on layer {layer} at x{luck}, round {round}`)
+			-- the landing's number is the final reveal's
+			check(R.Shown(list[#list], false).Text == (Reveal.Label(exact, false)), `{kind}: the last number shown is the final reveal's`)
+			if kind == "Present" then
+				for _, c in list do
+					check(CreatureConfig.Get(c.CreatureId).Holiday == "Christmas", "a Present Block's steps: its own holiday pool")
+				end
+			end
+		end
+	end
+	-- a landing without the server's number works its own out the same way
+	local own = R.Candidates({ Chances = chances, VariantLuck = 3, Count = 8, Random = random,
+		Result = { CreatureId = "SnowBunny", Variant = "Aurora", Title = "Noble" } })
+	check(own[8].OneIn == finalFor("Normal", 5, 3, "SnowBunny", "Aurora", "Noble"), "a landing without the server's number: worked out the same way")
+
+	-- the first run's guaranteed Rare: its steps show no odds, no titles and no clover
+	local guaranteePool = R.CreatureChances("Guarantee", 2, 1)
+	local guarantee = R.Candidates({ Chances = guaranteePool, VariantLuck = 1, Count = 9, Random = random,
+		Result = { CreatureId = guaranteePool[1].Id, Variant = "Normal", Title = "Sleepy" } })
+	for _, c in guarantee do
+		local shown = R.Shown(c, true)
+		check(shown.Text == "" and shown.Title == nil and shown.Clover == false, "a guaranteed reveal's step: no odds, no title")
+	end
+	check(Reveal.Label(500, true) == Reveal.GuaranteedText, "...and its result: \"Guaranteed!\"")
+
+	-- a result outside the pool (a holiday creature) still lands
+	local present = R.Candidates({ Chances = R.CreatureChances("Normal", 3, 1), Result = { CreatureId = "JingleReindeer", Title = "Cozy", OneIn = 40 }, Count = 9, Random = random })
+	check(present[9].CreatureId == "JingleReindeer" and present[9].OneIn == 40 and present[9].Title == "Cozy", "a holiday creature lands too")
 	-- no pool at all: just the result
 	local alone = R.Candidates({ Chances = {}, Result = { CreatureId = "SnowBunny" }, Count = 8, Random = random })
 	check(#alone == 1 and alone[1].Result, "no pool: the result alone")
@@ -288,6 +370,7 @@ return function(sources)
 			end
 			check(order[near.Rarity] < order[giant.Rarity], `{giant.Rarity}: then a lesser one (round {round})`)
 			check(list[n - 1].OneIn ~= nil and list[n - 2].OneIn ~= nil, "their real odds")
+			checkSteps(list, "Normal", 6, 1, `{giant.Rarity}'s grand roulette, round {round}`)
 		end
 	end
 
