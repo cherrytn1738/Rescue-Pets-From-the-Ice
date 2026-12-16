@@ -685,6 +685,94 @@ All in ms a frame. **Within the 0.5 ms budget on both phones.** The GPU is uncha
 **Checks:** `run_specs.py BuildingAttacks SoundRules` pass (2,766 and 2,091 checks; the spec now also checks
 `BurstGrowth`).
 
+#### Step 4: stills, checks and docs
+
+**Specs.** `python tools/run_specs.py`: all 48 specs pass (43,926 checks), with `BuildingAttacks` (2,766) and
+`SoundRules` (2,091).
+
+**Text-size audit** (`python tools/text_size_audit.py --min 13`, both phones): every screen reads at 13 px or more
+except one caption that isn't from this branch:
+
+- In the Upgrades window's Upgrades tab, a locked Flamethrower Turret upgrade's button says "Own 50 Flamethrower
+  Turret" or "Own 100 Flamethrower Turret". It draws at 12 px on the 844x390 phone and 11 px on the 667x375 phone
+  (the longest building name in the longest caption).
+- It shows because the test save owns 25 of each building ("show all" at tier 3), so the turret's 4th and 5th upgrades
+  are still locked. The 2026-12-09 audit ran on a save without those locked cards.
+- **Not fixed here** (AGENTS.md: no unrelated changes in a feature). Two simple fixes for later: drop the building's
+  name from that caption ("Own 50": the card already shows the building), or give the caption a phone-only
+  `MinTextSize` and let it wrap.
+
+**Docs.**
+
+- `docs/GAME_DESIGN.md`: "How each building attacks" describes all eight (steps 1-3), with the sounds, the bursts' cap
+  and the measured cost.
+- `AGENTS.md`: the Building attacks entry is rewritten for the rollout: the rules, the eight kinds, `AttackMachines`,
+  the sounds and the gate, the listening pack, the stills tool, the Lab, the debug actions, the cost and how to measure
+  it. The Studio switches line names `StudioAttackReduced`, `StudioAttackOnly` and the `Moved`/`Skipped` counts.
+
+**Stills** (`python tools/attack_stills.py`; `store-assets/visual-review/building-attacks/STILLS_ALL.png`, one sheet a
+building in `all/STILLS_<building>.png`): %STILLS%
+
+**Studio switches:** none left set in Edit (checked after the specs).
+
+#### What to look at (the rollout)
+
+Play is running with **"Building attacks: show all" at tier 3**: all eight buildings, no upgrades, block level 400,
+none faded. Press PLOT to stand where you tap.
+
+- To try another tier: F2 > Building attacks > "show all" (Tier 1-5; Upgrades 0-5, where 5 shows each building's
+  signature; at tier 5 the Masterwork dark towers).
+- F4 (the Swing Lab): **Pick now**, **Lamp now**, **Mill now**, **Drill now**, **Crane now**, **Turret now**, **Pump
+  now**, **Mirror now** fire one attack at once. **Attacks 0.25x** slows them all down.
+- The "Building attacks: tuning" group has a slider for every timing, colour and size (one subgroup a building). It
+  applies to the next attack, and Save prints the changed numbers in Output for me to put in `AttackConfig`.
+
+What to judge, building by building:
+
+1. **Ice Pick Post** (a front pad, between you and the block):
+   - Does the lazy-tongs arm read as a spring arm shooting out, or as too mechanical?
+   - The pick's bite, the chips and the crack.
+   - The arm must never cut across your view of the block or the TAP! prompt.
+2. **Heat Lamp** (the other front pad):
+   - The head's swivel, its overshoot and settle, and how it glows hotter.
+   - The cone of heat by day (its coloured rim should keep it visible on the snow), and at night (it shouldn't bloom
+     into a white blob).
+   - The melt spot dripping and steaming.
+3. **Chisel Mill:**
+   - Are three chisels flying end over end readable at a level-400 block's size?
+   - The stab, the quiver, the pop out and the fall.
+4. **Ice Drill:**
+   - The plunge, the crack racing over the snow, and the eruption under the block's face.
+   - The block's jolt upward is the biggest of all (0.22 studs): is it too much?
+5. **Lava Pump:**
+   - The heave on its lever (or the walking beam and nozzle at tiers 3-4).
+   - The blob's arc and splat, and the drips cooling.
+6. **Sun Mirror Tower:**
+   - The mirror tilting to the sun under its sunbeam, the snap to the block, and the three pulses of the burn.
+   - At night, the "sun" is the moon (the night look draws it as its sun), so the beam comes down from the moon. See
+     whether that reads well.
+7. **All eight together:**
+   - They should never strike in step.
+   - Tap at 10 a second through a Rhythm Streak to its Crescendo: the buildings should be a cozy hum under the taps,
+     the notes and the chord (about 21-23 dB under them in the listening pack).
+8. **Tier 5:**
+   - The dark towers' pieces at tower scale in their accent colours.
+   - The flash size where they land.
+9. **As before:**
+   - The soft attacks while the block waits for your final blow.
+   - The pause during a reveal.
+   - Reduced effects (the motion, flashes and marks; no particles).
+
+Where I'm least sure:
+
+- **The pick's lazy-tongs.** I chose it because nothing rigid reaches the block from the front pad without
+  stretching. If it reads wrong, the other honest choice is throwing the pick on an arc, like the mill's chisels.
+- **The drill's eruption** comes up under the block's face at 35 degrees. From some camera angles the block hides the
+  bit: walk round it.
+- **Tier 5's crowding.** With eight dark towers on the plot, a few tier-5 stills have a tower down one side of the
+  picture. That is the stills' camera, not the attack.
+- **The Upgrades caption** from the text-size audit (above), for a later polish pass.
+
 ## Progress
 
 | Step | State |
@@ -699,18 +787,19 @@ All in ms a frame. **Within the 0.5 ms budget on both phones.** The GPU is uncha
 | 7. Checks | Specs pass; Play checks and the 2-player check pass; perf done; text-size audit and still pictures: see Checks |
 | Redo 1. Diagnosis | Done (233e75b, above) |
 | Redo 2. Pilot: the crane and the turret, tiers 1-5, the Lab's tuning group | Built; superseded in part by pilot 2 |
-| Redo 2b. Pilot 2: the crane's long boom and pendulum, the turret's cartoon fire, the stills | Built, specs pass, stills taken; waiting for your look ("Pilot 2", What to look at) |
+| Redo 2b. Pilot 2: the crane's long boom and pendulum, the turret's cartoon fire, the stills | Approved (2026-12-15) |
 | Redo 3, step 0. The pilot's frame cost; the Scrappy and Workshop cranes within budget; the crane's icons | Done ("Rollout", step 0) |
-| Redo 3, step 1. The other six buildings' attacks | In progress |
-| Redo 3, step 2. Sound: each building's whoosh and impact, the hum | To do |
-| Redo 3, step 3. Budget (0.5 ms on phones), a second player's view | To do |
-| Redo 3, step 4. Stills of all eight (STILLS_ALL.png), specs, text-size audit, docs | To do |
+| Redo 3, step 1. The other six buildings' attacks | Done (99bf98f) |
+| Redo 3, step 2. Sound: each building's whoosh and impact, the hum | Done (0539b51); the 7 new sounds approved |
+| Redo 3, step 3. Budget (0.5 ms on phones), a second player's view | Done (bfba55c): within budget after trimming particles |
+| Redo 3, step 4. Stills of all eight (STILLS_ALL.png), specs, text-size audit, docs | Specs, audit and docs done; stills: see "Rollout", step 4 |
 
 Commits on the branch (all pushed): d22b2d7 step 1 (every building reaches the block and hits it), bc0118b step 2
 (soft beams, a lava jet, still pictures), 3dac23d step 3 (a cheaper frame, the real textures, the perf tool), 8ad6115
 step 4 (within the frame budget on phones), then the docs and this report. The redo: 233e75b (the diagnosis),
 5d101ef (the pilot), 9e4ff06 and b669035 (pilot 2: the crane's long boom, its pendulum), then pilot 2's fire, the
-stills and this report.
+stills and this report. The rollout: 598a3af (step 0), 99bf98f (step 1, the six machines), 0539b51 (step 2, the
+sound), bfba55c (step 3, the budget), then step 4 (the stills, checks and docs).
 
 ## 0. Before
 
