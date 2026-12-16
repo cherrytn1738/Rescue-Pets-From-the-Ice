@@ -1,6 +1,6 @@
 # Rarer tiers: the odds proposal
 
-2026-12-16. A proposal: nothing here is in the game yet. The recommended version is built on the branch `rarer-tiers`, which isn't merged.
+2026-12-16. The proposal, as written before review. The recommended version was merged into main on 2026-12-16 ("Rarer tiers: real rarity per creature, with pity") with two changes from review: the pity counts only rescues from Ancient Ice (level 21) down, so its promise is always true ("an Epic or better within 50 rescues from Ancient Ice"), and a player's first Epic comes within 6 rescues from Ancient Ice (Epic's breaking bonus lowered to +50% to keep the first rebirth at 30-40 minutes). docs/GAME_DESIGN.md is the source of truth for the numbers.
 
 ## Summary
 
