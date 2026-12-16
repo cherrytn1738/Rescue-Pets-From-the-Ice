@@ -8,7 +8,18 @@ Shared by the client (RescueReveal) and the specs.
                                       OneIn, SinceLast (seconds since the last full one, nil = never) }
   StepCount(tier) -> number           the roulette's steps: Steps.Min for no rung .. Steps.Max at the top
   Gaps(count, tier) -> { number }     the time from each step to the next (count - 1 of them), slowing down (ease-out)
-  Timeline(tier, count?) -> { ... }   when everything happens (seconds from the start), the total in End
+  Timeline(tier, count?) -> { ... }   when everything happens (seconds from the start), the total in End; Climb: the
+                                      ladder's climb (Climb below), Rungs: each of its visits' times in order
+  Climb(tier, start, grand?, reduced?) -> ({ { Rung, At, Hold, Final } }, ends)   the luck ladder's climb: every rung
+                                      from "Lucky!" up to the result's own (tier), in order, none above, the first at
+                                      start, each holding RouletteConfig.Climb's Hold (shorter each time, never under
+                                      MinHold) and the last its FinalHold (grand: GrandFinalHold); reduced: only the
+                                      final rung (reduced effects: its word and sting, no ladder); ends: the reveal's time
+  ClimbTimeline(tier) -> { ... }      the climb alone (the debug "play the ladder climb": no block, no roulette): the
+                                      landing press, the climb, the reveal
+  QuickRung(args) -> number           the rung the quick version shows: with reduced effects, the result's rung when the
+                                      full version would have climbed (IsFull without Reduced), its word and sting only;
+                                      0 otherwise
   CreatureChances(kind, layer, luck) -> { { Id, Rarity, Chance, Helped } }   every creature the roll could have given,
                                       its real chance (RevealRules.Chance, as the final reveal works it out) and whether
                                       luck raised it (RevealRules.LuckHelped): "Normal" with luck, "MythicBlock" the
@@ -28,9 +39,10 @@ Shared by the client (RescueReveal) and the specs.
                                       word and tier (1 Common .. 4 Mythic) and the clover; a guaranteed reveal (the first
                                       run's guaranteed Rare) none of them
   Grand(rarity) -> "Legendary" | "Mythic" | nil   the grand reveal's kind (RouletteConfig.Grand)
-  GrandTimeline(kind, tier) -> { ... }   the grand reveal's moments: Break, Pulses, Steps (the last three: the tease, the
-                                      near miss, the final press), Tease, NearMiss, Landed, Slam, Rungs (none below the
-                                      kind's LadderFrom: "Super Lucky!"), Reveal, Leave, End
+  GrandTimeline(kind, tier, reduced?) -> { ... }   the grand reveal's moments: Break, Pulses, Steps (the last three: the tease, the
+                                      near miss, the final press), Tease, NearMiss, Landed, Slam, Climb and Rungs (none
+                                      below the kind's LadderFrom, "Super Lucky!"; from it, the whole climb from
+                                      "Lucky!"; reduced: the final rung only), Reveal, Leave, End
   GrandCandidates(args) -> list       Candidates, then the tease: the step before last but one a silhouette of the
                                       result's rarity (another creature when the pool has one), the next a lesser one
   RevealLevel(rarity, variant, oneIn) -> 1..7   the reveal bloom's level (RouletteConfig.RevealLevels): the rarity's,
@@ -54,6 +66,7 @@ local RouletteRules = {}
 
 local LADDER = RouletteConfig.Ladder
 local TIMING = RouletteConfig.Timing
+local CLIMB = RouletteConfig.Climb
 
 local ORDER = {}
 for index, rarity in CreatureConfig.Rarities do
@@ -132,19 +145,65 @@ function RouletteRules.Timeline(tier: number, count: number?)
 		line.Steps[i + 1] = line.Steps[i] + gap
 	end
 	line.Landed = line.Steps[#line.Steps]
-	line.Rungs = {}
-	local at = line.Landed + TIMING.Land
-	for rung = 1, tier do
-		line.Rungs[rung] = at
-		at += TIMING.Rung
-	end
-	if tier > 0 then
-		at += TIMING.TopRung
-	end
-	line.Reveal = at
+	local climb, ends = RouletteRules.Climb(tier, line.Landed + TIMING.Land)
+	line.Climb, line.Rungs = climb, RouletteRules.ClimbTimes(climb)
+	line.Reveal = ends
 	line.Leave = line.Reveal + TIMING.Fill + byTier(TIMING.RevealHold, tier)
 	line.End = line.Leave + TIMING.Bars.Out
 	return line
+end
+
+function RouletteRules.Climb(tier: number, start: number, grand: boolean?, reduced: boolean?)
+	local list = {}
+	tier = math.clamp(math.floor(tier or 0), 0, #LADDER)
+	if tier <= 0 then
+		return list, start
+	end
+	local final = if grand then CLIMB.GrandFinalHold else (CLIMB.FinalHold[tier] or CLIMB.FinalHold[#CLIMB.FinalHold])
+	if reduced then
+		list[1] = { Rung = tier, At = start, Hold = final, Final = true }
+		return list, start + final
+	end
+	local at, hold = start, CLIMB.Hold
+	for rung = 1, tier do
+		local entry = { Rung = rung, At = at, Final = rung == tier }
+		entry.Hold = if entry.Final then final else math.max(CLIMB.MinHold, hold)
+		table.insert(list, entry)
+		at += entry.Hold
+		hold *= CLIMB.SpeedUp
+	end
+	return list, at
+end
+
+-- (each visit's time, in order)
+function RouletteRules.ClimbTimes(climb): { number }
+	local times = {}
+	for i, entry in climb do
+		times[i] = entry.At
+	end
+	return times
+end
+
+function RouletteRules.ClimbTimeline(tier: number)
+	local line = { Break = 0, RouletteStart = 0, Steps = { 0, 0.3 }, Landed = 0.3 } -- (a silhouette, then the landing press)
+	local climb, ends = RouletteRules.Climb(tier, line.Landed + TIMING.Land)
+	line.Climb, line.Rungs = climb, RouletteRules.ClimbTimes(climb)
+	line.Reveal = ends
+	line.Leave = line.Reveal + TIMING.Fill + byTier(TIMING.RevealHold, tier)
+	line.End = line.Leave + TIMING.Bars.Out
+	return line
+end
+
+function RouletteRules.QuickRung(args): number
+	if not args.Reduced then
+		return 0
+	end
+	local whole = table.clone(args)
+	whole.Reduced = false
+	if RouletteRules.Grand(args.Rarity) or not RouletteRules.IsFull(whole) then
+		return 0 -- (the grand reveal is never quick: it has its own reduced climb, GrandTimeline)
+	end
+	return RouletteRules.LadderTier(args.OneIn)
 end
 
 local function countIn(list, rarity: string): number
@@ -320,7 +379,7 @@ function RouletteRules.Shown(step, guaranteed: boolean?)
 	}
 end
 
-function RouletteRules.GrandTimeline(kind: string, tier: number)
+function RouletteRules.GrandTimeline(kind: string, tier: number, reduced: boolean?)
 	local grand = RouletteConfig.Grand[kind]
 	local line = { Grand = kind }
 	line.Break = grand.BuildUp
@@ -338,14 +397,10 @@ function RouletteRules.GrandTimeline(kind: string, tier: number)
 	line.Landed = line.NearMiss + grand.Silence
 	table.insert(line.Steps, line.Landed)
 	line.Slam = line.Landed + grand.HitAt
-	line.Rungs = {}
-	local at = line.Slam + grand.RungsAfter
 	local rungs = if tier >= grand.LadderFrom then tier else 0 -- (below "Super Lucky!" the title is the peak)
-	for rung = 1, rungs do
-		line.Rungs[rung] = at
-		at += grand.Rung
-	end
-	line.Reveal = math.max(if rungs > 0 then at + 0.15 else 0, line.Slam + grand.RevealAfter)
+	local climb, ends = RouletteRules.Climb(rungs, line.Slam + grand.RungsAfter, true, reduced)
+	line.Climb, line.Rungs = climb, RouletteRules.ClimbTimes(climb)
+	line.Reveal = math.max(if rungs > 0 then ends else 0, line.Slam + grand.RevealAfter)
 	line.Leave = line.Reveal + grand.RevealHold
 	line.End = line.Leave + TIMING.Bars.Out
 	return line

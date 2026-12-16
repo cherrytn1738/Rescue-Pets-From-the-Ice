@@ -67,6 +67,35 @@ local Files = {
 	LadderB5 = id(117870898086254),
 	LadderB6 = id(99453033127211),
 	LadderB7 = id(124076471740174),
+	-- the luck ladder's climb (make_sfx.py climb_jump: sets A and B, rungs 1-7; Step mid-climb, Final the result's rung)
+	ClimbStepA1 = id(135763848529666),
+	ClimbStepA2 = id(81199152620691),
+	ClimbStepA3 = id(95167321546128),
+	ClimbStepA4 = id(118426111090601),
+	ClimbStepA5 = id(137753240231007),
+	ClimbStepA6 = id(82690528530945),
+	ClimbStepA7 = id(90620100201910),
+	ClimbStepB1 = id(93007566837354),
+	ClimbStepB2 = id(81943245424482),
+	ClimbStepB3 = id(127230789915789),
+	ClimbStepB4 = id(93992860158897),
+	ClimbStepB5 = id(85624909951841),
+	ClimbStepB6 = id(88797320471732),
+	ClimbStepB7 = id(123654792187308),
+	ClimbFinalA1 = id(113415918353791),
+	ClimbFinalA2 = id(100576558717807),
+	ClimbFinalA3 = id(115609534937011),
+	ClimbFinalA4 = id(124315387489431),
+	ClimbFinalA5 = id(133462289730758),
+	ClimbFinalA6 = id(93351551199748),
+	ClimbFinalA7 = id(139264668493991),
+	ClimbFinalB1 = id(132380850011026),
+	ClimbFinalB2 = id(124278224649780),
+	ClimbFinalB3 = id(109702413829503),
+	ClimbFinalB4 = id(104520263922845),
+	ClimbFinalB5 = id(130240030457975),
+	ClimbFinalB6 = id(111968084472982),
+	ClimbFinalB7 = id(81759011892998),
 	RevealBurst = id(129433956290803),
 	-- the reveal's bloom (make_sfx.py reveal_bloom: A and B, levels 1-7; RevealQuick = the quick reveal's short version)
 	-- and the final blow's ready cue (ready_chime)
@@ -225,7 +254,14 @@ local KEY_PRESSES = {
 }
 AudioConfig.Roulette = {
 	Press = "C", -- the key-press style ("A", "B", "C")
-	Ladder = "A", -- the ladder style ("A", "B")
+	Ladder = "A", -- the old ladder stings' style ("A", "B"): only the debug "Roulette: play a ladder climb" plays them now
+	-- The luck ladder's climb (RouletteConfig.Climb, RescueReveal): one file a jump, started Climb.Lead before it lands: a
+	-- whoosh-up riser, the landing hit and the rung's sting a step up C major (ClimbStep<set><rung> mid-climb,
+	-- ClimbFinal<set><rung> the result's own rung: the full sting; the top two with the flourish and boom). Two sets, one
+	-- line to swap: "A" icy bells, a snowy whoosh and a soft snow thump; "B" warm mallets and plucks, a reversed-bell swell
+	-- and a tuned tom. A was chosen by tools/ladder_climb.py's listening analysis on 2026-12-16 (its hits land on
+	-- time and stand 15 dB over the riser, B's tom 9 dB and up to 39 ms late; both in key, nothing above 6 kHz).
+	Climb = "A",
 	-- each press a touch fuller and lower as the wheel slows: its PlaybackSpeed from FastSpeed (the first) to SlowSpeed
 	-- (the last) and its volume up by SlowBoost
 	FastSpeed = 1.0,
@@ -387,6 +423,18 @@ AudioConfig.Sfx = {
 	DailyStamp = { Id = Files.DailyStamp, Volume = 0.55, Cooldown = 0.2 },
 	DailyFanfare = { Id = Files.DailyFanfare, Volume = 0.6, Cooldown = 1 },
 }
+
+-- The ladder climb's jumps by rung (1 Lucky! .. 7 ABSOLUTE ZERO!): a touch louder each rung, the result's own rung
+-- louder still; the reveal's loudest sounds (the blooms stay under them), checked by tools/ladder_climb.py --analyse.
+local CLIMB_VOLUMES = { Step = { 0.7, 0.74, 0.78, 0.82, 0.86, 0.9, 0.94 }, Final = { 0.8, 0.83, 0.86, 0.9, 0.93, 0.96, 1.0 } }
+for _, set in { "A", "B" } do
+	for rung = 1, 7 do
+		for _, kind in { "Step", "Final" } do
+			local name = `Climb{kind}{set}{rung}`
+			AudioConfig.Sfx[name] = { Id = Files[name], Volume = CLIMB_VOLUMES[kind][rung], Cooldown = 0.05 }
+		end
+	end
+end
 
 -- The reveal's blooms by level (1 Common .. 6 Mythic, 7 a miracle): a touch louder each level, always under the jingle.
 local BLOOM_VOLUMES = { 0.4, 0.43, 0.46, 0.5, 0.55, 0.6, 0.65 }
