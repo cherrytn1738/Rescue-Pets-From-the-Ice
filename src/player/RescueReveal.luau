@@ -54,22 +54,25 @@ local VariantConfig = require(ReplicatedStorage.VariantConfig)
 local VariantRules = require(ReplicatedStorage.VariantRules)
 local TitleRules = require(ReplicatedStorage.TitleRules)
 
--- A result's tag over its "1 in X": its title from Rare up and its variant ("ROYAL · CRYSTAL"), and the tag's colour.
+-- A result's tag over its "1 in X": its variant's name ("CRYSTAL") in the variant's colour (its title is the small word
+-- under the number: titleWord)
 local function resultTag(result): (string?, Color3?)
 	local variant = VariantRules.Get(result.Variant)
-	local tier = TitleRules.TierOf(result.Title)
-	local words = {}
-	if tier and tier.Tier >= 2 then
-		table.insert(words, string.upper(result.Title))
-	end
-	if variant.Id ~= "Normal" then
-		table.insert(words, string.upper(variant.Name))
-	end
-	if #words == 0 then
+	if variant.Id == "Normal" then
 		return nil, nil
 	end
-	local colour = if variant.Id ~= "Normal" then VariantConfig.BadgeColours[variant.Id] else nil
-	return table.concat(words, " · "), colour or (tier and tier.Colour)
+	return string.upper(variant.Name), VariantConfig.BadgeColours[variant.Id]
+end
+
+-- A step's title as the small word under its "1 in X" ("Sleepy", "Royal"), white for a Common title and in the tier's
+-- sticker colour from Rare up; none on a guaranteed reveal (the first run's guaranteed Rare shows no odds and no titles)
+local function titleWord(state, titleId: string?): (string?, Color3?)
+	local shown = RouletteRules.Shown({ Title = titleId }, state and state.guaranteed)
+	if not shown.Title then
+		return nil, nil
+	end
+	local tier = TitleRules.TierOf(titleId)
+	return shown.Title, if shown.TitleTier >= 2 and tier then tier.Colour else Color3.new(1, 1, 1)
 end
 local Banners = require(script.Parent.Banners)
 local ClientState = require(script.Parent.ClientState)
@@ -119,29 +122,27 @@ local function rimColour(candidate): Color3
 	return IceLooks.RarityColors[rarityOf(candidate.CreatureId)] or Color3.new(1, 1, 1)
 end
 
--- The "1 in X" shown: the real odds of that exact result, as rolled (the server's number for the result, each
--- candidate's own real odds). A guaranteed reveal (the first run's guaranteed Rare) shows none: its candidates
--- nothing, its result "Guaranteed!" with the gift badge (RevealRules.Label; resultLabel)
-local function oneInText(state, oneIn: number?, _creatureId: string?): string
-	if state and state.guaranteed then
-		return ""
-	end
-	return (RevealRules.Label(oneIn, false))
-end
+-- The "1 in X" shown: the real odds of that exact result, as rolled (creature x variant x title: the server's number
+-- for the result, each candidate's own worked out the same way, RouletteRules.Candidates). A guaranteed reveal (the
+-- first run's guaranteed Rare) shows none: its candidates nothing (RouletteRules.Shown), its result "Guaranteed!" with
+-- the gift badge (RevealRules.Label; resultLabel)
 
 -- the result's line and whether the gift badge shows beside it
 local function resultLabel(state): (string, boolean)
 	return RevealRules.Label(state.result.Shown, state.guaranteed)
 end
 
--- the card's top line for a candidate: "1 in X" in its colour, a variant's name above it
+-- the card's top lines for a candidate: "1 in X" in its colour (the clover when luck raised it), a variant's name above
+-- it, its title under it
 local function showCandidate(state, candidate)
 	local view = state.ui
 	view:Show(candidate.CreatureId, rimColour(candidate))
 	local variant = VariantRules.Get(candidate.Variant)
 	local tag = if variant.Id ~= "Normal" then string.upper(variant.Name) else nil
-	view:OneIn(oneInText(state, candidate.OneIn, candidate.CreatureId), IceLooks.RarityColors[rarityOf(candidate.CreatureId)] or Color3.new(1, 1, 1), tag,
-		VariantConfig.BadgeColours[variant.Id], false)
+	local shown = RouletteRules.Shown(candidate, state.guaranteed)
+	view:OneIn(shown.Text, IceLooks.RarityColors[rarityOf(candidate.CreatureId)] or Color3.new(1, 1, 1), tag,
+		VariantConfig.BadgeColours[variant.Id], shown.Clover)
+	view:TitleWord(titleWord(state, candidate.Title))
 end
 
 ------------------------------------------------------------------------------------------------------------------------
@@ -457,6 +458,7 @@ local function reveal(state)
 	local colour = IceLooks.RarityColors[creature and creature.Rarity or "Common"] or Color3.new(1, 1, 1)
 	local text, gift = resultLabel(state)
 	ui:OneIn(text, colour, nil, nil, state.lucky, gift)
+	ui:TitleWord(titleWord(state, result.Title))
 	if state.full then
 		-- "Royal Frosted Seal Pup": title, variant, creature
 		local name = TitleRules.Name(creature and creature.Name or result.CreatureId, variant.Id, result.Title)
@@ -493,6 +495,7 @@ local function slam(state)
 	local colour = IceLooks.RarityColors[rarityOf(result.CreatureId)] or Color3.new(1, 1, 1)
 	local text, gift = resultLabel(state)
 	ui:OneIn(text, colour, nil, nil, state.lucky, gift)
+	ui:TitleWord(titleWord(state, result.Title))
 	ui:Title(grand.Title, if grand.Rainbow then "Rainbow" else "Gold", grand.LetterGap)
 	ui:Burst(GrandReveal.Colour(state.grand, os.clock(), 1))
 	ui:Bump(1.6)
@@ -760,7 +763,8 @@ local function begin(payload, blockView, force: string?)
 		state.candidates = (if grand then RouletteRules.GrandCandidates else RouletteRules.Candidates)({
 			Chances = RouletteRules.CreatureChances(kind, tonumber(payload.Layer), tonumber(payload.Luck)),
 			VariantLuck = if kind == "Normal" then tonumber(payload.Luck) or 1 else 1,
-			Result = { CreatureId = result.CreatureId, Variant = result.Variant, OneIn = result.Shown }, -- (the landing shows the exact odds)
+			-- (the landing: the real result with its real title, the exact odds and clover the final reveal shows)
+			Result = { CreatureId = result.CreatureId, Variant = result.Variant, Title = result.Title, OneIn = result.Shown, Lucky = state.lucky },
 			Count = count,
 			Random = math.random,
 		})
@@ -829,6 +833,7 @@ local function begin(payload, blockView, force: string?)
 		local tag, tagColour = resultTag(result)
 		local text, gift = resultLabel(state)
 		state.ui:OneIn(text, colour, tag, tagColour, state.lucky, gift)
+		state.ui:TitleWord(titleWord(state, result.Title))
 		state.ui:Bump(1)
 		Audio.Play("RouletteLand" .. SOUND.Press)
 		-- the short bloom: its pop (QuickPop in) lands with the fill (QUICK.Pop)

@@ -14,7 +14,9 @@ colours in RouletteConfig.Look; RescueReveal drives it frame by frame). Display 
   view:Backdrop(share)                      0 = clear, 1 = the dark backdrop behind the creature
   view:Show(creatureId, rim)                that creature's silhouette (solid dark, a thin rim in colour `rim`)
   view:OneIn(text, colour, tag?, tagColour?, clover?, gift?)   "1 in X" over the card (tag: a variant's name above it;
-                                      gift: the present badge before the text, for "Guaranteed!")
+                                      clover: luck raised it; gift: the present badge before the text, for "Guaranteed!")
+  view:TitleWord(text?, colour?)            the step's title as a small word between its "1 in X" and the card ("Sleepy",
+                                            "Royal"); nil hides it
   view:Bump(strength)                       a little pop of the card (each roulette step)
   view:Word(text?, colour?)                 the big word under the card (a ladder rung), with a pop; nil hides it
   view:Rays(colour?)                        rays turning behind the card (nil: none)
@@ -188,12 +190,23 @@ function RouletteView.new(full: boolean, grand: string?)
 	local textBand = math.floor(h * LOOK.OneIn)
 	local oneInHeight = math.max(textBand, LOOK.MinTextPixels + 6)
 	local tagHeight = math.max(math.floor(textBand * 0.7), LOOK.MinTextPixels + 4)
+	local titleWordHeight = math.max(math.floor(textBand * LOOK.TitleWord), LOOK.MinTextPixels + 4)
+	local grandTitleHeight = math.max(math.floor(h * LOOK.Title), LOOK.MinTextPixels + 10)
 	local centre = math.floor(h * (if grand then LOOK.GrandCentre else 0.5))
 	if not full then
 		centre = math.floor(h * 0.42)
 		local clear = hudTopClear()
 		if clear then
-			centre = clear + 4 + tagHeight + oneInHeight + 2 + math.floor(card / 2)
+			centre = clear + 4 + tagHeight + oneInHeight + titleWordHeight + 2 + math.floor(card / 2)
+		end
+	else
+		-- the texts over the card (the tag or the grand title, "1 in X", the title word) stay below the top bar: on a short
+		-- screen (a phone) the card is a little smaller instead (never under 60% of its size)
+		local above = 2 + titleWordHeight + oneInHeight + (if grand then grandTitleHeight else tagHeight)
+		local cardTop = centre - math.floor(card / 2)
+		local minTop = math.max(0, self.barHeight - (if area then area.Min.Y else 0)) + 4 + above
+		if cardTop < minTop then
+			card = math.max(math.floor(card * 0.6), card - 2 * (minTop - cardTop))
 		end
 	end
 	local centreY = 0 -- (every position below: the card's centre in pixels, from the screen's top)
@@ -229,10 +242,17 @@ function RouletteView.new(full: boolean, grand: string?)
 	self.spin = 0
 	self.slots = {} -- [creature id] = { frame, rim, shadow }
 	-- "1 in X" over the card, a variant's name above it
+	-- the step's title, a small word just over the card; "1 in X" above it
+	self.titleWord = textLabel(layer, "TitleWord")
+	self.titleWord.AnchorPoint = Vector2.new(0.5, 1)
+	self.titleWord.Size = UDim2.fromOffset(math.floor(size.X * 0.5), titleWordHeight)
+	self.titleWord.Position = UDim2.new(0.5, 0, centreY, centre - math.floor(card / 2) - 2)
+	self.titleWord.Visible = false
+	local overCard = centre - math.floor(card / 2) - 2 - titleWordHeight
 	self.oneIn = textLabel(layer, "OneIn")
 	self.oneIn.AnchorPoint = Vector2.new(0.5, 1)
 	self.oneIn.Size = UDim2.fromOffset(math.floor(size.X * 0.8), oneInHeight)
-	self.oneIn.Position = UDim2.new(0.5, 0, centreY, centre - math.floor(card / 2) - 2)
+	self.oneIn.Position = UDim2.new(0.5, 0, centreY, overCard)
 	self.clover = Instance.new("ImageLabel") -- (inside the label, so it shares its frame; moved beside the text in Step)
 	self.clover.Name = "Clover"
 	self.clover.BackgroundTransparency = 1
@@ -253,11 +273,11 @@ function RouletteView.new(full: boolean, grand: string?)
 	self.tag = textLabel(layer, "Tag")
 	self.tag.AnchorPoint = Vector2.new(0.5, 1)
 	self.tag.Size = UDim2.fromOffset(math.floor(size.X * 0.6), tagHeight)
-	self.tag.Position = UDim2.new(0.5, 0, centreY, centre - math.floor(card / 2) - 2 - oneInHeight)
+	self.tag.Position = UDim2.new(0.5, 0, centreY, overCard - oneInHeight)
 	-- the grand title over "1 in X" (and its shine: the same text, white, a bright band sweeping across it)
 	if grand then
-		local titleHeight = math.max(math.floor(h * LOOK.Title), LOOK.MinTextPixels + 10)
-		local titleBottom = centre - math.floor(card / 2) - 2 - oneInHeight
+		local titleHeight = grandTitleHeight
+		local titleBottom = overCard - oneInHeight
 		self.title = textLabel(layer, "Title")
 		self.title.AnchorPoint = Vector2.new(0.5, 1)
 		self.title.Size = UDim2.fromOffset(math.floor(size.X * 0.9), titleHeight)
@@ -290,7 +310,7 @@ function RouletteView.new(full: boolean, grand: string?)
 		local titleTop = titleBottom - titleHeight
 		if titleTop < topRoom then
 			local drop = topRoom - titleTop
-			for _, item in { self.title, self.oneIn, self.tag, self.card } do
+			for _, item in { self.title, self.oneIn, self.titleWord, self.tag, self.card } do
 				item.Position += UDim2.fromOffset(0, drop)
 			end
 			centre += drop
@@ -390,6 +410,12 @@ function RouletteView:OneIn(text: string, colour: Color3, tag: string?, tagColou
 	self.gift.Visible = gift == true -- (before the text's drawn start, likewise)
 end
 
+function RouletteView:TitleWord(text: string?, colour: Color3?)
+	self.titleWord.Visible = text ~= nil
+	self.titleWord.Text = text or ""
+	self.titleWord.TextColor3 = colour or WHITE
+end
+
 function RouletteView:Bump(strength: number)
 	self.bump = math.max(self.bump, strength)
 end
@@ -451,7 +477,7 @@ end
 
 function RouletteView:TitleFade(share: number)
 	share = math.clamp(share, 0, 1)
-	for _, label in { self.title, self.shine, self.oneIn, self.tag } do
+	for _, label in { self.title, self.shine, self.oneIn, self.titleWord, self.tag } do
 		if label then
 			label.TextTransparency = share
 			local outline = label:FindFirstChild("Outline")
@@ -539,7 +565,7 @@ end
 
 function RouletteView:Fade(share: number)
 	share = math.clamp(share, 0, 1)
-	for _, label in { self.oneIn, self.tag, self.word, self.sub } do
+	for _, label in { self.oneIn, self.titleWord, self.tag, self.word, self.sub } do
 		label.TextTransparency = share
 		local outline = label:FindFirstChild("Outline")
 		if outline then
