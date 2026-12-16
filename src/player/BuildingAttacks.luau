@@ -15,8 +15,11 @@ detail": "How each building attacks"; AttackConfig, AttackRules). Visuals only: 
    there squashed (the hit-stop), bounces back on its cable, overshoots and settles, and the boom turns back; its chain
    (tiers 2-5) swings link by link. On your own plot the boom fades while it would hide the block from your camera. The
    turret turns and lifts its gun about its pivot, the muzzle dips (the charge), kicks up as it fires, and a stream of
-   fire travels to the block, splashes, pulses and is cut; the gun settles and turns back. Each: the whoosh as the strike
-   starts, the impact at contact, a white glint. Studio: FireNow(id), SetTimeScale(scale) (the Swing Lab).
+   cartoon fire (AttackConfig.Fire: a red-orange rim, an orange body and a glowing white-yellow core, flame tongues,
+   embers) travels to the block, splashes, licks up the face, pulses and is cut, leaving steam, a small wisp and a scorch
+   that glows before it cools; the building's one light (the station's, borrowed) flashes at the nozzle and on the
+   block. The gun settles and turns back. Each: the whoosh as the strike starts, the impact at contact, a white glint.
+   Studio: FireNow(id), SetTimeScale(scale) (the Swing Lab).
  - Where it lands (AttackRules.PickFace: a face it can reach that the camera sees, never the face you tap from): a hit
    flash, a burst of particles (your own plot with full effects), a small mark that fades (capped per block), the jolt
    of a heavy hit (IceBlocks.Jolt), its sound (AttackRules.Db/Volume, the sound gate's caps), the station's hit
@@ -270,8 +273,9 @@ local function clearMarks(view)
 	end
 end
 
--- A small mark where an attack landed, on the block (it moves with the block), fading over its Life.
-local function addMark(view, kind: string, point: Vector3, normal: Vector3, scale: number, cap: number)
+-- A small mark where an attack landed, on the block (it moves with the block), fading over its Life. hot: a colour it
+-- glows in first (Neon) for hotShare of its life, cooling to its own (the turret's scorch).
+local function addMark(view, kind: string, point: Vector3, normal: Vector3, scale: number, cap: number, hot: Color3?, hotShare: number?)
 	local spec = AttackConfig.Marks[kind]
 	if not spec or cap <= 0 then
 		return
@@ -287,12 +291,14 @@ local function addMark(view, kind: string, point: Vector3, normal: Vector3, scal
 	local part = table.remove(markPool) or newPart("AttackMark", Enum.PartType.Cylinder)
 	local size = spec.Size * scale * (0.85 + math.random() * 0.3)
 	part.Size = Vector3.new(0.06, size, size)
-	part.Material = spec.Material
-	part.Color = spec.Colour
+	local glowing = hot ~= nil and (hotShare or 0) > 0
+	part.Material = if glowing then Enum.Material.Neon else spec.Material
+	part.Color = if glowing then hot :: Color3 else spec.Colour
 	part.Transparency = spec.Transparency
 	local across = if math.abs(normal.Y) > 0.9 then Vector3.xAxis else UP
 	local world = CFrame.fromMatrix(point + normal * 0.08, normal, across) * CFrame.Angles(math.random() * math.pi * 2, 0, 0)
-	table.insert(list, { part = part, spec = spec, born = os.clock(), relative = view.block.CFrame:ToObjectSpace(world) })
+	table.insert(list, { part = part, spec = spec, born = os.clock(), relative = view.block.CFrame:ToObjectSpace(world),
+		hot = if glowing then hot else nil, hotShare = hotShare })
 end
 
 local moveParts, moveFrames = {}, {}
@@ -323,6 +329,18 @@ local function stepMarks(now: number)
 					mark.part.Transparency = transparency
 					if spec.To then
 						mark.part.Color = spec.Colour:Lerp(spec.To, math.min(1, t * 1.6))
+					end
+				end
+				if mark.hot then
+					-- (glowing, cooling from its hot colour; then the dark mark)
+					local cool = t / math.max(mark.hotShare, 1e-3)
+					if cool >= 1 then
+						mark.part.Material = spec.Material
+						mark.part.Color = spec.Colour
+						mark.hot = nil
+					elseif math.abs(cool - (mark.cooled or -1)) >= 0.08 then
+						mark.cooled = cool
+						mark.part.Color = mark.hot:Lerp(spec.Colour, cool ^ 1.5)
 					end
 				end
 				if moved or not mark.placed then
@@ -640,24 +658,33 @@ end
 -- Actors: one attack in flight --------------------------------------------------------------------------------------------
 
 local craneShow -- (the crane's originals or copies shown: The crane, below)
+local fireStrike -- (the turret's fire on the block: The turret's fire, below)
 
 local function strike(actor, index: number)
 	local rec = actor.rec
 	local now = os.clock()
 	local point, normal = actor.points[index], actor.normal
+	local fire = rec.spec.Kind == "Stream"
 	rec.station.hitAt = now -- (the aura flares: BuildingEffects)
 	if not actor.soft and actor.mode ~= nil then
-		flash(point + normal * 0.15, rec.look.Light or rec.look.Colour, RULES.Flash.Size * actor.scale)
+		local colour = if fire then AttackConfig.FirePalette(rec.look.Palette).Core else rec.look.Light or rec.look.Colour
+		flash(point + normal * 0.15, colour, RULES.Flash.Size * actor.scale)
 		if actor.weighty then
 			-- (a white glint on the ice at the contact)
 			flash(point + normal * 0.3, Color3.new(1, 1, 1), RULES.Flash.Glint * actor.scale, RULES.Flash.GlintSeconds)
 		end
 	end
 	if actor.mode == "Full" and takeImpact(now) then
-		burst(rec, point, normal, actor.across, actor.scale, index)
+		if fire then
+			fireStrike(actor, index)
+		else
+			burst(rec, point, normal, actor.across, actor.scale, index)
+		end
 	end
 	if (actor.mode == "Full" or actor.mode == "Reduced") and (index == 1 or rec.spec.Kind == "Chisel" or rec.spec.Kind == "Beam") then
-		addMark(actor.view, rec.spec.Mark, point, normal, actor.scale * (if actor.soft then RULES.Soft.Scale else 1), AttackRules.MarkCap(actor.mode))
+		local hot = if fire then AttackConfig.FirePalette(rec.look.Palette).Body else nil
+		addMark(actor.view, rec.spec.Mark, point, normal, actor.scale * (if actor.soft then RULES.Soft.Scale else 1), AttackRules.MarkCap(actor.mode),
+			hot, if fire then AttackConfig.Fire.ScorchHot else nil)
 	end
 	if rec.spec.Jolt > 0 and index == 1 and AttackRules.JoltAllowed(actor.mode, actor.soft, actor.faded, now - IceBlocks.LastOwnTap()) then
 		IceBlocks.Jolt(actor.view.index, -normal, rec.spec.Jolt * (1 + 0.15 * (rec.tier - 1)), RULES.Jolt.Seconds)
@@ -678,16 +705,13 @@ local function unsquash(set)
 	end
 end
 
+local fireOff -- (the turret's fire out, its light given back: The turret's fire, below)
+local paintFire, borrowLight, returnLight -- (the turret's fire: below)
 local function streamOff(rec)
 	if rec.charge and rec.charge.Transparency < 1 then
 		rec.charge.Transparency = 1
 	end
-	if rec.fireHead then
-		rec.fireHead.emitter.Rate = 0
-	end
-	if rec.flow then
-		rec.flow.emitter.Rate = 0
-	end
+	fireOff(rec)
 end
 
 local function finish(actor)
@@ -750,13 +774,6 @@ local function beamsFor(rec)
 		beams.line = lineBeam(a0, a1, line, if rec.fence then AttackConfig.Rules.Fence.Scale else 1)
 	elseif kind == "Glow" then
 		beams.wide = glowBeam(a0, a1, look, "Wide", "BeamGlow")
-	elseif kind == "Stream" then
-		beams.wide = glowBeam(a0, a1, look, "Wide", "BeamGlow")
-		beams.core = glowBeam(a0, a1, look, "Core", "Flame")
-		beams.core.TextureSpeed = 2.5
-		beams.core.TextureLength = 3
-		beams.core.TextureMode = Enum.TextureMode.Wrap
-		beams.wide.Segments, beams.core.Segments = 10, 10 -- (it bends from the barrel: AttackConfig Timings.Stream.Bend)
 	elseif kind == "Beam" then
 		beams.wide = glowBeam(a0, a1, look, if look.Rim then "Rim" else "Wide", "BeamGlow")
 		beams.core = glowBeam(a0, a1, look, "Core", "BeamGlow")
@@ -1277,6 +1294,303 @@ local function craneOcclusion(rec, rig, view, cameraPos: Vector3, dt: number)
 	rec.occlusion = if target > now then math.min(target, now + step) else math.max(target, now - step)
 end
 
+-- The turret's fire ------------------------------------------------------------------------------------------------------
+-- (AttackConfig.Fire.) Cartoon fire that reads on white snow by day and glows at dusk and night. The stream: three beams
+-- of one flame-licked band (FlameBand) nested in one another, a red-orange rim (the outline: its own colour, solid), an
+-- orange body and a white-yellow core that glows, in a soft additive halo; flame tongues (the palette's flipbook, its
+-- colours baked in: each grows, flickers and shrinks in 0.2-0.4 s) run along it and its travelling front, embers fly off
+-- it. At the block, each strike: a bright flash, the fire splashing across the face and licking up it, embers bouncing
+-- back off it, steam hissing off; a small grey wisp after the cut (never smoke in the stream); the scorch glows in the
+-- body's colour before it cools to dark (addMark's hot). The building's one light, the station's own (BuildingEffects),
+-- is borrowed while the fire burns (station.lightBorrowed) and given back after: it warms in the nozzle, flashes there
+-- as the fire leaves and on the block at each strike, flickers through the blast.
+
+local FIRE = AttackConfig.Fire
+local WHITE = ColorSequence.new(Color3.new(1, 1, 1))
+-- (a flame tongue stays solid, then fades out over the last fifth of its life: its flipbook shrinks it meanwhile)
+local TONGUE_FADE = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.8, 0), NumberSequenceKeypoint.new(1, 1) })
+
+local function fireBeam(a0: Attachment, a1: Attachment, name: string, textureKey: string, z: number): Beam
+	local beam = Instance.new("Beam")
+	beam.Name = "AttackFire" .. name
+	beam.Attachment0, beam.Attachment1 = a0, a1
+	beam.Texture = texture(textureKey, "BeamGlow")
+	beam.TextureMode = Enum.TextureMode.Wrap
+	beam.LightInfluence = 0
+	beam.FaceCamera = true
+	beam.Segments = 10 -- (it bends from the barrel: Timings.Stream.Bend)
+	beam.ZOffset = z -- (nested: the core over the body over the rim)
+	beam.Enabled = false
+	beam.Parent = a0
+	return beam
+end
+
+local function fireEmitter(parent: Attachment, name: string, textureKey: string, orientation: Enum.ParticleOrientation?): ParticleEmitter
+	local emitter = Instance.new("ParticleEmitter")
+	emitter.Name = "AttackFire" .. name
+	emitter.Texture = texture(textureKey, "SoftGlow")
+	emitter.LightInfluence = 0
+	emitter.Rate = 0
+	emitter.Orientation = orientation or Enum.ParticleOrientation.FacingCamera
+	emitter.EmissionDirection = Enum.NormalId.Top
+	emitter.Rotation = NumberRange.new(0, 0)
+	emitter.Parent = parent
+	return emitter
+end
+
+-- Flame tongues: the palette's 4 x 4 flipbook (its tip up), played once over each one's life. Flying ones
+-- (VelocityParallel) are turned 90 degrees: a fireball, its round head leading and its tip trailing, seen from either
+-- side (measured in Studio: -90 led with the tip from one side).
+local function tongueEmitter(parent: Attachment, name: string, palette, orientation: Enum.ParticleOrientation): ParticleEmitter
+	local emitter = fireEmitter(parent, name, palette.Tongues, orientation)
+	emitter.FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4
+	emitter.FlipbookMode = Enum.ParticleFlipbookMode.OneShot
+	emitter.Color = WHITE
+	emitter.Transparency = TONGUE_FADE
+	if orientation == Enum.ParticleOrientation.VelocityParallel then
+		emitter.Rotation = NumberRange.new(90, 90)
+	end
+	return emitter
+end
+
+-- The record's fire, made once (its beams on the record's two Terrain attachments; its emitters on its own).
+local function fireFor(rec)
+	if rec.fire then
+		return rec.fire
+	end
+	local palette = AttackConfig.FirePalette(rec.look.Palette)
+	local beams = beamsFor(rec)
+	local a0, a1 = beams.a0, beams.a1
+	local fx = { palette = palette, a0 = a0, a1 = a1, shares = {} }
+	fx.halo = fireBeam(a0, a1, "Halo", "BeamGlow", 0)
+	fx.rim = fireBeam(a0, a1, "Rim", "FlameBand", 0.04)
+	fx.body = fireBeam(a0, a1, "Body", "FlameBand", 0.08)
+	fx.core = fireBeam(a0, a1, "Core", "FlameBand", 0.12)
+	-- along the stream: flames and glows from the nozzle, embers off its middle, flames at its travelling front
+	fx.nozzle = terrainAttachment("AttackFireNozzle")
+	fx.tongues = tongueEmitter(fx.nozzle, "Tongues", palette, Enum.ParticleOrientation.VelocityParallel)
+	fx.glows = fireEmitter(fx.nozzle, "Glows", "SoftGlow")
+	fx.middle = terrainAttachment("AttackFireMiddle")
+	fx.embers = fireEmitter(fx.middle, "Embers", "Ember", Enum.ParticleOrientation.VelocityParallel)
+	fx.front = terrainAttachment("AttackFireFront")
+	fx.frontTongues = tongueEmitter(fx.front, "Front", palette, Enum.ParticleOrientation.FacingCameraWorldUp)
+	fx.nozzleFlash = terrainAttachment("AttackFireMuzzle")
+	fx.muzzle = fireEmitter(fx.nozzleFlash, "Muzzle", "SoftGlow")
+	-- at the block: out of the face, and up it
+	fx.out = terrainAttachment("AttackFireOut")
+	fx.flash = fireEmitter(fx.out, "Flash", "SoftGlow")
+	fx.splash = tongueEmitter(fx.out, "Splash", palette, Enum.ParticleOrientation.VelocityParallel)
+	fx.bounce = fireEmitter(fx.out, "Bounce", "Ember", Enum.ParticleOrientation.VelocityParallel)
+	fx.up = terrainAttachment("AttackFireUp")
+	fx.licks = tongueEmitter(fx.up, "Licks", palette, Enum.ParticleOrientation.FacingCameraWorldUp)
+	fx.steam = fireEmitter(fx.up, "Steam", "SmokePuff")
+	fx.wisp = fireEmitter(fx.up, "Wisp", "SmokePuff")
+	-- where the light is (the station's own, borrowed)
+	fx.light = terrainAttachment("AttackFireLight")
+	rec.fire = fx
+	return fx
+end
+
+local function seq(a: number, b: number): NumberSequence
+	return NumberSequence.new(math.max(a, 0), math.max(b, 0))
+end
+
+local function range(a: number, b: number): NumberRange
+	return NumberRange.new(math.min(a, b), math.max(a, b))
+end
+
+-- This attack's fire, from AttackConfig.Fire as it is now (the Lab's sliders apply to the next attack): its colours,
+-- sizes and glow, by the tier's heat and size.
+function paintFire(rec, actor)
+	local fx = fireFor(rec)
+	local palette = AttackConfig.FirePalette(rec.look.Palette)
+	fx.palette = palette
+	local tier = math.clamp(rec.tier, 1, 5)
+	local heat = math.clamp(FIRE.Heat[tier] or 0.5, 0, 1)
+	local k = actor.scale * (FIRE.Size[tier] or 1)
+	actor.fireScale, actor.heat = k, heat
+	local root = math.sqrt(k)
+	-- the stream's beams: widths (shares of the stream's), colours, glow, flicker
+	fx.shares[fx.halo] = FIRE.HaloShare
+	fx.shares[fx.rim] = 1
+	fx.shares[fx.body] = FIRE.BodyShare
+	fx.shares[fx.core] = FIRE.CoreCool + (FIRE.CoreHot - FIRE.CoreCool) * heat
+	fx.halo.Color = ColorSequence.new(palette.Glow)
+	fx.halo.LightEmission, fx.halo.Brightness = FIRE.HaloGlow, FIRE.HaloBright * (1 + 0.5 * heat)
+	fx.halo.Transparency = seq(FIRE.HaloSee, math.min(1, FIRE.HaloSee + FIRE.EndSee))
+	fx.halo.TextureMode = Enum.TextureMode.Stretch
+	for _, item in { { fx.rim, palette.Rim, 0, 1, 0.8 }, { fx.body, palette.Body, FIRE.BodyGlow, FIRE.BodyBright, 1 },
+		{ fx.core, palette.Core, FIRE.CoreGlow, FIRE.CoreBright * (1 + 0.5 * heat), 1.3 } } do
+		local beam = item[1]
+		beam.Color = ColorSequence.new(item[2])
+		beam.LightEmission, beam.Brightness = item[3], item[4]
+		beam.Transparency = seq(0, FIRE.EndSee)
+		beam.TextureSpeed = FIRE.Scroll * item[5] / math.max(FIRE.Length * k, 0.1) -- (TextureSpeed: texture lengths a second)
+		beam.TextureLength = FIRE.Length * k
+	end
+	-- the flames: brighter with the heat
+	local bright = FIRE.TongueBright * (1 + FIRE.HeatBright * heat)
+	local life = range(FIRE.LifeMin, FIRE.LifeMax)
+	for _, emitter in { fx.tongues, fx.frontTongues, fx.splash, fx.licks } do
+		emitter.LightEmission, emitter.Brightness = FIRE.TongueGlow, bright
+		emitter.ZOffset = 0.3
+	end
+	fx.tongues.Lifetime = life
+	fx.tongues.Size = seq(FIRE.TongueSize * k, FIRE.TongueSize * k * FIRE.TongueShrink)
+	fx.tongues.SpreadAngle = Vector2.new(FIRE.TongueSpread, FIRE.TongueSpread)
+	fx.frontTongues.Lifetime = range(FIRE.LifeMin * 0.7, FIRE.LifeMax * 0.7)
+	fx.frontTongues.Size = seq(FIRE.TongueSize * k * 1.15, FIRE.TongueSize * k * FIRE.TongueShrink)
+	fx.frontTongues.Speed = range(0.5 * root, 2 * root)
+	fx.frontTongues.SpreadAngle = Vector2.new(30, 30)
+	fx.frontTongues.Acceleration = Vector3.new(0, 4, 0)
+	fx.splash.Lifetime = range(FIRE.SplashLife * 0.7, FIRE.SplashLife)
+	fx.splash.Size = seq(FIRE.SplashSize * k, FIRE.SplashSize * k * FIRE.TongueShrink)
+	fx.splash.Speed = range(FIRE.SplashSpeed * 0.6 * root, FIRE.SplashSpeed * root)
+	fx.splash.SpreadAngle = Vector2.new(FIRE.SplashSpread, FIRE.SplashSpread)
+	fx.splash.Drag = 5
+	fx.splash.Acceleration = Vector3.new(0, 4, 0)
+	fx.licks.Lifetime = range(FIRE.LickLife * 0.7, FIRE.LickLife)
+	fx.licks.Size = seq(FIRE.LickSize * k, FIRE.LickSize * k * FIRE.TongueShrink)
+	fx.licks.Speed = range(FIRE.LickRise * 0.6 * root, FIRE.LickRise * root)
+	fx.licks.SpreadAngle = Vector2.new(FIRE.LickSpread, FIRE.LickSpread)
+	fx.licks.Acceleration = Vector3.new(0, FIRE.LickLift, 0)
+	-- the glows round the stream, the muzzle's and the block's flash: light
+	for _, emitter in { fx.glows, fx.muzzle, fx.flash } do
+		emitter.LightEmission = 1
+		emitter.ZOffset = -0.2
+	end
+	fx.glows.Color = ColorSequence.new(palette.Glow)
+	fx.glows.Brightness = FIRE.GlowBright * (1 + 0.5 * heat)
+	fx.glows.Lifetime = life
+	fx.glows.Size = seq(FIRE.GlowSize * k, FIRE.GlowSize * k * 1.3)
+	fx.glows.Transparency = seq(FIRE.GlowSee, 1)
+	fx.glows.SpreadAngle = Vector2.new(FIRE.TongueSpread, FIRE.TongueSpread)
+	for _, emitter in { fx.muzzle, fx.flash } do
+		emitter.Color = ColorSequence.new(palette.Core, palette.Glow)
+		emitter.Brightness = FIRE.FlashBright * (1 + 0.5 * heat)
+		emitter.Lifetime = range(FIRE.FlashLife, FIRE.FlashLife)
+		emitter.Transparency = seq(0.05, 1)
+		emitter.Speed = range(0, 0)
+	end
+	fx.flash.Size = seq(FIRE.FlashSize * k * 0.6, FIRE.FlashSize * k)
+	fx.muzzle.Size = seq(FIRE.FlashSize * k * 0.3, FIRE.FlashSize * k * 0.55)
+	fx.flash.ZOffset = 0.6
+	-- the embers: bright sparks off the stream, and bouncing back off the block
+	for _, emitter in { fx.embers, fx.bounce } do
+		emitter.Color = ColorSequence.new(palette.Ember)
+		emitter.LightEmission, emitter.Brightness = 1, FIRE.EmberBright
+		emitter.Size = seq(FIRE.EmberSize * k, 0)
+		emitter.Lifetime = range(FIRE.EmberLife * 0.6, FIRE.EmberLife)
+		emitter.Acceleration = Vector3.new(0, -FIRE.EmberGravity, 0)
+		emitter.ZOffset = 0.5
+	end
+	fx.embers.Speed = range(FIRE.EmberSpeed * 0.6 * root, FIRE.EmberSpeed * root)
+	fx.embers.SpreadAngle = Vector2.new(FIRE.EmberSpread, FIRE.EmberSpread)
+	fx.bounce.Speed = range(FIRE.BounceSpeed * 0.6 * root, FIRE.BounceSpeed * root)
+	fx.bounce.SpreadAngle = Vector2.new(70, 70)
+	-- steam hissing off the block, and the wisp: their own colours (white steam, grey smoke), no light
+	for _, item in { { fx.steam, COLOURS.Steam, FIRE.SteamSize, FIRE.SteamLife, FIRE.SteamSee, 3 }, { fx.wisp, FIRE.Wisp, FIRE.WispSize, FIRE.WispLife, FIRE.WispSee, 1.5 } } do
+		local emitter = item[1]
+		emitter.Color = ColorSequence.new(item[2])
+		emitter.LightEmission, emitter.Brightness = 0, 1
+		emitter.Size = seq(item[3] * k * 0.35, item[3] * k)
+		emitter.Lifetime = range(item[4] * 0.7, item[4])
+		emitter.Transparency = seq(item[5], 1)
+		emitter.Speed = range(item[6] * 0.6 * root, item[6] * root)
+		emitter.SpreadAngle = Vector2.new(25, 25)
+		emitter.Acceleration = Vector3.new(0, 2.5, 0)
+		emitter.Drag = 1.5
+		emitter.Rotation = NumberRange.new(0, 360)
+		emitter.RotSpeed = NumberRange.new(-40, 40)
+	end
+	return fx
+end
+
+-- Each strike on the block (your own plot, full effects, within the impact cap): the flash, the splash, the licks, the
+-- embers bouncing back, the steam; the later strikes a little less (Later).
+function fireStrike(actor, index: number)
+	local fx = actor.rec.fire
+	if not fx then
+		return
+	end
+	local point, normal = actor.points[index], actor.normal
+	local k = actor.fireScale or actor.scale
+	fx.out.CFrame = upFrame(point + normal * (0.25 * k), normal)
+	fx.up.CFrame = upFrame(point + normal * (0.35 * k), UP)
+	local share = (if index > 1 then FIRE.Later else 1) * math.min(k, 1.6)
+	local function emit(emitter: ParticleEmitter, count: number)
+		local n = math.floor(count * share + 0.5)
+		if n > 0 then
+			emitter:Emit(n)
+		end
+	end
+	fx.flash:Emit(if index > 1 then 1 else 2)
+	emit(fx.splash, FIRE.SplashCount)
+	emit(fx.licks, FIRE.LickCount)
+	emit(fx.bounce, FIRE.BounceCount)
+	emit(fx.steam, FIRE.SteamCount)
+end
+
+-- The building's one light for the fire: the station's own (BuildingEffects leaves it alone while it's borrowed), or one
+-- of its own if the station has none.
+function borrowLight(rec): PointLight
+	local fx = rec.fire
+	if fx.lightOn then
+		return fx.lightOn
+	end
+	local station = rec.station
+	local light = station.lights and station.lights[1]
+	if light and light.Parent then
+		fx.home = { light = light, parent = light.Parent, colour = light.Color, range = light.Range, brightness = light.Brightness,
+			enabled = light.Enabled }
+		station.lightBorrowed = true
+	else
+		if not fx.ownLight then
+			fx.ownLight = Instance.new("PointLight")
+			fx.ownLight.Name = "AttackFireLight"
+			fx.ownLight.Shadows = false
+		end
+		light = fx.ownLight
+	end
+	light.Parent = fx.light
+	light.Enabled = true
+	fx.lightOn = light
+	return light
+end
+
+function returnLight(rec)
+	local fx = rec.fire
+	local light = fx and fx.lightOn
+	if not light then
+		return
+	end
+	fx.lightOn = nil
+	local home = fx.home
+	fx.home = nil
+	if home and home.light == light then
+		rec.station.lightBorrowed = nil
+		if home.parent.Parent then
+			light.Parent = home.parent
+			light.Color, light.Range, light.Brightness, light.Enabled = home.colour, home.range, home.brightness, home.enabled
+		else
+			light:Destroy()
+		end
+	else
+		light.Enabled = false
+	end
+end
+
+function fireOff(rec)
+	local fx = rec.fire
+	if not fx then
+		return
+	end
+	for _, emitter in { fx.tongues, fx.glows, fx.embers, fx.frontTongues, fx.licks } do
+		emitter.Rate = 0
+	end
+	returnLight(rec)
+end
+
 -- The turret --------------------------------------------------------------------------------------------------------------
 
 -- The parts that aim (copies): the gun, which turns and pitches about the pivot, and its mount, which only turns.
@@ -1364,12 +1678,8 @@ local function launchTurret(rec, view, actor): boolean
 		showOriginals(rec, rig.pieces, false)
 		showOriginals(rec, rig.yawPieces, false)
 	end
-	local beams = beamsFor(rec)
-	-- (mostly its own colour, so it reads on snow by day: AttackConfig Timings.Stream CoreGlow, WideGlow, CoreSee, WideSee)
-	beams.core.LightEmission, beams.wide.LightEmission = m.CoreGlow, m.WideGlow
-	beams.core.Transparency = NumberSequence.new(m.CoreSee, math.min(m.CoreSee + 0.25, 1))
-	beams.wide.Transparency = NumberSequence.new(m.WideSee, math.min(m.WideSee + 0.15, 1))
-	actor.beams = { beams.wide, beams.core }
+	local fx = paintFire(rec, actor)
+	actor.beams = { fx.halo, fx.rim, fx.body, fx.core }
 	actor.turret = tu
 	actor.holds = { { tu.T.Contact, tu.T.Contact + m.HitStop } }
 	return true
@@ -1397,16 +1707,8 @@ local function chargePart(rec): Part
 		rec.charge.Material = Enum.Material.Neon
 		rec.charge.Transparency = 1
 	end
-	rec.charge.Color = rec.look.Light or rec.look.Colour
+	rec.charge.Color = AttackConfig.FirePalette(rec.look.Palette).Core
 	return rec.charge
-end
-
-local function fireHeadFor(rec)
-	if not rec.fireHead then
-		local att = terrainAttachment("AttackFireHead")
-		rec.fireHead = { att = att, emitter = makeEmitter(AttackConfig.Particles.FireHead, rec.look, att) }
-	end
-	return rec.fireHead
 end
 
 local function poseTurret(actor, t: number)
@@ -1482,19 +1784,29 @@ local function poseTurret(actor, t: number)
 	elseif rec.charge and rec.charge.Transparency < 1 then
 		rec.charge.Transparency = 1
 	end
+	local fx = rec.fire
+	local full = actor.mode == "Full"
 	-- the shot: a muzzle flash and the whoosh
 	if not tu.fired and t >= times.Fire then
 		tu.fired = true
 		tu.fireFrom = nozzle
-		flash(nozzle + barrel * 0.3 * k, rec.look.Light or rec.look.Colour, 1.3 * k, 0.12)
+		flash(nozzle + barrel * 0.3 * k, fx.palette.Core, 1.3 * k, 0.12)
+		if full then
+			fx.nozzleFlash.CFrame = upFrame(nozzle + barrel * 0.4 * k, barrel)
+			fx.muzzle:Emit(1)
+		end
 		playCue(actor, rec.spec.Whoosh, rec.spec.WhooshDb, AttackRules.SoundSpeed(rec.spec, rec.tier), nozzle)
 	end
 	local live = t >= times.Fire and t < times.Cut + m.Cut
 	for _, beam in actor.beams do
 		beam.Enabled = live
 	end
-	local head = rec.fireHead
-	local headOn, flowOn = false, false
+	local frontOn, flowOn = false, false
+	local kf = actor.fireScale -- (the fire's own size: the attack's scale x the tier's Fire.Size)
+	local lightAt, lightPower = nil, 0
+	if t >= m.Aim and t < times.Fire then
+		lightAt, lightPower = nozzle, FIRE.ChargeLight * AttackMotion.In((t - m.Aim) / math.max(m.Charge, 1e-3), 2)
+	end
 	if live then
 		local index = math.clamp(actor.struck, 1, rec.spec.Strikes)
 		local from, to, bend, grow = nozzle, actor.points[index], m.Bend, 1
@@ -1502,50 +1814,90 @@ local function poseTurret(actor, t: number)
 			-- the fire's front travelling to the block, flames left hanging along its path
 			grow = AttackMotion.Out((t - times.Fire) / math.max(m.Travel, 1e-3), m.TravelPower)
 			to = tu.fireFrom:Lerp(actor.points[1], grow)
-			headOn = actor.mode == "Full"
-			if headOn then
-				head = fireHeadFor(rec)
-				head.att.CFrame = upFrame(to, UP)
-				sized(head.emitter, AttackConfig.Particles.FireHead, k)
-			end
+			frontOn = full
+			fx.front.CFrame = upFrame(to, UP)
+			lightAt, lightPower = to, FIRE.NozzleLight * (1 - 0.4 * grow)
 		elseif t >= times.Cut then
 			-- cut: its tail runs out to the block
 			tu.cutFrom = tu.cutFrom or nozzle
 			from = tu.cutFrom:Lerp(to, AttackMotion.Out((t - times.Cut) / math.max(m.Cut, 1e-3), 2))
 			bend = 0
 		else
-			flowOn = actor.mode == "Full"
+			flowOn = full
 		end
 		-- (it leaves the nozzle along the barrel and bends to the block: a kick whips it)
 		local curve = if tu.rig then bend * (to - from).Magnitude else 0
-		beams.a0.CFrame = CFrame.lookAt(from, from + barrel) * CFrame.Angles(0, math.pi / 2, 0)
-		beams.a1.CFrame = CFrame.new(to)
-		local flicker = 1 + 0.15 * math.sin(held * 47) + 0.1 * math.sin(held * 29)
-		local nearWidth, farWidth = m.WidthNozzle * k * flicker, (m.WidthNozzle + (m.WidthBlock - m.WidthNozzle) * grow) * k * flicker
+		fx.a0.CFrame = CFrame.lookAt(from, from + barrel) * CFrame.Angles(0, math.pi / 2, 0)
+		fx.a1.CFrame = CFrame.new(to)
+		local flicker = 1 + 0.12 * math.sin(held * 47) + 0.08 * math.sin(held * 29)
+		local nearWidth, farWidth = m.WidthNozzle * kf * flicker, (m.WidthNozzle + (m.WidthBlock - m.WidthNozzle) * grow) * kf * flicker
 		for _, beam in actor.beams do
+			local share = fx.shares[beam]
 			beam.CurveSize0, beam.CurveSize1 = curve, 0
-			local wide = if beam == beams.wide then 2 else 1
-			beam.Width0, beam.Width1 = nearWidth * wide, farWidth * wide
+			beam.Width0, beam.Width1 = nearWidth * share, farWidth * share
 		end
-		if flowOn then
-			local spec = AttackConfig.Particles.Flow
-			local flow = rec.flow
-			if not flow then
-				local att = terrainAttachment("AttackFlow")
-				flow = { att = att, emitter = makeEmitter(spec, rec.look, att) }
-				rec.flow = flow
+		local chord = to - from
+		if chord.Magnitude > 1e-3 then
+			-- the flames follow the beam's curve: a parabola leaving along the barrel and reaching the block in the
+			-- longest life (the beam is a cubic from `from` with its first handle barrel x curve; the parabola is the
+			-- quadratic with the same start, tangent and end), so each dies at or before the block
+			local life = math.max(FIRE.LifeMax, 0.05)
+			local start, accel = chord / life, Vector3.zero
+			if curve > 1e-3 then
+				start = barrel * (3 * curve / life)
+				accel = (chord - start * life) * (2 / (life * life))
 			end
-			flow.att.CFrame = upFrame(from, (to - from).Unit)
-			flow.emitter.Size = NumberSequence.new(spec.Size[1] * k, spec.Size[2] * k)
-			flow.emitter.Speed = NumberRange.new((to - from).Magnitude / spec.Lifetime[2])
-			flow.emitter.Rate = spec.Rate * math.min(k, 1.5)
+			local speed = start.Magnitude
+			fx.nozzle.CFrame = upFrame(from, start / speed)
+			fx.tongues.Speed = NumberRange.new(speed * 0.85, speed)
+			fx.glows.Speed = NumberRange.new(speed * 0.8, speed)
+			fx.tongues.Acceleration, fx.glows.Acceleration = accel, accel
+			-- the embers off the beam's middle (the cubic at one half), along its chord
+			fx.middle.CFrame = upFrame(from + chord * 0.5 + barrel * (0.375 * curve), chord.Unit)
 		end
 	end
-	if head then
-		head.emitter.Rate = if headOn then AttackConfig.Particles.FireHead.Rate * math.min(k, 1.5) else 0
+	-- the blast at the block: flames licking up the face, the light flickering on it, the strikes' flashes
+	local struck = actor.struck >= 1
+	if struck and t < times.Cut + m.Cut then
+		local point = actor.points[math.clamp(actor.struck, 1, rec.spec.Strikes)]
+		fx.up.CFrame = upFrame(point + actor.normal * (0.35 * kf), UP)
+		local flicker = 1 + FIRE.LightFlicker * (0.6 * math.sin(held * 41) + 0.4 * math.sin(held * 23))
+		lightAt, lightPower = point + actor.normal * (2 * kf), FIRE.BlastLight * flicker
+	elseif struck and t < times.Cut + m.Cut + FIRE.LightFade then
+		local point = actor.points[math.clamp(actor.struck, 1, rec.spec.Strikes)]
+		lightAt, lightPower = point + actor.normal * (2 * kf), FIRE.BlastLight * (1 - (t - times.Cut - m.Cut) / FIRE.LightFade)
 	end
-	if rec.flow and not flowOn then
-		rec.flow.emitter.Rate = 0
+	if struck then
+		for index = 1, actor.struck do
+			local since = t - (actor.strikes[index] or t)
+			if since >= 0 and since < FIRE.LightFade then
+				lightPower = math.max(lightPower, FIRE.SplashLight * (if index > 1 then FIRE.Later else 1) * (1 - since / FIRE.LightFade))
+			end
+		end
+	end
+	-- the wisp: a small grey smoke after the splash, once
+	if full and struck and not tu.wisped and t >= times.Cut + m.Cut then
+		tu.wisped = true
+		local n = math.floor(FIRE.WispCount + 0.5)
+		if n > 0 then
+			fx.wisp:Emit(n)
+		end
+	end
+	local rateScale = math.min(kf, 1.5)
+	fx.tongues.Rate = if flowOn then FIRE.TongueRate * rateScale else 0
+	fx.glows.Rate = if flowOn then FIRE.GlowRate * rateScale else 0
+	fx.embers.Rate = if flowOn then FIRE.EmberRate * rateScale else 0
+	fx.licks.Rate = if flowOn then FIRE.LickRate * rateScale else 0
+	fx.frontTongues.Rate = if frontOn then FIRE.FrontRate * rateScale else 0
+	-- the building's one light (your own plot, full effects)
+	if full and rec.mine and lightAt and lightPower > 0.01 then
+		local light = borrowLight(rec)
+		fx.light.CFrame = CFrame.new(lightAt)
+		light.Color = fx.palette.Glow
+		light.Range = math.min(FIRE.LightRange * kf, 60)
+		light.Brightness = lightPower * (1 + 0.4 * actor.heat)
+	elseif fx.lightOn then
+		returnLight(rec)
 	end
 	return true
 end
@@ -2100,8 +2452,15 @@ local function destroyRecord(rec)
 		drop(rec.turret)
 		drop({ pieces = rec.turret.yawPieces })
 	end
-	for _, item in { rec.smear and rec.smear.a0, rec.smear and rec.smear.a1, rec.charge, rec.fireHead and rec.fireHead.att } do
+	for _, item in { rec.smear and rec.smear.a0, rec.smear and rec.smear.a1, rec.charge } do
 		item:Destroy()
+	end
+	if rec.fire then
+		local fx = rec.fire
+		returnLight(rec)
+		for _, item in { fx.nozzle, fx.middle, fx.front, fx.nozzleFlash, fx.out, fx.up, fx.light, fx.ownLight } do
+			item:Destroy()
+		end
 	end
 	for _, item in { rec.beams and rec.beams.a0, rec.beams and rec.beams.a1, rec.impact and rec.impact.out, rec.impact and rec.impact.up,
 		rec.impact and rec.impact.side, rec.flow and rec.flow.att, rec.burrow and rec.burrow.att, rec.mound, rec.spot, rec.jet and rec.jet.a0, rec.jet and rec.jet.a1 } do

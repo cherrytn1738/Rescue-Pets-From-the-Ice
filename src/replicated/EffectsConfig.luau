@@ -41,6 +41,10 @@ EffectsConfig.Textures = {
 	IceChip = "rbxassetid://113684821129842",
 	Flame = "rbxassetid://109130097942348",
 	BeamGlow = "rbxassetid://128906878858731",
+	FlameBand = "rbxassetid://125512202252866",
+	FlameTongueFire = "rbxassetid://104115747049155",
+	FlameTonguePlasma = "rbxassetid://70481477512083",
+	FlameTongueDark = "rbxassetid://108040169475541",
 }
 -- END ASSET IDS
 -- Until the textures are uploaded (as group 921449746): Roblox's built-in particle texture.
@@ -51,6 +55,9 @@ EffectsConfig.TextureFiles = { -- for the upload: assets/textures/particles/<fil
 	Rune1 = "rune_1.png", Rune2 = "rune_2.png", Rune3 = "rune_3.png", Rune4 = "rune_4.png",
 	Corona = "corona.png", -- (premultiplied: the eclipse's fiery ring, DarkTower.Coronas)
 	IceChip = "ice_chip.png", Flame = "flame.png", BeamGlow = "beam_glow.png", -- (the building attacks: BuildingAttacks)
+	-- (the Flamethrower Turret's cartoon fire, AttackConfig.Fire: the stream's band and the flame tongues' flipbooks)
+	FlameBand = "flame_band.png", FlameTongueFire = "flame_tongue_fire.png", FlameTonguePlasma = "flame_tongue_plasma.png",
+	FlameTongueDark = "flame_tongue_dark.png",
 }
 
 EffectsConfig.Rules = {

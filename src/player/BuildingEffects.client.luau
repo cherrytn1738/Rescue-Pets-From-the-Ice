@@ -694,8 +694,10 @@ RunService.Heartbeat:Connect(function(dt)
 			-- (scale: from the budget pass above; a dark tower with reduced effects: no particles at all; its glow, ring,
 			-- light and sky beam stay)
 			local scale = station.scale or 0
-			for _, light in station.lights do
-				light.Enabled = not faded
+			if not station.lightBorrowed then -- (the turret's fire has it for now: BuildingAttacks gives it back)
+				for _, light in station.lights do
+					light.Enabled = not faded
+				end
 			end
 			-- the aura's glow: at any distance and with reduced effects; a faded station keeps it at Aura.Faded's strength,
 			-- still and without its shell. It breathes and flares only where you'd see it move (your own plot, or another
@@ -757,8 +759,11 @@ RunService.Heartbeat:Connect(function(dt)
 			end
 		end
 		-- pulsing lights (and a flash on each hit), where you'd see them move, like the glow (station.animate); elsewhere
-		-- held at the pulse's middle
-		if station.animate then
+		-- held at the pulse's middle. (A light the turret's fire has borrowed, the building's one light, is its own until
+		-- it gives it back: BuildingAttacks.)
+		if station.lightBorrowed then
+			station.lightsStill = false
+		elseif station.animate then
 			station.lightsStill = false
 			local flash = if now - (station.hitAt or -100) < 0.3 then 1.6 else 1
 			for _, item in station.pulses do

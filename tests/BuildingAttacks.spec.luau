@@ -47,7 +47,8 @@ return function(sources)
 		local spec = Config.Get(id)
 		check(spec ~= nil, `{id} has an attack (AttackConfig.Buildings)`)
 		check(kinds[spec.Kind] == true and Config.Timings[spec.Kind] ~= nil, `{id}: its kind {spec.Kind} is known and timed`)
-		check(Config.Impacts[spec.Kind] ~= nil and #Config.Impacts[spec.Kind] > 0, `{id}: its kind has impact bursts`)
+		-- (the turret's splash is its fire's own: AttackConfig.Fire)
+		check(spec.Kind == "Stream" or (Config.Impacts[spec.Kind] ~= nil and #Config.Impacts[spec.Kind] > 0), `{id}: its kind has impact bursts`)
 		check(type(spec.Interval) == "table" and spec.Interval[1] > spec.Interval[2] and spec.Interval[2] > 0,
 			`{id}: attacks faster with more copies ({spec.Interval[1]} s -> {spec.Interval[2]} s)`)
 		check(spec.Strikes >= 1 and spec.Strikes <= 3, `{id}: 1-3 strikes an attack`)
@@ -338,8 +339,50 @@ return function(sources)
 			end
 		end
 	end
-	check(Config.Particles.Splash ~= nil and table.find(Config.Impacts.Stream, "Splash") ~= nil, "the fire splashes on the block")
-	check(Config.Particles.FireHead ~= nil and Config.Particles.FireHead.Rate > 0, "the fire's front leaves flames along its way")
+
+	-- The turret's cartoon fire (AttackConfig.Fire): real fire at tiers 1-4, bigger and hotter; plasma and dark fire after.
+	local Fire = Config.Fire
+	local turretTiers = Config.Buildings.FlamethrowerTurret.Tiers
+	for tier = 1, 4 do
+		check(turretTiers[tier].Palette == "Fire", `turret tier {tier}: real fire`)
+		check(Fire.Heat[tier] > 0 and Fire.Heat[tier] <= 1 and Fire.Size[tier] > 0, `turret tier {tier}: its heat and size`)
+		if tier > 1 then
+			check(Fire.Heat[tier] > Fire.Heat[tier - 1] and Fire.Size[tier] > Fire.Size[tier - 1], `turret tier {tier}: bigger and hotter than tier {tier - 1}`)
+		end
+	end
+	check(turretTiers[5].Palette == "Dark" and Fire.Heat[5] > 0 and Fire.Size[5] > 0, "the Darkfire Turret: dark fire")
+	check(Config.Buildings.FlamethrowerTurret.Signature.Palette == "Plasma", "the 5th upgrade: plasma")
+	local function bright(colour: Color3): number
+		return math.max(colour.R, colour.G, colour.B)
+	end
+	for name, palette in Fire.Palettes do
+		for _, key in { "Rim", "Body", "Core", "Glow", "Ember" } do
+			check(typeof(palette[key]) == "Color3", `fire palette {name}: its {key} colour`)
+		end
+		check(Effects.Textures[palette.Tongues] ~= nil and string.match(Effects.Textures[palette.Tongues], "^rbxassetid://%d+$") ~= nil,
+			`fire palette {name}: its flame tongues ({palette.Tongues}) uploaded`)
+		-- a bright core inside every colour, the dark fire's too
+		check(bright(palette.Core) > 0.95 and math.min(palette.Core.R, palette.Core.G, palette.Core.B) > 0.75, `fire palette {name}: a white-hot core`)
+	end
+	check(Config.FirePalette("Nope") == Fire.Palettes.Fire and Config.FirePalette(nil) == Fire.Palettes.Fire, "an unknown palette burns as fire")
+	-- real fire: white-yellow core, orange body, red rim; nothing grey or brown in it
+	local real = Fire.Palettes.Fire
+	check(real.Core.R > 0.95 and real.Core.G > 0.9 and real.Core.B > 0.6, "fire: a white-yellow core")
+	check(real.Body.R > 0.95 and real.Body.G > 0.4 and real.Body.G < 0.7 and real.Body.B < 0.2, "fire: a bright orange body")
+	check(real.Rim.R > 0.75 and real.Rim.G < 0.3 and real.Rim.B < 0.15, "fire: red only at the rim")
+	for _, key in { "Rim", "Body", "Core", "Glow", "Ember" } do
+		local h, sat, v = real[key]:ToHSV()
+		check(sat > 0.15 or v > 0.95, `fire: its {key} is no grey`)
+		check(v > 0.8 and (h < 0.17 or h > 0.97), `fire: its {key} is bright red to yellow, never brown`)
+	end
+	check(Effects.Textures.FlameBand ~= nil, "the stream's flame-licked band is uploaded")
+	check(Fire.LifeMin >= 0.2 - 1e-9 and Fire.LifeMax <= 0.4 + 1e-9 and Fire.LifeMin < Fire.LifeMax, "flame tongues live 0.2-0.4 s")
+	check(Fire.TongueShrink < 1, "flame tongues shrink as they fly")
+	check(Fire.CoreGlow > 0.4 and Fire.HaloGlow > 0.8, "the core and halo glow")
+	check(Fire.EmberRate > 0 and Fire.BounceCount > 0, "embers fly off the stream and bounce off the block")
+	check(Fire.WispCount > 0 and Fire.WispCount <= 3, "only a small wisp of smoke, after the splash")
+	check(Fire.ScorchHot > 0 and Config.Marks.Scorch ~= nil, "the scorch glows before it cools")
+	check(Config.Timings.Stream.WidthBlock > Config.Timings.Stream.WidthNozzle, "a tight stream that widens toward the block")
 
 	-- the Swing Lab's group "Building attacks: tuning": every tunable is a real number, inside its range
 	check(Config.LabGroup == "Building attacks: tuning", "the Lab's group")
@@ -348,7 +391,11 @@ return function(sources)
 		local value = Config.TuningGet(entry.Path)
 		check(value ~= nil and entry.Min < entry.Max and entry.Step > 0 and value >= entry.Min - 1e-9 and value <= entry.Max + 1e-9,
 			`tunable {entry.Path}: {value} in {entry.Min}..{entry.Max}`)
-		check(entry.Sub == "Crane" or entry.Sub == "Turret", `tunable {entry.Path}: the crane's or the turret's`)
+		local known = false
+		for _, item in Config.LabSubs do
+			known = known or item[1] == entry.Sub
+		end
+		check(known, `tunable {entry.Path}: in one of the Lab's subgroups`)
 		check(not paths[entry.Path], `tunable {entry.Path}: listed once`)
 		paths[entry.Path] = true
 	end
@@ -366,6 +413,18 @@ return function(sources)
 	check(near(Config.TuningGet("Swing.HitStop"), 0.08), "a tuned number is kept in its range")
 	Config.TuningSet({ ["Swing.HitStop"] = before })
 	check(near(Config.TuningGet("Swing.HitStop"), before), "and put back")
+	-- the fire's: a tier's number and a colour's channel (0-255)
+	check(paths["Fire.Heat.3"] and paths["Fire.Palettes.Fire.Body.G"] and paths["Fire.Palettes.Dark.Core.R"], "the fire's tiers and colours are tunable")
+	local heat = Config.TuningGet("Fire.Heat.3")
+	Config.TuningSet({ ["Fire.Heat.3"] = 0.42 })
+	check(near(Fire.Heat[3], 0.42), "a tier's fire number is tuned in AttackConfig.Fire")
+	Config.TuningSet({ ["Fire.Heat.3"] = heat })
+	local green = Config.TuningGet("Fire.Palettes.Fire.Body.G")
+	check(near(green, math.floor(real.Body.G * 255 + 0.5)), "a colour's channel reads 0-255")
+	Config.TuningSet({ ["Fire.Palettes.Fire.Body.G"] = 100 })
+	check(math.abs(Fire.Palettes.Fire.Body.G * 255 - 100) < 0.6 and Fire.Palettes.Fire.Body.R > 0.95, "and sets only that channel")
+	Config.TuningSet({ ["Fire.Palettes.Fire.Body.G"] = green })
+	check(math.abs(Fire.Palettes.Fire.Body.G * 255 - green) < 0.6, "and is put back")
 
 	-- Rules: the face an attack strikes.
 	local block = CFrame.new(0, 10, 0)

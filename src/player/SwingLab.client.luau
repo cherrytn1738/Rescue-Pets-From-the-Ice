@@ -17,10 +17,11 @@ actions both check RunService:IsStudio().
    the Workspace attribute SwingLabTuning, never saved); python tools/swing_lab_save.py writes them into
    SwingTuning.luau.
  * Building attacks (the weighty pilot: AttackConfig.Tunables, group "Building attacks: tuning", under the swing's):
-   every timing and curve of the Wrecking Crane's and the Flamethrower Turret's attacks, applied at once
+   every timing and curve of the Wrecking Crane's and the Flamethrower Turret's attacks, the turret's fire (sizes,
+   glow, lifetimes, rates, light, and each palette's colours as R, G and B), in AttackConfig.LabSubs' order, applied at once
    (AttackConfig.TuningSet: the next attack uses them). Crane now / Turret now start your plot's next attack at once
    (BuildingAttacks.FireNow), Attacks 0.25x slows them (BuildingAttacks.SetTimeScale). Save prints the changed ones in
-   Output, ready to paste into AttackConfig.Timings (A/B and Reset cover them too).
+   Output, ready to paste into AttackConfig.Timings and AttackConfig.Fire (A/B and Reset cover them too).
 While the Lab has been opened, your swings play the animations it built from the current poses (the same as the
 uploads until something changes).
 ]]
@@ -637,12 +638,13 @@ buildSliders = function()
 			end
 		end
 	end
-	-- the building attacks: the crane's, then the turret's
+	-- the building attacks: the crane's, the turret's, its fire's (AttackConfig.LabSubs)
 	order += 1
 	label({ Name = "Attacks", Text = string.upper(AttackConfig.LabGroup), TextColor3 = ACCENT, LayoutOrder = order, Size = UDim2.new(1, -8, 0, 22), Parent = list })
-	for _, sub in { "Crane", "Turret" } do
+	for _, item in AttackConfig.LabSubs do
+		local sub = item[1]
 		order += 1
-		label({ Name = "Attacks" .. sub, Text = if sub == "Crane" then "Wrecking Crane" else "Flamethrower Turret", TextColor3 = LOOK.Muted,
+		label({ Name = "Attacks" .. sub, Text = item[2], TextColor3 = LOOK.Muted,
 			LayoutOrder = order, Size = UDim2.new(1, -8, 0, 20), Parent = list })
 		for _, entry in attackEntries do
 			if entry.Sub == sub then
@@ -702,7 +704,7 @@ saveButton.Activated:Connect(function()
 			count += 1
 		end
 	end
-	-- the building attacks' changes: printed, ready to paste into AttackConfig.Timings
+	-- the building attacks' changes: printed, ready to paste into AttackConfig (Swing.* and Stream.* in Timings, Fire.* in Fire)
 	local attackLines = {}
 	for _, entry in attackEntries do
 		local number = getValue(entry)
@@ -711,7 +713,7 @@ saveButton.Activated:Connect(function()
 		end
 	end
 	if #attackLines > 0 then
-		print("[SwingLab] Building attacks tuned (AttackConfig.Timings): " .. table.concat(attackLines, ", "))
+		print("[SwingLab] Building attacks tuned (AttackConfig Timings and Fire): " .. table.concat(attackLines, ", "))
 	end
 	-- (an empty table encodes as [], which the server reads as an empty list: still no numbers)
 	if run("SwingLabSave", { Tuning = HttpService:JSONEncode(values) }) then

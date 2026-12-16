@@ -239,6 +239,42 @@
    "sha256": "01a8ddb99852333bc96892cbcff7dd64827c6e129fc3042e9944562d9bdd9ae2",
    "updated": "2026-12-15T09:22:50+00:00"
   },
+  "particles/flame_band.png": {
+   "assetId": "125512202252866",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "d1d072b421a54a6f6f190a449b3a617da47af5081d576706b8b02903ca5aedf6",
+   "updated": "2026-12-16T01:11:37+00:00"
+  },
+  "particles/flame_tongue_dark.png": {
+   "assetId": "108040169475541",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "b58c19a69cf4d7ca08ef0c9b7f5980ef00213e0866f5817f8308758ee88e22c6",
+   "updated": "2026-12-16T01:11:39+00:00"
+  },
+  "particles/flame_tongue_fire.png": {
+   "assetId": "104115747049155",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "872cab59072b019eeaa2552de112791aea60715f9a13d75d00f20fbd7d308dea",
+   "updated": "2026-12-16T01:11:41+00:00"
+  },
+  "particles/flame_tongue_plasma.png": {
+   "assetId": "70481477512083",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "b87dd2e72f74746c552253aa81d7b6a0f41b247097e19ceb518a599f1d1b7566",
+   "updated": "2026-12-16T01:11:44+00:00"
+  },
   "particles/ice_chip.png": {
    "assetId": "113684821129842",
    "creator": {

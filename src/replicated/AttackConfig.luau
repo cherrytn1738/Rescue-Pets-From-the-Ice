@@ -41,8 +41,11 @@ AttackRules (pure rules) and tests/BuildingAttacks.spec.luau.
                Rules.Sound.TunedSpeed (octaves and fourths that stay in C major), never TierSpeed
      Tiers[1..5]  the look at each tier: Colour (the attack's main colour: flash, beam, flame, lava, sparks), Light
                (its hot core), Line (the spring, rope or chain from the station to a flying part: Colour, Width, Glow),
-               Signature (with the building's 5th upgrade, tiers 1-4: its signature colours)
+               Palette (the turret: its fire's palette in Fire.Palettes), Signature (with the building's 5th upgrade,
+               tiers 1-4: its signature colours)
  * TierScale: every attack grows with the look; the dark tower's at tower scale.
+ * Fire: the Flamethrower Turret's cartoon fire (its palettes, each tier's heat and size, the stream, the flames, the
+   embers, the splash, the steam and wisp, the light and the scorch), every number and colour a Swing Lab slider.
  * Marks: what a hit leaves (a chip, a melt spot, a scorch, a burn), fading over Life seconds.
  * Rules: rhythm and speed caps, distances, caps (marks, sounds, impacts), faded stations, the soft attacks while the
    block waits for the final blow, the fence, other plots.
@@ -189,14 +192,15 @@ AttackConfig.Buildings = {
 			[4] = { A = { "Horn", "HornGlow", "HornRing", "HornRingGlow", "FlameGlow", "Nozzle", "NozzleGlow", "Pilot", "PilotGlow", "Plasma", "PlasmaGlow" },
 				Yaw = {}, Axis = { Centre = "Horn" } },
 		},
+		-- real fire at tiers 1-4 (bigger and hotter each tier: Fire.Heat, Fire.Size), the dark tower's dark fire
 		Tiers = {
-			{ Colour = rgb(255, 120, 30), Light = rgb(255, 215, 120) },
-			{ Colour = rgb(255, 135, 35), Light = rgb(255, 225, 140) },
-			{ Colour = rgb(60, 120, 255), Light = rgb(175, 225, 255) },
-			{ Colour = rgb(200, 80, 255), Light = rgb(255, 190, 110) },
+			{ Colour = rgb(255, 132, 24), Light = rgb(255, 246, 200), Palette = "Fire" },
+			{ Colour = rgb(255, 132, 24), Light = rgb(255, 246, 200), Palette = "Fire" },
+			{ Colour = rgb(255, 132, 24), Light = rgb(255, 246, 200), Palette = "Fire" },
+			{ Colour = rgb(255, 132, 24), Light = rgb(255, 246, 200), Palette = "Fire" },
 			dark("FlamethrowerTurret"),
 		},
-		Signature = { Colour = rgb(190, 90, 255), Light = rgb(245, 235, 255) }, -- white-purple plasma
+		Signature = { Colour = rgb(170, 84, 255), Light = rgb(250, 244, 255), Palette = "Plasma" }, -- white-purple plasma
 	},
 	LavaPump = {
 		Kind = "Arc", Interval = { 3.6, 2.0 }, Strikes = 1, Height = 0.75, Faces = "SidesTop", Mark = "Burn", Jolt = 0.18,
@@ -229,6 +233,7 @@ AttackConfig.Buildings = {
 	},
 }
 AttackConfig.Buildings.SunMirrorTower.Tiers[5].Rim = rgb(150, 60, 255) -- (the eclipse's dark-energy edge)
+AttackConfig.Buildings.FlamethrowerTurret.Tiers[5].Palette = "Dark" -- (dark fire round a bright core: Fire.Palettes.Dark)
 
 -- What a hit leaves on the ice: Colour (and To: the colour it fades to), Material, Transparency at the start, Size
 -- (studs, x the attack's scale), Life (seconds to fade out).
@@ -237,7 +242,8 @@ AttackConfig.Marks = {
 	Crater = { Colour = rgb(215, 236, 252), Material = Enum.Material.SmoothPlastic, Transparency = 0.1, Size = 2.2, Life = 3 },
 	Bore = { Colour = rgb(170, 205, 240), Material = Enum.Material.SmoothPlastic, Transparency = 0.15, Size = 1.1, Life = 3 },
 	Melt = { Colour = rgb(150, 210, 255), Material = Enum.Material.Glass, Transparency = 0.3, Size = 1.7, Life = 3.5 },
-	Scorch = { Colour = rgb(70, 52, 45), Material = Enum.Material.SmoothPlastic, Transparency = 0.25, Size = 1.8, Life = 3.5 },
+	-- (the turret's scorch glows in its fire's Body colour for Fire.ScorchHot of its life, then cools to this)
+	Scorch = { Colour = rgb(62, 46, 40), Material = Enum.Material.SmoothPlastic, Transparency = 0.2, Size = 1.8, Life = 3.5 },
 	Burn = { Colour = rgb(255, 120, 25), To = rgb(120, 30, 10), Material = Enum.Material.Neon, Transparency = 0.05, Size = 1.5, Life = 3 },
 	Sear = { Colour = rgb(255, 240, 170), To = rgb(255, 120, 30), Material = Enum.Material.Neon, Transparency = 0.05, Size = 0.9, Life = 2.5 },
 }
@@ -341,12 +347,10 @@ AttackConfig.Timings = {
 		-- each kick settles past rest and back over Settle (Wobble); the stream stops and its tail runs to the block in Cut;
 		-- the gun turns back to rest over Return (Settle)
 		Settle = 0.32, SettleBounces = 2.5, SettleDecay = 2.4, Cut = 0.12, Return = 0.36, ReturnBounces = 1.4, ReturnDecay = 2.8,
-		-- the stream's width at the nozzle and at the block (studs, x the attack's scale); it leaves the nozzle along the
-		-- barrel and bends to the block (Bend: its curve, a share of the distance), so a kick whips it
+		-- the stream's width at the nozzle and at the block (studs, x the attack's scale and Fire.Size): tight from the
+		-- nozzle, a little wider at the block; it leaves the nozzle along the barrel and bends to the block (Bend: its
+		-- curve, a share of the distance), so a kick whips it. Its look: AttackConfig.Fire.
 		WidthNozzle = 0.6, WidthBlock = 1.8, Bend = 0.3,
-		-- the stream's look: how much each beam adds light (0: its own colour, which reads on snow by day; 1: light, which
-		-- vanishes against snow and sky) and its see-through at the nozzle and at the block
-		CoreGlow = 0.3, WideGlow = 0.1, CoreSee = 0.05, WideSee = 0.45,
 	},
 	Arc = { Fly = 0.5, Spacing = 0.045, Blobs = 7, Tail = 0.35 },
 	Beam = { Aim = 0.22, Focus = 0.25, Burn = 1.0, Fade = 0.25 },
@@ -370,32 +374,21 @@ AttackConfig.Particles = {
 		Spread = 25, Gravity = -3, Direction = "Up", Transparency = { 0.35, 1 }, Drag = 2 },
 	Drips = { Texture = "WaterDroplet", Colour = "Water", Count = 3, Size = { 0.35, 0.25 }, Lifetime = { 0.5, 0.8 }, Speed = { 0.5, 1.5 },
 		Spread = 30, Gravity = 30, Direction = "Down" },
-	Fire = { Texture = "Flame", Fallback = "SoftGlow", Colour = "Flame", Count = 5, Size = { 1.4, 0.4 }, Lifetime = { 0.3, 0.5 },
-		Speed = { 2, 5 }, Spread = 45, Gravity = -8, LightEmission = 1, Transparency = { 0.1, 1 } },
-	-- the turret's stream splashing flat across the face it hits
-	Splash = { Texture = "Flame", Fallback = "SoftGlow", Colour = "Flame", Count = 9, Size = { 1.5, 0.45 }, Lifetime = { 0.22, 0.4 },
-		Speed = { 7, 13 }, Spread = 82, Gravity = -4, LightEmission = 1, Transparency = { 0.05, 1 }, Drag = 5 },
 	Drops = { Texture = "Ember", Colour = "Flame", Count = 7, Size = { 0.6, 0.15 }, Lifetime = { 0.5, 0.9 }, Speed = { 8, 14 },
 		Spread = 60, Gravity = 30, LightEmission = 1 },
 	Sparks = { Texture = "Sparkle", Colour = "Flame", Count = 6, Size = { 0.6, 0.05 }, Lifetime = { 0.3, 0.6 }, Speed = { 8, 15 },
 		Spread = 65, Gravity = 25, LightEmission = 1 },
 	Shimmer = { Texture = "SoftGlow", Colour = "Light", Count = 2, Size = { 1.2, 2.4 }, Lifetime = { 0.6, 0.9 }, Speed = { 1.5, 3 },
 		Spread = 15, Gravity = -2, Direction = "Up", LightEmission = 0.4, Transparency = { 0.8, 1 } },
-	-- (not a burst: the fire flowing along the turret's jet while it blasts, Rate a second, and the drill's snow puffs as
-	-- it burrows, Rate a second)
-	Flow = { Texture = "Flame", Fallback = "SoftGlow", Colour = "Flame", Rate = 40, Size = { 0.8, 1.8 }, Lifetime = { 0.4, 0.4 },
-		Spread = 5, LightEmission = 1, Transparency = { 0.15, 0.9 } },
+	-- (not a burst: the drill's snow puffs as it burrows, Rate a second)
 	Burrow = { Texture = "SmokePuff", Colour = "Snow", Rate = 16, Size = { 0.8, 2 }, Lifetime = { 0.4, 0.7 }, Speed = { 1.5, 3 },
 		Spread = 70, Transparency = { 0.3, 1 }, Drag = 3 },
-	-- (not a burst: the turret's fire front as it travels to the block, Rate a second, left hanging along its path)
-	FireHead = { Texture = "Flame", Fallback = "SoftGlow", Colour = "Flame", Rate = 110, Size = { 1.1, 2.0 }, Lifetime = { 0.14, 0.24 },
-		Speed = { 0.5, 2 }, Spread = 30, Gravity = -5, LightEmission = 1, Transparency = { 0.1, 1 } },
 }
 -- Each kind's bursts where it lands; from tier SparksFrom (Frost-tech) the mechanical ones (Peck, Chisel, Drill, Swing)
--- add sparks in the attack's colour.
+-- add sparks in the attack's colour. (The turret's splash is its fire's own: AttackConfig.Fire.)
 AttackConfig.Impacts = {
 	Peck = { "Chips" }, Chisel = { "Chips" }, Drill = { "Chips", "Dust" }, Swing = { "BigChips", "Dust", "Puff" },
-	Glow = { "Steam", "Drips" }, Stream = { "Splash", "Fire", "Steam" }, Arc = { "Drops", "Steam" }, Beam = { "Sparks", "Shimmer" },
+	Glow = { "Steam", "Drips" }, Arc = { "Drops", "Steam" }, Beam = { "Sparks", "Shimmer" },
 	SparksFrom = 3, Mechanical = { Peck = true, Chisel = true, Drill = true, Swing = true },
 }
 AttackConfig.Colours = {
@@ -403,12 +396,84 @@ AttackConfig.Colours = {
 	Iron = rgb(62, 60, 70), Stone = rgb(38, 33, 44), -- (the dark towers' and stand-ins' own attack pieces)
 }
 
--- The weighty pilot's numbers the Swing Lab tunes live (F4, group "Building attacks: tuning"; Sub "Crane" or "Turret"):
--- Path is "Swing.<name>" or "Stream.<name>" in Timings. Each Min..Max, Step; Unit "s" (shown in ms), "deg", "x".
+-- The Flamethrower Turret's fire (BuildingAttacks, "The turret's fire"): cartoon fire that reads on white snow by day and
+-- glows at dusk and at night. Sizes in studs x the attack's scale x the tier's Size; Glow is a LightEmission (0: its own
+-- colour, solid, which shows on snow; 1: added light, which glows at night and vanishes on snow by day), Bright a
+-- Brightness (over 1: brighter than its colour, it blooms), See a transparency. Every entry is a Swing Lab slider (group
+-- "Building attacks: tuning").
+AttackConfig.Fire = {
+	-- tiers 1-4 (real fire) and 5 (the Darkfire Turret): bigger (Size) and hotter (Heat 0-1: a wider white-yellow core, a
+	-- brighter glow and light) each tier
+	Heat = { 0.15, 0.35, 0.6, 0.85, 0.75 },
+	Size = { 0.9, 1, 1.1, 1.25, 1 },
+	-- the stream: three beams of the FlameBand texture nested in one another (the rim, the body, the core: a share of the
+	-- stream's width each; the core's share grows with the heat, CoreCool to CoreHot) and a soft halo round them
+	-- (HaloShare); it flickers as its texture runs to the block (Scroll studs a second, the licks Length studs apart), a
+	-- little see-through at the block's end (EndSee)
+	BodyShare = 0.74, CoreCool = 0.24, CoreHot = 0.46, HaloShare = 2.6,
+	BodyGlow = 0.1, BodyBright = 1.1, CoreGlow = 0.6, CoreBright = 1.8, HaloGlow = 1, HaloBright = 1.4, HaloSee = 0.6,
+	EndSee = 0.15, Scroll = 9, Length = 2.6,
+	-- the flame tongues along the stream (the palette's flipbook: each grows, flickers and shrinks over its life, Life
+	-- seconds; TongueShrink: its end size, a share of its start; HeatBright: the heat's extra brightness), Rate a second
+	-- from the nozzle while it blasts, and the fire's front (FrontRate a second) as it travels to the block
+	TongueRate = 55, FrontRate = 120, TongueSize = 1.6, TongueShrink = 0.35, LifeMin = 0.2, LifeMax = 0.36, TongueSpread = 7,
+	TongueGlow = 0.12, TongueBright = 1.1, HeatBright = 0.6,
+	-- soft glows round the stream (light at dusk and night)
+	GlowRate = 16, GlowSize = 2.6, GlowSee = 0.55, GlowBright = 1.4,
+	-- embers: bright sparks flying off the stream (EmberRate a second) and bouncing back off the block (BounceCount a
+	-- strike, BounceSpeed)
+	EmberRate = 10, EmberSize = 0.32, EmberSpeed = 9, EmberLife = 0.55, EmberSpread = 35, EmberGravity = 24, EmberBright = 2.5,
+	BounceCount = 7, BounceSpeed = 11,
+	-- at the block, each strike (the later ones Later of it): a bright flash (glow sprites, FlashSize, FlashLife), the
+	-- fire splashing across the face (Splash...), flames licking up it (LickCount a strike, LickRate a second while it
+	-- blasts; rising at LickRise, lifted LickLift studs/s^2), steam hissing off it
+	Later = 0.6, FlashSize = 3.6, FlashLife = 0.16, FlashBright = 2,
+	SplashCount = 7, SplashSize = 1.5, SplashSpeed = 9, SplashLife = 0.3, SplashSpread = 80,
+	LickCount = 8, LickRate = 26, LickSize = 1.7, LickRise = 7, LickLift = 14, LickLife = 0.5, LickSpread = 20,
+	SteamCount = 5, SteamSize = 3, SteamLife = 1.2, SteamSee = 0.3,
+	-- smoke: only a small grey wisp after the splash (never in the stream)
+	WispCount = 2, WispSize = 1.6, WispLife = 1.3, WispSee = 0.5, Wisp = rgb(150, 152, 158),
+	-- the light: the building's one light (the station's own, borrowed while it fires; one of its own if the station has
+	-- none). It warms in the nozzle as it charges, flashes there as it fires and on the block at each strike, flickers
+	-- through the blast and fades after the cut (LightFade). Your own plot, full effects only.
+	LightRange = 16, ChargeLight = 1.5, NozzleLight = 3, SplashLight = 4, BlastLight = 1.5, LightFlicker = 0.25, LightFade = 0.18,
+	-- the scorch glows in the fire's Body colour for ScorchHot of its life, then cools to the dark mark (Marks.Scorch)
+	ScorchHot = 0.3,
+	-- each palette: the stream's Rim (the cartoon outline), Body and Core, its Glow (the halo, the glow sprites, the
+	-- light, the charge and the flashes) and its Ember colour; its flame tongues' flipbook (Tongues: EffectsConfig.Textures,
+	-- its colours baked in by tools/make_particle_textures.py: TONGUE_PALETTES). Fire: a white-yellow core, bright
+	-- orange, red-orange at the edge; Plasma (the 5th upgrade, tiers 1-4): violet round a white core; Dark (the Darkfire
+	-- Turret): dark crimson round a bright pink-white core
+	Palettes = {
+		Fire = { Rim = rgb(214, 52, 14), Body = rgb(255, 132, 24), Core = rgb(255, 246, 200), Glow = rgb(255, 170, 60),
+			Ember = rgb(255, 214, 100), Tongues = "FlameTongueFire" },
+		Plasma = { Rim = rgb(92, 22, 180), Body = rgb(170, 84, 255), Core = rgb(250, 244, 255), Glow = rgb(200, 130, 255),
+			Ember = rgb(236, 206, 255), Tongues = "FlameTonguePlasma" },
+		Dark = { Rim = rgb(30, 0, 10), Body = rgb(150, 0, 30), Core = rgb(255, 200, 212), Glow = rgb(255, 40, 80),
+			Ember = rgb(255, 130, 150), Tongues = "FlameTongueDark" },
+	},
+}
+
+-- A palette by name (a look's Palette; Fire if it has none).
+function AttackConfig.FirePalette(name: string?)
+	return AttackConfig.Fire.Palettes[name or "Fire"] or AttackConfig.Fire.Palettes.Fire
+end
+
+-- The weighty pilot's numbers the Swing Lab tunes live (F4, group "Building attacks: tuning"; Sub: one of LabSubs):
+-- Path is "Swing.<name>" or "Stream.<name>" in Timings, or "Fire.<name>" in Fire ("Fire.Heat.3": a tier's; a colour's
+-- channel: "Fire.Palettes.Fire.Body.R", 0-255). Each Min..Max, Step; Unit "s" (shown in ms), "deg", "x".
 local function tune(path, sub, label, min, max, step, unit)
 	return { Path = path, Sub = sub, Label = label, Min = min, Max = max, Step = step, Unit = unit }
 end
 AttackConfig.LabGroup = "Building attacks: tuning"
+AttackConfig.LabSubs = { -- (in the Lab's order: each Sub and its heading)
+	{ "Crane", "Wrecking Crane" },
+	{ "Turret", "Flamethrower Turret: aim, charge, kick" },
+	{ "Fire", "Flamethrower Turret: the fire" },
+	{ "FireColours", "Fire colours (tiers 1-4)" },
+	{ "PlasmaColours", "Plasma colours (the 5th upgrade)" },
+	{ "DarkColours", "Dark fire colours (the Darkfire Turret)" },
+}
 AttackConfig.Tunables = {
 	tune("Swing.Slew", "Crane", "Boom turns to face", 0.1, 0.5, 0.01, "s"),
 	tune("Swing.SlewPower", "Crane", "Boom turn: ease power", 1, 4, 0.1),
@@ -456,19 +521,141 @@ AttackConfig.Tunables = {
 	tune("Stream.Cut", "Turret", "Stream's tail runs out", 0.05, 0.3, 0.01, "s"),
 	tune("Stream.Return", "Turret", "Turns back to rest", 0.2, 0.6, 0.01, "s"),
 	tune("Stream.ReturnBounces", "Turret", "Return: overshoots", 0, 4, 0.1),
-	tune("Stream.WidthBlock", "Turret", "Stream width at the block", 0.6, 3, 0.1),
+	tune("Stream.WidthNozzle", "Fire", "Stream width at the nozzle", 0.2, 1.5, 0.05),
+	tune("Stream.WidthBlock", "Fire", "Stream width at the block", 0.6, 3, 0.1),
 	tune("Stream.Bend", "Turret", "Stream bends from the barrel", 0, 0.6, 0.05, "x"),
-	tune("Stream.CoreGlow", "Turret", "Stream core: light (0 colour, 1 glow)", 0, 1, 0.05),
-	tune("Stream.WideGlow", "Turret", "Stream halo: light (0 colour, 1 glow)", 0, 1, 0.05),
-	tune("Stream.CoreSee", "Turret", "Stream core: see-through", 0, 0.8, 0.05),
-	tune("Stream.WideSee", "Turret", "Stream halo: see-through", 0, 0.9, 0.05),
 }
+-- the fire's numbers: each tier's heat and size, then the rest of AttackConfig.Fire in its order
+do
+	local function fire(name, label, min, max, step, unit)
+		table.insert(AttackConfig.Tunables, tune("Fire." .. name, "Fire", label, min, max, step, unit))
+	end
+	for tier = 1, 5 do
+		local name = if tier == 5 then "the Darkfire Turret" else "tier " .. tier
+		fire("Heat." .. tier, `Heat, {name}`, 0, 1, 0.05)
+		fire("Size." .. tier, `Size, {name}`, 0.5, 2, 0.05, "x")
+	end
+	fire("BodyShare", "Stream body: share of its width", 0.4, 0.95, 0.01, "x")
+	fire("CoreCool", "Stream core: share, coolest", 0.1, 0.6, 0.01, "x")
+	fire("CoreHot", "Stream core: share, hottest", 0.2, 0.8, 0.01, "x")
+	fire("HaloShare", "Stream halo: width", 1, 5, 0.1, "x")
+	fire("BodyGlow", "Stream body: glow", 0, 1, 0.05)
+	fire("BodyBright", "Stream body: brightness", 0.5, 3, 0.05)
+	fire("CoreGlow", "Stream core: glow", 0, 1, 0.05)
+	fire("CoreBright", "Stream core: brightness", 0.5, 4, 0.05)
+	fire("HaloGlow", "Stream halo: glow", 0, 1, 0.05)
+	fire("HaloBright", "Stream halo: brightness", 0.5, 4, 0.05)
+	fire("HaloSee", "Stream halo: see-through", 0, 0.95, 0.05)
+	fire("EndSee", "Stream: see-through at the block", 0, 0.8, 0.05)
+	fire("Scroll", "Stream: flicker speed (studs/s)", 0, 30, 0.5)
+	fire("Length", "Stream: licks apart (studs)", 0.5, 8, 0.1)
+	fire("TongueRate", "Flames along the stream (a second)", 0, 150, 1)
+	fire("FrontRate", "Flames at the fire's front (a second)", 0, 300, 5)
+	fire("TongueSize", "Flame size", 0.3, 4, 0.05)
+	fire("TongueShrink", "Flame: end size (share)", 0, 1, 0.05, "x")
+	fire("LifeMin", "Flame life: shortest", 0.1, 0.5, 0.01, "s")
+	fire("LifeMax", "Flame life: longest", 0.15, 0.6, 0.01, "s")
+	fire("TongueSpread", "Flames: spread", 0, 40, 1, "deg")
+	fire("TongueGlow", "Flames: glow", 0, 1, 0.05)
+	fire("TongueBright", "Flames: brightness", 0.5, 3, 0.05)
+	fire("HeatBright", "Flames: brighter with heat", 0, 2, 0.05)
+	fire("GlowRate", "Glows round the stream (a second)", 0, 60, 1)
+	fire("GlowSize", "Glow size", 0.5, 8, 0.1)
+	fire("GlowSee", "Glow: see-through", 0, 0.95, 0.05)
+	fire("GlowBright", "Glow: brightness", 0.5, 4, 0.05)
+	fire("EmberRate", "Embers off the stream (a second)", 0, 40, 1)
+	fire("EmberSize", "Ember size", 0.05, 1, 0.01)
+	fire("EmberSpeed", "Ember speed", 1, 30, 0.5)
+	fire("EmberLife", "Ember life", 0.2, 1.5, 0.05, "s")
+	fire("EmberSpread", "Embers: spread", 0, 90, 1, "deg")
+	fire("EmberGravity", "Embers: gravity", 0, 60, 1)
+	fire("EmberBright", "Embers: brightness", 0.5, 5, 0.1)
+	fire("BounceCount", "Embers bouncing off the block (a strike)", 0, 20, 1)
+	fire("BounceSpeed", "Bouncing embers: speed", 1, 30, 0.5)
+	fire("Later", "Later strikes: share of the first's", 0, 1, 0.05, "x")
+	fire("FlashSize", "Flash on the block: size", 0.5, 8, 0.1)
+	fire("FlashLife", "Flash on the block: time", 0.05, 0.4, 0.01, "s")
+	fire("FlashBright", "Flash on the block: brightness", 0.5, 5, 0.1)
+	fire("SplashCount", "Splash flames (a strike)", 0, 20, 1)
+	fire("SplashSize", "Splash flame size", 0.3, 4, 0.05)
+	fire("SplashSpeed", "Splash speed", 1, 25, 0.5)
+	fire("SplashLife", "Splash flame life", 0.1, 0.6, 0.01, "s")
+	fire("SplashSpread", "Splash spread", 20, 90, 1, "deg")
+	fire("LickCount", "Flames licking up the face (a strike)", 0, 20, 1)
+	fire("LickRate", "Flames licking up the face (a second, blasting)", 0, 60, 1)
+	fire("LickSize", "Licking flame size", 0.3, 4, 0.05)
+	fire("LickRise", "Licking flames: rise speed", 0, 15, 0.5)
+	fire("LickLift", "Licking flames: lift", 0, 30, 0.5)
+	fire("LickLife", "Licking flame life", 0.15, 1, 0.01, "s")
+	fire("LickSpread", "Licking flames: spread", 0, 60, 1, "deg")
+	fire("SteamCount", "Steam puffs (a strike)", 0, 12, 1)
+	fire("SteamSize", "Steam size", 0.5, 6, 0.1)
+	fire("SteamLife", "Steam life", 0.3, 2.5, 0.05, "s")
+	fire("SteamSee", "Steam: see-through", 0, 0.95, 0.05)
+	fire("WispCount", "Smoke wisps after the splash", 0, 5, 1)
+	fire("WispSize", "Wisp size", 0.3, 4, 0.05)
+	fire("WispLife", "Wisp life", 0.3, 3, 0.05, "s")
+	fire("WispSee", "Wisp: see-through", 0, 0.95, 0.05)
+	fire("LightRange", "Light: range", 4, 40, 0.5)
+	fire("ChargeLight", "Light: charging", 0, 10, 0.1)
+	fire("NozzleLight", "Light: firing", 0, 15, 0.1)
+	fire("SplashLight", "Light: strike flash", 0, 15, 0.1)
+	fire("BlastLight", "Light: blasting", 0, 10, 0.1)
+	fire("LightFlicker", "Light: flicker", 0, 1, 0.05, "x")
+	fire("LightFade", "Light: flash fades", 0.05, 0.6, 0.01, "s")
+	fire("ScorchHot", "Scorch: glowing share of its life", 0, 1, 0.05, "x")
+	-- the colours, each channel 0-255: each palette's, and the wisp's
+	local colourLabels = { Rim = "rim (outline)", Body = "body", Core = "core", Glow = "glow and light", Ember = "embers" }
+	for _, palette in { { "Fire", "FireColours" }, { "Plasma", "PlasmaColours" }, { "Dark", "DarkColours" } } do
+		for _, key in { "Rim", "Body", "Core", "Glow", "Ember" } do
+			for _, channel in { "R", "G", "B" } do
+				table.insert(AttackConfig.Tunables, tune(`Fire.Palettes.{palette[1]}.{key}.{channel}`, palette[2],
+					`{palette[1]} {colourLabels[key]}: {channel}`, 0, 255, 1))
+			end
+		end
+	end
+	for _, channel in { "R", "G", "B" } do
+		fire("Wisp." .. channel, `Wisp colour: {channel}`, 0, 255, 1)
+	end
+end
 
--- A tunable's number now (path "Swing.WindUp"), and changes to them ({ [path] = number }, each kept in its range).
+-- A tunable's place: the table holding it and its key ("Swing.WindUp": Timings.Swing, "WindUp"; "Fire.Heat.3": Fire.Heat,
+-- 3; "Fire.Palettes.Fire.Body.R": the colour's table and key, and its channel "R").
+local CHANNELS = { R = true, G = true, B = true }
+local function place(path: string)
+	local parts = string.split(path, ".")
+	local node = if parts[1] == "Fire" then AttackConfig.Fire else AttackConfig.Timings[parts[1]]
+	local last = #parts
+	local channel = nil
+	if CHANNELS[parts[last]] and last >= 3 then
+		channel = parts[last]
+		last -= 1
+	end
+	for index = 2, last - 1 do
+		if type(node) ~= "table" then
+			return nil
+		end
+		node = node[tonumber(parts[index]) or parts[index]]
+	end
+	if type(node) ~= "table" or last < 2 then
+		return nil
+	end
+	return node, tonumber(parts[last]) or parts[last], channel
+end
+
+-- A tunable's number now (path "Swing.WindUp"; a colour's channel 0-255), and changes to them ({ [path] = number },
+-- each kept in its range).
 function AttackConfig.TuningGet(path: string): number?
-	local kind, name = string.match(path, "^(%a+)%.(%a+)$")
-	local timing = kind and AttackConfig.Timings[kind]
-	local value = timing and timing[name]
+	local node, key, channel = place(path)
+	local value = node and node[key]
+	if channel then
+		if typeof(value) ~= "Color3" then
+			return nil
+		end
+		local colour = value :: Color3
+		local share = if channel == "R" then colour.R elseif channel == "G" then colour.G else colour.B
+		return math.floor(share * 255 + 0.5)
+	end
 	return if type(value) == "number" then value else nil
 end
 
@@ -476,8 +663,26 @@ function AttackConfig.TuningSet(values)
 	for _, entry in AttackConfig.Tunables do
 		local value = values[entry.Path]
 		if type(value) == "number" and value == value then
-			local kind, name = string.match(entry.Path, "^(%a+)%.(%a+)$")
-			AttackConfig.Timings[kind][name] = math.clamp(value, entry.Min, entry.Max)
+			local node, key, channel = place(entry.Path)
+			if node then
+				value = math.clamp(value, entry.Min, entry.Max)
+				if channel then
+					local colour = node[key]
+					if typeof(colour) == "Color3" then
+						local r, g, b = colour.R * 255, colour.G * 255, colour.B * 255
+						if channel == "R" then
+							r = value
+						elseif channel == "G" then
+							g = value
+						else
+							b = value
+						end
+						node[key] = Color3.fromRGB(math.floor(r + 0.5), math.floor(g + 0.5), math.floor(b + 0.5))
+					end
+				else
+					node[key] = value
+				end
+			end
 		end
 	end
 end

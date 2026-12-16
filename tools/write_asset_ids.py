@@ -27,7 +27,8 @@ TEXTURE_KEYS = {"soft_glow.png": "SoftGlow", "sparkle.png": "Sparkle", "snowflak
                 "smoke_puff.png": "SmokePuff", "star.png": "Star", "water_droplet.png": "WaterDroplet",
                 "rune_1.png": "Rune1", "rune_2.png": "Rune2", "rune_3.png": "Rune3", "rune_4.png": "Rune4",
                 "corona.png": "Corona", "ice_chip.png": "IceChip", "flame.png": "Flame",
-                "beam_glow.png": "BeamGlow"}
+                "beam_glow.png": "BeamGlow", "flame_band.png": "FlameBand", "flame_tongue_fire.png": "FlameTongueFire",
+                "flame_tongue_plasma.png": "FlameTonguePlasma", "flame_tongue_dark.png": "FlameTongueDark"}
 ICE_LAYERS = ["FreshSnow", "BlueIce", "AncientIce", "CrystalIce", "PrimordialIce", "FrozenCore"]  # LayerConfig ids
 ICE_TEXTURES = dict([("Ice%sAtlas.png" % layer, layer) for layer in ICE_LAYERS]
                     + [("IceGlow.png", "Glow"), ("IceShimmer.png", "Shimmer"), ("IceHalo.png", "Halo"), ("IceRay.png", "Ray"), ("IceFlame.png", "Flame")])
