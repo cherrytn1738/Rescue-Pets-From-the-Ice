@@ -108,6 +108,9 @@ So under the new rules, every attack sends something that travels:
 Nothing on these two stretches or slides any more. Rigid parts only turn about a real pivot and stay their real size,
 and since nothing rigid can reach the block (above), each building sends something that travels.
 
+**Superseded by pilot 2 (below):** the crane no longer throws its ball (it hits on its cable, from a long boom), and
+the turret's fire is new. The rest of this step (the rigs, the aim, the charge and kick, the Lab) still stands.
+
 #### The Wrecking Crane (contact at 0.60 s, the whole attack 2.1 s)
 
 | Phase | Time (s) | What happens |
@@ -187,7 +190,7 @@ The panel also has three buttons:
   - the sounds by ear (I can't listen);
   - another player's view of these attacks (a 2-player test);
   - the frame cost;
-  - the stills tool and the text-size audit (you asked me to wait).
+  - the text-size audit (you asked me to wait). The stills tool came with pilot 2 (below).
 
 ### What to look at (the pilot)
 
@@ -230,6 +233,203 @@ Points I'm unsure of, each with its slider:
 
 When you're happy (or say what to change), I'll tune these two, then redo the other six the same way.
 
+### Pilot 2 (2026-12-15): the crane on its cable, the turret's cartoon fire
+
+Your two fixes to the pilot. The other six buildings are untouched. Nothing was merged or published.
+
+#### The Wrecking Crane: no more thrown ball
+
+**A long boom at every tier.** Each tier was remodelled in Blender, in its own style
+(`tools/blender/buildings/WreckingCrane.py`, step 1, 9e4ff06). Every boom is about 45 studs, reaching from pad 5 over
+the plot to the block's face, so the ball hangs near the block and hits it on its cable:
+
+| Tier | The boom |
+| --- | --- |
+| Scrappy | Lashed wooden poles with a king-post truss |
+| Workshop | An iron lattice with brass collars and pendants |
+| Frost-tech | A white lattice jib with a tower head and glowing ties |
+| Enchanted | Floating moonstone segments with rune rings |
+| Dread Crane | The spiked iron arm on a collar, with a counter-arm and a stay from the spire |
+
+- The pad, the aura and the tier's look are kept. At rest, the slewing superstructure turns 10° out to face its boom.
+- **It never hides the block, the TAP! prompt or a reveal.** On your plot the boom, its superstructure, the rope and the
+  chain fade (to 0.8, over 0.15 s) while they would stand between your camera and any of those three, then come back.
+- **Faded buildings:** a faded crane keeps its full size (`BuildingConfig.FadedScaleOf`), or its boom would stop short
+  of the block.
+- **A stand-in crane doesn't attack.** If a tier's template is missing, the greybox stand-in has no boom, so it has no
+  attack.
+- The models were re-uploaded in place as group 921449746 (all approved), the templates rebuilt and the place saved.
+- **The crane's UI icons are outdated.** The Build card's pictures (`Building_WreckingCrane`, `_T2`-`_T5`) still show
+  the old short cranes. A changed picture is a new asset, and new uploads were limited to this work's flame textures
+  and models, so I didn't re-render or re-upload them. To refresh them:
+  `python tools/icons/compose_icons.py --ui --render Building_WreckingCrane Building_WreckingCrane_T2 ...`, upload,
+  and swap the new ids into `UITheme.Icons`.
+- **Triangle budgets** (`store-assets/buildings/TRIANGLE_COUNTS.md`, regenerated):
+
+  | Tier | Triangles | Budget | Over by |
+  | --- | --- | --- | --- |
+  | Scrappy | 8,676 | ~6,000 | 45% (the pole boom alone is 3,876) |
+  | Workshop | 11,336 | ~10,000 | 13% |
+  | Enchanted | 21,046 | ~20,000 | 5% |
+
+  Frost-tech and the Dread Crane are under. Every mesh is still under 10,000. Say if you want the Scrappy and Workshop
+  booms lightened.
+
+**The attack** (step 2, b669035; `AttackMotion.CraneTimes`, `PendulumAngle`, `SlewAngle`, `ChainSway`):
+
+| Phase | Time (s) | What happens |
+| --- | --- | --- |
+| Turn and wind-up | 0 → 0.30, a 0.06 hang | The boom turns to the block (InOut, at most 30°). Meanwhile the ball is pulled back on its rigid cable from the boom's tip, the fixed point: 34° at tier 1, 32° at 2, 30° at 3, 28° at 4, 24° at the Dread Crane. |
+| The drop | 0.36 → 0.47 | A pendulum's quarter swing: still at the top, fastest at the face. The whoosh plays as it starts, with a smear behind the ball. |
+| Contact | 0.47 → 0.54 | The same contact as before: 70 ms frozen, squashed 10%, the block's jolt, the glint, the chips and dust, the crater, the thunk and its thump. |
+| Rebound | 0.54 → 0.86 | Back off the face on its cable, to half the wind-up's angle past rest, fastest as it leaves. |
+| Settle | 0.86 → 1.81 | It swings to and fro, two half-swings dying away. The boom swings home past rest and back. |
+
+- **Nothing detaches, slides or fades** (except the occlusion fade above).
+- **The chain swings link by link.** At tiers 2-5 the chain is drawn as copies of its first link, and the copies bend
+  with a damped sway pushed by every change of the ball's speed. A rope (tier 1) stays straight, as a rigid cable.
+- **Checked in Play:**
+  - At tier 3 the ball's box reaches 0.14 studs into the face at contact, and rebounds 2.7 studs past rest.
+  - Tiers 1, 2, 4 and 5 swing the same way. The Dread Crane has 18 links and its spiked ball squashes.
+- **Every number is a slider** in the Lab's "Wrecking Crane" subgroup.
+
+#### The Flamethrower Turret: cartoon fire, not smoke
+
+The aim, charge and kick are as before. The fire is new (`AttackConfig.Fire`).
+
+- **Colour.** The stream is three beams of one new flame-licked band texture (`FlameBand`), nested in one another:
+  - a red-orange rim, solid, which is the cartoon edge that shows on white snow;
+  - a bright orange body;
+  - a white-yellow core that glows.
+
+  A soft additive halo goes round them. There is no grey, brown or dark red in the flame.
+- **Flame tongues.** A new flipbook texture per palette (`FlameTongueFire`, `FlameTonguePlasma`, `FlameTongueDark`:
+  4 x 4 frames of a cartoon flame with a dark-red rim, orange, yellow and a white-hot core).
+  - Each lives 0.2-0.36 s, growing, flickering and shrinking as it flies.
+  - They fly as fireballs: round head first, tip trailing.
+  - They follow the beam's curve to the block, on a parabola leaving along the barrel.
+  - The stream is tight at the nozzle and a little wider at the block (0.6 → 1.8 studs before the tier's size).
+- **Glow.**
+  - The core beam, the halo and the soft glows round the stream emit light, and the flames are drawn bright.
+  - The building's one light (BuildingEffects' own, borrowed while it fires: `station.lightBorrowed`) warms in the
+    nozzle as it charges, flashes there as it fires and on the block at each strike, flickers through the blast, and
+    fades after.
+  - Only on your own plot, with full effects.
+- **Embers.** A few bright sparks fly off the stream, and some bounce back off the block at each strike.
+- **At the block**, each strike:
+  - a bright flash;
+  - fire splashing across the face, and flames licking up it;
+  - embers bouncing back, and steam hissing off;
+  - a small grey wisp once the stream stops (the only smoke; never in the stream);
+  - the scorch glowing orange in the fire's colour before it cools to dark.
+- **Tiers.** Real fire at tiers 1-4, bigger and hotter each tier (`Fire.Size` 0.9 → 1.25, `Fire.Heat` 0.15 → 0.85: a
+  wider white core, more glow and light). The 5th upgrade keeps its violet plasma and the Darkfire Turret its crimson
+  dark fire, each with a white-hot core and its own glow.
+- **New textures**, made by `tools/make_particle_textures.py` (`flame_band`, `flame_tongues`) and uploaded as group
+  921449746 (all four approved):
+
+  | Texture | Asset id |
+  | --- | --- |
+  | FlameBand | 125512202252866 |
+  | FlameTongueFire | 104115747049155 |
+  | FlameTonguePlasma | 70481477512083 |
+  | FlameTongueDark | 108040169475541 |
+
+- **Gone:** the old fire's grey-brown flame puffs, its splash and flow particles, and `Stream.CoreGlow`/`WideGlow`/
+  `CoreSee`/`WideSee`.
+
+#### Tuning it live (F4)
+
+The Lab's group "Building attacks: tuning" now has six subgroups (`AttackConfig.LabSubs`):
+
+- the Wrecking Crane;
+- the turret's aim, charge and kick;
+- the turret's fire: every size, lifetime, rate, glow and light, the stream's widths, and each tier's heat and size;
+- the colours of the fire, the plasma and the dark fire: each colour's R, G and B, 0-255.
+
+Save prints the changed numbers for `AttackConfig.Timings` and `AttackConfig.Fire`.
+
+#### Stills
+
+`python tools/pilot_stills.py` (new) catches each attack at its moment and freezes its particles:
+
+- the crane just after contact, looking along the struck face;
+- the turret mid-blast as its second strike lands.
+
+The pictures are in `store-assets/visual-review/building-attacks/pilot/`, with two sheets beside that folder
+(`store-assets/visual-review/building-attacks/`):
+
+- **STILLS_PILOT.png**: a row per tier, the crane by day and at night, then the turret by day and at night.
+- **STILLS_PILOT_FIRE.png**: the turret at pink dusk at tiers 1-5, and the plasma (tier 3 with 5 upgrades) by day, at
+  pink dusk and at night.
+
+What they show:
+
+- **The crane, every tier.** The ball is on the face at contact, hanging from the boom's tip, with the chips and the
+  crater flying. From tier 2 the chain hangs link by link.
+  - At tiers 1-4 the camera looks along the struck face from the side away from the crane, so the ball isn't hidden
+    behind the ice. The boom therefore shows from its side and small; judge its reach and the swing in Play.
+  - At tier 5 the Dread Crane's spiked ball is on the face, under its spiked arm.
+- **The fire reads as fire** at every tier, by day, at pink dusk and at night:
+  - the red-orange rim shows against the white snow, with the orange body and the white-hot core inside it;
+  - the tongues fly along the stream as fireballs;
+  - the flash and the licks show at the face;
+  - it grows from tier 1's thin torch stream to tier 4's thick horn stream;
+  - nothing grey is in the stream. The white puff at the face (tiers 3-4) is the steam.
+- **The plasma** (tier 3, 5th upgrade) reads violet with a white core, by day too. **The dark fire** (Darkfire Turret)
+  reads crimson, with a white-hot core near the nozzle and licks at the face, in all three looks.
+- **Not from the attacks:** the green and violet haze behind the block in two tier-2 day shots is the block's own glow
+  (the creature's rarity colour behind the ice).
+- **The tier-5 turret's shots** are from the side away from the Dread Crane. From the other side its boom stands
+  between the camera and the stream: that is the stills' camera, not your own, which the boom's fade keeps clear on
+  your plot.
+
+#### Checks
+
+- **Specs:** all 48 pass, 42,290 checks (`python tools/run_specs.py`). `tests/BuildingAttacks.spec.luau` (1,193)
+  now also checks:
+  - the crane's pendulum, slew and chain sway, and its timeline;
+  - the fire's palettes (fire at tiers 1-4, the plasma signature, the dark fire at tier 5);
+  - heat and size growing over tiers 1-4;
+  - every palette's colours; in the real fire, a white-yellow core, an orange body, red only at the rim, and no grey
+    or brown (every colour bright, hues red to yellow);
+  - a white-hot core;
+  - the uploaded flame textures;
+  - the tongues' lifetimes within 0.2-0.4 s, shrinking as they fly;
+  - the glow, the embers, a small wisp, the hot scorch;
+  - the stream wider at the block than at the nozzle;
+  - every tunable in one of the Lab's subgroups, and a tier's and a colour channel's path through
+    `TuningGet`/`TuningSet`.
+- **Play**, at tiers 1-5 with 0 and 5 upgrades, by day, at pink dusk and at night (the stills run):
+  - both buildings attack at every tier;
+  - no errors or warnings from the game in Output;
+  - Roblox printed "Asset content representation is being generated" for the plasma's flame texture the first time it
+    was used after the upload, and never again (the plasma stills show its tongues).
+- **Tongues:** with `VelocityParallel` a flame texture drawn tip-up flies sideways. Turned 90 degrees it flies round
+  head first with its tip trailing, the same from either side of the stream (checked from both sides).
+- **Not checked:**
+  - the sounds by ear (unchanged);
+  - another player's view (the fire and the boom are client-side, like the rest of the attacks);
+  - the frame cost of the new fire (more particles than the old stream, within the plot's particle budget). Say if you
+    want `attacks_perf.luau` run again before the other six.
+
+#### What to look at
+
+Play is running with the pilot at **tier 3** (no upgrades: real fire), block level 400. To try another tier: F2 >
+Building attacks > "Building attacks: the pilot" (Tier 1-5, Upgrades 0-5; 5 upgrades at tiers 1-4 for the plasma). F4:
+**Crane now**, **Turret now**, **Attacks 0.25x**.
+
+1. **The crane.**
+   - The boom over the block never hides it, the TAP! prompt or a reveal: walk round the block.
+   - The ball's pull-back, the drop, the freeze on the face, and the bounce back on its cable.
+   - The chain bending link by link at tiers 2-5.
+2. **The fire.**
+   - Does it read as fire on the snow by day, at pink dusk (debug Day-night) and at night?
+   - The tongues' speed and size, the flash and the licks on the face, the light on the snow, the wisp, the scorch
+     cooling.
+3. **Plasma and dark fire.** Tier 1-4 with 5 upgrades, and tier 5.
+4. **The sounds** are unchanged.
+
 ## Progress
 
 | Step | State |
@@ -243,12 +443,15 @@ When you're happy (or say what to change), I'll tune these two, then redo the ot
 | 6. Debug "Building attacks: show all" | Built |
 | 7. Checks | Specs pass; Play checks and the 2-player check pass; perf done; text-size audit and still pictures: see Checks |
 | Redo 1. Diagnosis | Done (233e75b, above) |
-| Redo 2. Pilot: the crane and the turret, tiers 1-5, the Lab's tuning group | Built and checked in Play; waiting for your look ("What to look at (the pilot)") |
+| Redo 2. Pilot: the crane and the turret, tiers 1-5, the Lab's tuning group | Built; superseded in part by pilot 2 |
+| Redo 2b. Pilot 2: the crane's long boom and pendulum, the turret's cartoon fire, the stills | Built, specs pass, stills taken; waiting for your look ("Pilot 2", What to look at) |
 | Redo 3. The other six buildings | Not started: after you approve the pilot |
 
 Commits on the branch (all pushed): d22b2d7 step 1 (every building reaches the block and hits it), bc0118b step 2
 (soft beams, a lava jet, still pictures), 3dac23d step 3 (a cheaper frame, the real textures, the perf tool), 8ad6115
-step 4 (within the frame budget on phones), then the docs and this report.
+step 4 (within the frame budget on phones), then the docs and this report. The redo: 233e75b (the diagnosis),
+5d101ef (the pilot), 9e4ff06 and b669035 (pilot 2: the crane's long boom, its pendulum), then pilot 2's fire, the
+stills and this report.
 
 ## 0. Before
 
