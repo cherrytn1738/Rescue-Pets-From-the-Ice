@@ -1584,6 +1584,55 @@ def attack_whoosh_mirror():
     return hard_cut(reverb(summed(hum, notes * 0.6, shimmer), 0.12, 0.8, 0.3), seconds + 0.12, fade=0.08)
 
 
+# The heavy buildings' phone layers (AttackConfig Phone/PhoneDb): a crisp top that plays with the impact, so a phone
+# speaker (nothing under about 300 Hz) still hears a hit whose body is all low end. Style A: struck resonances and
+# tonal grains, mostly 1-4 kHz, every layer low-passed at 4.2 kHz (under 1% of the energy above 6 kHz, no rasp at
+# 3-6 kHz: tools/attack_mix_render.py prints each file's bands). Played at speed 1 (the mirror's stays on C).
+
+def phone_top(sound, seconds, fade=0.04):
+    return hard_cut(lowpass(sound, 4200, order=4), seconds, fade=fade)
+
+
+def attack_phone_crane():
+    """The Wrecking Crane's clank: the ball's iron ringing as it strikes (inharmonic metal partials), a second, softer
+    clank of the chain a moment later, and a short crunch of ice."""
+    rng = np.random.default_rng(5510)
+    ring = summed(struck(1180, 0.06, 1.0, glide=0.04, glide_tau=0.004, attack_s=0.0006), struck(1735, 0.045, 0.7, attack_s=0.0006),
+                  struck(2490, 0.03, 0.45, attack_s=0.0005), struck(3150, 0.014, 0.25, attack_s=0.0005))
+    chain = summed(struck(1390, 0.03, 0.45, attack_s=0.0006, at=0.045), struck(2060, 0.02, 0.3, attack_s=0.0005, at=0.045))
+    crunch = grains(rng, 14, 0.07, 1100, 2700, 0.0008, 0.0018, 0.035) * 0.35
+    return phone_top(summed(ring, chain, crunch), 0.3)
+
+
+def attack_phone_drill():
+    """The Ice Drill's crunch: a dense burst of brittle ice grains thrown up with the bit, and one hard tick."""
+    rng = np.random.default_rng(5460)
+    burst = grains(rng, 30, 0.12, 1100, 3200, 0.0007, 0.0018, 0.05)
+    tick = struck(1650, 0.008, 0.8, glide=0.1, glide_tau=0.003, attack_s=0.0004)
+    return phone_top(summed(burst * 0.7, tick), 0.22)
+
+
+def attack_phone_lava():
+    """The Lava Pump's hiss-splat: a wet splat of hot grains as the blob lands and a short, soft steam hiss (band
+    noise 1.4-3 kHz, rounded off above)."""
+    rng = np.random.default_rng(5710)
+    seconds = 0.32
+    t = t_axis(seconds)
+    splat = grains(rng, 20, 0.05, 900, 2600, 0.001, 0.0024, 0.025)
+    hiss = lowpass(band(noise(rng, seconds), 1400, 3000), 3000, order=4) * soft_env(t, 0.02, 0.08) * 0.5
+    return phone_top(summed(splat * 0.8, np.concatenate([np.zeros(int(0.015 * RATE)), hiss])), seconds, fade=0.06)
+
+
+def attack_phone_mirror():
+    """The Sun Mirror Tower's sizzle-zap (Tuned): a bright zap falling C7 to C6 with G6 and E7 over it, then a sparse
+    sizzle of tiny grains as the beam burns."""
+    rng = np.random.default_rng(5810)
+    zap = summed(struck(note("C6"), 0.06, 1.0, glide=1.0, glide_tau=0.014, attack_s=0.0008), struck(note("G6"), 0.03, 0.4, attack_s=0.0008),
+                 struck(note("E7"), 0.014, 0.18, attack_s=0.0006))
+    sizzle = grains(rng, 18, 0.24, 1800, 3400, 0.0006, 0.0014, 0.12) * 0.4
+    return phone_top(summed(zap, np.concatenate([np.zeros(int(0.03 * RATE)), sizzle])), 0.32, fade=0.06)
+
+
 def attack_thump():
     """The soft low thump under a heavy building hit (the crane, the lava, the beam): lower and rounder than the swing's
     body, with its 2nd and 3rd harmonics so a phone still hears it."""
@@ -1613,6 +1662,10 @@ SOUNDS = {
     "AttackLavaPump": attack_lava,
     "AttackSunMirrorTower": attack_mirror,
     "AttackThump": attack_thump,
+    "AttackPhoneCrane": attack_phone_crane,
+    "AttackPhoneDrill": attack_phone_drill,
+    "AttackPhoneLava": attack_phone_lava,
+    "AttackPhoneMirror": attack_phone_mirror,
     "AttackIceDrillErupt": attack_drill_erupt,
     "AttackWhooshIcePickPost": attack_whoosh_pick,
     "AttackWhooshHeatLamp": attack_whoosh_lamp,

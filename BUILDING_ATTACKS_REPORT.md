@@ -830,8 +830,9 @@ The tap's own note: -9.8.
 
 **The fix** (`AttackConfig.Rules.Sound`, `AttackRules`, `BuildingAttacks`, `Audio.PlayAt`'s `RollOffMode`):
 - **3D sound.** Each impact is a 3D sound at the strike point on the block. Its roll-off (Inverse, full level to 45
-  studs, gone at 220) keeps it at full level anywhere on your plot. Each whoosh is a 3D sound at its station (Inverse,
-  full to 60 studs, gone at 260), so it still reaches your block from the back pads at 80 studs.
+  studs, gone at 220; since the phone layer, full to 80 and gone at 260) keeps it at full level anywhere on your plot.
+  Each whoosh is a 3D sound at its station (Inverse, full to 60 studs, gone at 260; now full to 90, gone at 300), so it
+  still reaches your block from the back pads at 80 studs.
 - **New levels.**
   - The impacts are raised 7-12 dB, each set by measurement.
   - The duck after your tap is 2 dB (was 6).
@@ -880,7 +881,59 @@ Each impact's loudest 50 ms against the tap impact's median, at the listener, wh
 **Still to listen to by ear:**
 - `building_attacks_mix.ogg`.
 - In Play, the maxed plot at normal level, where the soft rule (-5 dB) applies while the block waits for your tap.
-- On a phone speaker: the heavy ones' low end sits mostly under 250 Hz, where a phone speaker is weakest, so they may sound thinner there than the light ones.
+- On a phone speaker: the heavy ones' low end sits mostly under 250 Hz, where a phone speaker is weakest, so they may sound thinner there than the light ones (done next: the phone layer).
+
+### The phone layer (2026-12-16)
+
+The four heavy buildings' impacts were mostly under 250 Hz, which a phone speaker barely plays. Each now has a crisp
+top layer that plays with every impact it plays, at the same 3D spot and roll-off, speed 1 (the mirror's stays on C):
+
+| Building | Layer | Asset (group, Approved) | 1-4 kHz | 3-6 kHz | over 6 kHz | Level (`PhoneDb`, from the impact) |
+| --- | --- | --- | --- | --- | --- | --- |
+| Wrecking Crane | `AttackPhoneCrane`: a metallic clank (inharmonic iron partials, a softer chain clank 45 ms later, a little ice crunch) | 140556785691656 | 99.9% | 0.7% | 0.0% | -0.5 |
+| Ice Drill | `AttackPhoneDrill`: a gritty crunch (a dense burst of brittle ice grains and one hard tick) | 128724700018300 | 99.1% | 3.0% | 0.0% | +3.5 |
+| Lava Pump | `AttackPhoneLava`: a hot hiss-splat (a wet splat of grains, a soft steam hiss 1.4-3 kHz) | 103144050653194 | 95.0% | 2.3% | 0.0% | +5 |
+| Sun Mirror Tower | `AttackPhoneMirror`: a bright sizzle-zap (a zap falling C7 to C6 with G6 and E7, then a sparse sizzle) | 111727894626341 | 100.0% | 0.1% | 0.0% | -2 |
+
+The layers are made by `tools/make_sfx.py` (`attack_phone_*`) in style A: struck resonances and tonal grains, low-passed
+at 4.2 kHz, with nothing rasping at 3-6 kHz. The 3-6 kHz column overlaps 1-4 kHz.
+
+To make room for the layer, the whole hit had to stay 6-10 dB under your tap:
+- **The thump** is 2.5 dB quieter (`ThumpDb` -15, was -12.5). It is still under every heavy hit, for headphones and PCs.
+- **The impacts** are 1-3.5 dB lower: drill -13 (was -10), crane -13 (was -10), lava -14.5 (was -11), mirror -9.5 (was
+  -8.5).
+- **The impacts' full-level radius** is now 80 studs (was 45), and the whooshes' 90 (was 60). In one take the camera was
+  48-58 studs from its block and 75-95 from the back pads, which cost the heavy hits 1-2 dB.
+
+**The numbers.** These come from `tools/attack_mix_render.py`, rendered from a Play's logged sounds: the maxed plot, all
+eight attacking, 12 s of tapping 9 a second with the Ice Pick, three Crescendos. "Phone" cuts everything under 300 Hz
+(an 8th-order high-pass) from both the building and the tap. Each value is the loudest 50 ms of the whole hit (impact,
+thump and phone layer) against the tap impact's median, over the strikes outside a Crescendo's duck:
+
+| Building | Tier 5, full | Tier 5, phone | Tier 1, full | Tier 1, phone | Tier 5, phone, before the layer |
+| --- | --- | --- | --- | --- | --- |
+| Ice Drill | -6.4 | -8.9 | -7.8 | -9.7 | -18.8 |
+| Wrecking Crane | -6.8 | -9.9 | -7.9 | -10.4 | -15.5 |
+| Lava Pump | -6.5 | -9.5 | -7.9 | -9.1 | -18.1 |
+| Sun Mirror Tower | -7.1 | -8.4 | -8.2 | -9.2 | -15.5 |
+| *(light)* Ice Pick Post | -7.8 | -7.2 | -9.8 | -8.9 | (no layer) |
+| *(light)* Chisel Mill | -8.6 (first chisel) | -7.9 | -9.6 | -8.7 | (no layer) |
+| *(light)* Flamethrower Turret | -8.0 (first hit) | -8.1 | -9.5 | -8.8 | (no layer) |
+| *(light)* Heat Lamp | -8.8 | -12.7 | -9.8 | -13.5 | (no layer) |
+
+- **Every heavy building is within about 10 dB of the tap on a phone:** 8.4-9.9 dB under at tier 5 and 9.1-10.4 at
+  tier 1, where they had been 15.5-18.8 under.
+- **At full range** the whole hit stays 6.4-8.2 dB under the tap.
+- **All eight together:** about 5 impacts a second, and each Crescendo stood 13.5-15.5 dB over the attacks.
+- **The tap depends on the tool.** Against the pick, the loudest phone tap, these are the worst case: a hammer's or
+  axe's tap is mostly low end, so on a phone the buildings sit a few dB closer to it. Against a sword's or spear's tap
+  the full-range hit sits about 1-1.5 dB closer, about 5 dB under.
+- **Not asked, but noticed:** the Heat Lamp's warm hum (light, a C4-G4 swell) reads 12.7-13.5 dB under the tap on a
+  phone, the quietest of the eight there.
+
+**Listen:**
+- `store-assets/audio/review/building_attacks_mix.ogg` is as heard.
+- `store-assets/audio/review/building_attacks_mix_phone.ogg` is the same take through the phone filter, at the same gain.
 
 ## Progress
 

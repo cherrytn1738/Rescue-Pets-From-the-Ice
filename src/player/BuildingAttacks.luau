@@ -512,6 +512,9 @@ local function strikeSound(actor, strikeIndex: number, point: Vector3)
 	end
 	countSound(spec.Sound, "Played")
 	play3D(spec.Sound, db, AttackRules.SoundSpeed(spec, rec.tier), point, rec.mine)
+	if spec.Phone then -- a heavy hit's crisp top for phone speakers, with the impact (speed 1: the mirror's stays on C)
+		play3D(spec.Phone, db + spec.PhoneDb, 1, point, rec.mine)
+	end
 	if spec.Thump and strikeIndex == 1 and rec.mine and not actor.soft and not actor.faded then
 		local thump = RULES.Sound.ThumpDb + RULES.Sound.TierDb * (rec.tier - 1) + (if options.Ducked then RULES.Sound.DuckDb else 0)
 			+ (if options.Crescendo then RULES.Sound.CrescendoDuck.Db else 0)

@@ -196,6 +196,9 @@ for _, event in plays do
 end
 local list = {}
 for _, s in summary do
+	if EVENTS_OVERRIDE then -- (the events carry every play: keep the answer under MCP's 100,000 characters)
+		s.Volumes, s.Peaks, s.Speeds = { s.Volumes[1] }, { math.max(table.unpack(s.Peaks)) }, { s.Speeds[1] }
+	end
 	table.insert(list, s)
 end
 table.sort(list, function(a, b)

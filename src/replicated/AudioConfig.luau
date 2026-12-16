@@ -196,6 +196,10 @@ local Files = {
 	AttackLavaPump = id(73213247851441), -- make_sfx.py attack_lava; original, licence: the game's own
 	AttackSunMirrorTower = id(108068396229387), -- make_sfx.py attack_mirror (tuned: C4, G4, C5); original, licence: the game's own
 	AttackThump = id(107376522762687), -- make_sfx.py attack_thump; original, licence: the game's own
+	AttackPhoneCrane = id(140556785691656), -- make_sfx.py attack_phone_crane (the crane's clank, 1-4 kHz); original, licence: the game's own
+	AttackPhoneDrill = id(128724700018300), -- make_sfx.py attack_phone_drill (the drill's crunch); original, licence: the game's own
+	AttackPhoneLava = id(103144050653194), -- make_sfx.py attack_phone_lava (the lava's hiss-splat); original, licence: the game's own
+	AttackPhoneMirror = id(111727894626341), -- make_sfx.py attack_phone_mirror (tuned: C6-C7, G6, E7); original, licence: the game's own
 	-- the weighty attacks' pilot (2026-12-15): the turret's stream splashing on the ice (its whoomph is AttackFlamethrowerTurret)
 	AttackFlamethrowerTurretHit = id(86130143068608), -- make_sfx.py attack_flame_hit; original, licence: the game's own
 	-- the rollout (2026-12-15): the drill's eruption, and each of the six machines' whoosh as its strike's move starts
@@ -293,6 +297,10 @@ AudioConfig.Sfx = {
 	AttackLavaPump = { Id = Files.AttackLavaPump, Volume = 1, Voices = 2, Cooldown = 0 },
 	AttackSunMirrorTower = { Id = Files.AttackSunMirrorTower, Volume = 1, Voices = 2, Cooldown = 0 },
 	AttackThump = { Id = Files.AttackThump, Volume = 1, Voices = 2, Cooldown = 0 },
+	AttackPhoneCrane = { Id = Files.AttackPhoneCrane, Volume = 1, Voices = 2, Cooldown = 0 },
+	AttackPhoneDrill = { Id = Files.AttackPhoneDrill, Volume = 1, Voices = 2, Cooldown = 0 },
+	AttackPhoneLava = { Id = Files.AttackPhoneLava, Volume = 1, Voices = 2, Cooldown = 0 },
+	AttackPhoneMirror = { Id = Files.AttackPhoneMirror, Volume = 1, Voices = 2, Cooldown = 0 },
 	AttackFlamethrowerTurretHit = { Id = Files.AttackFlamethrowerTurretHit, Volume = 1, Voices = 2, Cooldown = 0 },
 	AttackIceDrillErupt = { Id = Files.AttackIceDrillErupt, Volume = 1, Voices = 2, Cooldown = 0 },
 	-- each machine's whoosh as its strike's move starts (AttackMotion.Timeline's Whoosh; AttackConfig WhooshDb)

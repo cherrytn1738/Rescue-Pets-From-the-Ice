@@ -76,7 +76,9 @@ return function(sources)
 		if spec.Whoosh then
 			local whoosh = Audio.Sfx[spec.Whoosh]
 			check(whoosh ~= nil and string.match(whoosh.Id, "^rbxassetid://%d+$") ~= nil and whoosh.Volume == 1, `{id}: its whoosh {spec.Whoosh} is an uploaded cue`)
-			check(type(spec.WhooshDb) == "number" and spec.WhooshDb <= spec.Db - 3, `{id}: its whoosh under its impact`)
+			-- under the whole hit: the impact and, on a heavy hit, its phone layer (their powers added)
+			local hitDb = if spec.Phone then 10 * math.log10(10 ^ (spec.Db / 10) + 10 ^ ((spec.Db + spec.PhoneDb) / 10)) else spec.Db
+			check(type(spec.WhooshDb) == "number" and spec.WhooshDb <= hitDb - 3, `{id}: its whoosh under its hit`)
 		end
 		-- clearly heard, but under your tap: while you tap (ducked) between 1 and 14 dB under the tap's level here (the
 		-- files differ by a few dB in loudness, so what is heard, 6-10 dB under, is measured in Play:
@@ -171,7 +173,8 @@ return function(sources)
 	end
 	check(R.Sound.CrescendoDuck.Db <= -6 and R.Sound.CrescendoDuck.Seconds >= 0.5, "every building ducks well under a Crescendo")
 	local rolls = R.Sound.RollOff
-	check(rolls.Impact.Min >= 30 and rolls.Whoosh.Min >= 40, "your impacts at full level on your plot; whooshes reach your block")
+	-- (a zoomed-out camera was measured 48-58 studs from its block, and the back pads' stations 75-95 from it)
+	check(rolls.Impact.Min >= 70 and rolls.Whoosh.Min >= 80, "your impacts at full level on your plot; whooshes reach your block")
 	check(rolls.Other.Max <= 60 and rolls.Other.Mode == Enum.RollOffMode.Linear, "other plots' sounds gone by 60 studs")
 	check(Rules.Audible(false, false, 59) and not Rules.Audible(false, false, 61) and Rules.Audible(true, false, 100), "audible by distance")
 	check(math.abs(Rules.Level(0) - Audio.Swing.Reference) < 1e-6 and Rules.Level(nil) == 0, "levels from the swing's reference")
@@ -179,6 +182,13 @@ return function(sources)
 	for id, spec in Config.Buildings do
 		check((spec.Jolt > 0) == (spec.Kind ~= "Stream"), `{id}: jolts the block ({spec.Jolt}), the turret alone not`)
 		check((spec.Thump == true) == (spec.Jolt >= 0.12), `{id}: the low thump on a heavy hit only (jolt {spec.Jolt})`)
+		-- a heavy hit's body is low end a phone barely plays: its phone layer, an uploaded crisp top under the impact
+		check((spec.Phone ~= nil) == (spec.Thump == true), `{id}: a phone layer on a heavy hit only`)
+		if spec.Phone then
+			local layer = Audio.Sfx[spec.Phone]
+			check(layer ~= nil and string.match(layer.Id, "^rbxassetid://%d+$") ~= nil, `{id}: its phone layer {spec.Phone} is uploaded`)
+			check(type(spec.PhoneDb) == "number" and spec.PhoneDb >= -6 and spec.PhoneDb <= 6, `{id}: its phone layer near its impact's level`)
+		end
 	end
 	check(Config.Buildings.WreckingCrane.Jolt >= Config.Buildings.IceDrill.Jolt and Config.Buildings.IceDrill.Jolt > Config.Buildings.IcePickPost.Jolt,
 		"the crane jolts hardest, a pick lightly")

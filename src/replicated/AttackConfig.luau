@@ -44,6 +44,11 @@ AttackRules (pure rules) and tests/BuildingAttacks.spec.luau.
                snap, the lamp's heat rising, the first chisel's throw, the drill's plunge, the crane's drop, the turret's
                shot, the lava's launch, the mirror's charge), WhooshDb its level (your own plot only; it never takes the
                sound gate's last place); Sound is then the impact at contact
+     Phone     a heavy hit's phone layer (AttackPhone<X>: a crisp top, mostly 1-4 kHz) played with every impact at
+               the impact's level + PhoneDb (the same 3D spot and roll-off, speed 1), since the impact's body is mostly
+               under 250 Hz, which a phone speaker barely plays; the thump stays under it for headphones and PCs. Set by
+               measurement (tools/attack_mix_render.py, a phone = everything under 300 Hz cut): the whole hit about
+               6-8 dB under your tap, the impact and thump (the body) 7-10, through a phone 8-10 dB under the tap
      Tuned     its sound is tuned to the Rhythm Streak's C major (a note, a chord): it only ever plays at
                Rules.Sound.TunedSpeed (C, an octave down, or a fourth down: they stay in C major), never TierSpeed
      Tiers[1..5]  the look at each tier: Colour (the attack's main colour: flash, beam, flame, lava, sparks), Light
@@ -147,7 +152,7 @@ AttackConfig.Buildings = {
 	},
 	IceDrill = {
 		Kind = "Drill", Interval = { 3.2, 1.6 }, Strikes = 3, Height = 0.1, Faces = "Sides", Mark = "Bore", Jolt = 0.22,
-		Sound = "AttackIceDrillErupt", Db = -10, Thump = true, Whoosh = "AttackWhooshIceDrill", WhooshDb = -13.5,
+		Sound = "AttackIceDrillErupt", Db = -13, Thump = true, Phone = "AttackPhoneDrill", PhoneDb = 3.5, Whoosh = "AttackWhooshIceDrill", WhooshDb = -13.5,
 		-- the bit (the station's own; tier 3's two take turns) feeds down into the ground and erupts under the block
 		Fly = {
 			[1] = { A = { "BitA" } },
@@ -166,7 +171,7 @@ AttackConfig.Buildings = {
 	},
 	WreckingCrane = {
 		Kind = "Swing", Interval = { 4.8, 2.6 }, Strikes = 1, Height = 0.45, Faces = "Sides", Mark = "Crater", Jolt = 0.4,
-		Sound = "AttackWreckingCrane", Db = -10, Thump = true, Whoosh = "AttackWhooshCrane", WhooshDb = -13.5,
+		Sound = "AttackWreckingCrane", Db = -13, Thump = true, Phone = "AttackPhoneCrane", PhoneDb = -0.5, Whoosh = "AttackWhooshCrane", WhooshDb = -13.5,
 		Rig = {
 			-- a wooden derrick: the long pole boom turns on the mast's post (the mast, the winch and the junk stay); the
 			-- ball on its rope
@@ -225,7 +230,7 @@ AttackConfig.Buildings = {
 	},
 	LavaPump = {
 		Kind = "Arc", Interval = { 3.6, 2.0 }, Strikes = 1, Height = 0.75, Faces = "SidesTop", Mark = "Burn", Jolt = 0.18,
-		Sound = "AttackLavaPump", Db = -11, Thump = true, Whoosh = "AttackWhooshLavaPump", WhooshDb = -14,
+		Sound = "AttackLavaPump", Db = -14.5, Thump = true, Phone = "AttackPhoneLava", PhoneDb = 5, Whoosh = "AttackWhooshLavaPump", WhooshDb = -14,
 		-- the pump heaves: Turn parts rock about a real pivot (Pivot; Axis: the pivot part's own axis), Spin parts spin
 		-- about their own SpinAxis, Aim parts turn (yaw and pitch) to the strike about Pivot and kick as it fires
 		Rig = {
@@ -244,7 +249,7 @@ AttackConfig.Buildings = {
 	},
 	SunMirrorTower = {
 		Kind = "Beam", Interval = { 3.0, 2.0 }, Strikes = 3, Height = 0.6, Faces = "SidesTop", Mark = "Sear", Jolt = 0.12,
-		Sound = "AttackSunMirrorTower", Db = -8.5, Thump = true, Tuned = true, Whoosh = "AttackWhooshSunMirrorTower",
+		Sound = "AttackSunMirrorTower", Db = -9.5, Thump = true, Phone = "AttackPhoneMirror", PhoneDb = -2, Tuned = true, Whoosh = "AttackWhooshSunMirrorTower",
 		WhooshDb = -12.5,
 		-- the mirror turns (yaw and pitch) about its middle: to the sun, then snaps to the block; its Yaw parts (the
 		-- yoke, the fork) only about the vertical there
@@ -312,14 +317,14 @@ AttackConfig.Rules = {
 	-- Tuned sound stays on its C at every tier, TunedSpeed: a fourth down at tier 5 took the lamp's hum under the heavy
 	-- buildings) and TierDb fuller a tier. A heavy hit (a building with Thump: the drill, crane, pump, mirror) plays
 	-- lower and fuller than the light ones (HeavySpeed; a Tuned one an octave down, still a C: HeavyTunedSpeed) with the
-	-- low thump under it at ThumpDb. Measured (tools/attack_mix_render.py, tier 5): the heavy impacts' spectral centroid
-	-- 150-250 Hz, the light ones' 300-900 Hz.
+	-- low thump under it at ThumpDb, and its phone layer over it (a building's Phone). Measured
+	-- (tools/attack_mix_render.py, tier 5): the heavy impacts' spectral centroid 150-250 Hz, the light ones' 300-900 Hz.
 	Sound = { OtherDb = -9, FadeFrom = 20, FadeTo = 60, MaxAtOnce = 3, OtherMaxAtOnce = 1, Length = 0.3, MinGap = 0.12,
-		QuietAfterTap = 0.15, LeadStarve = 3, DuckDb = -2, CrescendoDuck = { Db = -9, Seconds = 0.9 }, ThumpDb = -12.5, Thump = "AttackThump",
+		QuietAfterTap = 0.15, LeadStarve = 3, DuckDb = -2, CrescendoDuck = { Db = -9, Seconds = 0.9 }, ThumpDb = -15, Thump = "AttackThump",
 		TierDb = 0.25, HeavySpeed = 0.9, HeavyTunedSpeed = 0.5,
 		RollOff = {
-			Impact = { Min = 45, Max = 220, Mode = Enum.RollOffMode.Inverse },
-			Whoosh = { Min = 60, Max = 260, Mode = Enum.RollOffMode.Inverse },
+			Impact = { Min = 80, Max = 260, Mode = Enum.RollOffMode.Inverse },
+			Whoosh = { Min = 90, Max = 300, Mode = Enum.RollOffMode.Inverse },
 			Other = { Min = 20, Max = 60, Mode = Enum.RollOffMode.Linear },
 		},
 		TierSpeed = { 1.06, 1, 0.96, 0.92, 0.85 }, TunedSpeed = { 1, 1, 1, 1, 1 } },

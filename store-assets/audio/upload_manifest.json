@@ -72,6 +72,42 @@
    "sha256": "6d0627f60fa184655739fae0d95b5ec45c191a32fed093f4390cf2a26a7fbe77",
    "updated": "2026-12-15T09:33:38+00:00"
   },
+  "AttackPhoneCrane.ogg": {
+   "assetId": "140556785691656",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "2c9f756cfb8f07e4508472c851eb277e08f8c01226a6b3bdb5e7ca07696734be",
+   "updated": "2026-12-16T10:29:36+00:00"
+  },
+  "AttackPhoneDrill.ogg": {
+   "assetId": "128724700018300",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "7918bd0ec02a26255a27a41ca9b66c3e2b304f6333572ad99dbedbce521a57d2",
+   "updated": "2026-12-16T10:29:38+00:00"
+  },
+  "AttackPhoneLava.ogg": {
+   "assetId": "103144050653194",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "ac9d48893b4b0fb1cb46f85a5574996fc71e15d4174f49f1f8060eaab24d8729",
+   "updated": "2026-12-16T10:29:40+00:00"
+  },
+  "AttackPhoneMirror.ogg": {
+   "assetId": "111727894626341",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "dea95aacaf1b31db8b37f40c4b22759412c4b1ab4f283e32b96077c9d72500bb",
+   "updated": "2026-12-16T10:29:42+00:00"
+  },
   "AttackSunMirrorTower.ogg": {
    "assetId": "108068396229387",
    "creator": {
