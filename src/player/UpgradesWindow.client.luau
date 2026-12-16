@@ -390,7 +390,13 @@ function refresh()
 		tile.cell.Visible = true
 		tile.cell.LayoutOrder = order
 		local affordable = entry.Unlocked and data.Crystals >= upgrade.Cost
-		local caption = if entry.Unlocked then "💎 " .. NumberFormat.Short(upgrade.Cost) else tostring(entry.Reason)
+		-- a building upgrade's lock shows only the count ("Own 50"): the card already names the building,
+		-- and the full reason ("Own 50 Flamethrower Turret") drew under 13 px on phones
+		local reason = tostring(entry.Reason)
+		local locked = if upgrade.Kind == "Building" and string.sub(reason, 1, 4) == "Own "
+			then `Own {upgrade.UnlockAtOwned}`
+			else reason
+		local caption = if entry.Unlocked then "💎 " .. NumberFormat.Short(upgrade.Cost) else locked
 		UIKit.SetButton(tile.button, caption, if affordable then "Buy" else "Done", affordable)
 		-- dimmed until affordable
 		ShowcaseKit.SetCardPalette(tile.card, if affordable then tile.palette else "Locked")
