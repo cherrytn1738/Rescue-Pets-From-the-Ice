@@ -711,7 +711,29 @@ except one caption that isn't from this branch:
   it. The Studio switches line names `StudioAttackReduced`, `StudioAttackOnly` and the `Moved`/`Skipped` counts.
 
 **Stills** (`python tools/attack_stills.py`; `store-assets/visual-review/building-attacks/STILLS_ALL.png`, one sheet a
-building in `all/STILLS_<building>.png`): %STILLS%
+building in `all/STILLS_<building>.png`):
+
+- **All 120 are taken:** 8 buildings, tiers 1-5, each by day, at pink dusk and at night. Each attack is caught alone,
+  just after its first contact.
+- **Every attack reads in all three looks:**
+  - the pick's tongs arm, glowing on the Shadow Spire at night;
+  - the lamp's cone;
+  - the chisels;
+  - the drill's crack racing over the snow and its bit erupting;
+  - the crane's ball on its chain;
+  - the turret's fire;
+  - the lava blob;
+  - the mirror's sunbeam and burn.
+- **At tier 5** the eight dark towers crowd the plot, so most pictures have a tower down one side.
+- **A few pictures show a Christmas Present Block:** one was rolled during the take. It shows the attacks still land
+  on it.
+- **How they were taken:**
+  - The stills tool brings Studio to the front, and you were in another game for part of the night. So a background
+    check waited until the PC had had no input for 90 s before each chunk.
+  - Play stopped twice while the chunks waited, with nothing in Output saying why. I started it again each time.
+  - Four shots came back empty the first time and were taken again: the mirror at tier 5, pink dusk, and the first
+    shots after a look change at tier 5.
+- **Committed:** the 120 pictures, `STILLS_ALL.png` and the eight per-building sheets, about 83 MB together.
 
 **Studio switches:** none left set in Edit (checked after the specs).
 
@@ -792,14 +814,15 @@ Where I'm least sure:
 | Redo 3, step 1. The other six buildings' attacks | Done (99bf98f) |
 | Redo 3, step 2. Sound: each building's whoosh and impact, the hum | Done (0539b51); the 7 new sounds approved |
 | Redo 3, step 3. Budget (0.5 ms on phones), a second player's view | Done (bfba55c): within budget after trimming particles |
-| Redo 3, step 4. Stills of all eight (STILLS_ALL.png), specs, text-size audit, docs | Specs, audit and docs done; stills: see "Rollout", step 4 |
+| Redo 3, step 4. Stills of all eight (STILLS_ALL.png), specs, text-size audit, docs | Done (33f8255 and the stills' commit): all 120 stills, every spec passes, one pre-existing audit caption noted |
 
 Commits on the branch (all pushed): d22b2d7 step 1 (every building reaches the block and hits it), bc0118b step 2
 (soft beams, a lava jet, still pictures), 3dac23d step 3 (a cheaper frame, the real textures, the perf tool), 8ad6115
 step 4 (within the frame budget on phones), then the docs and this report. The redo: 233e75b (the diagnosis),
 5d101ef (the pilot), 9e4ff06 and b669035 (pilot 2: the crane's long boom, its pendulum), then pilot 2's fire, the
 stills and this report. The rollout: 598a3af (step 0), 99bf98f (step 1, the six machines), 0539b51 (step 2, the
-sound), bfba55c (step 3, the budget), then step 4 (the stills, checks and docs).
+sound), bfba55c (step 3, the budget), 33f8255 (step 4: the specs, the text-size audit, the docs), then step 4's
+stills.
 
 ## 0. Before
 
@@ -999,6 +1022,9 @@ building).
 9. **Before and after:** F2 "Building attacks: off" brings back the old station-only bursts; switch it off again.
 
 ## Still to do
+
+_From the first version, kept for the record: the rollout has since done all of it (the stills, the text-size audit,
+another player's view and the frame cost: "Rollout", steps 3 and 4)._
 
 - **Still pictures** (`python tools/attack_shots.py`, new: tiers 1, 3 and 5, every attack frozen at its strike by day
   and by night, close-ups at tiers 1 and 5, a sheet `store-assets/visual-review/building-attacks/BUILDING_ATTACKS.png`)
