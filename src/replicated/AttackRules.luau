@@ -11,10 +11,15 @@ attacks"), used by BuildingAttacks (client) and tests/BuildingAttacks.spec.luau.
                                    flash and a few marks, no particles), "Simple" (another plot within OtherDistance:
                                    the motion and a flash) or nil (none).
   Scale(tier, faded, soft)         the attack's size: its tier's TierScale, smaller when faded or soft.
-  Db(spec, tier, options)          a strike's level in dB (options: Repeat, Faded, Soft, Other, Ducked, Fence).
-  Volume(db, distance, isOwnPlot)  the Sound.Volume for that level at that distance from the camera (0: silent).
+  Db(spec, tier, options)          a strike's level in dB (options: Repeat, Faded, Soft, Other, Ducked, Crescendo, Fence).
+  Level(db)                        the Sound.Volume of a level (dB from the swing's Reference); 0 for nil.
+  RollOff(isOwnPlot, whoosh)       the 3D roll-off for a building sound: { Min, Max, Mode } (Rules.Sound.RollOff).
+  Audible(isOwnPlot, whoosh, distance)  whether a 3D building sound that far from the camera can be heard at all.
+  Volume(db, distance, isOwnPlot)  the Sound.Volume for that level at that distance from the camera (0: silent), as a
+                                   2D sound fading by hand (the 3D sounds use Level and RollOff instead).
   NewSoundGate() -> gate; gate:Take(now, key, isOwnPlot, lead) -> boolean   the caps on building sounds at once (a
-                                   whoosh, lead, never takes the last place: it is kept for an impact).
+                                   whoosh, lead, never takes the last place: it is kept for an impact; unless that
+                                   building's last whoosh was over Sound.LeadStarve seconds ago).
   MarkCap(mode)                    how many marks a block keeps at once.
   JoltAllowed(mode, soft, faded, sinceOwnTap)   whether a heavy hit pushes the block.
   PickFace(blockCFrame, size, from, camera, faces, height, lateral, avoid) -> (point, normal, top)  where an attack from
@@ -22,7 +27,8 @@ attacks"), used by BuildingAttacks (client) and tests/BuildingAttacks.spec.luau.
                                    sees best, `height` up it (a share), `lateral` (-1..1) across it towards the attacker;
                                    never the face towards `avoid` (a world direction from the block: where you stand and
                                    tap) unless no other can be reached.
-  SoundSpeed(spec, tier)           the playback speed of a building's sound at a tier (TierSpeed, or TunedSpeed).
+  SoundSpeed(spec, tier)           the playback speed of a building's sound at a tier (TierSpeed, or TunedSpeed); a
+                                   heavy one's (Thump) lower: HeavySpeed, or a Tuned one an octave down.
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -87,7 +93,7 @@ function AttackRules.Db(spec, tier: number, options): number?
 	else
 		db = spec.Db
 	end
-	db += 0.5 * (math.clamp(tier, 1, 5) - 1)
+	db += RULES.Sound.TierDb * (math.clamp(tier, 1, 5) - 1)
 	if options.Faded then
 		db += RULES.Faded.Db
 	end
@@ -100,7 +106,23 @@ function AttackRules.Db(spec, tier: number, options): number?
 	if options.Ducked then
 		db += RULES.Sound.DuckDb
 	end
+	if options.Crescendo then
+		db += RULES.Sound.CrescendoDuck.Db
+	end
 	return db
+end
+
+function AttackRules.Level(db: number?): number
+	return if db == nil then 0 else REFERENCE * 10 ^ (db / 20)
+end
+
+function AttackRules.RollOff(isOwnPlot: boolean, whoosh: boolean?)
+	local rolls = RULES.Sound.RollOff
+	return if not isOwnPlot then rolls.Other elseif whoosh then rolls.Whoosh else rolls.Impact
+end
+
+function AttackRules.Audible(isOwnPlot: boolean, whoosh: boolean?, distance: number): boolean
+	return distance < AttackRules.RollOff(isOwnPlot, whoosh).Max
 end
 
 -- Your own plot: full level near it, fading out as the camera goes far from it (OwnFade); another plot: fading out
@@ -122,11 +144,13 @@ local Gate = {}
 Gate.__index = Gate
 
 function AttackRules.NewSoundGate()
-	return setmetatable({ own = {}, other = {}, last = {} }, Gate)
+	return setmetatable({ own = {}, other = {}, last = {}, lastLead = {} }, Gate)
 end
 
 -- May a building sound start now? key: the building's (plot and id), so one building never repeats within MinGap.
--- lead: a whoosh (a lead-in): it never takes the last free place, which is kept for an impact.
+-- lead: a whoosh (a lead-in): it never takes the last free place, which is kept for an impact; but a building whose
+-- last whoosh played over LeadStarve seconds ago may (with all eight attacking, one building's whoosh could otherwise
+-- lose every time). The cap itself never grows.
 function Gate:Take(now: number, key: string, isOwnPlot: boolean, lead: boolean?): boolean
 	local rules = RULES.Sound
 	if self.last[key] and now - self.last[key] < rules.MinGap then
@@ -134,7 +158,8 @@ function Gate:Take(now: number, key: string, isOwnPlot: boolean, lead: boolean?)
 	end
 	local list = if isOwnPlot then self.own else self.other
 	local limit = if isOwnPlot then rules.MaxAtOnce else rules.OtherMaxAtOnce
-	if lead then
+	local starved = lead and (self.lastLead[key] == nil or now - self.lastLead[key] > rules.LeadStarve)
+	if lead and not starved then
 		limit -= 1
 	end
 	local playing = 0
@@ -150,6 +175,9 @@ function Gate:Take(now: number, key: string, isOwnPlot: boolean, lead: boolean?)
 	end
 	table.insert(list, now)
 	self.last[key] = now
+	if lead then
+		self.lastLead[key] = now
+	end
 	return true
 end
 
@@ -219,8 +247,11 @@ function AttackRules.PickFace(blockCFrame: CFrame, size: Vector3, from: Vector3,
 end
 
 function AttackRules.SoundSpeed(spec, tier: number): number
-	local speeds = if spec.Tuned then RULES.Sound.TunedSpeed else RULES.Sound.TierSpeed
-	return speeds[math.clamp(tier, 1, 5)]
+	local sound = RULES.Sound
+	if spec.Tuned then
+		return if spec.Thump then sound.HeavyTunedSpeed else sound.TunedSpeed[math.clamp(tier, 1, 5)]
+	end
+	return sound.TierSpeed[math.clamp(tier, 1, 5)] * (if spec.Thump then sound.HeavySpeed else 1)
 end
 
 return AttackRules

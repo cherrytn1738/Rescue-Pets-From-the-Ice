@@ -76,18 +76,30 @@ return function(sources)
 		if spec.Whoosh then
 			local whoosh = Audio.Sfx[spec.Whoosh]
 			check(whoosh ~= nil and string.match(whoosh.Id, "^rbxassetid://%d+$") ~= nil and whoosh.Volume == 1, `{id}: its whoosh {spec.Whoosh} is an uploaded cue`)
-			check(type(spec.WhooshDb) == "number" and spec.WhooshDb <= TAP_DB - 12, `{id}: its whoosh well under the tap`)
+			check(type(spec.WhooshDb) == "number" and spec.WhooshDb <= spec.Db - 3, `{id}: its whoosh under its impact`)
 		end
-		check(spec.Db <= TAP_DB - 12, `{id}: {spec.Db} dB, at least 12 dB under the tap ({TAP_DB} dB)`)
+		-- clearly heard, but under your tap: while you tap (ducked) between 1 and 14 dB under the tap's level here (the
+		-- files differ by a few dB in loudness, so what is heard, 6-10 dB under, is measured in Play:
+		-- tools/studio/attack_sound_probe.luau, BUILDING_ATTACKS_REPORT.md "The sound you couldn't hear")
+		for _, tier in { 1, 5 } do
+			local under = TAP_DB - Rules.Db(spec, tier, { Ducked = true })
+			check(under >= 1 and under <= 14, `{id} tier {tier}: {under} dB under the tap while you tap`)
+		end
 		check(spec.RepeatDb == nil or spec.RepeatDb < spec.Db, `{id}: later strikes quieter or silent`)
-		check(Rules.Db(spec, 5) <= TAP_DB - 10, `{id}: its dark tower still at least 10 dB under the tap`)
 		for tier = 1, 5 do
 			local speed = Rules.SoundSpeed(spec, tier)
 			if spec.Tuned then
-				-- 1 (C stays C) or a fourth down (0.7492: C major into G, still inside C major)
-				check(math.abs(speed - 1) < 1e-6 or math.abs(speed - 2 ^ (-5 / 12)) < 1e-3, `{id} tier {tier}: a tuned sound stays in C major`)
+				-- a C (1, or an octave down: 0.5) or a fourth down (0.7492: C major into G, still inside C major)
+				check(math.abs(speed - 1) < 1e-6 or math.abs(speed - 0.5) < 1e-6 or math.abs(speed - 2 ^ (-5 / 12)) < 1e-3,
+					`{id} tier {tier}: a tuned sound stays in C major`)
+				if spec.Thump then
+					check(speed < Rules.SoundSpeed({ Tuned = true }, tier), `{id} tier {tier}: a heavy tuned hit plays lower than a light one`)
+				end
 			else
-				check(speed >= 0.8 and speed <= 1.1, `{id} tier {tier}: a playback speed of {speed}`)
+				check(speed >= 0.75 and speed <= 1.1, `{id} tier {tier}: a playback speed of {speed}`)
+				if spec.Thump then
+					check(speed < Rules.SoundSpeed({}, tier), `{id} tier {tier}: a heavy hit plays lower`)
+				end
 			end
 		end
 
@@ -151,7 +163,18 @@ return function(sources)
 	end
 	check(count == #BuildingConfig.Buildings and count == 8, "all eight buildings attack")
 	check(Audio.Sfx[R.Sound.Thump] ~= nil and string.match(Audio.Sfx[R.Sound.Thump].Id, "^rbxassetid://%d+$") ~= nil, "the heavy hits' thump is uploaded")
-	check(R.Sound.ThumpDb <= TAP_DB - 12, "the thump well under the tap")
+	check(R.Sound.ThumpDb <= TAP_DB - 6, "the thump under the tap")
+	for id, spec in Config.Buildings do
+		if spec.Thump then
+			check(R.Sound.ThumpDb < spec.Db, `{id}: the thump under its impact`)
+		end
+	end
+	check(R.Sound.CrescendoDuck.Db <= -6 and R.Sound.CrescendoDuck.Seconds >= 0.5, "every building ducks well under a Crescendo")
+	local rolls = R.Sound.RollOff
+	check(rolls.Impact.Min >= 30 and rolls.Whoosh.Min >= 40, "your impacts at full level on your plot; whooshes reach your block")
+	check(rolls.Other.Max <= 60 and rolls.Other.Mode == Enum.RollOffMode.Linear, "other plots' sounds gone by 60 studs")
+	check(Rules.Audible(false, false, 59) and not Rules.Audible(false, false, 61) and Rules.Audible(true, false, 100), "audible by distance")
+	check(math.abs(Rules.Level(0) - Audio.Swing.Reference) < 1e-6 and Rules.Level(nil) == 0, "levels from the swing's reference")
 	-- every hit jolts the block but the turret's (a stream of fire has no weight); the heavy ones (from 0.12 studs) thump
 	for id, spec in Config.Buildings do
 		check((spec.Jolt > 0) == (spec.Kind ~= "Stream"), `{id}: jolts the block ({spec.Jolt}), the turret alone not`)
@@ -213,7 +236,8 @@ return function(sources)
 	local crane = Config.Buildings.WreckingCrane
 	check(Rules.Db(crane, 1) == crane.Db and Rules.Db(crane, 5) > crane.Db, "a higher tier a little fuller")
 	check(Rules.Db(crane, 1, { Other = true }) < crane.Db and Rules.Db(crane, 1, { Faded = true }) < crane.Db
-		and Rules.Db(crane, 1, { Soft = true }) < crane.Db and Rules.Db(crane, 1, { Ducked = true }) < crane.Db, "other, faded, soft and ducked: quieter")
+		and Rules.Db(crane, 1, { Soft = true }) < crane.Db and Rules.Db(crane, 1, { Ducked = true }) < crane.Db
+		and Rules.Db(crane, 1, { Crescendo = true }) < Rules.Db(crane, 1, { Ducked = true }), "other, faded, soft, ducked and under a Crescendo: quieter")
 	check(Rules.Db(crane, 1, { Repeat = true }) == nil, "a strike with no RepeatDb is silent")
 	check(Rules.Db(pick, 1, { Fence = true }) == R.Fence.Db, "the fence's level")
 	check(Rules.Volume(-20, 0, false) > 0 and Rules.Volume(-20, R.Sound.FadeTo, false) == 0 and Rules.Volume(-20, 100, false) == 0, "other plots fade to nothing by 60 studs")
@@ -239,16 +263,29 @@ return function(sources)
 		end
 	end
 	check(other == R.Sound.OtherMaxAtOnce, "other plots: their own, smaller cap")
-	-- a whoosh (a lead-in) never takes the last place: it is kept for an impact
+	-- a whoosh (a lead-in) never takes the last place: it is kept for an impact; unless its building's last whoosh was
+	-- over LeadStarve seconds ago (so no building's whoosh loses every time), and the cap never grows
 	local leads = Rules.NewSoundGate()
+	local now = 5
+	for index = 1, R.Sound.MaxAtOnce do -- each building's whoosh played a moment ago, one at a time
+		check(leads:Take(now - 1 - index * (R.Sound.Length + 0.01), "plot1/w" .. index, true, true), "a whoosh alone plays")
+	end
+	check(R.Sound.LeadStarve > 1 + R.Sound.MaxAtOnce * (R.Sound.Length + 0.01), "(the spec's whooshes count as recent)")
 	local whooshes = 0
-	for index = 1, 10 do
-		if leads:Take(5, "plot1/w" .. index, true, true) then
+	for index = 1, R.Sound.MaxAtOnce do
+		if leads:Take(now, "plot1/w" .. index, true, true) then
 			whooshes += 1
 		end
 	end
-	check(whooshes == R.Sound.MaxAtOnce - 1, `whooshes take at most {R.Sound.MaxAtOnce - 1} places`)
-	check(leads:Take(5, "plot1/impact", true), "the last place is an impact's")
+	check(whooshes == R.Sound.MaxAtOnce - 1, `recent whooshes take at most {R.Sound.MaxAtOnce - 1} places`)
+	check(R.Sound.LeadStarve >= 1 and R.Sound.LeadStarve <= 6, "a starved whoosh: a few seconds without one")
+	check(leads:Take(now, "plot1/starved", true, true), "a building without a whoosh for LeadStarve takes the last place")
+	check(not leads:Take(now, "plot1/impact", true), "the cap never grows")
+	local again = Rules.NewSoundGate()
+	for index = 1, R.Sound.MaxAtOnce - 1 do
+		again:Take(now, "plot1/i" .. index, true)
+	end
+	check(again:Take(now, "plot1/impact", true), "the last place is an impact's")
 
 	-- Every building's whoosh: the start of the move that carries its strike, leading into the impact.
 	for id, spec in Config.Buildings do

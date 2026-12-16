@@ -795,6 +795,93 @@ Where I'm least sure:
   picture. That is the stills' camera, not the attack.
 - **The Upgrades caption** from the text-size audit (above), for a later polish pass.
 
+### The sound you couldn't hear (2026-12-16)
+
+You heard nothing from the attacks in Play. Measured with `tools/studio/attack_sound_probe.luau` (solo Play on the
+maxed plot, all eight buildings at tier 1 and at tier 5, 8 s quiet, then 8 s tapping 9 a second; every play logged):
+
+**Why it was silent.** The sounds were there, but far too quiet.
+- Every attack sound was created and `:Play()`ed. Every one was loaded (`IsLoaded`, its real length) and Approved
+  (`store-assets/audio/upload_manifest.json`). All were in the SFX group at volume 1 with the Sound effects setting at
+  1, and reduced effects were off.
+- They were 2D sounds (`Audio.Play`), so distance didn't matter: nothing was lost to roll-off.
+- The levels were the problem. The config put the impacts 13-18 dB under the tap. On top of that:
+  - the duck took 6 dB off for 0.15 s after each of your taps, which at 7+ taps a second is always;
+  - the "soft" rule took 9 dB more while the block waits for your final blow (often, on a maxed plot at a normal level);
+  - the cap (3 at once) and the repeat rules dropped up to two thirds of the strikes: at tier 5 the mill showed 39
+    strikes and played 18 impacts, the drill 33 and 9, the mirror 26 and 6.
+- Under your taps the impacts landed 18-33 dB below the tap and the whooshes 23-35 dB below: inaudible behind the
+  pick, the notes and the music.
+
+Before, each impact's level (Volume x group x PlaybackLoudness) against the tap's, quiet / while tapping:
+
+| Building | Tier 1 | Tier 5 |
+| --- | --- | --- |
+| Ice Pick Post | -19.1 / -25.1 | -16.2 / -22.2 |
+| Heat Lamp | -21.2 / -27.2 | -19.2 / -25.2 |
+| Chisel Mill | -19.5 / -27.0 | -16.8 / -24.3 |
+| Ice Drill | -18.9 / -24.9 | -16.4 / -22.3 |
+| Wrecking Crane | -15.6 / -21.6 | -13.0 / -19.0 |
+| Flamethrower Turret | -26.7 / -32.7 | -25.2 / -31.1 |
+| Lava Pump | -15.3 / -21.3 | -12.6 / -18.6 |
+| Sun Mirror Tower | -20.9 / -26.9 | -18.5 / -24.5 |
+
+The tap's own note: -9.8.
+
+**The fix** (`AttackConfig.Rules.Sound`, `AttackRules`, `BuildingAttacks`, `Audio.PlayAt`'s `RollOffMode`):
+- **3D sound.** Each impact is a 3D sound at the strike point on the block. Its roll-off (Inverse, full level to 45
+  studs, gone at 220) keeps it at full level anywhere on your plot. Each whoosh is a 3D sound at its station (Inverse,
+  full to 60 studs, gone at 260), so it still reaches your block from the back pads at 80 studs.
+- **New levels.**
+  - The impacts are raised 7-12 dB, each set by measurement.
+  - The duck after your tap is 2 dB (was 6).
+  - The soft rule is -5 (was -9) and the fence -19 (was -29).
+  - A new Crescendo duck takes 9 dB off for 0.9 s after a Crescendo's chord (`SwingSounds.LastChordAt`), so the
+    Crescendo is always on top.
+- **Heavy against light.**
+  - The heavy hits (drill, crane, lava, mirror) play lower (`HeavySpeed` 0.9) with the thump under them.
+  - The mirror, which is tuned, plays an octave down (`HeavyTunedSpeed` 0.5: still a C).
+  - The light tuned ones (lamp, mill) stay on their C at tier 5. Their fourth down had put the lamp's hum, at 230 Hz,
+    under the mirror's.
+- **The cap stays 3 at once.** A whoosh still never takes the last place, unless its building has had no whoosh for
+  3 s (`LeadStarve`). Before that rule, the mirror's whoosh lost 7 times out of 7 at tier 5.
+- **Other plots are unchanged:** 9 dB quieter, one at a time, now a 3D sound with a Linear roll-off that is gone by 60
+  studs (`AttackRules.Audible`).
+- **Studio only:** `StudioAttackSounds` (per cue: Played, Gate, Far).
+
+**Proof by numbers.** These come from `python tools/attack_mix_render.py`. The probe logged every sound for 12 s on
+the maxed plot (all eight at tier 5, 5 upgrades, block level 400, tapping 9 a second with the Ice Pick, three
+Crescendos). The script then mixed those plays from the game's own oggs at their logged Volume, speed and 3D roll-off
+from the camera. It is a render, not a speaker recording: a loopback would take in everything else the PC plays and
+needs Studio in front. Listen: `store-assets/audio/review/building_attacks_mix.ogg`.
+
+Each impact's loudest 50 ms against the tap impact's median, at the listener, while you tap (so with the 2 dB duck):
+
+| Building | Kind | Tier 5 | Tier 1 | Centroid (tier 5) |
+| --- | --- | --- | --- | --- |
+| Ice Pick Post | light | -7.9 | -9.7 | 446 Hz |
+| Heat Lamp | light | -8.8 | -9.7 | 307 Hz |
+| Chisel Mill | light | -8.7 (later chisels -10.7) | -9.5 | 523 Hz |
+| Flamethrower Turret | light | -8.1 (later hits -10.6) | -9.4 | 893 Hz |
+| Ice Drill | heavy | -7.0 | -8.4 | 152 Hz, 94% under 250 Hz with the thump |
+| Wrecking Crane | heavy | -7.2 | -8.6 | 157 Hz, 91% |
+| Lava Pump | heavy | -7.0 | -8.8 | 246 Hz, 80% |
+| Sun Mirror Tower | heavy | -6.8 | -7.6 | 211 Hz, 70% |
+
+- The tier 1 crane didn't strike in the final 12 s take. Its -8.6 is from the take before, at the same level.
+- **All eight together:** about 5 impacts a second, each building played (2-18 impacts) and each whoosh played (2-5)
+  in the 12 s. The whooshes sit 10-16 dB under the tap (one, inside a Crescendo's duck, at -20).
+- **The Crescendos:** each bloom, chord and tap stood 12.1, 13.2 and 18.8 dB over the attacks in the same 0.9 s.
+- **The tap depends on the tool.** The pick's and hammer's impacts are the loudest (about -11.3 dBFS), the sword's and
+  spear's about 1.5 dB quieter. With those, every building sits about 1.5 dB closer to the tap, still 5.5-8.5 dB
+  under.
+- **Measured by Roblox.** The probe's PlaybackLoudness comparison agrees within 2-3 dB.
+
+**Still to listen to by ear:**
+- `building_attacks_mix.ogg`.
+- In Play, the maxed plot at normal level, where the soft rule (-5 dB) applies while the block waits for your tap.
+- On a phone speaker: the heavy ones' low end sits mostly under 250 Hz, where a phone speaker is weakest, so they may sound thinner there than the light ones.
+
 ## Progress
 
 | Step | State |
@@ -815,6 +902,7 @@ Where I'm least sure:
 | Redo 3, step 2. Sound: each building's whoosh and impact, the hum | Done (0539b51); the 7 new sounds approved |
 | Redo 3, step 3. Budget (0.5 ms on phones), a second player's view | Done (bfba55c): within budget after trimming particles |
 | Redo 3, step 4. Stills of all eight (STILLS_ALL.png), specs, text-size audit, docs | Done (33f8255 and the stills' commit): all 120 stills, every spec passes, one pre-existing audit caption noted |
+| Sound fix: the attacks were inaudible in Play | Done: 3D sounds at the block, new levels, heavy lower, the Crescendo duck ("The sound you couldn't hear") |
 
 Commits on the branch (all pushed): d22b2d7 step 1 (every building reaches the block and hits it), bc0118b step 2
 (soft beams, a lava jet, still pictures), 3dac23d step 3 (a cheaper frame, the real textures, the perf tool), 8ad6115
@@ -910,6 +998,8 @@ the interval shortens. Every attack is a little early or late (15% of its interv
   start again 0.4-1 s after the block fades in, each building at its own moment.
 
 ## 4. Sounds
+
+The levels below are the first version's. For today's levels (raised, 3D, heavy lower), see "The sound you couldn't hear".
 
 All original, made by `tools/make_sfx.py` (`attack_*`), style A, uploaded as group 921449746, all **Approved**:
 

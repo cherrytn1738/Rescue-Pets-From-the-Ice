@@ -45,7 +45,7 @@ AttackRules (pure rules) and tests/BuildingAttacks.spec.luau.
                shot, the lava's launch, the mirror's charge), WhooshDb its level (your own plot only; it never takes the
                sound gate's last place); Sound is then the impact at contact
      Tuned     its sound is tuned to the Rhythm Streak's C major (a note, a chord): it only ever plays at
-               Rules.Sound.TunedSpeed (octaves and fourths that stay in C major), never TierSpeed
+               Rules.Sound.TunedSpeed (C, an octave down, or a fourth down: they stay in C major), never TierSpeed
      Tiers[1..5]  the look at each tier: Colour (the attack's main colour: flash, beam, flame, lava, sparks), Light
                (its hot core), Rim (a beam's saturated body, so it reads on snow by day), Piece (the flying chisels:
                handle and blade), Crack (the drill's crack line), Line (the pick's arm, a rope or chain: Colour, Width, Glow),
@@ -85,7 +85,7 @@ end
 AttackConfig.Buildings = {
 	IcePickPost = {
 		Kind = "Peck", Interval = { 2.2, 0.9 }, Strikes = 1, Height = 0.5, Faces = "Sides", Mark = "Crack", Jolt = 0.08,
-		Sound = "AttackIcePickPost", Db = -22, Thump = false, Whoosh = "AttackWhooshIcePickPost", WhooshDb = -27,
+		Sound = "AttackIcePickPost", Db = -10.5, Thump = false, Whoosh = "AttackWhooshIcePickPost", WhooshDb = -15.5,
 		-- the pick (the station's own: tiers 3-4 two, A and B on Work and Work2, taking turns) rides the end of its spring
 		-- arm, a lazy-tongs of rigid bars on pins (Timings.Peck); the fence's posts peck the same way, with short arms
 		Fly = {
@@ -105,7 +105,7 @@ AttackConfig.Buildings = {
 	},
 	HeatLamp = {
 		Kind = "Glow", Interval = { 2.4, 1.2 }, Strikes = 1, Height = 0.5, Faces = "Sides", Mark = "Melt", Jolt = 0.05,
-		Sound = "AttackHeatLamp", Db = -21, Thump = false, Tuned = true, Whoosh = "AttackWhooshHeatLamp", WhooshDb = -25,
+		Sound = "AttackHeatLamp", Db = -10, Thump = false, Tuned = true, Whoosh = "AttackWhooshHeatLamp", WhooshDb = -14.5,
 		-- the lamp's head turns (yaw and pitch) about a real pivot (Pivot: { Centre = part }, { Top = part }: the top of its
 		-- box, where it hangs), its Yaw parts (the yoke) only about the vertical there
 		Rig = {
@@ -127,8 +127,8 @@ AttackConfig.Buildings = {
 	},
 	ChiselMill = {
 		Kind = "Chisel", Interval = { 2.8, 1.3 }, Strikes = 3, Height = 0.32, Faces = "Sides", Mark = "Crack", Jolt = 0.06,
-		Sound = "AttackChiselMill", Db = -22, RepeatDb = -25, Thump = false, Tuned = true,
-		Whoosh = "AttackWhooshChiselMill", WhooshDb = -26,
+		Sound = "AttackChiselMill", Db = -11, RepeatDb = -13, Thump = false, Tuned = true,
+		Whoosh = "AttackWhooshChiselMill", WhooshDb = -15.5,
 		-- the wheel (Spin, about its own SpinAxis through its middle) spins up and launches a chisel per strike
 		Rig = {
 			[1] = { Spin = { "Wheel" }, SpinAxis = "X" },
@@ -147,7 +147,7 @@ AttackConfig.Buildings = {
 	},
 	IceDrill = {
 		Kind = "Drill", Interval = { 3.2, 1.6 }, Strikes = 3, Height = 0.1, Faces = "Sides", Mark = "Bore", Jolt = 0.22,
-		Sound = "AttackIceDrillErupt", Db = -21, Thump = true, Whoosh = "AttackWhooshIceDrill", WhooshDb = -24,
+		Sound = "AttackIceDrillErupt", Db = -10, Thump = true, Whoosh = "AttackWhooshIceDrill", WhooshDb = -13.5,
 		-- the bit (the station's own; tier 3's two take turns) feeds down into the ground and erupts under the block
 		Fly = {
 			[1] = { A = { "BitA" } },
@@ -166,7 +166,7 @@ AttackConfig.Buildings = {
 	},
 	WreckingCrane = {
 		Kind = "Swing", Interval = { 4.8, 2.6 }, Strikes = 1, Height = 0.45, Faces = "Sides", Mark = "Crater", Jolt = 0.4,
-		Sound = "AttackWreckingCrane", Db = -17, Thump = true, Whoosh = "AttackWhooshCrane", WhooshDb = -23,
+		Sound = "AttackWreckingCrane", Db = -10, Thump = true, Whoosh = "AttackWhooshCrane", WhooshDb = -13.5,
 		Rig = {
 			-- a wooden derrick: the long pole boom turns on the mast's post (the mast, the winch and the junk stay); the
 			-- ball on its rope
@@ -196,8 +196,8 @@ AttackConfig.Buildings = {
 	},
 	FlamethrowerTurret = {
 		Kind = "Stream", Interval = { 3.0, 1.6 }, Strikes = 3, Height = 0.42, Faces = "SidesTop", Mark = "Scorch", Jolt = 0,
-		Sound = "AttackFlamethrowerTurretHit", Db = -22, RepeatDb = -27, Thump = false,
-		Whoosh = "AttackFlamethrowerTurret", WhooshDb = -21,
+		Sound = "AttackFlamethrowerTurretHit", Db = -10, RepeatDb = -12.5, Thump = false,
+		Whoosh = "AttackFlamethrowerTurret", WhooshDb = -14,
 		Aim = {
 			-- a torch in an iron fork: it pitches on the fork's pin (Gear1) and turns a little on the post
 			[1] = { A = { "Torch", "Head", "FlameGlow", "Nozzle", "NozzleGlow", "Pilot", "PilotGlow", "Plasma", "PlasmaGlow", "Gear1" },
@@ -225,7 +225,7 @@ AttackConfig.Buildings = {
 	},
 	LavaPump = {
 		Kind = "Arc", Interval = { 3.6, 2.0 }, Strikes = 1, Height = 0.75, Faces = "SidesTop", Mark = "Burn", Jolt = 0.18,
-		Sound = "AttackLavaPump", Db = -19, Thump = true, Whoosh = "AttackWhooshLavaPump", WhooshDb = -24,
+		Sound = "AttackLavaPump", Db = -11, Thump = true, Whoosh = "AttackWhooshLavaPump", WhooshDb = -14,
 		-- the pump heaves: Turn parts rock about a real pivot (Pivot; Axis: the pivot part's own axis), Spin parts spin
 		-- about their own SpinAxis, Aim parts turn (yaw and pitch) to the strike about Pivot and kick as it fires
 		Rig = {
@@ -244,8 +244,8 @@ AttackConfig.Buildings = {
 	},
 	SunMirrorTower = {
 		Kind = "Beam", Interval = { 3.0, 2.0 }, Strikes = 3, Height = 0.6, Faces = "SidesTop", Mark = "Sear", Jolt = 0.12,
-		Sound = "AttackSunMirrorTower", Db = -20, Thump = true, Tuned = true, Whoosh = "AttackWhooshSunMirrorTower",
-		WhooshDb = -25,
+		Sound = "AttackSunMirrorTower", Db = -8.5, Thump = true, Tuned = true, Whoosh = "AttackWhooshSunMirrorTower",
+		WhooshDb = -12.5,
 		-- the mirror turns (yaw and pitch) about its middle: to the sun, then snaps to the block; its Yaw parts (the
 		-- yoke, the fork) only about the vertical there
 		Rig = {
@@ -298,16 +298,31 @@ AttackConfig.Rules = {
 	-- other players' plots: simplified attacks (the motion and a flash: no particles, marks or jolts) within
 	-- OtherDistance studs of the camera, none beyond
 	OtherDistance = 70,
-	-- the sounds: your own plot at each building's Db; another plot OtherDb quieter, fading to nothing between
-	-- FadeFrom and FadeTo studs from the camera. At most MaxAtOnce building sounds play together on your plot (one
-	-- lasts about Length seconds) and OtherMaxAtOnce from everyone else's; none closer than MinGap to the last of the
-	-- same building; within QuietAfterTap seconds of your own tap DuckDb quieter, so a building never covers a tap
-	-- A higher tier sounds deeper and fuller: TierSpeed (playback speed by tier; the Scrappy a little brighter, the dark
-	-- tower lowest), TunedSpeed for a Tuned sound (C stays C at 1; 0.7492 = a fourth down, so a C major sound plays in G,
-	-- still inside C major). ThumpDb: the soft low thump under a heavy hit.
+	-- the sounds (3D, so they come from where they happen; levels are dB from AudioConfig.Swing.Reference, as the tap's
+	-- impact, whose Db is -4). Your own plot: each building's impact at its Db at the strike point on the block, its
+	-- whoosh at the building; the levels put every impact 6-10 dB under your own tap while you tap (the heavy ones,
+	-- drill, crane, lava and mirror, 6-8; the light ones 8-10), so taps and the streak stay on top. Within QuietAfterTap
+	-- seconds of your tap DuckDb quieter, and within CrescendoDuck.Seconds of a chord (a Crescendo's, a final blow's)
+	-- CrescendoDuck.Db quieter, so nothing covers it. RollOff: the 3D roll-off (studs from the camera) of your impacts
+	-- (Impact: full level anywhere on your plot), your whooshes (Whoosh: from the building's pad, still reaching your
+	-- block) and other plots' impacts (Other: OtherDb quieter, gone by 60 studs; no whooshes). At most MaxAtOnce building
+	-- sounds play together on your plot (one lasts about Length seconds) and OtherMaxAtOnce from everyone else's; none
+	-- closer than MinGap to the last of the same building; a whoosh never takes the last place, unless its building's last
+	-- whoosh was over LeadStarve seconds ago. A higher tier sounds deeper (TierSpeed; a light
+	-- Tuned sound stays on its C at every tier, TunedSpeed: a fourth down at tier 5 took the lamp's hum under the heavy
+	-- buildings) and TierDb fuller a tier. A heavy hit (a building with Thump: the drill, crane, pump, mirror) plays
+	-- lower and fuller than the light ones (HeavySpeed; a Tuned one an octave down, still a C: HeavyTunedSpeed) with the
+	-- low thump under it at ThumpDb. Measured (tools/attack_mix_render.py, tier 5): the heavy impacts' spectral centroid
+	-- 150-250 Hz, the light ones' 300-900 Hz.
 	Sound = { OtherDb = -9, FadeFrom = 20, FadeTo = 60, MaxAtOnce = 3, OtherMaxAtOnce = 1, Length = 0.3, MinGap = 0.12,
-		QuietAfterTap = 0.15, DuckDb = -6, ThumpDb = -18, Thump = "AttackThump",
-		TierSpeed = { 1.06, 1, 0.96, 0.92, 0.85 }, TunedSpeed = { 1, 1, 1, 1, 0.7492 } },
+		QuietAfterTap = 0.15, LeadStarve = 3, DuckDb = -2, CrescendoDuck = { Db = -9, Seconds = 0.9 }, ThumpDb = -12.5, Thump = "AttackThump",
+		TierDb = 0.25, HeavySpeed = 0.9, HeavyTunedSpeed = 0.5,
+		RollOff = {
+			Impact = { Min = 45, Max = 220, Mode = Enum.RollOffMode.Inverse },
+			Whoosh = { Min = 60, Max = 260, Mode = Enum.RollOffMode.Inverse },
+			Other = { Min = 20, Max = 60, Mode = Enum.RollOffMode.Linear },
+		},
+		TierSpeed = { 1.06, 1, 0.96, 0.92, 0.85 }, TunedSpeed = { 1, 1, 1, 1, 1 } },
 	-- an aiming part (Aim) turns at most this far towards the strike (degrees)
 	AimDegrees = 24,
 	-- marks on the block: at most this many at once (the oldest goes first)
@@ -326,9 +341,9 @@ AttackConfig.Rules = {
 	Faded = { Scale = 0.6, Db = -7, Interval = 1.4 },
 	-- while the block waits on its last sliver for the player's final blow (AwaitTap): attacks keep going, but soft:
 	-- smaller, quieter, slower, low on the block (never near the TAP! prompt above it), no flash or jolt
-	Soft = { Scale = 0.7, Db = -9, Interval = 1.7, MaxHeight = 0.45 },
+	Soft = { Scale = 0.7, Db = -5, Interval = 1.7, MaxHeight = 0.45 },
 	-- the fence ring (old Ice Pick Posts): a post now and then pecks lightly
-	Fence = { Interval = { 2.6, 1.6 }, Db = -29, Scale = 0.7 },
+	Fence = { Interval = { 2.6, 1.6 }, Db = -19, Scale = 0.7 },
 	-- an attack's flash where it lands (reduced effects keep it): seconds, and its size x the attack's scale
 	Flash = { Seconds = 0.14, Size = 1.6, Glint = 1.1, GlintSeconds = 0.09 }, -- (Glint: the weighty pilot's white glint at contact)
 	-- in-flight attacks when the block goes away (a rescue, a reveal): they hurry home this many times faster

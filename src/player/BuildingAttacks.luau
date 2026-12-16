@@ -42,7 +42,8 @@ StudioAttackHold (a building id or "All", set on the client: its attacks freeze 
 StudioAttackAt (seconds, set on the client: every attack that has started is pinned at that second of its timeline).
 StudioAttackOnly (a building id, "Fence" or "None", set on the client: only its attacks start, for still pictures).
 StudioAttackReduced (true, set on the client: the attacks as with reduced effects, nothing else: their particles' cost).
-In Studio it also publishes StudioAttackStrikes (JSON: strikes shown per building) each second.
+In Studio it also publishes StudioAttackStrikes (JSON: strikes shown per building) each second, and StudioAttackSounds
+(JSON: per "<cue>" its sounds Played, and those stopped by the cap at once (Gate) or too far to hear (Far)).
 ]]
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
@@ -57,6 +58,7 @@ local Audio = require(ReplicatedStorage.Audio)
 local EffectsConfig = require(ReplicatedStorage.EffectsConfig)
 local AttackMachines = require(script.Parent.AttackMachines)
 local IceBlocks = require(script.Parent.IceBlocks)
+local SwingSounds = require(script.Parent.SwingSounds)
 
 local BuildingAttacks = {}
 
@@ -460,27 +462,60 @@ end
 
 -- Sounds ----------------------------------------------------------------------------------------------------------------
 
+local soundCounts = {} -- (Studio: per cue, Played / Gate / Far: StudioAttackSounds)
+local function countSound(cue: string, outcome: string)
+	if IS_STUDIO then
+		local counts = soundCounts[cue]
+		if not counts then
+			counts = { Played = 0, Gate = 0, Far = 0 }
+			soundCounts[cue] = counts
+		end
+		counts[outcome] += 1
+	end
+end
+
+-- The duck options at this moment: just after your own tap, or under a chord (a Crescendo's, a final blow's).
+local function duckOptions(options, now: number)
+	options.Ducked = now - IceBlocks.LastOwnTap() < RULES.Sound.QuietAfterTap
+	options.Crescendo = now - SwingSounds.LastChordAt() < RULES.Sound.CrescendoDuck.Seconds
+	return options
+end
+
+-- A building sound in 3D at `point`: your impacts on the block (full level anywhere on your plot), your whooshes at
+-- the building, other plots' impacts fading out by 60 studs (AttackRules.RollOff).
+local function play3D(cue: string, db: number?, speed: number, point: Vector3, isOwnPlot: boolean, whoosh: boolean?)
+	local roll = AttackRules.RollOff(isOwnPlot, whoosh)
+	Audio.PlayAt(cue, point, { Volume = AttackRules.Level(db), Speed = speed, RollOffMin = roll.Min, RollOffMax = roll.Max,
+		RollOffMode = roll.Mode })
+end
+
 local function strikeSound(actor, strikeIndex: number, point: Vector3)
 	local rec = actor.rec
 	local spec = rec.spec
 	local now = os.clock()
 	local camera = Workspace.CurrentCamera
 	local distance = if camera then (camera.CFrame.Position - point).Magnitude else 0
-	local options = {
+	local options = duckOptions({
 		Repeat = strikeIndex > 1, Faded = actor.faded, Soft = actor.soft, Other = not rec.mine, Fence = rec.fence,
-		Ducked = now - IceBlocks.LastOwnTap() < RULES.Sound.QuietAfterTap,
-	}
-	local volume = AttackRules.Volume(AttackRules.Db(spec, rec.tier, options), distance, rec.mine)
-	if volume < 0.002 or not gate:Take(now, rec.key, rec.mine) then
+	}, now)
+	local db = AttackRules.Db(spec, rec.tier, options)
+	if db == nil then
 		return
 	end
-	local speed = AttackRules.SoundSpeed(spec, rec.tier)
-	Audio.Play(spec.Sound, { Volume = volume, Speed = speed })
+	if not AttackRules.Audible(rec.mine, false, distance) then
+		countSound(spec.Sound, "Far")
+		return
+	end
+	if not gate:Take(now, rec.key, rec.mine) then
+		countSound(spec.Sound, "Gate")
+		return
+	end
+	countSound(spec.Sound, "Played")
+	play3D(spec.Sound, db, AttackRules.SoundSpeed(spec, rec.tier), point, rec.mine)
 	if spec.Thump and strikeIndex == 1 and rec.mine and not actor.soft and not actor.faded then
-		local thump = AttackRules.Volume(RULES.Sound.ThumpDb + 0.5 * (rec.tier - 1) + (if options.Ducked then RULES.Sound.DuckDb else 0), distance, true)
-		if thump > 0.002 then
-			Audio.Play(RULES.Sound.Thump, { Volume = thump, Speed = AttackRules.SoundSpeed({}, rec.tier) })
-		end
+		local thump = RULES.Sound.ThumpDb + RULES.Sound.TierDb * (rec.tier - 1) + (if options.Ducked then RULES.Sound.DuckDb else 0)
+			+ (if options.Crescendo then RULES.Sound.CrescendoDuck.Db else 0)
+		play3D(RULES.Sound.Thump, thump, AttackRules.SoundSpeed({}, rec.tier), point, true)
 	end
 end
 
@@ -772,12 +807,17 @@ local function playCue(actor, cue: string?, db: number?, speed: number, point: V
 	local now = os.clock()
 	local camera = Workspace.CurrentCamera
 	local distance = if camera then (camera.CFrame.Position - point).Magnitude else 0
-	local options = { Faded = actor.faded, Soft = actor.soft, Ducked = now - IceBlocks.LastOwnTap() < RULES.Sound.QuietAfterTap }
-	local volume = AttackRules.Volume(AttackRules.Db({ Db = db }, rec.tier, options), distance, true)
-	if volume < 0.002 or not gate:Take(now, rec.key .. ":Whoosh", true, true) then
+	local level = AttackRules.Db({ Db = db }, rec.tier, duckOptions({ Faded = actor.faded, Soft = actor.soft }, now))
+	if not AttackRules.Audible(true, true, distance) then
+		countSound(cue, "Far")
 		return
 	end
-	Audio.Play(cue, { Volume = volume, Speed = speed })
+	if not gate:Take(now, rec.key .. ":Whoosh", true, true) then
+		countSound(cue, "Gate")
+		return
+	end
+	countSound(cue, "Played")
+	play3D(cue, level, speed, point, true, true)
 end
 
 -- The crane ---------------------------------------------------------------------------------------------------------------
@@ -2183,6 +2223,7 @@ function BuildingAttacks.Step(dt: number)
 		if now - countsAt >= 1 then
 			countsAt = now
 			Workspace:SetAttribute("StudioAttackStrikes", HttpService:JSONEncode(strikeCounts))
+			Workspace:SetAttribute("StudioAttackSounds", HttpService:JSONEncode(soundCounts))
 		end
 	end
 end
