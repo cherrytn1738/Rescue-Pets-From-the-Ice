@@ -22,6 +22,11 @@ actions both check RunService:IsStudio().
    (AttackConfig.TuningSet: the next attack uses them). Pick now, Lamp now, ... Mirror now start that building's next attack on your plot at once
    (BuildingAttacks.FireNow), Attacks 0.25x slows them (BuildingAttacks.SetTimeScale). Save prints the changed ones in
    Output, ready to paste into AttackConfig.Timings, AttackConfig.Fire and the looks (A/B and Reset cover them too).
+ * Reveal: ladder climb (RouletteConfig.Tunables, group "Reveal: ladder climb", in RouletteConfig.LabSubs' order): the
+   climb's holds and speed-up, each rung's final hold, the ladder's layout and look, the words, each rung's colour (R, G
+   and B), applied at once (RouletteConfig.TuningSet: the next reveal uses them). Climb 1 ... Climb 7 play the climb to
+   that rung over a silhouette (debug LadderClimb, no block breaks); Sounds switches the set they play (the chosen one,
+   A, B). Save prints the changed ones in Output, ready to paste into RouletteConfig (A/B and Reset cover them too).
 While the Lab has been opened, your swings play the animations it built from the current poses (the same as the
 uploads until something changes).
 ]]
@@ -36,6 +41,7 @@ if not RunService:IsStudio() then
 end
 
 local AttackConfig = require(ReplicatedStorage.AttackConfig)
+local RouletteConfig = require(ReplicatedStorage.RouletteConfig)
 local SwingAnimations = require(ReplicatedStorage.SwingAnimations)
 local SwingConfig = require(ReplicatedStorage.SwingConfig)
 local SwingRules = require(ReplicatedStorage.SwingRules)
@@ -66,10 +72,23 @@ for _, entry in AttackConfig.Tunables do
 	copy.Group = AttackConfig.LabGroup
 	table.insert(attackEntries, copy)
 end
+-- The reveal's ladder climb, the same way: "Reveal:Climb.Hold" (RouletteConfig's own, Real).
+local REVEAL_PREFIX = "Reveal:"
+local revealEntries = {}
+for _, entry in RouletteConfig.Tunables do
+	local copy = table.clone(entry)
+	copy.Real = entry.Path
+	copy.Path = REVEAL_PREFIX .. entry.Path
+	copy.Reveal = true
+	copy.Group = RouletteConfig.LabGroup
+	table.insert(revealEntries, copy)
+end
 
 local function getValue(entry): number?
 	if entry.Attack then
 		return AttackConfig.TuningGet(entry.Real)
+	elseif entry.Reveal then
+		return RouletteConfig.TuningGet(entry.Real)
 	end
 	return SwingConfig.Get(entry.Path)
 end
@@ -80,6 +99,9 @@ local function snapshot()
 		values[entry.Path] = SwingConfig.Get(entry.Path)
 	end
 	for _, entry in attackEntries do
+		values[entry.Path] = getValue(entry)
+	end
+	for _, entry in revealEntries do
 		values[entry.Path] = getValue(entry)
 	end
 	return values
@@ -130,15 +152,18 @@ local refreshSliders -- (set below)
 local syncServerSoon -- (set below)
 -- (a set of values, the swing's and the attacks' ("Attack:..."), each to its own config)
 local function applyAll(values, posesToo: boolean)
-	local swing, attacks = {}, {}
+	local swing, attacks, reveal = {}, {}, {}
 	for path, number in values do
 		if string.sub(path, 1, #ATTACK_PREFIX) == ATTACK_PREFIX then
 			attacks[string.sub(path, #ATTACK_PREFIX + 1)] = number
+		elseif string.sub(path, 1, #REVEAL_PREFIX) == REVEAL_PREFIX then
+			reveal[string.sub(path, #REVEAL_PREFIX + 1)] = number
 		else
 			swing[path] = number
 		end
 	end
 	AttackConfig.TuningSet(attacks)
+	RouletteConfig.TuningSet(reveal)
 	values = swing
 	SwingConfig.Apply(values)
 	dressTrail()
@@ -276,7 +301,16 @@ local attacksSlow = button("Attacks 0.25x", LOOK.Card, { Name = "AttacksSlow" })
 row(34 + ROW * 5, { nowButtons[1][1], nowButtons[2][1], nowButtons[3][1], nowButtons[4][1], nowButtons[5][1] })
 row(34 + ROW * 6, { nowButtons[6][1], nowButtons[7][1], nowButtons[8][1], attacksSlow })
 
-local TOP = 34 + ROW * 7 -- (below the buttons: the status line, then the sliders)
+-- the reveal's ladder climb: the climb to a rung, and which sound set it plays
+local climbButtons = {}
+for rung = 1, #RouletteConfig.Ladder do
+	climbButtons[rung] = button(`Climb {rung}`, LOOK.Card, { Name = `Climb{rung}` })
+end
+local climbSounds = button("Sounds: chosen", LOOK.Card, { Name = "ClimbSounds" })
+row(34 + ROW * 7, { climbButtons[1], climbButtons[2], climbButtons[3], climbButtons[4] })
+row(34 + ROW * 8, { climbButtons[5], climbButtons[6], climbButtons[7], climbSounds })
+
+local TOP = 34 + ROW * 9 -- (below the buttons: the status line, then the sliders)
 local status = label({ Name = "Status", Text = "", TextColor3 = LOOK.Muted, TextSize = 14, Position = UDim2.fromOffset(0, TOP), Size = UDim2.new(1, 0, 0, 20), Parent = panel })
 local function say(text: string, good: boolean?)
 	status.Text = text
@@ -495,6 +529,21 @@ attacksSlow.Activated:Connect(function()
 	say(if attacksSlowOn then "Building attacks: 0.25x" else "Building attacks: normal speed")
 end)
 
+local CLIMB_SOUNDS = { "Chosen", "A", "B" }
+local climbSoundIndex = 1
+climbSounds.Activated:Connect(function()
+	climbSoundIndex = climbSoundIndex % #CLIMB_SOUNDS + 1
+	local set = CLIMB_SOUNDS[climbSoundIndex]
+	climbSounds.Text = `Sounds: {string.lower(set)}`
+	climbSounds.BackgroundColor3 = if set == "Chosen" then LOOK.Card else ACCENT
+	say(`The climb plays sound set {set}` .. (if set == "Chosen" then " (AudioConfig.Roulette.Climb)" else ""))
+end)
+for rung, item in climbButtons do
+	item.Activated:Connect(function()
+		run("LadderClimb", { Rung = tostring(rung), Sounds = CLIMB_SOUNDS[climbSoundIndex], Reduced = "Off" })
+	end)
+end
+
 local slow = false
 slowMo.Activated:Connect(function()
 	slow = not slow
@@ -587,6 +636,12 @@ local function makeSlider(entry, order: number)
 			end
 			return
 		end
+		if entry.Reveal then
+			if differs(number, getValue(entry) or number) then
+				RouletteConfig.TuningSet({ [entry.Real] = number })
+			end
+			return
+		end
 		if differs(number, SwingConfig.Get(entry.Path) or number) then
 			SwingConfig.Apply({ [entry.Path] = number })
 			if entry.Group == "Trail" then
@@ -662,6 +717,21 @@ buildSliders = function()
 			end
 		end
 	end
+	-- the reveal's ladder climb (RouletteConfig.LabSubs)
+	order += 1
+	label({ Name = "Reveal", Text = string.upper(RouletteConfig.LabGroup), TextColor3 = ACCENT, LayoutOrder = order, Size = UDim2.new(1, -8, 0, 22), Parent = list })
+	for _, item in RouletteConfig.LabSubs do
+		local sub = item[1]
+		order += 1
+		label({ Name = "Reveal" .. sub, Text = item[2], TextColor3 = LOOK.Muted,
+			LayoutOrder = order, Size = UDim2.new(1, -8, 0, 20), Parent = list })
+		for _, entry in revealEntries do
+			if entry.Sub == sub then
+				order += 1
+				makeSlider(entry, order)
+			end
+		end
+	end
 	updateContact()
 end
 
@@ -723,6 +793,14 @@ saveButton.Activated:Connect(function()
 	end
 	if #attackLines > 0 then
 		print("[SwingLab] Building attacks tuned (AttackConfig Timings and Fire): " .. table.concat(attackLines, ", "))
+	end
+	-- the ladder climb's changes: printed, ready to paste into RouletteConfig (Climb.*, Timing.Land, Ladder.N.Colour)
+	for _, entry in revealEntries do
+		local number = getValue(entry)
+		if number and differs(number, attackDefaults[entry.Path]) then
+			table.insert(attackLines, string.format("%s = %s", entry.Real, tostring(math.floor(number * 1000 + 0.5) / 1000)))
+			print(string.format("[SwingLab] Ladder climb tuned (RouletteConfig): %s = %s", entry.Real, tostring(math.floor(number * 1000 + 0.5) / 1000)))
+		end
 	end
 	-- (an empty table encodes as [], which the server reads as an empty list: still no numbers)
 	if run("SwingLabSave", { Tuning = HttpService:JSONEncode(values) }) then

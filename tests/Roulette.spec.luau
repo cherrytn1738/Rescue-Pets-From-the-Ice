@@ -154,8 +154,8 @@ return function(sources)
 	local common = R.Timeline(0).End
 	check(common >= 3 and common <= 4.2, `a common result: about 3-4 s ({common})`)
 	local top = R.Timeline(#Config.Ladder).End
-	check(top >= 8.5 and top <= 10.5, `ABSOLUTE ZERO!: about 9-10 s ({top})`)
-	check(R.Timeline(6).End <= 10.5, "Glacier Miracle!: up to about 10 s")
+	check(top >= 9 and top <= 12, `ABSOLUTE ZERO!: within about 12 s, the climb included ({top})`)
+	check(R.Timeline(6).End <= 11.5, "Glacier Miracle!: up to about 11 s")
 	for tier = 1, #Config.Ladder do
 		check(R.Timeline(tier).End > R.Timeline(tier - 1).End, `rung {tier} plays longer than rung {tier - 1}`)
 	end
@@ -163,6 +163,85 @@ return function(sources)
 	check(quick.Pop + quick.Fill + quick.Hold + quick.Fade < 1, "the quick version: under a second")
 	check(Config.Look.MinTextPixels >= 13, "the reveal's text never under 13 px")
 	check(math.abs(Config.Timing.Bars.Share - 0.12) < 0.02, "letterbox bars about 12% each")
+
+	-- The ladder climb (RouletteRules.Climb): from "Lucky!" one rung at a time up to the result's rung, none above ----------
+	local CLIMB = Config.Climb
+	check(#CLIMB.FinalHold == #Config.Ladder, "a final hold for every rung")
+	for tier = 0, #Config.Ladder do
+		local climb, ends = R.Climb(tier, 10)
+		check(#climb == tier, `rung {tier}: {tier} visits`)
+		local at = 10
+		for index, visit in climb do
+			check(visit.Rung == index, `rung {tier}: visit {index} is rung {index} (from Lucky!, in order)`)
+			check(visit.Rung <= tier, `rung {tier}: never above the result's rung`)
+			check(math.abs(visit.At - at) < 1e-9, `rung {tier}: each rung lands as the last one's hold ends`)
+			check(visit.Final == (index == tier), `rung {tier}: only the last visit is the result's own rung`)
+			if visit.Final then
+				check(visit.Hold == CLIMB.FinalHold[tier] and visit.Hold > CLIMB.Hold, `rung {tier}: the result's rung holds longer ({visit.Hold})`)
+			else
+				check(visit.Hold >= 0.35 - 1e-9 and visit.Hold <= 0.45 + 1e-9, `rung {tier}: a step holds 0.35-0.45 s ({visit.Hold})`)
+				check(index == 1 or visit.Hold <= climb[index - 1].Hold + 1e-9, `rung {tier}: the climb speeds up, never slows`)
+			end
+			at += visit.Hold
+		end
+		check(math.abs(ends - at) < 1e-9, `rung {tier}: the climb ends after its last hold`)
+		local line = R.Timeline(tier)
+		check(#line.Climb == tier and #line.Rungs == tier, `rung {tier}: the timeline carries the climb`)
+		if tier > 0 then
+			local last = line.Climb[tier]
+			check(math.abs(line.Climb[1].At - line.Landed - Config.Timing.Land) < 1e-9, `rung {tier}: "Lucky!" lands Land after the landing press`)
+			check(math.abs(line.Reveal - last.At - last.Hold) < 1e-9, `rung {tier}: the reveal as the result's rung's hold ends`)
+		end
+		local reduced = R.Climb(tier, 0, false, true)
+		check(#reduced == math.min(tier, 1) and (tier == 0 or (reduced[1].Rung == tier and reduced[1].Final)),
+			`rung {tier}, reduced effects: only the final rung`)
+	end
+	-- the grand reveal: no ladder below LadderFrom; from there the same climb from "Lucky!", its last rung GrandFinalHold
+	for _, kind in { "Legendary", "Mythic" } do
+		local grand = Config.Grand[kind]
+		for tier = 0, #Config.Ladder do
+			local line = R.GrandTimeline(kind, tier)
+			local expected = if tier >= grand.LadderFrom then tier else 0
+			check(#line.Climb == expected, `{kind} at rung {tier}: {expected} visits`)
+			for index, visit in line.Climb do
+				check(visit.Rung == index and visit.At > line.Slam, `{kind} at rung {tier}: from "Lucky!" up, after the slam`)
+			end
+			if expected > 0 then
+				check(line.Climb[expected].Hold == CLIMB.GrandFinalHold, `{kind}: its last rung holds GrandFinalHold`)
+				local reducedLine = R.GrandTimeline(kind, tier, true)
+				check(#reducedLine.Climb == 1 and reducedLine.Climb[1].Rung == tier, `{kind} at rung {tier}, reduced effects: the final rung only`)
+			end
+		end
+	end
+	-- the quick version: no climb; with reduced effects, a result that would have been full gets its final rung's word
+	check(R.QuickRung({ OneIn = 2e4, SinceLast = 1 }) == 0, "the quick version without reduced effects: no rung")
+	check(R.QuickRung({ Reduced = true, OneIn = 2e4, SinceLast = 1 }) == R.LadderTier(2e4), "reduced effects, a full-worthy result: its rung's word")
+	check(R.QuickRung({ Reduced = true, OneIn = 5, SinceLast = 1 }) == 0, "reduced effects, a plain quick result: no rung")
+	check(R.QuickRung({ Reduced = true, Rarity = "Mythic", OneIn = 2e4, SinceLast = 1 }) == 0, "a grand result: its own climb, never the quick word")
+	check(R.Timeline(#Config.Ladder).End - R.Timeline(0).End < 8, "the climb never drags the rarest reveal out")
+	-- every Lab tunable resolves (the Swing Lab's "Reveal: ladder climb" group)
+	for _, entry in Config.Tunables do
+		local value = Config.TuningGet(entry.Path)
+		check(type(value) == "number" and value >= entry.Min - 1e-9 and value <= entry.Max + 1e-9, `Lab: {entry.Path} = {tostring(value)} within its slider`)
+	end
+	local before = Config.Climb.Hold
+	Config.TuningSet({ ["Climb.Hold"] = 0.4 })
+	check(Config.Climb.Hold == 0.4, "Lab: TuningSet changes the config")
+	Config.TuningSet({ ["Climb.Hold"] = before })
+	local colour = Config.Ladder[3].Colour
+	Config.TuningSet({ ["Ladder.3.Colour.G"] = 10 })
+	check(math.abs(Config.Ladder[3].Colour.G * 255 - 10) < 0.6 and math.abs(Config.Ladder[3].Colour.R - colour.R) < 1e-6, "Lab: a colour's channel")
+	Config.Ladder[3].Colour = colour
+	-- the climb's sounds: both sets, every rung, step and final
+	for _, set in { "A", "B" } do
+		for rung = 1, #Config.Ladder do
+			for _, kind in { "Step", "Final" } do
+				local cue = AudioConfig.Sfx[`Climb{kind}{set}{rung}`]
+				check(cue and type(cue.Id) == "string" and string.match(cue.Id, "^rbxassetid://%d+$") ~= nil, `the climb's Climb{kind}{set}{rung} has its upload`)
+			end
+		end
+	end
+	check(AudioConfig.Roulette.Climb == "A" or AudioConfig.Roulette.Climb == "B", "the chosen climb set exists")
 
 	-- The candidates: the roll's real pool and odds, the result last -----------------------------------------------------
 	local chances = R.CreatureChances("Normal", 5, 3)
