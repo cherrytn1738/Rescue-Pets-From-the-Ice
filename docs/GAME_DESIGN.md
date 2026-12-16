@@ -519,11 +519,11 @@ Every rescued creature becomes a pet. Equipped pets follow the player and add to
 | Common | +5% | None |
 | Uncommon | +12% | Soft green |
 | Rare | +20% | Soft blue |
-| Epic | +50% | Purple |
+| Epic | +100% | Purple |
 | Legendary | +200% | Pulsing amber |
 | Mythic | +400% | Shifting rainbow |
 
-The bonuses were set with the economy simulation when pets moved from crystals to breaking: the early rarities (what a first run equips) are small, so the first rebirth stays in its 30–40 minutes, while the deep-layer rarities stay big, so later runs go deeper and rescue more. Epic went from +75% to +100% when the tiers became rarer per creature (`docs/ODDS_PROPOSAL.md`), then to +50% with the first run's guaranteed Epic: every first run now equips one at about 22 minutes, so Epic became a first-run rarity, kept small like the others so the first rebirth stays in its 30-40 minutes (+100% brought it to 29, +75% to 30); Legendary and Mythic stayed, since most of them come from Mythic Blocks.
+The bonuses were set with the economy simulation when pets moved from crystals to breaking: the early rarities (what a first run equips) are small, so the first rebirth stays in its 30–40 minutes, while the deep-layer rarities stay big, so later runs go deeper and rescue more. Epic went from +75% to +100% when the tiers became rarer per creature (`docs/ODDS_PROPOSAL.md`), then to +50% with the first run's guaranteed Epic (every first run equipped one at about 22 minutes, and +100% brought the first rebirth to 29 minutes), and back to +100% on 2026-12-16, the developer's call: the guaranteed Epic should feel like a big jump; Legendary and Mythic stayed, since most of them come from Mythic Blocks.
 
 The chance of each rarity depends on the layer (see Glacier depth).
 

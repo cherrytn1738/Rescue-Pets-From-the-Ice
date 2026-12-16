@@ -38,7 +38,7 @@ import make_sfx as S  # noqa: E402
 
 OUT = os.path.join(HERE, "..", "store-assets", "audio", "candidates", "roulette")
 RATE = S.RATE
-CHOSEN = {"Key": "C", "Ladder": "A", "Bloom": "B", "Grand": "A", "Climb": "A"}
+CHOSEN = {"Key": "C", "Ladder": "A", "Bloom": "B", "Grand": "A", "Climb": "B"}
 # the game's mix (AudioConfig.Roulette and Music): volumes at the default sliders
 MIX = {"Press": 0.36, "Land": 0.55, "Burst": 0.55, "Crackle": 0.45, "Music": 0.35, "Duck": 10 ** (-8 / 20),
        "Ladder": [0.62, 0.7, 0.78, 0.85, 0.9, 0.95, 1.0],

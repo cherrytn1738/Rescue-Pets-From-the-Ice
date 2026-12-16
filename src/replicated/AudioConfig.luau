@@ -259,9 +259,10 @@ AudioConfig.Roulette = {
 	-- whoosh-up riser, the landing hit and the rung's sting a step up C major (ClimbStep<set><rung> mid-climb,
 	-- ClimbFinal<set><rung> the result's own rung: the full sting; the top two with the flourish and boom). Two sets, one
 	-- line to swap: "A" icy bells, a snowy whoosh and a soft snow thump; "B" warm mallets and plucks, a reversed-bell swell
-	-- and a tuned tom. A was chosen by tools/ladder_climb.py's listening analysis on 2026-12-16 (its hits land on
-	-- time and stand 15 dB over the riser, B's tom 9 dB and up to 39 ms late; both in key, nothing above 6 kHz).
-	Climb = "A",
+	-- and a tuned tom. tools/ladder_climb.py's listening analysis on 2026-12-16 preferred A (its hits land on time and
+	-- stand 15 dB over the riser, B's tom 9 dB and up to 39 ms late; both in key, nothing above 6 kHz); the developer
+	-- chose B after listening to both recordings (store-assets/audio/review/ladder_climb_A.ogg, _B.ogg).
+	Climb = "B",
 	-- each press a touch fuller and lower as the wheel slows: its PlaybackSpeed from FastSpeed (the first) to SlowSpeed
 	-- (the last) and its volume up by SlowBoost
 	FastSpeed = 1.0,
