@@ -225,8 +225,8 @@ end
 --        owned), Pets ({ Uid, CreatureId, Golden, Locked?, Variant?, Title? }; Variant absent or unknown = Normal, Title absent or
 --        unknown = no title), BookTitles ({ [creature id] = its rarest title rescued }),
 --        Equipped (pet uids), BookSeen ({ [creature id] = rescue count }), FrostCores, Rebirths,
---        MaxLayerOpened, CreaturesRescued, Pity (rescues since the last Epic or better: the pity, LayerConfig.Pity;
---        absent = 0), TutorialStep, Advent (the Christmas advent calendar: { Year, Opened =
+--        MaxLayerOpened, CreaturesRescued, Pity (rescues from Ancient Ice since the last Epic or better: the pity,
+--        LayerConfig.Pity; absent = 0), TutorialStep, Advent (the Christmas advent calendar: { Year, Opened =
 --        door days }; another year's starts empty), Daily (the 7-day calendar: { Day, LastClaim, Weeks }, DailyRules),
 --        ExclusiveTools ({ [tool id] = true }, the calendar's exclusive tools, kept forever) and EquippedExclusive (the one
 --        held), ReferredBy (who invited this player, a user id) and Referrals ({ Count, Ids, LastAt }, plus Pending in the
@@ -283,7 +283,7 @@ local function validate(record)
 		{ "Rebirths", 0, 0, MAX_REBIRTHS },
 		{ "MaxLayerOpened", LayerConfig.FloorLayer, 1, MAX_LAYER },
 		{ "CreaturesRescued", 0, 0, MAX_AMOUNT },
-		{ "Pity", 0, 0, MAX_AMOUNT }, -- (rescues since the last Epic or better: LayerConfig.Pity, BlockRules.PityAfter)
+		{ "Pity", 0, 0, MAX_AMOUNT }, -- (rescues from Ancient Ice since the last Epic or better: LayerConfig.Pity, BlockRules.PityAfter)
 	}
 	for _, counter in counters do
 		local field, default, min, max = counter[1], counter[2], counter[3], counter[4]

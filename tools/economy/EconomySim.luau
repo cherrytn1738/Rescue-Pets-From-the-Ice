@@ -213,10 +213,11 @@ return function(sources)
 	local VariantRules = modules.VariantRules
 	local titleRng = nil
 	-- (every block rolls as IceBlockService rolls it: BlockRules.NextFloor gives the first run's guaranteed Rare (no
-	-- luck) and the pity (LayerConfig.Pity: data.Pity counts rescues since the last creature of its rarity or rarer;
-	-- once it reaches After - 1, the next block from the ice whose layer has that rarity is raised to it at least, with
-	-- luck, ahead of a waiting Mythic Block). Every roll's kind and luck come back as a third value, for --odds' rescue
-	-- log: oddsMode = { log }, its pity from SimPity (none without it).)
+	-- luck) and the pity (LayerConfig.Pity: data.Pity counts the rescues from Ancient Ice since the last creature of its
+	-- rarity or rarer; once it reaches the limit less one (BlockRules.PityLimit: the first run's FirstRunAfter, then
+	-- After), the next block from the ice there is raised to it at least, with luck, ahead of a waiting Mythic Block).
+	-- Every roll's kind and luck come back as a third value, for --odds' rescue log: oddsMode = { log }; its pity is
+	-- SimPity's, or the config's without it.)
 	local oddsMode = nil
 	local function rollNext(data, layer, rng, t)
 		local atLeast, kind = BlockRules.NextFloor(data.Rebirths, data.CreaturesRescued or 0, data.BookSeen, data.Pity, layer.Number)
@@ -292,11 +293,14 @@ return function(sources)
 			clock.rescues = (clock.rescues or 0) + 1
 			data.CreaturesRescued = (data.CreaturesRescued or 0) + 1
 			if oddsMode then
-				-- (the rescue log: when, which layer, how it was rolled, what came out; and the pity counter)
+				-- (the rescue log: when, which layer, how it was rolled, what came out; then what the Luck window showed
+				-- for this block (BlockRules.PityLeft: within N counted rescues), and whether it counted for the pity)
 				table.insert(oddsMode.log, { math.floor((clock.elapsed or 0) + t + 0.5), layer.Number, rolled.kind,
-					math.floor(rolled.luck * 1000 + 0.5) / 1000, creature.Rarity, creature.Id })
+					math.floor(rolled.luck * 1000 + 0.5) / 1000, creature.Rarity, creature.Id,
+					BlockRules.PityLeft(data.Pity, rolled.kind == "Pity", data.BookSeen) or -1,
+					BlockRules.PityCounts(layer.Number) })
 			end
-			data.Pity = BlockRules.PityAfter(data.Pity, creature.Rarity)
+			data.Pity = BlockRules.PityAfter(data.Pity, creature.Rarity, layer.Number)
 			if clock.rescues == 1 then
 				event("FirstRescue", creature.Id)
 			end

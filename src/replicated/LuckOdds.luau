@@ -15,10 +15,11 @@ odds now and with the item, before purchase: luck boosts are paid random items) 
   Compare(layer, luckNow, luckWith) -> string   every mode's rows, now -> with, as text lines
   NOTE                           Roblox's wording for rounded odds
   PityName() -> string           the pity's row name in the Luck window's RARITIES tab: "EPIC OR BETTER"
-  PityText(left) -> string?      its value, from the player attribute PityLeft (BlockRules.PityLeft): "within 37 rescues",
-                                 "within 1 rescue" is "this block!"; nil without a pity
-  PityNote() -> string?          the odds panel's line: "Pity: an Epic or better at least every 50 rescues from Ancient Ice
-                                 down (...)"; nil without a pity
+  PityText(left, thisBlock) -> string?  its value, from the player attributes PityLeft and PityBlock
+                                 (BlockRules.PityLeft): "within 37 rescues from Ancient Ice", or "this block!" on the
+                                 pity's own block; nil without a pity
+  PityNote() -> string?          the odds panel's line: "Pity: an Epic or better within 50 rescues from Ancient Ice (only
+                                 blocks from level 21 count; ...)"; nil without a pity
   Sections / FixedSections       the odds panel's tables (below)
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -63,26 +64,43 @@ function LuckOdds.PityName(): string
 	return string.upper((if LayerConfig.Pity then LayerConfig.Pity.Rarity else "Epic") .. " or better")
 end
 
-function LuckOdds.PityText(left: number?): string?
-	if not LayerConfig.Pity or type(left) ~= "number" or left ~= left then
+-- (the layer the pity counts from: Ancient Ice)
+local function pityLayerName(): string?
+	local fromLevel = BlockRules.PityFromLevel()
+	return if fromLevel then LayerConfig.LayerForLevel(fromLevel, #LayerConfig.Layers).Name else nil
+end
+
+local function ordinal(n: number): string
+	local tens, ones = n % 100, n % 10
+	local suffix = if tens >= 11 and tens <= 13 then "th" elseif ones == 1 then "st" elseif ones == 2 then "nd" elseif ones == 3 then "rd" else "th"
+	return `{n}{suffix}`
+end
+
+function LuckOdds.PityText(left: number?, thisBlock: boolean?): string?
+	local from = pityLayerName()
+	if not LayerConfig.Pity or not from then
+		return nil
+	end
+	if thisBlock then
+		return "this block!"
+	end
+	if type(left) ~= "number" or left ~= left then
 		return nil
 	end
 	left = math.max(1, math.floor(left))
-	if left == 1 then
-		return "this block!"
-	end
-	return `within {left} rescues`
+	return `within {left} {if left == 1 then "rescue" else "rescues"} from {from}`
 end
 
 function LuckOdds.PityNote(): string?
 	local pity = LayerConfig.Pity
-	local fromLevel = BlockRules.PityFromLevel()
-	if not pity or not fromLevel then
+	local fromLevel, from = BlockRules.PityFromLevel(), pityLayerName()
+	if not pity or not fromLevel or not from then
 		return nil
 	end
-	local layer = LayerConfig.LayerForLevel(fromLevel, #LayerConfig.Layers)
-	return `Pity: an {pity.Rarity} or better at least every {pity.After} rescues from {layer.Name} down (the block after `
-		.. `{pity.After - 1} without one is raised to {pity.Rarity}).`
+	local first = pity.FirstRunAfter
+	return `Pity: an {pity.Rarity} or better within {pity.After} rescues from {from} (only blocks from level {fromLevel} `
+		.. `count; the {ordinal(pity.After)} is raised to {pity.Rarity} if it rolls lower)`
+		.. (if first and first ~= pity.After then `, and your first one within {first}.` else ".")
 end
 
 local function trim(text: string): string

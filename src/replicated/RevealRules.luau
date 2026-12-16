@@ -7,7 +7,7 @@ rarity that roll could pick).
   - "Normal": the layer's odds with the player's luck at that moment (BlockRules.Odds), split evenly among the
     rarity's creatures in the layer's pool (CreatureConfig.PoolForLayer).
   - "Guarantee" (the first run's guaranteed Rare): its normal odds, without luck (the guarantee only raised it).
-  - "Pity" (LayerConfig.Pity: the block after 49 rescues without an Epic or better): rolled with the player's luck,
+  - "Pity" (LayerConfig.Pity: the counted block that finds the pity's count at its limit less one, BlockRules.PityDue): rolled with the player's luck,
     a lower result raised to the pity's rarity. A rarer creature keeps its normal odds (the pity didn't change them); a
     creature of the pity's rarity gets that rarity's share plus everything below it (the raised results).
   - "MythicBlock": the Mythic Block's own odds, split among the rarity's creatures in the whole roster.

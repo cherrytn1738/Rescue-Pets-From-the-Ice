@@ -13,9 +13,12 @@ LayerConfig: the glacier's ice layers and the ice block (docs/GAME_DESIGN.md, "G
    so the rarer tiers, with fewer creatures, get much smaller percents (tests/LayerConfig.spec.luau checks it).
  * The server always rolls from the current layer's table; Lucky Ice and the Mythic Block product
    change the odds on top of it.
- * Pity: Rarity and After. Every rescue without a creature of that rarity or rarer counts one (the save's Pity); once
-   After - 1 have passed, the next block from the ice on a layer whose pool has that rarity is that rarity or rarer
-   (BlockRules.PityDue, IceBlockService), so one comes at least every After rescues from that layer down.
+ * Pity: Rarity, After and FirstRunAfter. Only rescues on a layer whose pool has that rarity count (from Ancient Ice,
+   level 21, down): each one without a creature of that rarity or rarer counts one (the save's Pity), and any of that
+   rarity or rarer resets it. Once the limit less one have been counted, the next block from the ice there is that
+   rarity or rarer (BlockRules.PityDue, IceBlockService), so one always comes within the limit's counted rescues. The
+   limit is FirstRunAfter until the book has a creature of that rarity or rarer (the first run's guaranteed Epic),
+   then After.
  * The tests in tests/LayerConfig.spec.luau check these tables against the design doc.
 ]]
 local LayerConfig = {}
@@ -23,8 +26,9 @@ local LayerConfig = {}
 LayerConfig.LevelsPerLayer = 10
 LayerConfig.FloorLayer = 5 -- the deepest layer reachable without rebirths
 
--- The pity (docs/GAME_DESIGN.md, "Glacier depth"): an Epic or better at least every 50 rescues, from Ancient Ice down.
-LayerConfig.Pity = { Rarity = "Epic", After = 50 }
+-- The pity (docs/GAME_DESIGN.md, "Glacier depth"): an Epic or better within 50 rescues from Ancient Ice (only blocks
+-- from level 21 count), and the first one within FirstRunAfter of them.
+LayerConfig.Pity = { Rarity = "Epic", After = 50, FirstRunAfter = 6 }
 
 LayerConfig.Layers = {
 	{ Number = 1, Id = "FreshSnow", Name = "Fresh Snow", MinLevel = 1, MaxLevel = 10, Look = "Packed white snow, soft edges", IceLookId = nil,

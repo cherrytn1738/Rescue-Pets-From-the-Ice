@@ -26,7 +26,7 @@ CreatureConfig.Rarities = {
 	{ Id = "Common", Bonus = 0.05, Glow = "None", Announce = false, PetScale = 1 },
 	{ Id = "Uncommon", Bonus = 0.12, Glow = "SoftGreen", Announce = false, PetScale = 1.15 },
 	{ Id = "Rare", Bonus = 0.20, Glow = "SoftBlue", Announce = false, PetScale = 1.35 },
-	{ Id = "Epic", Bonus = 1.00, Glow = "Purple", Announce = false, PetScale = 1.7 },
+	{ Id = "Epic", Bonus = 0.50, Glow = "Purple", Announce = false, PetScale = 1.7 },
 	{ Id = "Legendary", Bonus = 2.00, Glow = "PulsingAmber", Announce = true, PetScale = 3.6 },
 	{ Id = "Mythic", Bonus = 4.00, Glow = "ShiftingRainbow", Announce = true, PetScale = 5.0 },
 }

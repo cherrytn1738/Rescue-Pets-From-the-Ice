@@ -750,7 +750,7 @@ local ACTIONS = {
 	},
 	-- The rarer tiers and the pity (LayerConfig.Pity, BlockRules; docs/GAME_DESIGN.md "Glacier depth")
 	{
-		Id = "PitySet", Group = "Luck", Label = "Pity: set the target's count (rescues since the last Epic or better; 49 = due) and roll the block again",
+		Id = "PitySet", Group = "Luck", Label = "Pity: set the target's count (counted rescues since the last Epic or better; 49 = due, 5 before the first Epic) and roll the block again",
 		Params = { amountParam("Count", "Rescues without an Epic or better", 0, 1000, 49) },
 		Run = function(target, args)
 			local data = dataOf(target)
@@ -761,7 +761,7 @@ local ACTIONS = {
 			local creature = block and CreatureConfig.Get(block.CreatureId)
 			local text = `{target.Name}'s pity count is {args.Count}; the new block: {if creature then creature.Name .. " (" .. creature.Rarity .. ")" else "none"}`
 				.. `{if block and block.Pity then ", the pity's block" else ""}{if block and block.Guaranteed then ", Guaranteed!" else ""}; `
-				.. `PityLeft {tostring(target:GetAttribute("PityLeft"))}`
+				.. `PityLeft {tostring(target:GetAttribute("PityLeft"))}, limit {tostring(BlockRules.PityLimit(data.BookSeen))}`
 			print("[Pity] " .. text)
 			return text
 		end,
@@ -780,7 +780,7 @@ local ACTIONS = {
 				table.insert(parts, `{entry.Rarity} each 1 in {string.format("%.4g", 1 / plain)} (luck: 1 in {string.format("%.4g", 1 / lucky)})`)
 			end
 			local block = data.CurrentBlock
-			local text = `{target.Name}: pity count {data.Pity or 0}, PityLeft {tostring(target:GetAttribute("PityLeft"))}`
+			local text = `{target.Name}: pity count {data.Pity or 0}, limit {tostring(BlockRules.PityLimit(data.BookSeen))}, PityLeft {tostring(target:GetAttribute("PityLeft"))}`
 				.. `{if block and block.Pity then " (this block is the pity's)" else ""} | {layer.Name}, luck x{string.format("%.2f", luck)}: `
 				.. table.concat(parts, "; ")
 			print("[Pity] " .. text)

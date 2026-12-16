@@ -9,11 +9,14 @@ IceBlockService: each player's ice block (docs/GAME_DESIGN.md, "The ice block", 
    is final. On the first run (0 rebirths), the block for rescue CreatureConfig.FirstRunGuarantee.ByRescue
    holds at least a Rare if none has been rescued yet. Luck never touches a Mythic Block, a Present Block or that
    guaranteed Rare (LuckRules.ForBlock).
- - The pity (LayerConfig.Pity, BlockRules.NextFloor): every rescue without an Epic or better counts one (the save's
-   Pity, BlockRules.PityAfter); once 49 have passed, the next block from the ice on a layer with Epics rolls as usual,
-   with luck, and a lower result is raised to Epic (kind "Pity", CurrentBlock.Pity; its reveal says "Guaranteed!" when
-   raised, RevealRules.IsGuaranteed). It goes before a waiting Mythic Block and is never wrapped as a Present, so the
-   player attribute PityLeft (BlockRules.PityLeft: the most rescues until one) is always kept.
+ - The pity (LayerConfig.Pity, BlockRules.NextFloor): every rescue from Ancient Ice (level 21) down without an Epic or
+   better counts one (the save's Pity, BlockRules.PityAfter; blocks above don't count, any Epic or better resets it);
+   once the limit less one have been counted (BlockRules.PityLimit: 6 until the book has an Epic or better, the first
+   run's guaranteed Epic, then 50), the next block from the ice there rolls as usual, with luck, and a lower result is
+   raised to Epic (kind "Pity", CurrentBlock.Pity; its reveal says "Guaranteed!" when raised, RevealRules.IsGuaranteed).
+   It goes before a waiting Mythic Block and is never wrapped as a Present, so the player attributes PityLeft (within
+   how many counted rescues, BlockRules.PityLeft) and PityBlock (the block in progress, or the next, is the pity's) are
+   always true.
  - Damage(player, data, amount): taps and buildings hit the block for `amount` times the damage multiplier
    (Economy.DamageMultiplier: the pets' breaking bonus, Comet Power); every point of damage dealt pays one crystal
    times the crystal multiplier (Economy.CrystalMultiplier). Nothing is hit while the next block is on its sled.
@@ -156,8 +159,9 @@ local function publish(player: Player, data)
 	player:SetAttribute("BlockLevel", data.BlockLevel)
 	-- the pity's promise (the Luck window): the most rescues until an Epic or better, this block included (between
 	-- blocks, the next block is the pity's when it is due)
-	local pityBlock = if block then block.Pity == true else BlockRules.PityDue(data.Pity, layerFor(data).Number) ~= nil
-	player:SetAttribute("PityLeft", BlockRules.PityLeft(data.Pity, data.BlockLevel, pityBlock))
+	local pityBlock = if block then block.Pity == true else BlockRules.PityDue(data.Pity, layerFor(data).Number, data.BookSeen) ~= nil
+	player:SetAttribute("PityLeft", BlockRules.PityLeft(data.Pity, pityBlock, data.BookSeen))
+	player:SetAttribute("PityBlock", if pityBlock then true else nil)
 	player:SetAttribute("BlockHp", if block then block.HpLeft else hpMax)
 	player:SetAttribute("BlockHpMax", hpMax)
 end
@@ -325,9 +329,15 @@ local function unwrap(player: Player, data): boolean
 	local atLeast, kind = BlockRules.NextFloor(data.Rebirths, data.CreaturesRescued, data.BookSeen, data.Pity, layerNumber)
 	local luck = luckFor(player, kind)
 	local creature = BlockRules.RollCreature(layerNumber, random:NextNumber(0, 100), random:NextNumber(), luck, atLeast)
-	local oneIn, oneInLucky, exactOneIn = oneInFor(kind, creature, layerNumber, luck, block.Variant, block.Title) -- (the variant and title stay: they were rolled)
+	-- (the variant and title stay: they were rolled; but a title that repeats a word of the new creature's name, which
+	-- the holiday creature's roll couldn't rule out, is rolled again for it)
+	local title = block.Title
+	if title and TitleRules.Chance(title, variantLuck(kind, luck), creature.Id) <= 0 then
+		title = TitleRules.Roll(VariantRules.Precise(random:NextNumber(), random:NextNumber()), variantLuck(kind, luck), creature.Id)
+	end
+	local oneIn, oneInLucky, exactOneIn = oneInFor(kind, creature, layerNumber, luck, block.Variant, title)
 	data.CurrentBlock = { CreatureId = creature.Id, HpLeft = block.HpLeft, OneIn = oneIn, OneInLucky = if oneInLucky then true else nil,
-		Variant = block.Variant, Title = block.Title, ExactOneIn = exactOneIn, Pity = if kind == "Pity" then true else nil,
+		Variant = block.Variant, Title = title, ExactOneIn = exactOneIn, Pity = if kind == "Pity" then true else nil,
 		Guaranteed = if RevealRules.IsGuaranteed(kind, atLeast, creature.Rarity) then true else nil }
 	PlayerData.MarkImportant(player)
 	return true
@@ -386,7 +396,8 @@ local function rescue(player: Player, data)
 		rollLuck = luckFor(player, rollKind)
 	end
 	local pet = PetService.Rescue(player, data, creature.Id, variant, title)
-	data.Pity = BlockRules.PityAfter(data.Pity, creature.Rarity) -- (an Epic or better resets the pity's count)
+	-- (an Epic or better resets the pity's count; another rescue counts one from Ancient Ice down: its block's layer)
+	data.Pity = BlockRules.PityAfter(data.Pity, creature.Rarity, rollLayer)
 	Economy.Grant(player, data, burst, "Rescue")
 	data.BlockLevel += 1
 	data.CurrentBlock = nil
