@@ -212,34 +212,21 @@ return function(sources)
 	-- inside BlockRules.Odds)
 	local VariantRules = modules.VariantRules
 	local titleRng = nil
-	-- (--odds: oddsMode = { pity = { Rarity, After } or nil }: the first run's guaranteed Rare as IceBlockService rolls
-	-- it (BlockRules.NeedsFirstRunGuarantee, no luck), and the pity counter (data.Pity: rescues since the last creature
-	-- of pity.Rarity or rarer; once it reaches After - 1, the next normal block whose layer has that rarity is raised to
-	-- it at least). Every roll's kind and luck come back as a third value, for the rescue log.)
+	-- (every block rolls as IceBlockService rolls it: BlockRules.NextFloor gives the first run's guaranteed Rare (no
+	-- luck) and the pity (LayerConfig.Pity: data.Pity counts the rescues from Ancient Ice since the last creature of its
+	-- rarity or rarer; once it reaches the limit less one (BlockRules.PityLimit: the first run's FirstRunAfter, then
+	-- After), the next block from the ice there is raised to it at least, with luck, ahead of a waiting Mythic Block).
+	-- Every roll's kind and luck come back as a third value, for --odds' rescue log: oddsMode = { log }; its pity is
+	-- SimPity's, or the config's without it.)
 	local oddsMode = nil
-	local RARITY_INDEX = {}
-	for index, rarity in CreatureConfig.Rarities do
-		RARITY_INDEX[rarity.Id] = index
-	end
-	local function layerHas(layer, rarity)
-		return (layer.Odds[rarity] or 0) > 0
-	end
 	local function rollNext(data, layer, rng, t)
-		if (data.MythicBlocks or 0) > 0 then
+		local atLeast, kind = BlockRules.NextFloor(data.Rebirths, data.CreaturesRescued or 0, data.BookSeen, data.Pity, layer.Number)
+		if kind ~= "Pity" and (data.MythicBlocks or 0) > 0 then
 			data.MythicBlocks -= 1
 			local creature = BlockRules.RollMythicBlock(MYTHIC_ODDS, rng:NextNumber(), rng:NextNumber())
 			return creature, VariantRules.Roll(VariantRules.Precise(rng:NextNumber(), rng:NextNumber()), 1), { kind = "MythicBlock", luck = 1 }
 		end
-		local luck = luckOf(data, t)
-		local atLeast, kind = nil, "Normal"
-		if oddsMode then
-			atLeast = BlockRules.NeedsFirstRunGuarantee(data.Rebirths, data.CreaturesRescued or 0, data.BookSeen, CreatureConfig.FirstRunGuarantee)
-			if atLeast then
-				kind, luck = "Guarantee", 1
-			elseif oddsMode.pity and (data.Pity or 0) >= oddsMode.pity.After - 1 and layerHas(layer, oddsMode.pity.Rarity) then
-				atLeast, kind = oddsMode.pity.Rarity, "Pity"
-			end
-		end
+		local luck = if kind == "Guarantee" then 1 else luckOf(data, t)
 		local creature = BlockRules.RollCreature(layer.Number, rng:NextNumber(0, 100), rng:NextNumber(), luck, atLeast)
 		return creature, VariantRules.Roll(VariantRules.Precise(rng:NextNumber(), rng:NextNumber()), luck), { kind = kind, luck = luck, atLeast = atLeast }
 	end
@@ -306,13 +293,14 @@ return function(sources)
 			clock.rescues = (clock.rescues or 0) + 1
 			data.CreaturesRescued = (data.CreaturesRescued or 0) + 1
 			if oddsMode then
-				-- (the rescue log: when, which layer, how it was rolled, what came out; and the pity counter)
+				-- (the rescue log: when, which layer, how it was rolled, what came out; then what the Luck window showed
+				-- for this block (BlockRules.PityLeft: within N counted rescues), and whether it counted for the pity)
 				table.insert(oddsMode.log, { math.floor((clock.elapsed or 0) + t + 0.5), layer.Number, rolled.kind,
-					math.floor(rolled.luck * 1000 + 0.5) / 1000, creature.Rarity, creature.Id })
-				if oddsMode.pity then
-					data.Pity = if RARITY_INDEX[creature.Rarity] >= RARITY_INDEX[oddsMode.pity.Rarity] then 0 else (data.Pity or 0) + 1
-				end
+					math.floor(rolled.luck * 1000 + 0.5) / 1000, creature.Rarity, creature.Id,
+					BlockRules.PityLeft(data.Pity, rolled.kind == "Pity", data.BookSeen) or -1,
+					BlockRules.PityCounts(layer.Number) })
 			end
+			data.Pity = BlockRules.PityAfter(data.Pity, creature.Rarity, layer.Number)
 			if clock.rescues == 1 then
 				event("FirstRescue", creature.Id)
 			end
@@ -671,7 +659,8 @@ return function(sources)
 
 	-- --odds (tools/odds_proposal.py): the normal player (4 taps/s, the free luck) from a fresh save for SimHours hours of
 	-- play, run after run, seeds 1-SimSeeds, with the layers' rarity odds replaced by SimOddsTables (JSON { [layer] =
-	-- { Rarity = percent } }; none: today's), optionally a pity counter (SimPity, JSON { Rarity, After }), another
+	-- { Rarity = percent } }; none: the config's), the pity counter (SimPity, JSON { Rarity, After }, or {} for none;
+	-- absent: LayerConfig.Pity as configured), another
 	-- luck per rank (SimRankLuck) and other pet bonuses (SimBonuses, JSON { Rarity = bonus }). The first run's guaranteed
 	-- Rare is rolled as the game rolls it. Returns JSON: per seed, every rescue { t, layer, kind, luck, rarity, id }, every
 	-- run { start, length, level, rank, cores, petBonus, the second it reached the rebirth level (-1: never) }, and a sample every 30 minutes { t, rank, level, petBonus,
@@ -691,12 +680,15 @@ return function(sources)
 				CreatureConfig.GetRarity(rarity).Bonus = bonus
 			end
 		end
-		local pity = if sources.SimPity then HttpService:JSONDecode(sources.SimPity) else nil
+		if sources.SimPity then
+			local pity = HttpService:JSONDecode(sources.SimPity)
+			LayerConfig.Pity = if type(pity) == "table" and pity.Rarity then pity else nil -- (the scenario's pity, or none: {})
+		end
 		local HORIZON = (tonumber(sources.SimHours) or 30) * 3600
 		local seeds = tonumber(sources.SimSeeds) or 2
 		local out = {}
 		for seed = 1, seeds do
-			oddsMode = { pity = pity, log = {} }
+			oddsMode = { log = {} }
 			titleRng = nil
 			local data = newSave()
 			local rng = seedRng(seed)

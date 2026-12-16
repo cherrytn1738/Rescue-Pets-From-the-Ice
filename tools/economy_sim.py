@@ -28,7 +28,15 @@ each layer, and the first rebirth), checked against the design doc's targets.
                                            --odds-tables=JSON ({ "layer": { "Rarity": percent } }: none, today's),
                                            --pity=JSON ({"Rarity": "Epic", "After": 50}), --rank-luck=0.05,
                                            --bonuses=JSON ({"Epic": 1.0}): every rescue, run and half-hour sample as
-                                           JSON (tools/odds_proposal.py runs it per proposal and reads it)
+                                           JSON (tools/odds_proposal.py runs it per proposal and reads it);
+                                           without --odds-tables or --pity, the configs' own tables and pity
+    python tools/economy_sim.py --pacing   the design's pacing targets on the configs as they are (the odds mode,
+                                           --hours=1, --seeds=3): the first rescue within 60 s, the first run's
+                                           guaranteed Rare by rescue 12, the rebirth level 30-40 minutes into the
+                                           first run, every pity block an Epic or better, no
+                                           more than the pity's limit of counted rescues (from Ancient Ice) without
+                                           one, and every count the Luck window showed kept; exits non-zero on a miss
+                                           (--hours=N for a longer run)
 
 The sim can take longer than one Studio MCP call may (about 5 minutes), so it starts in the background in Studio
 (it pauses a moment every half second of work; its result in _G.EconomySimResult) and the result is collected
@@ -61,8 +69,11 @@ def main():
         sources["SimOnly"] = "streak"
     if "--first2h" in sys.argv:
         sources["SimOnly"] = "first2h"
-    if "--odds" in sys.argv:
+    if "--odds" in sys.argv or "--pacing" in sys.argv:
         sources["SimOnly"] = "odds"
+    if "--pacing" in sys.argv:
+        sources.setdefault("SimHours", "1")
+        sources.setdefault("SimSeeds", "3")
     states = next((arg.split("=", 1)[1] for arg in sys.argv[1:] if arg.startswith("--states=")), None)
     if states:
         sources["SimOnly"] = "states"
@@ -138,6 +149,11 @@ return "STARTED"
     if states and text.startswith("SIM_OK"):
         write_states(json.loads(text[len("SIM_OK"):].strip()), sources)
         return 0
+    if "--pacing" in sys.argv:
+        if not text.startswith("SIM_OK"):
+            print(text)
+            return 1
+        return check_pacing(json.loads(text[len("SIM_OK"):].strip()))
     out = next((arg.split("=", 1)[1] for arg in sys.argv[1:] if arg.startswith("--out=")), None)
     if out and text.startswith("SIM_OK"):
         # (--out=PATH: the result alone, written to a file: --first2h's JSON for tools/economy_charts.py, --odds's)
@@ -146,6 +162,85 @@ return "STARTED"
         return 0
     print(text)
     return 0 if "SIM_OK" in text else 1
+
+
+# The pacing targets (docs/GAME_DESIGN.md, the economy simulation's targets under the balance numbers, and
+# CreatureConfig.FirstRunGuarantee.ByRescue): the first rescue within 60 s, the first run's Rare by rescue 12 and the
+# first rebirth after 30-40 minutes (this player: 4 taps a second).
+FIRST_RESCUE_SECONDS = 60
+GUARANTEE_BY_RESCUE = 12
+FIRST_REBIRTH_MINUTES = (30, 40)
+PITY_AFTER = 50  # (LayerConfig.Pity.After: the most counted rescues in a row without an Epic or better is one less)
+RARITY_ORDER = ["Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic"]
+
+
+def check_pity(rescues):
+    """The pity's promise over a whole log: (the longest stretch of counted rescues without an Epic or better, the
+    shown counts checked, the counts broken). Each rescue's PityLeft N (what the Luck window showed for that block)
+    promises an Epic or better before the Nth counted rescue from the block's start passes without one."""
+    epic = RARITY_ORDER.index("Epic")
+    counted, gap, longest, promises, checked, broken = 0, 0, 0, [], 0, 0
+    for r in rescues:
+        shown, counts = (r[6], r[7]) if len(r) > 7 else (-1, False)
+        if shown >= 0:
+            promises.append(counted + shown)
+        if RARITY_ORDER.index(r[4]) >= epic:
+            checked += len(promises)
+            promises, gap = [], 0
+            if counts:
+                counted += 1
+            continue
+        if counts:
+            counted += 1
+            gap += 1
+            longest = max(longest, gap)
+            kept = [deadline for deadline in promises if counted < deadline]
+            broken += len(promises) - len(kept)
+            checked += len(promises) - len(kept)
+            promises = kept
+    return longest, checked, broken
+
+
+def check_pacing(seeds):
+    """--pacing: the odds mode's log (one entry per seed: rescues { t, layer, kind, luck, rarity, id, shown PityLeft,
+    counts for the pity }, runs { start, length, level, rank, cores, petBonus, rebirth level at }) against the pacing
+    targets and the pity's promise. 0 when every target holds."""
+    failures, rebirths, firstEpics = [], [], []
+    for entry in seeds:
+        seed, rescues, runs = entry["seed"], entry["rescues"], entry["runs"]
+        first = rescues[0][0]
+        rare = next(i for i, r in enumerate(rescues, 1) if RARITY_ORDER.index(r[4]) >= RARITY_ORDER.index("Rare"))
+        rebirth = runs[0][6] / 60 if runs and runs[0][6] >= 0 else None
+        epic = next((r[0] for r in rescues if RARITY_ORDER.index(r[4]) >= RARITY_ORDER.index("Epic")), None)
+        pity = [r for r in rescues if r[2] == "Pity"]
+        low = [r for r in pity if RARITY_ORDER.index(r[4]) < RARITY_ORDER.index("Epic")]
+        longest, checked, broken = check_pity(rescues)
+        firstEpics.append(epic if epic is not None else float("inf"))
+        print(f"seed {seed}: first rescue {first:.0f} s, first Rare or better at rescue {rare}, rebirth level at "
+              f"{'never' if rebirth is None else f'{rebirth:.1f} min'}, first Epic or better "
+              f"{'none' if epic is None else f'{epic / 60:.1f} min'}, {len(pity)} pity blocks; at most {longest} counted "
+              f"rescues without an Epic or better, {checked} shown counts checked, {broken} broken")
+        limit = PITY_AFTER
+        if longest > limit - 1:
+            failures.append(f"seed {seed}: {longest} counted rescues in a row without an Epic or better (limit {limit})")
+        if broken:
+            failures.append(f"seed {seed}: {broken} shown pity counts broken")
+        if first > FIRST_RESCUE_SECONDS:
+            failures.append(f"seed {seed}: the first rescue at {first:.0f} s (target <= {FIRST_RESCUE_SECONDS})")
+        if rare > GUARANTEE_BY_RESCUE:
+            failures.append(f"seed {seed}: the first Rare at rescue {rare} (target <= {GUARANTEE_BY_RESCUE})")
+        rebirths.append(rebirth if rebirth is not None else float("inf"))
+        if rebirth is None or not FIRST_REBIRTH_MINUTES[0] <= rebirth <= FIRST_REBIRTH_MINUTES[1]:
+            failures.append(f"seed {seed}: the rebirth level at {rebirth} min (target {FIRST_REBIRTH_MINUTES[0]}-{FIRST_REBIRTH_MINUTES[1]})")
+        if low:
+            failures.append(f"seed {seed}: {len(low)} pity blocks below Epic")
+    average = sum(rebirths) / len(rebirths)
+    print(f"the first Epic or better on average at {sum(firstEpics) / len(firstEpics) / 60:.1f} min")
+    print(f"the rebirth level on average at {average:.1f} min")
+    for failure in failures:
+        print("MISS  " + failure)
+    print("PACING OK" if not failures else f"PACING: {len(failures)} targets missed")
+    return 0 if not failures else 1
 
 
 def luau_value(value, indent=1):

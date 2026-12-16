@@ -120,12 +120,21 @@ def pool(layer):
     return counts
 
 
+# "today": the tables before the rarer tiers (LayerConfig until 2026-12-16; the game now has table A), with the Epic
+# bonus then (+75%; now +100%), so every scenario plays as it did for docs/ODDS_PROPOSAL.md.
+TODAY = {
+    1: {"Common": 75, "Uncommon": 25},
+    2: {"Common": 60, "Uncommon": 30, "Rare": 10},
+    3: {"Common": 50, "Uncommon": 30, "Rare": 15, "Epic": 5},
+    4: {"Common": 45, "Uncommon": 30, "Rare": 16, "Epic": 7, "Legendary": 2},
+    5: {"Common": 40, "Uncommon": 30, "Rare": 18, "Epic": 8.5, "Legendary": 3, "Mythic": 0.5},
+    6: {"Common": 35, "Uncommon": 28, "Rare": 20, "Epic": 11, "Legendary": 5, "Mythic": 1},
+}
+BEFORE_BONUSES = {"Epic": 0.75}
+
+
 def today_table():
-    text = read("src/replicated/LayerConfig.luau")
-    out = {}
-    for number, odds in re.findall(r"Number = (\d+),.*?Odds = \{([^}]*)\}", text, re.S):
-        out[int(number)] = {k: float(v) for k, v in re.findall(r"(\w+) = ([\d.]+)", odds)}
-    return out
+    return TODAY
 
 
 def variants():
@@ -232,14 +241,12 @@ def run_sim(name):
     folder.mkdir(parents=True, exist_ok=True)
     out = folder / f"{name}.json"
     args = [sys.executable, str(ROOT / "tools" / "economy_sim.py"), "--odds", f"--hours={HOURS:g}", f"--seeds={SEEDS}", f"--out={out}"]
-    if scenario.get("table"):
-        args.append("--odds-tables=" + json.dumps({str(k): v for k, v in PROPOSALS[scenario["table"]].items()}))
-    if scenario.get("pity"):
-        args.append("--pity=" + json.dumps(scenario["pity"]))
+    table = PROPOSALS[scenario["table"]] if scenario.get("table") else TODAY
+    args.append("--odds-tables=" + json.dumps({str(k): v for k, v in table.items()}))
+    args.append("--pity=" + json.dumps(scenario.get("pity") or {}))  # ({}: no pity, whatever LayerConfig has)
     if scenario.get("rankLuck") is not None:
         args.append(f"--rank-luck={scenario['rankLuck']}")
-    if scenario.get("bonuses"):
-        args.append("--bonuses=" + json.dumps(scenario["bonuses"]))
+    args.append("--bonuses=" + json.dumps({**BEFORE_BONUSES, **(scenario.get("bonuses") or {})}))
     print(f"[{name}] running the sim ...", flush=True)
     done = subprocess.run(args, cwd=ROOT)
     if done.returncode != 0:

@@ -15,7 +15,8 @@ Shared by the client (RescueReveal) and the specs.
                                       Mythic Block's odds, "Present" the Present Block's own pool and odds
                                       (EventRules.PresentChance), "Guarantee" the layer's odds without luck (only the
                                       guarantee's rarity and rarer, CreatureConfig.FirstRunGuarantee, since nothing else
-                                      could have come out)
+                                      could have come out), "Pity" the pity's block (LayerConfig.Pity's rarity and rarer,
+                                      with luck: RevealRules.Chance("Pity"))
   Candidates(args) -> { { CreatureId, Variant, Title, OneIn, Lucky } }   the roulette's steps, the last one the real
                                       result. Each step gets a title rolled like the real roll's (TitleRules.Roll with
                                       the roll's luck), and its "1 in X" is creature x variant x title worked out as the
@@ -41,6 +42,7 @@ local CreatureConfig = require(ReplicatedStorage.CreatureConfig)
 local EventConfig = require(ReplicatedStorage.EventConfig)
 local EventRules = require(ReplicatedStorage.EventRules)
 local LayerConfig = require(ReplicatedStorage.LayerConfig)
+local LuckRules = require(ReplicatedStorage.LuckRules)
 local MonetizationConfig = require(ReplicatedStorage.MonetizationConfig)
 local RevealRules = require(ReplicatedStorage.RevealRules)
 local RouletteConfig = require(ReplicatedStorage.RouletteConfig)
@@ -179,11 +181,13 @@ function RouletteRules.CreatureChances(kind: string, layerNumber: number?, luck:
 		return out
 	end
 	local layer = LayerConfig.Get(layerNumber or 1) or LayerConfig.Get(1)
-	local args = { Layer = layer.Number, Luck = if kind == "Normal" then luck else 1 }
-	local lowest = if kind == "Guarantee" then (ORDER[CreatureConfig.FirstRunGuarantee.Rarity] or 0) else 0
+	local args = { Layer = layer.Number, Luck = if LuckRules.TakesLuck(kind) then luck else 1 }
+	local lowest = if kind == "Guarantee" then (ORDER[CreatureConfig.FirstRunGuarantee.Rarity] or 0)
+		elseif kind == "Pity" and LayerConfig.Pity then (ORDER[LayerConfig.Pity.Rarity] or 0)
+		else 0
 	for _, creature in CreatureConfig.PoolForLayer(layer.Number) do
 		args.Rarity = creature.Rarity
-		local chance = RevealRules.Chance("Normal", args)
+		local chance = RevealRules.Chance(if kind == "Pity" then "Pity" else "Normal", args)
 		if chance and (ORDER[creature.Rarity] or 0) >= lowest and countIn(CreatureConfig.PoolForLayer(layer.Number), creature.Rarity) > 0 then
 			table.insert(out, { Id = creature.Id, Rarity = creature.Rarity, Chance = chance,
 				Helped = RevealRules.LuckHelped(kind, creature.Rarity, luck) })

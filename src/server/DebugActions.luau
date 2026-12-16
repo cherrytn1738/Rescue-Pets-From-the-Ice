@@ -748,6 +748,70 @@ local ACTIONS = {
 			return text
 		end,
 	},
+	-- The rarer tiers and the pity (LayerConfig.Pity, BlockRules; docs/GAME_DESIGN.md "Glacier depth")
+	{
+		Id = "PitySet", Group = "Luck", Label = "Pity: set the target's count (counted rescues since the last Epic or better; 49 = due, 5 before the first Epic) and roll the block again",
+		Params = { amountParam("Count", "Rescues without an Epic or better", 0, 1000, 49) },
+		Run = function(target, args)
+			local data = dataOf(target)
+			data.Pity = args.Count
+			IceBlockService.Reroll(target)
+			PlayerData.MarkImportant(target)
+			local block = data.CurrentBlock
+			local creature = block and CreatureConfig.Get(block.CreatureId)
+			local text = `{target.Name}'s pity count is {args.Count}; the new block: {if creature then creature.Name .. " (" .. creature.Rarity .. ")" else "none"}`
+				.. `{if block and block.Pity then ", the pity's block" else ""}{if block and block.Guaranteed then ", Guaranteed!" else ""}; `
+				.. `PityLeft {tostring(target:GetAttribute("PityLeft"))}, limit {tostring(BlockRules.PityLimit(data.BookSeen))}`
+			print("[Pity] " .. text)
+			return text
+		end,
+	},
+	{
+		Id = "PityPrint", Group = "Luck", Label = "Pity and odds: print the target's pity count and this layer's odds per creature, with and without their luck",
+		Run = function(target)
+			local data = dataOf(target)
+			local luck = LuckService.Multiplier(target)
+			local layer = LayerConfig.LayerForLevel(data.BlockLevel, data.MaxLayerOpened)
+			local parts = {}
+			for _, entry in BlockRules.Odds(layer) do
+				local args = { Layer = layer.Number, Rarity = entry.Rarity, Luck = luck }
+				local plain = RevealRules.Chance("Guarantee", args) -- (the table without luck)
+				local lucky = RevealRules.Chance("Normal", args)
+				table.insert(parts, `{entry.Rarity} each 1 in {string.format("%.4g", 1 / plain)} (luck: 1 in {string.format("%.4g", 1 / lucky)})`)
+			end
+			local block = data.CurrentBlock
+			local text = `{target.Name}: pity count {data.Pity or 0}, limit {tostring(BlockRules.PityLimit(data.BookSeen))}, PityLeft {tostring(target:GetAttribute("PityLeft"))}`
+				.. `{if block and block.Pity then " (this block is the pity's)" else ""} | {layer.Name}, luck x{string.format("%.2f", luck)}: `
+				.. table.concat(parts, "; ")
+			print("[Pity] " .. text)
+			return text
+		end,
+	},
+	{
+		Id = "OddsRollTest", Group = "Luck", Label = "Odds: roll N blocks at a layer with the target's luck (nothing saved) and print each rarity's count against the table",
+		Params = { amountParam("Layer", "Layer", 1, #LayerConfig.Layers, 6), amountParam("Rolls", "Rolls", 1000, 2000000, 200000) },
+		Run = function(target, args)
+			local luck = LuckService.Multiplier(target)
+			local layer = LayerConfig.Get(args.Layer)
+			local counts = {}
+			local rng = Random.new()
+			for index = 1, args.Rolls do
+				local creature = BlockRules.RollCreature(layer.Number, rng:NextNumber(0, 100), rng:NextNumber(), luck)
+				counts[creature.Rarity] = (counts[creature.Rarity] or 0) + 1
+				if index % 50000 == 0 then
+					task.wait()
+				end
+			end
+			local parts = {}
+			for _, entry in BlockRules.Odds(layer, luck) do
+				local got = counts[entry.Rarity] or 0
+				table.insert(parts, string.format("%s %d (expected %.1f)", entry.Rarity, got, entry.Percent / 100 * args.Rolls))
+			end
+			local text = `{layer.Name}, {args.Rolls} rolls at luck x{string.format("%.2f", luck)}: {table.concat(parts, "; ")}`
+			print("[Odds] " .. text)
+			return text
+		end,
+	},
 	{
 		Id = "LuckPotion", Group = "Luck", Label = "Luck: give the target N minutes of Luck Potion (0 = use it up)",
 		Params = { amountParam("Minutes", "Minutes", 0, 240, 15) },

@@ -254,3 +254,34 @@ economy (8 seeds, 1 h): first rescue 20 s; first rebirth 33.3 min (33.1, 33.1, 3
 ## A+pity+epic
 economy (8 seeds, 1 h): first rescue 20 s; first rebirth 33.3 min (33.1, 33.1, 33.5, 33.5, 33.6, 33.1, 33.2, 33.3)
   first run: the rebirth level at 33.1, 33.1, 33.5, 33.5, 33.6, 33.1, 33.2, 33.3 min (average 33.3; target 33-37 at 4 taps a second)
+
+
+== After the review (2026-12-16): the pity counts only from Ancient Ice; the first run's guaranteed Epic ==
+
+The pity counts only rescues from Ancient Ice (level 21) down; its limit is 6 until the book has an Epic or better (the
+first run's guaranteed Epic), then 50. The normal player (4 taps a second, free luck), seeds 1-3
+(python tools/economy_sim.py --pacing, with --pity and --bonuses for the trials):
+
+  first run's Epic at    Epic bonus   first Epic (min)   first rebirth level (min, seeds 1-3)
+  (none: rarer-tiers)    +100%        42.1-43.4          33.1, 33.1, 33.5
+  6th counted rescue     +100%        22.1-22.5          29.0, 28.4, 28.7
+  6th                    +75%         22.1-22.5          30.0, 29.4, 29.7
+  6th                    +65%         22.1-22.5          30.5, 29.9, 30.2
+  6th                    +60%         22.1-22.5          30.8, 30.1, 30.5
+  6th                    +50%         22.1-22.5          31.4, 30.7, 31.1   <- chosen
+  7th                    +100%        24.5-24.9          29.1, 29.5, 29.9
+  7th                    +75%         24.5-24.9          29.8, 30.3, 30.6
+  7th                    +65%         24.5-24.9          30.2, 30.6, 31.0
+  7th                    +60%         24.5-24.9          30.4, 30.8, 31.2
+
+10 hours, the chosen config (--pacing --hours=10): first rescue 20 s, first Rare at rescue 12, first Epic 22.1-22.5 min,
+first rebirth level 30.7-31.4 min; 10, 13 and 15 pity blocks (about 1.3 an hour); at most 49 counted rescues without an
+Epic or better; 1,512, 1,509 and 1,388 shown counts checked, none broken. PACING OK.
+
+The first run for each tap rate (python tools/economy_sim.py --first):
+== Time to the rebirth level (31), first run, the average of seeds 1-3 ==
+Relaxed (2 taps/s)                       38:11  (38:33, 37:49, 38:12)
+Normal (4 taps/s)                        31:04  (31:23, 30:43, 31:07)
+Normal with Auto Pick (4 + 2 taps/s)     26:38  (26:56, 26:25, 26:34)
+Fast (7 taps/s)                          24:40  (24:55, 24:23, 24:42)
+Capped (10 taps/s, the server's cap)     20:54  (21:05, 20:42, 20:55)

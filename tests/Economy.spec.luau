@@ -132,8 +132,8 @@ return function(sources)
 	local layer1 = LayerConfig.Get(1)
 	check(B.RollRarity(layer1, 0) == "Common" and B.RollRarity(layer1, 74.9) == "Common" and B.RollRarity(layer1, 75) == "Uncommon", "Fresh Snow: 75% Common, then Uncommon")
 	local layer5 = LayerConfig.Get(5)
-	check(B.RollRarity(layer5, 99.6) == "Mythic", "Primordial Ice's last 0.5% is Mythic")
-	check(B.RollRarity(layer5, 99.0, 4) == "Mythic", "x4 luck doubles the rarity chances (sqrt): Mythic 1%")
+	check(B.RollRarity(layer5, 99.9965) == "Mythic" and B.RollRarity(layer5, 99.995) == "Legendary", "Primordial Ice's last 0.004% is Mythic, the 0.05% before it Legendary")
+	check(B.RollRarity(layer5, 99.993, 4) == "Mythic" and B.RollRarity(layer5, 99.991, 4) ~= "Mythic", "x4 luck doubles the rarity chances (sqrt): Mythic 0.008%")
 	local counts = {}
 	for i = 0, 999 do
 		local creature = B.RollCreature(1, i / 10, (i % 7) / 7)
@@ -141,7 +141,7 @@ return function(sources)
 		check(creature.FirstLayer <= 1, "a Fresh Snow block only holds Fresh Snow creatures")
 	end
 	check(counts.Common == 750 and counts.Uncommon == 250, "1000 even rolls in Fresh Snow: 750 Common, 250 Uncommon")
-	check(B.RollCreature(2, 95, 0).Rarity == "Rare", "Blue Ice can hold a Rare")
+	check(B.RollCreature(2, 96, 0).Rarity == "Rare" and B.RollCreature(2, 95, 0).Rarity == "Uncommon", "Blue Ice can hold a Rare (its last 4.8%)")
 	-- The first run's guaranteed Rare (CreatureConfig.FirstRunGuarantee)
 	local guarantee = modules.CreatureConfig.FirstRunGuarantee
 	check(guarantee.Rarity == "Rare" and guarantee.ByRescue == 12, "first run: a Rare by the 12th rescue")

@@ -263,6 +263,7 @@ return function(sources)
 	check(next(data.Buildings) == nil and #data.Upgrades == 0, "...with no buildings or upgrades")
 	check(#data.Pets == 0 and #data.Equipped == 0 and next(data.BookSeen) == nil, "...no pets, none equipped, an empty Creature Book")
 	check(data.FrostCores == 0 and data.Rebirths == 0 and data.CreaturesRescued == 0, "...no Frost Cores, rebirths or rescues")
+	check(data.Pity == 0, "...and the pity's count at 0 (rescues since the last Epic or better)")
 	check(data.MaxLayerOpened == LayerConfig.FloorLayer, "...and every layer down to the floor layer (" .. LayerConfig.FloorLayer .. ") open")
 	check(data.TutorialStep == 1, "...on the tutorial's first step")
 	check(next(data.BookGolden) == nil and #data.BookNew == 0 and data.Daily.Day == 1 and data.Daily.LastClaim == 0 and data.Daily.Weeks == 0,
@@ -278,7 +279,7 @@ return function(sources)
 	local doc = DesignDoc.new(sources["GAME_DESIGN.md"])
 	local renamed = { codesRedeemed = "Codes", lastOnline = "LeftAt", purchaseIds = "Receipts" }
 	local fieldRows = doc:Table({ "Field", "Type", "Reset on rebirth" })
-	check(#fieldRows == 21, "the doc's save table has its 21 rows")
+	check(#fieldRows == 22, "the doc's save table has its 22 rows")
 	for _, row in fieldRows do
 		for docName in string.gmatch(row.Field, "[%a]+") do
 			local name = renamed[docName] or (string.upper(string.sub(docName, 1, 1)) .. string.sub(docName, 2))
@@ -291,7 +292,8 @@ return function(sources)
 	-- Progress is saved and comes back.
 	local live = PlayerData.Edit(starter)
 	live.Crystals, live.CrystalsThisRun, live.CrystalsAllTime = 1234.5, 2000, 1e40
-	live.BlockLevel, live.CurrentBlock = 24, { CreatureId = "FrostDragonHatchling", HpLeft = 31.25, OneIn = 1200, OneInLucky = true }
+	live.BlockLevel, live.CurrentBlock = 24, { CreatureId = "FrostDragonHatchling", HpLeft = 31.25, OneIn = 1200, OneInLucky = true, Pity = true }
+	live.Pity = 23
 	live.Buildings.IcePickPost, live.Buildings.HeatLamp = 12, 3
 	table.insert(live.Upgrades, "Tool2")
 	table.insert(live.Upgrades, "IcePickPostUpgrade1")
@@ -317,6 +319,7 @@ return function(sources)
 	check(data.Crystals == 1234.5 and data.CrystalsThisRun == 2000 and data.BlockLevel == 24 and data.CurrentBlock.HpLeft == 31.25,
 		"rejoining loads the crystals, level and block")
 	check(data.CurrentBlock.OneIn == 1200 and data.CurrentBlock.OneInLucky == true, "...with its 1 in X")
+	check(data.CurrentBlock.Pity == true and data.Pity == 23, "...the pity's block flag and the pity's count")
 	-- A field the session clears leaves the record: a rescue clears CurrentBlock (the next one is rolled 4 s later), and
 	-- leaving in between must not bring the rescued block back.
 	do
@@ -425,7 +428,7 @@ return function(sources)
 	local broken = {
 		{ Crystals = -5 }, { Crystals = "lots" }, { CrystalsThisRun = true }, { CrystalsAllTime = { 5 } },
 		{ BlockLevel = 0 }, { BlockLevel = 2.5 }, { FrostCores = -1 }, { Rebirths = "3" }, { MaxLayerOpened = 0 },
-		{ CreaturesRescued = 1.5 }, { Buildings = "oops" }, { Buildings = { IcePickPost = 2.5 } }, { Upgrades = "oops" },
+		{ CreaturesRescued = 1.5 }, { Pity = 1.5 }, { Pity = -2 }, { Buildings = "oops" }, { Buildings = { IcePickPost = 2.5 } }, { Upgrades = "oops" },
 		{ Pets = "oops" }, { Equipped = 5 }, { BookSeen = "oops" },
 	}
 	for index, fields in broken do

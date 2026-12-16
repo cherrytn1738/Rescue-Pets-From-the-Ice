@@ -9,6 +9,14 @@ IceBlockService: each player's ice block (docs/GAME_DESIGN.md, "The ice block", 
    is final. On the first run (0 rebirths), the block for rescue CreatureConfig.FirstRunGuarantee.ByRescue
    holds at least a Rare if none has been rescued yet. Luck never touches a Mythic Block, a Present Block or that
    guaranteed Rare (LuckRules.ForBlock).
+ - The pity (LayerConfig.Pity, BlockRules.NextFloor): every rescue from Ancient Ice (level 21) down without an Epic or
+   better counts one (the save's Pity, BlockRules.PityAfter; blocks above don't count, any Epic or better resets it);
+   once the limit less one have been counted (BlockRules.PityLimit: 6 until the book has an Epic or better, the first
+   run's guaranteed Epic, then 50), the next block from the ice there rolls as usual, with luck, and a lower result is
+   raised to Epic (kind "Pity", CurrentBlock.Pity; its reveal says "Guaranteed!" when raised, RevealRules.IsGuaranteed).
+   It goes before a waiting Mythic Block and is never wrapped as a Present, so the player attributes PityLeft (within
+   how many counted rescues, BlockRules.PityLeft) and PityBlock (the block in progress, or the next, is the pity's) are
+   always true.
  - Damage(player, data, amount): taps and buildings hit the block for `amount` times the damage multiplier
    (Economy.DamageMultiplier: the pets' breaking bonus, Comet Power); every point of damage dealt pays one crystal
    times the crystal multiplier (Economy.CrystalMultiplier). Nothing is hit while the next block is on its sled.
@@ -99,10 +107,10 @@ local function layerFor(data)
 	return LayerConfig.LayerForLevel(data.BlockLevel, data.MaxLayerOpened)
 end
 
--- The luck a block of this kind rolls with (LuckRules.ForBlock: only a "Normal" block has luck; a Mythic Block, a
--- Present Block and the first run's guaranteed Rare roll without it).
+-- The luck a block of this kind rolls with (LuckRules.ForBlock: a "Normal" block and the pity's have luck; a Mythic
+-- Block, a Present Block and the first run's guaranteed Rare roll without it).
 local function luckFor(player: Player, kind: string): number
-	if kind ~= "Normal" then
+	if not LuckRules.TakesLuck(kind) then
 		return 1
 	end
 	local ok, luck = pcall(luckOf, player)
@@ -149,15 +157,21 @@ local function publish(player: Player, data)
 	folder:SetAttribute("BuildingsOn", state.buildingsOn == true and present)
 	folder:SetAttribute("ArriveAt", if state.arriveAt then Workspace:GetServerTimeNow() + (state.arriveAt - os.clock()) else 0)
 	player:SetAttribute("BlockLevel", data.BlockLevel)
+	-- the pity's promise (the Luck window): the most rescues until an Epic or better, this block included (between
+	-- blocks, the next block is the pity's when it is due)
+	local pityBlock = if block then block.Pity == true else BlockRules.PityDue(data.Pity, layerFor(data).Number, data.BookSeen) ~= nil
+	player:SetAttribute("PityLeft", BlockRules.PityLeft(data.Pity, pityBlock, data.BookSeen))
+	player:SetAttribute("PityBlock", if pityBlock then true else nil)
 	player:SetAttribute("BlockHp", if block then block.HpLeft else hpMax)
 	player:SetAttribute("BlockHpMax", hpMax)
 end
 
 -- The reveal's "1 in X" for a creature from a roll of this kind (RevealRules), and whether luck raised it.
--- The luck a block's variant rolls with: the player's full luck on a normal block (the rarity gets only its square root:
--- BlockRules.Odds); none on a Mythic Block (published odds), a Present Block or the first run's guaranteed Rare.
+-- The luck a block's variant rolls with: the player's full luck on a normal block and the pity's (the rarity gets only
+-- its square root: BlockRules.Odds); none on a Mythic Block (published odds), a Present Block or the first run's
+-- guaranteed Rare.
 local function variantLuck(kind: string, luck: number): number
-	return if kind == "Normal" then luck else 1
+	return if LuckRules.TakesLuck(kind) then luck else 1
 end
 
 -- -> the creature x variant "1 in X" (what the reveal's rules use), whether luck helped, and the exact result's
@@ -221,8 +235,11 @@ local function rollBlock(player: Player, data, quiet: boolean?)
 	local fromMythicBlock = false
 	local wrapped = false
 	local kind, rolledLuck = "Normal", 1 -- (how it was rolled, for the reveal's "1 in X")
-	local guaranteed = false -- (the first run's guaranteed Rare: "Guaranteed!" in place of a "1 in X")
+	local guaranteed = false -- (the first run's guaranteed Rare or a pity-raised Epic: "Guaranteed!" in place of a "1 in X")
+	local pityBlock = false
 	states[player].awaitingTap = nil -- (a new block: nothing waits for a final blow)
+	-- what the next block from the ice must be at least: the pity (with luck) or the first run's guarantee (without)
+	local atLeast, floorKind = BlockRules.NextFloor(data.Rebirths, data.CreaturesRescued, data.BookSeen, data.Pity, layer.Number)
 	if presentOverride[player] and EventService.IsOn(CHRISTMAS.Id) then
 		presentOverride[player] = nil
 		creature = CreatureConfig.Get(EventRules.PresentCreature(CHRISTMAS, layer.Number, random:NextNumber(), CreatureConfig) or "")
@@ -235,7 +252,8 @@ local function rollBlock(player: Player, data, quiet: boolean?)
 		rollOverride[player] = nil
 		wrapped = creature.Holiday ~= nil and EventService.IsOn(CHRISTMAS.Id) -- (a holiday creature only comes wrapped)
 		rolledLuck = luckFor(player, "Normal") -- (the debug menu's pick: shown as if the layer had rolled it)
-	elseif (data.MythicBlocks or 0) > 0 and mythicBlock and mythicBlock.Odds then
+	elseif floorKind ~= "Pity" and (data.MythicBlocks or 0) > 0 and mythicBlock and mythicBlock.Odds then
+		-- (a waiting Mythic Block; the pity's block goes first, so its promise holds: the Mythic Block comes next)
 		creature = BlockRules.RollMythicBlock(mythicBlock.Odds, random:NextNumber(), random:NextNumber())
 		data.MythicBlocks -= 1
 		fromMythicBlock = true -- (the block looks the part: IceBlockLook's glowing corner crystals)
@@ -246,18 +264,19 @@ local function rollBlock(player: Player, data, quiet: boolean?)
 			gameEvent:FireClient(player, "Notice", { Text = `Your Mythic Block arrived: a {creature.Rarity} creature is inside!` })
 		end
 	else
-		local atLeast = BlockRules.NeedsFirstRunGuarantee(data.Rebirths, data.CreaturesRescued, data.BookSeen, CreatureConfig.FirstRunGuarantee)
-		-- (a player's first Present Block comes early: EventRules.FirstPresentDue)
+		-- (a player's first Present Block comes early: EventRules.FirstPresentDue; neither the guarantee's block nor the
+		-- pity's is ever wrapped)
 		local firstPresent = atLeast == nil and EventRules.FirstPresentDue(CHRISTMAS, data.CreaturesRescued or 0, data.BookSeen)
 		if EventService.IsOn(CHRISTMAS.Id) and (firstPresent or EventRules.WrapsBlock(CHRISTMAS, random:NextNumber(), false, atLeast ~= nil)) then
 			creature = CreatureConfig.Get(EventRules.PresentCreature(CHRISTMAS, layer.Number, random:NextNumber(), CreatureConfig) or "")
 			wrapped = creature ~= nil
 		end
 		if not creature then
-			kind = if atLeast then "Guarantee" else "Normal"
+			kind = floorKind
 			rolledLuck = luckFor(player, kind)
 			creature = BlockRules.RollCreature(layer.Number, random:NextNumber(0, 100), random:NextNumber(), rolledLuck, atLeast)
 			guaranteed = RevealRules.IsGuaranteed(kind, atLeast, creature.Rarity)
+			pityBlock = kind == "Pity"
 		end
 	end
 	if wrapped then
@@ -281,6 +300,7 @@ local function rollBlock(player: Player, data, quiet: boolean?)
 		Mythic = if fromMythicBlock then true else nil,
 		Present = if wrapped then true else nil,
 		Guaranteed = if guaranteed then true else nil,
+		Pity = if pityBlock then true else nil,
 		OneIn = oneIn,
 		OneInLucky = if oneInLucky then true else nil,
 	}
@@ -305,14 +325,19 @@ local function unwrap(player: Player, data): boolean
 	if not block or not block.Present then
 		return false
 	end
-	local atLeast = BlockRules.NeedsFirstRunGuarantee(data.Rebirths, data.CreaturesRescued, data.BookSeen, CreatureConfig.FirstRunGuarantee)
-	local kind = if atLeast then "Guarantee" else "Normal"
-	local luck = luckFor(player, kind)
 	local layerNumber = layerFor(data).Number
+	local atLeast, kind = BlockRules.NextFloor(data.Rebirths, data.CreaturesRescued, data.BookSeen, data.Pity, layerNumber)
+	local luck = luckFor(player, kind)
 	local creature = BlockRules.RollCreature(layerNumber, random:NextNumber(0, 100), random:NextNumber(), luck, atLeast)
-	local oneIn, oneInLucky, exactOneIn = oneInFor(kind, creature, layerNumber, luck, block.Variant, block.Title) -- (the variant and title stay: they were rolled)
+	-- (the variant and title stay: they were rolled; but a title that repeats a word of the new creature's name, which
+	-- the holiday creature's roll couldn't rule out, is rolled again for it)
+	local title = block.Title
+	if title and TitleRules.Chance(title, variantLuck(kind, luck), creature.Id) <= 0 then
+		title = TitleRules.Roll(VariantRules.Precise(random:NextNumber(), random:NextNumber()), variantLuck(kind, luck), creature.Id)
+	end
+	local oneIn, oneInLucky, exactOneIn = oneInFor(kind, creature, layerNumber, luck, block.Variant, title)
 	data.CurrentBlock = { CreatureId = creature.Id, HpLeft = block.HpLeft, OneIn = oneIn, OneInLucky = if oneInLucky then true else nil,
-		Variant = block.Variant, Title = block.Title, ExactOneIn = exactOneIn,
+		Variant = block.Variant, Title = title, ExactOneIn = exactOneIn, Pity = if kind == "Pity" then true else nil,
 		Guaranteed = if RevealRules.IsGuaranteed(kind, atLeast, creature.Rarity) then true else nil }
 	PlayerData.MarkImportant(player)
 	return true
@@ -352,22 +377,27 @@ local function rescue(player: Player, data)
 	local variant = VariantRules.IdOf(block.Variant)
 	local firstVariant = variant ~= "Normal" and not (data.VariantsSeen and data.VariantsSeen[variant])
 	-- (the roulette reveal's candidates: the roll's kind, layer and luck, so the client shows real odds)
-	local rollKind = if block.Mythic then "MythicBlock" elseif block.Present then "Present" else "Normal"
+	local rollKind = if block.Mythic then "MythicBlock" elseif block.Present then "Present" elseif block.Pity then "Pity" else "Normal"
 	local rollLayer = layerFor(data).Number
 	local rollLuck = luckFor(player, rollKind)
 	-- what the reveal's excitement follows: the creature x variant odds (a common rescue with a rare title stays quick),
 	-- except a Mythic title, which climbs the ladder by its own odds
 	local excitement = TitleRules.ExcitementOneIn(oneIn, title, variantLuck(rollKind, rollLuck))
-	-- the first run's guaranteed Rare: no "1 in X" anywhere (its creature was certain): the reveal says "Guaranteed!",
-	-- its rules follow the variant's own odds alone (a Normal one: none), the roulette spins through Rare-or-better
+	-- the first run's guaranteed Rare and a pity-raised Epic: no "1 in X" anywhere (the rarity was certain): the reveal
+	-- says "Guaranteed!", its rules follow the variant's own odds alone (a Normal one: none; the pity's variant rolled
+	-- with luck), the roulette spins through the guaranteed rarity and rarer
 	local guaranteed = block.Guaranteed == true
 	if guaranteed then
+		rollKind = if block.Pity then "Pity" else "Guarantee"
+		local luckOfVariant = variantLuck(rollKind, luckFor(player, rollKind))
 		exactOneIn, oneInLucky = nil, false
-		oneIn = if variant ~= "Normal" then VariantRules.OneIn(VariantRules.Chance(variant, 1)) else nil
-		excitement = TitleRules.ExcitementOneIn(oneIn, title, 1)
-		rollKind = "Guarantee"
+		oneIn = if variant ~= "Normal" then VariantRules.OneIn(VariantRules.Chance(variant, luckOfVariant)) else nil
+		excitement = TitleRules.ExcitementOneIn(oneIn, title, luckOfVariant)
+		rollLuck = luckFor(player, rollKind)
 	end
 	local pet = PetService.Rescue(player, data, creature.Id, variant, title)
+	-- (an Epic or better resets the pity's count; another rescue counts one from Ancient Ice down: its block's layer)
+	data.Pity = BlockRules.PityAfter(data.Pity, creature.Rarity, rollLayer)
 	Economy.Grant(player, data, burst, "Rescue")
 	data.BlockLevel += 1
 	data.CurrentBlock = nil

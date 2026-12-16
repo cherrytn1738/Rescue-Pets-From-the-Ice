@@ -7,6 +7,9 @@ rarity that roll could pick).
   - "Normal": the layer's odds with the player's luck at that moment (BlockRules.Odds), split evenly among the
     rarity's creatures in the layer's pool (CreatureConfig.PoolForLayer).
   - "Guarantee" (the first run's guaranteed Rare): its normal odds, without luck (the guarantee only raised it).
+  - "Pity" (LayerConfig.Pity: the counted block that finds the pity's count at its limit less one, BlockRules.PityDue): rolled with the player's luck,
+    a lower result raised to the pity's rarity. A rarer creature keeps its normal odds (the pity didn't change them); a
+    creature of the pity's rarity gets that rarity's share plus everything below it (the raised results).
   - "MythicBlock": the Mythic Block's own odds, split among the rarity's creatures in the whole roster.
   - "Present": the Present Block's own odds (EventRules.PresentChance: the present's chance x the creature's share).
 
@@ -38,6 +41,7 @@ local BlockRules = require(ReplicatedStorage.BlockRules)
 local CreatureConfig = require(ReplicatedStorage.CreatureConfig)
 local LayerConfig = require(ReplicatedStorage.LayerConfig)
 local LuckConfig = require(ReplicatedStorage.LuckConfig)
+local LuckRules = require(ReplicatedStorage.LuckRules)
 
 local RevealRules = {}
 
@@ -75,12 +79,22 @@ function RevealRules.Chance(kind: string, args): number?
 	if not layer then
 		return nil
 	end
-	local luck = if kind == "Normal" then args.Luck else 1
+	local luck = if LuckRules.TakesLuck(kind) then args.Luck else 1
 	local percent = nil
+	local floor = if kind == "Pity" and LayerConfig.Pity then ORDER[LayerConfig.Pity.Rarity] else nil
+	if floor and (ORDER[args.Rarity] or 0) < floor then
+		return nil -- (the pity's block never holds anything lower)
+	end
+	local below = 0 -- (the pity's rarity also takes every lower result: they were raised to it)
 	for _, entry in BlockRules.Odds(layer, luck) do
 		if entry.Rarity == args.Rarity then
 			percent = entry.Percent
+		elseif floor and (ORDER[entry.Rarity] or 0) < floor then
+			below += entry.Percent
 		end
+	end
+	if percent and floor and ORDER[args.Rarity] == floor then
+		percent += below
 	end
 	local count = countIn(CreatureConfig.PoolForLayer(layer.Number), args.Rarity)
 	if not percent or percent <= 0 or count == 0 then
@@ -118,7 +132,10 @@ function RevealRules.Format(x: number): string
 end
 
 function RevealRules.LuckHelped(kind: string, rarity: string, luck: number?): boolean
-	return kind == "Normal" and (tonumber(luck) or 1) > 1 + 1e-9 and (ORDER[rarity] or 0) >= ORDER[LuckConfig.FromRarity]
+	if kind == "Pity" and LayerConfig.Pity and (ORDER[rarity] or 0) <= ORDER[LayerConfig.Pity.Rarity] then
+		return false -- (the pity's rarity was certain on its block: luck didn't raise it)
+	end
+	return LuckRules.TakesLuck(kind) and (tonumber(luck) or 1) > 1 + 1e-9 and (ORDER[rarity] or 0) >= ORDER[LuckConfig.FromRarity]
 end
 
 function RevealRules.Lucky(creatureHelped: boolean?, variant: string?, title: string?, variantLuck: number?): boolean
@@ -133,11 +150,12 @@ function RevealRules.Lucky(creatureHelped: boolean?, variant: string?, title: st
 	return VariantRules.IdOf(variant) ~= "Normal" or TitleRules.Tier(title) >= 2
 end
 
--- The first run's guaranteed Rare: a block rolled as "Guarantee" whose creature has exactly the guarantee's rarity.
--- The guarantee raised it to certain, so no "1 in X" would be honest: the reveal says "Guaranteed!" instead. One that
--- rolled rarer by itself (an Epic on the guarantee's block) keeps its real odds: the guarantee didn't change those.
+-- The first run's guaranteed Rare and the pity's Epic: a block rolled as "Guarantee" or "Pity" whose creature has
+-- exactly the floor's rarity. The floor made that rarity certain, so no "1 in X" would be honest: the reveal says
+-- "Guaranteed!" instead. One that rolled rarer by itself (an Epic on the guarantee's block, a Legendary on the pity's)
+-- keeps its real odds: the floor didn't change those.
 function RevealRules.IsGuaranteed(kind: string, atLeast: string?, rarity: string?): boolean
-	return kind == "Guarantee" and atLeast ~= nil and rarity == atLeast
+	return (kind == "Guarantee" or kind == "Pity") and atLeast ~= nil and rarity == atLeast
 end
 
 RevealRules.GuaranteedText = "Guaranteed!"
