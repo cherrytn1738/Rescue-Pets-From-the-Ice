@@ -28,11 +28,13 @@ AttackRules (pure rules) and tests/BuildingAttacks.spec.luau.
                about the vertical: the mount, the turret ring) and Axis, where the pivot is: { Attachment = name } or
                { Part = name } (the vertical through it; the pivot is where the barrel's line back from Work meets it),
                or { Centre = name } (a floating part turning about its own middle); YawMax (degrees) caps its turn
-     Rig       the crane (the weighty pilot), tiers 1-4: Slew, the parts that turn with the boom to face the strike (the
-               ball and its cable, Fly A, turn with them and swing about the station's Pivot attachment), Axis, the
-               vertical they turn about: { Part = name } (its middle) or { Local = Vector3 } (in the station's own space),
-               and Back, the room behind the ball: how far (degrees) it can swing back on its cable before it would
-               touch the station (measured on the templates with the biggest ball, U1, and 0.3 studs to spare)
+     Rig       the crane (the weighty pilot), tiers 1-5: its long boom reaches over the block, so its ball hits the
+               face still on its cable. Slew: the parts that turn with the boom (the boom and the superstructure on its
+               turntable, tower or shoulder) about the vertical through the station's SlewAxis attachment; Swing: the
+               ball (its upgrades' balls) and a rope, swinging rigidly on the cable about the Pivot attachment (the
+               boom's tip); Chain: the chain's meshes, hidden while it swings link by link: Links copies of its first link
+               (Link) along the cable; Back: how far (degrees) the ball is swung back; BoomRadius: the boom's thickness
+               (studs, from its BoomHeel attachment to the Pivot), for your camera's view (Timings.Swing OcclusionFade)
      Whoosh    the cue played as the strike starts (the crane's drop, the turret's shot), WhooshDb its level; Sound is
                then the impact at contact
      Tuned     its sound is tuned to the Rhythm Streak's C major (a note, a chord): it only ever plays at
@@ -141,31 +143,30 @@ AttackConfig.Buildings = {
 	WreckingCrane = {
 		Kind = "Swing", Interval = { 4.8, 2.6 }, Strikes = 1, Height = 0.45, Faces = "Sides", Mark = "Crater", Jolt = 0.4,
 		Sound = "AttackWreckingCrane", Db = -17, Thump = true, Whoosh = "AttackWhooshCrane", WhooshDb = -23,
-		Fly = {
-			[1] = { A = { "Ball", "BallGlow" } },
-			[2] = { A = { "Ball", "BallGlow" } },
-			[3] = { A = { "Ball", "BallGlow" } },
-			[4] = { A = { "Ball", "BallGlow" } },
-		},
 		Rig = {
-			-- a wooden derrick: the boom turns on the mast's post (the mast, the winch and the junk stay); the ball's
-			-- short rope swings back under the boom (Back: before it would touch the boom)
-			[1] = { Slew = { "Boom", "Ropes", "Pulley1" }, Axis = { Local = Vector3.new(0, 0, 1.7) }, Back = 22 },
-			-- a steam crane: everything on the turntable turns (the deck stays)
-			[2] = { Slew = { "Turntable", "Cab", "CabGlow", "Boiler", "Counterweight", "Gantry", "Boom", "BoomTrim", "Cables", "Sheave",
-				"Pulley1", "Pulley2", "Lamp1", "Lamp1Glow", "Lamp2", "Lamp2Glow" }, Axis = { Part = "Turntable" }, Back = 25 },
-			-- a tower crane: the cab, the boom and the magnet turn on top of the tower
-			[3] = { Slew = { "Cab", "CabGlow", "Boom", "BoomGlow", "Magnet", "MagnetGlow", "Pulley1", "Counterweight", "CounterweightGlow",
-				"Lamp1", "Lamp1Glow", "Lamp2", "Lamp2Glow" }, Axis = { Part = "Tower" }, Back = 18 },
-			-- the floating arm turns on its orb shoulder (the columns stay)
-			[4] = { Slew = { "Shoulder", "ArmRear", "ArmRearGlow", "ArmA", "ArmAGlow", "ArmB", "ArmBGlow", "ArmTip", "ArmTipGlow", "ArmRingsGlow",
-				"Pulley1", "Counterweight", "CounterweightGlow", "Lamp2", "Lamp2Glow" }, Axis = { Part = "Shoulder" }, Back = 22 },
+			-- a wooden derrick: the long pole boom turns on the mast's post (the mast, the winch and the junk stay); the
+			-- ball on its rope
+			[1] = { Slew = { "Boom" }, Swing = { "Ball", "BallGlow", "Cable" }, Back = 34, BoomRadius = 0.7 },
+			-- a steam crane: everything on the turntable turns (the deck stays); an iron chain
+			[2] = { Slew = { "Turntable", "Cab", "CabGlow", "Boiler", "Counterweight", "CounterweightGlow", "Gantry", "Boom", "Pulley1", "Pulley2",
+				"Lamp1", "Lamp1Glow", "Lamp2", "Lamp2Glow" }, Swing = { "Ball", "BallGlow" }, Chain = { "Chain", "Link" }, Link = { "Link" }, Links = 9,
+				Back = 32, BoomRadius = 1.1 },
+			-- a tower crane: the cab, the jib and the boom turn on top of the tower; a glowing chain
+			[3] = { Slew = { "Cab", "CabGlow", "Jib", "JibGlow", "Boom", "BoomGlow", "Pulley1", "Counterweight", "CounterweightGlow",
+				"Lamp1", "Lamp1Glow", "Lamp2", "Lamp2Glow" }, Swing = { "Ball", "BallGlow" }, Chain = { "ChainGlow", "LinkGlow" }, Link = { "LinkGlow" },
+				Links = 10, Back = 30, BoomRadius = 1.2 },
+			-- the floating arm turns on its orb shoulder (the columns and the dais stay); a rune chain
+			[4] = { Slew = { "Shoulder", "Boom", "BoomGlow", "Pulley1", "Counterweight", "CounterweightGlow", "Lamp2", "Lamp2Glow" },
+				Swing = { "Ball", "BallGlow" }, Chain = { "ChainGlow", "LinkGlow" }, Link = { "LinkGlow" }, Links = 10, Back = 28, BoomRadius = 1.1 },
+			-- the Dread Crane: the spiked iron arm turns on its collar (the fortress stays); a black chain, the spiked ball
+			[5] = { Slew = { "Boom", "BoomGlow" }, Swing = { "Ball", "BallGlow", "Better", "BetterGlow", "SignatureBallGlow" }, Chain = { "Chain", "Link" },
+				Link = { "Link" }, Links = 18, Back = 24, BoomRadius = 2.2 },
 		},
 		Tiers = {
-			{ Colour = ICE_CHIP, Light = rgb(255, 255, 255), Line = ROPE },
-			{ Colour = ICE_CHIP, Light = rgb(255, 225, 150), Line = { Colour = rgb(115, 115, 125), Width = 0.32, Glow = 0 } },
-			{ Colour = rgb(110, 215, 255), Light = rgb(210, 245, 255), Line = { Colour = rgb(110, 215, 255), Width = 0.36, Glow = 0.7 } },
-			{ Colour = rgb(255, 250, 150), Light = rgb(255, 255, 220), Line = { Colour = rgb(200, 205, 235), Width = 0.4, Glow = 0.5 } },
+			{ Colour = ICE_CHIP, Light = rgb(255, 255, 255) },
+			{ Colour = ICE_CHIP, Light = rgb(255, 225, 150) },
+			{ Colour = rgb(110, 215, 255), Light = rgb(210, 245, 255) },
+			{ Colour = rgb(255, 250, 150), Light = rgb(255, 255, 220) },
 			dark("WreckingCrane"),
 		},
 	},
@@ -285,7 +286,7 @@ AttackConfig.Rules = {
 
 -- Each kind's timeline at speed 1, seconds (AttackRules.Duration and StrikeTimes; faster with more copies, up to
 -- Rules.MaxSpeed). Peck and Chisel: Out to the block, Strike per hit, Back home. Drill: Burrow along the ground, Rise
--- into the underside, Grind (the strikes), Sink. Swing: WindUp, Swing (lands at its end), Hold, Back. Glow, Stream and
+-- into the underside, Grind (the strikes), Sink. Swing: a pendulum (lands at the drop's end), below. Glow, Stream and
 -- Beam first turn their lamp, gun or mirror towards the block (Aim). Glow: Rise (lands at its end), Hold, Fade. Stream:
 -- Grow to the block, Blast (the strikes), Fade. Arc: Blobs of lava Spacing apart, each Fly seconds in the air (the
 -- first lands at Fly), Tail. Beam: Focus, Burn (the strikes), Fade.
@@ -298,29 +299,29 @@ AttackConfig.Timings = {
 	Chisel = { Out = 0.32, Strike = 0.14, Back = 0.36 },
 	Drill = { Burrow = 0.4, Rise = 0.16, Grind = 0.55, Sink = 0.18 },
 	Swing = {
-		-- the boom turns to face the strike (InOut) while the ball is pulled back; at most SlewMax degrees
-		Slew = 0.32, SlewPower = 2.2, SlewMax = 30,
-		-- anticipation: the ball pulled back on its rigid cable (WindRoom: this share of the tier's room behind it, the
-		-- Rig's Back degrees; InOut WindPower), a breath at the top
-		WindUp = 0.34, WindRoom = 1, WindPower = 2.2, Hang = 0.07,
-		-- the strike: the ball drops through the bottom of its swing, accelerating (In SwingPower), and the cable lets go
-		-- ReleaseAngle degrees past the bottom; it flies to the block in Fly seconds on an arc (FlyGravity studs/s²), its
-		-- rope swinging round to trail behind it over TrailShare of the flight, a smear Smear seconds long behind it
-		Swing = 0.09, SwingPower = 2.2, ReleaseAngle = 22, Fly = 0.1, FlyGravity = 90, TrailShare = 0.6, Smear = 0.07,
-		-- contact: the ball frozen HitStop seconds, squashed by Squash (at most 10%), ContactDepth of its radius into the face
-		HitStop = 0.07, Squash = 0.1, ContactDepth = 0.15,
-		-- recoil: off the face (BounceOut out, BounceUp up, studs/s, x the square root of the attack's scale), tumbling
-		-- (BounceSpin radians/s), landing in the snow exactly Recoil seconds later (its gravity worked out from where it
-		-- lands), then sinking out of sight over Sink
-		BounceOut = 11, BounceUp = 16, BounceSpin = 8, Recoil = 0.38, Sink = 0.3,
-		-- the boom swings back to rest after the hit, past it and back (Settle)
-		SlewBack = 0.4, SlewBounces = 1.5, SlewDecay = 2.2,
-		-- a new ball fades in on the hook (ReloadFade), swinging ReloadAngle degrees and settling to rest (Wobble)
-		Reload = 0.75, ReloadFade = 0.25, ReloadAngle = 14, ReloadBounces = 2.5, ReloadDecay = 2.4,
-		-- tier 5 (a dark tower) and a stand-in: their own spiked ball on a glowing chain this long (studs, x the attack's
-		-- scale) hanging from the Work point, faded in as the attack starts, with PhantomBack degrees of room behind it
-		-- (the Dread Crane's keep stands 6-8 studs behind its arm's tip)
-		PhantomChain = 4, PhantomBack = 18,
+		-- the boom turns to face the strike (InOut SlewPower) while the ball swings back; at most SlewMax degrees
+		Slew = 0.34, SlewPower = 2.2, SlewMax = 30,
+		-- anticipation: the ball swung back on its rigid cable to WindRoom of its tier's Back degrees (Rig), easing in and
+		-- out (InOut WindPower), a breath at the top (Hang)
+		WindUp = 0.3, WindRoom = 1, WindPower = 2.2, Hang = 0.06,
+		-- the drop: a pendulum's quarter swing into the face in Drop seconds (still at the top, fastest at the face). The
+		-- boom turns until the ball, hanging straight, is Gap studs from the face; it meets it ContactDepth of its reach in
+		Drop = 0.11, Gap = 0.3, ContactDepth = 0.1,
+		-- contact: the ball frozen HitStop seconds, squashed by Squash (at most 10%)
+		HitStop = 0.07, Squash = 0.1,
+		-- the rebound: off the face on its cable to Bounce of the wind-up's angle in Recoil seconds (fastest as it leaves),
+		-- then to and fro, SettleSwings half-swings dying away (SettleDecay), at rest Settle seconds later
+		Bounce = 0.5, Recoil = 0.32, Settle = 0.95, SettleSwings = 2, SettleDecay = 2.4,
+		-- the boom turns back to rest SlewDelay after the hit, over SlewBack, past rest and back (Settle)
+		SlewDelay = 0.08, SlewBack = 0.4, SlewBounces = 1.5, SlewDecay = 2.2,
+		-- the chain (tiers 2-5) swings link by link: its bends sway at ChainFreq (Hz), damped by ChainDamping, pushed by
+		-- every change of the ball's speed (ChainSway), at most ChainMax of its length
+		ChainFreq = 2.6, ChainDamping = 0.22, ChainSway = 0.3, ChainMax = 0.22,
+		-- a smear behind the ball as it drops, Smear seconds long
+		Smear = 0.07,
+		-- your own plot: the boom, its superstructure, rope and chain fade to OcclusionFade (LocalTransparencyModifier)
+		-- while they would stand between your camera and the block, the TAP! prompt over it or a reveal, over FadeTime
+		OcclusionFade = 0.8, FadeTime = 0.15,
 		-- the whoosh's playback speed (the hammer's whoosh, lower and heavier)
 		WhooshSpeed = 0.72,
 	},
@@ -409,33 +410,34 @@ local function tune(path, sub, label, min, max, step, unit)
 end
 AttackConfig.LabGroup = "Building attacks: tuning"
 AttackConfig.Tunables = {
-	tune("Swing.Slew", "Crane", "Boom turns to face", 0.1, 0.6, 0.01, "s"),
+	tune("Swing.Slew", "Crane", "Boom turns to face", 0.1, 0.5, 0.01, "s"),
 	tune("Swing.SlewPower", "Crane", "Boom turn: ease power", 1, 4, 0.1),
 	tune("Swing.SlewMax", "Crane", "Boom turn: at most", 0, 45, 1, "deg"),
-	tune("Swing.WindUp", "Crane", "Wind-up (ball pulled back)", 0.15, 0.35, 0.01, "s"),
-	tune("Swing.WindRoom", "Crane", "Wind-up: share of the room behind", 0.2, 1, 0.05, "x"),
+	tune("Swing.WindUp", "Crane", "Wind-up (ball swung back)", 0.15, 0.35, 0.01, "s"),
+	tune("Swing.WindRoom", "Crane", "Wind-up: share of the tier's swing back", 0.2, 1.4, 0.05, "x"),
 	tune("Swing.WindPower", "Crane", "Wind-up: ease power", 1, 4, 0.1),
 	tune("Swing.Hang", "Crane", "Breath at the top", 0, 0.15, 0.01, "s"),
-	tune("Swing.Swing", "Crane", "Drop through the bottom", 0.05, 0.2, 0.01, "s"),
-	tune("Swing.SwingPower", "Crane", "Drop: acceleration power", 1, 4, 0.1),
-	tune("Swing.ReleaseAngle", "Crane", "Lets go past the bottom", 0, 40, 1, "deg"),
-	tune("Swing.Fly", "Crane", "Flight to the block", 0.05, 0.2, 0.01, "s"),
-	tune("Swing.FlyGravity", "Crane", "Flight: gravity", 0, 300, 10),
-	tune("Swing.TrailShare", "Crane", "Rope swings round to trail", 0.2, 1, 0.05, "x"),
-	tune("Swing.Smear", "Crane", "Smear length", 0, 0.15, 0.01, "s"),
+	tune("Swing.Drop", "Crane", "Drop into the face (pendulum)", 0.06, 0.2, 0.01, "s"),
+	tune("Swing.Gap", "Crane", "Hanging straight: gap to the face", 0, 1.5, 0.05),
+	tune("Swing.ContactDepth", "Crane", "Contact: into the face", 0, 0.2, 0.01, "x"),
 	tune("Swing.HitStop", "Crane", "Hit-stop", 0.04, 0.08, 0.005, "s"),
 	tune("Swing.Squash", "Crane", "Squash at contact", 0, 0.1, 0.01, "x"),
-	tune("Swing.BounceOut", "Crane", "Bounce: out of the face", 0, 30, 1),
-	tune("Swing.BounceUp", "Crane", "Bounce: up", 0, 40, 1),
-	tune("Swing.BounceSpin", "Crane", "Bounce: tumble", 0, 20, 0.5),
-	tune("Swing.Recoil", "Crane", "Bounce to the snow", 0.2, 0.6, 0.01, "s"),
-	tune("Swing.Sink", "Crane", "Sinks into the snow", 0.1, 0.6, 0.01, "s"),
+	tune("Swing.Bounce", "Crane", "Rebound: share of the wind-up", 0, 1, 0.05, "x"),
+	tune("Swing.Recoil", "Crane", "Rebound off the face", 0.2, 0.4, 0.01, "s"),
+	tune("Swing.Settle", "Crane", "Swings to rest", 0.4, 1.6, 0.05, "s"),
+	tune("Swing.SettleSwings", "Crane", "Swings to rest: half-swings", 0.5, 4, 0.1),
+	tune("Swing.SettleDecay", "Crane", "Swings to rest: dying away", 1, 5, 0.1),
+	tune("Swing.SlewDelay", "Crane", "Boom back: waits after the hit", 0, 0.3, 0.01, "s"),
 	tune("Swing.SlewBack", "Crane", "Boom swings back", 0.2, 0.4, 0.01, "s"),
 	tune("Swing.SlewBounces", "Crane", "Boom back: overshoots", 0, 4, 0.1),
 	tune("Swing.SlewDecay", "Crane", "Boom back: settles", 1, 5, 0.1),
-	tune("Swing.Reload", "Crane", "New ball swings to rest", 0.3, 1.2, 0.05, "s"),
-	tune("Swing.ReloadAngle", "Crane", "New ball: swing", 0, 30, 1, "deg"),
-	tune("Swing.ReloadBounces", "Crane", "New ball: swings", 0.5, 5, 0.1),
+	tune("Swing.ChainFreq", "Crane", "Chain: sway (Hz)", 1, 6, 0.1),
+	tune("Swing.ChainDamping", "Crane", "Chain: damping", 0.05, 1, 0.01),
+	tune("Swing.ChainSway", "Crane", "Chain: how much it trails and whips", 0, 0.8, 0.02, "x"),
+	tune("Swing.ChainMax", "Crane", "Chain: at most (share of its length)", 0, 0.4, 0.01, "x"),
+	tune("Swing.Smear", "Crane", "Smear length", 0, 0.15, 0.01, "s"),
+	tune("Swing.OcclusionFade", "Crane", "Boom in your view: fades to", 0, 1, 0.05, "x"),
+	tune("Swing.FadeTime", "Crane", "Boom in your view: fade time", 0.02, 0.5, 0.01, "s"),
 	tune("Swing.WhooshSpeed", "Crane", "Whoosh pitch", 0.5, 1.2, 0.01, "x"),
 	tune("Stream.Aim", "Turret", "Turns to aim", 0.1, 0.5, 0.01, "s"),
 	tune("Stream.AimBounces", "Turret", "Aim: overshoots", 0, 4, 0.1),

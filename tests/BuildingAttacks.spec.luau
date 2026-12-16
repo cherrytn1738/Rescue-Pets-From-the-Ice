@@ -37,7 +37,7 @@ return function(sources)
 	for _, kind in Config.Kinds do
 		kinds[kind] = true
 	end
-	local MOVING = { Peck = true, Chisel = true, Drill = true, Swing = true } -- (pieces fly to the block)
+	local MOVING = { Peck = true, Chisel = true, Drill = true } -- (pieces fly to the block; the crane swings its own: Rig)
 	local TAP_DB = Audio.Swing.Impact.Db -- (the player's own tap: every building sits well under it)
 
 	-- Every building has an attack, at every tier: a kind, a rhythm, a look, a sound and a mark.
@@ -231,27 +231,67 @@ return function(sources)
 	end
 	check(overshoot > 1.02, "Settle overshoots before it settles (heavy things overshoot on the way back)")
 	check(near(Motion.Wobble(0, 2.5, 2.4), 1) and near(Motion.Wobble(1, 2.5, 2.4), 0), "Wobble runs from the kick back to rest")
-	local from, to = Vector3.new(0, 30, 0), Vector3.new(20, 12, -6)
-	local velocity = Motion.Ballistic(from, to, 0.1, 90)
-	check((Motion.At(from, velocity, 90, 0.1) - to).Magnitude < 1e-4, "a launched ball lands where it was aimed, when it was meant to")
-	local g = Motion.BounceGravity(12, 16, 2, 0.38)
-	check(near(Motion.At(Vector3.new(0, 12, 0), Vector3.new(0, 16, 0), g, 0.38).Y, 2, 1e-4), "a bounce lands in the snow exactly when its recoil ends")
 
 	local swing = Config.Timings.Swing
-	local T = Motion.SwingTimes(swing)
-	check(T.Top < T.Drop and T.Drop < T.Release and T.Release < T.Contact and T.Contact < T.Free and T.Free < T.Landed and T.Landed < T.Gone
-		and T.Gone < T.End and T.SlewHome <= T.End, "the crane: wind-up, drop, release, contact, hit-stop, bounce, sink, reload, in order")
-	check(swing.Slew <= T.Release, "the boom faces the strike before the ball lets go")
+	local T = Motion.CraneTimes(swing)
+	check(T.Top < T.Drop and T.Drop < T.Contact and T.Contact < T.Free and T.Free < T.Out and T.Out < T.Rest and T.Rest <= T.End
+		and T.SlewOut < T.SlewHome and T.SlewHome <= T.End, "the crane: wind-up, drop, contact, hit-stop, rebound, settle, in order")
+	check(swing.Slew <= T.Drop, "the boom faces the strike before the ball drops")
 	check(swing.WindUp >= 0.15 and swing.WindUp <= 0.35, "the crane's anticipation lasts 0.15-0.35 s")
-	check(swing.Fly >= 0.05 and swing.Fly <= 0.1 and swing.Swing <= 0.1, "the crane's strike is fast: 0.05-0.1 s")
+	check(swing.Drop >= 0.06 and swing.Drop <= 0.2, "the crane's drop is fast")
 	check(swing.HitStop >= 0.04 and swing.HitStop <= 0.08, "the crane's hit-stop lasts 40-80 ms")
 	check(swing.Squash > 0 and swing.Squash <= 0.1, "the ball squashes at most 10% at contact")
-	check(swing.SlewBack >= 0.2 and swing.SlewBack <= 0.4 and swing.Recoil >= 0.2 and swing.Recoil <= 0.4, "the crane's recoil settles over 0.2-0.4 s")
-	check(swing.SwingPower > 1 and swing.WindPower > 1, "the crane accelerates into the hit (custom curves, not linear)")
-	check(swing.SlewBounces > 0, "the boom overshoots on its way back")
-	check(swing.WindRoom > 0 and swing.WindRoom <= 1, "the wind-up never swings further back than the room behind the ball")
-	check(near(Motion.SwingAngle(swing, 0, 20), 0) and near(Motion.SwingAngle(swing, T.Top, 20), -math.rad(20 * swing.WindRoom))
-		and near(Motion.SwingAngle(swing, T.Release, 20), math.rad(swing.ReleaseAngle)), "the pendulum: rest, pulled back, let go past the bottom")
+	check(swing.SlewBack >= 0.2 and swing.SlewBack <= 0.4 and swing.Recoil >= 0.2 and swing.Recoil <= 0.4, "the crane's recoil lasts 0.2-0.4 s")
+	check(swing.WindPower > 1 and swing.SlewPower > 1, "the crane's wind-up and turn ease in and out (custom curves, not linear)")
+	check(swing.SlewBounces > 0 and swing.Bounce > 0 and swing.SettleSwings > 0, "the boom and the ball overshoot on their way back")
+	-- the pendulum: rest, swung back, a breath, the drop fastest as it meets the face, frozen, back off it, settled
+	local back, contact = math.rad(30), math.rad(4)
+	local function angle(t)
+		return Motion.PendulumAngle(swing, t, back, contact)
+	end
+	check(near(angle(0), 0) and near(angle(T.Top), -back) and near(angle(T.Drop), -back) and near(angle(T.Contact), contact, 1e-5),
+		"the pendulum: rest, swung back, held, then meets the face at its contact angle")
+	check(near(angle((T.Contact + T.Free) / 2), contact), "the ball holds still against the face through the hit-stop")
+	check(near(angle(T.Out), -back * swing.Bounce, 1e-5) and near(angle(T.End), 0), "it bounces back on its cable, then hangs at rest")
+	local h = 0.004
+	local dropSpeed = (angle(T.Contact) - angle(T.Contact - h)) / h
+	local earlySpeed = (angle(T.Drop + swing.Drop * 0.3) - angle(T.Drop + swing.Drop * 0.3 - h)) / h
+	check(dropSpeed > earlySpeed * 2 and dropSpeed > 0, "a real pendulum: slow off the top, fastest as it meets the face")
+	local leave = (angle(T.Free + h) - angle(T.Free)) / h
+	check(leave < 0 and math.abs((angle(T.Out) - angle(T.Out - h)) / h) < math.abs(leave) * 0.1, "the rebound: fastest off the face, still at its far end")
+	local overshoot = 0
+	for step = 1, 200 do
+		local at = T.Out + (T.Rest - T.Out) * step / 200
+		overshoot = math.max(overshoot, angle(at))
+	end
+	check(overshoot > 0, "the ball swings back past hanging straight before it settles (an overshoot)")
+	local continuous = true
+	for step = 1, 400 do
+		local at = T.End * step / 400
+		if math.abs(angle(at) - angle(at - T.End / 400)) > math.rad(12) then
+			continuous = false
+		end
+	end
+	check(continuous, "the cable's angle never jumps (no frame teleports the ball)")
+	check(near(Motion.SlewAngle(swing, 0, 0.2), 0) and near(Motion.SlewAngle(swing, swing.Slew, 0.2), 0.2) and near(Motion.SlewAngle(swing, T.Contact, 0.2), 0.2)
+		and near(Motion.SlewAngle(swing, T.End, 0.2), 0), "the boom turns to the strike, holds through the hit, turns back to rest")
+	-- the chain: trails as the ball sets off, whips on as it stops against the face, settles, never past ChainMax
+	local state, biggest, atHit = {}, 0, 0
+	for step = 1, math.ceil(T.End * 240) do
+		local at = step / 240
+		local bend = Motion.ChainSway(swing, state, at, angle)
+		biggest = math.max(biggest, math.abs(bend))
+		if at >= T.Contact and at < T.Contact + 0.05 then
+			atHit = math.max(atHit, bend)
+		end
+	end
+	check(biggest > 0.01 and biggest <= swing.ChainMax + 1e-9, "the chain sways link by link, never past ChainMax")
+	check(atHit > 0, "the chain whips on towards the face as the ball stops against it")
+	local again = {}
+	local b1 = Motion.ChainSway(swing, again, T.Contact + 0.02, angle)
+	local b2 = Motion.ChainSway(swing, again, 0.1, angle)
+	local fresh = Motion.ChainSway(swing, {}, 0.1, angle)
+	check(near(b2, fresh, 1e-9) and b1 ~= b2, "the chain starts again when its clock is set back (Studio's pinned frames)")
 	check(near(Rules.StrikeTimes("Swing", 1)[1], T.Contact) and near(Rules.Duration("Swing", 1), T.End), "the crane's strike lands at contact")
 
 	local stream = Config.Timings.Stream
@@ -272,19 +312,32 @@ return function(sources)
 	-- the crane's rig and the turret's pivots, tiers 1-4
 	local crane, turret = Config.Get("WreckingCrane"), Config.Get("FlamethrowerTurret")
 	check(crane.Kind == "Swing" and turret.Kind == "Stream", "the pilot: the crane swings, the turret streams")
-	for tier = 1, 4 do
+	for tier = 1, 5 do
 		local rig = crane.Rig and crane.Rig[tier]
-		check(rig ~= nil and #rig.Slew > 0 and (rig.Axis.Part ~= nil or rig.Axis.Local ~= nil), `crane tier {tier}: the parts that turn with the boom, about an axis`)
-		check(rig.Back > 0 and rig.Back <= 60, `crane tier {tier}: the room behind its ball ({rig.Back} degrees)`)
-		check(Models.Buildings.WreckingCrane[tier].Attachments.Pivot ~= nil, `crane tier {tier}: its ball hangs from a Pivot`)
+		local atts = Models.Buildings.WreckingCrane[tier].Attachments
+		check(rig ~= nil and #rig.Slew > 0 and table.find(rig.Slew, "Boom") ~= nil and #rig.Swing > 0 and table.find(rig.Swing, "Ball") ~= nil,
+			`crane tier {tier}: the boom turns, the ball swings`)
+		check(rig.Back > 0 and rig.Back <= 45 and rig.BoomRadius > 0, `crane tier {tier}: its swing back ({rig.Back} degrees) and its boom's thickness`)
+		for _, name in { "Pivot", "Ball", "SlewAxis", "BoomHeel" } do
+			check(atts[name] ~= nil, `crane tier {tier}: its {name} attachment`)
+		end
+		local cable = atts.Pivot.Position - atts.Ball.Position
+		check(cable.Y > 2 and Vector3.new(cable.X, 0, cable.Z).Magnitude < 0.05, `crane tier {tier}: the ball hangs straight under the boom's tip ({cable.Y} studs)`)
+		local reach = Vector3.new(atts.Pivot.Position.X - atts.SlewAxis.Position.X, 0, atts.Pivot.Position.Z - atts.SlewAxis.Position.Z).Magnitude
+		check(reach > 30, `crane tier {tier}: its long boom reaches {reach} studs out from its turn`)
+		if tier >= 2 then
+			check(rig.Links and rig.Links >= 4 and rig.Chain and #rig.Chain > 0 and rig.Link and #rig.Link > 0 and atts.ChainEnd ~= nil,
+				`crane tier {tier}: a chain of {rig.Links} links, swung link by link`)
+		end
 		local aim = turret.Aim[tier]
-		local axes = (if aim.Axis.Attachment then 1 else 0) + (if aim.Axis.Part then 1 else 0) + (if aim.Axis.Centre then 1 else 0)
-		check(axes == 1 and type(aim.Yaw) == "table", `turret tier {tier}: one pivot, and the parts that only turn`)
-		if aim.Axis.Attachment then
-			check(Models.Buildings.FlamethrowerTurret[tier].Attachments[aim.Axis.Attachment] ~= nil, `turret tier {tier}: its pivot {aim.Axis.Attachment} exists`)
+		if tier <= 4 then
+			local axes = (if aim.Axis.Attachment then 1 else 0) + (if aim.Axis.Part then 1 else 0) + (if aim.Axis.Centre then 1 else 0)
+			check(axes == 1 and type(aim.Yaw) == "table", `turret tier {tier}: one pivot, and the parts that only turn`)
+			if aim.Axis.Attachment then
+				check(Models.Buildings.FlamethrowerTurret[tier].Attachments[aim.Axis.Attachment] ~= nil, `turret tier {tier}: its pivot {aim.Axis.Attachment} exists`)
+			end
 		end
 	end
-	check(swing.PhantomBack > 0 and swing.PhantomChain > 0, "a dark tower's ball hangs on its own chain, with room to swing")
 	check(Config.Particles.Splash ~= nil and table.find(Config.Impacts.Stream, "Splash") ~= nil, "the fire splashes on the block")
 	check(Config.Particles.FireHead ~= nil and Config.Particles.FireHead.Rate > 0, "the fire's front leaves flames along its way")
 
@@ -300,7 +353,8 @@ return function(sources)
 		paths[entry.Path] = true
 	end
 	for path, range in { ["Swing.WindUp"] = { 0.15, 0.35 }, ["Stream.Charge"] = { 0.15, 0.35 }, ["Swing.HitStop"] = { 0.04, 0.08 },
-		["Stream.HitStop"] = { 0.04, 0.08 }, ["Swing.SlewBack"] = { 0.2, 0.4 }, ["Stream.Settle"] = { 0.2, 0.4 }, ["Swing.Squash"] = { 0, 0.1 } } do
+		["Stream.HitStop"] = { 0.04, 0.08 }, ["Swing.SlewBack"] = { 0.2, 0.4 }, ["Swing.Recoil"] = { 0.2, 0.4 }, ["Stream.Settle"] = { 0.2, 0.4 },
+		["Swing.Squash"] = { 0, 0.1 } } do
 		for _, entry in Config.Tunables do
 			if entry.Path == path then
 				check(entry.Min >= range[1] - 1e-9 and entry.Max <= range[2] + 1e-9, `the Lab can't push {path} outside {range[1]}-{range[2]}`)

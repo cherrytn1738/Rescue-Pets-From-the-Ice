@@ -12,14 +12,13 @@ Curves (s from 0 to 1; each starts at 0 and ends at 1 unless it says otherwise):
                                they die away); ends exactly at 1
   Wobble(s, bounces, decay)    1 to 0 the same way: a kick that swings past rest and settles (ends exactly at 0)
 
-The crane: SwingTimes(m) when each phase of a swing starts (seconds at speed 1): Top (the wind-up's top), Drop (the drop
-starts: the whoosh), Release (the cable lets go), Contact (the ball hits: the strike), Free (the hit-stop ends), Landed (the
-bounce reaches the snow), Gone (sunk), SlewHome (the boom back at rest), End; SwingAngle(m, t, backDegrees) the
-pendulum's angle before the release (radians, negative = pulled back: backDegrees, the room behind the ball, times
-m.WindRoom); BounceGravity(fromY, upSpeed, landY, seconds) the gravity that lands a bounce at landY exactly `seconds`
-later; Ballistic(from, to, seconds, gravity) the velocity that carries a body from `from` to `to` in `seconds` under
-`gravity` (studs/s² down), At(from, velocity, gravity, t) where it is t seconds later; Bounce(normal, out, up) the
-velocity off a face.
+The crane (a real pendulum on a rigid cable; AttackConfig.Timings.Swing): CraneTimes(m) when each phase starts (seconds
+at speed 1): Top (the wind-up's top), Drop (the drop starts: the whoosh), Contact (the ball meets the face: the strike),
+Free (the hit-stop ends), Out (the rebound's furthest point), Rest (the ball hangs still again), SlewOut (the boom starts
+back), SlewHome (the boom at rest), End. PendulumAngle(m, t, back, contact) the cable's angle (radians, + towards the
+face; back: the wind-up's angle, contact: the angle at which the ball meets the face); SlewAngle(m, t, slewTo) the boom's
+turn (radians); ChainSway(m, state, t, angleAt) the chain's two bends, a damped spring each, pushed by the pendulum's
+changes of speed (state carried from frame to frame).
 
 The turret: StreamTimes(m, strikes): Fire (the stream leaves the nozzle: the whoosh and the recoil), Contact (it splashes
 on the block: the first strike), Strikes (each strike's time), Launches (when each strike's fire left the nozzle: Travel
@@ -59,53 +58,92 @@ end
 
 -- The crane -------------------------------------------------------------------------------------------------------------
 
-function AttackMotion.SwingTimes(m)
+function AttackMotion.CraneTimes(m)
 	local times = {}
 	times.Top = m.WindUp
 	times.Drop = times.Top + m.Hang
-	times.Release = times.Drop + m.Swing
-	times.Contact = times.Release + m.Fly
+	times.Contact = times.Drop + m.Drop
 	times.Free = times.Contact + m.HitStop
-	times.Landed = times.Free + m.Recoil
-	times.Gone = times.Landed + m.Sink
-	times.SlewHome = times.Free + m.SlewBack
-	times.End = math.max(times.Gone + m.Reload, times.SlewHome)
+	times.Out = times.Free + m.Recoil
+	times.Rest = times.Out + m.Settle
+	times.SlewOut = times.Free + m.SlewDelay
+	times.SlewHome = times.SlewOut + m.SlewBack
+	times.End = math.max(times.Rest, times.SlewHome)
 	return times
 end
 
--- The pendulum's angle (radians; negative: pulled back, away from the block) from the start to the release: pulled back
--- m.WindRoom of backDegrees (the room behind the ball) over the wind-up.
-function AttackMotion.SwingAngle(m, t: number, backDegrees: number): number
-	local times = AttackMotion.SwingTimes(m)
-	local back = -math.rad(backDegrees * m.WindRoom)
+-- 1 to 0, still at both ends (a swing dying away without a jolt): (1 - s)^decay (1 + decay s).
+local function dying(s: number, decay: number): number
+	s = clamp01(s)
+	return (1 - s) ^ decay * (1 + decay * s)
+end
+
+-- The cable's angle at t (radians; + swings the ball towards the face): pulled back to -back over the wind-up (InOut),
+-- a breath at the top, the drop (a pendulum's quarter swing: still at the top, fastest as it meets the face at
+-- `contact`), frozen for the hit-stop, the rebound off the face to -back x Bounce (fastest as it leaves, still at the
+-- far end), then swinging to and fro, dying away to rest.
+function AttackMotion.PendulumAngle(m, t: number, back: number, contact: number): number
+	local times = AttackMotion.CraneTimes(m)
+	local bounce = back * m.Bounce
 	if t <= times.Top then
-		return back * AttackMotion.InOut(t / math.max(m.WindUp, 1e-3), m.WindPower)
+		return -back * AttackMotion.InOut(t / math.max(m.WindUp, 1e-3), m.WindPower)
 	elseif t <= times.Drop then
-		return back
+		return -back
+	elseif t <= times.Contact then
+		local s = (t - times.Drop) / math.max(m.Drop, 1e-3)
+		return contact - (back + contact) * math.cos(math.pi / 2 * s)
+	elseif t <= times.Free then
+		return contact
+	elseif t <= times.Out then
+		local s = (t - times.Free) / math.max(m.Recoil, 1e-3)
+		return contact - (contact + bounce) * math.sin(math.pi / 2 * s)
+	elseif t < times.Rest then
+		local s = (t - times.Out) / math.max(m.Settle, 1e-3)
+		return -bounce * dying(s, m.SettleDecay) * math.cos(math.pi * m.SettleSwings * s)
 	end
-	local release = math.rad(m.ReleaseAngle)
-	return back + (release - back) * AttackMotion.In((t - times.Drop) / math.max(m.Swing, 1e-3), m.SwingPower)
+	return 0
 end
 
--- The gravity (studs/s², down) under which a body leaving fromY at upSpeed (studs/s, up) is at landY `seconds` later; at
--- least minimum (a landing higher than it can reach falls a little short instead).
-function AttackMotion.BounceGravity(fromY: number, upSpeed: number, landY: number, seconds: number, minimum: number?): number
-	seconds = math.max(seconds, 1e-3)
-	return math.max(2 * (fromY - landY + upSpeed * seconds) / (seconds * seconds), minimum or 30)
+-- The boom's turn at t (radians): to face the strike (InOut), held through the hit, back past rest and settling.
+function AttackMotion.SlewAngle(m, t: number, slewTo: number): number
+	local times = AttackMotion.CraneTimes(m)
+	if t < m.Slew then
+		return slewTo * AttackMotion.InOut(t / math.max(m.Slew, 1e-3), m.SlewPower)
+	elseif t < times.SlewOut then
+		return slewTo
+	elseif t < times.SlewHome then
+		return slewTo * (1 - AttackMotion.Settle((t - times.SlewOut) / math.max(m.SlewBack, 1e-3), m.SlewBounces, m.SlewDecay))
+	end
+	return 0
 end
 
-function AttackMotion.Ballistic(from: Vector3, to: Vector3, seconds: number, gravity: number): Vector3
-	seconds = math.max(seconds, 1e-3)
-	return (to - from) / seconds + Vector3.new(0, 0.5 * gravity * seconds, 0)
-end
-
-function AttackMotion.At(from: Vector3, velocity: Vector3, gravity: number, t: number): Vector3
-	return from + velocity * t - Vector3.new(0, 0.5 * gravity * t * t, 0)
-end
-
--- Off a face with this outward normal: `out` studs/s straight out of it, `up` studs/s up.
-function AttackMotion.Bounce(normal: Vector3, out: number, up: number): Vector3
-	return normal * out + Vector3.new(0, up, 0)
+-- The chain's sway (tiers 2-5): its first two bends along it (sin(pi s) and sin(2 pi s), s from its top to the ball),
+-- each a damped spring (ChainFreq Hz, the second 2.3 times faster; ChainDamping) pushed the other way by every change of
+-- the pendulum's speed (ChainSway): it trails as the ball sets off and whips on when the ball stops against the face.
+-- state = { t, w, y1, v1, y2, v2 } (start it at {}), stepped in 1/240 s to t (angleAt(t): the cable's angle then);
+-- returns the two bends (radians: each x the chain's length is its middle's offset, at most ChainMax).
+local CHAIN_STEP = 1 / 240
+function AttackMotion.ChainSway(m, state, t: number, angleAt: (number) -> number): (number, number)
+	if state.t == nil or t < state.t then
+		state.t, state.w, state.y1, state.v1, state.y2, state.v2 = 0, 0, 0, 0, 0, 0 -- (a clock set back: from the start)
+	end
+	local w1 = 2 * math.pi * m.ChainFreq
+	local w2 = w1 * 2.3
+	local zeta = m.ChainDamping
+	local steps = 0
+	while state.t + CHAIN_STEP <= t and steps < 2400 do
+		steps += 1
+		local t1 = state.t + CHAIN_STEP
+		local w = (angleAt(t1) - angleAt(state.t)) / CHAIN_STEP
+		local kick = (w - state.w) * m.ChainSway
+		state.v1 += (-w1 * w1 * state.y1 - 2 * zeta * w1 * state.v1) * CHAIN_STEP - kick
+		state.y1 += state.v1 * CHAIN_STEP
+		state.v2 += (-w2 * w2 * state.y2 - 2 * zeta * w2 * state.v2) * CHAIN_STEP - kick * 0.35
+		state.y2 += state.v2 * CHAIN_STEP
+		state.w, state.t = w, t1
+	end
+	local limit = m.ChainMax
+	return math.clamp(state.y1, -limit, limit), math.clamp(state.y2, -limit * 0.4, limit * 0.4)
 end
 
 -- The turret ------------------------------------------------------------------------------------------------------------

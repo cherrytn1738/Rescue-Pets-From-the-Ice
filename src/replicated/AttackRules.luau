@@ -52,7 +52,7 @@ function AttackRules.StrikeTimes(kind: string, strikes: number): { number }
 		elseif kind == "Drill" then
 			at = t.Burrow + t.Rise + t.Grind * (index - 0.5) / strikes
 		elseif kind == "Swing" then
-			at = AttackMotion.SwingTimes(t).Contact
+			at = AttackMotion.CraneTimes(t).Contact
 		elseif kind == "Glow" then
 			at = t.Aim + t.Rise
 		elseif kind == "Stream" then
@@ -74,7 +74,7 @@ function AttackRules.Duration(kind: string, strikes: number): number
 	elseif kind == "Drill" then
 		return t.Burrow + t.Rise + t.Grind + t.Sink
 	elseif kind == "Swing" then
-		return AttackMotion.SwingTimes(t).End
+		return AttackMotion.CraneTimes(t).End
 	elseif kind == "Glow" then
 		return t.Aim + t.Rise + t.Hold + t.Fade
 	elseif kind == "Stream" then

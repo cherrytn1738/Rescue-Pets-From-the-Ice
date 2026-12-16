@@ -10,9 +10,10 @@ detail": "How each building attacks"; AttackConfig, AttackRules). Visuals only: 
    5) and a greybox stand-in build their own pieces at tower scale in the attack's colour (a spiked iron ball, a dark
    spike, a dark drill). Glow, Stream, Arc and Beam send light, fire, lava or sunlight.
  - The weighty pilot (the Wrecking Crane and the Flamethrower Turret; AttackConfig.Timings.Swing and .Stream, AttackMotion):
-   rigid parts only turn about a real pivot and keep their size. The crane's boom turns to face the strike, its ball is
-   pulled back on its rigid cable, drops through the bottom of its swing and lets go, flies to the face, holds there
-   squashed (the hit-stop), bounces off into the snow and sinks; a new ball fades in on the hook and swings to rest. The
+   rigid parts only turn about a real pivot and keep their size. The crane's long boom reaches over the block: it turns
+   to face the strike while its ball swings back on its rigid cable, the ball drops into the face as a pendulum, holds
+   there squashed (the hit-stop), bounces back on its cable, overshoots and settles, and the boom turns back; its chain
+   (tiers 2-5) swings link by link. On your own plot the boom fades while it would hide the block from your camera. The
    turret turns and lifts its gun about its pivot, the muzzle dips (the charge), kicks up as it fires, and a stream of
    fire travels to the block, splashes, pulses and is cut; the gun settles and turns back. Each: the whoosh as the strike
    starts, the impact at contact, a white glint. Studio: FireNow(id), SetTimeScale(scale) (the Swing Lab).
@@ -66,6 +67,7 @@ local flashPool = {}
 local markLists = {} -- [view] = { mark }
 local markPool = {}
 local strikeCounts = {} -- (Studio: strikes shown per building, StudioAttackStrikes)
+local craneRecords = {} -- [record] = true: every crane's (your own fades its boom out of your camera's way)
 local timeScale = 1 -- (Studio: the Swing Lab's slow motion for the attacks, SetTimeScale)
 
 local folder = Instance.new("Folder")
@@ -528,14 +530,7 @@ local function buildPieces(kind: string, look, k: number): ({ any }, Vector3, nu
 		builtPiece(pieces, "Tip", nil, Vector3.new(0.75, 0.75, 0.75) * k, CFrame.new(0, 2.65 * k, 0) * CFrame.Angles(math.rad(45), 0, math.rad(45)), COLOURS.Stone, metal)
 		return pieces, Vector3.new(0, 3.15 * k, 0), 1.2 * k
 	end
-	-- Swing: a spiked iron ball, a glowing band round it
-	builtPiece(pieces, "Ball", Enum.PartType.Ball, Vector3.one * 2.6 * k, CFrame.identity, iron, metal)
-	builtPiece(pieces, "Band", Enum.PartType.Cylinder, Vector3.new(0.35, 2.75, 2.75) * k, CFrame.Angles(0, 0, math.rad(90)), accent, neon)
-	for _, axis in { CFrame.identity, CFrame.Angles(math.pi, 0, 0), CFrame.Angles(0, 0, math.rad(90)), CFrame.Angles(0, 0, math.rad(-90)),
-		CFrame.Angles(math.rad(90), 0, 0), CFrame.Angles(math.rad(-90), 0, 0) } do
-		builtPiece(pieces, "BallSpike", nil, Vector3.new(0.45, 1.1, 0.45) * k, axis * CFrame.new(0, 1.55 * k, 0) * CFrame.Angles(0, math.rad(45), 0), COLOURS.Stone, metal)
-	end
-	return pieces, Vector3.new(0, 1.3 * k, 0), 1.3 * k
+	return pieces, Vector3.zero, k -- (the crane swings its own ball: craneRig)
 end
 
 -- The record ---------------------------------------------------------------------------------------------------------
@@ -644,6 +639,8 @@ end
 
 -- Actors: one attack in flight --------------------------------------------------------------------------------------------
 
+local craneShow -- (the crane's originals or copies shown: The crane, below)
+
 local function strike(actor, index: number)
 	local rec = actor.rec
 	local now = os.clock()
@@ -699,8 +696,9 @@ local function finish(actor)
 		unsquash(actor.set)
 		showOriginals(rec, actor.set.pieces, true)
 	end
-	if actor.crane and actor.crane.rig then
-		showOriginals(rec, actor.crane.rig.pieces, true)
+	if actor.crane then
+		unsquash({ pieces = actor.crane.rig.swing })
+		craneShow(rec, actor.crane.rig, false)
 	end
 	if actor.turret and actor.turret.rig then
 		showOriginals(rec, actor.turret.rig.pieces, true)
@@ -796,8 +794,8 @@ end
 
 -- The weighty pilot: the Wrecking Crane and the Flamethrower Turret ------------------------------------------------------
 -- (AttackConfig.Timings.Swing and .Stream, AttackMotion; BUILDING_ATTACKS_REPORT.md, "Redo".) Rigid parts only turn about
--- a real pivot and keep their size (but the ball's squash at contact, at most 10%). What can't reach the block from its
--- pad sends something that travels: the crane lets its ball go at the bottom of its swing, the turret fires a stream.
+-- a real pivot and keep their size (but the ball's squash at contact, at most 10%). The crane's long boom brings its
+-- ball to the face on its cable; the turret, which can't reach, fires a stream.
 -- Anticipation, a fast strike, a hit-stop at contact (its length kept in real time), a recoil that overshoots and
 -- settles; the whoosh as the strike starts, the impact at contact (strike).
 
@@ -818,14 +816,6 @@ end
 local function place(part: BasePart, frame: CFrame)
 	table.insert(moveParts, part)
 	table.insert(moveFrames, frame)
-end
-
-local function setFade(pieces, value: number)
-	for _, piece in pieces do
-		if piece.copy.LocalTransparencyModifier ~= value then
-			piece.copy.LocalTransparencyModifier = value
-		end
-	end
 end
 
 -- The pieces at `frame`, squashed by q (0..0.1) against the face at `point`: q shorter along the face's normal, half that
@@ -871,171 +861,208 @@ local function playCue(actor, cue: string?, db: number?, speed: number, point: V
 	Audio.Play(cue, { Volume = volume, Speed = speed })
 end
 
-local groundParams = RaycastParams.new()
-groundParams.FilterType = Enum.RaycastFilterType.Exclude
-groundParams.RespectCanCollide = true
-
--- The ground's height under a point (the snow, the mound), or fallback.
-local function groundBelow(at: Vector3, fallback: number): number
-	local skip = { folder }
-	for _, other in Players:GetPlayers() do
-		if other.Character then
-			table.insert(skip, other.Character)
-		end
-	end
-	groundParams.FilterDescendantsInstances = skip
-	local hit = Workspace:Raycast(at + UP * 12, -UP * 60, groundParams)
-	return if hit then hit.Position.Y else fallback
-end
-
 -- The crane ---------------------------------------------------------------------------------------------------------------
+-- (AttackConfig Rig.) Its long boom reaches out over the block, so the ball hits the face still on its cable. The boom
+-- and its superstructure (Slew) turn about the vertical through the SlewAxis attachment to face the strike; the ball, its
+-- upgrades' balls and a rope (Swing) swing rigidly on the cable about the Pivot attachment (the boom's tip), a pendulum
+-- (AttackMotion.PendulumAngle); the chain (tiers 2-5) swings link by link (copies of its first link along the cable,
+-- AttackMotion.ChainSway), its meshes hidden meanwhile. The originals show at rest, the copies while it attacks. On your
+-- own plot the boom, rope and chain fade while they would hide the block from your camera.
 
--- The parts that turn with the boom (copies), tiers 1-4.
-local function slewSet(rec)
-	if rec.rig ~= nil then
-		return rec.rig or nil
+-- The station's rig: the copies, the chain's meshes and the attachments; nil for a stand-in (no rig, no attack).
+local function craneRig(rec)
+	if rec.crane ~= nil then
+		return rec.crane or nil
 	end
-	local rig = rec.spec.Rig and rec.spec.Rig[rec.tier]
-	local set = false
-	if rig and rec.station.real then
-		local found = findParts(rec.station, rig.Slew)
-		if #found > 0 then
-			set = { pieces = copyPieces(found), spec = rig }
+	local station, spec = rec.station, rec.spec.Rig and rec.spec.Rig[rec.tier]
+	local rig = false
+	local pivot, ball, axis = workPoint(station, "Pivot"), workPoint(station, "Ball"), workPoint(station, "SlewAxis")
+	if spec and station.real and pivot and ball and axis then
+		local swing = findParts(station, spec.Swing)
+		if #swing > 0 then
+			rig = { spec = spec, slew = copyPieces(findParts(station, spec.Slew)), swing = copyPieces(swing), links = {}, chain = {},
+				pivot = pivot, ball = ball, axis = axis, chainEnd = workPoint(station, "ChainEnd"), heel = workPoint(station, "BoomHeel") }
+			for _, piece in rig.swing do
+				piece.rope = string.match(piece.orig.Name, "Cable$") ~= nil -- (a rope: never squashed; fades with the boom)
+			end
+			if spec.Links and rig.chainEnd then
+				for _, item in findParts(station, spec.Chain or {}) do
+					if not item.upgrade then
+						table.insert(rig.chain, item.orig)
+					end
+				end
+				for _, item in findParts(station, spec.Link or {}) do
+					if not item.upgrade then
+						for index = 0, spec.Links - 1 do
+							local piece = copyPieces({ item })[1]
+							piece.orig, piece.index, piece.rot0 = nil, index, item.orig.CFrame.Rotation
+							table.insert(rig.links, piece)
+						end
+					end
+				end
+			end
 		end
 	end
-	rec.rig = set
-	return set or nil
+	rec.crane = rig
+	return rig or nil
 end
 
--- A point on the vertical the boom turns about.
-local function slewAxis(rec, rig): Vector3?
-	local axis = rig.spec.Axis or {}
+local function setLtm(part: BasePart, value: number)
+	if part.LocalTransparencyModifier ~= value then
+		part.LocalTransparencyModifier = value
+	end
+end
+
+-- Which shows, the originals (at rest) or the copies (attacking), each faded by the record's occlusion where it fades.
+function craneShow(rec, rig, attacking: boolean)
 	local station = rec.station
-	if axis.Local then
-		local scale = if station.inst:IsA("Model") then (station.inst :: Model):GetScale() else 1
-		return station.part.CFrame:PointToWorldSpace(axis.Local * scale)
+	local fade = rec.occlusion or 0
+	local function show(piece, faded: number)
+		local hidden = station.hidden or (piece.upgrade and station.upgradesHidden)
+		setLtm(piece.orig, if hidden or attacking then 1 else faded)
+		setLtm(piece.copy, if attacking and not hidden then faded else 1)
 	end
-	for _, item in (axis.Part and findParts(station, { axis.Part })) or {} do
-		if not item.upgrade then
-			return item.orig.Position
-		end
+	for _, piece in rig.slew do
+		show(piece, fade)
 	end
-	return nil
+	for _, piece in rig.swing do
+		show(piece, if piece.rope then fade else 0)
+	end
+	for _, part in rig.chain do
+		setLtm(part, if station.hidden or attacking then 1 else fade)
+	end
+	for _, piece in rig.links do
+		setLtm(piece.copy, if attacking and not station.hidden then fade else 1)
+	end
 end
 
--- The boom's turn at t (radians): to face the strike (InOut), held through the hit, back past rest and settling.
-local function slewAt(c, t: number): number
-	if c.slewTo == 0 then
+-- The rig's frame at boom turn phi and cable angle theta: turned about the slew axis, swung about the pivot.
+local function craneFrame(c, phi: number, theta: number): CFrame
+	local swung = CFrame.new(c.pivot0) * CFrame.fromAxisAngle(c.swingAxis0, theta) * CFrame.new(-c.pivot0)
+	return aboutVertical(c.axisPoint, phi) * swung
+end
+
+-- The cable angle at which the ball (its reach towards the face, c.reach) meets the face ContactDepth in, the boom turned
+-- phi: v_n cos(theta) + v_up sin(theta) = what's left (the swing axis is up x the face's normal at the strike); nil if it
+-- can't reach. The root nearest hanging straight.
+local function contactAngle(c, phi: number): number?
+	local turn = CFrame.Angles(0, phi, 0)
+	local pivot = c.axisPoint + turn:VectorToWorldSpace(c.pivot0 - c.axisPoint)
+	local v = turn:VectorToWorldSpace(c.ball0 - c.pivot0)
+	local n = c.normal
+	local a, b = v:Dot(n), v:Dot(UP)
+	local rhs = c.reach * (1 - c.m.ContactDepth) - n:Dot(pivot - c.facePoint)
+	local radius = math.sqrt(a * a + b * b)
+	if radius < 1e-4 or math.abs(rhs) > radius then
+		return nil
+	end
+	local base, spread = math.atan2(b, a), math.acos(rhs / radius)
+	local best = nil
+	for _, root in { base + spread, base - spread } do
+		root = (root + math.pi) % (2 * math.pi) - math.pi
+		if not best or math.abs(root) < math.abs(best) then
+			best = root
+		end
+	end
+	return best
+end
+
+-- The boom's turn that brings the ball, hanging straight, to `distance` from the face: the distance of the turned ball
+-- is c + a cos(phi) + b sin(phi) (a turn about the vertical); the root nearest rest, at most SlewMax.
+local function slewToFace(c, distance: number): number
+	local n, v = c.normal, c.ball0 - c.axisPoint
+	local a = n.X * v.X + n.Z * v.Z
+	local b = n.X * v.Z - n.Z * v.X
+	local rest = n:Dot(c.axisPoint - c.facePoint) + n.Y * v.Y
+	local radius = math.sqrt(a * a + b * b)
+	local limit = math.rad(c.m.SlewMax)
+	if radius < 1e-4 then
 		return 0
 	end
-	local m, times = c.m, c.T
-	if t < times.Free then
-		return c.slewTo * AttackMotion.InOut(t / math.max(m.Slew, 1e-3), m.SlewPower)
-	elseif t < times.Free + m.SlewBack then
-		return c.slewTo * (1 - AttackMotion.Settle((t - times.Free) / m.SlewBack, m.SlewBounces, m.SlewDecay))
+	local base = math.atan2(b, a)
+	local phi
+	if math.abs(distance - rest) > radius then
+		phi = base + math.pi -- (it can't get that close: as close as it can)
+	else
+		local spread = math.acos((distance - rest) / radius)
+		for _, root in { base + spread, base - spread } do
+			root = (root + math.pi) % (2 * math.pi) - math.pi
+			if not phi or math.abs(root) < math.abs(phi) then
+				phi = root
+			end
+		end
 	end
-	return 0
+	phi = (phi + math.pi) % (2 * math.pi) - math.pi
+	return math.clamp(phi, -limit, limit)
 end
 
--- The ball's frame hanging on its rigid cable, swung theta (radians, + towards the strike) in the strike's plane, the boom
--- turned phi.
-local function craneHung(c, phi: number, theta: number): CFrame
-	local hung = CFrame.new(c.hang) * CFrame.fromAxisAngle(c.axisRest, theta) * CFrame.new(c.centre - c.hang) * c.rot
-	return if phi ~= 0 then aboutVertical(c.axisPoint, phi) * hung else hung
+-- How far the ball's shown parts reach from its centre along `dir` (their boxes).
+local function reachAlong(pieces, centre: Vector3, dir: Vector3): number
+	local reach = 0
+	for _, piece in pieces do
+		if not piece.rope then
+			local cf, half = piece.orig.CFrame, piece.orig.Size / 2
+			local extent = math.abs(dir:Dot(cf.RightVector)) * half.X + math.abs(dir:Dot(cf.UpVector)) * half.Y + math.abs(dir:Dot(cf.LookVector)) * half.Z
+			reach = math.max(reach, dir:Dot(cf.Position - centre) + extent)
+		end
+	end
+	return reach
 end
 
 local function launchCrane(rec, view, actor): boolean
-	local station, spec = rec.station, rec.spec
+	local rig = craneRig(rec)
+	if not rig then
+		return false
+	end
 	local m = table.clone(TIMINGS.Swing)
-	local set = flyingSet(rec, "A")
-	if not set then
-		return false
-	end
-	local rot = station.part.CFrame.Rotation
-	local hang, centre, back
-	if set.copies then
-		-- the station's own ball, hanging from its Pivot (the boom's tip) with its centre at Work
-		local pivot = workPoint(station, "Pivot")
-		if not pivot then
-			return false
+	local axisPoint, pivot0, ball0 = rig.axis.WorldPosition, rig.pivot.WorldPosition, rig.ball.WorldPosition
+	-- the face: the side whose outward normal best faces the hanging ball
+	local blockCF, size = view.block.CFrame, view.block.Size
+	local fromBlock = ball0 - blockCF.Position
+	local normal, half, best
+	for _, side in { { blockCF.RightVector, size.X / 2 }, { -blockCF.RightVector, size.X / 2 }, { blockCF.LookVector, size.Z / 2 },
+		{ -blockCF.LookVector, size.Z / 2 } } do
+		local along = side[1]:Dot(fromBlock)
+		if not best or along > best then
+			best, normal, half = along, side[1], side[2]
 		end
-		hang, centre = pivot.WorldPosition, set.work.WorldPosition
-		local rig = spec.Rig and spec.Rig[rec.tier]
-		back = if rig and rig.Back then rig.Back else m.PhantomBack
-	else
-		-- a dark tower's (a stand-in's) spiked ball on a glowing chain under its Work point
-		hang = set.work.WorldPosition
-		centre = hang - UP * m.PhantomChain * actor.scale
-		back = m.PhantomBack
 	end
-	local length = (hang - centre).Magnitude
-	if length < 0.3 then
-		return false
+	for _, piece in rig.slew do
+		piece.rest = piece.orig.CFrame
 	end
-	local radius
-	if set.copies then
-		local low, high = restLayout(set, CFrame.new(centre) * rot)
-		radius = math.max(high.X - low.X, high.Z - low.Z) / 2
-	else
-		radius = set.radius
+	for _, piece in rig.swing do
+		piece.rest = piece.orig.CFrame
+		piece.offset = piece.rest
 	end
-	local point, normal, across = aimAt(rec, view, centre, actor.soft)
-	actor.normal, actor.across, actor.point, actor.from = normal, across, point, centre
-	actor.points = { point }
-	local contact = point + normal * radius * (1 - m.ContactDepth)
-	-- the boom turns about its own vertical to face the strike (at most SlewMax)
-	local rig = slewSet(rec)
-	local axisPoint = rig and slewAxis(rec, rig)
-	local slewTo = 0
-	if rig and axisPoint then
-		local from, to = flat(hang - axisPoint), flat(contact - axisPoint)
-		if from and to then
-			local limit = math.rad(m.SlewMax)
-			slewTo = math.clamp(signedYaw(from, to), -limit, limit)
-		end
-		for _, piece in rig.pieces do
-			piece.rest = piece.orig.CFrame
-		end
-		showOriginals(rec, rig.pieces, false)
-	else
-		rig, axisPoint = nil, hang
-	end
-	-- the pendulum swings in the plane towards the strike, as seen from the boom once turned
-	local dir = flat(contact - aboutVertical(axisPoint, slewTo) * hang) or flat(contact - hang) or flat(-rot.LookVector) or Vector3.zAxis
-	local dirRest = CFrame.Angles(0, -slewTo, 0):VectorToWorldSpace(dir)
-	local times = AttackMotion.SwingTimes(m)
 	local c = {
-		m = m, T = times, set = set, rig = rig, axisPoint = axisPoint, slewTo = slewTo, hang = hang, centre = centre, rot = rot,
-		radius = radius, length = length, back = back, axisRest = dirRest:Cross(UP).Unit, contact = contact, trail = {},
-		rope = rot:VectorToObjectSpace(UP), -- (from the ball up its cable, in the ball's own frame)
+		m = m, T = AttackMotion.CraneTimes(m), rig = rig, axisPoint = axisPoint, pivot0 = pivot0, ball0 = ball0, normal = normal,
+		facePoint = blockCF.Position + normal * half, reach = reachAlong(rig.swing, ball0, -normal), trail = {}, chainState = {},
 	}
-	-- the release: where the cable lets go, and the flight from there to the face
-	local phi = slewAt(c, times.Release)
-	local releaseCF = craneHung(c, phi, AttackMotion.SwingAngle(m, times.Release, back))
-	local velocity = AttackMotion.Ballistic(releaseCF.Position, contact, m.Fly, m.FlyGravity)
-	local ropeDir = (aboutVertical(axisPoint, phi) * hang - releaseCF.Position).Unit
-	c.releaseCF, c.velocity = releaseCF, velocity
-	c.trailTurn = rotationBetween(ropeDir, -velocity.Unit) -- (its rope swings round to trail behind it)
-	c.contactCF = CFrame.new(contact) * c.trailTurn * releaseCF.Rotation
-	-- the bounce off the face, landing in the snow exactly Recoil seconds later, tumbling
-	local k = math.sqrt(math.max(actor.scale, 0.3))
-	c.bounce = AttackMotion.Bounce(normal, m.BounceOut * k, m.BounceUp * k)
-	local landAt = contact + Vector3.new(c.bounce.X, 0, c.bounce.Z) * m.Recoil
-	c.landY = groundBelow(landAt, station.part.Position.Y) + radius * 0.55
-	c.bounceGravity = AttackMotion.BounceGravity(contact.Y, c.bounce.Y, c.landY, m.Recoil)
-	local spin = normal:Cross(UP)
-	c.spinAxis = if spin.Magnitude > 1e-3 then spin.Unit else Vector3.xAxis
-	c.landCF = CFrame.new(AttackMotion.At(contact, c.bounce, c.bounceGravity, m.Recoil)) * CFrame.fromAxisAngle(c.spinAxis, m.BounceSpin * m.Recoil)
-		* c.contactCF.Rotation
-	actor.set = set
-	actor.crane = c
-	actor.holds = { { times.Contact, times.Free } }
-	showOriginals(rec, set.pieces, false)
-	if not set.copies then
-		setFade(set.pieces, 1) -- (the phantom fades in)
+	c.radius = c.reach
+	-- the boom turns until the ball, hanging straight, is Gap from the face; it swings in the face's normal
+	c.slewTo = slewToFace(c, c.reach + m.Gap)
+	c.swingAxis0 = CFrame.Angles(0, -c.slewTo, 0):VectorToWorldSpace(UP:Cross(normal).Unit)
+	local back = math.rad((rig.spec.Back or 30) * m.WindRoom) * (if actor.soft then RULES.Soft.Scale else 1)
+	c.back = back
+	c.contact = contactAngle(c, c.slewTo) or math.min(back, math.rad(20))
+	-- where it meets the face (kept inside the face)
+	local ballAt = craneFrame(c, c.slewTo, c.contact) * ball0
+	local onFace = blockCF:PointToObjectSpace(ballAt - normal * normal:Dot(ballAt - c.facePoint))
+	local margin = 0.6
+	onFace = Vector3.new(math.clamp(onFace.X, -size.X / 2 + margin, size.X / 2 - margin), math.clamp(onFace.Y, -size.Y / 2 + margin, size.Y / 2 - margin),
+		math.clamp(onFace.Z, -size.Z / 2 + margin, size.Z / 2 - margin))
+	local point = blockCF:PointToWorldSpace(onFace)
+	point += normal * normal:Dot(c.facePoint - point)
+	actor.normal, actor.across, actor.point, actor.from = normal, UP:Cross(normal).Unit, point, ball0
+	actor.points = { point }
+	-- the chain: from the pivot down to its end on the ball
+	if #rig.links > 0 then
+		c.end0 = rig.chainEnd.WorldPosition
+		c.chainDir0 = (c.end0 - pivot0).Unit
 	end
-	local beams = beamsFor(rec)
-	actor.beams = if set.copies or not beams.line then {} else { beams.line }
+	actor.crane = c
+	actor.holds = { { c.T.Contact, c.T.Free } }
+	craneShow(rec, rig, true)
 	return true
 end
 
@@ -1090,119 +1117,164 @@ local function smearStep(actor, c, t: number, position: Vector3?)
 	end
 end
 
--- A puff of snow where the ball lands (your own plot, full effects).
-local function landPuff(actor, position: Vector3)
-	if actor.mode ~= "Full" then
-		return
+-- The boom's turn and the cable's angle at t (hurrying home from where they were once aborting). After the hit the
+-- ball never swings deeper into the face than it did at contact (a soft limit as the boom turns away).
+local function craneAngles(actor, t: number): (number, number)
+	local c = actor.crane
+	local from = actor.abortFrom
+	if from and t >= from.t then
+		local s = smooth((t - from.t) / 0.25)
+		return from.phi * (1 - s), from.theta * (1 - s)
 	end
-	local impact = impactEmitters(actor.rec)
-	for _, item in impact.emitters do
-		if item.spec == AttackConfig.Particles.Puff then
-			(item.emitter.Parent :: Attachment).CFrame = upFrame(position, UP)
-			sized(item.emitter, item.spec, actor.scale)
-			item.emitter:Emit(2)
+	local phi = AttackMotion.SlewAngle(c.m, t, c.slewTo)
+	local theta = AttackMotion.PendulumAngle(c.m, t, c.back, c.contact)
+	if t > c.T.Free and theta > 0 then
+		local limit = (contactAngle(c, phi) or math.huge) * 0.9
+		local knee = limit * 0.6
+		if theta > knee and limit > knee then
+			theta = knee + (limit - knee) * math.tanh((theta - knee) / (limit - knee))
 		end
 	end
+	return phi, theta
 end
 
 local function poseCrane(actor, t: number)
 	local rec, c = actor.rec, actor.crane
-	local m, times, set = c.m, c.T, c.set
+	local m, times, rig = c.m, c.T, c.rig
 	if actor.aborting and not actor.abortFrom then
-		actor.abortFrom = { t = t, phi = slewAt(c, t), theta = c.theta or 0 }
+		local phi, theta = craneAngles(actor, t)
+		actor.abortFrom = { t = t, phi = phi, theta = theta }
 	end
-	local phi
-	local ballCF, fade, squash = nil, 0, 0
-	local smearAt = nil
 	if actor.abortFrom then
-		-- hurrying home: the boom and a hanging ball back to rest, a flying one fading where it is
-		local s = smooth((t - actor.abortFrom.t) / 0.25)
-		if s >= 1 then
+		if t - actor.abortFrom.t >= 0.25 then
 			return false
 		end
-		phi = actor.abortFrom.phi * (1 - s)
-		if c.released then
-			ballCF, fade = c.lastCF, s
-		else
-			ballCF = craneHung(c, phi, actor.abortFrom.theta * (1 - s))
-			fade = if set.copies then 0 else s
+	elseif t >= times.End then
+		return false
+	end
+	local phi, theta = craneAngles(actor, t)
+	c.phiNow, c.thetaNow = phi, theta
+	local frame = craneFrame(c, phi, theta)
+	local turn = aboutVertical(c.axisPoint, phi)
+	-- the boom and its superstructure
+	for _, piece in rig.slew do
+		place(piece.copy, turn * piece.rest)
+	end
+	-- the ball (squashed against the face through the hit-stop, back to round as it leaves) and its rope
+	local squash = 0
+	if not actor.abortFrom and t >= times.Contact then
+		squash = if t < times.Free then m.Squash else m.Squash * (1 - AttackMotion.Out((t - times.Free) / 0.06, 2))
+	end
+	local ball, rope = {}, {}
+	for _, piece in rig.swing do
+		table.insert(if piece.rope then rope else ball, piece)
+	end
+	placeSquashed({ pieces = ball }, frame, actor.point, actor.normal, squash)
+	for _, piece in rope do
+		place(piece.copy, frame * piece.rest)
+	end
+	local ballAt = frame * c.ball0
+	c.ballNow = ballAt
+	-- the chain, link by link: from the pivot (turned with the boom) to its end on the swung ball, bent by its sway
+	if #rig.links > 0 then
+		local top = turn * c.pivot0
+		local bottom = frame * c.end0
+		local d = bottom - top
+		local length = d.Magnitude
+		local bend1, bend2 = 0, 0
+		if not actor.abortFrom then
+			bend1, bend2 = AttackMotion.ChainSway(m, c.chainState, t, function(at)
+				local _, angle = craneAngles(actor, at)
+				return angle
+			end)
 		end
-	else
-		if t >= times.End or (not set.copies and t >= math.max(times.Gone, times.SlewHome)) then
-			return false
+		local swingAxis = turn:VectorToWorldSpace(c.swingAxis0)
+		local side = swingAxis:Cross(d.Unit) -- (the way the ball moves as the angle grows)
+		local count = rig.spec.Links
+		for _, piece in rig.links do
+			local s = (piece.index + 0.5) / count
+			local offset = length * (bend1 * math.sin(math.pi * s) + bend2 * math.sin(2 * math.pi * s))
+			local slope = length * (bend1 * math.pi * math.cos(math.pi * s) + bend2 * 2 * math.pi * math.cos(2 * math.pi * s))
+			local position = top + d * s + side * offset
+			local tangent = (d + side * slope).Unit
+			local rotation = rotationBetween(c.chainDir0, tangent) * CFrame.fromAxisAngle(c.chainDir0, piece.index * math.pi / 2) * piece.rot0
+			place(piece.copy, CFrame.new(position) * rotation)
 		end
-		phi = slewAt(c, t)
-		if t < times.Release then
-			-- the wind-up (pulled back on its rigid cable), the breath at the top, the drop through the bottom
-			c.theta = AttackMotion.SwingAngle(m, t, c.back)
-			ballCF = craneHung(c, phi, c.theta)
-			if not set.copies then
-				fade = 1 - AttackMotion.Out(t / math.max(m.ReloadFade, 1e-3), 2)
-			end
-			if t >= times.Drop then
-				smearAt = ballCF.Position
-			end
-		elseif t < times.Contact then
-			-- let go: it flies to the face, its rope swinging round to trail behind it
-			c.released = true
-			local u = t - times.Release
-			local turn = CFrame.identity:Lerp(c.trailTurn, AttackMotion.InOut(u / math.max(m.Fly * m.TrailShare, 1e-3), 2))
-			ballCF = CFrame.new(AttackMotion.At(c.releaseCF.Position, c.velocity, m.FlyGravity, u)) * turn * c.releaseCF.Rotation
-			smearAt = ballCF.Position
-		elseif t < times.Free then
-			-- contact: frozen, squashed against the face
-			c.released = true
-			ballCF, squash = c.contactCF, m.Squash
-		elseif t < times.Landed then
-			-- the bounce off the face, tumbling into the snow
-			local u = t - times.Free
-			ballCF = CFrame.new(AttackMotion.At(c.contact, c.bounce, c.bounceGravity, u)) * CFrame.fromAxisAngle(c.spinAxis, m.BounceSpin * u)
-				* c.contactCF.Rotation
-			squash = m.Squash * (1 - AttackMotion.Out(u / 0.06, 2))
-		elseif t < times.Gone then
-			-- landed: it sinks out of sight
-			if not c.puffed then
-				c.puffed = true
-				landPuff(actor, c.landCF.Position - UP * c.radius * 0.4)
-			end
-			local u = (t - times.Landed) / math.max(m.Sink, 1e-3)
-			ballCF = CFrame.new(-UP * c.radius * 2.2 * AttackMotion.In(u, 2)) * c.landCF
-			fade = AttackMotion.In(u, 3)
-		else
-			-- a new ball fades in on the hook, swinging, and settles to rest
-			local u = t - times.Gone
-			ballCF = craneHung(c, phi, math.rad(m.ReloadAngle) * AttackMotion.Wobble(u / math.max(m.Reload, 1e-3), m.ReloadBounces, m.ReloadDecay))
-			fade = 1 - AttackMotion.Out(u / math.max(m.ReloadFade, 1e-3), 2)
-		end
-		-- the whoosh as the drop starts
+	end
+	if not actor.abortFrom then
+		-- the whoosh as the drop starts; the smear behind the ball through the drop
 		if not c.whooshed and t >= times.Drop then
 			c.whooshed = true
-			playCue(actor, rec.spec.Whoosh, rec.spec.WhooshDb, m.WhooshSpeed, ballCF.Position)
+			playCue(actor, rec.spec.Whoosh, rec.spec.WhooshDb, m.WhooshSpeed, ballAt)
 		end
+		smearStep(actor, c, t, if t >= times.Drop and t < times.Contact then ballAt else nil)
+	else
+		smearStep(actor, c, t, nil)
 	end
-	c.lastCF = ballCF
-	-- the boom (its copies turned about its axis)
-	if c.rig then
-		local turn = aboutVertical(c.axisPoint, phi)
-		for _, piece in c.rig.pieces do
-			place(piece.copy, turn * piece.rest)
-		end
-	end
-	placeSquashed(set, ballCF, actor.point, actor.normal, squash)
-	setFade(set.pieces, fade)
-	smearStep(actor, c, t, smearAt)
-	-- a phantom's glowing chain: up to the hook while it hangs, trailing behind it once let go
-	local beams = rec.beams
-	if beams and beams.line and not set.copies then
-		local show = fade < 0.6 and (t < times.Landed or actor.abortFrom ~= nil)
-		beams.line.Enabled = show
-		if show then
-			local up = ballCF:VectorToWorldSpace(c.rope)
-			beams.a0.WorldPosition = ballCF.Position + up * c.radius * 0.8
-			beams.a1.WorldPosition = if c.released then ballCF.Position + up * c.length else aboutVertical(c.axisPoint, phi) * c.hang
-		end
-	end
+	craneShow(rec, rig, true)
 	return true
+end
+
+-- The closest the two segments p1-q1 and p2-q2 come to each other (Ericson, "Real-Time Collision Detection", 5.1.9).
+local function segmentGap(p1: Vector3, q1: Vector3, p2: Vector3, q2: Vector3): number
+	local d1, d2, r = q1 - p1, q2 - p2, p1 - p2
+	local a, e, f = d1:Dot(d1), d2:Dot(d2), d2:Dot(r)
+	local s, t = 0, 0
+	if a <= 1e-6 and e <= 1e-6 then
+		return r.Magnitude
+	elseif a <= 1e-6 then
+		t = math.clamp(f / e, 0, 1)
+	else
+		local c = d1:Dot(r)
+		if e <= 1e-6 then
+			s = math.clamp(-c / a, 0, 1)
+		else
+			local b = d1:Dot(d2)
+			local denom = a * e - b * b
+			s = if denom > 1e-6 then math.clamp((b * f - c * e) / denom, 0, 1) else 0
+			t = (b * s + f) / e
+			if t < 0 then
+				t, s = 0, math.clamp(-c / a, 0, 1)
+			elseif t > 1 then
+				t, s = 1, math.clamp((b - c) / a, 0, 1)
+			end
+		end
+	end
+	return ((p1 + d1 * s) - (p2 + d2 * t)).Magnitude
+end
+
+-- Your own crane: does its boom, rope or chain stand between your camera and the block, the TAP! prompt over it or a
+-- reveal's creature rising from it? Then they fade (Timings.Swing OcclusionFade, eased over FadeTime).
+local function craneOcclusion(rec, rig, view, cameraPos: Vector3, dt: number)
+	local m = TIMINGS.Swing
+	local target = 0
+	if view and view.block.Parent then
+		local c = rec.actor and rec.actor.crane
+		local turn = if c then aboutVertical(c.axisPoint, c.phiNow or 0) else CFrame.identity
+		local pivot = turn * rig.pivot.WorldPosition
+		local heel = turn * (if rig.heel then rig.heel.WorldPosition else rig.axis.WorldPosition)
+		local ball = if c and c.ballNow then c.ballNow else rig.ball.WorldPosition
+		local boomRadius = (rig.spec.BoomRadius or 1) + 0.3
+		local blockCF, size = view.block.CFrame, view.block.Size * 0.45
+		local top = blockCF.Position + UP * (view.block.Size.Y / 2)
+		local samples = { blockCF.Position, top + UP * 2.5, top + UP * 6 }
+		for _, x in { -1, 1 } do
+			for _, y in { -1, 1 } do
+				for _, z in { -1, 1 } do
+					table.insert(samples, blockCF:PointToWorldSpace(Vector3.new(x * size.X, y * size.Y, z * size.Z)))
+				end
+			end
+		end
+		for _, sample in samples do
+			if segmentGap(cameraPos, sample, heel, pivot) < boomRadius or segmentGap(cameraPos, sample, pivot, ball) < 0.8 then
+				target = m.OcclusionFade
+				break
+			end
+		end
+	end
+	local now = rec.occlusion or 0
+	local step = dt / math.max(m.FadeTime, 1e-3)
+	rec.occlusion = if target > now then math.min(target, now + step) else math.max(target, now - step)
 end
 
 -- The turret --------------------------------------------------------------------------------------------------------------
@@ -2014,8 +2086,15 @@ local function destroyRecord(rec)
 	if rec.aim then
 		drop(rec.aim)
 	end
-	if rec.rig then
-		drop(rec.rig)
+	if rec.crane then
+		local rig = rec.crane
+		rec.occlusion = 0
+		craneShow(rec, rig, false)
+		for _, list in { rig.slew, rig.swing, rig.links } do
+			for _, piece in list do
+				piece.copy:Destroy()
+			end
+		end
 	end
 	if rec.turret then
 		drop(rec.turret)
@@ -2055,6 +2134,9 @@ function BuildingAttacks.Attach(station)
 		nextAt = os.clock() + 0.5 + math.random() * 1.5, flip = math.random() < 0.5,
 	}
 	records[station] = rec
+	if spec.Kind == "Swing" and not fence then
+		craneRecords[rec] = true
+	end
 	local list = plotRecords[station.plot]
 	if not list then
 		list = {}
@@ -2068,6 +2150,7 @@ function BuildingAttacks.Detach(station)
 	local rec = records[station]
 	if rec then
 		records[station] = nil
+		craneRecords[rec] = nil
 		local list = plotRecords[station.plot]
 		if list then
 			list[rec] = nil
@@ -2202,6 +2285,22 @@ function BuildingAttacks.Step(dt: number)
 		end
 		-- (a plot that has gone quiet keeps stepping until its attacks have finished their way back)
 		state.draining = anyActor
+	end
+	-- your own crane: its boom, rope and chain fade while they would hide the block from your camera (attacking or not)
+	for rec in craneRecords do
+		local plot = rec.station.plot
+		if plot:GetAttribute("Owner") == player.UserId and rec.station.inst.Parent then
+			local rig = craneRig(rec)
+			if rig then
+				local index = plot:GetAttribute("Index")
+				local view = index and IceBlocks.View(index) or nil
+				craneOcclusion(rec, rig, if view and view.present then view else nil, cameraPos, dt)
+				craneShow(rec, rig, rec.actor ~= nil)
+			end
+		elseif (rec.occlusion or 0) > 0 and rec.crane then
+			rec.occlusion = 0
+			craneShow(rec, rec.crane, rec.actor ~= nil)
+		end
 	end
 	local stepAt = os.clock()
 	stepFlashes(now)
