@@ -136,6 +136,7 @@ local function cleanBlock(block)
 		Mythic = if block.Mythic == true then true else nil,
 		Present = if block.Present == true then true else nil,
 		Guaranteed = if block.Guaranteed == true then true else nil, -- (the first run's guaranteed Rare: "Guaranteed!")
+		Pity = if block.Pity == true then true else nil, -- (rolled by the pity: LayerConfig.Pity's rarity or rarer)
 		-- the reveal's "1 in X" (RevealRules), worked out when the block was rolled; an unreadable one is left out (the
 		-- rescue works it out again from the block's kind)
 		OneIn = if isOneIn(block.OneIn) then block.OneIn else nil,
@@ -217,14 +218,15 @@ end
 -- Schema history (bump SCHEMA_VERSION and add a step for every change once the game is live):
 --   1  The game (docs/GAME_DESIGN.md, "Data and code structure"): Crystals, CrystalsThisRun,
 --        CrystalsAllTime, BlockLevel, CurrentBlock ({ CreatureId, HpLeft, Mythic, Present, Guaranteed, OneIn, OneInLucky, Variant, Title,
---        ExactOneIn } or none; Guaranteed true for the first run's guaranteed Rare (its reveal says "Guaranteed!"); Title the title rolled with it, ExactOneIn the exact result's "1 in X"; Mythic true for a Mythic Block bought
+--        ExactOneIn } or none; Guaranteed true for the first run's guaranteed Rare or a pity-raised Epic (its reveal says "Guaranteed!"); Pity true for a block the pity rolled; Title the title rolled with it, ExactOneIn the exact result's "1 in X"; Mythic true for a Mythic Block bought
 --        with Robux, Present true for a Present Block of the Christmas event; OneIn the reveal's "1 in X" and
 --        OneInLucky true when luck raised it, both from the roll), Buildings
 --        ({ [building id] = count }), Upgrades (upgrade ids), EquippedTool (the tool tier held, or absent: the best
 --        owned), Pets ({ Uid, CreatureId, Golden, Locked?, Variant?, Title? }; Variant absent or unknown = Normal, Title absent or
 --        unknown = no title), BookTitles ({ [creature id] = its rarest title rescued }),
 --        Equipped (pet uids), BookSeen ({ [creature id] = rescue count }), FrostCores, Rebirths,
---        MaxLayerOpened, CreaturesRescued, TutorialStep, Advent (the Christmas advent calendar: { Year, Opened =
+--        MaxLayerOpened, CreaturesRescued, Pity (rescues since the last Epic or better: the pity, LayerConfig.Pity;
+--        absent = 0), TutorialStep, Advent (the Christmas advent calendar: { Year, Opened =
 --        door days }; another year's starts empty), Daily (the 7-day calendar: { Day, LastClaim, Weeks }, DailyRules),
 --        ExclusiveTools ({ [tool id] = true }, the calendar's exclusive tools, kept forever) and EquippedExclusive (the one
 --        held), ReferredBy (who invited this player, a user id) and Referrals ({ Count, Ids, LastAt }, plus Pending in the
@@ -281,6 +283,7 @@ local function validate(record)
 		{ "Rebirths", 0, 0, MAX_REBIRTHS },
 		{ "MaxLayerOpened", LayerConfig.FloorLayer, 1, MAX_LAYER },
 		{ "CreaturesRescued", 0, 0, MAX_AMOUNT },
+		{ "Pity", 0, 0, MAX_AMOUNT }, -- (rescues since the last Epic or better: LayerConfig.Pity, BlockRules.PityAfter)
 	}
 	for _, counter in counters do
 		local field, default, min, max = counter[1], counter[2], counter[3], counter[4]
@@ -735,7 +738,8 @@ local function gameFieldsValid(data): boolean
 	if not (isAmount(data.Crystals) and isAmount(data.CrystalsThisRun) and isAmount(data.CrystalsAllTime)
 		and isInteger(data.BlockLevel, 1, MAX_LEVEL) and isInteger(data.FrostCores, 0, MAX_AMOUNT)
 		and isInteger(data.Rebirths, 0, MAX_REBIRTHS) and isInteger(data.MaxLayerOpened, 1, MAX_LAYER)
-		and isInteger(data.CreaturesRescued, 0, MAX_AMOUNT) and isInteger(data.TutorialStep, TUTORIAL_FIRST, TUTORIAL_DONE)) then
+		and isInteger(data.CreaturesRescued, 0, MAX_AMOUNT) and isInteger(data.Pity, 0, MAX_AMOUNT)
+		and isInteger(data.TutorialStep, TUTORIAL_FIRST, TUTORIAL_DONE)) then
 		return false
 	end
 	if data.CurrentBlock ~= nil and cleanBlock(data.CurrentBlock) == nil then

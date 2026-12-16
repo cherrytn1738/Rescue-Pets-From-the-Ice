@@ -14,9 +14,11 @@ IceBlockService), the client (the Luck panel) and the specs.
   PotionTick(left, dt) -> left      the potion's time after dt seconds in the game (never below 0)
   RankOf(rebirths) -> number        the rebirth rank luck counts (0-10)
   RarityLuck(L) -> number           the multiplier the rarities get: sqrt(L) (variants get the full L)
-  ForBlock(kind, luck) -> number    the luck a block of this kind rolls with: a "Normal" block the player's luck; a
-                                    "MythicBlock" (fixed, published odds), a "Present" and the first run's "Guarantee"
-                                    none (1)
+  TakesLuck(kind) -> boolean        whether a block of this kind rolls with the player's luck: "Normal" and "Pity" (the
+                                    pity only raises a lower result; the roll itself is the normal one)
+  ForBlock(kind, luck) -> number    the luck a block of this kind rolls with: a "Normal" or "Pity" block the player's
+                                    luck; a "MythicBlock" (fixed, published odds), a "Present" and the first run's
+                                    "Guarantee" none (1)
 
 Luck boosts sold for Robux are paid random items (MonetizationConfig's LuckBoost): never called just "x2 luck", since
 the rarities get only the square root:
@@ -125,8 +127,12 @@ function LuckRules.RarityLuck(luck: number?): number
 	return math.sqrt(math.clamp(tonumber(luck) or 1, 1, LuckConfig.Cap))
 end
 
+function LuckRules.TakesLuck(kind: string?): boolean
+	return kind == "Normal" or kind == "Pity"
+end
+
 function LuckRules.ForBlock(kind: string, luck: number?): number
-	if kind == "Normal" then
+	if LuckRules.TakesLuck(kind) then
 		return math.clamp(tonumber(luck) or 1, 1, LuckConfig.Cap)
 	end
 	return 1

@@ -297,6 +297,10 @@ local function showOdds(entry, opener)
 		end
 		table.insert(lines, yours)
 		table.insert(lines, `{layer.Name}: the odds of every normal block (not Mythic or Present Blocks).`)
+		local pityNote = LuckOdds.PityNote() -- (the pity's promise: an Epic or better at least every 50 rescues)
+		if pityNote then
+			table.insert(lines, pityNote)
+		end
 		sections = LuckOdds.Sections(layer, now, with)
 	else
 		if entry.Description then

@@ -8,8 +8,14 @@ LayerConfig: the glacier's ice layers and the ice block (docs/GAME_DESIGN.md, "G
    RequiresRebirths (a layer that only opens with rebirths).
  * Layer 5 is the floor until rebirths open deeper layers: blocks past its MaxLevel stay in the
    deepest layer the player has opened, with HP still rising (LayerForLevel).
+ * Each creature of a rarity is at least 3 times rarer than each creature of the rarity below, on every layer, for a
+   player without luck: a rarity's percent is split evenly among its creatures in the layer (CreatureConfig.PoolForLayer),
+   so the rarer tiers, with fewer creatures, get much smaller percents (tests/LayerConfig.spec.luau checks it).
  * The server always rolls from the current layer's table; Lucky Ice and the Mythic Block product
    change the odds on top of it.
+ * Pity: Rarity and After. Every rescue without a creature of that rarity or rarer counts one (the save's Pity); once
+   After - 1 have passed, the next block from the ice on a layer whose pool has that rarity is that rarity or rarer
+   (BlockRules.PityDue, IceBlockService), so one comes at least every After rescues from that layer down.
  * The tests in tests/LayerConfig.spec.luau check these tables against the design doc.
 ]]
 local LayerConfig = {}
@@ -17,21 +23,24 @@ local LayerConfig = {}
 LayerConfig.LevelsPerLayer = 10
 LayerConfig.FloorLayer = 5 -- the deepest layer reachable without rebirths
 
+-- The pity (docs/GAME_DESIGN.md, "Glacier depth"): an Epic or better at least every 50 rescues, from Ancient Ice down.
+LayerConfig.Pity = { Rarity = "Epic", After = 50 }
+
 LayerConfig.Layers = {
 	{ Number = 1, Id = "FreshSnow", Name = "Fresh Snow", MinLevel = 1, MaxLevel = 10, Look = "Packed white snow, soft edges", IceLookId = nil,
 		Odds = { Common = 75, Uncommon = 25 } },
 	{ Number = 2, Id = "BlueIce", Name = "Blue Ice", MinLevel = 11, MaxLevel = 20, Look = "Clear pale blue", IceLookId = nil,
-		Odds = { Common = 60, Uncommon = 30, Rare = 10 } },
+		Odds = { Common = 75.2, Uncommon = 20, Rare = 4.8 } },
 	{ Number = 3, Id = "AncientIce", Name = "Ancient Ice", MinLevel = 21, MaxLevel = 30, Look = "Deep blue with trapped bubbles", IceLookId = nil,
-		Odds = { Common = 50, Uncommon = 30, Rare = 15, Epic = 5 } },
+		Odds = { Common = 71.25, Uncommon = 20, Rare = 8, Epic = 0.75 } },
 	{ Number = 4, Id = "CrystalIce", Name = "Crystal Ice", MinLevel = 31, MaxLevel = 40, Look = "Faceted, sparkling", IceLookId = nil,
-		Odds = { Common = 45, Uncommon = 30, Rare = 16, Epic = 7, Legendary = 2 } },
+		Odds = { Common = 70.73, Uncommon = 20, Rare = 8, Epic = 1.25, Legendary = 0.02 } },
 	{ Number = 5, Id = "PrimordialIce", Name = "Primordial Ice", MinLevel = 41, MaxLevel = 50, Look = "Dark teal with glowing veins", IceLookId = nil,
-		Odds = { Common = 40, Uncommon = 30, Rare = 18, Epic = 8.5, Legendary = 3, Mythic = 0.5 } },
+		Odds = { Common = 69.946, Uncommon = 20, Rare = 8, Epic = 2, Legendary = 0.05, Mythic = 0.004 } },
 	-- Opened at rebirth 3 (RebirthConfig).
 	{ Number = 6, Id = "FrozenCore", Name = "Frozen Core", MinLevel = 51, MaxLevel = 60, Look = "Black ice lit from inside", IceLookId = nil,
 		RequiresRebirths = 3,
-		Odds = { Common = 35, Uncommon = 28, Rare = 20, Epic = 11, Legendary = 5, Mythic = 1 } },
+		Odds = { Common = 69.392, Uncommon = 20, Rare = 8, Epic = 2.5, Legendary = 0.1, Mythic = 0.008 } },
 }
 
 -- The ice block. BlockHP(L) = BaseHp × HpGrowth^(L - 1) up to level SlowerFromLevel, then each level after it

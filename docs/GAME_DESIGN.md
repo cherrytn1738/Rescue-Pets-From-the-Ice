@@ -54,16 +54,18 @@ The player never leaves their plot. When a new layer starts, the ground shakes, 
 | Layer | Block levels | Ice look | Common | Uncommon | Rare | Epic | Legendary | Mythic |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1. Fresh Snow | 1–10 | Packed white snow, soft edges | 75% | 25% | – | – | – | – |
-| 2. Blue Ice | 11–20 | Clear pale blue | 60% | 30% | 10% | – | – | – |
-| 3. Ancient Ice | 21–30 | Deep blue with trapped bubbles | 50% | 30% | 15% | 5% | – | – |
-| 4. Crystal Ice | 31–40 | Faceted, sparkling | 45% | 30% | 16% | 7% | 2% | – |
-| 5. Primordial Ice | 41–50 | Dark teal with glowing veins | 40% | 30% | 18% | 8.5% | 3% | 0.5% |
-| 6. Frozen Core | 51–60 (opened at rebirth 3) | Black ice lit from inside | 35% | 28% | 20% | 11% | 5% | 1% |
+| 2. Blue Ice | 11–20 | Clear pale blue | 75.2% | 20% | 4.8% | – | – | – |
+| 3. Ancient Ice | 21–30 | Deep blue with trapped bubbles | 71.25% | 20% | 8% | 0.75% | – | – |
+| 4. Crystal Ice | 31–40 | Faceted, sparkling | 70.73% | 20% | 8% | 1.25% | 0.02% | – |
+| 5. Primordial Ice | 41–50 | Dark teal with glowing veins | 69.946% | 20% | 8% | 2% | 0.05% | 0.004% |
+| 6. Frozen Core | 51–60 (opened at rebirth 3) | Black ice lit from inside | 69.392% | 20% | 8% | 2.5% | 0.1% | 0.008% |
 
 [Concept image in the Claude doc: The five ice layers: Fresh Snow, Blue Ice, Ancient Ice, Crystal Ice and Primordial Ice\]
 
 - **Layer 5 is the floor** until rebirths open deeper layers. Blocks past level 50 stay Primordial Ice, with HP still rising.
 - **Each layer adds its own creatures** to the pool (see Creature roster), so a full Creature Book means going deep.
+- **Each creature is rarer the higher its tier.** A rarity's percent is split evenly among its creatures in the layer, so the rarer tiers, which have fewer creatures, get much smaller percents: on every layer, for a player without luck, each creature of a tier is at least 3 times rarer than each creature of the tier below. Per creature, from Blue Ice down: an Uncommon 1 in 20, a Rare 1 in 62.5, an Epic 1 in 400 (Ancient and Crystal Ice) to 1 in 200 (Frozen Core), a Legendary 1 in 5,000 (Crystal Ice) to 1 in 2,000, a Mythic 1 in 50,000 (Primordial Ice) to 1 in 25,000; a deeper layer is always at least as good. With 4 Commons, 4 Uncommons and 5 Rares on a layer, the 3x rule allows a Rare at best about 1 in 55. The tables, the options weighed and the simulation: `docs/ODDS_PROPOSAL.md` and `docs/economy_sim_2026-12-16_rarer_tiers.txt` (table A, with the pity and the Epic bonus).
+- **The pity: an Epic or better at least every 50 rescues.** Every rescue without an Epic or better counts one, from any kind of block. Once 49 have passed, the next block from the ice on a layer that has Epics (Ancient Ice and deeper) rolls as usual, with luck, and a lower result is raised to Epic. Any Epic or better resets the count, Mythic Blocks' included; it is kept through rebirths. The pity's block goes before a waiting Mythic Block (which comes on the next block) and is never wrapped as a Present Block, so the promise is always kept. The Luck window's RARITIES tab shows it as "EPIC OR BETTER: within N rescues" (N counts the block in progress and any blocks before Ancient Ice, so a rebirth, back at level 1, makes it larger again; "this block!" on the pity's block), the luck boosts' odds panel notes it, and a raised block's reveal says "Guaranteed!" with no "1 in X" (its roulette spins through Epic-or-better creatures without odds); a Legendary or Mythic rolled by itself on the pity's block keeps its real "1 in X". In the simulation it raises about 2.4 blocks an hour (1.3% of rescues) and brings the first Epic to about 43 minutes (2 hours without it).
 - **Luck** (see Luck) and the Mythic Block product raise these odds; the server always rolls from the current layer's table.
 - **First run's guaranteed Rare:** before the first rebirth, a player who hasn't rescued a Rare or better gets one by their 12th rescue (Rares first appear at level 11, so it lands on rescue 11 or 12). It keeps a bad streak from stretching the first run. Its reveal says "Guaranteed!" instead of a "1 in X" (see "The rescue reveal: the roulette").
 - Odds are starting values for the economy simulation; the shop's info button shows the live table.
@@ -80,11 +82,11 @@ Luck raises the chance of rarer creatures and of variants. It is a multiplier L:
 | Each rebirth rank | +5% (rank 10: +50%) |
 | Creature Book, Golden page | +10% |
 
-- **What luck doesn't change:** a Mythic Block's and Mythic Block x3's odds (a paid random item with fixed, published odds), a Present Block's roll, and the first run's guaranteed Rare.
+- **What luck doesn't change:** a Mythic Block's and Mythic Block x3's odds (a paid random item with fixed, published odds), a Present Block's roll, and the first run's guaranteed Rare. The pity's block rolls with luck like any block (the pity only raises a lower result to Epic).
 - **The server owns luck:** it works out each player's luck and applies it when it rolls a block; the client only shows it.
 - **The Luck Potion's time** counts down only while the player is in the game and is saved, so a potion bought before leaving is still there next time. Buying more adds time; it never stacks to x3.
 - **Server Luck** works like Server Frost Rush: the buyer's name is announced, another one adds 15 minutes, and it isn't saved (it ends with the server).
-- **Showing it:** a clover readout on the HUD ("Luck x2.5") opens the Luck panel: where the luck comes from (pictures and numbers) and this layer's odds without and with the player's luck, live with every source, in three tabs: RARITIES (√L), VARIANTS and TITLES (full L), every row a percentage (or "1 in X" when tiny) under Roblox's note "Probabilities are rounded; total of displayed individual probabilities may not equal 100%." (the rows add up to 100% before rounding); then the Luck Potion and Server Luck, each with its honest label, an ODDS button (a dice and "ODDS": the odds panel, below) and its price. The potion's and Server Luck's time left show as chips under the block bar. The shop has a Luck section: Lucky Ice, the Luck Potion and Server Luck.
+- **Showing it:** a clover readout on the HUD ("Luck x2.5") opens the Luck panel: where the luck comes from (pictures and numbers) and this layer's odds without and with the player's luck, live with every source, in three tabs: RARITIES (√L), VARIANTS and TITLES (full L), every row a percentage (or "1 in X" when tiny) under Roblox's note "Probabilities are rounded; total of displayed individual probabilities may not equal 100%." (the rows add up to 100% before rounding); the RARITIES tab ends with the pity's line, "EPIC OR BETTER: within N rescues" (see "Glacier depth"); then the Luck Potion and Server Luck, each with its honest label, an ODDS button (a dice and "ODDS": the odds panel, below) and its price. The potion's and Server Luck's time left show as chips under the block bar. The shop has a Luck section: Lucky Ice, the Luck Potion and Server Luck.
 - **Luck boosts are paid random items.** Roblox's policy lists "probability modifier items: luck boosts", so Lucky Ice, the Luck Potion and Server Luck follow its rules:
   - **Honest labels:** never just "x2 luck", since the rarities get only √L. Each says what it really does: "x2 variant & title luck, x1.41 rarity luck" (the shop's badge: "x2 VARIANTS & TITLES / x1.41 RARITIES").
   - **Before purchase:** every luck boost's card (the shop's Luck section, the Luck panel's buy items) keeps its short honest effect line and has an ODDS button beside its buy button (a small dice and "ODDS"). It opens the odds panel, one tap from buying: this layer's rarity, variant and title odds now and with the item, for this player's luck (a boost they already have adds time, not luck, and says so), with the rounding note; it scrolls (the D-pad walks its rows) and closes with X, a tap beside it, or B. The odds aren't shown until it's pressed. The Mythic Blocks' INFO opens the same panel with their fixed odds, so every odds table looks and works alike.
@@ -516,11 +518,11 @@ Every rescued creature becomes a pet. Equipped pets follow the player and add to
 | Common | +5% | None |
 | Uncommon | +12% | Soft green |
 | Rare | +20% | Soft blue |
-| Epic | +75% | Purple |
+| Epic | +100% | Purple |
 | Legendary | +200% | Pulsing amber |
 | Mythic | +400% | Shifting rainbow |
 
-The bonuses were set with the economy simulation when pets moved from crystals to breaking: the early rarities (what a first run equips) are small, so the first rebirth stays at 33–37 minutes, while the deep-layer rarities stay big, so later runs go deeper and rescue more.
+The bonuses were set with the economy simulation when pets moved from crystals to breaking: the early rarities (what a first run equips) are small, so the first rebirth stays at 33–37 minutes, while the deep-layer rarities stay big, so later runs go deeper and rescue more. Epic went from +75% to +100% when the tiers became rarer per creature (`docs/ODDS_PROPOSAL.md`): Epics come from playing (the ice and the pity), and they give back the early power the rarer tables took (damage x3.25 at 2 hours in the simulation, x2.45 without it); Legendary and Mythic stayed, since most of them now come from Mythic Blocks.
 
 The chance of each rarity depends on the layer (see Glacier depth).
 
@@ -906,7 +908,7 @@ Launch with 6 passes and 7 kinds of products. Prices were checked against 12 pop
 - **Crystal bundles** pay 10 minutes, 1 hour, 6 hours or 24 hours of "your income": the crystals per second the HUD shows, with the permanent bonuses (pets, Creature Book, Crystal Yield, Frost Cores, passes, group) but without rushes (Comet Power, Server Frost Rush). Taps count at your recent rate, but at least 4 a second, so opening the shop (which stops your tapping) or having no buildings still pays something. Bought crystals count toward the next rebirth's Frost Cores like any others.
 - **Daily rewards:** crystal days pay minutes of the same income (at least 4 crystals a second), so claiming during a rush pays no more.
 - **Server Frost Rush:** buying another while one runs adds 15 minutes (it doesn't stack to ×4). It isn't saved, so it ends with the server.
-- **Mythic Block** odds: 50% Rare, 30% Epic, 15% Legendary, 5% Mythic, from the whole roster (so they hold on every layer). It waits in the save until the next block arrives. The 3-pack adds three waiting blocks, each rolled the same way.
+- **Mythic Block** odds: 50% Rare, 30% Epic, 15% Legendary, 5% Mythic, from the whole roster (so they hold on every layer). It waits in the save until the next block arrives (after the pity's block, when one is due: see "Glacier depth"). The 3-pack adds three waiting blocks, each rolled the same way. With the rarer tiers (`docs/ODDS_PROPOSAL.md`) these fixed odds are far better than the ice's (a Legendary 150 times, a Mythic 625 times per creature, against the Frozen Core): unchanged, published before purchase, and never touched by luck.
 - **Gifts** of a pass are saved in the recipient's data (Roblox only records passes bought by the player themselves); a pass the recipient already owns can't be gifted.
 - **No VIP lounge:** the plaza had one until 2026-11-29; it was removed (its spot is a snow garden), and VIP keeps +20% crystals and the gold name tag.
 
@@ -1046,7 +1048,7 @@ A plan for Claude Code: what is saved, where the numbers live, and how the clien
 | crystals | number | Yes |
 | crystalsThisRun, crystalsAllTime | number | This run only |
 | blockLevel | number | Yes (back to 1) |
-| currentBlock | { creatureId, hpLeft, variant and title (rolled with the block), oneIn (the creature x variant "1 in X" the reveal's rules use), exactOneIn (the exact result's "1 in X", creature x variant x title: what players see), oneInLucky } | Yes |
+| currentBlock | { creatureId, hpLeft, variant and title (rolled with the block), oneIn (the creature x variant "1 in X" the reveal's rules use), exactOneIn (the exact result's "1 in X", creature x variant x title: what players see), oneInLucky, guaranteed (the first run's Rare or the pity's Epic: "Guaranteed!"), pity (rolled by the pity) } | Yes |
 | buildings | map of buildingId → count | Yes |
 | upgrades | list of upgradeIds | Yes |
 | equippedTool | tool tier held, or none (the best owned) | Kept, but ignored until that tool is owned again (the best owned is held) |
@@ -1058,6 +1060,7 @@ A plan for Claude Code: what is saved, where the numbers live, and how the clien
 | frostCores, rebirths | number | No (they grow) |
 | maxLayerOpened | number | No |
 | creaturesRescued | number | No |
+| pity | number (rescues since the last Epic or better: the pity, see "Glacier depth"; absent = 0) | No |
 | tutorialStep, codesRedeemed, lastOnline | various | No |
 | purchaseIds | list (receipt de-duplication) | No |
 | luckPotion | seconds of Luck Potion left (counts down only in the game) | No |

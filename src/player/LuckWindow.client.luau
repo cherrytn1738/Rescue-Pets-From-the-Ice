@@ -247,6 +247,10 @@ local function showOdds(key: string, opener: GuiObject?)
 	end
 	table.insert(lines, yours)
 	table.insert(lines, `{layer.Name}: the odds of every normal block (not Mythic or Present Blocks).`)
+	local pityNote = LuckOdds.PityNote() -- (the pity's promise: an Epic or better at least every 50 rescues)
+	if pityNote then
+		table.insert(lines, pityNote)
+	end
 	oddsPanel.Show({ Title = `{product.Name} odds`, Lines = lines, Sections = LuckOdds.Sections(layer, now, with), Note = LuckOdds.NOTE }, opener)
 end
 
@@ -347,7 +351,8 @@ function refresh()
 	local layer = LayerConfig.LayerForLevel(level, if data then data.MaxLayerOpened or LayerConfig.FloorLayer else LayerConfig.FloorLayer)
 	local restricted = player:GetAttribute("LuckRestricted") == true
 	-- (rebuilt only when what it shows changes: the timers tick in place)
-	local key = `{layoutWidth}x{layoutHeight}|{luck}|{HttpService:JSONEncode(list)}|{layer.Number}|{oddsMode}|{restricted}|{paidRandomRestricted()}`
+	local pityText = LuckOdds.PityText(player:GetAttribute("PityLeft"))
+	local key = `{layoutWidth}x{layoutHeight}|{luck}|{HttpService:JSONEncode(list)}|{layer.Number}|{oddsMode}|{restricted}|{paidRandomRestricted()}|{pityText}`
 	if key ~= shownKey then
 		shownKey = key
 		clear(sourcesBox)
@@ -401,7 +406,10 @@ function refresh()
 		local noteHeight = if shortLayout then 42 else WIDE_NOTE
 		local rowsA = LuckOdds.Rows(oddsMode, layer, luckA)
 		local rowsB = LuckOdds.Rows(oddsMode, layer, luckB)
-		local rowH = math.min(math.floor((oddsBox.Size.Y.Offset - top - noteHeight - 4) / math.max(#rowsA, 1)), 44)
+		-- (the RARITIES tab ends with the pity's promise: "EPIC OR BETTER  within 37 rescues", the server's PityLeft)
+		local pityRow = oddsMode == "Rarities" and pityText ~= nil
+		local rowCount = #rowsA + (if pityRow then 1 else 0)
+		local rowH = math.min(math.floor((oddsBox.Size.Y.Offset - top - noteHeight - 4) / math.max(rowCount, 1)), 44)
 		local gapH = if shortLayout then 1 else 4 -- (each row's label is its height less this)
 		for index, row in rowsA do
 			local y = top + (index - 1) * rowH
@@ -426,6 +434,17 @@ function refresh()
 			now.TextXAlignment = Enum.TextXAlignment.Right
 			now.Position, now.Size = UDim2.fromOffset(math.floor(width * 0.63), y), UDim2.fromOffset(math.floor(width * 0.37) - 10, rowH - gapH)
 			limitText(now, 24)
+		end
+		if pityRow then
+			local y = top + #rowsA * rowH
+			local pityColour = IceLooks.RarityColors[LayerConfig.Pity.Rarity] or Colors.Text
+			local name = UIKit.Label(oddsBox, "PityName", LuckOdds.PityName(), 22, pityColour)
+			name.Position, name.Size = UDim2.fromOffset(12, y), UDim2.fromOffset(math.floor(width * 0.5), rowH - gapH)
+			limitText(name, 22)
+			local value = UIKit.Label(oddsBox, "PityLeft", pityText, 24, Color3.fromRGB(150, 255, 160))
+			value.TextXAlignment = Enum.TextXAlignment.Right
+			value.Position, value.Size = UDim2.fromOffset(math.floor(width * 0.5), y), UDim2.fromOffset(math.floor(width * 0.5) - 10, rowH - gapH)
+			limitText(value, 24)
 		end
 		local note = UIKit.Label(oddsBox, "Note", LuckOdds.NOTE, TEXT_MIN, Colors.Muted, true)
 		note.TextSize = TEXT_MIN
@@ -482,7 +501,7 @@ RunService.Heartbeat:Connect(function()
 		refresh()
 	end
 end)
-for _, attribute in { "Luck", "LuckRestricted", "PaidRandomItems" } do
+for _, attribute in { "Luck", "LuckRestricted", "PaidRandomItems", "PityLeft" } do
 	player:GetAttributeChangedSignal(attribute):Connect(function()
 		refresh()
 	end)

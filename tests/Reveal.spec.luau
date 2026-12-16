@@ -50,16 +50,16 @@ return function(sources)
 	end
 	local mythics = poolCount(5, "Mythic")
 	check(mythics > 0, "Primordial Ice can hold a Mythic")
-	check(near(R.Chance("Normal", { Layer = 5, Rarity = "Mythic", Luck = 1 }), 0.005 / mythics), "a Primordial Mythic: 0.5% / the Mythics in the pool")
-	check(R.OneIn(R.Chance("Normal", { Layer = 5, Rarity = "Mythic", Luck = 1 })) == R.Round(1 / (0.005 / mythics)), "...as 1 in X")
-	check(near(R.Chance("Normal", { Layer = 5, Rarity = "Mythic", Luck = 4 }), 0.01 / mythics), "x4 luck doubles it (the rarity gets sqrt L)")
+	check(near(R.Chance("Normal", { Layer = 5, Rarity = "Mythic", Luck = 1 }), 0.00004 / mythics), "a Primordial Mythic: 0.004% / the Mythics in the pool")
+	check(R.OneIn(R.Chance("Normal", { Layer = 5, Rarity = "Mythic", Luck = 1 })) == 50000, "...as 1 in 50,000")
+	check(near(R.Chance("Normal", { Layer = 5, Rarity = "Mythic", Luck = 4 }), 0.00008 / mythics), "x4 luck doubles it (the rarity gets sqrt L)")
 	local commons = poolCount(1, "Common")
 	check(near(R.Chance("Normal", { Layer = 1, Rarity = "Common", Luck = 3 }), 0.75 / commons), "a Fresh Snow Common: 75% / the Commons (luck does nothing there)")
-	check(near(R.Chance("Normal", { Layer = 5, Rarity = "Common", Luck = 4 }), 0.10 / poolCount(5, "Common")), "luck lowers a Common's chance (its share went to the rare ones)")
+	check(near(R.Chance("Normal", { Layer = 5, Rarity = "Common", Luck = 4 }), (0.69946 - 0.10054) / poolCount(5, "Common")), "luck lowers a Common's chance (its share went to the rare ones)")
 	check(R.Chance("Normal", { Layer = 1, Rarity = "Mythic", Luck = 1 }) == nil, "a rarity a layer can't roll: no chance")
 	check(R.Chance("Normal", { Layer = 99, Rarity = "Common" }) == nil, "an unknown layer: no chance")
 	-- the first run's guaranteed Rare: its normal odds, without luck
-	check(near(R.Chance("Guarantee", { Layer = 2, Rarity = "Rare", Luck = 5 }), 0.10 / poolCount(2, "Rare")), "the guaranteed Rare: its normal odds, luck left out")
+	check(near(R.Chance("Guarantee", { Layer = 2, Rarity = "Rare", Luck = 5 }), 0.048 / poolCount(2, "Rare")), "the guaranteed Rare: its normal odds, luck left out")
 
 	-- A Mythic Block: its own odds, over the whole roster ---------------------------------------------------------
 	local odds = Monetization.GetProduct("MythicBlock").Odds
@@ -101,9 +101,9 @@ return function(sources)
 		return a ~= nil and b ~= nil and math.abs(a - b) <= 1e-9 * math.abs(b)
 	end
 	local frozenCore = { Layer = 6, Rarity = "Mythic", Luck = 1 }
-	check(same(R.ResultChance("Normal", frozenCore, "Celestial", 1, "Royal"), 0.01 / poolCount(6, "Mythic") / 1e7 / 1000),
-		"a Royal Celestial Frozen Core Mythic: 1% / the Mythics x 1 in 10 million x 1 in 1,000")
-	check(V.OneIn(R.ResultChance("Normal", frozenCore, "Celestial", 1, "Royal")) == 2e12, "...1 in 2 trillion (two Mythics there)")
+	check(same(R.ResultChance("Normal", frozenCore, "Celestial", 1, "Royal"), 0.00008 / poolCount(6, "Mythic") / 1e7 / 1000),
+		"a Royal Celestial Frozen Core Mythic: 0.008% / the Mythics x 1 in 10 million x 1 in 1,000")
+	check(V.OneIn(R.ResultChance("Normal", frozenCore, "Celestial", 1, "Royal")) == 2.5e14, "...1 in 250 trillion (two Mythics there)")
 	check(same(R.ResultChance("Normal", frozenCore, "Celestial", 1), R.ResultChance("Normal", frozenCore, "Celestial", 1, nil)),
 		"no title: the creature x variant odds")
 

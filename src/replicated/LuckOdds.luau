@@ -14,11 +14,17 @@ odds now and with the item, before purchase: luck boosts are paid random items) 
                                  "1 in 10T" (the full "1 in X" is in the shop's ODDS and the Mythic Block's INFO)
   Compare(layer, luckNow, luckWith) -> string   every mode's rows, now -> with, as text lines
   NOTE                           Roblox's wording for rounded odds
+  PityName() -> string           the pity's row name in the Luck window's RARITIES tab: "EPIC OR BETTER"
+  PityText(left) -> string?      its value, from the player attribute PityLeft (BlockRules.PityLeft): "within 37 rescues",
+                                 "within 1 rescue" is "this block!"; nil without a pity
+  PityNote() -> string?          the odds panel's line: "Pity: an Epic or better at least every 50 rescues from Ancient Ice
+                                 down (...)"; nil without a pity
   Sections / FixedSections       the odds panel's tables (below)
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BlockRules = require(ReplicatedStorage.BlockRules)
+local LayerConfig = require(ReplicatedStorage.LayerConfig)
 local VariantRules = require(ReplicatedStorage.VariantRules)
 local VariantConfig = require(ReplicatedStorage.VariantConfig)
 local TitleConfig = require(ReplicatedStorage.TitleConfig)
@@ -51,6 +57,32 @@ function LuckOdds.Rows(mode: string, layer, luck: number?)
 		end
 	end
 	return rows
+end
+
+function LuckOdds.PityName(): string
+	return string.upper((if LayerConfig.Pity then LayerConfig.Pity.Rarity else "Epic") .. " or better")
+end
+
+function LuckOdds.PityText(left: number?): string?
+	if not LayerConfig.Pity or type(left) ~= "number" or left ~= left then
+		return nil
+	end
+	left = math.max(1, math.floor(left))
+	if left == 1 then
+		return "this block!"
+	end
+	return `within {left} rescues`
+end
+
+function LuckOdds.PityNote(): string?
+	local pity = LayerConfig.Pity
+	local fromLevel = BlockRules.PityFromLevel()
+	if not pity or not fromLevel then
+		return nil
+	end
+	local layer = LayerConfig.LayerForLevel(fromLevel, #LayerConfig.Layers)
+	return `Pity: an {pity.Rarity} or better at least every {pity.After} rescues from {layer.Name} down (the block after `
+		.. `{pity.After - 1} without one is raised to {pity.Rarity}).`
 end
 
 local function trim(text: string): string

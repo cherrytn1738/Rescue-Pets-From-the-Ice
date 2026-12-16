@@ -14,6 +14,17 @@ shared by the server (IceBlockService), the client's ice look and the specs.
                                    with 0 rebirths, from rescue number ByRescue on, while no
                                    creature of that rarity or better is in the book (holiday
                                    creatures don't count).
+  PityDue(count, layerNumber)      the pity's rarity (LayerConfig.Pity) when the next block from the ice must be at
+                                   least that: count (the save's Pity, rescues since the last of that rarity or rarer) has
+                                   reached After - 1 and the layer's pool has that rarity; else nil.
+  PityAfter(count, rarity)         the count after a rescue of that rarity: 0 for the pity's rarity or rarer, else + 1.
+  PityFromLevel()                  the first block level whose layer's pool has the pity's rarity (21: Ancient Ice).
+  PityLeft(count, level, isPityBlock)  the most rescues until a creature of the pity's rarity or rarer, the block in
+                                   progress (at `level`) included: 1 on the pity's own block. Always kept: the pity's
+                                   block goes before a waiting Mythic Block and is never wrapped as a Present.
+  NextFloor(rebirths, rescued, bookSeen, count, layerNumber) -> (atLeast?, kind)   how the next block from the ice
+                                   rolls: "Pity" (the pity's rarity at least, with luck), "Guarantee" (the first run's
+                                   guaranteed Rare, without luck) or "Normal" (nil).
   RollMythicBlock(odds, roll, pickRoll)  the Mythic Block product's creature: the rarity from its own
                                    odds ({ { Name, Chance } }, adding up to 1; roll in [0, 1)), then one
                                    of that rarity from the whole roster, so its odds hold on any layer.
@@ -95,6 +106,73 @@ function BlockRules.NeedsFirstRunGuarantee(rebirths: number, rescued: number, bo
 		end
 	end
 	return guarantee.Rarity
+end
+
+local function poolHas(layerNumber: number, rarity: string): boolean
+	for _, creature in CreatureConfig.PoolForLayer(layerNumber) do
+		if creature.Rarity == rarity then
+			return true
+		end
+	end
+	return false
+end
+
+function BlockRules.PityDue(count: number?, layerNumber: number): string?
+	local pity = LayerConfig.Pity
+	if not pity or (tonumber(count) or 0) < pity.After - 1 or not poolHas(layerNumber, pity.Rarity) then
+		return nil
+	end
+	return pity.Rarity
+end
+
+function BlockRules.PityAfter(count: number?, rarity: string): number
+	local pity = LayerConfig.Pity
+	if not pity then
+		return 0
+	end
+	if (RARITY_ORDER[rarity] or 0) >= RARITY_ORDER[pity.Rarity] then
+		return 0
+	end
+	return (tonumber(count) or 0) + 1
+end
+
+function BlockRules.PityFromLevel(): number?
+	local pity = LayerConfig.Pity
+	if not pity then
+		return nil
+	end
+	for _, layer in LayerConfig.Layers do
+		if poolHas(layer.Number, pity.Rarity) then
+			return layer.MinLevel
+		end
+	end
+	return nil
+end
+
+function BlockRules.PityLeft(count: number?, level: number, isPityBlock: boolean?): number?
+	local pity = LayerConfig.Pity
+	local fromLevel = BlockRules.PityFromLevel()
+	if not pity or not fromLevel then
+		return nil
+	end
+	if isPityBlock then
+		return 1
+	end
+	-- the block in progress is one rescue; the next block comes at level + 1 with the count one higher (unless this one
+	-- resets it, which only comes sooner), and the pity's block is the first at count After - 1 from fromLevel down
+	return 2 + math.max(pity.After - (tonumber(count) or 0) - 2, fromLevel - level - 1, 0)
+end
+
+function BlockRules.NextFloor(rebirths: number, rescued: number, bookSeen, count: number?, layerNumber: number): (string?, string)
+	local guarantee = BlockRules.NeedsFirstRunGuarantee(rebirths, rescued, bookSeen, CreatureConfig.FirstRunGuarantee)
+	local pity = BlockRules.PityDue(count, layerNumber)
+	if pity and (not guarantee or RARITY_ORDER[pity] >= RARITY_ORDER[guarantee]) then
+		return pity, "Pity"
+	end
+	if guarantee then
+		return guarantee, "Guarantee"
+	end
+	return nil, "Normal"
 end
 
 function BlockRules.RollCreature(layerNumber: number, rarityRoll: number, pickRoll: number, luck: number?, atLeast: string?)

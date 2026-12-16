@@ -28,7 +28,13 @@ each layer, and the first rebirth), checked against the design doc's targets.
                                            --odds-tables=JSON ({ "layer": { "Rarity": percent } }: none, today's),
                                            --pity=JSON ({"Rarity": "Epic", "After": 50}), --rank-luck=0.05,
                                            --bonuses=JSON ({"Epic": 1.0}): every rescue, run and half-hour sample as
-                                           JSON (tools/odds_proposal.py runs it per proposal and reads it)
+                                           JSON (tools/odds_proposal.py runs it per proposal and reads it);
+                                           without --odds-tables or --pity, the configs' own tables and pity
+    python tools/economy_sim.py --pacing   the design's pacing targets on the configs as they are (the odds mode,
+                                           --hours=1, --seeds=3): the first rescue within 60 s, the first run's
+                                           guaranteed Rare by rescue 12, the rebirth level 30-40 minutes into the
+                                           first run (33-37 on average), and every pity block an Epic or better;
+                                           exits non-zero on a miss
 
 The sim can take longer than one Studio MCP call may (about 5 minutes), so it starts in the background in Studio
 (it pauses a moment every half second of work; its result in _G.EconomySimResult) and the result is collected
@@ -61,8 +67,11 @@ def main():
         sources["SimOnly"] = "streak"
     if "--first2h" in sys.argv:
         sources["SimOnly"] = "first2h"
-    if "--odds" in sys.argv:
+    if "--odds" in sys.argv or "--pacing" in sys.argv:
         sources["SimOnly"] = "odds"
+    if "--pacing" in sys.argv:
+        sources.setdefault("SimHours", "1")
+        sources.setdefault("SimSeeds", "3")
     states = next((arg.split("=", 1)[1] for arg in sys.argv[1:] if arg.startswith("--states=")), None)
     if states:
         sources["SimOnly"] = "states"
@@ -138,6 +147,11 @@ return "STARTED"
     if states and text.startswith("SIM_OK"):
         write_states(json.loads(text[len("SIM_OK"):].strip()), sources)
         return 0
+    if "--pacing" in sys.argv:
+        if not text.startswith("SIM_OK"):
+            print(text)
+            return 1
+        return check_pacing(json.loads(text[len("SIM_OK"):].strip()))
     out = next((arg.split("=", 1)[1] for arg in sys.argv[1:] if arg.startswith("--out=")), None)
     if out and text.startswith("SIM_OK"):
         # (--out=PATH: the result alone, written to a file: --first2h's JSON for tools/economy_charts.py, --odds's)
@@ -146,6 +160,50 @@ return "STARTED"
         return 0
     print(text)
     return 0 if "SIM_OK" in text else 1
+
+
+# The pacing targets (docs/GAME_DESIGN.md, the economy simulation's targets under the balance numbers, and
+# CreatureConfig.FirstRunGuarantee.ByRescue): the first rescue within 60 s, the first run's Rare by rescue 12, the first
+# rebirth after 30-40 minutes, and at 4 taps a second (this player) the rebirth level at 33-37 minutes on average.
+FIRST_RESCUE_SECONDS = 60
+GUARANTEE_BY_RESCUE = 12
+FIRST_REBIRTH_MINUTES = (30, 40)
+AVERAGE_REBIRTH_MINUTES = (33, 37)
+RARITY_ORDER = ["Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic"]
+
+
+def check_pacing(seeds):
+    """--pacing: the odds mode's log (one entry per seed: rescues { t, layer, kind, luck, rarity, id }, runs { start,
+    length, level, rank, cores, petBonus, rebirth level at }) against the pacing targets. 0 when every target holds."""
+    failures, rebirths = [], []
+    for entry in seeds:
+        seed, rescues, runs = entry["seed"], entry["rescues"], entry["runs"]
+        first = rescues[0][0]
+        rare = next(i for i, r in enumerate(rescues, 1) if RARITY_ORDER.index(r[4]) >= RARITY_ORDER.index("Rare"))
+        rebirth = runs[0][6] / 60 if runs and runs[0][6] >= 0 else None
+        epic = next((r[0] for r in rescues if RARITY_ORDER.index(r[4]) >= RARITY_ORDER.index("Epic")), None)
+        pity = [r for r in rescues if r[2] == "Pity"]
+        low = [r for r in pity if RARITY_ORDER.index(r[4]) < RARITY_ORDER.index("Epic")]
+        print(f"seed {seed}: first rescue {first:.0f} s, first Rare or better at rescue {rare}, rebirth level at "
+              f"{'never' if rebirth is None else f'{rebirth:.1f} min'}, first Epic or better "
+              f"{'none' if epic is None else f'{epic / 60:.1f} min'}, {len(pity)} pity blocks")
+        if first > FIRST_RESCUE_SECONDS:
+            failures.append(f"seed {seed}: the first rescue at {first:.0f} s (target <= {FIRST_RESCUE_SECONDS})")
+        if rare > GUARANTEE_BY_RESCUE:
+            failures.append(f"seed {seed}: the first Rare at rescue {rare} (target <= {GUARANTEE_BY_RESCUE})")
+        rebirths.append(rebirth if rebirth is not None else float("inf"))
+        if rebirth is None or not FIRST_REBIRTH_MINUTES[0] <= rebirth <= FIRST_REBIRTH_MINUTES[1]:
+            failures.append(f"seed {seed}: the rebirth level at {rebirth} min (target {FIRST_REBIRTH_MINUTES[0]}-{FIRST_REBIRTH_MINUTES[1]})")
+        if low:
+            failures.append(f"seed {seed}: {len(low)} pity blocks below Epic")
+    average = sum(rebirths) / len(rebirths)
+    print(f"the rebirth level on average at {average:.1f} min (target {AVERAGE_REBIRTH_MINUTES[0]}-{AVERAGE_REBIRTH_MINUTES[1]})")
+    if not AVERAGE_REBIRTH_MINUTES[0] <= average <= AVERAGE_REBIRTH_MINUTES[1]:
+        failures.append(f"the rebirth level on average at {average:.1f} min")
+    for failure in failures:
+        print("MISS  " + failure)
+    print("PACING OK" if not failures else f"PACING: {len(failures)} targets missed")
+    return 0 if not failures else 1
 
 
 def luau_value(value, indent=1):
