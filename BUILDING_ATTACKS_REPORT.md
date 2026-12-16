@@ -552,6 +552,67 @@ still have a tower down one side.
 - The fence pecks: with only the fence allowed, the posts struck 4 times in 12 s.
 - The stills by day (tiers 1-5) and at pink dusk and night (tiers 1 and 3) read for every building.
 
+#### Step 2: the sound
+
+Each building now has two sounds: a **whoosh** as the move that carries its strike starts, and its **impact** at
+contact. All are style A (rounded, nothing rasping at 3-6 kHz), made by `tools/make_sfx.py` and uploaded as the group.
+
+| Building | Whoosh (new) | When it starts | Impact |
+| --- | --- | --- | --- |
+| Ice Pick Post | the tongs clacking open on their pins, a short swish | the snap, 0.1 s before contact | the woody tock and tiny crunch (unchanged) |
+| Heat Lamp | a warm C-G hum swelling as the head heats, a soft "vwoom" of air | as the head has turned (Aimed) | the warm C-G swell (unchanged) |
+| Chisel Mill | the wheel's wooden whirr, a soft "fft" per chisel thrown | the first chisel's launch | the C-major tink and tock per chisel (unchanged) |
+| Ice Drill | a "thoomp" into the snow, a low gritty rumble racing to the block | the plunge, 0.58 s before the eruption | **new**: a deep thunk from below, a burst of crunch, then the old grind |
+| Wrecking Crane | the heavy whoosh (pilot) | the drop | the big thunk (pilot) |
+| Flamethrower Turret | the whoomph (pilot) | the fire | the fwump and hiss (pilot) |
+| Lava Pump | a pneumatic chuff, a bubbly gloop and a rush of air | the launch | the bloop and splatter (unchanged) |
+| Sun Mirror Tower | a glassy C-E-G-C climb over a warm C-G hum | as the mirror has tilted to the sun | the glassy "shing" (unchanged) |
+
+**The mix.**
+
+- Levels: the impacts sit 13-18 dB under your tap, and the whooshes 17-23 dB under it.
+- The lamp, mill and mirror stay tuned to C major (only C and G-C-E-G notes), so they never clash with the streak.
+- Everything is under 2.5 kHz: the mill's whoosh has 0.57% of its energy above it, the rest less.
+- The cap is unchanged: at most 3 at once from your plot, 1 from each other plot. Whooshes play on your own plot only.
+
+**One change to the cap.** A whoosh never takes the last of the 3 places: that one is kept for an impact
+(`AttackRules` Gate's `lead`). Without it, eight buildings' whooshes filled the cap and the contacts went silent. The
+spec checks that whooshes take at most 2 places and that the last place goes to an impact.
+
+**Listening pack.** `python tools/attack_sound_preview.py` mixes the game's own `.ogg` files at their game levels.
+It runs the attacks' real timelines, the cap, the duck after your taps and the copies' rhythm. It writes WAVs with a
+`_phone` version each, and a README, into `store-assets/visual-review/building-attacks/sound/` (the WAVs stay out of
+Git).
+
+| Scene | Loudest 400 ms | Energy at 3-6 kHz | Sounds let through / asked | Under your taps |
+| --- | --- | --- | --- | --- |
+| All eight at tier 3, alone | -35.2 LUFS | 0.07% | 110 / 198 | - |
+| All eight as dark towers, alone | -33.0 LUFS | 0.03% | 122 / 250 | - |
+| Your taps alone (Axe tier 9, 10 a second, the streak) | -18.4 LUFS | 0.16% | - | - |
+| Your taps over all eight at tier 3 | -18.3 LUFS | 0.16% | 110 / 198 | 22.8 dB |
+| Your taps over all eight as dark towers | -18.4 LUFS | 0.15% | 122 / 250 | 20.6 dB |
+
+So with all eight running, the plot is a soft machine hum about 21-23 dB under your taps. It never has more than 3
+sounds at once and doesn't change how loud your taps are.
+
+**Uploads.** Seven new sounds went up as the group: the drill's eruption and six whooshes (ids in
+`AudioConfig.Files`). They were **pending review** at upload. Until Roblox approves them, a cue whose file hasn't
+loaded is skipped (`Audio.Loaded`), so nothing errors. The drill's old `AttackIceDrill` cue is left in `AudioConfig`
+but nothing plays it.
+
+**Choices made, without asking:**
+
+1. **The lamp's whoosh starts as the head has turned,** not at the pulse, so the hum rises with the glow.
+2. **The drill's whoosh starts at the plunge.** Its rumble runs under the crack racing over the snow, and the thunk
+   lands on the eruption.
+3. **The mirror's whoosh is the charge** (a rising C major arpeggio). It ends on the beam's snap.
+
+**Checks:**
+
+- `run_specs.py BuildingAttacks SoundRules`: every check passes. Every building has a whoosh whose lead into the first
+  strike is 0.05-0.65 s.
+- In Play at tier 3 every new whoosh and the eruption played, with no sound errors in Output.
+
 ## Progress
 
 | Step | State |

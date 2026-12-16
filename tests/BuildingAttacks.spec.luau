@@ -238,6 +238,25 @@ return function(sources)
 		end
 	end
 	check(other == R.Sound.OtherMaxAtOnce, "other plots: their own, smaller cap")
+	-- a whoosh (a lead-in) never takes the last place: it is kept for an impact
+	local leads = Rules.NewSoundGate()
+	local whooshes = 0
+	for index = 1, 10 do
+		if leads:Take(5, "plot1/w" .. index, true, true) then
+			whooshes += 1
+		end
+	end
+	check(whooshes == R.Sound.MaxAtOnce - 1, `whooshes take at most {R.Sound.MaxAtOnce - 1} places`)
+	check(leads:Take(5, "plot1/impact", true), "the last place is an impact's")
+
+	-- Every building's whoosh: the start of the move that carries its strike, leading into the impact.
+	for id, spec in Config.Buildings do
+		local times = Motion.Timeline(spec.Kind, Config.Timings[spec.Kind], spec.Strikes)
+		check(spec.Whoosh ~= nil, `{id}: a whoosh`)
+		check(type(times.Whoosh) == "number" and times.Whoosh >= 0, `{id}: its timeline says when its whoosh plays`)
+		local lead = times.Strikes[1] - (times.Whoosh or 0)
+		check(lead > 0.05 and lead <= 0.65, `{id}: its whoosh leads into the impact by {lead} s (0.05-0.65)`)
+	end
 
 
 	-- The weighty pilot (the Wrecking Crane and the Flamethrower Turret): the curves, the timelines, the redo's ranges.

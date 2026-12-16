@@ -725,7 +725,7 @@ local function playCue(actor, cue: string?, db: number?, speed: number, point: V
 	local distance = if camera then (camera.CFrame.Position - point).Magnitude else 0
 	local options = { Faded = actor.faded, Soft = actor.soft, Ducked = now - IceBlocks.LastOwnTap() < RULES.Sound.QuietAfterTap }
 	local volume = AttackRules.Volume(AttackRules.Db({ Db = db }, rec.tier, options), distance, true)
-	if volume < 0.002 or not gate:Take(now, rec.key .. ":Whoosh", true) then
+	if volume < 0.002 or not gate:Take(now, rec.key .. ":Whoosh", true, true) then
 		return
 	end
 	Audio.Play(cue, { Volume = volume, Speed = speed })

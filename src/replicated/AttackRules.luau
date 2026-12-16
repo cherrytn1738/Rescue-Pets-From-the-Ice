@@ -13,7 +13,8 @@ attacks"), used by BuildingAttacks (client) and tests/BuildingAttacks.spec.luau.
   Scale(tier, faded, soft)         the attack's size: its tier's TierScale, smaller when faded or soft.
   Db(spec, tier, options)          a strike's level in dB (options: Repeat, Faded, Soft, Other, Ducked, Fence).
   Volume(db, distance, isOwnPlot)  the Sound.Volume for that level at that distance from the camera (0: silent).
-  NewSoundGate() -> gate; gate:Take(now, key, isOwnPlot) -> boolean   the caps on building sounds at once.
+  NewSoundGate() -> gate; gate:Take(now, key, isOwnPlot, lead) -> boolean   the caps on building sounds at once (a
+                                   whoosh, lead, never takes the last place: it is kept for an impact).
   MarkCap(mode)                    how many marks a block keeps at once.
   JoltAllowed(mode, soft, faded, sinceOwnTap)   whether a heavy hit pushes the block.
   PickFace(blockCFrame, size, from, camera, faces, height, lateral, avoid) -> (point, normal, top)  where an attack from
@@ -125,13 +126,17 @@ function AttackRules.NewSoundGate()
 end
 
 -- May a building sound start now? key: the building's (plot and id), so one building never repeats within MinGap.
-function Gate:Take(now: number, key: string, isOwnPlot: boolean): boolean
+-- lead: a whoosh (a lead-in): it never takes the last free place, which is kept for an impact.
+function Gate:Take(now: number, key: string, isOwnPlot: boolean, lead: boolean?): boolean
 	local rules = RULES.Sound
 	if self.last[key] and now - self.last[key] < rules.MinGap then
 		return false
 	end
 	local list = if isOwnPlot then self.own else self.other
 	local limit = if isOwnPlot then rules.MaxAtOnce else rules.OtherMaxAtOnce
+	if lead then
+		limit -= 1
+	end
 	local playing = 0
 	for index = #list, 1, -1 do
 		if now - list[index] < rules.Length then

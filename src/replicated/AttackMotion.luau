@@ -268,27 +268,45 @@ function AttackMotion.BeamTimes(m, strikes: number)
 	return times
 end
 
--- Any kind's timeline (the pilot's too): its strikes and its End.
-function AttackMotion.Timeline(kind: string, m, strikes: number)
+-- Any kind's timeline (the pilot's too): its strikes, its End, and Whoosh: when its whoosh plays, the start of the move
+-- that carries the strike (the crane's drop, the turret's shot, the pick's snap, the lamp's heat rising, the first
+-- chisel leaving the wheel, the drill's plunge, the lava's launch, the mirror's charge), so it leads into the impact.
+local function timeline(kind: string, m, strikes: number)
 	if kind == "Swing" then
 		local times = AttackMotion.CraneTimes(m)
 		times.Strikes = { times.Contact }
+		times.Whoosh = times.Drop
 		return times
 	elseif kind == "Stream" then
-		return AttackMotion.StreamTimes(m, strikes)
+		local times = AttackMotion.StreamTimes(m, strikes)
+		times.Whoosh = times.Fire
+		return times
 	elseif kind == "Peck" then
-		return AttackMotion.PeckTimes(m)
+		local times = AttackMotion.PeckTimes(m)
+		times.Whoosh = times.Snap
+		return times
 	elseif kind == "Glow" then
-		return AttackMotion.GlowTimes(m)
+		local times = AttackMotion.GlowTimes(m)
+		times.Whoosh = times.Aimed
+		return times
 	elseif kind == "Chisel" then
-		return AttackMotion.ChiselTimes(m, strikes)
+		local times = AttackMotion.ChiselTimes(m, strikes)
+		times.Whoosh = times.Launches[1]
+		return times
 	elseif kind == "Drill" then
-		return AttackMotion.DrillTimes(m, strikes)
+		local times = AttackMotion.DrillTimes(m, strikes)
+		times.Whoosh = times.Plunge
+		return times
 	elseif kind == "Arc" then
-		return AttackMotion.ArcTimes(m)
+		local times = AttackMotion.ArcTimes(m)
+		times.Whoosh = times.Launch
+		return times
 	end
-	return AttackMotion.BeamTimes(m, strikes)
+	local times = AttackMotion.BeamTimes(m, strikes)
+	times.Whoosh = times.Tilted
+	return times
 end
+AttackMotion.Timeline = timeline
 
 -- The pick's spring arm, a lazy-tongs: `cells` crossed pairs of rigid bars `bar` long pinned at their middles and ends,
 -- with half bars to a pin at each end. At a length (pin to pin) it returns each cell's length along the arm and how far

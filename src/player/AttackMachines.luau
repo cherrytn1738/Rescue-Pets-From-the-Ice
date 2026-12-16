@@ -35,6 +35,7 @@ local Workspace = game:GetService("Workspace")
 
 local AttackConfig = require(ReplicatedStorage.AttackConfig)
 local AttackMotion = require(ReplicatedStorage.AttackMotion)
+local AttackRules = require(ReplicatedStorage.AttackRules)
 
 local AttackMachines = {}
 
@@ -380,7 +381,7 @@ end
 local function whoosh(actor, point: Vector3)
 	local spec = actor.rec.spec
 	if spec.Whoosh then
-		H.playCue(actor, spec.Whoosh, spec.WhooshDb, spec.WhooshSpeed or 1, point)
+		H.playCue(actor, spec.Whoosh, spec.WhooshDb, spec.WhooshSpeed or AttackRules.SoundSpeed(spec, actor.rec.tier), point)
 	end
 end
 
@@ -629,7 +630,7 @@ local function launchPeck(rec, view, actor): boolean
 	local wind = e:Cross(UP)
 	wind = if wind.Magnitude > 1e-3 then wind.Unit else p:Cross(e).Unit
 	local pk = {
-		m = m, T = AttackMotion.PeckTimes(m), set = set, pivot = pivot, e = e, p = p, q = e:Cross(p).Unit, cells = cells, bar = bar,
+		m = m, T = AttackMotion.Timeline("Peck", m, 1), set = set, pivot = pivot, e = e, p = p, q = e:Cross(p).Unit, cells = cells, bar = bar,
 		folded = folded, reach = reach, base = pivot - e * folded, restRot = restCF.Rotation, strikeRot = strikeRot,
 		windRot = CFrame.fromAxisAngle(wind, math.rad(m.WindDegrees) * (if actor.soft then 0.6 else 1)) * restCF.Rotation,
 		kickAxis = wind, k = k,
@@ -793,7 +794,7 @@ local function launchGlow(rec, view, actor): boolean
 	if not ai then
 		return false
 	end
-	actor.glow = { m = m, T = AttackMotion.GlowTimes(m), ai = ai, beams = beamSet(rec, "Cone") }
+	actor.glow = { m = m, T = AttackMotion.Timeline("Glow", m, 1), ai = ai, beams = beamSet(rec, "Cone") }
 	paintBeams(actor.glow.beams, rec.look, 0.7)
 	actor.holds = holdsAt({ Strikes = actor.glow.T.Strikes, HitStop = m.HitStop })
 	actor.markHot, actor.markHotShare = rec.look.Light or rec.look.Colour, m.MeltHot
@@ -846,10 +847,10 @@ local function poseGlow(actor, t: number)
 		local u = within(t, T.Pulse, m.Travel)
 		front = from:Lerp(point, Out(u, m.TravelPower))
 		cone = if t < T.Fade then 1 else 1 - within(t, T.Fade, m.Fade)
-		if not g.whooshed then
-			g.whooshed = true
-			whoosh(actor, from)
-		end
+	end
+	if not g.abortFrom and not g.whooshed and t >= T.Whoosh then -- (the hum of the heat rising, into the pulse)
+		g.whooshed = true
+		whoosh(actor, from)
 	end
 	local reach = (front - from).Magnitude / math.max((point - from).Magnitude, 1e-3)
 	local flare = if t >= T.Contact and t < T.Free + 0.06 then 1.15 else 1
@@ -950,7 +951,7 @@ local function launchChisel(rec, view, actor): boolean
 		rigShow(rec, rig, false)
 	end
 	local k = actor.scale
-	local ch = { m = m, T = AttackMotion.ChiselTimes(m, rec.spec.Strikes), rig = rig, from = from, flights = {} }
+	local ch = { m = m, T = AttackMotion.Timeline("Chisel", m, rec.spec.Strikes), rig = rig, from = from, flights = {} }
 	for index, point in actor.points do
 		local chisel = chiselFor(rec, index, rec.look, k)
 		-- where it arrives: its tip StickDepth into the face along its flight
@@ -1088,7 +1089,7 @@ local function launchDrill(rec, view, actor): boolean
 	local length = set.high.Y - set.low.Y
 	local tipRest = work + axis * set.high.Y
 	local dr = {
-		m = m, T = AttackMotion.DrillTimes(m, rec.spec.Strikes), set = set, restCF = restCF, work = work, axis = axis, plunge = plunge,
+		m = m, T = AttackMotion.Timeline("Drill", m, rec.spec.Strikes), set = set, restCF = restCF, work = work, axis = axis, plunge = plunge,
 		up = up, tipAt = tipAt, tipRest = tipRest, under = rise + length + m.Bury * k, enter = enter, emerge = emerge,
 		turn = H.rotationBetween(axis, up), groundA = stationGround, groundB = blockGround,
 	}
@@ -1169,14 +1170,14 @@ local function poseDrill(actor, t: number)
 	if t < T.Plunge then
 		frame = drillAtStation(dr, 0, phi)
 	elseif t < T.Race then
+		if not dr.whooshed then -- (the plunge's thump and the rumble racing under the snow, into the eruption)
+			dr.whooshed = true
+			whoosh(actor, dr.enter)
+		end
 		frame = drillAtStation(dr, dr.plunge * In(within(t, T.Plunge, m.Plunge), 1.6), phi)
 	elseif t < T.Erupt then
 		frame = drillAtStation(dr, dr.plunge, phi) -- (underground)
 	elseif t < T.Contact then
-		if not dr.whooshed then
-			dr.whooshed = true
-			whoosh(actor, dr.emerge)
-		end
 		frame = drillAtBlock(dr, -dr.under * (1 - Out(within(t, T.Erupt, m.Erupt), 2)), phi)
 	elseif t < T.Free then
 		frame = drillAtBlock(dr, 0, phi)
@@ -1302,7 +1303,7 @@ local function launchArc(rec, view, actor): boolean
 	blob.core.Color = look.Light or look.Colour
 	blob.rim.Color = look.Colour
 	blob.rim.Transparency = m.RimSee
-	local ar = { m = m, T = AttackMotion.ArcTimes(m), ai = ai, blob = blob, turnSign = turnSign }
+	local ar = { m = m, T = AttackMotion.Timeline("Arc", m, 1), ai = ai, blob = blob, turnSign = turnSign }
 	actor.arc = ar
 	actor.holds = holdsAt({ Strikes = ar.T.Strikes, HitStop = m.HitStop })
 	return true
@@ -1436,7 +1437,7 @@ local function launchBeam(rec, view, actor): boolean
 		sun = (Vector3.new(sun.X, 0, sun.Z) + UP * 0.6)
 		sun = if sun.Magnitude > 1e-3 then sun.Unit else UP
 	end
-	local be = { m = m, T = AttackMotion.BeamTimes(m, rec.spec.Strikes), ai = ai, sun = sun, beams = beamSet(rec, "Beam"),
+	local be = { m = m, T = AttackMotion.Timeline("Beam", m, rec.spec.Strikes), ai = ai, sun = sun, beams = beamSet(rec, "Beam"),
 		sky = beamSet(rec, "Sky") }
 	if ai.rig and ai.rig.pivot and #ai.rig.Aim > 0 then
 		be.sunYaw, be.sunPitch = aimAngles(ai.rig.pivot, ai.workCF.UpVector, ai.rig.pivot + sun * 50, m.TiltMax)
@@ -1476,6 +1477,10 @@ local function poseBeam(actor, t: number)
 		local s = InOut(t / math.max(m.Tilt, 1e-3), 2)
 		yaw, pitch = be.sunYaw * s, be.sunPitch * s
 	elseif t < T.Snap then
+		if not be.whooshed then -- (the charge rising into the beam's snap)
+			be.whooshed = true
+			whoosh(actor, ai.workCF.Position)
+		end
 		yaw, pitch = be.sunYaw, be.sunPitch
 	elseif t < T.Cut then
 		local s = Out(within(t, T.Snap, m.Snap), m.SnapPower)

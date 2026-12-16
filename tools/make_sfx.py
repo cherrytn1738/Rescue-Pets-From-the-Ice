@@ -1483,6 +1483,107 @@ def attack_mirror():
     return hard_cut(reverb(summed(chord, pings), 0.12, 0.9, 0.5), 0.7, fade=0.08)
 
 
+def attack_drill_erupt():
+    """The Ice Drill's eruption (the rollout: the bit bursts up under the block with a spray of ice): a deep round
+    'thunk' from below, a dense burst of brittle crunch thrown up, then the grind as it bores on (a soft 'brrr' over a
+    low rumble), everything under 2 kHz."""
+    rng = np.random.default_rng(5450)
+    thunk = summed(struck(120, 0.06, 1.0, glide=0.5, glide_tau=0.012, attack_s=0.0015), struck(300, 0.025, 0.5, glide=0.25, glide_tau=0.008),
+                   struck(700, 0.008, 0.25))
+    burst = lowpass(grains(rng, 20, 0.07, 600, 1900, 0.001, 0.0025, 0.035), 2100) * 0.6
+    grind = np.concatenate([np.zeros(int(0.06 * RATE)), attack_drill()[: int(0.34 * RATE)] * 0.55])
+    return hard_cut(reverb(summed(thunk, burst, grind), 0.06, 0.7, 0.25), 0.5, fade=0.06)
+
+
+# The whooshes (the rollout): each building's lead-in, played as the move that carries its strike starts
+# (AttackMotion.Timeline's Whoosh) and shaped to reach its impact at the contact (the lead below, at the attack's own
+# speed); quieter than the impact (AttackConfig WhooshDb). Style A: low-passed air and soft struck tones, nothing above
+# 2.5 kHz; the Tuned ones (the lamp, the chisels, the mirror) use C major's notes only.
+
+def attack_whoosh_pick():
+    """The Ice Pick Post's arm shooting out (0.10 s before contact): its pins clacking open, quicker and quicker (tiny
+    woody clicks), over a short soft swish that peaks at the bite."""
+    rng = np.random.default_rng(5150)
+    lead = 0.1
+    clicks = summed(*[struck(rng.uniform(560, 820), rng.uniform(0.0018, 0.003), amp=0.5 + 0.1 * i, seconds=0.02, attack_s=0.0004, at=at)
+                      for i, at in enumerate((0.0, 0.03, 0.052, 0.07, 0.084))])
+    t = t_axis(0.16)
+    swish = lowpass(sweep_band(rng, 0.16, 500, 1400, 1.6)[: len(t)], 1800) * swell(t, lead, 0.16) * 0.6
+    return hard_cut(summed(lowpass(clicks, 1900) * 0.7, swish), 0.16, fade=0.03)
+
+
+def attack_whoosh_lamp():
+    """The Heat Lamp heating up and sending its pulse (Tuned: C4, G4, C5; 0.42 s before contact): a warm hum swelling
+    as the head glows hotter, a soft low 'vwoom' of air as the heat leaves, gone into the melt."""
+    rng = np.random.default_rng(5250)
+    seconds, lead = 0.5, 0.42
+    t = t_axis(seconds)
+    rise = np.clip(t / 0.3, 0, 1) ** 2 * np.clip((seconds - t) / 0.12, 0, 1)
+    hum = (np.sin(TAU * note("C4") * t) * 0.55 + np.sin(TAU * note("G4") * t) * 0.3 + np.sin(TAU * note("C5") * t) * 0.1) * rise
+    air = lowpass(sweep_band(rng, seconds, 260, 900, 1.4)[: len(t)], 1100) * swell(t, lead - 0.04, seconds) * 0.7
+    return hard_cut(summed(hum * 0.8, air), seconds, fade=0.05)
+
+
+def attack_whoosh_chisel():
+    """The Chisel Mill's wheel spinning up and throwing its chisels (Tuned; 0.26 s from the first throw to its stab): a
+    rising wooden whirr and a soft 'fft' for each of the three chisels leaving, 0.1 s apart."""
+    rng = np.random.default_rng(5350)
+    seconds = 0.46
+    t = t_axis(seconds)
+    rate = 22 + 26 * np.clip(t / 0.3, 0, 1)
+    whirr = lowpass(noise(rng, seconds)[: len(t)], 700) * (0.55 + 0.45 * np.sin(TAU * np.cumsum(rate) / RATE)) * np.clip(t / 0.08, 0, 1)
+    whirr *= np.clip((seconds - t) / 0.18, 0, 1) * 0.8
+    flicks = summed(*[np.concatenate([np.zeros(int(at * RATE)), lowpass(sweep_band(rng, 0.09, 800, 1500, 2.0), 1900)
+                                     * swell(t_axis(0.09), 0.035, 0.09) * 0.55])
+                      for at in (0.0, 0.1, 0.2)])
+    return hard_cut(summed(whirr, flicks), seconds, fade=0.05)
+
+
+def attack_whoosh_drill():
+    """The Ice Drill plunging and racing under the snow (0.58 s from the plunge to the eruption): a soft 'thoomp' as
+    the bit feeds into the ground, then a low gritty rumble that runs towards the block and swells into the burst."""
+    rng = np.random.default_rng(5450)
+    seconds, lead = 0.62, 0.58
+    t = t_axis(seconds)
+    thoomp = summed(struck(110, 0.05, 0.9, glide=0.4, glide_tau=0.015, attack_s=0.003),
+                    lowpass(grains(rng, 8, 0.05, 400, 1100, 0.0012, 0.0025, 0.03), 1300) * 0.4)
+    run_level = np.clip((t - 0.18) / (lead - 0.18), 0, 1) ** 1.5 * np.clip((seconds - t) / 0.05, 0, 1)
+    rumble = lowpass(noise(rng, seconds)[: len(t)], 220, order=3) * (1 + 0.5 * np.sin(TAU * 17 * t)) * run_level * 2.2
+    grit = []
+    at = 0.2
+    while at < lead:
+        grit.append(struck(rng.uniform(220, 650), rng.uniform(0.002, 0.004), amp=0.35 * ((at - 0.18) / (lead - 0.18)) ** 1.2,
+                           seconds=0.03, attack_s=0.0006, at=at))
+        at += rng.uniform(0.012, 0.022)
+    return hard_cut(summed(thoomp, rumble, lowpass(summed(*grit), 1200)), seconds, fade=0.04)
+
+
+def attack_whoosh_pump():
+    """The Lava Pump's stroke launching its blob (0.42 s of flight): a low pneumatic 'chuff', a thick bubbly 'gloop' as
+    the lava leaves, and a soft low rush of its flight."""
+    rng = np.random.default_rng(5750)
+    seconds, lead = 0.48, 0.42
+    t = t_axis(seconds)
+    chuff = summed(soft_pop(150, 90, 0.1, 0.9), lowpass(band(noise(rng, 0.07), 200, 700), 800) * soft_env(t_axis(0.07), 0.004, 0.02) * 0.6)
+    gloop = np.concatenate([np.zeros(int(0.03 * RATE)), soft_pop(210, 430, 0.12, 0.6)])
+    rush = lowpass(sweep_band(rng, seconds, 300, 650, 1.4)[: len(t)], 1000) * swell(t, lead * 0.7, seconds) * 0.55
+    return hard_cut(summed(chuff, gloop, rush), seconds, fade=0.05)
+
+
+def attack_whoosh_mirror():
+    """The Sun Mirror Tower charging (Tuned: C major only; 0.39 s from the charge to the beam on the block): soft glassy
+    notes climbing C5, E5, G5, C6 over a warm C4 and G4 hum that swells into the beam's snap."""
+    rng = np.random.default_rng(5850)
+    seconds, lead = 0.44, 0.39
+    t = t_axis(seconds)
+    rise = np.clip(t / lead, 0, 1) ** 2 * np.clip((seconds - t) / 0.05, 0, 1)
+    hum = (np.sin(TAU * note("C4") * t) * 0.4 + np.sin(TAU * note("G4") * t) * 0.3) * rise
+    notes = summed(*[struck(note(n), 0.12, 0.25 + 0.12 * i, seconds=0.3, attack_s=0.004, at=0.09 * i)
+                     for i, n in enumerate(("C5", "E5", "G5", "C6"))])
+    shimmer = lowpass(sweep_band(rng, seconds, 600, 1800, 2.2)[: len(t)], 2200) * rise * 0.18
+    return hard_cut(reverb(summed(hum, notes * 0.6, shimmer), 0.12, 0.8, 0.3), seconds + 0.12, fade=0.08)
+
+
 def attack_thump():
     """The soft low thump under a heavy building hit (the crane, the lava, the beam): lower and rounder than the swing's
     body, with its 2nd and 3rd harmonics so a phone still hears it."""
@@ -1512,6 +1613,13 @@ SOUNDS = {
     "AttackLavaPump": attack_lava,
     "AttackSunMirrorTower": attack_mirror,
     "AttackThump": attack_thump,
+    "AttackIceDrillErupt": attack_drill_erupt,
+    "AttackWhooshIcePickPost": attack_whoosh_pick,
+    "AttackWhooshHeatLamp": attack_whoosh_lamp,
+    "AttackWhooshChiselMill": attack_whoosh_chisel,
+    "AttackWhooshIceDrill": attack_whoosh_drill,
+    "AttackWhooshLavaPump": attack_whoosh_pump,
+    "AttackWhooshSunMirrorTower": attack_whoosh_mirror,
     **{f"RevealBloom{s}{lv}": (lambda s=s, lv=lv: reveal_bloom(s, lv)) for s in ("A", "B") for lv in range(1, 8)},
     **{f"RevealQuick{s}{lv}": (lambda s=s, lv=lv: reveal_bloom(s, lv, short=True)) for s in ("A", "B") for lv in range(1, 8)},
     "ReadyChime": ready_chime,

@@ -45,6 +45,15 @@
    "sha256": "24bb246cd7fd6d551ea35d1754b763b12400ddac42f61f883dc14197975ba02b",
    "updated": "2026-12-15T09:33:34+00:00"
   },
+  "AttackIceDrillErupt.ogg": {
+   "assetId": "119390626957769",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Reviewing",
+   "sha256": "14d8efa965484d0c2a7074feeda91f3524491fe1dccbcce6c4358bd1ee9820f8",
+   "updated": "2026-12-16T06:10:31+00:00"
+  },
   "AttackIcePickPost.ogg": {
    "assetId": "138995191406403",
    "creator": {
@@ -80,6 +89,60 @@
    "moderationState": "Approved",
    "sha256": "721737fbc071068b2d5f40bbc879ed04518b712783916cc7ad0d61a106384029",
    "updated": "2026-12-15T09:33:43+00:00"
+  },
+  "AttackWhooshChiselMill.ogg": {
+   "assetId": "93320101859393",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Reviewing",
+   "sha256": "7f96626dfadb040043b99c01431c48f1c6c0da6d15b3cdb9eb4f0c7ae0087ced",
+   "updated": "2026-12-16T06:10:33+00:00"
+  },
+  "AttackWhooshHeatLamp.ogg": {
+   "assetId": "102986400129091",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Reviewing",
+   "sha256": "f7127570fc21f352834964b2756b09f93deaedda0d6f0bb64f9f212ba5567d5d",
+   "updated": "2026-12-16T06:10:35+00:00"
+  },
+  "AttackWhooshIceDrill.ogg": {
+   "assetId": "96095481064634",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Reviewing",
+   "sha256": "c7c69fbb065ee73a0b0146910727ffa96a9e55fc832a6e182c76b43099a23edd",
+   "updated": "2026-12-16T06:10:37+00:00"
+  },
+  "AttackWhooshIcePickPost.ogg": {
+   "assetId": "96111193548004",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Reviewing",
+   "sha256": "db8d12b383c16997673342ca44300dfc680912f3a33eea87f8fdf84423eb60eb",
+   "updated": "2026-12-16T06:10:39+00:00"
+  },
+  "AttackWhooshLavaPump.ogg": {
+   "assetId": "102867607469955",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Reviewing",
+   "sha256": "16092ddf51fcb335e9f7e54d048b449d0494cb2c6a191829d14fe2164d91cdbd",
+   "updated": "2026-12-16T06:10:41+00:00"
+  },
+  "AttackWhooshSunMirrorTower.ogg": {
+   "assetId": "118582874153610",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Reviewing",
+   "sha256": "4b187235fd0e7158e20b18a3acd16764f2d4fd7703fb8ae09473c237348c0424",
+   "updated": "2026-12-16T06:10:43+00:00"
   },
   "AttackWreckingCrane.ogg": {
    "assetId": "70635603943027",

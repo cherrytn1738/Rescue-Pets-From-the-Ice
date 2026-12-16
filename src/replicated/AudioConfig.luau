@@ -198,6 +198,14 @@ local Files = {
 	AttackThump = id(107376522762687), -- make_sfx.py attack_thump; original, licence: the game's own
 	-- the weighty attacks' pilot (2026-12-15): the turret's stream splashing on the ice (its whoomph is AttackFlamethrowerTurret)
 	AttackFlamethrowerTurretHit = id(86130143068608), -- make_sfx.py attack_flame_hit; original, licence: the game's own
+	-- the rollout (2026-12-15): the drill's eruption, and each of the six machines' whoosh as its strike's move starts
+	AttackIceDrillErupt = id(119390626957769), -- make_sfx.py attack_drill_erupt; original, licence: the game's own
+	AttackWhooshIcePickPost = id(96111193548004), -- make_sfx.py attack_whoosh_pick; original, licence: the game's own
+	AttackWhooshHeatLamp = id(102986400129091), -- make_sfx.py attack_whoosh_lamp (tuned: C4, G4, C5); original, licence: the game's own
+	AttackWhooshChiselMill = id(93320101859393), -- make_sfx.py attack_whoosh_chisel (unpitched); original, licence: the game's own
+	AttackWhooshIceDrill = id(96095481064634), -- make_sfx.py attack_whoosh_drill; original, licence: the game's own
+	AttackWhooshLavaPump = id(102867607469955), -- make_sfx.py attack_whoosh_pump; original, licence: the game's own
+	AttackWhooshSunMirrorTower = id(118582874153610), -- make_sfx.py attack_whoosh_mirror (tuned: C4, G4, C5, E5, G5, C6); original, licence: the game's own
 }
 AudioConfig.Files = Files
 
@@ -286,6 +294,14 @@ AudioConfig.Sfx = {
 	AttackSunMirrorTower = { Id = Files.AttackSunMirrorTower, Volume = 1, Voices = 2, Cooldown = 0 },
 	AttackThump = { Id = Files.AttackThump, Volume = 1, Voices = 2, Cooldown = 0 },
 	AttackFlamethrowerTurretHit = { Id = Files.AttackFlamethrowerTurretHit, Volume = 1, Voices = 2, Cooldown = 0 },
+	AttackIceDrillErupt = { Id = Files.AttackIceDrillErupt, Volume = 1, Voices = 2, Cooldown = 0 },
+	-- each machine's whoosh as its strike's move starts (AttackMotion.Timeline's Whoosh; AttackConfig WhooshDb)
+	AttackWhooshIcePickPost = { Id = Files.AttackWhooshIcePickPost, Volume = 1, Voices = 2, Cooldown = 0 },
+	AttackWhooshHeatLamp = { Id = Files.AttackWhooshHeatLamp, Volume = 1, Voices = 2, Cooldown = 0 },
+	AttackWhooshChiselMill = { Id = Files.AttackWhooshChiselMill, Volume = 1, Voices = 2, Cooldown = 0 },
+	AttackWhooshIceDrill = { Id = Files.AttackWhooshIceDrill, Volume = 1, Voices = 2, Cooldown = 0 },
+	AttackWhooshLavaPump = { Id = Files.AttackWhooshLavaPump, Volume = 1, Voices = 2, Cooldown = 0 },
+	AttackWhooshSunMirrorTower = { Id = Files.AttackWhooshSunMirrorTower, Volume = 1, Voices = 2, Cooldown = 0 },
 	-- the whoosh as a heavy attack's strike starts (the crane's ball dropping into its swing): the hammer's whoosh, slowed
 	AttackWhooshCrane = { Id = Files.WhooshHammer, Volume = 1, Voices = 2, Cooldown = 0 },
 	-- your block's crack stages (20/40/60/80%), each deeper

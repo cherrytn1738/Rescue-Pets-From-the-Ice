@@ -40,8 +40,10 @@ AttackRules (pure rules) and tests/BuildingAttacks.spec.luau.
                boom's tip); Chain: the chain's meshes, hidden while it swings link by link: Links copies of its first link
                (Link) along the cable; Back: how far (degrees) the ball is swung back; BoomRadius: the boom's thickness
                (studs, from its BoomHeel attachment to the Pivot), for your camera's view (Timings.Swing OcclusionFade)
-     Whoosh    the cue played as the strike starts (the crane's drop, the turret's shot), WhooshDb its level; Sound is
-               then the impact at contact
+     Whoosh    the cue played as the move that carries the strike starts (AttackMotion.Timeline's Whoosh: the pick's
+               snap, the lamp's heat rising, the first chisel's throw, the drill's plunge, the crane's drop, the turret's
+               shot, the lava's launch, the mirror's charge), WhooshDb its level (your own plot only; it never takes the
+               sound gate's last place); Sound is then the impact at contact
      Tuned     its sound is tuned to the Rhythm Streak's C major (a note, a chord): it only ever plays at
                Rules.Sound.TunedSpeed (octaves and fourths that stay in C major), never TierSpeed
      Tiers[1..5]  the look at each tier: Colour (the attack's main colour: flash, beam, flame, lava, sparks), Light
@@ -83,7 +85,7 @@ end
 AttackConfig.Buildings = {
 	IcePickPost = {
 		Kind = "Peck", Interval = { 2.2, 0.9 }, Strikes = 1, Height = 0.5, Faces = "Sides", Mark = "Crack", Jolt = 0.08,
-		Sound = "AttackIcePickPost", Db = -22, Thump = false,
+		Sound = "AttackIcePickPost", Db = -22, Thump = false, Whoosh = "AttackWhooshIcePickPost", WhooshDb = -27,
 		-- the pick (the station's own: tiers 3-4 two, A and B on Work and Work2, taking turns) rides the end of its spring
 		-- arm, a lazy-tongs of rigid bars on pins (Timings.Peck); the fence's posts peck the same way, with short arms
 		Fly = {
@@ -103,7 +105,7 @@ AttackConfig.Buildings = {
 	},
 	HeatLamp = {
 		Kind = "Glow", Interval = { 2.4, 1.2 }, Strikes = 1, Height = 0.5, Faces = "Sides", Mark = "Melt", Jolt = 0.05,
-		Sound = "AttackHeatLamp", Db = -21, Thump = false, Tuned = true,
+		Sound = "AttackHeatLamp", Db = -21, Thump = false, Tuned = true, Whoosh = "AttackWhooshHeatLamp", WhooshDb = -25,
 		-- the lamp's head turns (yaw and pitch) about a real pivot (Pivot: { Centre = part }, { Top = part }: the top of its
 		-- box, where it hangs), its Yaw parts (the yoke) only about the vertical there
 		Rig = {
@@ -126,6 +128,7 @@ AttackConfig.Buildings = {
 	ChiselMill = {
 		Kind = "Chisel", Interval = { 2.8, 1.3 }, Strikes = 3, Height = 0.32, Faces = "Sides", Mark = "Crack", Jolt = 0.06,
 		Sound = "AttackChiselMill", Db = -22, RepeatDb = -25, Thump = false, Tuned = true,
+		Whoosh = "AttackWhooshChiselMill", WhooshDb = -26,
 		-- the wheel (Spin, about its own SpinAxis through its middle) spins up and launches a chisel per strike
 		Rig = {
 			[1] = { Spin = { "Wheel" }, SpinAxis = "X" },
@@ -144,7 +147,7 @@ AttackConfig.Buildings = {
 	},
 	IceDrill = {
 		Kind = "Drill", Interval = { 3.2, 1.6 }, Strikes = 3, Height = 0.1, Faces = "Sides", Mark = "Bore", Jolt = 0.22,
-		Sound = "AttackIceDrill", Db = -21, Thump = true,
+		Sound = "AttackIceDrillErupt", Db = -21, Thump = true, Whoosh = "AttackWhooshIceDrill", WhooshDb = -24,
 		-- the bit (the station's own; tier 3's two take turns) feeds down into the ground and erupts under the block
 		Fly = {
 			[1] = { A = { "BitA" } },
@@ -222,7 +225,7 @@ AttackConfig.Buildings = {
 	},
 	LavaPump = {
 		Kind = "Arc", Interval = { 3.6, 2.0 }, Strikes = 1, Height = 0.75, Faces = "SidesTop", Mark = "Burn", Jolt = 0.18,
-		Sound = "AttackLavaPump", Db = -19, Thump = true,
+		Sound = "AttackLavaPump", Db = -19, Thump = true, Whoosh = "AttackWhooshLavaPump", WhooshDb = -24,
 		-- the pump heaves: Turn parts rock about a real pivot (Pivot; Axis: the pivot part's own axis), Spin parts spin
 		-- about their own SpinAxis, Aim parts turn (yaw and pitch) to the strike about Pivot and kick as it fires
 		Rig = {
@@ -241,7 +244,8 @@ AttackConfig.Buildings = {
 	},
 	SunMirrorTower = {
 		Kind = "Beam", Interval = { 3.0, 2.0 }, Strikes = 3, Height = 0.6, Faces = "SidesTop", Mark = "Sear", Jolt = 0.12,
-		Sound = "AttackSunMirrorTower", Db = -20, Thump = true, Tuned = true,
+		Sound = "AttackSunMirrorTower", Db = -20, Thump = true, Tuned = true, Whoosh = "AttackWhooshSunMirrorTower",
+		WhooshDb = -25,
 		-- the mirror turns (yaw and pitch) about its middle: to the sun, then snaps to the block; its Yaw parts (the
 		-- yoke, the fork) only about the vertical there
 		Rig = {
