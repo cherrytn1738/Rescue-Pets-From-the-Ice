@@ -26,6 +26,8 @@ never silent.
                                           AudioConfig.Swing.Others.Db quieter, 3D at the contact (gone by its RollOffMax);
                                           the old Tap until it can play
  * SwingSounds.Ready(familyName) -> boolean   the family's impact can play (uploaded and loaded)
+ * SwingSounds.LastChordAt() -> number   os.clock() of the last chord (a Crescendo's or a final blow's): the building
+                                          attacks duck under it (AttackConfig.Rules.Sound.CrescendoDuck)
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -91,7 +93,13 @@ function SwingSounds.Whoosh(familyName: string?, tier: number?, chop: boolean?, 
 end
 
 -- The chord: the family's note at each of `notes` (semitones from its do), strummed from the lowest, over the bloom.
+local lastChordAt = -math.huge
+function SwingSounds.LastChordAt(): number
+	return lastChordAt
+end
+
 function SwingSounds.Chord(familyName: string?, notes: { number }, big: boolean?)
+	lastChordAt = os.clock()
 	local streak = SwingConfig.Streak
 	local cue = "Note" .. (familyName or "Pick")
 	local db = MIX.Chord.Db + streak.Volume

@@ -26,6 +26,10 @@
 --
 -- Dark towers (BuildingConfig.DarkTowers, tier 5): EffectsConfig.DarkTower's set, DarkTowers' lightning, orbiting
 -- shards and pulsing cracks while the station shows in full, and the faint sky beam from its top.
+--
+-- Attacks (BuildingAttacks): every station attacks its plot's ice block; its hit bursts fire as an attack leaves and
+-- its aura flares as it lands. With them off (the Studio switch StudioNoBuildingAttacks) the hit bursts keep their old
+-- timer at the station (EffectsRules.HitInterval).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -36,6 +40,7 @@ local BuildingModels = require(ReplicatedStorage.BuildingModels)
 local EffectsConfig = require(ReplicatedStorage.EffectsConfig)
 local EffectsRules = require(ReplicatedStorage.EffectsRules)
 local DarkTowers = require(script.Parent:WaitForChild("DarkTowers"))
+local BuildingAttacks = require(script.Parent:WaitForChild("BuildingAttacks"))
 
 local player = Players.LocalPlayer
 local RULES = EffectsConfig.Rules
@@ -89,6 +94,7 @@ local function makeEmitter(spec, parent: Instance, k: number)
 end
 
 local function clear(station)
+	BuildingAttacks.Detach(station)
 	if station.dark then
 		DarkTowers.Detach(station.dark)
 		station.dark = nil
@@ -156,6 +162,7 @@ local function build(station)
 		end
 		return points[name] or nil
 	end
+	station.point = point -- (BuildingAttacks: where its attacks start)
 	local function attachFor(spec)
 		local base = point(spec.Attachment)
 		if not base then
@@ -395,7 +402,7 @@ end
 
 local function slotTop(slot): Vector3
 	local model = BuildingModels.Buildings[slot.id] and BuildingModels.Buildings[slot.id][slot.tier]
-	local height = (model and model.Height or 10) * (if slot.faded then BuildingConfig.FadedScale else 1)
+	local height = (model and model.Height or 10) * (if slot.faded then BuildingConfig.FadedScaleOf(slot.id) else 1)
 	return slot.pivot.Position + Vector3.new(0, height, 0)
 end
 
@@ -451,7 +458,9 @@ local function updateSlot(slot)
 		local copy = slot.template:Clone()
 		copy:PivotTo(slot.pivot) -- (the template's pivot is the pad centre, like the station's)
 		if slot.faded then -- (shrunk, its glow plain, like PlotService's faded station)
-			copy:ScaleTo(BuildingConfig.FadedScale)
+			if BuildingConfig.FadedScaleOf(slot.id) ~= 1 then
+				copy:ScaleTo(BuildingConfig.FadedScaleOf(slot.id))
+			end
 			for _, part in copy:GetDescendants() do
 				if part:IsA("BasePart") and part.Material == Enum.Material.Neon then
 					part.Material = Enum.Material.SmoothPlastic
@@ -550,6 +559,7 @@ local function watchStation(inst: Instance, plot: Model)
 	local function rebuild()
 		if inst.Parent then
 			build(station)
+			BuildingAttacks.Attach(station)
 		end
 	end
 	inst:GetAttributeChangedSignal("Owned"):Connect(function()
@@ -611,12 +621,25 @@ end
 
 -- The rules: every CheckSeconds, each station's ambient rate from where it is and whose plot it's on, and each
 -- tower slot's far version.
+-- a station's hit bursts as its attack leaves it (within the global cap); the aura flares as it lands (station.hitAt)
+local function hitBurst(station, mine: boolean)
+	local now = os.clock()
+	if station.hitsOn and #station.hits > 0 and hitBucket:Take(now) then
+		for _, emitter in station.hits do
+			emitter:Emit(math.max(1, math.floor((emitter:GetAttribute("Burst") or 1) * (if mine then 1 else RULES.OtherPlotRate))))
+		end
+		station.inst:SetAttribute("HitsShown", (station.inst:GetAttribute("HitsShown") or 0) + 1)
+	end
+end
+BuildingAttacks.OnLaunch(hitBurst)
+
 local checkAt = 0
 RunService.Heartbeat:Connect(function(dt)
 	local now = os.clock()
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	local here = if root then root.Position else Workspace.CurrentCamera.CFrame.Position
 	local recheck = now >= checkAt
+	local attacksOn = BuildingAttacks.Enabled()
 	if recheck then
 		checkAt = now + RULES.CheckSeconds
 		for _, list in slots do
@@ -671,8 +694,10 @@ RunService.Heartbeat:Connect(function(dt)
 			-- (scale: from the budget pass above; a dark tower with reduced effects: no particles at all; its glow, ring,
 			-- light and sky beam stay)
 			local scale = station.scale or 0
-			for _, light in station.lights do
-				light.Enabled = not faded
+			if not station.lightBorrowed then -- (the turret's fire has it for now: BuildingAttacks gives it back)
+				for _, light in station.lights do
+					light.Enabled = not faded
+				end
 			end
 			-- the aura's glow: at any distance and with reduced effects; a faded station keeps it at Aura.Faded's strength,
 			-- still and without its shell. It breathes and flares only where you'd see it move (your own plot, or another
@@ -734,8 +759,11 @@ RunService.Heartbeat:Connect(function(dt)
 			end
 		end
 		-- pulsing lights (and a flash on each hit), where you'd see them move, like the glow (station.animate); elsewhere
-		-- held at the pulse's middle
-		if station.animate then
+		-- held at the pulse's middle. (A light the turret's fire has borrowed, the building's one light, is its own until
+		-- it gives it back: BuildingAttacks.)
+		if station.lightBorrowed then
+			station.lightsStill = false
+		elseif station.animate then
 			station.lightsStill = false
 			local flash = if now - (station.hitAt or -100) < 0.3 then 1.6 else 1
 			for _, item in station.pulses do
@@ -752,8 +780,8 @@ RunService.Heartbeat:Connect(function(dt)
 		if station.dark and not station.hidden and not station.faded then
 			DarkTowers.Step(station.dark, dt, now, reduced() or not station.storm)
 		end
-		-- hit bursts, at the building's pace, within the global cap
-		if station.hitsOn and #station.hits > 0 and now >= station.nextHit then
+		-- without the attacks (StudioNoBuildingAttacks): hit bursts at the building's pace, within the global cap
+		if not attacksOn and station.hitsOn and #station.hits > 0 and now >= station.nextHit then
 			station.nextHit = now + EffectsRules.HitInterval(station.owned)
 			if hitBucket:Take(now) then
 				for _, emitter in station.hits do
@@ -763,5 +791,10 @@ RunService.Heartbeat:Connect(function(dt)
 				station.hitAt = now -- (the aura flares)
 			end
 		end
+	end
+	-- the attacks: each station's on its own rhythm, flying to the block
+	local ok, err = pcall(BuildingAttacks.Step, dt)
+	if not ok then
+		warn("[Attacks] " .. tostring(err))
 	end
 end)

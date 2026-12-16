@@ -359,7 +359,7 @@ function Audio.Loaded(name: string): boolean
 end
 
 -- where: a BasePart (the sound follows it) or a Vector3.
-function Audio.PlayAt(name: string, where: BasePart | Vector3, options: { Volume: number?, Speed: number?, RollOffMin: number?, RollOffMax: number? }?)
+function Audio.PlayAt(name: string, where: BasePart | Vector3, options: { Volume: number?, Speed: number?, RollOffMin: number?, RollOffMax: number?, RollOffMode: Enum.RollOffMode? }?)
 	if os.clock() < hushUntil then
 		return
 	end
@@ -383,6 +383,9 @@ function Audio.PlayAt(name: string, where: BasePart | Vector3, options: { Volume
 	sound.PlaybackSpeed = speedOf(entry, options)
 	sound.RollOffMinDistance = options and options.RollOffMin or entry.RollOffMin or 12
 	sound.RollOffMaxDistance = options and options.RollOffMax or entry.RollOffMax or 160
+	if options and options.RollOffMode then
+		sound.RollOffMode = options.RollOffMode
+	end
 	sound.Parent = holder or where
 	sound.TimePosition = entry.StartAt or 0
 	sound:Play()

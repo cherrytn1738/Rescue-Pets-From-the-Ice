@@ -617,7 +617,10 @@ local function realStation(source: Model, upgrades, faded: boolean): Model
 				d:Destroy() -- (a dark tower's glow: build_templates' styleDarkTower)
 			end
 		end
-		model:ScaleTo(BuildingConfig.FadedScale)
+		local scale = BuildingConfig.FadedScaleOf(model:GetAttribute("BuildingId"))
+		if scale ~= 1 then
+			model:ScaleTo(scale)
+		end
 	end
 	return model
 end
@@ -674,6 +677,13 @@ local function standInSize(building, order: number, owned: number): Vector3
 	return Vector3.new(footprint, height, footprint)
 end
 
+-- Debug (Studio: "Building attacks: show all"): the player's stations all shown unfaded, whatever is owned above them,
+-- until switched off or the player leaves.
+local showAll = setmetatable({}, { __mode = "k" })
+function PlotService.SetShowAll(player: Player, on: boolean)
+	showAll[player] = if on then true else nil
+end
+
 -- Redraws the player's stations from their save. A station is rebuilt only when its look changes
 -- (tier, owned upgrade sets, faded); otherwise just its badge and attributes update.
 function PlotService.RefreshBuildings(player: Player, data)
@@ -701,7 +711,7 @@ function PlotService.RefreshBuildings(player: Player, data)
 			continue
 		end
 		local tier = tierFor(owned)
-		local faded = BuildingConfig.Fades(building.Id, tier, order, topOrder) -- (a dark tower never fades)
+		local faded = not showAll[player] and BuildingConfig.Fades(building.Id, tier, order, topOrder) -- (a dark tower never fades)
 		local upgrades, upgradeKey = ownedUpgrades(data, building.Id)
 		local source = template(building.Id, tier)
 		local fenced = faded and building.Id == BuildingConfig.Fence.Building
@@ -733,9 +743,10 @@ function PlotService.RefreshBuildings(player: Player, data)
 				station.Parent = folder
 				setLookOwner(station, player, true)
 			end
-			height = source:GetExtentsSize().Y * (if faded then BuildingConfig.FadedScale else 1)
+			-- (a template whose long arm reaches above it, the Wrecking Crane's boom, carries its own BodyHeight)
+			height = (source:GetAttribute("BodyHeight") or source:GetExtentsSize().Y) * (if faded then BuildingConfig.FadedScaleOf(building.Id) else 1)
 		else
-			local size = standInSize(building, order, owned) * (if faded then BuildingConfig.FadedScale else 1)
+			local size = standInSize(building, order, owned) * (if faded then BuildingConfig.FadedScaleOf(building.Id) else 1)
 			if not station then
 				station = part(folder, building.Id, size, CFrame.identity, STAND_IN_COLOURS[building.Id], Enum.Material.SmoothPlastic)
 				station.CanCollide = false

@@ -14,9 +14,10 @@ block"; the look is in IceLooks):
    HUD.client; nothing floats above the block, where it covered the ice);
  - the next block sliding in on its sled; the shatter (shards and a crystal fountain) for everyone, and
    for the owner the rescue moment (RescueMoment);
- - the sounds (AudioConfig, SoundRules): your own block's crack stages, shatter and rescue jingle, and now
-   and then a quiet chip as your buildings hit it; from other plots only Legendary and Mythic rescue
-   jingles, quieter, within AudioConfig.Rules.OtherPlots.MaxDistance studs.
+ - the sounds (AudioConfig, SoundRules): your own block's crack stages, shatter and rescue jingle; from other plots
+   only Legendary and Mythic rescue jingles, quieter, within AudioConfig.Rules.OtherPlots.MaxDistance studs. The
+   buildings' hits are BuildingAttacks' (each building's own strike, mark, sound and, for the heavy ones, a jolt:
+   IceBlocks.Jolt); while they're off (StudioNoBuildingAttacks) the block shudders and now and then chips instead.
 IceBlocks.Hit(plotIndex, strength) makes a block shudder (your taps: TapFeedback).
 IceBlocks.FinalBurst(plotIndex): your predicted final blow's contact (TapFeedback; SWING_SPEC section 10) splits your
 block (IceBlockLook.CrackBurst) and shows 0 HP; the server's rescue (RescueCount) flings the pieces or the reveal holds
@@ -59,6 +60,9 @@ local rescueListeners = {}
 local container
 local chipGate = SoundRules.ChipGate(AudioConfig.Rules.BuildingChip, math.random)
 local lastOwnTapAt = -math.huge -- (IceBlocks.Hit on your own plot: a tap)
+-- The building attacks (BuildingAttacks) show the buildings' hits; while they're off (StudioNoBuildingAttacks) a building
+-- hit makes the block shudder and now and then chip, as before them.
+local attacksShown = false
 
 -- The crystal colour of a plot's owner (their ice upgrades, from their published Progress copy).
 local function crystalColourOf(plot): Color3
@@ -630,12 +634,15 @@ local function update(view, dt: number)
 	end
 	view.present = present
 
-	-- building hits make it shudder a little (taps shake it harder: Hit); on your own block, now and then a
-	-- quiet chip (none just after your own tap: its sound covers it)
+	-- building hits: the attacks show them (BuildingAttacks: each building's own strike, sound and jolt). Without them,
+	-- the block shudders a little (taps shake it harder: Hit) and on your own block, now and then a quiet chip (none just
+	-- after your own tap: its sound covers it)
 	if view.lastHp and hp < view.lastHp - 1e-9 and present and not reveal then
-		view.shake = math.max(view.shake, 0.08)
-		if chipGate:Allow(os.clock(), isMine, lastOwnTapAt) then
-			Audio.Play("BuildingChip")
+		if not attacksShown then
+			view.shake = math.max(view.shake, 0.08)
+			if chipGate:Allow(os.clock(), isMine, lastOwnTapAt) then
+				Audio.Play("BuildingChip")
+			end
 		end
 		-- and pops a few crystals (your own block; at most every HitCrystalSeconds)
 		if isMine and os.clock() - (view.crystalPopAt or 0) >= IceLooks.HitCrystalSeconds then
@@ -687,7 +694,17 @@ local function update(view, dt: number)
 	local slide = math.clamp((now - view.slideStart) / IceLooks.SledSeconds, 0, 1)
 	local eased = 1 - (1 - slide) ^ 3
 	local sledOffset = CFrame.new(0, 0, (1 - eased) * IceLooks.SledDistance) -- (view.base is turned to face the front: +Z here is the back)
-	local blockCF = view.base * sledOffset * CFrame.new(0, height / 2 - 0.5, 0) * wobble
+	-- a heavy building hit's jolt (IceBlocks.Jolt): pushed along the hit and back
+	local jolt = CFrame.identity
+	if view.jolt then
+		local t = (now - view.jolt.at) / view.jolt.seconds
+		if t >= 1 or reveal or not present then
+			view.jolt = nil
+		else
+			jolt = CFrame.new(view.jolt.offset * math.sin(3 * math.pi * t) * (1 - t) ^ 2) -- (a damped spring: out, back, a small overshoot)
+		end
+	end
+	local blockCF = jolt * view.base * sledOffset * CFrame.new(0, height / 2 - 0.5, 0) * wobble
 	view.block.CFrame = blockCF
 	-- the sled under it, while it slides in
 	local sliding = present and slide < 1
@@ -742,7 +759,7 @@ local function update(view, dt: number)
 			wiggle = if stage >= 4 then CFrame.Angles(0, math.rad(math.sin(now * 9) * 8), math.rad(math.sin(now * 13) * 5)) else CFrame.identity
 		end
 		local lift = if view.look then height * IceLooks.New.CreatureLift else 0.2
-		sil.model:PivotTo(view.base * sledOffset * CFrame.new(0, lift, 0) * wiggle * (if present then CFrame.identity else CFrame.new(0, -500, 0)))
+		sil.model:PivotTo(jolt * view.base * sledOffset * CFrame.new(0, lift, 0) * wiggle * (if present then CFrame.identity else CFrame.new(0, -500, 0)))
 		-- a camera pushed into the ice never sits inside the creature: it disappears near the camera; and it turns
 		-- see-through while a window is open (PetFade "Frozen")
 		local centre, radius = PetFade.Sphere(sil.model)
@@ -869,6 +886,30 @@ function IceBlocks.Hit(plotIndex: number, strength: number?, hold: number?)
 			IceBlockLook.Hit(view, hold) -- (a tap: squash, held through the swing's hit-stop, and recover)
 		end
 	end
+end
+
+-- A heavy building hit (BuildingAttacks: the crane, the lava, the beam): the block is pushed `studs` along `direction`
+-- (world) and springs back over `seconds`. A bigger jolt replaces a smaller one in progress; never on a held reveal.
+function IceBlocks.Jolt(plotIndex: number, direction: Vector3, studs: number, seconds: number)
+	local view = IceBlocks.View(plotIndex)
+	if not view or not view.present or view.reveal or direction.Magnitude < 1e-3 then
+		return
+	end
+	local now = os.clock()
+	if view.jolt and now - view.jolt.at < view.jolt.seconds and view.jolt.offset.Magnitude > studs then
+		return
+	end
+	view.jolt = { offset = direction.Unit * studs, at = now, seconds = seconds }
+end
+
+-- When your own last tap landed on your block (os.clock()): the building attacks keep quiet just after it.
+function IceBlocks.LastOwnTap(): number
+	return lastOwnTapAt
+end
+
+-- The building attacks show the buildings' hits (BuildingAttacks); false: the old shudder and chip instead.
+function IceBlocks.SetAttacksShown(on: boolean)
+	attacksShown = on
 end
 
 function IceBlocks.View(plotIndex: number)

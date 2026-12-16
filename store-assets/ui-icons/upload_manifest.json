@@ -395,50 +395,54 @@
    "updated": "2026-12-02T10:55:08+00:00"
   },
   "Building_WreckingCrane.png": {
-   "assetId": "110047670337897",
+   "assetId": "71326111696403",
    "creator": {
     "groupId": "921449746"
    },
    "moderationState": "Approved",
-   "sha256": "0bf2a6c3c9adc3a270bbce7d1fe8395a0da18734797ee944be47b47d6d06ccdb",
-   "updated": "2026-11-25T21:56:16+00:00"
+   "previousAssetId": "110047670337897",
+   "sha256": "019c14371e573ed63d88648b70e4c69d3c1f49cd14a0a1be24ab2fa0c1500cb2",
+   "updated": "2026-12-16T05:00:16+00:00"
   },
   "Building_WreckingCrane_T2.png": {
-   "assetId": "96126538819088",
+   "assetId": "129197980695124",
    "creator": {
     "groupId": "921449746"
    },
    "moderationState": "Approved",
-   "sha256": "295c3cb2b8add7564320a9065bec2ff1e3917c99878abe11c55102c8ea136821",
-   "updated": "2026-12-02T08:29:17+00:00"
+   "previousAssetId": "96126538819088",
+   "sha256": "551857c2c33dc646f01f20a38a628416b7a5338aa993d548c1aaf02713a05059",
+   "updated": "2026-12-16T05:00:19+00:00"
   },
   "Building_WreckingCrane_T3.png": {
-   "assetId": "97736591058019",
+   "assetId": "95603749705004",
    "creator": {
     "groupId": "921449746"
    },
    "moderationState": "Approved",
-   "sha256": "4348530a66b80d8c0fe633d69528d8812f04d1f20597646cb83bfa999ed1f911",
-   "updated": "2026-12-02T08:29:19+00:00"
+   "previousAssetId": "97736591058019",
+   "sha256": "ab79107febc2b5bd68a2eec2c721b6378f313c477ad8206f7f286bb3050b99e2",
+   "updated": "2026-12-16T05:00:21+00:00"
   },
   "Building_WreckingCrane_T4.png": {
-   "assetId": "125910028480293",
+   "assetId": "92617388373766",
    "creator": {
     "groupId": "921449746"
    },
    "moderationState": "Approved",
-   "sha256": "3447f29f9fc3e04d47b34cdbb4d743ea8cd6cad3f7f84e0b2e272c4ca4a8d7d4",
-   "updated": "2026-12-02T08:29:21+00:00"
+   "previousAssetId": "125910028480293",
+   "sha256": "11f94a9cb18fc2493c108b21b3a3e51f6e0bd64f65270e5aadc65360b3a72482",
+   "updated": "2026-12-16T05:00:23+00:00"
   },
   "Building_WreckingCrane_T5.png": {
-   "assetId": "136039935288403",
+   "assetId": "82268389821632",
    "creator": {
     "groupId": "921449746"
    },
    "moderationState": "Approved",
-   "previousAssetId": "125195965122457",
-   "sha256": "ef45287237b5b1c3959681b5531fa2baa3290eb5b3c20a0608857cd61e23beff",
-   "updated": "2026-12-02T10:55:10+00:00"
+   "previousAssetId": "136039935288403",
+   "sha256": "ee311b5d5fff2978f60fb0a69255fd54970260d1d5f00a2bbe17ea9a57874684",
+   "updated": "2026-12-16T05:00:25+00:00"
   },
   "Calendar.png": {
    "assetId": "132747792066895",

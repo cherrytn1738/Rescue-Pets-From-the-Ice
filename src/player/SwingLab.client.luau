@@ -16,6 +16,12 @@ actions both check RunService:IsStudio().
  * Save sends the numbers that differ from SwingConfig's own to the server (debug SwingLabSave: checked there, kept in
    the Workspace attribute SwingLabTuning, never saved); python tools/swing_lab_save.py writes them into
    SwingTuning.luau.
+ * Building attacks (AttackConfig.Tunables, group "Building attacks: tuning", under the swing's): every timing, size
+   and curve of the eight buildings' attacks, the turret's fire (sizes, glow, lifetimes, rates, light, and each
+   palette's colours as R, G and B), every building's colours by tier (R, G and B), in AttackConfig.LabSubs' order, applied at once
+   (AttackConfig.TuningSet: the next attack uses them). Pick now, Lamp now, ... Mirror now start that building's next attack on your plot at once
+   (BuildingAttacks.FireNow), Attacks 0.25x slows them (BuildingAttacks.SetTimeScale). Save prints the changed ones in
+   Output, ready to paste into AttackConfig.Timings, AttackConfig.Fire and the looks (A/B and Reset cover them too).
 While the Lab has been opened, your swings play the animations it built from the current poses (the same as the
 uploads until something changes).
 ]]
@@ -29,12 +35,14 @@ if not RunService:IsStudio() then
 	return
 end
 
+local AttackConfig = require(ReplicatedStorage.AttackConfig)
 local SwingAnimations = require(ReplicatedStorage.SwingAnimations)
 local SwingConfig = require(ReplicatedStorage.SwingConfig)
 local SwingRules = require(ReplicatedStorage.SwingRules)
 local UpgradeConfig = require(ReplicatedStorage.UpgradeConfig)
 local ActionMenu = require(script.Parent:WaitForChild("ActionMenu"))
 local PickSwing = require(script.Parent:WaitForChild("PickSwing"))
+local BuildingAttacks = require(script.Parent:WaitForChild("BuildingAttacks"))
 
 local LOOK = ActionMenu.Look
 local ACCENT = Color3.fromRGB(255, 170, 60)
@@ -47,15 +55,38 @@ local remote = ReplicatedStorage:WaitForChild("DebugRequest") :: RemoteFunction
 
 -- The tuning ---------------------------------------------------------------------------------------------------------
 
+-- The building attacks' tunables, as Lab entries: their paths "Attack:Swing.WindUp" (AttackConfig's own, Real).
+local ATTACK_PREFIX = "Attack:"
+local attackEntries = {}
+for _, entry in AttackConfig.Tunables do
+	local copy = table.clone(entry)
+	copy.Real = entry.Path
+	copy.Path = ATTACK_PREFIX .. entry.Path
+	copy.Attack = true
+	copy.Group = AttackConfig.LabGroup
+	table.insert(attackEntries, copy)
+end
+
+local function getValue(entry): number?
+	if entry.Attack then
+		return AttackConfig.TuningGet(entry.Real)
+	end
+	return SwingConfig.Get(entry.Path)
+end
+
 local function snapshot()
 	local values = {}
 	for _, entry in SwingConfig.Tunables do
 		values[entry.Path] = SwingConfig.Get(entry.Path)
 	end
+	for _, entry in attackEntries do
+		values[entry.Path] = getValue(entry)
+	end
 	return values
 end
-local loadedWith = snapshot() -- (SwingConfig's own numbers with the saved SwingTuning on top)
+local loadedWith = snapshot() -- (SwingConfig's own numbers with the saved SwingTuning on top; AttackConfig's own)
 local lastSaved = table.clone(loadedWith)
+local attackDefaults = table.clone(loadedWith) -- (AttackConfig's own: the attack numbers Save prints are those that differ)
 local edits = nil -- while showing the last saved tuning (A/B): your edits, to go back to
 
 local registered = false
@@ -97,7 +128,18 @@ end
 
 local refreshSliders -- (set below)
 local syncServerSoon -- (set below)
+-- (a set of values, the swing's and the attacks' ("Attack:..."), each to its own config)
 local function applyAll(values, posesToo: boolean)
+	local swing, attacks = {}, {}
+	for path, number in values do
+		if string.sub(path, 1, #ATTACK_PREFIX) == ATTACK_PREFIX then
+			attacks[string.sub(path, #ATTACK_PREFIX + 1)] = number
+		else
+			swing[path] = number
+		end
+	end
+	AttackConfig.TuningSet(attacks)
+	values = swing
 	SwingConfig.Apply(values)
 	dressTrail()
 	if syncServerSoon then
@@ -219,7 +261,23 @@ local resetButton = button("Reset", LOOK.Card, { Name = "Reset" })
 local saveButton = button("Save", Color3.fromRGB(60, 140, 70), { Name = "Save" })
 row(34 + ROW * 4, { finalBlow, slowMo, abButton, resetButton, saveButton })
 
-local status = label({ Name = "Status", Text = "", TextColor3 = LOOK.Muted, TextSize = 14, Position = UDim2.fromOffset(0, 34 + ROW * 5), Size = UDim2.new(1, 0, 0, 20), Parent = panel })
+-- the building attacks: each building's next attack now, and slow motion
+local NOW = {
+	{ "Pick now", "IcePickPost", "Ice Pick Post" }, { "Lamp now", "HeatLamp", "Heat Lamp" }, { "Mill now", "ChiselMill", "Chisel Mill" },
+	{ "Drill now", "IceDrill", "Ice Drill" }, { "Crane now", "WreckingCrane", "Wrecking Crane" },
+	{ "Turret now", "FlamethrowerTurret", "Flamethrower Turret" }, { "Pump now", "LavaPump", "Lava Pump" },
+	{ "Mirror now", "SunMirrorTower", "Sun Mirror Tower" },
+}
+local nowButtons = {}
+for _, item in NOW do
+	table.insert(nowButtons, { button(item[1], LOOK.Card, { Name = string.gsub(item[1], " ", "") }), item[2], item[3] })
+end
+local attacksSlow = button("Attacks 0.25x", LOOK.Card, { Name = "AttacksSlow" })
+row(34 + ROW * 5, { nowButtons[1][1], nowButtons[2][1], nowButtons[3][1], nowButtons[4][1], nowButtons[5][1] })
+row(34 + ROW * 6, { nowButtons[6][1], nowButtons[7][1], nowButtons[8][1], attacksSlow })
+
+local TOP = 34 + ROW * 7 -- (below the buttons: the status line, then the sliders)
+local status = label({ Name = "Status", Text = "", TextColor3 = LOOK.Muted, TextSize = 14, Position = UDim2.fromOffset(0, TOP), Size = UDim2.new(1, 0, 0, 20), Parent = panel })
 local function say(text: string, good: boolean?)
 	status.Text = text
 	status.TextColor3 = if good == nil then LOOK.Muted elseif good then LOOK.Good else LOOK.Bad
@@ -227,8 +285,8 @@ end
 
 local list = Instance.new("ScrollingFrame")
 list.Name = "Sliders"
-list.Position = UDim2.fromOffset(0, 34 + ROW * 5 + 24)
-list.Size = UDim2.new(1, 0, 1, -(34 + ROW * 5 + 24))
+list.Position = UDim2.fromOffset(0, TOP + 24)
+list.Size = UDim2.new(1, 0, 1, -(TOP + 24))
 list.BackgroundTransparency = 1
 list.BorderSizePixel = 0
 list.ScrollBarThickness = 6
@@ -420,6 +478,23 @@ finalBlow.Activated:Connect(function()
 	end
 end)
 
+for _, item in nowButtons do
+	item[1].Activated:Connect(function()
+		if BuildingAttacks.FireNow(item[2]) then
+			say(`{item[3]}: attacking now (the block must be there, the buildings dealing damage)`)
+		else
+			say(`No {item[3]} on your plot: debug "Building attacks: show all"`, false)
+		end
+	end)
+end
+local attacksSlowOn = false
+attacksSlow.Activated:Connect(function()
+	attacksSlowOn = not attacksSlowOn
+	BuildingAttacks.SetTimeScale(if attacksSlowOn then 0.25 else 1)
+	attacksSlow.BackgroundColor3 = if attacksSlowOn then ACCENT else LOOK.Card
+	say(if attacksSlowOn then "Building attacks: 0.25x" else "Building attacks: normal speed")
+end)
+
 local slow = false
 slowMo.Activated:Connect(function()
 	slow = not slow
@@ -437,6 +512,8 @@ local function shown(entry, value: number): string
 		return string.format("x%.2f", value)
 	elseif entry.Unit == "studs" then
 		return string.format("%.2f studs", value)
+	elseif entry.Unit == "deg" then
+		return string.format("%d deg", math.floor(value + 0.5))
 	elseif entry.Step >= 1 then
 		return tostring(math.floor(value + 0.5))
 	end
@@ -457,7 +534,7 @@ local function updateContact()
 end
 refreshSliders = function()
 	for _, slider in sliders do
-		slider.set(SwingConfig.Get(slider.entry.Path) or slider.entry.Min, true)
+		slider.set(getValue(slider.entry) or slider.entry.Min, true)
 	end
 	updateContact()
 end
@@ -491,7 +568,7 @@ local function makeSlider(entry, order: number)
 	fill.Size = UDim2.fromScale(0, 1)
 	fill.Parent = track
 	corner(fill)
-	local current = SwingConfig.Get(entry.Path) or entry.Min
+	local current = getValue(entry) or entry.Min
 	local function set(number: number, quiet: boolean?)
 		number = math.clamp(number, entry.Min, entry.Max)
 		number = entry.Min + math.floor((number - entry.Min) / entry.Step + 0.5) * entry.Step
@@ -502,6 +579,12 @@ local function makeSlider(entry, order: number)
 		value.Text = shown(entry, number) .. (if changed then " *" else "")
 		value.TextColor3 = if changed then ACCENT else LOOK.Text
 		if quiet then
+			return
+		end
+		if entry.Attack then
+			if differs(number, getValue(entry) or number) then
+				AttackConfig.TuningSet({ [entry.Real] = number })
+			end
 			return
 		end
 		if differs(number, SwingConfig.Get(entry.Path) or number) then
@@ -564,6 +647,21 @@ buildSliders = function()
 			end
 		end
 	end
+	-- the building attacks: the crane's, the turret's, its fire's (AttackConfig.LabSubs)
+	order += 1
+	label({ Name = "Attacks", Text = string.upper(AttackConfig.LabGroup), TextColor3 = ACCENT, LayoutOrder = order, Size = UDim2.new(1, -8, 0, 22), Parent = list })
+	for _, item in AttackConfig.LabSubs do
+		local sub = item[1]
+		order += 1
+		label({ Name = "Attacks" .. sub, Text = item[2], TextColor3 = LOOK.Muted,
+			LayoutOrder = order, Size = UDim2.new(1, -8, 0, 20), Parent = list })
+		for _, entry in attackEntries do
+			if entry.Sub == sub then
+				order += 1
+				makeSlider(entry, order)
+			end
+		end
+	end
 	updateContact()
 end
 
@@ -615,10 +713,21 @@ saveButton.Activated:Connect(function()
 			count += 1
 		end
 	end
+	-- the building attacks' changes: printed, ready to paste into AttackConfig (Swing.* and Stream.* in Timings, Fire.* in Fire)
+	local attackLines = {}
+	for _, entry in attackEntries do
+		local number = getValue(entry)
+		if number and differs(number, attackDefaults[entry.Path]) then
+			table.insert(attackLines, string.format("%s = %s", entry.Real, tostring(math.floor(number * 1000 + 0.5) / 1000)))
+		end
+	end
+	if #attackLines > 0 then
+		print("[SwingLab] Building attacks tuned (AttackConfig Timings and Fire): " .. table.concat(attackLines, ", "))
+	end
 	-- (an empty table encodes as [], which the server reads as an empty list: still no numbers)
 	if run("SwingLabSave", { Tuning = HttpService:JSONEncode(values) }) then
 		lastSaved = snapshot()
-		say(`Saved {count} number(s): run python tools/swing_lab_save.py`, true)
+		say(`Saved {count} number(s): run python tools/swing_lab_save.py` .. (if #attackLines > 0 then `; {#attackLines} attack number(s) in Output` else ""), true)
 	end
 end)
 

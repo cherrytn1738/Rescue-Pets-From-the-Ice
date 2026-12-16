@@ -109,6 +109,11 @@ def grow_tier(bid, t, station, others, atts, standins=(), module=None, b=None):
     index = PAD_OF[bid]
     target = TIER_HEIGHTS[index][t - 1]
     scale, reached = HEIGHTS.best_scale(PADS[index], HEIGHTS.neighbours(PADS, index), base_top, top, target, outline, (cx, cy))
+    # a building whose tiers keep an approved growth (module GROW_SCALE: {tier: scale}) after a piece that set its top
+    # was moved out of the tier (the crane's boom, added after growth by AFTER_GROW): the same scale, the tier's height
+    fixed = (module or {}).get("GROW_SCALE", {}).get(t)
+    if fixed:
+        scale, reached = fixed, target
     # no room to grow all the way: a building with a PEDESTAL stands its grown character on a tall, narrow
     # pedestal instead (the character keeps its approved shape; the pedestal makes up the height)
     lift = target - reached if module and "PEDESTAL" in module and b is not None and reached < target - 0.3 else 0.0
@@ -387,7 +392,7 @@ def build_building(module, bid):
         # the upgrade sets: one Builder per upgrade, in this tier's look
         ucoll = coll_in(scene, "%s %s Upgrades" % (bid, theme))
         fx = Builder("%sT%dFx" % (bid, t), ucoll)
-        upgrades = []
+        upgrades, ubs = [], {}
         for u in range(1, 6):
             ub = Builder("%sT%dU%d" % (bid, t, u), ucoll)
             module["UPGRADES"](u, t, atts, ub, fx)
@@ -396,6 +401,7 @@ def build_building(module, bid):
             ub.finish()
             upgrades.append({"upgrade": u, "meshes": counts(ub.made)})
             ub.root.parent = b.root
+            ubs[u] = ub
         fx.finish()
         fx.root.parent = b.root
         for obj in fx.made:
@@ -410,14 +416,28 @@ def build_building(module, bid):
         others = [o for u in range(1, 6) for ur in [bpy.data.objects.get("%sT%dU%d" % (bid, t, u))] if ur for o in ur.children if o.type == "MESH"]
         standins = list(fx.made) + (list(aura.made) if t == 5 else [])
         growth = grow_tier(bid, t, list(b.made), others, atts, standins, module, b)
+        # pieces added after growth at their real size (module AFTER_GROW(t, b, atts, ubs, fx, growth): the crane's long
+        # boom, which reaches out over the plot to the ice, and what hangs from it)
+        if "AFTER_GROW" in module:
+            module["AFTER_GROW"](t, b, atts, ubs, fx, growth)
+            b.finish()
+            for u, ub in ubs.items():
+                ub.finish()
+                upgrades[u - 1]["meshes"] = counts(ub.made)
+            fx.finish()
+            for obj in fx.made:
+                obj["fx"] = True
         attach(b, atts)
         bpy.context.view_layer.update()
         lo, hi = bounds_of(b.made)
         base_objs = [o for o in b.made if o.name.replace("%sT%d" % (bid, t), "") in growth["base"]]
         blo, bhi = bounds_of(base_objs)
         half = pad / 2 + 0.01
-        # fits: the base on its pad, and everything above it in its room on the plot
-        room = [HEIGHTS.to_plot(PADS[PAD_OF[bid]], p.x, p.y) for o in b.made for p in (o.matrix_world @ v.co for v in o.data.vertices)]
+        # fits: the base on its pad, and everything above it in its room on the plot (but the roles in the module's
+        # ROOM_SKIP, which reach out of it on purpose: the crane's boom and what hangs from it, never collidable)
+        skip = set(module.get("ROOM_SKIP", ()))
+        roomed = [o for o in b.made if o.name.replace("%sT%d" % (bid, t), "") not in skip]
+        room = [HEIGHTS.to_plot(PADS[PAD_OF[bid]], p.x, p.y) for o in roomed for p in (o.matrix_world @ v.co for v in o.data.vertices)]
         fits = -half <= blo.x and bhi.x <= half and -half <= blo.y and bhi.y <= half and HEIGHTS.room_ok(PADS[PAD_OF[bid]], HEIGHTS.neighbours(PADS, PAD_OF[bid]), HEIGHTS.hull(room))
         manifest["tiers"].append({
             "tier": t, "theme": theme, "form": CONFIG[bid]["Stations"][t - 1],

@@ -203,6 +203,15 @@
    "sha256": "1a5140d53ec43b8e227c89f02d1e3f548cf55ac3436e37b5ea3ea0746d899a2e",
    "updated": "2026-11-27T12:42:24+00:00"
   },
+  "particles/beam_glow.png": {
+   "assetId": "128906878858731",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "5cc497146ce07e69921742c7f029d535bd23fbd6d6486507f15b0621a0bf3afc",
+   "updated": "2026-12-15T09:47:05+00:00"
+  },
   "particles/corona.png": {
    "assetId": "123528265798401",
    "creator": {
@@ -220,6 +229,60 @@
    "moderationState": "Approved",
    "sha256": "4d9c321834703e31e71be9c054db27550b7b04fc60fc8d04b870405f007e8446",
    "updated": "2026-11-24T22:45:59+00:00"
+  },
+  "particles/flame.png": {
+   "assetId": "109130097942348",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "01a8ddb99852333bc96892cbcff7dd64827c6e129fc3042e9944562d9bdd9ae2",
+   "updated": "2026-12-15T09:22:50+00:00"
+  },
+  "particles/flame_band.png": {
+   "assetId": "125512202252866",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "d1d072b421a54a6f6f190a449b3a617da47af5081d576706b8b02903ca5aedf6",
+   "updated": "2026-12-16T01:11:37+00:00"
+  },
+  "particles/flame_tongue_dark.png": {
+   "assetId": "108040169475541",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "b58c19a69cf4d7ca08ef0c9b7f5980ef00213e0866f5817f8308758ee88e22c6",
+   "updated": "2026-12-16T01:11:39+00:00"
+  },
+  "particles/flame_tongue_fire.png": {
+   "assetId": "104115747049155",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "872cab59072b019eeaa2552de112791aea60715f9a13d75d00f20fbd7d308dea",
+   "updated": "2026-12-16T01:11:41+00:00"
+  },
+  "particles/flame_tongue_plasma.png": {
+   "assetId": "70481477512083",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "b87dd2e72f74746c552253aa81d7b6a0f41b247097e19ceb518a599f1d1b7566",
+   "updated": "2026-12-16T01:11:44+00:00"
+  },
+  "particles/ice_chip.png": {
+   "assetId": "113684821129842",
+   "creator": {
+    "groupId": "921449746"
+   },
+   "moderationState": "Approved",
+   "sha256": "ed25278c6b85e7211e173f3338cb1beb80e0a53e53bb5932cb9aee10ef34091f",
+   "updated": "2026-12-15T09:22:52+00:00"
   },
   "particles/rune_1.png": {
    "assetId": "109204774117727",

@@ -185,6 +185,31 @@ local Files = {
 	FinisherImpact = id(115036848295131), -- make_sfx.py finisher_impact; original, licence: the game's own
 	CrescendoBloom = id(87866886750781), -- make_sfx.py crescendo_bloom; original, licence: the game's own
 	CrescendoShimmer = id(94608053673074), -- make_sfx.py crescendo_shimmer; original, licence: the game's own
+	-- the building attacks (BuildingAttacks, AttackConfig), style A: synthesised by tools/make_sfx.py into
+	-- store-assets/audio/<Name>.ogg, uploaded as group 921449746 on 2026-12-15 (store-assets/audio/upload_manifest.json)
+	AttackIcePickPost = id(138995191406403), -- make_sfx.py attack_pick; original, licence: the game's own
+	AttackHeatLamp = id(112776948172991), -- make_sfx.py attack_lamp (tuned: C4, G4); original, licence: the game's own
+	AttackChiselMill = id(74599451924978), -- make_sfx.py attack_chisel (tuned: C5, G4); original, licence: the game's own
+	AttackIceDrill = id(131089554274331), -- make_sfx.py attack_drill; original, licence: the game's own
+	AttackWreckingCrane = id(70635603943027), -- make_sfx.py attack_crane; original, licence: the game's own
+	AttackFlamethrowerTurret = id(137566356320036), -- make_sfx.py attack_flame; original, licence: the game's own
+	AttackLavaPump = id(73213247851441), -- make_sfx.py attack_lava; original, licence: the game's own
+	AttackSunMirrorTower = id(108068396229387), -- make_sfx.py attack_mirror (tuned: C4, G4, C5); original, licence: the game's own
+	AttackThump = id(107376522762687), -- make_sfx.py attack_thump; original, licence: the game's own
+	AttackPhoneCrane = id(140556785691656), -- make_sfx.py attack_phone_crane (the crane's clank, 1-4 kHz); original, licence: the game's own
+	AttackPhoneDrill = id(128724700018300), -- make_sfx.py attack_phone_drill (the drill's crunch); original, licence: the game's own
+	AttackPhoneLava = id(103144050653194), -- make_sfx.py attack_phone_lava (the lava's hiss-splat); original, licence: the game's own
+	AttackPhoneMirror = id(111727894626341), -- make_sfx.py attack_phone_mirror (tuned: C6-C7, G6, E7); original, licence: the game's own
+	-- the weighty attacks' pilot (2026-12-15): the turret's stream splashing on the ice (its whoomph is AttackFlamethrowerTurret)
+	AttackFlamethrowerTurretHit = id(86130143068608), -- make_sfx.py attack_flame_hit; original, licence: the game's own
+	-- the rollout (2026-12-15): the drill's eruption, and each of the six machines' whoosh as its strike's move starts
+	AttackIceDrillErupt = id(119390626957769), -- make_sfx.py attack_drill_erupt; original, licence: the game's own
+	AttackWhooshIcePickPost = id(96111193548004), -- make_sfx.py attack_whoosh_pick; original, licence: the game's own
+	AttackWhooshHeatLamp = id(102986400129091), -- make_sfx.py attack_whoosh_lamp (tuned: C4, G4, C5); original, licence: the game's own
+	AttackWhooshChiselMill = id(93320101859393), -- make_sfx.py attack_whoosh_chisel (unpitched); original, licence: the game's own
+	AttackWhooshIceDrill = id(96095481064634), -- make_sfx.py attack_whoosh_drill; original, licence: the game's own
+	AttackWhooshLavaPump = id(102867607469955), -- make_sfx.py attack_whoosh_pump; original, licence: the game's own
+	AttackWhooshSunMirrorTower = id(118582874153610), -- make_sfx.py attack_whoosh_mirror (tuned: C4, G4, C5, E5, G5, C6); original, licence: the game's own
 }
 AudioConfig.Files = Files
 
@@ -257,8 +282,36 @@ AudioConfig.Sfx = {
 	-- your own taps on the ice (TapFeedback; capped by Rules.Tap): a soft, close "crystal-soft" tap (a low-mid tock, a
 	-- muted crunch under 3 kHz, a faint glassy tail), easy on the ear after thousands of repeats
 	Tap = { Ids = TAP_VARIANTS, Volume = 0.4, PitchJitter = 0.06, Voices = 3, Cooldown = 0 },
-	-- your buildings' hits, now and then (IceBlocks; Rules.BuildingChip): the tap sound, lower and quiet
+	-- your buildings' hits, now and then (IceBlocks; Rules.BuildingChip), only while the building attacks are off
+	-- (StudioNoBuildingAttacks): the tap sound, lower and quiet
 	BuildingChip = { Ids = TAP_VARIANTS, Volume = 0.12, Speed = 0.78, PitchJitter = 0.05 },
+	-- the building attacks' hits (BuildingAttacks): Volume 1, since each play's volume is AttackRules.Volume (its level in
+	-- dB from AttackConfig, faded with distance); no Cooldown here: AttackRules' sound gate caps them. No pitch jitter: a
+	-- Tuned one stays in C major
+	AttackIcePickPost = { Id = Files.AttackIcePickPost, Volume = 1, Voices = 3, Cooldown = 0 },
+	AttackHeatLamp = { Id = Files.AttackHeatLamp, Volume = 1, Voices = 2, Cooldown = 0 },
+	AttackChiselMill = { Id = Files.AttackChiselMill, Volume = 1, Voices = 3, Cooldown = 0 },
+	AttackIceDrill = { Id = Files.AttackIceDrill, Volume = 1, Voices = 2, Cooldown = 0 },
+	AttackWreckingCrane = { Id = Files.AttackWreckingCrane, Volume = 1, Voices = 2, Cooldown = 0 },
+	AttackFlamethrowerTurret = { Id = Files.AttackFlamethrowerTurret, Volume = 1, Voices = 2, Cooldown = 0 },
+	AttackLavaPump = { Id = Files.AttackLavaPump, Volume = 1, Voices = 2, Cooldown = 0 },
+	AttackSunMirrorTower = { Id = Files.AttackSunMirrorTower, Volume = 1, Voices = 2, Cooldown = 0 },
+	AttackThump = { Id = Files.AttackThump, Volume = 1, Voices = 2, Cooldown = 0 },
+	AttackPhoneCrane = { Id = Files.AttackPhoneCrane, Volume = 1, Voices = 2, Cooldown = 0 },
+	AttackPhoneDrill = { Id = Files.AttackPhoneDrill, Volume = 1, Voices = 2, Cooldown = 0 },
+	AttackPhoneLava = { Id = Files.AttackPhoneLava, Volume = 1, Voices = 2, Cooldown = 0 },
+	AttackPhoneMirror = { Id = Files.AttackPhoneMirror, Volume = 1, Voices = 2, Cooldown = 0 },
+	AttackFlamethrowerTurretHit = { Id = Files.AttackFlamethrowerTurretHit, Volume = 1, Voices = 2, Cooldown = 0 },
+	AttackIceDrillErupt = { Id = Files.AttackIceDrillErupt, Volume = 1, Voices = 2, Cooldown = 0 },
+	-- each machine's whoosh as its strike's move starts (AttackMotion.Timeline's Whoosh; AttackConfig WhooshDb)
+	AttackWhooshIcePickPost = { Id = Files.AttackWhooshIcePickPost, Volume = 1, Voices = 2, Cooldown = 0 },
+	AttackWhooshHeatLamp = { Id = Files.AttackWhooshHeatLamp, Volume = 1, Voices = 2, Cooldown = 0 },
+	AttackWhooshChiselMill = { Id = Files.AttackWhooshChiselMill, Volume = 1, Voices = 2, Cooldown = 0 },
+	AttackWhooshIceDrill = { Id = Files.AttackWhooshIceDrill, Volume = 1, Voices = 2, Cooldown = 0 },
+	AttackWhooshLavaPump = { Id = Files.AttackWhooshLavaPump, Volume = 1, Voices = 2, Cooldown = 0 },
+	AttackWhooshSunMirrorTower = { Id = Files.AttackWhooshSunMirrorTower, Volume = 1, Voices = 2, Cooldown = 0 },
+	-- the whoosh as a heavy attack's strike starts (the crane's ball dropping into its swing): the hammer's whoosh, slowed
+	AttackWhooshCrane = { Id = Files.WhooshHammer, Volume = 1, Voices = 2, Cooldown = 0 },
 	-- your block's crack stages (20/40/60/80%), each deeper
 	Crack1 = { Id = Files.Crack1, Volume = 0.4 },
 	Crack2 = { Id = Files.Crack2, Volume = 0.45 },
