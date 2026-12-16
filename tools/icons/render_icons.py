@@ -1138,6 +1138,9 @@ ICONS = {k if k.startswith('icon_concept') else k[5:]: v for k, v in globals().i
 BUILDINGS = os.path.join(REPO, 'store-assets', 'buildings')
 BUILDING_IDS = ['IcePickPost', 'ChiselMill', 'IceDrill', 'HeatLamp', 'WreckingCrane', 'FlamethrowerTurret', 'LavaPump', 'SunMirrorTower']
 BUILDING_VIEW = dict(yaw=-34, pitch=24, lens=50, fill=0.9)      # one camera for every building icon
+# the Wrecking Crane's long boom (about 45 studs, from its pad to the block) points at the shared camera and shrinks
+# the base to a speck: its icons look at it side on, the boom across the card, the ball hanging at its tip
+CRANE_VIEW = dict(yaw=10, pitch=20, lens=30, fill=0.94)
 PICK_ROT = (0, 38, -12)                                          # the picks lean right, head at the top
 GREEN = (70, 215, 90)
 
@@ -1347,7 +1350,12 @@ def add_building(bid, tier=1, loc=(0, 0, 0), yaw=0.0):
 def ui_building(bid, tier=1):
     """Building_<Id> (tier 1) and Building_<Id>_T<tier>: the Build card shows the owned tier and the next one's silhouette"""
     objs = add_building(bid, tier)
-    if tier == 5:
+    if bid == 'WreckingCrane':
+        # the whole crane, the dark tower too (its boom hangs halfway up), but not a Legendary's ground platform
+        pts = world_points(objs)
+        top = max(p.z for p in pts)
+        camera(objs, points=[p for p in pts if p.z >= top * (0.08 if tier == 5 else 0.0)], **CRANE_VIEW)
+    elif tier == 5:
         # a Legendary is a dark tower 40-80 studs tall: whole, it is a thin needle in a square card, so the card
         # frames its upper part (the crown, the battlements and the job), a little from below
         pts = world_points(objs)

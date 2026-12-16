@@ -10,8 +10,8 @@ effects).
 
 You found the attacks stretchy, unnatural and without oomph. The first part of the redo is the diagnosis below. Then
 comes a pilot on two buildings, the Wrecking Crane and the Flamethrower Turret, at all five tiers, under new rules: no
-stretching, weight in every hit, and something that travels where a rigid part can't reach. The other six buildings
-stay as they are until you approve the pilot.
+stretching, weight in every hit, and something that travels where a rigid part can't reach. You approved the pilot,
+and the rollout brings the other six onto the same rules ("Rollout", below).
 
 ### Step 1: diagnosis
 
@@ -430,6 +430,58 @@ Building attacks > "Building attacks: the pilot" (Tier 1-5, Upgrades 0-5; 5 upgr
 3. **Plasma and dark fire.** Tier 1-4 with 5 upgrades, and tier 5.
 4. **The sounds** are unchanged.
 
+### Rollout (2026-12-15): the other six buildings
+
+You approved the pilot. The same rules now go to the Ice Pick Post, Heat Lamp, Chisel Mill, Ice Drill, Lava Pump and
+Sun Mirror Tower:
+
+- rigid parts only turn about real pivots;
+- something travels where a part can't reach;
+- every hit has a wind-up, a fast strike, a hit-stop, a jolt and chips, a recoil and a settle;
+- cartoon effects that read by day, at pink dusk and at night;
+- each tier grows, up to the dark tower.
+
+**Your Swing Lab values.** None were saved. `SwingTuning.luau` and `AttackConfig`'s numbers are what pilot 2
+committed, and the Lab's attack Save (it prints the changed numbers in Output) wasn't used after that. So the pilot's
+numbers are the ones in the repo, unchanged.
+
+#### Step 0: before anything new
+
+**The pilot's frame cost** (`tools/studio/attacks_perf.luau`, ABBA):
+
+- The setup: your Studio save with "show all" at tier 5 (all eight buildings as dark towers), seven maxed dummy plots,
+  night, tapping 10 a second.
+- Attacks on against off: **+0.33-0.34 ms script a frame** at hd_1080, 844x390 and 667x375.
+- Render CPU within noise: +0.05 ms (PC), +0.2 (844x390), -0.15 (667x375). GPU unchanged.
+- +13 to +23 draw calls.
+
+That is the starting point for step 3's budget: the rollout may add at most 0.5 ms a frame on the phones.
+
+**The Scrappy and Workshop cranes, back within their triangle budgets:**
+
+| Tier | Before | After | Budget |
+| --- | --- | --- | --- |
+| Scrappy | 8,676 | 5,878 | 6,000 |
+| Workshop | 11,336 | 9,858 | 10,000 |
+
+- The long boom's wooden timbers, the mast and the king posts use a cheaper grained beam (`lean_beam`: chamfered, two
+  grain grooves). The decks use a cheaper plank (`lean_plank`).
+- The stay and the pendants are sagging ropes (`sag_rope`) instead of the kit's 17-point cables.
+- Rings, the barrel, the boiler and the portholes have fewer segments. The lattice's braces are 3-sided.
+- The look from the game's camera is the same (`WreckingCrane_lineup.png`).
+- Built, exported (run.py's new `export:1,2` step: only those tiers), uploaded in place (the same asset ids,
+  approved), and the templates rebuilt. The place is saved. `TRIANGLE_COUNTS.md` has no tier over budget.
+- `room_check.py` names only the boom, its cable and the ball, which reach over the plot to the block on purpose.
+
+**The crane's Build card icons, with the long boom.** The shared building camera looks at the boom end on, so the
+base shrank to a speck. The crane gets its own camera (`render_icons.py` `CRANE_VIEW`):
+
+- side on from near the ball, a 30 mm lens: the boom runs across the card and the ball hangs big at its end;
+- the dark tower's card frames the whole tower with its boom, not only its crown.
+
+All five were re-rendered and uploaded as the group, and their new ids are in `UITheme.Icons`. They were **pending
+review** at upload: until Roblox approves them, the Build card shows nothing for the crane.
+
 ## Progress
 
 | Step | State |
@@ -445,7 +497,11 @@ Building attacks > "Building attacks: the pilot" (Tier 1-5, Upgrades 0-5; 5 upgr
 | Redo 1. Diagnosis | Done (233e75b, above) |
 | Redo 2. Pilot: the crane and the turret, tiers 1-5, the Lab's tuning group | Built; superseded in part by pilot 2 |
 | Redo 2b. Pilot 2: the crane's long boom and pendulum, the turret's cartoon fire, the stills | Built, specs pass, stills taken; waiting for your look ("Pilot 2", What to look at) |
-| Redo 3. The other six buildings | Not started: after you approve the pilot |
+| Redo 3, step 0. The pilot's frame cost; the Scrappy and Workshop cranes within budget; the crane's icons | Done ("Rollout", step 0) |
+| Redo 3, step 1. The other six buildings' attacks | In progress |
+| Redo 3, step 2. Sound: each building's whoosh and impact, the hum | To do |
+| Redo 3, step 3. Budget (0.5 ms on phones), a second player's view | To do |
+| Redo 3, step 4. Stills of all eight (STILLS_ALL.png), specs, text-size audit, docs | To do |
 
 Commits on the branch (all pushed): d22b2d7 step 1 (every building reaches the block and hits it), bc0118b step 2
 (soft beams, a lava jet, still pictures), 3dac23d step 3 (a cheaper frame, the real textures, the perf tool), 8ad6115

@@ -699,8 +699,8 @@
     "groupId": "921449746"
    },
    "moderationState": "Approved",
-   "sha256": "356cffed55bec53627b47bf99e599eec827b3d805e5474f3ead2038560b00e87",
-   "updated": "2026-12-16T00:38:46+00:00"
+   "sha256": "cfccc77c87bef6bde896bc3ac4551d91cf7e8a2e8cb9907a340bbbb1543157ad",
+   "updated": "2026-12-16T04:55:06+00:00"
   },
   "WreckingCrane/fbx/WreckingCrane_T1_Upgrades.fbx": {
    "assetId": "75471604422224",
@@ -708,8 +708,8 @@
     "groupId": "921449746"
    },
    "moderationState": "Approved",
-   "sha256": "3030f25f2c67a0be89a699ec934a7463e1d84ae2b6d29f94d68bdd76290c7bac",
-   "updated": "2026-12-16T00:38:53+00:00"
+   "sha256": "e23f6d7c584dcc22a0eadfa1751d22f2a19b086a1faeecb5273c75089235476f",
+   "updated": "2026-12-16T04:55:20+00:00"
   },
   "WreckingCrane/fbx/WreckingCrane_T2.fbx": {
    "assetId": "133378151249537",
@@ -717,8 +717,8 @@
     "groupId": "921449746"
    },
    "moderationState": "Approved",
-   "sha256": "48680084988be6488a4fd14d2e363c1caabb3db184d917d7207cc1dce3646e5c",
-   "updated": "2026-12-16T00:39:06+00:00"
+   "sha256": "5ea3a785d685437567b573a3f590240dd15a8511fc271e018c917548726e479e",
+   "updated": "2026-12-16T04:55:28+00:00"
   },
   "WreckingCrane/fbx/WreckingCrane_T2_Upgrades.fbx": {
    "assetId": "92960257485064",
@@ -726,8 +726,8 @@
     "groupId": "921449746"
    },
    "moderationState": "Approved",
-   "sha256": "a3b0758921c1b4c05c88a0b54d1ddb8bb7ceadd32359222824b9f4cfcde5c64b",
-   "updated": "2026-12-16T00:39:14+00:00"
+   "sha256": "39972d733d7cc6e3625c86f70062173f0c3e93940a6723c45b82ce99863212b7",
+   "updated": "2026-12-16T04:55:36+00:00"
   },
   "WreckingCrane/fbx/WreckingCrane_T3.fbx": {
    "assetId": "123196951401525",

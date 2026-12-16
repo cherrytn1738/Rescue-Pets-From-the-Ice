@@ -95,6 +95,52 @@ def rope(points, radius=0.06, swatch="PineLight", segs=6):
     return [(bm, swatch, 0.0, False)]
 
 
+def lean_beam(p0, p1, width, swatch, grain=None, faces=(0,)):
+    """A cheap grained beam for the low tiers' triangle budgets: chamfered corners, square ends and short grain
+    grooves (the kit's grained_beam is about 4x the triangles)."""
+    p0, p1 = Vector(p0), Vector(p1)
+    L = (p1 - p0).length
+    bm = bmesh.new()
+    rounded_block(bm, (width, width, L), M((0, 0, L / 2)), corner=0.08, edge=0.0, corner_seg=1, edge_seg=0)
+    pieces = [(bm, swatch, 0.0, False)]
+    for k in (faces if grain else ()):
+        a = k * math.pi / 2
+        n = Vector((math.cos(a), math.sin(a), 0))
+        side = Vector((-n.y, n.x, 0))
+        off = 0.15 * (1 if k % 2 else -1)
+        pts = [n * (width / 2 + 0.002) + side * (off * width + 0.025 * math.sin(t * 2.2 + k)) + Vector((0, 0, L * (0.1 + 0.8 * t / 3)))
+               for t in range(4)]
+        g = bmesh.new()
+        sweep(g, pts, 0.02, 3, caps=False)
+        pieces.append((g, grain, 0.0, False))
+    return place(pieces, Matrix.Translation(p0) @ align_z(p1 - p0))
+
+
+def lean_plank(length, width, thick, swatch, grain, nails, seed):
+    """The kit's plank at about half its triangles: one chamfer step, two short grain grooves."""
+    pieces = []
+    board = bmesh.new()
+    rounded_block(board, (length, width, thick), M((0, 0, thick / 2)), corner=0.06, edge=0.05, corner_seg=1, edge_seg=1)
+    pieces.append((board, swatch, 0.0, False))
+    for k, off in enumerate((-0.22, 0.24)):
+        y0 = off * width
+        pts = [Vector((length * (t / 3 - 0.5) * 0.92, y0 + 0.035 * width * math.sin(t * 3.0 + seed + k * 1.7), thick + 0.002)) for t in range(4)]
+        g = bmesh.new()
+        sweep(g, pts, 0.02, 3, caps=False)
+        pieces.append((g, grain, 0.0, False))
+    if nails:
+        for x in (-length / 2 + 0.16, length / 2 - 0.16):
+            pieces += place(rivet(0.04, "Iron"), M((x, 0, thick)))
+    return pieces
+
+
+def sag_rope(p0, p1, sag, radius, swatch, segs=5, points=5):
+    """A rope or stay hanging between two points with a light sag: the kit's cable at a tenth of its triangles."""
+    p0, p1 = Vector(p0), Vector(p1)
+    n = points - 1
+    return rope([p0.lerp(p1, t / n) - Vector((0, 0, sag * 4 * (t / n) * (1 - t / n))) for t in range(points)], radius, swatch, segs)
+
+
 def ring_at(matrix, radius, minor, swatch, glow=False, segs=16, minor_segs=4):
     bm = bmesh.new()
     torus(bm, matrix, radius, minor, segs, minor_segs)
@@ -257,18 +303,18 @@ def crane_atts(work, hit, axis, heel, extra):
 
 def tier_scrappy(b):
     for k, (y, sw, gr) in enumerate(((-1.0, "Pine", "PineDark"), (0.0, "PineLight", "Pine"), (1.0, "PineDark", "RustDark"), (2.0, "Pine", "PineDark"))):
-        b.add("Deck", place(plank(5.2, 0.95, 0.25, sw, gr, True, k * 1.3), M((0.12 * _hash(k), y, 0), (0, 0, 0.04 * _hash(k, 2)))))
+        b.add("Deck", place(lean_plank(5.2, 0.95, 0.25, sw, gr, k in (0, 3), k * 1.3), M((0.12 * _hash(k), y, 0), (0, 0, 0.04 * _hash(k, 2)))))
     # the mast: a post, two back braces on stone feet, rope lashings
     post = V(0, 1.7, 0.25)
-    b.add("Mast", grained_beam(post, (0, 1.7, 6.0), 0.5, "Pine", "PineDark"))
+    b.add("Mast", lean_beam(post, (0, 1.7, 6.0), 0.5, "Pine", "PineDark", faces=(0, 1, 2, 3)))
     for sx, sw, gr in ((-1, "PineLight", "Pine"), (1, "PineDark", "RustDark")):
         foot = V(sx * 1.7, 2.45, 0.35)
-        b.add("Mast", grained_beam(foot, (sx * 0.18, 1.85, 4.3), 0.3, sw, gr))
+        b.add("Mast", lean_beam(foot, (sx * 0.18, 1.85, 4.3), 0.3, sw, gr, faces=(0, 2)))
         stone = bmesh.new()
         blob(stone, (foot.x, foot.y, 0.35), (0.32, 0.28, 0.16), 1, floor=0.25)
         b.add("Mast", [(stone, "StoneDark", 0.0, False)])
     for z, tilt in ((4.3, 0.2), (5.75, -0.25)):
-        b.add("Mast", ring_at(Matrix.Translation((0, 1.7, z)) @ Matrix.Rotation(tilt, 4, "X"), 0.36, 0.06, "PineLight", segs=12))
+        b.add("Mast", ring_at(Matrix.Translation((0, 1.7, z)) @ Matrix.Rotation(tilt, 4, "X"), 0.36, 0.06, "PineLight", segs=8))
     b.add("Mast", place(block((0.6, 0.45, 0.09), "PineDark", corner=0.05, edge=0.03), M((0, 1.25, 2.95))))  # lantern shelf
     b.add("Mast", rope([(0, 1.45, 2.6), (0, 1.1, 2.92)], 0.04, "Iron", 5))
     b.add("Mast", pipe_between((0, 2.0, 5.0), (0, 2.0, 7.0), 0.05, "PineDark"))  # flag pole on the back
@@ -280,7 +326,7 @@ def tier_scrappy(b):
             b.add("Winch", rope([(sx * 0.75, y0, 0.25), (sx * 0.75, 0.5, 1.1)], 0.08, "PineDark", 6))
     b.add("Winch", place(cyl(0.3, 1.36, "PineLight", 12), frame((-0.68, 0.5, 1.0), out=(1, 0, 0))))
     for x in (-0.35, 0.2):
-        b.add("Winch", ring_at(frame((x, 0.5, 1.0), out=(1, 0, 0)), 0.31, 0.045, "Pine", segs=12))
+        b.add("Winch", ring_at(frame((x, 0.5, 1.0), out=(1, 0, 0)), 0.31, 0.045, "Pine", segs=8, minor_segs=3))
     b.add("Winch", place(cart_wheel(0.42), frame((0.82, 0.5, 1.0), out=(1, 0, 0))))
     b.add("Winch", rope([(0.88, 0.5, 1.0), (0.98, 0.5, 1.3), (1.05, 0.5, 1.45)], 0.04, "Iron"))
     b.add("Winch", place(cyl(0.07, 0.35, "PineLight", 10), frame((1.05, 0.5, 1.45), out=(1, 0, 0))))
@@ -291,11 +337,11 @@ def tier_scrappy(b):
         b.add("Junk", rock((0.28, 0.24, 0.2), (1.2 + 0.3 * (k % 3), 1.75 + 0.35 * (k // 3), 0.95), k + 3, "Stone" if k % 2 else "StoneDark"))
     bx, by = -1.85, 1.9
     barrel = bmesh.new()
-    lathe(barrel, [(0, 0), (0.42, 0), (0.5, 0.3), (0.52, 0.55), (0.5, 0.8), (0.42, 1.1), (0, 1.1)], 14, M((bx, by, 0.25)))
+    lathe(barrel, [(0, 0), (0.42, 0), (0.5, 0.3), (0.52, 0.55), (0.5, 0.8), (0.42, 1.1), (0, 1.1)], 10, M((bx, by, 0.25)))
     b.add("Junk", [(barrel, "Rust", 0.0, False)])
     for z in (0.45, 1.1):
-        b.add("Junk", ring_at(M((bx, by, z)), 0.5, 0.035, "Iron", segs=14))
-    b.add("Junk", place(cyl(0.4, 0.06, "PineDark", 14), M((bx, by, 1.33))))
+        b.add("Junk", ring_at(M((bx, by, z)), 0.5, 0.035, "Iron", segs=10, minor_segs=3))
+    b.add("Junk", place(cyl(0.4, 0.06, "PineDark", 10), M((bx, by, 1.33))))
     # (the ball hangs from the long boom's tip: AFTER_GROW)
     return crane_atts((0, 1.0, 2.2), (0, -5.4, 0.9), (0, 1.7, 3.0), (0, 1.15, 1.7), {
         "Lamp1": up_((0, 1.25, 3.04)), "Lamp2": up_((0, 1.7, 6.0)),
@@ -308,7 +354,7 @@ def tier_scrappy(b):
 
 def tier_workshop(b):
     for k, y in enumerate((-1.6, -0.6, 0.4, 1.4, 2.4)):
-        b.add("Deck", place(plank(6.4, 0.96, 0.5, "Pine", "PineDark", k in (0, 4), k * 1.1), M((0, y, 0))))
+        b.add("Deck", place(lean_plank(6.4, 0.96, 0.5, "Pine", "PineDark", k in (0, 4), k * 1.1), M((0, y, 0))))
     # the turntable: an iron drum with a brass slewing gear
     b.add("Turntable", place(cyl(2.0, 0.22, "Iron", 20), M((0, 1.0, 0.5))))
     b.add("Turntable", place(gear(2.05, 20, 0.18, 0.14, "Brass", "Iron"), M((0, 1.0, 0.8))))
@@ -319,26 +365,26 @@ def tier_workshop(b):
     b.add("Cab", [(roof, "Brass", 0.0, False)])
     for sx in (-1, 1):
         at = front((sx * 0.7, -0.12, 2.15))
-        b.add("Cab", place(ring_at(Matrix(), 0.32, 0.08, "Brass", segs=14), at))
-        b.add("Cab", glowing(place(cyl(0.27, 0.04, "LampYellow", 14), at)))
+        b.add("Cab", place(ring_at(Matrix(), 0.32, 0.08, "Brass", segs=10), at))
+        b.add("Cab", glowing(place(cyl(0.27, 0.04, "LampYellow", 10), at)))
     b.add("Cab", place(inset_panel(0.9, 1.4, 0.05, "Copper", "RustDark", True), frame((1.42, 1.3, 1.75), out=(1, 0, 0))))
     b.add("Cab", place(dial(0.3, "Cream", "Brass", "WarnRed", 0.6), frame((-1.42, 0.9, 2.1), out=(-1, 0, 0))))
     b.add("Cab", place(vent(1.2, 0.5, 4, "RustDark", "Brass"), frame((0.4, 2.32, 2.2), out=(0, 1, 0))))
     # the boiler and its chimney at the back
     boiler = bmesh.new()
-    lathe(boiler, [(0, 0), (0.5, 0), (0.55, 0.1), (0.55, 2.1), (0.45, 2.35), (0.2, 2.45), (0, 2.45)], 14, M((-0.9, 2.55, 0.9)))
+    lathe(boiler, [(0, 0), (0.5, 0), (0.55, 0.1), (0.55, 2.1), (0.45, 2.35), (0.2, 2.45), (0, 2.45)], 10, M((-0.9, 2.55, 0.9)))
     b.add("Boiler", [(boiler, "Brass", 0.0, False)])
     for z in (1.3, 2.4):
-        b.add("Boiler", place(trim_ring(0.57, 0, "Copper", minor=0.06, segments=14), M((-0.9, 2.55, z))))
+        b.add("Boiler", place(trim_ring(0.57, 0, "Copper", minor=0.06, segments=10), M((-0.9, 2.55, z))))
     b.add("Boiler", pipe_between((-0.9, 2.55, 3.3), (-0.9, 2.55, 6.0), 0.18, "Iron"))
     cap = bmesh.new()
-    lathe(cap, [(0.14, 6.0), (0.32, 6.05), (0.36, 6.2), (0.24, 6.35), (0, 6.38)], 12, M((-0.9, 2.55, 0)))
+    lathe(cap, [(0.14, 6.0), (0.32, 6.05), (0.36, 6.2), (0.24, 6.35), (0, 6.38)], 10, M((-0.9, 2.55, 0)))
     b.add("Boiler", [(cap, "Copper", 0.0, False)])
     b.add("Boiler", place(trim_ring(0.2, 0, "Brass", minor=0.05, segments=12), M((-0.9, 2.55, 4.8))))
     b.add("Boiler", cable((-0.5, 2.6, 2.6), (0.6, 2.35, 2.9), 0.25, 0.07, "Copper", "Brass"))
     # a riveted iron counterweight on the back of the turntable
     b.add("Counterweight", place(block((1.3, 0.8, 1.5), "Iron", corner=0.15, edge=0.08), M((0.75, 2.6, 0.9))))
-    b.add("Counterweight", place(riveted_plate(1.1, 1.2, 0.05, "SteelDark", "Brass", 0.35), frame((0.75, 3.01, 1.65), out=(0, 1, 0))))
+    b.add("Counterweight", place(riveted_plate(1.1, 1.2, 0.05, "SteelDark", "Brass", 0.5), frame((0.75, 3.01, 1.65), out=(0, 1, 0))))
     # the A-frame gantry on the roof with pendant cables to the boom tip
     apex = V(0, 2.0, 7.6)
     for sx in (-1, 1):
@@ -1122,10 +1168,10 @@ def boom_scrappy(b, heel, tip, ctx):
         for k in range(3):
             s0, s1 = max(0.0, joints[k] - 0.012), min(1.0, joints[k + 1] + 0.012)
             sw, gr = woods[(k + n) % 3]
-            b.add("Boom", grained_beam(pole(s0, i), pole(s1, i), 0.42 - 0.12 * (s0 + s1) / 2, sw, gr, faces=(0, 2)))
+            b.add("Boom", lean_beam(pole(s0, i), pole(s1, i), 0.42 - 0.12 * (s0 + s1) / 2, sw, gr, faces=(0, 2)))
         for s in (0.36, 0.7):  # rope lashings round each joint
             for ds in (-0.012, 0.012):
-                b.add("Boom", ring_at(_at(pole(s + ds, i), side, up, along), 0.27, 0.05, "PineLight", segs=8))
+                b.add("Boom", ring_at(_at(pole(s + ds, i), side, up, along), 0.27, 0.05, "PineLight", segs=6, minor_segs=3))
     rungs = max(4, int(L / 3.4))
     prev = None
     for k in range(1, rungs):
@@ -1140,7 +1186,7 @@ def boom_scrappy(b, heel, tip, ctx):
     for s in (0.33, 0.66):
         foot = heel.lerp(end, s)
         top = foot + up * 2.3
-        b.add("Boom", grained_beam(foot - up * 0.2, top, 0.24, "PineLight", "Pine", faces=(0,)))
+        b.add("Boom", lean_beam(foot - up * 0.2, top, 0.24, "PineLight", "Pine", faces=(0,)))
         tops.append(top)
     b.add("Boom", rope([heel + up * 0.25] + tops + [end + up * 0.25], 0.045, "PineLight", 5))
     # the iron hinge at the heel: a pin and two straps
@@ -1159,7 +1205,7 @@ def boom_scrappy(b, heel, tip, ctx):
     b.add("Boom", pipe_between(end, end + V(0, 0, 1.5), 0.05, "PineDark"))
     b.add("Boom", flag(end + V(0, 0, 1.45), 0.9, 0.5, "WarnRed"))
     # the stay rope from the mast's top (on the slewing axis) to the tip
-    b.add("Boom", cable(ctx["mast_top"], end + up * 0.15, 0.4, 0.05, "PineLight", "Iron"))
+    b.add("Boom", sag_rope(ctx["mast_top"], end + up * 0.15, 0.4, 0.05, "PineLight"))
 
 
 def _lattice(heel, end, w0, w1, h0, h1, bays, rail, brace, rail_r, brace_r):
@@ -1176,9 +1222,9 @@ def _lattice(heel, end, w0, w1, h0, h1, bays, rail, brace, rail_r, brace_r):
         s0, s1 = k / bays, (k + 1) / bays
         a, bb = (-1, 1) if k % 2 else (1, -1)
         for i in (-1, 1):
-            pieces += rope([c(s0, i, a), c(s1, i, bb)], brace_r, brace, 4)
+            pieces += rope([c(s0, i, a), c(s1, i, bb)], brace_r, brace, 3)
         for j in (-1, 1):
-            pieces += rope([c(s0, a, j), c(s1, bb, j)], brace_r, brace, 4)
+            pieces += rope([c(s0, a, j), c(s1, bb, j)], brace_r, brace, 3)
     return pieces, c
 
 
@@ -1199,7 +1245,7 @@ def boom_workshop(b, heel, tip, ctx):
     for i in (-1, 1):
         b.add("Boom", _box((0.08, 1.15, 1.25), Matrix.Translation(sheave_c + side * i * 0.22 + V(0, 0, 0.2)) @ frame((0, 0, 0), out=(0, 0, 1), up=up), "Brass", 0.05, 0.03))
     for i in (-1, 1):  # pendants from the gantry's apex to the tip
-        b.add("Boom", cable(ctx["apex"] + side * (i * 0.1), c(1, i, 1) + up * 0.05, 0.25, 0.045, "SteelDark", "Brass"))
+        b.add("Boom", sag_rope(ctx["apex"] + side * (i * 0.1), c(1, i, 1) + up * 0.05, 0.25, 0.045, "SteelDark", segs=6))
 
 
 def boom_frosttech(b, heel, tip, ctx):

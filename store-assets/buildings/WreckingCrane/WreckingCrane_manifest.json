@@ -10,23 +10,23 @@
    "meshes": [
     [
      "WreckingCraneT1Deck",
-     1120
+     832
     ],
     [
      "WreckingCraneT1Mast",
-     1416
+     752
     ],
     [
      "WreckingCraneT1Winch",
-     608
+     512
     ],
     [
      "WreckingCraneT1Junk",
-     800
+     640
     ],
     [
      "WreckingCraneT1Boom",
-     3876
+     2286
     ],
     [
      "WreckingCraneT1Cable",
@@ -424,7 +424,7 @@
    "meshes": [
     [
      "WreckingCraneT2Deck",
-     1208
+     1008
     ],
     [
      "WreckingCraneT2Turntable",
@@ -432,19 +432,19 @@
     ],
     [
      "WreckingCraneT2Cab",
-     2068
+     2004
     ],
     [
      "WreckingCraneT2CabGlow",
-     112
+     80
     ],
     [
      "WreckingCraneT2Boiler",
-     1212
+     1062
     ],
     [
      "WreckingCraneT2Counterweight",
-     712
+     584
     ],
     [
      "WreckingCraneT2Gantry",
@@ -452,7 +452,7 @@
     ],
     [
      "WreckingCraneT2Boom",
-     2944
+     2040
     ],
     [
      "WreckingCraneT2Link",
@@ -557,7 +557,7 @@
    ],
    "size": [
     21.75,
-    45.67,
+    45.68,
     17.73
    ],
    "fitsPad": true,

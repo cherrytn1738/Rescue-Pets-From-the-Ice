@@ -151,7 +151,7 @@ UITheme.Icons = {
 	Building_IcePickPost = "rbxassetid://116570461396234",
 	Building_LavaPump = "rbxassetid://100257002467306",
 	Building_SunMirrorTower = "rbxassetid://132354686137893",
-	Building_WreckingCrane = "rbxassetid://110047670337897",
+	Building_WreckingCrane = "rbxassetid://71326111696403",
 	-- each building's tiers 2-5 (the Build card: the owned tier, and the next tier as a glowing silhouette)
 	Building_ChiselMill_T2 = "rbxassetid://123805625203255",
 	Building_ChiselMill_T3 = "rbxassetid://82145417548394",
@@ -181,10 +181,10 @@ UITheme.Icons = {
 	Building_SunMirrorTower_T3 = "rbxassetid://117367121616857",
 	Building_SunMirrorTower_T4 = "rbxassetid://138597292323683",
 	Building_SunMirrorTower_T5 = "rbxassetid://135664920061297",
-	Building_WreckingCrane_T2 = "rbxassetid://96126538819088",
-	Building_WreckingCrane_T3 = "rbxassetid://97736591058019",
-	Building_WreckingCrane_T4 = "rbxassetid://125910028480293",
-	Building_WreckingCrane_T5 = "rbxassetid://136039935288403",
+	Building_WreckingCrane_T2 = "rbxassetid://129197980695124",
+	Building_WreckingCrane_T3 = "rbxassetid://95603749705004",
+	Building_WreckingCrane_T4 = "rbxassetid://92617388373766",
+	Building_WreckingCrane_T5 = "rbxassetid://82268389821632",
 	-- the Upgrades window (a building upgrade is its building's icon with UpgradeBadge on it)
 	-- the 18 tools (tools/icons: compose_icons.py --ui --render Tool1 ... Tool18)
 	Tool1 = "rbxassetid://140016896062490",
