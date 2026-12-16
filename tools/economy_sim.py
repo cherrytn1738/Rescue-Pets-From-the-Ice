@@ -23,6 +23,12 @@ each layer, and the first rebirth), checked against the design doc's targets.
     python tools/economy_sim.py --states=60,7200   one player's whole save at those seconds of play (the streak on;
                                            --state-taps=4, --state-seed=1, --state-auto=0), written as the generated
                                            module src/server/VideoStates.luau (the TikTok before/after, VideoShots' State)
+    python tools/economy_sim.py --odds --out=PATH   the normal player (4 taps/s, free luck) for --hours=30 of play,
+                                           --seeds=2, run after run, the first run's guaranteed Rare included, with
+                                           --odds-tables=JSON ({ "layer": { "Rarity": percent } }: none, today's),
+                                           --pity=JSON ({"Rarity": "Epic", "After": 50}), --rank-luck=0.05,
+                                           --bonuses=JSON ({"Epic": 1.0}): every rescue, run and half-hour sample as
+                                           JSON (tools/odds_proposal.py runs it per proposal and reads it)
 
 The sim can take longer than one Studio MCP call may (about 5 minutes), so it starts in the background in Studio
 (it pauses a moment every half second of work; its result in _G.EconomySimResult) and the result is collected
@@ -55,6 +61,8 @@ def main():
         sources["SimOnly"] = "streak"
     if "--first2h" in sys.argv:
         sources["SimOnly"] = "first2h"
+    if "--odds" in sys.argv:
+        sources["SimOnly"] = "odds"
     states = next((arg.split("=", 1)[1] for arg in sys.argv[1:] if arg.startswith("--states=")), None)
     if states:
         sources["SimOnly"] = "states"
@@ -72,6 +80,10 @@ def main():
             sources["SimTierTaps"] = arg.split("=", 1)[1]
         if arg.startswith("--streak-taps="):
             sources["SimStreakTaps"] = arg.split("=", 1)[1]
+        for flag, key in (("--odds-tables=", "SimOddsTables"), ("--pity=", "SimPity"), ("--hours=", "SimHours"),
+                          ("--seeds=", "SimSeeds"), ("--rank-luck=", "SimRankLuck"), ("--bonuses=", "SimBonuses")):
+            if arg.startswith(flag):
+                sources[key] = arg.split("=", 1)[1]
         for flag, key in (("--state-taps=", "SimStateTaps"), ("--state-seed=", "SimStateSeed"), ("--state-auto=", "SimStateAuto")):
             if arg.startswith(flag):
                 sources[key] = arg.split("=", 1)[1]
@@ -101,7 +113,7 @@ return "STARTED"
         if "STARTED" not in (started or ""):
             raise SystemExit(f"the sim didn't start: {started}")
         # (a call that times out, Studio being busy, is asked again)
-        output, deadline = "", time.time() + 3600
+        output, deadline = "", time.time() + (4 * 3600 if sources.get("SimOnly") == "odds" else 3600)
         while time.time() < deadline:
             try:
                 output = client.call("execute_luau", {"datamodel_type": "Edit",
@@ -128,7 +140,7 @@ return "STARTED"
         return 0
     out = next((arg.split("=", 1)[1] for arg in sys.argv[1:] if arg.startswith("--out=")), None)
     if out and text.startswith("SIM_OK"):
-        # (--out=PATH: the result alone, written to a file: --first2h's JSON for tools/economy_charts.py)
+        # (--out=PATH: the result alone, written to a file: --first2h's JSON for tools/economy_charts.py, --odds's)
         pathlib.Path(out).write_text(text[len("SIM_OK"):].strip(), encoding="utf-8")
         print(f"SIM_OK: {len(text)} characters written to {out}")
         return 0

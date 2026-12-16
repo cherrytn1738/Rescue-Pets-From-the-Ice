@@ -212,15 +212,36 @@ return function(sources)
 	-- inside BlockRules.Odds)
 	local VariantRules = modules.VariantRules
 	local titleRng = nil
+	-- (--odds: oddsMode = { pity = { Rarity, After } or nil }: the first run's guaranteed Rare as IceBlockService rolls
+	-- it (BlockRules.NeedsFirstRunGuarantee, no luck), and the pity counter (data.Pity: rescues since the last creature
+	-- of pity.Rarity or rarer; once it reaches After - 1, the next normal block whose layer has that rarity is raised to
+	-- it at least). Every roll's kind and luck come back as a third value, for the rescue log.)
+	local oddsMode = nil
+	local RARITY_INDEX = {}
+	for index, rarity in CreatureConfig.Rarities do
+		RARITY_INDEX[rarity.Id] = index
+	end
+	local function layerHas(layer, rarity)
+		return (layer.Odds[rarity] or 0) > 0
+	end
 	local function rollNext(data, layer, rng, t)
 		if (data.MythicBlocks or 0) > 0 then
 			data.MythicBlocks -= 1
 			local creature = BlockRules.RollMythicBlock(MYTHIC_ODDS, rng:NextNumber(), rng:NextNumber())
-			return creature, VariantRules.Roll(VariantRules.Precise(rng:NextNumber(), rng:NextNumber()), 1)
+			return creature, VariantRules.Roll(VariantRules.Precise(rng:NextNumber(), rng:NextNumber()), 1), { kind = "MythicBlock", luck = 1 }
 		end
 		local luck = luckOf(data, t)
-		local creature = BlockRules.RollCreature(layer.Number, rng:NextNumber(0, 100), rng:NextNumber(), luck)
-		return creature, VariantRules.Roll(VariantRules.Precise(rng:NextNumber(), rng:NextNumber()), luck)
+		local atLeast, kind = nil, "Normal"
+		if oddsMode then
+			atLeast = BlockRules.NeedsFirstRunGuarantee(data.Rebirths, data.CreaturesRescued or 0, data.BookSeen, CreatureConfig.FirstRunGuarantee)
+			if atLeast then
+				kind, luck = "Guarantee", 1
+			elseif oddsMode.pity and (data.Pity or 0) >= oddsMode.pity.After - 1 and layerHas(layer, oddsMode.pity.Rarity) then
+				atLeast, kind = oddsMode.pity.Rarity, "Pity"
+			end
+		end
+		local creature = BlockRules.RollCreature(layer.Number, rng:NextNumber(0, 100), rng:NextNumber(), luck, atLeast)
+		return creature, VariantRules.Roll(VariantRules.Precise(rng:NextNumber(), rng:NextNumber()), luck), { kind = kind, luck = luck, atLeast = atLeast }
 	end
 
 	-- RebirthService's rules: Frost Cores for the run, the rank's layers and slots, the run's fields reset, the rank's
@@ -258,7 +279,7 @@ return function(sources)
 		local afk = false
 		local hp = LayerConfig.BlockHp(1)
 		local layer = LayerConfig.LayerForLevel(1, data.MaxLayerOpened)
-		local creature, variant = rollNext(data, layer, rng, 0)
+		local creature, variant, rolled = rollNext(data, layer, rng, 0)
 		local sledLeft = 0
 		local log = { firstBuilding = nil, firstRescue = nil, layers = {}, rescues = 0, levelAt = {}, coresAt = {},
 			tools = {}, share = {}, pace = {}, lastRescue = 0, tiers = {}, held = 0 }
@@ -283,6 +304,15 @@ return function(sources)
 			log.byRarity[creature.Rarity] = (log.byRarity[creature.Rarity] or 0) + 1
 			log.firstRescue = log.firstRescue or t
 			clock.rescues = (clock.rescues or 0) + 1
+			data.CreaturesRescued = (data.CreaturesRescued or 0) + 1
+			if oddsMode then
+				-- (the rescue log: when, which layer, how it was rolled, what came out; and the pity counter)
+				table.insert(oddsMode.log, { math.floor((clock.elapsed or 0) + t + 0.5), layer.Number, rolled.kind,
+					math.floor(rolled.luck * 1000 + 0.5) / 1000, creature.Rarity, creature.Id })
+				if oddsMode.pity then
+					data.Pity = if RARITY_INDEX[creature.Rarity] >= RARITY_INDEX[oddsMode.pity.Rarity] then 0 else (data.Pity or 0) + 1
+				end
+			end
 			if clock.rescues == 1 then
 				event("FirstRescue", creature.Id)
 			end
@@ -371,7 +401,7 @@ return function(sources)
 			end
 			sledLeft = EconomyRules.SledSeconds(data)
 			hp = LayerConfig.BlockHp(data.BlockLevel)
-			creature, variant = rollNext(data, layer, rng, t)
+			creature, variant, rolled = rollNext(data, layer, rng, t)
 			if not scenario.minutes and data.BlockLevel >= RebirthConfig.RequiredLevel then
 				local damage = (EconomyRules.TapDamage(data) * (taps + auto) + EconomyRules.TotalBuildingDps(data)) * damageMult(data)
 				if streakOn and damage > 0 then
@@ -443,7 +473,8 @@ return function(sources)
 			if t >= nextSample then
 				nextSample += sampleEvery
 				table.insert(log.samples, { t = t, level = data.BlockLevel, crystals = data.Crystals, earned = data.CrystalsThisRun, layer = layer.Number, buildingDps = EconomyRules.TotalBuildingDps(data),
-					tapDamage = EconomyRules.TapDamage(data), mult = damageMult(data) * crystalMult(data), income = income(data, taps + auto) })
+					tapDamage = EconomyRules.TapDamage(data), mult = damageMult(data) * crystalMult(data), income = income(data, taps + auto),
+					petBonus = EconomyRules.PetBonus(data), damageMult = damageMult(data), crystalMult = crystalMult(data), rank = data.Rebirths })
 			end
 			-- shopping: the plan is reviewed every few seconds (income changes with rescues and pets)
 			if t >= nextReview then
@@ -636,6 +667,67 @@ return function(sources)
 		end
 		streakOn = false
 		return HttpService:JSONEncode(players)
+	end
+
+	-- --odds (tools/odds_proposal.py): the normal player (4 taps/s, the free luck) from a fresh save for SimHours hours of
+	-- play, run after run, seeds 1-SimSeeds, with the layers' rarity odds replaced by SimOddsTables (JSON { [layer] =
+	-- { Rarity = percent } }; none: today's), optionally a pity counter (SimPity, JSON { Rarity, After }), another
+	-- luck per rank (SimRankLuck) and other pet bonuses (SimBonuses, JSON { Rarity = bonus }). The first run's guaranteed
+	-- Rare is rolled as the game rolls it. Returns JSON: per seed, every rescue { t, layer, kind, luck, rarity, id }, every
+	-- run { start, length, level, rank, cores, petBonus, the second it reached the rebirth level (-1: never) }, and a sample every 30 minutes { t, rank, level, petBonus,
+	-- damageMult, crystalMult }.
+	if only == "odds" then
+		local HttpService = game:GetService("HttpService")
+		if sources.SimOddsTables then
+			for number, odds in HttpService:JSONDecode(sources.SimOddsTables) do
+				LayerConfig.Layers[tonumber(number)].Odds = odds
+			end
+		end
+		if sources.SimRankLuck then
+			modules.LuckConfig.PerRank = tonumber(sources.SimRankLuck)
+		end
+		if sources.SimBonuses then
+			for rarity, bonus in HttpService:JSONDecode(sources.SimBonuses) do
+				CreatureConfig.GetRarity(rarity).Bonus = bonus
+			end
+		end
+		local pity = if sources.SimPity then HttpService:JSONDecode(sources.SimPity) else nil
+		local HORIZON = (tonumber(sources.SimHours) or 30) * 3600
+		local seeds = tonumber(sources.SimSeeds) or 2
+		local out = {}
+		for seed = 1, seeds do
+			oddsMode = { pity = pity, log = {} }
+			titleRng = nil
+			local data = newSave()
+			local rng = seedRng(seed)
+			local clock = { uid = 1, elapsed = 0, run = 1 }
+			local runs, samples = {}, {}
+			local nextSample = 0
+			while clock.elapsed < HORIZON - 1 do
+				local start = clock.elapsed
+				local log = playRun(data, { name = "Normal", taps = 4, limitSeconds = HORIZON - clock.elapsed, sampleEvery = 600 }, rng, clock)
+				for _, s in log.samples do
+					if start + s.t >= nextSample then
+						nextSample += 1800
+						table.insert(samples, { math.floor(start + s.t), s.rank, s.level, math.floor(s.petBonus * 1000) / 1000,
+							math.floor(s.damageMult * 1000) / 1000, math.floor(s.crystalMult * 1000) / 1000 })
+					end
+				end
+				clock.elapsed += log.length
+				table.insert(runs, { math.floor(start), math.floor(log.length), log.level, data.Rebirths, RebirthConfig.FrostCoresFor(log.crystalsThisRun),
+					math.floor(log.petBonus * 1000) / 1000, log.levelAt[RebirthConfig.RequiredLevel] and math.floor(log.levelAt[RebirthConfig.RequiredLevel]) or -1 })
+				if clock.elapsed < HORIZON - 1 and data.BlockLevel >= RebirthConfig.RequiredLevel then
+					rebirth(data)
+					clock.run += 1
+				else
+					break
+				end
+			end
+			table.insert(out, { seed = seed, rescues = oddsMode.log, runs = runs, samples = samples, petBonus = EconomyRules.PetBonus(data),
+				rank = data.Rebirths })
+		end
+		oddsMode = nil
+		return HttpService:JSONEncode(out)
 	end
 
 	-- --states: one player's whole save at the asked times (seconds of play from a fresh save, rebirths included), as

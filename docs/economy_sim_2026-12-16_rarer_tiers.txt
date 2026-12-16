@@ -1,0 +1,256 @@
+Rarer tiers: the economy simulation (docs/ODDS_PROPOSAL.md), 2026-12-16
+
+Made with:
+  python tools/odds_proposal.py sim today A B C A+pity A+pity+rank A+pity+bonus A+pity+epic   (30 h, 4 seeds)
+  python tools/odds_proposal.py report today A B C A+pity A+pity+rank A+pity+bonus A+pity+epic
+  python tools/odds_proposal.py sim --hours=1 --seeds=8 (the first run's rebirth level, 8 seeds)
+
+The player: the economy sim's normal player at 4 taps a second, run after run with rebirths. The economy
+(pet power, runs, depth) is the sim's own; the odds lines come from 1,000 replays of its rescue logs, every
+block rolled again with the scenario's table, the first run's guarantee and the pity.
+
+Scenarios: today (LayerConfig as it is); A, B, C (docs/ODDS_PROPOSAL.md section 2); +pity (an Epic or better
+on the first block from the ice after 49 rescues without one, on a layer with Epics); +rank (luck +10% a rank);
++bonus (Epic +100%, Legendary +300%, Mythic +600%); +epic (Epic +100% alone). The recommendation: A+pity+epic.
+
+==================== 30 hours, 4 seeds ====================
+
+## today
+economy (4 seeds, 30 h): first rescue 20 s; first rebirth 35.2 min (37.3, 36.0, 32.6, 35.0); 197 rescues an hour; rebirths by 30 h: [74, 75, 73, 73]
+  runs started 0-2 h: 4.5 a player, 31 min each, deepest level 44 (max 70)
+  runs started 2-10 h: 20.0 a player, 24 min each, deepest level 79 (max 82)
+  runs started 10-30 h: 49.2 a player, 24 min each, deepest level 84 (max 85)
+  level 51 first reached in run 4, 3, 5, 4 (after 2.0 h, 1.8 h, 2.5 h, 2.0 h; 4 of 4 players)
+  level 60 first reached in run 4, 4, 7, 6 (after 2.0 h, 2.3 h, 3.4 h, 2.9 h; 4 of 4 players)
+  level 70 first reached in run 5, 4, 7, 6 (after 2.5 h, 2.3 h, 3.4 h, 2.9 h; 4 of 4 players)
+  at 2 h: pet bonus +150% breaking (damage x2.91)
+  at 10 h: pet bonus +1900% breaking (damage x28.60)
+  at 30 h: pet bonus +2850% breaking (damage x42.19)
+replays: 1000 (250 per seed)
+  first Rare: median 5 min (a quarter by 5 min); 100% have one by 30 h; 0% of those firsts from a Mythic Block
+  first Epic: median 40 min (a quarter by 22 min); 100% have one by 30 h; 1% of those firsts from a Mythic Block
+  first Legendary: median 1.8 h (a quarter by 1.4 h); 100% have one by 30 h; 6% of those firsts from a Mythic Block
+  first Mythic: median 2.9 h (a quarter by 2.3 h); 100% have one by 30 h; 13% of those firsts from a Mythic Block
+  per hour, 0-2 h: Rare 9.86, Epic 2.86, Legendary 0.59, Mythic 0.07
+  per hour, 2-10 h: Rare 35.00, Epic 15.61, Legendary 5.84, Mythic 1.02
+  per hour, 10-30 h: Rare 38.62, Epic 17.52, Legendary 6.63, Mythic 1.17
+  Book at 2 h: 78% (all 22: 0% of players)
+  Book at 10 h: 100% (all 22: 97% of players)
+  Book at 30 h: 100% (all 22: 100% of players)
+  first run's first Rare or better: by rescue 12 at the latest (median 12)
+  reveals: 34% full; 2.6 s of reveal a rescue on average (rescues 18 s apart); ladder rungs (full reveals): 0: 7.3%, 1: 74.1%, 2: 17.6%, 3: 0.9%, 4: 0.2%, 5: 0.0%
+  Legendary/Mythic blocks announced: 7.075 a player-hour, 56.60 an hour in a full server of 8
+
+## A
+economy (4 seeds, 30 h): first rescue 20 s; first rebirth 33.3 min (33.1, 33.1, 33.5, 33.5); 183 rescues an hour; rebirths by 30 h: [76, 77, 74, 74]
+  runs started 0-2 h: 4.8 a player, 30 min each, deepest level 36 (max 60)
+  runs started 2-10 h: 19.2 a player, 24 min each, deepest level 72 (max 77)
+  runs started 10-30 h: 51.2 a player, 23 min each, deepest level 77 (max 78)
+  level 51 first reached in run 5, 6, 6, 5 (after 2.6 h, 2.8 h, 3.0 h, 2.6 h; 4 of 4 players)
+  level 60 first reached in run 5, 6, 7, 5 (after 2.6 h, 2.8 h, 3.5 h, 2.6 h; 4 of 4 players)
+  level 70 first reached in run 7, 10, 11, 8 (after 3.4 h, 4.4 h, 5.2 h, 3.9 h; 4 of 4 players)
+  at 2 h: pet bonus +56% breaking (damage x1.66)
+  at 10 h: pet bonus +612% breaking (damage x9.46)
+  at 30 h: pet bonus +775% breaking (damage x11.88)
+replays: 1000 (250 per seed)
+  first Rare: median 5 min (a quarter by 5 min); 100% have one by 30 h; 0% of those firsts from a Mythic Block
+  first Epic: median 2.0 h (a quarter by 1.5 h); 100% have one by 30 h; 29% of those firsts from a Mythic Block
+  first Legendary: median 3.9 h (a quarter by 2.6 h); 98% have one by 30 h; 52% of those firsts from a Mythic Block
+  first Mythic: median not within 30 h (a quarter by 2.6 h); 39% have one by 30 h; 61% of those firsts from a Mythic Block
+  per hour, 0-2 h: Rare 4.05, Epic 0.36, Legendary 0.06, Mythic 0.02
+  per hour, 2-10 h: Rare 13.76, Epic 2.91, Legendary 0.16, Mythic 0.03
+  per hour, 10-30 h: Rare 15.78, Epic 3.33, Legendary 0.10, Mythic 0.01
+  Book at 2 h: 58% (all 22: 0% of players)
+  Book at 10 h: 88% (all 22: 0% of players)
+  Book at 30 h: 91% (all 22: 3% of players)
+  first run's first Rare or better: by rescue 12 at the latest (median 12)
+  reveals: 34% full; 2.1 s of reveal a rescue on average (rescues 20 s apart); ladder rungs (full reveals): 0: 59.4%, 1: 28.8%, 2: 10.3%, 3: 1.3%, 4: 0.1%, 5: 0.0%
+  Legendary/Mythic blocks announced: 0.132 a player-hour, 1.05 an hour in a full server of 8
+
+## B
+economy (4 seeds, 30 h): first rescue 20 s; first rebirth 33.3 min (33.1, 33.1, 33.5, 33.5); 185 rescues an hour; rebirths by 30 h: [76, 76, 76, 74]
+  runs started 0-2 h: 4.5 a player, 31 min each, deepest level 37 (max 60)
+  runs started 2-10 h: 19.5 a player, 24 min each, deepest level 73 (max 78)
+  runs started 10-30 h: 51.5 a player, 23 min each, deepest level 77 (max 79)
+  level 51 first reached in run 5, 5, 6, 5 (after 2.6 h, 2.6 h, 2.9 h, 2.6 h; 4 of 4 players)
+  level 60 first reached in run 5, 5, 7, 5 (after 2.6 h, 2.6 h, 3.4 h, 2.6 h; 4 of 4 players)
+  level 70 first reached in run 7, 9, 11, 8 (after 3.4 h, 4.2 h, 5.1 h, 3.9 h; 4 of 4 players)
+  at 2 h: pet bonus +63% breaking (damage x1.73)
+  at 10 h: pet bonus +728% breaking (damage x11.29)
+  at 30 h: pet bonus +869% breaking (damage x13.19)
+replays: 1000 (250 per seed)
+  first Rare: median 5 min (a quarter by 5 min); 100% have one by 30 h; 0% of those firsts from a Mythic Block
+  first Epic: median 1.7 h (a quarter by 56 min); 100% have one by 30 h; 14% of those firsts from a Mythic Block
+  first Legendary: median 3.8 h (a quarter by 2.6 h); 99% have one by 30 h; 54% of those firsts from a Mythic Block
+  first Mythic: median not within 30 h (a quarter by 3.4 h); 41% have one by 30 h; 59% of those firsts from a Mythic Block
+  per hour, 0-2 h: Rare 3.89, Epic 0.60, Legendary 0.04, Mythic 0.01
+  per hour, 2-10 h: Rare 14.07, Epic 3.77, Legendary 0.20, Mythic 0.04
+  per hour, 10-30 h: Rare 15.99, Epic 4.19, Legendary 0.13, Mythic 0.01
+  Book at 2 h: 59% (all 22: 0% of players)
+  Book at 10 h: 88% (all 22: 0% of players)
+  Book at 30 h: 92% (all 22: 4% of players)
+  first run's first Rare or better: by rescue 12 at the latest (median 12)
+  reveals: 34% full; 2.1 s of reveal a rescue on average (rescues 19 s apart); ladder rungs (full reveals): 0: 58.5%, 1: 28.4%, 2: 11.6%, 3: 1.4%, 4: 0.2%, 5: 0.0%
+  Legendary/Mythic blocks announced: 0.159 a player-hour, 1.27 an hour in a full server of 8
+
+## C
+economy (4 seeds, 30 h): first rescue 20 s; first rebirth 33.3 min (33.1, 33.1, 33.5, 33.5); 184 rescues an hour; rebirths by 30 h: [77, 75, 75, 76]
+  runs started 0-2 h: 5.0 a player, 29 min each, deepest level 36 (max 60)
+  runs started 2-10 h: 19.0 a player, 25 min each, deepest level 72 (max 77)
+  runs started 10-30 h: 51.8 a player, 23 min each, deepest level 77 (max 78)
+  level 51 first reached in run 6, 6, 6, 5 (after 2.8 h, 2.8 h, 3.0 h, 2.6 h; 4 of 4 players)
+  level 60 first reached in run 6, 6, 7, 5 (after 2.8 h, 2.8 h, 3.5 h, 2.6 h; 4 of 4 players)
+  level 70 first reached in run 11, 8, 11, 11 (after 4.8 h, 3.6 h, 5.2 h, 5.0 h; 4 of 4 players)
+  at 2 h: pet bonus +51% breaking (damage x1.60)
+  at 10 h: pet bonus +575% breaking (damage x8.91)
+  at 30 h: pet bonus +769% breaking (damage x12.14)
+replays: 1000 (250 per seed)
+  first Rare: median 5 min (a quarter by 5 min); 100% have one by 30 h; 0% of those firsts from a Mythic Block
+  first Epic: median 2.0 h (a quarter by 1.8 h); 100% have one by 30 h; 38% of those firsts from a Mythic Block
+  first Legendary: median 3.6 h (a quarter by 2.3 h); 87% have one by 30 h; 63% of those firsts from a Mythic Block
+  first Mythic: median not within 30 h (a quarter by 2.3 h); 26% have one by 30 h; 82% of those firsts from a Mythic Block
+  per hour, 0-2 h: Rare 3.46, Epic 0.32, Legendary 0.08, Mythic 0.02
+  per hour, 2-10 h: Rare 10.59, Epic 2.15, Legendary 0.11, Mythic 0.03
+  per hour, 10-30 h: Rare 12.44, Epic 2.55, Legendary 0.04, Mythic 0.00
+  Book at 2 h: 57% (all 22: 0% of players)
+  Book at 10 h: 86% (all 22: 0% of players)
+  Book at 30 h: 89% (all 22: 1% of players)
+  first run's first Rare or better: by rescue 12 at the latest (median 12)
+  reveals: 33% full; 2.1 s of reveal a rescue on average (rescues 20 s apart); ladder rungs (full reveals): 0: 62.3%, 1: 27.6%, 2: 7.8%, 3: 2.2%, 4: 0.1%, 5: 0.0%
+  Legendary/Mythic blocks announced: 0.071 a player-hour, 0.57 an hour in a full server of 8
+
+## A+pity
+economy (4 seeds, 30 h): first rescue 20 s; first rebirth 33.3 min (33.1, 33.1, 33.5, 33.5); 187 rescues an hour; rebirths by 30 h: [74, 76, 76, 75]
+  runs started 0-2 h: 4.0 a player, 32 min each, deepest level 40 (max 53)
+  runs started 2-10 h: 20.0 a player, 24 min each, deepest level 74 (max 78)
+  runs started 10-30 h: 51.2 a player, 23 min each, deepest level 78 (max 79)
+  level 51 first reached in run 4, 4, 4, 4 (after 2.1 h, 2.1 h, 2.2 h, 2.1 h; 4 of 4 players)
+  level 60 first reached in run 5, 6, 6, 6 (after 2.6 h, 3.2 h, 3.2 h, 3.0 h; 4 of 4 players)
+  level 70 first reached in run 5, 10, 8, 11 (after 2.6 h, 4.8 h, 4.0 h, 5.0 h; 4 of 4 players)
+  at 2 h: pet bonus +131% breaking (damage x2.45)
+  at 10 h: pet bonus +788% breaking (damage x12.69)
+  at 30 h: pet bonus +862% breaking (damage x13.76)
+replays: 1000 (250 per seed)
+  first Rare: median 5 min (a quarter by 5 min); 100% have one by 30 h; 0% of those firsts from a Mythic Block
+  first Epic: median 43 min (a quarter by 42 min); 100% have one by 30 h; 0% of those firsts from a Mythic Block
+  first Legendary: median 3.8 h (a quarter by 2.6 h); 98% have one by 30 h; 54% of those firsts from a Mythic Block
+  first Mythic: median not within 30 h (a quarter by 2.6 h); 39% have one by 30 h; 60% of those firsts from a Mythic Block
+  per hour, 0-2 h: Rare 4.47, Epic 1.62, Legendary 0.01, Mythic 0.00
+  per hour, 2-10 h: Rare 14.24, Epic 5.32, Legendary 0.18, Mythic 0.04
+  per hour, 10-30 h: Rare 15.78, Epic 5.92, Legendary 0.11, Mythic 0.01
+  Book at 2 h: 66% (all 22: 0% of players)
+  Book at 10 h: 88% (all 22: 1% of players)
+  Book at 30 h: 91% (all 22: 3% of players)
+  first run's first Rare or better: by rescue 12 at the latest (median 12)
+  reveals: 33% full; 2.1 s of reveal a rescue on average (rescues 19 s apart); ladder rungs (full reveals): 0: 59.6%, 1: 28.5%, 2: 10.5%, 3: 1.3%, 4: 0.1%, 5: 0.0%
+  pity: raised 2.38 blocks an hour to Epic (1.3% of rescues)
+  Legendary/Mythic blocks announced: 0.135 a player-hour, 1.08 an hour in a full server of 8
+
+## A+pity+rank
+economy (4 seeds, 30 h): first rescue 20 s; first rebirth 33.3 min (33.1, 33.1, 33.5, 33.5); 187 rescues an hour; rebirths by 30 h: [74, 76, 76, 74]
+  runs started 0-2 h: 4.0 a player, 32 min each, deepest level 40 (max 53)
+  runs started 2-10 h: 20.0 a player, 24 min each, deepest level 74 (max 78)
+  runs started 10-30 h: 51.0 a player, 23 min each, deepest level 78 (max 79)
+  level 51 first reached in run 4, 4, 4, 4 (after 2.1 h, 2.1 h, 2.2 h, 2.1 h; 4 of 4 players)
+  level 60 first reached in run 5, 6, 6, 6 (after 2.6 h, 3.2 h, 3.2 h, 3.0 h; 4 of 4 players)
+  level 70 first reached in run 5, 10, 8, 11 (after 2.6 h, 4.7 h, 4.0 h, 5.0 h; 4 of 4 players)
+  at 2 h: pet bonus +131% breaking (damage x2.45)
+  at 10 h: pet bonus +788% breaking (damage x12.69)
+  at 30 h: pet bonus +869% breaking (damage x13.85)
+replays: 1000 (250 per seed)
+  first Rare: median 5 min (a quarter by 5 min); 100% have one by 30 h; 0% of those firsts from a Mythic Block
+  first Epic: median 43 min (a quarter by 42 min); 100% have one by 30 h; 0% of those firsts from a Mythic Block
+  first Legendary: median 3.8 h (a quarter by 2.6 h); 99% have one by 30 h; 53% of those firsts from a Mythic Block
+  first Mythic: median not within 30 h (a quarter by 3.3 h); 41% have one by 30 h; 56% of those firsts from a Mythic Block
+  per hour, 0-2 h: Rare 4.53, Epic 1.62, Legendary 0.01, Mythic 0.00
+  per hour, 2-10 h: Rare 16.33, Epic 5.62, Legendary 0.19, Mythic 0.04
+  per hour, 10-30 h: Rare 18.20, Epic 6.30, Legendary 0.12, Mythic 0.01
+  Book at 2 h: 67% (all 22: 0% of players)
+  Book at 10 h: 88% (all 22: 1% of players)
+  Book at 30 h: 92% (all 22: 2% of players)
+  first run's first Rare or better: by rescue 12 at the latest (median 12)
+  reveals: 33% full; 2.1 s of reveal a rescue on average (rescues 19 s apart); ladder rungs (full reveals): 0: 55.9%, 1: 29.9%, 2: 12.4%, 3: 1.6%, 4: 0.2%, 5: 0.0%
+  pity: raised 2.25 blocks an hour to Epic (1.2% of rescues)
+  Legendary/Mythic blocks announced: 0.151 a player-hour, 1.21 an hour in a full server of 8
+
+## A+pity+bonus
+economy (4 seeds, 30 h): first rescue 20 s; first rebirth 33.3 min (33.1, 33.1, 33.5, 33.5); 191 rescues an hour; rebirths by 30 h: [74, 75, 76, 76]
+  runs started 0-2 h: 5.0 a player, 28 min each, deepest level 44 (max 60)
+  runs started 2-10 h: 19.8 a player, 24 min each, deepest level 76 (max 81)
+  runs started 10-30 h: 50.5 a player, 23 min each, deepest level 80 (max 82)
+  level 51 first reached in run 4, 4, 4, 4 (after 1.9 h, 2.0 h, 2.0 h, 2.0 h; 4 of 4 players)
+  level 60 first reached in run 5, 6, 6, 5 (after 2.3 h, 2.9 h, 2.9 h, 2.4 h; 4 of 4 players)
+  level 70 first reached in run 6, 9, 7, 10 (after 2.7 h, 4.0 h, 3.3 h, 4.3 h; 4 of 4 players)
+  at 2 h: pet bonus +200% breaking (damage x3.25)
+  at 10 h: pet bonus +1225% breaking (damage x16.96)
+  at 30 h: pet bonus +1375% breaking (damage x21.09)
+replays: 1000 (250 per seed)
+  first Rare: median 5 min (a quarter by 5 min); 100% have one by 30 h; 0% of those firsts from a Mythic Block
+  first Epic: median 43 min (a quarter by 42 min); 100% have one by 30 h; 0% of those firsts from a Mythic Block
+  first Legendary: median 3.6 h (a quarter by 2.4 h); 98% have one by 30 h; 53% of those firsts from a Mythic Block
+  first Mythic: median not within 30 h (a quarter by 2.4 h); 41% have one by 30 h; 60% of those firsts from a Mythic Block
+  per hour, 0-2 h: Rare 5.59, Epic 1.96, Legendary 0.09, Mythic 0.03
+  per hour, 2-10 h: Rare 14.91, Epic 5.60, Legendary 0.17, Mythic 0.04
+  per hour, 10-30 h: Rare 15.97, Epic 5.97, Legendary 0.11, Mythic 0.01
+  Book at 2 h: 71% (all 22: 0% of players)
+  Book at 10 h: 88% (all 22: 1% of players)
+  Book at 30 h: 92% (all 22: 4% of players)
+  first run's first Rare or better: by rescue 12 at the latest (median 12)
+  reveals: 32% full; 2.1 s of reveal a rescue on average (rescues 19 s apart); ladder rungs (full reveals): 0: 59.3%, 1: 28.4%, 2: 10.8%, 3: 1.3%, 4: 0.2%, 5: 0.0%
+  pity: raised 2.40 blocks an hour to Epic (1.3% of rescues)
+  Legendary/Mythic blocks announced: 0.141 a player-hour, 1.13 an hour in a full server of 8
+
+## A+pity+epic
+economy (4 seeds, 30 h): first rescue 20 s; first rebirth 33.3 min (33.1, 33.1, 33.5, 33.5); 188 rescues an hour; rebirths by 30 h: [74, 77, 75, 74]
+  first run: the rebirth level at 33.1, 33.1, 33.5, 33.5 min (average 33.3; target 33-37 at 4 taps a second)
+  runs started 0-2 h: 5.0 a player, 28 min each, deepest level 44 (max 60)
+  runs started 2-10 h: 19.5 a player, 24 min each, deepest level 75 (max 78)
+  runs started 10-30 h: 50.5 a player, 23 min each, deepest level 78 (max 79)
+  level 51 first reached in run 4, 4, 4, 4 (after 1.9 h, 2.0 h, 2.0 h, 2.0 h; 4 of 4 players)
+  level 60 first reached in run 5, 6, 6, 5 (after 2.3 h, 2.9 h, 2.9 h, 2.4 h; 4 of 4 players)
+  level 70 first reached in run 6, 9, 7, 10 (after 2.7 h, 4.0 h, 3.3 h, 4.3 h; 4 of 4 players)
+  at 2 h: pet bonus +200% breaking (damage x3.25)
+  at 10 h: pet bonus +950% breaking (damage x13.85)
+  at 30 h: pet bonus +975% breaking (damage x15.04)
+replays: 1000 (250 per seed)
+  first Rare: median 5 min (a quarter by 5 min); 100% have one by 30 h; 0% of those firsts from a Mythic Block
+  first Epic: median 43 min (a quarter by 42 min); 100% have one by 30 h; 0% of those firsts from a Mythic Block
+  first Legendary: median 3.5 h (a quarter by 2.4 h); 98% have one by 30 h; 53% of those firsts from a Mythic Block
+  first Mythic: median not within 30 h (a quarter by 3.2 h); 40% have one by 30 h; 58% of those firsts from a Mythic Block
+  per hour, 0-2 h: Rare 5.58, Epic 1.96, Legendary 0.09, Mythic 0.02
+  per hour, 2-10 h: Rare 14.53, Epic 5.46, Legendary 0.17, Mythic 0.03
+  per hour, 10-30 h: Rare 15.61, Epic 5.87, Legendary 0.11, Mythic 0.01
+  Book at 2 h: 70% (all 22: 0% of players)
+  Book at 10 h: 88% (all 22: 0% of players)
+  Book at 30 h: 92% (all 22: 3% of players)
+  first run's first Rare or better: by rescue 12 at the latest (median 12)
+  reveals: 33% full; 2.1 s of reveal a rescue on average (rescues 19 s apart); ladder rungs (full reveals): 0: 59.4%, 1: 28.5%, 2: 10.7%, 3: 1.3%, 4: 0.2%, 5: 0.0%
+  pity: raised 2.37 blocks an hour to Epic (1.3% of rescues)
+  Legendary/Mythic blocks announced: 0.140 a player-hour, 1.12 an hour in a full server of 8
+
+==================== the first run, 8 seeds (1 hour) ====================
+
+## today
+economy (8 seeds, 1 h): first rescue 20 s; first rebirth 35.5 min (37.3, 36.0, 32.6, 35.0, 38.0, 37.4, 33.2, 34.8)
+  first run: the rebirth level at 29.8, 27.1, 32.6, 29.6, 32.5, 28.1, 33.2, 29.5 min (average 30.3; target 33-37 at 4 taps a second)
+## A
+economy (8 seeds, 1 h): first rescue 20 s; first rebirth 33.3 min (33.1, 33.1, 33.5, 33.5, 33.6, 33.1, 33.2, 33.3)
+  first run: the rebirth level at 33.1, 33.1, 33.5, 33.5, 33.6, 33.1, 33.2, 33.3 min (average 33.3; target 33-37 at 4 taps a second)
+## B
+economy (8 seeds, 1 h): first rescue 20 s; first rebirth 33.3 min (33.1, 33.1, 33.5, 33.5, 33.6, 33.1, 33.2, 33.3)
+  first run: the rebirth level at 33.1, 33.1, 33.5, 33.5, 33.6, 33.1, 33.2, 33.3 min (average 33.3; target 33-37 at 4 taps a second)
+## C
+economy (8 seeds, 1 h): first rescue 20 s; first rebirth 33.3 min (33.1, 33.1, 33.5, 33.5, 33.6, 33.0, 33.2, 33.3)
+  first run: the rebirth level at 33.1, 33.1, 33.5, 33.5, 33.6, 33.0, 33.2, 33.3 min (average 33.3; target 33-37 at 4 taps a second)
+## A+pity
+economy (8 seeds, 1 h): first rescue 20 s; first rebirth 33.3 min (33.1, 33.1, 33.5, 33.5, 33.6, 33.1, 33.2, 33.3)
+  first run: the rebirth level at 33.1, 33.1, 33.5, 33.5, 33.6, 33.1, 33.2, 33.3 min (average 33.3; target 33-37 at 4 taps a second)
+## A+pity+rank
+economy (8 seeds, 1 h): first rescue 20 s; first rebirth 33.3 min (33.1, 33.1, 33.5, 33.5, 33.6, 33.1, 33.2, 33.3)
+  first run: the rebirth level at 33.1, 33.1, 33.5, 33.5, 33.6, 33.1, 33.2, 33.3 min (average 33.3; target 33-37 at 4 taps a second)
+## A+pity+bonus
+economy (8 seeds, 1 h): first rescue 20 s; first rebirth 33.3 min (33.1, 33.1, 33.5, 33.5, 33.6, 33.1, 33.2, 33.3)
+  first run: the rebirth level at 33.1, 33.1, 33.5, 33.5, 33.6, 33.1, 33.2, 33.3 min (average 33.3; target 33-37 at 4 taps a second)
+## A+pity+epic
+economy (8 seeds, 1 h): first rescue 20 s; first rebirth 33.3 min (33.1, 33.1, 33.5, 33.5, 33.6, 33.1, 33.2, 33.3)
+  first run: the rebirth level at 33.1, 33.1, 33.5, 33.5, 33.6, 33.1, 33.2, 33.3 min (average 33.3; target 33-37 at 4 taps a second)
