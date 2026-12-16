@@ -596,8 +596,8 @@ So with all eight running, the plot is a soft machine hum about 21-23 dB under y
 sounds at once and doesn't change how loud your taps are.
 
 **Uploads.** Seven new sounds went up as the group: the drill's eruption and six whooshes (ids in
-`AudioConfig.Files`). They were **pending review** at upload. Until Roblox approves them, a cue whose file hasn't
-loaded is skipped (`Audio.Loaded`), so nothing errors. The drill's old `AttackIceDrill` cue is left in `AudioConfig`
+`AudioConfig.Files`). They were pending review at upload, and **Roblox approved all seven** the same day
+(`upload_models.py --check`). A cue whose file hasn't loaded is skipped (`Audio.Loaded`), so nothing errors. The drill's old `AttackIceDrill` cue is left in `AudioConfig`
 but nothing plays it.
 
 **Choices made, without asking:**
@@ -612,6 +612,78 @@ but nothing plays it.
 - `run_specs.py BuildingAttacks SoundRules`: every check passes. Every building has a whoosh whose lead into the first
   strike is 0.05-0.65 s.
 - In Play at tier 3 every new whoosh and the eruption played, with no sound errors in Output.
+
+#### Step 3: the frame budget
+
+**The test.** `tools/studio/attacks_perf.luau` with:
+
+- your Studio save, "show all" at tier 5 with Masterwork (all eight dark towers);
+- seven maxed dummy plots, night, at your plot;
+- the attacks off and on in ABBA order, idle and tapping 10 a second.
+
+The busy scene keeps the CPU saturated (about 21 ms a frame, mostly the eight plots' tower effects), so frame and
+render times swing by a few tenths of a ms from run to run. The tool now repeats the ABBA (`ROUNDS_OVERRIDE`) and gives
+the median of each round's on-minus-off difference. The final numbers are 3 rounds on each phone and 2 on PC.
+
+| Screen | Frame time | Script | Render CPU | Draw calls |
+| --- | --- | --- | --- | --- |
+| 844x390 phone | +0.18 idle, -0.04 tapping | +0.44, +0.48 | +0.15, +0.2 | +35, +39 |
+| 667x375 phone | +0.37 idle, +0.18 tapping | +0.44, +0.48 | +0.15, +0.2 | +44, +49 |
+| PC (hd_1080) | +0.28 idle, +0.29 tapping | +0.48, +0.49 | +0.15, +0.13 | +33, +36 |
+
+All in ms a frame. **Within the 0.5 ms budget on both phones.** The GPU is unchanged.
+
+**What the time is.**
+
+- The script time is the machines' own motion. The biggest part is moving 35-40 parts a frame in one `BulkMoveTo`,
+  about 0.16 ms: a part costs about 5.7 µs to move in this Studio, whatever the part.
+- After that come each kind's poses: 0.025-0.05 ms each (the crane's chain the most).
+- The particles' share was measured on its own. A new Studio switch, `StudioAttackReduced`, runs the attacks as with
+  reduced effects: the motion without particles. Their share is +0.07 ms of script and 0.0-0.15 ms of render CPU.
+- Before the trims, single runs showed render CPU up to +0.65 ms and frame time up to +1.1 ms on the 844x390 phone,
+  so I trimmed.
+
+**Trimmed (particles only, never the motion):**
+
+1. **Impact bursts on your block: at most 8 a second, from 14.** With all eight as dark towers the cap was hit all the
+   time. One building alone never reaches it, so a single building's hit looks the same.
+2. **A burst's particle count grows with the attack's size only up to 1.3 times, from 1.6** (`Rules.BurstGrowth`).
+   This affects the tier-4 and tier-5 bursts, the turret's splash and the drill's eruption. The particles still grow
+   to full size.
+3. **The bursts whose colour is the same for every building share one emitter** (ice chips, snow, steam and water,
+   per size). The particles stay where they were emitted, so nothing looks different. Roblox seems to batch emitters
+   with the same texture already, so this didn't lower the draw calls; it does mean fewer objects.
+4. **The Heat Lamp's impact lost its water drips.** The melt spot already drips while the heat holds.
+5. **A move whose part is already there is skipped** (12-14 of about 50 a frame). It didn't measurably lower the time:
+   BulkMoveTo seems to skip them itself.
+
+**A second player's view** (a 2-player test: Player1's plot with all eight at tier 3, Player2 walking up to it):
+
+- Within 70 studs of Player1's block, Player1's attacks showed (about 50 strikes in 6 s), with the motion and the flash
+  only: no particle emitter fired.
+- At 110 studs, nothing ran: 0 strikes and 0.02 ms a frame.
+- Player2's simplified view of Player1's tier-3 plot cost 0.42 ms a frame at 58 fps: the same motion without
+  particles, marks or jolts.
+- Plots are about 137 studs apart, so from your own plot or the plaza you never run another plot's attacks; only when
+  you walk onto someone else's plot.
+
+**Choices made, without asking:**
+
+1. **The budget is judged by the frame time,** the true per-frame cost, with the script time (also under 0.5) beside
+   it. Render CPU runs on its own thread, so it doesn't add to the frame one for one.
+2. **The turret's fire (the approved pilot) is untouched** except where it shares the burst rules (the cap and the
+   growth). Its continuous flames weren't trimmed: the numbers were within budget without that.
+3. **Other plots keep their full motion** within 70 studs, as the design says. Stepping them at a lower rate would save
+   about half their 0.4 ms, but only while you stand on someone else's plot.
+
+**New tools:**
+
+- `attacks_perf.luau`'s `ROUNDS_OVERRIDE` (repeat rounds) and `Deltas` (the median differences).
+- `StudioAttackReduced` (client), for the particles' own share.
+- `StudioAttacksParts`' `Moved` and `Skipped` (parts moved and moves skipped a frame).
+
+**Checks:** `run_specs.py BuildingAttacks SoundRules` pass (2,766 and 2,091 checks; the spec now also checks
+`BurstGrowth`).
 
 ## Progress
 

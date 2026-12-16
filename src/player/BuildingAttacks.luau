@@ -36,10 +36,12 @@ detail": "How each building attacks"; AttackConfig, AttackRules). Visuals only: 
 BuildingEffects calls Attach(station) after it builds a station's effects, Detach(station) when it clears them, and
 Step(dt) every frame. Studio switches (Workspace attributes): StudioNoBuildingAttacks (off: the old station-only hit
 bursts, as before), StudioAttacksCost (publishes StudioAttacksMs, this script's time a frame averaged each second, and
-StudioAttacksParts, JSON: its ms a frame by part: each attack kind's poses, Launch, Flashes, Marks, Move),
+StudioAttacksParts, JSON: its ms a frame by part: each attack kind's poses, Launch, Flashes, Marks, Move; and Moved,
+the parts moved a frame, and Skipped, the moves skipped because the part was already there),
 StudioAttackHold (a building id or "All", set on the client: its attacks freeze at their first strike, for still pictures).
 StudioAttackAt (seconds, set on the client: every attack that has started is pinned at that second of its timeline).
 StudioAttackOnly (a building id, "Fence" or "None", set on the client: only its attacks start, for still pictures).
+StudioAttackReduced (true, set on the client: the attacks as with reduced effects, nothing else: their particles' cost).
 In Studio it also publishes StudioAttackStrikes (JSON: strikes shown per building) each second.
 ]]
 local HttpService = game:GetService("HttpService")
@@ -93,8 +95,10 @@ end
 
 -- Small helpers ---------------------------------------------------------------------------------------------------
 
+-- (Studio: StudioAttackReduced runs the attacks as with reduced effects, the rest of the game untouched: the particles'
+-- share of the cost, tools/studio/attacks_perf.luau with SWITCH_OVERRIDE)
 local function reduced(): boolean
-	return player:GetAttribute("ReducedEffects") == true
+	return player:GetAttribute("ReducedEffects") == true or (IS_STUDIO and Workspace:GetAttribute("StudioAttackReduced") == true)
 end
 
 local function smooth(s: number): number
@@ -272,6 +276,10 @@ local function addMark(view, kind: string, point: Vector3, normal: Vector3, scal
 end
 
 local moveParts, moveFrames = {}, {}
+-- [part] = the frame it was last moved to through place(): a part asked to stay where it is isn't moved again (a still
+-- boom, a pin at rest, a hit-stop's held pose), which BulkMoveTo would charge for all the same
+local placedFrames = setmetatable({}, { __mode = "k" })
+local placeSkips = 0 -- (Studio: the moves skipped this frame, for StudioAttacksParts)
 local markBlockCFs = setmetatable({}, { __mode = "k" }) -- [view] = its block's CFrame when its marks were last placed
 local MARK_STEP = 0.025 -- (a mark's fade is written each time it has moved this much)
 local function stepMarks(now: number)
@@ -362,8 +370,30 @@ local function sized(emitter: ParticleEmitter, spec, scale: number)
 	emitter.Speed = NumberRange.new(speed[1] * math.sqrt(scale), speed[2] * math.sqrt(scale))
 end
 
--- The record's emitters for its impact bursts, made the first time it bursts: on three Terrain attachments (out of the
--- face, up the world, and out to one side).
+-- A burst whose colour is the same for every building (AttackConfig.Colours: the ice chips, snow, steam, water) shares
+-- one emitter per particle and size with every station, on its own Terrain attachment, moved to each burst before it
+-- emits: the particles stay where they were emitted, so it looks the same, but a busy plot draws one emitter of each
+-- instead of one per building (each emitter that has particles out is a draw call).
+local sharedBursts = {} -- ["<particle>@<size>"] = { att, emitter }
+local function sharedBurst(name: string, spec, scale: number)
+	local size = math.floor(scale * 20 + 0.5) / 20 -- (sizes 5% apart share one)
+	local key = name .. "@" .. size
+	local shared = sharedBursts[key]
+	if shared == nil then
+		local att = terrainAttachment("AttackBurst" .. name)
+		local emitter = makeEmitter(spec, {}, att)
+		if spec.Direction == "Down" then
+			emitter.EmissionDirection = Enum.NormalId.Bottom
+		end
+		sized(emitter, spec, size)
+		shared = { att = att, emitter = emitter }
+		sharedBursts[key] = shared
+	end
+	return shared
+end
+
+-- The record's emitters for its impact bursts, made the first time it bursts: its own (in its look's colours) on three
+-- Terrain attachments (out of the face, up the world, and out to one side); the shared ones are only named.
 local function impactEmitters(rec)
 	if rec.impact then
 		return rec.impact
@@ -376,6 +406,10 @@ local function impactEmitters(rec)
 	end
 	for _, name in names do
 		local spec = AttackConfig.Particles[name]
+		if COLOURS[spec.Colour] then
+			table.insert(impact.emitters, { shared = name, spec = spec })
+			continue
+		end
 		local direction = spec.Direction
 		local parent = if direction == "Side" then impact.side elseif direction == "Up" or direction == "Down" then impact.up else impact.out
 		local emitter = makeEmitter(spec, rec.look, parent)
@@ -409,8 +443,18 @@ local function burst(rec, point: Vector3, normal: Vector3, across: Vector3, scal
 	impact.side.CFrame = upFrame(at, (across * (if math.random() < 0.5 then 1 else -1) + normal * 0.5 + UP * 0.35).Unit)
 	local share = if strikeIndex > 1 then 0.6 else 1 -- (an attack's later strikes burst a little less)
 	for _, item in impact.emitters do
-		sized(item.emitter, item.spec, scale)
-		item.emitter:Emit(math.max(1, math.floor(item.spec.Count * math.min(scale, 1.6) * share + 0.5)))
+		local emitter = item.emitter
+		if item.shared then
+			local shared = sharedBurst(item.shared, item.spec, scale)
+			local direction = item.spec.Direction
+			shared.att.CFrame = if direction == "Side" then impact.side.CFrame
+				elseif direction == "Up" or direction == "Down" then impact.up.CFrame
+				else impact.out.CFrame
+			emitter = shared.emitter
+		else
+			sized(emitter, item.spec, scale)
+		end
+		emitter:Emit(math.max(1, math.floor(item.spec.Count * math.min(scale, RULES.BurstGrowth) * share + 0.5)))
 	end
 end
 
@@ -684,6 +728,11 @@ local function aboutVertical(point: Vector3, angle: number): CFrame
 end
 
 local function place(part: BasePart, frame: CFrame)
+	if placedFrames[part] == frame then
+		placeSkips += 1
+		return
+	end
+	placedFrames[part] = frame
 	table.insert(moveParts, part)
 	table.insert(moveFrames, frame)
 end
@@ -1370,7 +1419,7 @@ function fireStrike(actor, index: number)
 	local k = actor.fireScale or actor.scale
 	fx.out.CFrame = upFrame(point + normal * (0.25 * k), normal)
 	fx.up.CFrame = upFrame(point + normal * (0.35 * k), UP)
-	local share = (if index > 1 then FIRE.Later else 1) * math.min(k, 1.6)
+	local share = (if index > 1 then FIRE.Later else 1) * math.min(k, RULES.BurstGrowth)
 	local function emit(emitter: ParticleEmitter, count: number)
 		local n = math.floor(count * share + 0.5)
 		if n > 0 then
@@ -2103,6 +2152,12 @@ function BuildingAttacks.Step(dt: number)
 		addCost("Marks", stepAt)
 		stepAt = os.clock()
 	end
+	if measuring then
+		-- (not times: the parts moved this frame and the moves skipped, published as their averages a frame)
+		costParts.Moved = (costParts.Moved or 0) + #moveParts * 1e-3
+		costParts.Skipped = (costParts.Skipped or 0) + placeSkips * 1e-3
+	end
+	placeSkips = 0
 	if #moveParts > 0 then
 		Workspace:BulkMoveTo(moveParts, moveFrames, Enum.BulkMoveMode.FireCFrameChanged)
 		table.clear(moveParts)

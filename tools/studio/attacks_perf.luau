@@ -10,14 +10,19 @@ from anything else on the PC doesn't swing them), the slowest frame, and with th
 The busy scene first (debug): AttacksShowAll Tier 5 (all eight dark towers), FillDummyPlots, SetDayLook Night; Studio
 in front (a background Studio runs Play at 15 fps); every window closed (an open window blurs the world).
   python tools/run_studio_script.py --client tools/studio/attacks_perf.luau --timeout 300
-  (--prepend 'VIEW_OVERRIDE = "Behind"': the camera held at busy_server_perf.luau's plot_tapping view instead)
-Returns JSON: { Phases = { { Name, FrameMs, MaxFrameMs, RenderCpuMs, RenderGpuMs, AttacksMs, Drawcalls, Triangles, Parts } } }
+  (--prepend 'VIEW_OVERRIDE = "Behind"': the camera held at busy_server_perf.luau's plot_tapping view instead;
+  'SWITCH_OVERRIDE = "StudioAttackReduced"': the "off" phases are the attacks without their particles, so the
+  difference is the particles' share; 'ROUNDS_OVERRIDE = 3': the ABBA that many times, --timeout 300 a round)
+Returns JSON: { Phases = { { Name, FrameMs, MaxFrameMs, RenderCpuMs, RenderGpuMs, AttacksMs, Drawcalls, Triangles, Parts } },
+Deltas = { idle/tapping = { FrameMs, RenderCpuMs, AttacksMs, Drawcalls } } } (Deltas: on minus off, the median of the
+rounds' differences: a CPU-bound scene's frame and render times swing by a few tenths of a ms between runs)
 (draw calls and triangles: SceneAnalysisService, shadows and UI left out, sampled each second and averaged). Removes its
 Workspace attributes after.
 ]]
 local VIEW = VIEW_OVERRIDE or "Play"
 local SWITCH = SWITCH_OVERRIDE or "StudioNoBuildingAttacks" -- (the switch that turns the "off" phases off)
 local SECONDS = 6
+local ROUNDS = ROUNDS_OVERRIDE or 1
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Stats = game:GetService("Stats")
@@ -130,28 +135,39 @@ end
 
 local ORDER = { false, true, true, false } -- (the attacks on?)
 local sums, counts = {}, {}
+local roundSums = {} -- [round][name] = { key = sum } (each round's own ABBA, for the deltas)
 workspace:SetAttribute("StudioAttacksCost", true)
-for _, on in ORDER do
-	workspace:SetAttribute(SWITCH, if on then nil else true)
-	for _, tapping in { false, true } do
-		workspace:SetAttribute("StudioAttacksMs", nil)
-		local name = (if on then "on_" else "off_") .. (if tapping then "tapping" else "idle")
-		local result = measure(name, tapping)
-		local sum = sums[name] or {}
-		for key, value in result do
-			if type(value) == "number" then
-				sum[key] = (sum[key] or 0) + value
+for round = 1, ROUNDS do
+	roundSums[round] = {}
+	for _, on in ORDER do
+		workspace:SetAttribute(SWITCH, if on then nil else true)
+		for _, tapping in { false, true } do
+			workspace:SetAttribute("StudioAttacksMs", nil)
+			local name = (if on then "on_" else "off_") .. (if tapping then "tapping" else "idle")
+			local result = measure(name, tapping)
+			local own = roundSums[round][name] or {}
+			for _, key in { "FrameMs", "RenderCpuMs", "AttacksMs", "Drawcalls" } do
+				if type(result[key]) == "number" then
+					own[key] = (own[key] or 0) + result[key] / 2
+				end
 			end
-		end
-		if on and result.Parts then
-			local partSums = sum.Parts or {}
-			for part, partMs in result.Parts do
-				partSums[part] = (partSums[part] or 0) + partMs
+			roundSums[round][name] = own
+			local sum = sums[name] or {}
+			for key, value in result do
+				if type(value) == "number" then
+					sum[key] = (sum[key] or 0) + value
+				end
 			end
-			sum.Parts = partSums
+			if on and result.Parts then
+				local partSums = sum.Parts or {}
+				for part, partMs in result.Parts do
+					partSums[part] = (partSums[part] or 0) + partMs
+				end
+				sum.Parts = partSums
+			end
+			sums[name] = sum
+			counts[name] = (counts[name] or 0) + 1
 		end
-		sums[name] = sum
-		counts[name] = (counts[name] or 0) + 1
 	end
 end
 workspace:SetAttribute(SWITCH, nil)
@@ -181,4 +197,19 @@ for _, name in { "off_idle", "off_tapping", "on_idle", "on_tapping" } do
 	end
 	table.insert(phases, phase)
 end
-return HttpService:JSONEncode({ View = VIEW, Switch = SWITCH, Phases = phases })
+local deltas = {}
+for _, mode in { "idle", "tapping" } do
+	local delta = {}
+	for _, key in { "FrameMs", "RenderCpuMs", "AttacksMs", "Drawcalls" } do
+		local list = {}
+		for round = 1, ROUNDS do
+			local on, off = roundSums[round]["on_" .. mode], roundSums[round]["off_" .. mode]
+			if on and off and on[key] and off[key] then
+				table.insert(list, on[key] - off[key])
+			end
+		end
+		delta[key] = math.floor(median(list) * 100 + 0.5) / 100
+	end
+	deltas[mode] = delta
+end
+return HttpService:JSONEncode({ View = VIEW, Switch = SWITCH, Rounds = ROUNDS, Phases = phases, Deltas = deltas })

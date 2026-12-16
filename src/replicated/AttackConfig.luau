@@ -312,8 +312,12 @@ AttackConfig.Rules = {
 	AimDegrees = 24,
 	-- marks on the block: at most this many at once (the oldest goes first)
 	Marks = { Own = 8, Reduced = 4, Other = 0 },
-	-- impact particle bursts on your own block, at most this many a second (a busy plot never floods the screen)
-	ImpactsPerSecond = 14,
+	-- impact particle bursts on your own block, at most this many a second (a busy plot never floods the screen; one
+	-- building alone never reaches it); a burst's particle count grows with the attack's scale up to BurstGrowth times
+	-- (its particles' size grows in full). (Trimmed in the rollout's step 3: 14 a second and 1.6 times cost the phones
+	-- about 0.2-0.6 ms of render a frame with all eight dark towers attacking.)
+	ImpactsPerSecond = 8,
+	BurstGrowth = 1.3,
 	-- the jolt (every kind but the turret's Stream; each building's Jolt, the drill's upward): the block pushed along the
 	-- hit and back over Seconds; never within QuietAfterTap of your own tap (the tap's squash is the player's), never on a
 	-- soft or faded attack, the fence or another plot
@@ -482,7 +486,7 @@ AttackConfig.Particles = {
 -- add sparks in the attack's colour. (The turret's splash is its fire's own: AttackConfig.Fire.)
 AttackConfig.Impacts = {
 	Peck = { "Chips" }, Chisel = { "Chips" }, Drill = { "BigChips", "Dust", "Puff" }, Swing = { "BigChips", "Dust", "Puff" },
-	Glow = { "Steam", "Drips", "Chips" }, Arc = { "Drops", "Steam", "Chips" }, Beam = { "Sparks", "Shimmer", "Chips" },
+	Glow = { "Steam", "Chips" }, Arc = { "Drops", "Steam", "Chips" }, Beam = { "Sparks", "Shimmer", "Chips" },
 	SparksFrom = 3, Mechanical = { Peck = true, Chisel = true, Drill = true, Swing = true },
 }
 AttackConfig.Colours = {

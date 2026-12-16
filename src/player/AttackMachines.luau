@@ -1242,7 +1242,7 @@ local function poseDrill(actor, t: number)
 			local erupt = emitterFor(rec, "Erupt", PARTICLES.Erupt, rec.look)
 			H.sized(erupt.emitter, PARTICLES.Erupt, k)
 			erupt.att.WorldCFrame = H.upFrame(dr.emerge, dr.up)
-			erupt.emitter:Emit(math.max(1, math.floor(PARTICLES.Erupt.Count * math.min(k, 1.6) + 0.5)))
+			erupt.emitter:Emit(math.max(1, math.floor(PARTICLES.Erupt.Count * math.min(k, AttackConfig.Rules.BurstGrowth) + 0.5)))
 		end
 	end
 	return true
