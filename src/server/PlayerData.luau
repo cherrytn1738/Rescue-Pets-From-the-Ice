@@ -45,7 +45,10 @@ local WelcomeBackRules = require(ReplicatedStorage.WelcomeBackRules)
 
 local LIVE_STORE = "IcePets_PlayerData"
 local STUDIO_STORE = "IcePets_PlayerData_Studio" -- Studio's default: test progress never reaches live saves
-local STUDIO_FRESH_STORE = "IcePets_PlayerData_StudioFresh" -- a brand-new throwaway record every Play
+local STUDIO_FRESH_STORE = "IcePets_PlayerData_StudioFresh" -- a brand-new throwaway record every Play (in memory only)
+-- Studio's stand-in when its DataStores can't be used (a place file not linked to the game, Studio access to API
+-- services off, an outage, or a save held by a Play that ended abruptly): a record in this server's memory, gone at Stop.
+local STUDIO_MEMORY_STORE = "IcePets_PlayerData_StudioMemory"
 
 local SCHEMA_VERSION = 1
 local CONTENT_VERSION = GameConfig.SaveContentVersion -- (the ids this code knows: a newer record fails closed)
@@ -59,6 +62,7 @@ local LEASE_SAFETY_SECONDS = 15 -- stop gameplay this long before the lease coul
 local LEASE_HELD = "data is still in use by another server"
 local LEASE_WAIT_ATTEMPTS = 4 -- a quick server hop: the old server may still be saving
 local LEASE_WAIT_SECONDS = 5
+local LOAD_ERROR_ROUNDS = 2 -- a load whose requests all failed (a DataStore hiccup) is tried again once, after LEASE_WAIT_SECONDS
 local MAX_ATTEMPTS = 3 -- tries per request, with backoff
 local REQUEST_SECONDS = 20 -- the deadline for one request, retries included
 local SHUTDOWN_SECONDS = 25 -- Roblox allows about 30 seconds for all BindToClose callbacks
@@ -602,6 +606,8 @@ local function validate(record)
 	return data
 end
 
+local studioStoresUnavailable = false -- (Studio: its DataStores refused this session; see isStudioAccessError)
+
 -- Where a player's record lives. Studio never touches live saves unless the Workspace attribute
 -- StudioUseLiveSaves is true. StudioFreshSave plays as a brand-new player on a throwaway record.
 local function storeFor(userId)
@@ -613,8 +619,13 @@ local function storeFor(userId)
 		warn("[PlayerData] Studio is using LIVE saves (StudioUseLiveSaves)")
 		return LIVE_STORE, key
 	end
+	-- Fresh mode: a brand-new record in memory every Play. Nothing older is loaded, merged or checked, no DataStore is
+	-- touched and no lease can be held by anyone else.
 	if workspace:GetAttribute("StudioFreshSave") == true or workspace:GetAttribute("StudioFreshPlayer") == true then
-		return STUDIO_FRESH_STORE, "Fresh_" .. userId .. "_" .. os.time()
+		return STUDIO_FRESH_STORE, "Fresh_" .. userId .. "_" .. HttpService:GenerateGUID(false) -- (every join its own)
+	end
+	if studioStoresUnavailable then -- (an earlier load this session found Studio can't use DataStores)
+		return STUDIO_MEMORY_STORE, key
 	end
 	return STUDIO_STORE, key
 end
@@ -627,15 +638,46 @@ end
 -- yield and may run more than once, so it resets anything it reports at its top.
 local updateRequests = 0 -- UpdateAsync calls made by this server (PlayerData.RequestCount, debug menu)
 
+-- Studio's in-memory records (STUDIO_FRESH_STORE and STUDIO_MEMORY_STORE): an UpdateAsync on a table, with copies in and
+-- out like a real DataStore. Never used outside Studio (storeFor and load pick them only there).
+local memoryRecords = {} -- [store name] = { [key] = record }
+local function isMemoryStore(storeName): boolean
+	return storeName == STUDIO_FRESH_STORE or storeName == STUDIO_MEMORY_STORE
+end
+local memoryService = {}
+function memoryService:GetDataStore(storeName)
+	local records = memoryRecords[storeName] or {}
+	memoryRecords[storeName] = records
+	return {
+		UpdateAsync = function(_, key, transform)
+			local value = transform(deepCopy(records[key]))
+			if value == nil then
+				return nil
+			end
+			records[key] = deepCopy(value)
+			return deepCopy(value)
+		end,
+	}
+end
+
+-- Errors that mean Studio can't use DataStores at all this session (no retry helps): a place file not linked to the
+-- game, or "Enable Studio Access to API Services" off. Once seen, Studio plays on in-memory records (studioStoresUnavailable).
+local function isStudioAccessError(message: string): boolean
+	return RunService:IsStudio() and (string.find(message, "publish this place", 1, true) ~= nil
+		or string.find(message, "access to APIs is not allowed", 1, true) ~= nil
+		or string.find(message, "API access", 1, true) ~= nil)
+end
+
 local function update(storeName, key, transform, deadline)
 	local lastError = "request deadline passed"
+	local service = if isMemoryStore(storeName) then memoryService else DataStoreService
 	for attempt = 1, MAX_ATTEMPTS do
 		if os.clock() >= deadline then
 			break
 		end
 		updateRequests += 1
 		local ok, result = pcall(function()
-			return DataStoreService:GetDataStore(storeName):UpdateAsync(key, function(current)
+			return service:GetDataStore(storeName):UpdateAsync(key, function(current)
 				if os.clock() >= deadline then
 					return nil -- nil cancels the write
 				end
@@ -646,6 +688,10 @@ local function update(storeName, key, transform, deadline)
 			return true, result
 		end
 		lastError = tostring(result)
+		if isStudioAccessError(lastError) then
+			studioStoresUnavailable = true
+			break
+		end
 		local backoff = 2 ^ attempt
 		if attempt < MAX_ATTEMPTS and os.clock() + backoff < deadline then
 			task.wait(backoff)
@@ -709,7 +755,17 @@ local function publish(player, session)
 end
 
 -- A session that can't be trusted stops: no gameplay, and it never saves.
-local function fail(player, session, reason)
+-- What a player is told when their session stops, by why (never blame them: their save is safe and untouched).
+local KICK_MESSAGES = {
+	Unreachable = "We couldn't reach Roblox's save servers, so nothing in your save was changed. Please rejoin in a minute.",
+	Held = "Your save is still closing on another server. Please rejoin in a minute.",
+	Newer = "Your save is from a newer version of the game than this server. Please rejoin to get an up-to-date server.",
+	Unreadable = "Your save couldn't be read, so it was left exactly as it was. Please rejoin in a few minutes.",
+	Stopped = "Your save couldn't be kept safe on this server, so it was closed with nothing lost. Please rejoin.",
+}
+PlayerData.KICK_MESSAGES = KICK_MESSAGES
+
+local function fail(player, session, reason, kind)
 	if session.failed then
 		return
 	end
@@ -717,7 +773,7 @@ local function fail(player, session, reason)
 	player:SetAttribute("DataLoaded", false)
 	warn(string.format("[PlayerData] FAILED %d: %s. No save will be written.", player.UserId, reason))
 	if player.Parent == Players then
-		player:Kick("Your data couldn't be loaded safely. Please rejoin in a few minutes.")
+		player:Kick(KICK_MESSAGES[kind or "Stopped"] or KICK_MESSAGES.Stopped)
 	end
 	-- A session that held the lease gives it back (that alone: the record is otherwise untouched), so the player can
 	-- rejoin at once instead of waiting out LEASE_SECONDS.
@@ -982,6 +1038,94 @@ local function close(player, session)
 	end
 end
 
+-- The save's version fields against this code's, for the log.
+local function versionsOf(record): string?
+	if type(record) ~= "table" then
+		return nil
+	end
+	return string.format("the save's SchemaVersion %s, ContentVersion %s; this code's %d, %d",
+		tostring(record.SchemaVersion), tostring(record.ContentVersion), SCHEMA_VERSION, CONTENT_VERSION)
+end
+
+-- One try at a session's record: check it and take its lease in one UpdateAsync (with update's bounded retries).
+-- replace = true writes a brand-new record whatever is stored (only Studio's own test store, after a backup).
+-- Returns ok, the record, and what it saw: { rejection, kind (for the kick message), isNew, unreadable (the stored record
+-- this code can't read), held (its readable data, under another session's live lease), versions }.
+local function claim(session, replace)
+	local seen = { isNew = false }
+	local ok, record = update(session.storeName, session.key, function(current)
+		local wasNew = seen.isNew
+		table.clear(seen)
+		if session.closing or shuttingDown then
+			return nil
+		end
+		seen.versions = versionsOf(current)
+		local data, reason = validate(if replace then nil else current)
+		if not data then
+			local newer = type(current) == "table" and ((type(current.SchemaVersion) == "number" and current.SchemaVersion > SCHEMA_VERSION)
+				or (type(current.ContentVersion) == "number" and current.ContentVersion > CONTENT_VERSION))
+			seen.rejection, seen.unreadable, seen.kind = reason, current, if newer then "Newer" else "Unreadable"
+			return nil
+		end
+		local lease = data.Session
+		if lease ~= nil then
+			if type(lease) ~= "table" or type(lease.Id) ~= "string" or not isInteger(lease.ExpiresAt, 0, math.huge) then
+				seen.rejection, seen.unreadable, seen.kind = "invalid session lease", current, "Unreadable"
+				return nil
+			end
+			if lease.Id ~= session.id and lease.ExpiresAt > os.time() then
+				seen.rejection, seen.held, seen.kind = LEASE_HELD, data, "Held"
+				return nil
+			end
+		end
+		-- NEW is remembered across a retry of our own committed claim.
+		seen.isNew = replace or current == nil or (owns(current, session) and wasNew)
+		data.Session = { Id = session.id, ExpiresAt = os.time() + LEASE_SECONDS }
+		return data
+	end, os.clock() + REQUEST_SECONDS)
+	return ok, record, seen
+end
+
+-- Studio only, when a load fails: never a kick. A Studio test save this code can't read (written by another branch's
+-- code, or broken) is copied to a backup key and replaced by a new save; anything else (DataStores unreachable, the save
+-- held by another session, the live store used on purpose) plays on an in-memory save that is gone at Stop (a held
+-- save's own data, so the test goes on where it was). Both say so in Output.
+local function studioRecover(player, session, ok, record, seen)
+	local why = seen.rejection or (if ok then "the claim was cancelled" else tostring(record))
+	local versions = if seen.versions then " (" .. seen.versions .. ")" else ""
+	if seen.unreadable ~= nil and session.storeName == STUDIO_STORE then
+		local backupKey = session.key .. "_Unreadable_" .. os.time()
+		local unreadable = seen.unreadable
+		local backedUp = update(STUDIO_STORE, backupKey, function()
+			return unreadable
+		end, os.clock() + REQUEST_SECONDS)
+		if backedUp then
+			local again, newRecord, newSeen = claim(session, true)
+			if again and owns(newRecord, session) then
+				warn(string.format("[PlayerData] STUDIO: the test save %s/%s couldn't be loaded: %s%s. It was copied to %s/%s and "
+					.. "replaced with a NEW save.", STUDIO_STORE, session.key, why, versions, STUDIO_STORE, backupKey))
+				return again, newRecord, newSeen
+			end
+		end
+	end
+	local records = memoryRecords[STUDIO_MEMORY_STORE] or {}
+	memoryRecords[STUDIO_MEMORY_STORE] = records
+	local memoryKey = "Player_" .. player.UserId
+	if records[memoryKey] == nil and seen.held ~= nil then
+		local copy = deepCopy(seen.held)
+		copy.Session = nil
+		records[memoryKey] = copy
+	end
+	warn(string.format("[PlayerData] STUDIO: couldn't use %s/%s: %s%s. This Play uses a temporary save in memory%s: nothing "
+		.. "is kept after Stop.%s", session.storeName, session.key, why, versions,
+		if seen.held then " (a copy of that save)" else " (a new save)",
+		if studioStoresUnavailable then " Studio can't reach DataStores: open the place from Roblox (File > Open from "
+			.. "Roblox, place 88645847284794), not a local file, and turn on Game Settings > Security > Enable Studio "
+			.. "Access to API Services." else ""))
+	session.storeName, session.key, session.throwaway = STUDIO_MEMORY_STORE, memoryKey, true
+	return claim(session, false)
+end
+
 local function load(player)
 	if sessions[player] or shuttingDown then
 		return
@@ -991,51 +1135,40 @@ local function load(player)
 		id = HttpService:GenerateGUID(false),
 		storeName = storeName,
 		key = key,
-		throwaway = storeName == STUDIO_FRESH_STORE, -- kept off future leaderboards
+		throwaway = isMemoryStore(storeName), -- kept off future leaderboards
 		loading = true,
 		loaded = false,
 		expiresAt = 0,
 	}
 	sessions[player] = session
 	player:SetAttribute("DataLoaded", false)
-	local rejection, isNew = nil, false
-	local ok, record
+	local ok, record, seen
+	local errorRounds = 0
 	for attempt = 1, LEASE_WAIT_ATTEMPTS do
-		ok, record = update(storeName, key, function(current)
-			rejection = nil
-			if session.closing or shuttingDown then
-				return nil
-			end
-			local data, reason = validate(current)
-			if not data then
-				rejection = reason
-				return nil
-			end
-			local lease = data.Session
-			if lease ~= nil then
-				if type(lease) ~= "table" or type(lease.Id) ~= "string" or not isInteger(lease.ExpiresAt, 0, math.huge) then
-					rejection = "invalid session lease"
-					return nil
-				end
-				if lease.Id ~= session.id and lease.ExpiresAt > os.time() then
-					rejection = LEASE_HELD
-					return nil
-				end
-			end
-			-- NEW is remembered across a retry of our own committed claim.
-			isNew = current == nil or (owns(current, session) and isNew)
-			data.Session = { Id = session.id, ExpiresAt = os.time() + LEASE_SECONDS }
-			return data
-		end, os.clock() + REQUEST_SECONDS)
-		if rejection ~= LEASE_HELD or session.closing or attempt == LEASE_WAIT_ATTEMPTS then
+		ok, record, seen = claim(session, false)
+		if not ok then
+			errorRounds += 1
+		end
+		-- Wait and try again for a lease another server is still giving back (a quick server hop), and once for a
+		-- DataStore hiccup. Not in Studio: it goes straight to its in-memory save (studioRecover).
+		local again = not RunService:IsStudio()
+			and (seen.rejection == LEASE_HELD or (not ok and errorRounds < LOAD_ERROR_ROUNDS))
+		if not again or session.closing or attempt == LEASE_WAIT_ATTEMPTS then
 			break
 		end
 		task.wait(LEASE_WAIT_SECONDS)
 	end
+	-- Studio never kicks over its own test saves.
+	if (not ok or not owns(record, session)) and RunService:IsStudio() and not session.closing and not shuttingDown then
+		ok, record, seen = studioRecover(player, session, ok, record, seen)
+	end
+	local isNew = seen.isNew == true
 	session.loading = false
 	if not ok or not owns(record, session) then
 		if not session.closing then
-			fail(player, session, rejection or tostring(record))
+			local kind = seen.kind or (if ok then "Stopped" else "Unreachable")
+			local reason = seen.rejection or (if ok then "the claim was cancelled" else tostring(record))
+			fail(player, session, reason .. (if seen.versions then " (" .. seen.versions .. ")" else ""), kind)
 		end
 		session.finished = true
 		sessions[player] = nil
@@ -1055,7 +1188,8 @@ local function load(player)
 	session.loaded = true
 	session.nextSave = os.clock() + AUTOSAVE_SECONDS + math.random(0, 10) -- jitter spreads the saves
 	publish(player, session)
-	print(string.format("[PlayerData] %s %d (%s)", if isNew then "NEW" else "LOADED", player.UserId, storeName))
+	print(string.format("[PlayerData] %s %d (%s%s)", if isNew then "NEW" else "LOADED", player.UserId, session.storeName,
+		if RunService:IsStudio() and seen.versions then "; " .. seen.versions else ""))
 	if session.closing or shuttingDown or player.Parent ~= Players then
 		close(player, session)
 	elseif os.time() >= session.expiresAt - LEASE_SAFETY_SECONDS then
@@ -1273,7 +1407,7 @@ function PlayerData.RecordOf(userId: number): (string, string)
 	if not RunService:IsStudio() or workspace:GetAttribute("StudioUseLiveSaves") == true then
 		return LIVE_STORE, key
 	end
-	return STUDIO_STORE, key
+	return if studioStoresUnavailable then STUDIO_MEMORY_STORE else STUDIO_STORE, key
 end
 
 -- callback(player, entries) runs in its own thread with referrals other servers queued for a loaded player

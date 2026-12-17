@@ -153,6 +153,15 @@ return function(sources)
 		end,
 	}
 	local inStudio = false
+	local warnings = {} -- (every warn the module makes)
+	local function warned(text)
+		for _, line in warnings do
+			if string.find(line, text, 1, true) then
+				return true
+			end
+		end
+		return false
+	end
 	local guid = 0
 	local store = FakeDataStore.new()
 	local closeCallback
@@ -198,7 +207,9 @@ return function(sources)
 			return module
 		end,
 		print = function() end,
-		warn = function() end,
+		warn = function(...)
+			table.insert(warnings, table.concat({ ... }, " "))
+		end,
 	}, { __index = getfenv(1) })
 	local chunk = assert(loadstring(sources.PlayerData, "PlayerData"))
 	setfenv(chunk, env)
@@ -704,6 +715,8 @@ return function(sources)
 	put(3, { SchemaVersion = 99, ExtraField = "future" })
 	local future = join(3)
 	check(not PlayerData.IsReady(future) and future.KickReason ~= nil, "a newer schema than this server knows fails closed")
+	check(future.KickReason == PlayerData.KICK_MESSAGES.Newer and warned("SchemaVersion 99"),
+		"...told it's from a newer version, with the save's version fields against the code's in the log")
 	leave(future)
 	check(record(3).SchemaVersion == 99 and record(3).Session == nil and record(3).ExtraField == "future", "...and is left exactly as it was")
 	-- A record saved by a newer version (more ids: GameConfig.SaveContentVersion) is never loaded, so its new pets
@@ -712,6 +725,7 @@ return function(sources)
 	put(1301, { SchemaVersion = 1, ContentVersion = contentVersion + 1, Pets = { { Uid = "n", CreatureId = "NextYearsDragon" } } })
 	local newer = join(1301)
 	check(not PlayerData.IsReady(newer) and newer.KickReason ~= nil, "a record from a newer content version fails closed")
+	check(newer.KickReason == PlayerData.KICK_MESSAGES.Newer, "...told it's from a newer version")
 	leave(newer)
 	check(record(1301).ContentVersion == contentVersion + 1 and record(1301).Pets[1].CreatureId == "NextYearsDragon",
 		"...and its unknown pets are kept, untouched")
@@ -731,6 +745,7 @@ return function(sources)
 	local junkRecord = join(4)
 	leave(junkRecord)
 	check(record(4) == "not a table" and junkRecord.KickReason ~= nil, "a record that isn't a table fails closed, untouched")
+	check(junkRecord.KickReason == PlayerData.KICK_MESSAGES.Unreadable, "...told it couldn't be read and was left as it was")
 	put(13, { SchemaVersion = 1, Session = "oops" })
 	local badLease = join(13)
 	leave(badLease)
@@ -739,17 +754,88 @@ return function(sources)
 	-- An outage: bounded retries, then a failed session that never saves defaults.
 	store.outage.Player_5 = true
 	local unlucky = join(5)
-	check(not PlayerData.IsReady(unlucky) and store.calls[LIVE .. "/Player_5"] == 3, "retries are bounded (3 attempts)")
+	check(not PlayerData.IsReady(unlucky) and store.calls[LIVE .. "/Player_5"] == 6,
+		"retries are bounded (3 attempts, then once more after a wait: 6)")
+	check(unlucky.KickReason == PlayerData.KICK_MESSAGES.Unreachable, "...and the player is told the save servers couldn't be reached")
 	check(unlucky.KickReason ~= nil and PlayerData.Edit(unlucky) == nil and PlayerData.Get(unlucky) == nil, "a failed load is kicked and has no data to play with")
 	check(not PlayerData.SaveNow(unlucky), "...and can't save")
 	leave(unlucky)
 	check(record(5) == nil, "a failed load never writes defaults")
 	store.outage.Player_5 = nil
 
+	-- A DataStore hiccup that a retry fixes: the load goes through, nothing lost, no kick.
+	put(150, { SchemaVersion = 1, Codes = { "HICCUP" }, Crystals = 42 })
+	local failsLeft = 4 -- (more than one round's 3 attempts: only the second round gets through)
+	setmetatable(store.outage, { __index = function(_, key)
+		if key == "Player_150" and failsLeft > 0 then
+			failsLeft -= 1
+			return true
+		end
+		return nil
+	end })
+	local hiccup = join(150)
+	setmetatable(store.outage, nil)
+	check(PlayerData.IsReady(hiccup) and hiccup.KickReason == nil and PlayerData.Get(hiccup).Codes[1] == "HICCUP"
+		and PlayerData.Get(hiccup).Crystals == 42, "a DataStore hiccup a retry fixes loads the save, with no kick")
+	leave(hiccup)
+
+	-- Saves from older code load and are brought up to date, never a kick.
+	-- From main before the rarer tiers, the titles, the daily calendar and the head start: no Pity, no titles anywhere, the old
+	-- one-chest DailyClaimDay, no Daily, Advent, ExclusiveTools, Referrals, JoinedAt or ContentVersion; the tutorial's
+	-- old "done" (5).
+	put(160, { SchemaVersion = 1, Crystals = 1234.5, CrystalsThisRun = 100, CrystalsAllTime = 5000, BlockLevel = 25, Rebirths = 1,
+		FrostCores = 6, MaxLayerOpened = 2, CreaturesRescued = 30, TutorialStep = 5, Buildings = { IcePickPost = 3 },
+		Upgrades = { "Tool2" }, Pets = { { Uid = "p1", CreatureId = "SnowBunny", Golden = false, Variant = "Frosted" } },
+		Equipped = { "p1" }, BookSeen = { SnowBunny = 3 }, CurrentBlock = { CreatureId = "SnowBunny", HpLeft = 10, OneIn = 4 },
+		Settings = { Music = 0.5 }, DailyClaimDay = 20000, Codes = { "ICELAUNCH" }, Receipts = {},
+		Funnels = { Onboarding = 3, Waiting = {} }, LeftAt = math.floor(now) - 100 })
+	local oldSave = join(160)
+	data = PlayerData.Get(oldSave)
+	check(PlayerData.IsReady(oldSave) and oldSave.KickReason == nil and not PlayerData.IsNewPlayer(oldSave),
+		"a save from older code (before the pity, titles, daily calendar and head start) loads, with no kick")
+	check(data.Crystals == 1234.5 and data.BlockLevel == 25 and data.Rebirths == 1 and data.Buildings.IcePickPost == 3
+		and data.Pets[1].Variant == "Frosted" and data.Equipped[1] == "p1" and data.Codes[1] == "ICELAUNCH",
+		"...keeping everything it had")
+	check(data.Pity == 0 and data.Pets[1].Title == nil and next(data.BookTitles) == nil and data.CurrentBlock.Pity == nil
+		and data.CurrentBlock.Title == nil and data.DailyClaimDay == nil and type(data.Daily) == "table"
+		and next(data.ExclusiveTools) == nil and type(data.JoinedAt) == "number" and data.TutorialStep == 5,
+		"...and the fields it lacks get their defaults (the pity at 0, no titles, a new calendar)")
+	leave(oldSave)
+	check(record(160).ContentVersion == testReplicated.GameConfig.SaveContentVersion and record(160).Pity == 0
+		and record(160).Session == nil and record(160).DailyClaimDay == nil, "...and its first save writes it in today's shape")
+	oldSave = join(160)
+	check(PlayerData.IsReady(oldSave) and PlayerData.Get(oldSave).Crystals == 1234.5, "...which loads again")
+	leave(oldSave)
+	-- The barest save older code could have written: only its version.
+	put(161, { SchemaVersion = 1 })
+	local bare = join(161)
+	check(PlayerData.IsReady(bare) and bare.KickReason == nil and PlayerData.Get(bare).Pity == 0 and PlayerData.Get(bare).BlockLevel == 1,
+		"a save missing every newer field loads with defaults")
+	leave(bare)
+	-- A save from before SchemaVersion existed counts as schema 1.
+	put(162, { Crystals = 7 })
+	local unversioned = join(162)
+	check(PlayerData.IsReady(unversioned) and PlayerData.Get(unversioned).Crystals == 7, "a save without SchemaVersion loads as schema 1")
+	leave(unversioned)
+	-- The head start isn't saved (EconomyRules works it out from Rebirths and the rebirth levels), so a save from before
+	-- it needs nothing: a rebirthed save loads as it was.
+	put(163, { SchemaVersion = 1, Rebirths = 3, BlockLevel = 4 })
+	local rebirthed = join(163)
+	check(PlayerData.IsReady(rebirthed) and PlayerData.Get(rebirthed).Rebirths == 3 and PlayerData.Get(rebirthed).HeadStart == nil,
+		"a rebirthed save from before the head start loads as it was (nothing about the head start is saved)")
+	leave(rebirthed)
+
+	-- What players are told: plain, friendly and never blaming them (no "moderator", no "banned").
+	for kind, message in PlayerData.KICK_MESSAGES do
+		check(type(message) == "string" and #message > 20 and not string.find(string.lower(message), "moderator", 1, true)
+			and not string.find(string.lower(message), "ban", 1, true), `the {kind} message is friendly`)
+	end
+
 	-- Another server's live lease is respected; a crashed server's expired lease is taken over.
 	put(6, { SchemaVersion = 1, Session = { Id = "other-server", ExpiresAt = math.floor(now) + 600 } })
 	local hopper = join(6)
 	check(not PlayerData.IsReady(hopper) and record(6).Session.Id == "other-server", "a live lease elsewhere is never taken")
+	check(hopper.KickReason == PlayerData.KICK_MESSAGES.Held, "...and the player is told their save is still closing elsewhere")
 	leave(hopper)
 	put(7, { SchemaVersion = 1, Codes = { "KEPT" }, Session = { Id = "crashed-server", ExpiresAt = math.floor(now) - 1 } })
 	local crashed = join(7)
@@ -985,7 +1071,8 @@ return function(sources)
 	leave(tester)
 	fakeWorkspace:SetAttribute("StudioFreshSave", true)
 	tester = join(11)
-	check(#PlayerData.Get(tester).Codes == 0 and store.saved[FRESH] ~= nil and record(11, FRESH) == nil, "StudioFreshSave plays as a new player on a throwaway key")
+	check(#PlayerData.Get(tester).Codes == 0 and not store.opened[FRESH] and record(11, FRESH) == nil,
+		"StudioFreshSave plays as a new player on a throwaway record in memory (no DataStore)")
 	leave(tester)
 	fakeWorkspace:SetAttribute("StudioFreshSave", nil)
 	-- Fresh Player mode: the same throwaway new record, every Play
@@ -1007,6 +1094,83 @@ return function(sources)
 	check(record(14) ~= nil and record(14, STUDIO) == nil, "StudioUseLiveSaves (on purpose only) uses the live store")
 	leave(tester)
 	fakeWorkspace:SetAttribute("StudioUseLiveSaves", nil)
+
+	-- Studio never kicks over a test save. Fresh Player mode doesn't even look at one: a broken Studio record held by
+	-- another session changes nothing.
+	local function putStudio(userId, value)
+		store.saved[STUDIO] = store.saved[STUDIO] or {}
+		store.saved[STUDIO]["Player_" .. userId] = value
+	end
+	putStudio(170, { SchemaVersion = 1, ContentVersion = 999, Session = { Id = "abrupt-play", ExpiresAt = math.floor(now) + 600 } })
+	fakeWorkspace:SetAttribute("StudioFreshPlayer", true)
+	local callsBefore = 0
+	for _ in store.calls do
+		callsBefore += 1
+	end
+	local fresh = join(170)
+	local callsAfter = 0
+	for _ in store.calls do
+		callsAfter += 1
+	end
+	check(PlayerData.IsReady(fresh) and fresh.KickReason == nil and PlayerData.IsNewPlayer(fresh) and PlayerData.Get(fresh).Crystals == 0
+		and callsAfter == callsBefore, "Fresh Player mode starts a clean new save without touching any DataStore or older test save")
+	leave(fresh)
+	fresh = join(170)
+	check(PlayerData.IsReady(fresh) and PlayerData.IsNewPlayer(fresh), "...and again on the next Play")
+	leave(fresh)
+	fakeWorkspace:SetAttribute("StudioFreshPlayer", nil)
+	check(record(170, STUDIO).ContentVersion == 999 and record(170, STUDIO).Session.Id == "abrupt-play", "...the test save left untouched")
+
+	-- A Studio test save held by a Play that ended abruptly: no kick, a temporary in-memory copy of it, the store untouched.
+	putStudio(171, { SchemaVersion = 1, Codes = { "HELDCOPY" }, Session = { Id = "abrupt-play", ExpiresAt = math.floor(now) + 600 } })
+	table.clear(warnings)
+	local heldTester = join(171)
+	check(PlayerData.IsReady(heldTester) and heldTester.KickReason == nil and PlayerData.Get(heldTester).Codes[1] == "HELDCOPY"
+		and warned("temporary save in memory"), "Studio: a held test save plays on a copy in memory, with a warning, never a kick")
+	table.insert(PlayerData.Edit(heldTester).Codes, "NOTKEPT")
+	leave(heldTester)
+	check(record(171, STUDIO).Session.Id == "abrupt-play" and #record(171, STUDIO).Codes == 1, "...and the held save is never written")
+
+	-- A Studio test save this code can't read (another branch's code wrote it): backed up, then reset, with a warning.
+	putStudio(172, { SchemaVersion = 1, ContentVersion = 999, Codes = { "FROMOTHERBRANCH" }, Pets = { { Uid = "x", CreatureId = "NotYet" } } })
+	table.clear(warnings)
+	local branchTester = join(172)
+	local backupKey
+	for key in store.saved[STUDIO] do
+		if string.match(key, "^Player_172_Unreadable_") then
+			backupKey = key
+		end
+	end
+	check(PlayerData.IsReady(branchTester) and branchTester.KickReason == nil and PlayerData.IsNewPlayer(branchTester)
+		and #PlayerData.Get(branchTester).Codes == 0, "Studio: a test save from newer code is reset to a new save, never a kick")
+	check(backupKey ~= nil and store.saved[STUDIO][backupKey].Codes[1] == "FROMOTHERBRANCH" and store.saved[STUDIO][backupKey].ContentVersion == 999,
+		"...after a backup of it under its own key")
+	check(warned("replaced with a NEW save") and warned("ContentVersion 999"), "...and Output says so, with the version fields")
+	leave(branchTester)
+	check(record(172, STUDIO).ContentVersion == testReplicated.GameConfig.SaveContentVersion and record(172, STUDIO).Session == nil,
+		"...the new save is the Studio record from now on")
+	putStudio(173, "not a table")
+	local junkTester = join(173)
+	check(PlayerData.IsReady(junkTester) and junkTester.KickReason == nil, "Studio: a junk test save is reset too")
+	leave(junkTester)
+
+	-- A place Studio can't use DataStores in (a local file not linked to the game): an in-memory save at once, no
+	-- retries, no kick, and the next player goes straight to memory. (Last in the Studio checks: it stays for the session.)
+	store.outage.Player_174 = "You must publish this place to the web to access DataStore."
+	table.clear(warnings)
+	local unpublished = join(174)
+	check(PlayerData.IsReady(unpublished) and unpublished.KickReason == nil and PlayerData.IsNewPlayer(unpublished)
+		and store.calls[STUDIO .. "/Player_174"] == 1, "Studio without DataStore access: a new in-memory save at once, no retries, no kick")
+	check(warned("Open from Roblox"), "...and Output says how to get the Studio store back")
+	table.insert(PlayerData.Edit(unpublished).Codes, "MEMORY")
+	leave(unpublished)
+	unpublished = join(174)
+	check(PlayerData.IsReady(unpublished) and PlayerData.Get(unpublished).Codes[1] == "MEMORY", "...a rejoin in the same Play gets the in-memory save back")
+	leave(unpublished)
+	local second = join(175)
+	check(PlayerData.IsReady(second) and store.calls[STUDIO .. "/Player_175"] == nil, "...and the next player goes straight to memory")
+	leave(second)
+	store.outage.Player_174 = nil
 	inStudio = false
 
 	-- More corrupt fields: amounts past the cap fail closed; a block or settings that can't be read are
