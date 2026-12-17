@@ -128,3 +128,58 @@ The Output showed no errors or warnings. The onboarding funnel fired every step 
 5. **Alerts and an offer competed with the tutorial: gone.** No DAILY or ADVENT "!" until the tutorial ended; Shatter Now first showed at 4:10, 3 minutes after the tutorial (`GameConfig.Tutorial.ShatterOfferAfter`).
 
 Points 6-8 above (a big pet in the foreground, the comet's landing spot, full reveals for repeated Commons) weren't part of these fixes and are unchanged.
+
+## Re-run with the fast rebirth (2026-12-16, branch `fast-rebirth`)
+
+The same player as the re-run above: Fresh Player mode, Christmas on, the same tapping habits, the same shopping (the red "!" first, then up to 4 buys every 45-60 s, never x10 or Max). This time it played past the first rebirth. The first rebirth now needs level 19 (Blue Ice), not 34, and gives 6 Frost Cores (+30% crystals). The script pressed REBIRTH as soon as its red "!" showed and played on until the first Epic. It was restarted once, at 40:05, and stood idle for about 50 s while that happened. PC layout (the Device Simulator's 1080p).
+
+| Time | What happened (the re-run above in brackets) |
+|---|---|
+| 0:06.5 | First tap (0:06.5). |
+| 0:12 | First Crescendo (0:12). |
+| 0:20 | First rescue: Penguin Chick (0:20). |
+| 0:32 | Ice Pick Post (0:32). |
+| 0:52 | Pet equipped (0:52). |
+| 0:57 | A Present Block: the Gingerbread Penguin. |
+| **1:10** | **Stone Hammer bought: tutorial done**, THAWED shown (1:10). |
+| 1:35 | First "!" on UPGRADES, then on BUILD at 1:38 (1:35, 1:38). |
+| 1:48 | Daily reward (1:48). |
+| 4:11 | Shatter Now appears (4:10). |
+| 4:40 | Chisel Mill (4:40). |
+| 4:45 | GO! pressed for the first Ice Comet. |
+| 5:17 | Iron Pick (5:08). |
+| 6:29 | Layer 2 (Blue Ice) at level 11 (6:19). |
+| 8:18 | The guaranteed Rare: a Narwhal Calf at rescue 12, "Guaranteed!" (8:11). |
+| 8:50 | Ice Drill (8:43). |
+| 10:42 | Steel Sword (10:35). |
+| 15:00 | Level 18 (18); the Frost Spear at 15:11 (14:54). |
+| **16:24** | **Level 19: the rebirth is ready.** REBIRTH's gold pulse showed "+30%" at once. |
+| 16:41 | REBIRTH's red "!". The pulse had paused while a newer "!" on BUILD or UPGRADES waited. |
+| **16:50** | **Rebirth 1: "+6 Frost Cores".** Back to level 1, with +30% crystals. |
+| 22:14 | Layer 2 again, at level 11: 5:24 into run 2 (6:29 in run 1). |
+| 26:11 | The first brand-new thing of run 2: an Arctic Fox Kit. |
+| 30:38 | Level 19 again: 13:48 into run 2 (16:24 in run 1). |
+| 30:49 | Ice Drill upgrade 1; the Wrecking Crane at 31:49; Frost Touch and the seventh tool at 32:23. |
+| 33:48 | **Ancient Ice (level 21)**: a Frosted Polar Bear Cub. From here, the guaranteed first Epic counts. |
+| **46:03** | **First Epic: a Mini Yeti**, on a pity block at level 26, "Guaranteed!", auto-equipped (+100% breaking). The script stopped at 46:33, at level 27 of the 30 that run 2's rebirth needs. |
+
+The Output showed no errors.
+
+### What changed
+
+- **Tutorial: 1:10, as before.** The fast rebirth doesn't touch the tutorial. Run 1 played the same as in the re-run above, a few seconds either way, up to level 18 at 15:00.
+- **The rebirth was ready at 16:24**, not just after 30 minutes. This cautious shopper is about 1.6 times slower than the sim's best-value player, who rebirths at 10:20 at 4 taps a second (`python tools/rebirth_pacing.py`). A real player who follows the gold "best" card lands between the two.
+- **The gold pulse fits the first run.** It appeared the moment level 19 was reached, said "+30%", and then gave way to a newer "!" on BUILD or UPGRADES. The red "!" followed 17 s later. Nothing about the nudge needed changing for a 16-minute first run.
+- **The longest stretch with nothing new in the first 15 minutes was 1:47**, at 10:51-12:38 (level 16-17). In the re-run above it was 2:10.
+- **The first Epic came at 46:03, in run 2**, 12:15 after first reaching Ancient Ice. It was the guaranteed one ("within 6 rescues of first reaching level 21"). The sim's best-value player gets it at 25:30-26:10, also in run 2.
+
+### New friction: the start of run 2 repeats run 1
+
+For the first 9:21 of run 2 (16:50-26:11), the script only bought back what it had in run 1, and every creature it rescued was one it already had. Run 2 goes faster than run 1 (layer 2 a minute sooner, level 19 2:36 sooner), and the crystal rate is 30% higher. But nothing new appears until the Arctic Fox Kit, and the next new things come at 30:49-33:48 (the Ice Drill upgrade, the Wrecking Crane, the seventh tool, Ancient Ice).
+
+A player who rebirths at 10 minutes sees that repeat sooner than one who rebirthed at 30. Possible fixes, none of them made:
+- Something new early in run 2, such as a first-rebirth-only reward at level 5-10.
+- A Book page that only run 2's pool can fill.
+- A stronger first rebirth, so the re-buy goes by faster.
+
+The developer should judge this by playing it.
