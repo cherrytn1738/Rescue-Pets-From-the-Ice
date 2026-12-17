@@ -65,6 +65,16 @@ return function(sources)
 	if sources.SimCoresPerRebirth then
 		RebirthConfig.CoresPerRebirth = tonumber(sources.SimCoresPerRebirth)
 	end
+	-- (another head start: SimHeadStart "off" (none, as before it) or JSON { HpShare, SledSeconds })
+	if sources.SimHeadStart == "off" then
+		RebirthConfig.HeadStartTo = function()
+			return 1
+		end
+	elseif sources.SimHeadStart then
+		for key, value in game:GetService("HttpService"):JSONDecode(sources.SimHeadStart) do
+			RebirthConfig.HeadStart[key] = value
+		end
+	end
 	local EconomyRules, BlockRules, PetRules, CreatureConfig = modules.EconomyRules, modules.BlockRules, modules.PetRules, modules.CreatureConfig
 	local NumberFormat = modules.NumberFormat
 
@@ -112,6 +122,11 @@ return function(sources)
 
 	-- Steady-state crystals per second for this save at `taps` taps a second, counting the sled's dead
 	-- time and the rescue fountain.
+	-- a block's full HP for this save (the head start's share below the last rebirth's level: EconomyRules.BlockHp)
+	local function blockHp(data)
+		return if EconomyRules.BlockHp then EconomyRules.BlockHp(data) else LayerConfig.BlockHp(data.BlockLevel)
+	end
+
 	local function income(data, taps)
 		local damage = (EconomyRules.TapDamage(data) * taps + EconomyRules.TotalBuildingDps(data)) * damageMult(data)
 		local mult = crystalMult(data)
@@ -284,7 +299,7 @@ return function(sources)
 			end
 		end
 		local afk = false
-		local hp = LayerConfig.BlockHp(1)
+		local hp = blockHp(data)
 		local layer = LayerConfig.LayerForLevel(1, data.MaxLayerOpened)
 		local creature, variant, rolled = rollNext(data, layer, rng, 0)
 		local sledLeft = 0
@@ -410,7 +425,12 @@ return function(sources)
 				event("RebirthReady", data.BlockLevel)
 			end
 			sledLeft = EconomyRules.SledSeconds(data)
-			hp = LayerConfig.BlockHp(data.BlockLevel)
+			hp = blockHp(data)
+			-- back on new ground: the head start is over (the level the last rebirth needed)
+			if EconomyRules.HeadStartTo and data.Rebirths > 0 and data.BlockLevel == EconomyRules.HeadStartTo(data) then
+				log.newGroundAt = t
+				event("NewGround", data.BlockLevel)
+			end
 			creature, variant, rolled = rollNext(data, layer, rng, t)
 			if not scenario.minutes and data.BlockLevel >= requiredLevel(data) and REBIRTH_RULE == "ready" then
 				rebirthNow = true
@@ -464,7 +484,7 @@ return function(sources)
 				share.tool += toolDamage * taps * DT
 				share.taps += tapDamage * taps * DT
 				share.total += (tapDamage * taps + buildingDps) * DT
-				local crystals = damage * crystalMult(data)
+				local crystals = (if EconomyRules.CrystalDamage then EconomyRules.CrystalDamage(data, damage, hp) else damage) * crystalMult(data)
 				data.Crystals += crystals
 				data.CrystalsThisRun += crystals
 				if FINAL_BLOW and hp - iceDamage <= 0 and count + autoCount == 0 then
@@ -719,12 +739,16 @@ return function(sources)
 			local data = newSave()
 			local rng = seedRng(seed)
 			local clock = { uid = 1, elapsed = 0, run = 1 }
-			local runs, samples = {}, {}
+			local runs, samples, events = {}, {}, {}
 			local nextSample = 0
 			while clock.elapsed < HORIZON - 1 do
 				local start = clock.elapsed
+				local runEvents = {}
 				local log = playRun(data, { name = "Normal", taps = tonumber(sources.SimTaps) or 4, auto = tonumber(sources.SimAuto) or 0,
-					limitSeconds = HORIZON - clock.elapsed, sampleEvery = 600 }, rng, clock)
+					limitSeconds = HORIZON - clock.elapsed, sampleEvery = 600, events = runEvents }, rng, clock)
+				for _, e in runEvents do
+					table.insert(events, { math.floor(start + e.t), e.kind, tostring(e.detail), clock.run })
+				end
 				for _, s in log.samples do
 					if start + s.t >= nextSample then
 						nextSample += 1800
@@ -744,7 +768,7 @@ return function(sources)
 				end
 			end
 			table.insert(out, { seed = seed, rescues = oddsMode.log, runs = runs, samples = samples, petBonus = EconomyRules.PetBonus(data),
-				rank = data.Rebirths })
+				rank = data.Rebirths, events = events })
 		end
 		oddsMode = nil
 		return HttpService:JSONEncode(out)

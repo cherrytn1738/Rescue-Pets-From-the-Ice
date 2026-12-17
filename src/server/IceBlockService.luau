@@ -137,7 +137,7 @@ local function publish(player: Player, data)
 	local folder = plot.Block
 	local block = data.CurrentBlock
 	local present = block ~= nil and state.arriveAt == nil
-	local hpMax = LayerConfig.BlockHp(data.BlockLevel)
+	local hpMax = EconomyRules.BlockHp(data)
 	folder:SetAttribute("Present", present)
 	folder:SetAttribute("Level", data.BlockLevel)
 	folder:SetAttribute("Layer", layerFor(data).Number)
@@ -157,6 +157,11 @@ local function publish(player: Player, data)
 	folder:SetAttribute("BuildingsOn", state.buildingsOn == true and present)
 	folder:SetAttribute("ArriveAt", if state.arriveAt then Workspace:GetServerTimeNow() + (state.arriveAt - os.clock()) else 0)
 	player:SetAttribute("BlockLevel", data.BlockLevel)
+	-- the head start (RebirthConfig.HeadStart): the level it runs to while the player is below it, for the HUD's chip;
+	-- the plot's HeadStart for the block's look on every screen
+	local headStart = EconomyRules.InHeadStart(data)
+	player:SetAttribute("HeadStartTo", if headStart then EconomyRules.HeadStartTo(data) else nil)
+	folder:SetAttribute("HeadStart", headStart)
 	-- the pity's promise (the Luck window): the most rescues until an Epic or better, this block included (between
 	-- blocks, the next block is the pity's when it is due)
 	local pityBlock = if block then block.Pity == true else BlockRules.PityDue(data.Pity, layerFor(data).Number, data.BookSeen) ~= nil
@@ -296,7 +301,7 @@ local function rollBlock(player: Player, data, quiet: boolean?)
 		Title = title,
 		ExactOneIn = exactOneIn,
 		CreatureId = creature.Id,
-		HpLeft = LayerConfig.BlockHp(data.BlockLevel),
+		HpLeft = EconomyRules.BlockHp(data),
 		Mythic = if fromMythicBlock then true else nil,
 		Present = if wrapped then true else nil,
 		Guaranteed = if guaranteed then true else nil,
@@ -347,7 +352,10 @@ end
 local function setUp(player: Player, data)
 	states[player] = { arriveAt = nil, layer = layerFor(data).Number }
 	local block = data.CurrentBlock
-	local hpMax = LayerConfig.BlockHp(data.BlockLevel)
+	local hpMax = EconomyRules.BlockHp(data)
+	if block and block.HpLeft > hpMax and block.HpLeft <= LayerConfig.BlockHp(data.BlockLevel) then
+		block.HpLeft = hpMax -- (a block saved at its level's full HP that is now a head start's: the same creature, less ice)
+	end
 	if block and block.HpLeft > 0 and block.HpLeft <= hpMax then
 		-- the saved block comes back (a Present Block unwrapped if the event has ended since)
 		if not EventService.IsOn(CHRISTMAS.Id) then
@@ -399,7 +407,10 @@ local function rescue(player: Player, data)
 	-- (an Epic or better resets the pity's count; another rescue counts one from Ancient Ice down: its block's layer)
 	data.Pity = BlockRules.PityAfter(data.Pity, creature.Rarity, rollLayer)
 	Economy.Grant(player, data, burst, "Rescue")
+	local headStart = EconomyRules.InHeadStart(data) -- (this block was a head start's: its reveal stays quick)
 	data.BlockLevel += 1
+	-- back on new ground: the head start ends at the level the last rebirth needed (the HUD's "New ground!")
+	local newGround = headStart and not EconomyRules.InHeadStart(data)
 	data.CurrentBlock = nil
 	local state = states[player]
 	state.awaitingTap = nil
@@ -426,6 +437,8 @@ local function rescue(player: Player, data)
 		Kind = rollKind,
 		Layer = rollLayer,
 		Luck = rollLuck,
+		HeadStart = headStart or nil,
+		NewGround = if newGround then data.BlockLevel else nil,
 	})
 	-- a rare variant: the whole server hears it (Aurora and up), every server from Celestial up; and analytics
 	local reach = VariantRules.Announce(variant)
@@ -488,7 +501,8 @@ function IceBlockService.Damage(player: Player, data, amount: number, source: st
 		return 0
 	end
 	source = source or "Taps"
-	Economy.Grant(player, data, amount * Economy.CrystalMultiplier(player, data), source)
+	-- (a head start's block pays as much as a full one: the damage it takes, up to its HP, over its share)
+	Economy.Grant(player, data, EconomyRules.CrystalDamage(data, amount, block.HpLeft) * Economy.CrystalMultiplier(player, data), source)
 	-- iceExtra (the Rhythm Streak: TapService) hits the ice harder after the crystals are paid: crystals never change
 	if type(iceExtra) == "number" and iceExtra == iceExtra and iceExtra > 1 then
 		amount *= math.min(iceExtra, SwingRules.StreakCap(SwingConfig.Streak))

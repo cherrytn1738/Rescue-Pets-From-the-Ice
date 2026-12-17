@@ -8,12 +8,17 @@
     python tools/rebirth_pacing.py --hours=2 --seeds=2 --only=4   shorter; --only=4,7,10,auto picks the players
     python tools/rebirth_pacing.py --save=DIR          also keeps each player's log (JSON) in DIR
     python tools/rebirth_pacing.py --from=DIR          the report again from logs kept with --save (no Studio)
+    --levels=JSON --later-levels=N --cores-per-rebirth=N --head-start=off|JSON   another curve or head start (passed to
+                                                       the sim, to compare without editing RebirthConfig)
 
 It prints, per player and seed: the first rescue, the first Rare or better (its rescue number, and whether it came in
 run 1), the first rebirth ready and done, each run's length and rebirth level, the Frost Cores each rebirth gives and
 the crystal bonus after the first, the first Epic and Legendary or better (the minute and the run), when the Frozen Core
 is reached (the first block at level 51 arrives: rank 3 opens it), and the Creature Book's share after 1, 2 and 10
-hours (creatures rescued at least once, the 22 of the roster; the sim has no Present Blocks).
+hours (creatures rescued at least once, the 22 of the roster; the sim has no Present Blocks). For every run after a
+rebirth: when the head start ends (back on new ground: the level the last rebirth needed), the first thing new to the
+player (a building, station tier, tool, upgrade, layer or creature never had before) and the longest stretch of the run
+without one.
 
 Needs Studio open in Edit mode with "Enable Studio as MCP server" on, like tools/run_specs.py: it runs
 tools/economy_sim.py once per player (the sim runs one at a time in Studio).
@@ -47,10 +52,15 @@ def arg(name, default=None):
     return next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith(f"--{name}=")), default)
 
 
+PASSED = ("--levels=", "--later-levels=", "--cores-per-rebirth=", "--head-start=")
+NEW_KINDS = ("NewBuilding", "StationTier", "Tool", "Upgrade", "Layer", "NewCreature")
+
+
 def run_sim(taps, auto, hours, seeds, rule):
     out = pathlib.Path(tempfile.gettempdir()) / f"rebirth_pacing_{taps}_{auto}_{rule}.json"
     command = [sys.executable, str(ROOT / "tools" / "economy_sim.py"), "--odds", f"--hours={hours}", f"--seeds={seeds}",
                f"--taps={taps}", f"--auto={auto}", f"--rebirth={rule}", f"--out={out}"]
+    command += [a for a in sys.argv[1:] if a.startswith(PASSED)]
     result = subprocess.run(command, capture_output=True, text=True)
     if result.returncode != 0 or not out.exists():
         raise SystemExit(f"the sim failed: {result.stdout[-2000:]} {result.stderr[-2000:]}")
@@ -88,6 +98,23 @@ def analyse(seeds, hours, book):
                 seen = {r[5] for r in rescues if r[0] <= at * 3600}
                 shares[at] = len(seen & set(book)) / len(book)
         rebirths = [run for run in runs if run is not runs[-1] or run[0] + run[1] < hours * 3600 - 1]
+        # the runs after a rebirth: new ground, the first thing never had before, the longest stretch without one
+        seen, news = set(), []
+        for t, kind, detail, run_number in entry.get("events", []):
+            if kind in NEW_KINDS and (kind, detail) not in seen:
+                seen.add((kind, detail))
+                news.append((t, kind, detail, run_number))
+        fresh = []
+        for index, run in enumerate(runs[1:], 2):
+            start, end = run[0], run[0] + run[1]
+            ground = next((t for t, kind, _, n in entry.get("events", []) if kind == "NewGround" and n == index), None)
+            inside = [(t, kind, detail) for t, kind, detail, n in news if n == index]
+            marks = [start] + [t for t, _, _ in inside] + [end]
+            gaps = [(b - a, a) for a, b in zip(marks, marks[1:])]
+            longest = max(gaps) if gaps else (0, start)
+            fresh.append({"run": index, "ground": None if ground is None else ground - start,
+                          "first": (inside[0][0] - start, f"{inside[0][1]} {inside[0][2]}") if inside else None,
+                          "longest": longest[0], "longest_at": longest[1] - start, "complete": end < hours * 3600 - 1})
         rows.append({
             "first_rescue": rescues[0][0],
             "rare_rescue": rare_at, "rare_t": rare_t, "rare_run": run_of(rare_t) if rare_t is not None else None,
@@ -97,7 +124,7 @@ def analyse(seeds, hours, book):
             "epic": epic, "epic_run": run_of(epic) if epic is not None else None,
             "legendary": legendary, "legendary_run": run_of(legendary) if legendary is not None else None,
             "core": core_t, "core_run": run_of(core_t) if core_t is not None else None,
-            "book": shares,
+            "book": shares, "fresh": fresh,
         })
     return rows
 
@@ -138,6 +165,18 @@ def report(name, rows, hours, rule):
     for at in (1, 2, 10):
         if at <= hours:
             print(f"Creature Book after {at} h: {' | '.join(f'{r['book'][at] * 100:.0f}%' for r in rows)}")
+    count = max(len(r["fresh"]) for r in rows)
+    for index in range(count):
+        parts = []
+        for r in rows:
+            if index >= len(r["fresh"]):
+                parts.append("-")
+                continue
+            f = r["fresh"][index]
+            first = f"{minutes(f['first'][0])} ({f['first'][1]})" if f["first"] else "none"
+            parts.append(f"new ground {minutes(f['ground'])}, first new {first}, longest without {minutes(f['longest'])} "
+                         f"from {minutes(f['longest_at'])}" + ("" if f["complete"] else " (cut off)"))
+        print(f"  run {index + 2} (min into the run): " + " | ".join(parts))
     print()
 
 

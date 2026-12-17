@@ -124,6 +124,31 @@ return function(sources)
 	check(near(R.DamageMultiplier(book), 1.03) and near(R.CrystalMultiplier(book), 1), "...breaking, not crystals")
 	check(R.BurstSeconds(save()) == 30 and R.BurstSeconds(save({ Upgrades = { "BiggerBurst1" } })) == 45, "Bigger Burst: 30 -> 45 s")
 	check(R.SledSeconds(save()) == LayerConfig.Block.ArriveSeconds and R.SledSeconds(save({ Upgrades = { "FastSled1", "FastSled2" } })) == LayerConfig.Block.ArriveSeconds - 2, "Fast Sled: 1 s sooner per tier")
+
+	-- The head start (RebirthConfig.HeadStart): after a rebirth, the blocks below the level the last rebirth needed
+	local RebirthConfig = modules.RebirthConfig
+	local HEAD = RebirthConfig.HeadStart
+	check(RebirthConfig.HeadStartTo(0) == 1 and RebirthConfig.HeadStartShare(0) == 1, "no head start before the first rebirth")
+	for rebirths = 1, 30 do
+		check(RebirthConfig.HeadStartTo(rebirths) == RebirthConfig.RequiredLevelFor(rebirths - 1), `run {rebirths + 1}'s head start runs to the level rebirth {rebirths} needed`)
+		local share = RebirthConfig.HeadStartShare(rebirths)
+		check(share > 0 and share < 1 and share <= RebirthConfig.HeadStartShare(math.max(1, rebirths - 1)), `rank {rebirths}: a share of the HP, never more than the rank before's`)
+	end
+	check(RebirthConfig.HeadStartShare(#HEAD.HpShare + 20) == HEAD.HpShare[#HEAD.HpShare], "past the list, its last share")
+	local first = RebirthConfig.RequiredLevelFor(0)
+	local reborn = save({ Rebirths = 1, BlockLevel = first - 1 })
+	local share1 = RebirthConfig.HeadStartShare(1)
+	check(R.HeadStartTo(reborn) == first and R.InHeadStart(reborn) and not R.InHeadStart(reborn, first), "run 2: every level below the first rebirth's is the head start's")
+	check(near(R.BlockHp(reborn), LayerConfig.BlockHp(first - 1) * share1) and near(R.BlockHp(reborn, first), LayerConfig.BlockHp(first)), "a head start's block has its share of the HP; new ground has all of it")
+	check(R.BlockHp(save({ BlockLevel = 5 })) == LayerConfig.BlockHp(5) and not R.InHeadStart(save({ BlockLevel = 5 })), "a first run has no head start")
+	-- a head start's block pays as much as a full one: the damage it takes (up to its HP) over the share
+	local hp = R.BlockHp(reborn)
+	check(near(R.CrystalDamage(reborn, hp / 4, hp), hp / 4 / share1), "a hit pays its damage over the share")
+	check(near(R.CrystalDamage(reborn, hp * 10, hp), hp / share1) and near(hp / share1, LayerConfig.BlockHp(first - 1)), "...never more than the HP left: the whole block pays a full block's worth")
+	check(R.CrystalDamage(save({ BlockLevel = 5 }), 123, 50) == 123, "a normal block pays every point of damage, as before")
+	check(R.CrystalDamage(save({ Rebirths = 1, BlockLevel = first }), 123, 50) == 123, "...and so does new ground")
+	check(R.SledSeconds(reborn) == math.min(LayerConfig.Block.ArriveSeconds, HEAD.SledSeconds) and R.SledSeconds(save({ Rebirths = 1, BlockLevel = first })) == LayerConfig.Block.ArriveSeconds,
+		"a head start's next block slides in within its SledSeconds; new ground's at the normal pace")
 	for _, upgrade in UpgradeConfig.Upgrades do
 		check(R.Describe(upgrade) ~= "", `{upgrade.Id} has a description`)
 	end

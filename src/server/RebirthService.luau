@@ -15,6 +15,7 @@ RebirthService: rebirths and ranks (docs/GAME_DESIGN.md, "Rebirth"). Server only
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local EconomyRules = require(ReplicatedStorage.EconomyRules)
 local LayerConfig = require(ReplicatedStorage.LayerConfig)
 local RebirthConfig = require(ReplicatedStorage.RebirthConfig)
 local Analytics = require(script.Parent.Analytics)
@@ -56,11 +57,12 @@ function RebirthService.Apply(data)
 		local default = DEFAULTS[field]
 		data[field] = if type(default) == "table" then {} else default
 	end
-	if paidBlock then
-		data.CurrentBlock = { CreatureId = paidBlock, HpLeft = LayerConfig.BlockHp(data.BlockLevel), Mythic = true }
-	end
 	data.FrostCores += cores
 	data.Rebirths += 1
+	if paidBlock then
+		-- (a bought Mythic Block waiting on the mound stays, at the new run's first block's HP: the head start's)
+		data.CurrentBlock = { CreatureId = paidBlock, HpLeft = EconomyRules.BlockHp(data), Mythic = true }
+	end
 	data.MaxLayerOpened = math.max(data.MaxLayerOpened, RebirthConfig.MaxLayerFor(data.Rebirths, LayerConfig.FloorLayer, #LayerConfig.Layers))
 	-- the new rank's free Mythic Blocks wait with any bought ones (the next block rolls one: Handle rerolls at once)
 	local rewards = RebirthConfig.RewardsAt(data.Rebirths)

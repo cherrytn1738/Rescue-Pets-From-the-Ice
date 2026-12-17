@@ -16,12 +16,12 @@ Starting values for the economy simulation.
 local RebirthConfig = {}
 
 -- The level each rebirth needs (docs/GAME_DESIGN.md, "Rebirth"): RequiredLevels[n] for the nth rebirth, then LaterLevels
--- more for each rebirth after the list. Set with the economy sim (tools/rebirth_pacing.py; 4 taps a second): the first
--- rebirth ready about 10 minutes into the game, run 2 about 19 minutes (it frees the level 26 block, the 6th counted from
--- Ancient Ice: the first Epic's latest), run 3 about 27, run 4 about 34 (the Frozen Core, level 51, about 1.4 hours in),
--- later runs about 20-50 minutes (+2 levels each: past about level 75 the ice outgrows the Frost Cores, so a bigger step
--- stalls).
-RebirthConfig.RequiredLevels = { 19, 30, 42, 54, 66 }
+-- more for each rebirth after the list. Set with the economy sim (tools/rebirth_pacing.py; 4 taps a second, the head
+-- start below included): the first rebirth ready about 10 minutes into the game, run 2 about 16 minutes (it frees the
+-- level 26 block, the 6th counted from Ancient Ice: the first Epic's latest), run 3 about 27, run 4 about 30 (the Frozen
+-- Core, level 51, about 1.1 hours in), later runs about 30-50 minutes (+3 levels to 76, then +2: past about level 75
+-- the ice outgrows the Frost Cores, so a bigger step stalls).
+RebirthConfig.RequiredLevels = { 19, 32, 44, 59, 70, 73, 76 }
 RebirthConfig.LaterLevels = 2
 RebirthConfig.FrostCoreBonus = 0.05
 RebirthConfig.CrystalsPerCoreUnit = 1_000_000
@@ -29,6 +29,18 @@ RebirthConfig.CrystalsPerCoreUnit = 1_000_000
 -- crystals (no core by the cube root alone), so the flat part keeps the first rebirth a felt boost: 6 cores, +30%
 -- crystals, as the 36-minute first run's cube root gave before.
 RebirthConfig.CoresPerRebirth = 6
+
+-- The head start (docs/GAME_DESIGN.md, "Rebirth"): after a rebirth, every block below the level the last rebirth
+-- needed is ice the player has already beaten. It has a share of its level's HP (HpShare[rank], the last share for
+-- every rank after the list) but pays a whole block's crystals (the damage it takes, up to its HP, divided by the
+-- share: EconomyRules.CrystalDamage), and the next one slides in within SledSeconds. The run's odds, creatures, pity
+-- and guarantees are untouched: only the HP, the crystals per hit and the sled change. Set with the economy sim
+-- (tools/rebirth_pacing.py) so a player at 4 taps a second is back on new ground about 2-3 minutes into the run: a
+-- quarter of the HP for ranks 1-2, less as the runs get deeper (rank 5 on: 70 levels and more to cross).
+RebirthConfig.HeadStart = {
+	HpShare = { 0.25, 0.25, 0.2, 0.1, 0.02, 0.02, 0.01, 0.01, 0.005 },
+	SledSeconds = 1,
+}
 
 RebirthConfig.Ranks = {
 	{ Rank = 1, Title = "Ice Breaker", Colour = "Light blue" },
@@ -70,6 +82,26 @@ function RebirthConfig.RequiredLevelFor(rebirths: number): number
 		return list[nth]
 	end
 	return list[#list] + (nth - #list) * RebirthConfig.LaterLevels
+end
+
+-- The head start's end for a player with this many rebirths: the level the last rebirth needed (blocks below it are
+-- the head start's), or 1 before the first rebirth (none).
+function RebirthConfig.HeadStartTo(rebirths: number): number
+	local done = math.max(0, math.floor(tonumber(rebirths) or 0))
+	if done < 1 then
+		return 1
+	end
+	return RebirthConfig.RequiredLevelFor(done - 1)
+end
+
+-- The head start's share of a block's HP for a player with this many rebirths (1 = rank 1; none before: 1).
+function RebirthConfig.HeadStartShare(rebirths: number): number
+	local done = math.max(0, math.floor(tonumber(rebirths) or 0))
+	local shares = RebirthConfig.HeadStart.HpShare
+	if done < 1 then
+		return 1
+	end
+	return shares[math.min(done, #shares)]
 end
 
 -- Frost Cores earned for a run: CoresPerRebirth + floor(cube root(crystalsThisRun / 1,000,000)), exact for whole cubes.

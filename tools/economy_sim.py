@@ -102,7 +102,7 @@ def main():
                           ("--seeds=", "SimSeeds"), ("--rank-luck=", "SimRankLuck"), ("--bonuses=", "SimBonuses"),
                           ("--taps=", "SimTaps"), ("--auto=", "SimAuto"), ("--rebirth=", "SimRebirth"),
                           ("--levels=", "SimRequiredLevels"), ("--later-levels=", "SimLaterLevels"),
-                          ("--cores-per-rebirth=", "SimCoresPerRebirth")):
+                          ("--cores-per-rebirth=", "SimCoresPerRebirth"), ("--head-start=", "SimHeadStart")):
             if arg.startswith(flag):
                 sources[key] = arg.split("=", 1)[1]
         for flag, key in (("--state-taps=", "SimStateTaps"), ("--state-seed=", "SimStateSeed"), ("--state-auto=", "SimStateAuto")):
@@ -177,8 +177,11 @@ return "STARTED"
 # The pacing targets (docs/GAME_DESIGN.md, the economy simulation's targets under the balance numbers, "Rebirth", and
 # CreatureConfig.FirstRunGuarantee.ByRescue), for this player (4 taps a second, the +10% group bonus): the first rescue
 # within 60 s, the first run's Rare by rescue 12 and in run 1, the first rebirth ready 9-11 minutes into the game, run 2
-# 15-21 minutes, the first Epic in run 2 at 18-32 minutes (each seed); run 3 22-32 minutes and the Frozen Core (level
-# 51's block) no sooner than 75 minutes (the seeds' average: a seed whose first Epic or Legendary came early is quicker).
+# 15-21 minutes, the first Epic in run 2 at 18-32 minutes, run 2's head start over (back on new ground) 1.5-3 minutes
+# into it, something new (a building, station tier, tool, upgrade, layer or creature never had before) within its first 2
+# minutes and never 2 minutes without one in it (each seed); run 3 22-32 minutes and the Frozen Core (level 51's block) no
+# sooner than 55 minutes (the seeds' average: a seed whose first Epic or Legendary came early is quicker; with the head
+# start, 2026-12-16, it comes about 65 minutes in: the run lengths asked for, 10, 16 and 27 minutes, allow no later).
 FIRST_RESCUE_SECONDS = 60
 GUARANTEE_BY_RESCUE = 12
 FIRST_REBIRTH_MINUTES = (9, 11)
@@ -186,7 +189,10 @@ RUN2_MINUTES = (15, 21)
 RUN3_MINUTES = (22, 32)  # (the seeds' average)
 FIRST_EPIC_MINUTES = (18, 32)
 FIRST_EPIC_RUN = 2
-FROZEN_CORE_MINUTES = 75  # (the seeds' average, at least)
+FROZEN_CORE_MINUTES = 55  # (the seeds' average, at least)
+HEAD_START_MINUTES = (1.5, 3)  # (run 2: back on new ground)
+NEW_WITHIN_MINUTES = 2  # (run 2: the first thing never had before, and the longest stretch without one)
+NEW_KINDS = ("NewBuilding", "StationTier", "Tool", "Upgrade", "Layer", "NewCreature")
 FROZEN_CORE_LAYER = 6
 PITY_AFTER = 50  # (LayerConfig.Pity.After: the most counted rescues in a row without an Epic or better is one less)
 RARITY_ORDER = ["Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic"]
@@ -244,10 +250,32 @@ def check_pacing(seeds):
         pity = [r for r in rescues if r[2] == "Pity"]
         low = [r for r in pity if RARITY_ORDER.index(r[4]) < RARITY_ORDER.index("Epic")]
         longest, checked, broken = check_pity(rescues)
+        # run 2's head start and what's new in it (events: t, kind, detail, run)
+        events = entry.get("events", [])
+        seen, news = set(), []
+        for t, kind, detail, run_number in events:
+            if kind in NEW_KINDS and (kind, detail) not in seen:
+                seen.add((kind, detail))
+                news.append((t, run_number))
+        ground = first_new = longest_new = None
+        if len(runs) > 1:
+            start, end = runs[1][0], runs[1][0] + runs[1][1]
+            ground = next(((t - start) / 60 for t, kind, _, n in events if kind == "NewGround" and n == 2), None)
+            marks = [start] + [t for t, n in news if n == 2] + [end]
+            first_new = (marks[1] - start) / 60 if len(marks) > 2 else None
+            longest_new = max(b - a for a, b in zip(marks, marks[1:])) / 60
+        if ground is None or not HEAD_START_MINUTES[0] <= ground <= HEAD_START_MINUTES[1]:
+            failures.append(f"seed {seed}: run 2 back on new ground at {'never' if ground is None else f'{ground:.1f} min'} "
+                            f"(target {HEAD_START_MINUTES[0]}-{HEAD_START_MINUTES[1]} min)")
+        if first_new is None or first_new > NEW_WITHIN_MINUTES or longest_new is None or longest_new > NEW_WITHIN_MINUTES:
+            failures.append(f"seed {seed}: run 2's first new thing at {first_new} min, at most {None if longest_new is None else round(longest_new, 1)} min without one "
+                            f"(target within {NEW_WITHIN_MINUTES})")
         firstEpics.append(epic if epic is not None else float("inf"))
         run3s.append(run3 if run3 is not None else float("inf"))
         cores.append(core if core is not None else float("inf"))
         show = lambda v: "never" if v is None else f"{v:.1f} min"
+        print(f"seed {seed}: run 2 back on new ground at {ground} min, its first new thing at {first_new} min, at most "
+              f"{longest_new} min without one")
         print(f"seed {seed}: first rescue {first:.0f} s, first Rare or better at rescue {rare} (run {rare_run}), first "
               f"rebirth ready at {show(rebirth)}, run 2 {show(run2)}, run 3 {show(run3)}, first Epic or better "
               f"{'none' if epic is None else f'{epic / 60:.1f} min (run {epic_run})'}, the Frozen Core at {show(core)}, "

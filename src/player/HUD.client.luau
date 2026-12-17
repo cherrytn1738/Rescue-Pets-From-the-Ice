@@ -44,6 +44,7 @@ local ShopAlertRules = require(ReplicatedStorage.ShopAlertRules)
 local ShowcaseKit = require(ReplicatedStorage.ShowcaseKit)
 local SocialRules = require(ReplicatedStorage.SocialRules)
 local UIKit = require(ReplicatedStorage.UIKit)
+local Banners = require(script.Parent:WaitForChild("Banners"))
 local BlockBar = require(script.Parent:WaitForChild("BlockBar"))
 local ClientState = require(script.Parent:WaitForChild("ClientState"))
 local Effects = require(script.Parent:WaitForChild("Effects"))
@@ -381,6 +382,27 @@ serverLuckChip.LayoutOrder = 5
 serverLuckChip.Visible = false
 serverLuckChip.Active = false
 serverLuckChip.Selectable = false -- (a label, not a control: the gamepad skips it)
+-- the head start after a rebirth (RebirthConfig.HeadStart, the player attribute HeadStartTo): the ice already beaten
+-- flies by up to that level
+local HEAD_START_COLOUR = Color3.fromRGB(255, 190, 90)
+local headStartChip, setHeadStartChip = ShowcaseKit.Chip(chips, "HeadStartChip", "Rebirth", "", HEAD_START_COLOUR)
+headStartChip.LayoutOrder = 1
+headStartChip.Visible = false
+headStartChip.Active = false
+headStartChip.Selectable = false -- (a label, not a control: the gamepad skips it)
+-- its banners: "HEAD START!" when one begins (a rebirth), "NEW GROUND!" when the player is past it
+local lastHeadStartTo = localPlayer:GetAttribute("HeadStartTo")
+localPlayer:GetAttributeChangedSignal("HeadStartTo"):Connect(function()
+	local headStartTo = localPlayer:GetAttribute("HeadStartTo")
+	if type(headStartTo) == "number" and lastHeadStartTo == nil then
+		Banners.Big("HEAD START!", `Ice you've beaten flies by, up to level {headStartTo}`, HEAD_START_COLOUR, 3, nil,
+			{ Small = true, WaitForWindows = true, ToastText = `Head start: ice you've beaten flies by, up to level {headStartTo}` })
+	elseif headStartTo == nil and type(lastHeadStartTo) == "number" and (localPlayer:GetAttribute("BlockLevel") or 0) == lastHeadStartTo then
+		Banners.Big("NEW GROUND!", `Level {lastHeadStartTo}: ice you've never broken`, Color3.fromRGB(150, 230, 255), 2.6, nil,
+			{ Small = true, WaitForWindows = true, ToastText = `New ground: level {lastHeadStartTo}` })
+	end
+	lastHeadStartTo = headStartTo
+end)
 
 -- The final blow's prompt: over your block while it waits for your own hit
 local TAP_COLOUR = Color3.fromRGB(255, 244, 170)
@@ -687,6 +709,11 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	chips.Position = UDim2.new(0.5, 0, 0, barBottom)
 	chips.Visible = not windowOpen
+	local headStartTo = localPlayer:GetAttribute("HeadStartTo")
+	headStartChip.Visible = type(headStartTo) == "number"
+	if headStartChip.Visible then
+		setHeadStartChip(`HEAD START  to level {headStartTo}`)
+	end
 	cometPowerChip.Visible = powerLeft > 0 and not showBar
 	if cometPowerChip.Visible then
 		setCometPowerChip(`COMET POWER x{localPlayer:GetAttribute("CometPowerMultiplier") or 2}  {clock(powerLeft)}`)

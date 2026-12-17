@@ -384,7 +384,7 @@ local ACTIONS = {
 			if not data.CurrentBlock then
 				fail(`{target.Name} has no block on the mound right now (it's on its sled); try again in a moment`)
 			end
-			data.CurrentBlock.HpLeft = math.max(1, LayerConfig.BlockHp(data.BlockLevel) * args.Percent / 100)
+			data.CurrentBlock.HpLeft = math.max(1, EconomyRules.BlockHp(data) * args.Percent / 100)
 			return `{target.Name}'s block has {args.Percent}% of its HP left`
 		end,
 	},

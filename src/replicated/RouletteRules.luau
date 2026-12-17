@@ -5,7 +5,8 @@ Shared by the client (RescueReveal) and the specs.
   LadderTier(oneIn) -> number         0 (no rung: under 1 in 10) .. #Ladder (ABSOLUTE ZERO!, 1 in a trillion or rarer)
   Rung(tier) -> ladder entry?         RouletteConfig.Ladder[tier]
   IsFull(args) -> (boolean, reason)   the full roulette or the quick version. args: { Reduced, First, FirstVariant,
-                                      OneIn, SinceLast (seconds since the last full one, nil = never) }
+                                      OneIn, SinceLast (seconds since the last full one, nil = never), HeadStart (a
+                                      head start's block, RebirthConfig.HeadStart: no full one for the 20 s alone) }
   StepCount(tier) -> number           the roulette's steps: Steps.Min for no rung .. Steps.Max at the top
   Gaps(count, tier) -> { number }     the time from each step to the next (count - 1 of them), slowing down (ease-out)
   Timeline(tier, count?) -> { ... }   when everything happens (seconds from the start), the total in End; Climb: the
@@ -108,6 +109,9 @@ function RouletteRules.IsFull(args): (boolean, string)
 	end
 	if type(args.OneIn) == "number" and args.OneIn >= RouletteConfig.Full.OneInAtLeast then
 		return true, "1 in " .. RouletteConfig.Full.OneInAtLeast .. " or rarer"
+	end
+	if args.HeadStart then
+		return false, "head start" -- (ice already beaten flies by: only a new or rare result stops it)
 	end
 	if args.SinceLast == nil or args.SinceLast >= RouletteConfig.Full.CooldownSeconds then
 		return true, "the first in " .. RouletteConfig.Full.CooldownSeconds .. " s"

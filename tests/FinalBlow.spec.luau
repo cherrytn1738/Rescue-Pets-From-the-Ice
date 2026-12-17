@@ -40,6 +40,11 @@ return function(sources)
 		loadPure(name)
 	end
 	local LayerConfig = modules.LayerConfig
+	-- (these checks are about blocks at full strength: the head start a rebirth gives is off until its own checks at the end)
+	local headStartTo = modules.RebirthConfig.HeadStartTo
+	modules.RebirthConfig.HeadStartTo = function()
+		return 1
+	end
 
 	-- the server's neighbours, faked
 	local crystals, rescued, room = {}, 0, true
@@ -290,5 +295,27 @@ return function(sources)
 				"...so the reveal reads \"Guaranteed!\"")
 		end
 	end
+
+	-- The head start (RebirthConfig.HeadStart): after a rebirth, a block below the last rebirth's level is weaker but pays in full
+	modules.RebirthConfig.HeadStartTo = headStartTo
+	save.Rebirths, save.BlockLevel, save.CreaturesRescued = 1, 5, 40
+	block = newBlock()
+	local share = modules.RebirthConfig.HeadStartShare(1)
+	local fullHp = LayerConfig.BlockHp(5)
+	check(math.abs(block.HpLeft - fullHp * share) < 1e-6, "a head start's block starts with its share of the level's HP")
+	table.clear(gameEvents)
+	local paidBefore = crystals.Taps or 0
+	IceBlockService.Damage(player, save, block.HpLeft * 3, "Taps")
+	check(math.abs((crystals.Taps - paidBefore) - fullHp) < 1e-6, "...and pays a full block's crystals, never more for the overkill")
+	local payload = lastRescue()
+	check(payload and payload.HeadStart == true and payload.NewGround == nil and save.BlockLevel == 6, "its rescue is sent as a head start's")
+	save.BlockLevel = headStartTo(1) - 1
+	block = newBlock()
+	table.clear(gameEvents)
+	IceBlockService.Damage(player, save, block.HpLeft * 2, "Taps")
+	payload = lastRescue()
+	check(payload and payload.HeadStart == true and payload.NewGround == headStartTo(1), "the last head start block's rescue says new ground starts (NewGround = the level)")
+	block = newBlock()
+	check(block.HpLeft == LayerConfig.BlockHp(save.BlockLevel), "new ground's block has its full HP")
 	return passed
 end

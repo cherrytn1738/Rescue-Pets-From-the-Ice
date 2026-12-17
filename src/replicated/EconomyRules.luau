@@ -312,10 +312,44 @@ function EconomyRules.BurstSeconds(data): number
 	return iceUpgrade("BiggerBurst").BurstSeconds[EconomyRules.IceTier(data, "BiggerBurst") + 1]
 end
 
--- How long the next block takes to slide in after a rescue (Fast Sled).
+-- How long the next block (data.BlockLevel's) takes to slide in after a rescue (Fast Sled; a head start's block at
+-- most RebirthConfig.HeadStart.SledSeconds).
 function EconomyRules.SledSeconds(data): number
 	local sled = iceUpgrade("FastSled")
-	return math.max(0, LayerConfig.Block.ArriveSeconds - sled.SecondsSoonerPerTier * EconomyRules.IceTier(data, "FastSled"))
+	local seconds = math.max(0, LayerConfig.Block.ArriveSeconds - sled.SecondsSoonerPerTier * EconomyRules.IceTier(data, "FastSled"))
+	if EconomyRules.InHeadStart(data) then
+		seconds = math.min(seconds, RebirthConfig.HeadStart.SledSeconds)
+	end
+	return seconds
+end
+
+-- The head start (RebirthConfig.HeadStart): the level it runs to for this save (1: none), and whether a block of this
+-- level (the save's own by default) is one of its blocks.
+function EconomyRules.HeadStartTo(data): number
+	return RebirthConfig.HeadStartTo(data.Rebirths or 0)
+end
+
+function EconomyRules.InHeadStart(data, level: number?): boolean
+	return (level or data.BlockLevel) < EconomyRules.HeadStartTo(data)
+end
+
+-- A block's full HP for this save: its level's (LayerConfig.BlockHp), a head start's HpShare of it.
+function EconomyRules.BlockHp(data, level: number?): number
+	level = level or data.BlockLevel
+	local hp = LayerConfig.BlockHp(level)
+	if EconomyRules.InHeadStart(data, level) then
+		hp *= RebirthConfig.HeadStartShare(data.Rebirths or 0)
+	end
+	return hp
+end
+
+-- The damage a hit of `amount` on the save's block (with hpLeft left) pays crystals for: all of it, or on a head start's
+-- block the damage it takes (up to its HP) divided by HpShare, so the whole block pays as much as a full one.
+function EconomyRules.CrystalDamage(data, amount: number, hpLeft: number): number
+	if not EconomyRules.InHeadStart(data) then
+		return amount
+	end
+	return math.min(amount, math.max(0, hpLeft)) / RebirthConfig.HeadStartShare(data.Rebirths or 0)
 end
 
 -- Buying ------------------------------------------------------------------------------------------
