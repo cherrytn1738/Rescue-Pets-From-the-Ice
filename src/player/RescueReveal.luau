@@ -770,6 +770,7 @@ local function begin(payload, blockView, force: string?)
 		FirstVariant = payload.FirstVariant == true,
 		OneIn = result.OneIn,
 		SinceLast = if lastFullAt then os.clock() - lastFullAt else nil,
+		HeadStart = payload.HeadStart == true,
 	}
 	local full, why = RouletteRules.IsFull(fullArgs)
 	if force == "Full" then

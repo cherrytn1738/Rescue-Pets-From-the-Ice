@@ -4,7 +4,9 @@ UpgradeConfig, CreatureConfig, RebirthConfig) and the real rules (EconomyRules, 
 PetRules), and checks the design doc's targets (docs/GAME_DESIGN.md, "Economy"):
   - the first building within 30 s
   - the first rescue within 60 s
-  - the first rebirth after about 30-40 minutes (reaching Layer 4, level RebirthConfig.RequiredLevel)
+  - the first rebirth ready after about 10 minutes (level RebirthConfig.RequiredLevelFor(0)), each later run longer
+    (RequiredLevelFor(rebirths): run 2 about 19 minutes, run 3 about 27, run 4 about 34, later runs about 20-45; the
+    Frozen Core about 1.4 hours in; tools/rebirth_pacing.py)
   - a new tool about every 2-3 minutes in the first run, the top tools only in later runs (layers 5-6)
   - taps a meaningful share of the damage all run (the share at each layer, with and without Frost Touch)
 Run: python tools/economy_sim.py  (Studio open in Edit mode, like the spec runner)
@@ -19,8 +21,10 @@ The simulated player:
     afford it), as soon as it can afford it. "Income" counts the dead time while the sled brings the
     next block and the rescue fountain, so Fast Sled and Bigger Burst are valued too;
   - keeps every rescued pet, equips the best ones it has slots for, and combines 5 into a Golden;
-  - rebirths (RebirthService's rules) once it is past the rebirth level and a new block would take longer than
-    REBIRTH_WHEN_BLOCK_OVER seconds to break (the pull to rebirth), or the run passes MAX_RUN_MINUTES.
+  - rebirths (RebirthService's rules) as soon as its rebirth is ready (the run's level, RebirthConfig.RequiredLevelFor:
+    the HUD's "!" and the gold nudge; sources.SimRebirth "ready", the default), or with SimRebirth "pull" (the rule
+    before 2026-12-16's fast rebirth, for a comparison) once it is past the rebirth level and a new block would take
+    longer than REBIRTH_WHEN_BLOCK_OVER seconds to break; either way at the latest when the run passes MAX_RUN_MINUTES.
 Pet rolls use a fixed seed, so a run repeats exactly. Every tap speed plays its first run on three seeds (averaged), and
 the 4 taps/s player plays the same three seeds run after run (ten runs each).
 ]]
@@ -50,6 +54,27 @@ return function(sources)
 		end
 	end
 	local BuildingConfig, LayerConfig, RebirthConfig, UpgradeConfig = modules.BuildingConfig, modules.LayerConfig, modules.RebirthConfig, modules.UpgradeConfig
+	-- (tools/rebirth_pacing.py's probes: another rebirth curve, SimRequiredLevels (JSON list) and SimLaterLevels, or
+	-- another flat part of the Frost Cores, SimCoresPerRebirth)
+	if sources.SimRequiredLevels then
+		RebirthConfig.RequiredLevels = game:GetService("HttpService"):JSONDecode(sources.SimRequiredLevels)
+	end
+	if sources.SimLaterLevels then
+		RebirthConfig.LaterLevels = tonumber(sources.SimLaterLevels)
+	end
+	if sources.SimCoresPerRebirth then
+		RebirthConfig.CoresPerRebirth = tonumber(sources.SimCoresPerRebirth)
+	end
+	-- (another head start: SimHeadStart "off" (none, as before it) or JSON { HpShare, SledSeconds })
+	if sources.SimHeadStart == "off" then
+		RebirthConfig.HeadStartTo = function()
+			return 1
+		end
+	elseif sources.SimHeadStart then
+		for key, value in game:GetService("HttpService"):JSONDecode(sources.SimHeadStart) do
+			RebirthConfig.HeadStart[key] = value
+		end
+	end
 	local EconomyRules, BlockRules, PetRules, CreatureConfig = modules.EconomyRules, modules.BlockRules, modules.PetRules, modules.CreatureConfig
 	local NumberFormat = modules.NumberFormat
 
@@ -97,6 +122,11 @@ return function(sources)
 
 	-- Steady-state crystals per second for this save at `taps` taps a second, counting the sled's dead
 	-- time and the rescue fountain.
+	-- a block's full HP for this save (the head start's share below the last rebirth's level: EconomyRules.BlockHp)
+	local function blockHp(data)
+		return if EconomyRules.BlockHp then EconomyRules.BlockHp(data) else LayerConfig.BlockHp(data.BlockLevel)
+	end
+
 	local function income(data, taps)
 		local damage = (EconomyRules.TapDamage(data) * taps + EconomyRules.TotalBuildingDps(data)) * damageMult(data)
 		local mult = crystalMult(data)
@@ -149,6 +179,11 @@ return function(sources)
 
 	local REBIRTH_WHEN_BLOCK_OVER = 240 -- seconds: a block slower than this to break, past the rebirth level, means rebirth
 	local MAX_RUN_MINUTES = 75
+	local REBIRTH_RULE = sources.SimRebirth or "ready"
+	-- the level this save's next rebirth needs (RebirthConfig.RequiredLevelFor; a config from before it: RequiredLevel)
+	local function requiredLevel(data): number
+		return if RebirthConfig.RequiredLevelFor then RebirthConfig.RequiredLevelFor(data.Rebirths or 0) else RebirthConfig.RequiredLevel
+	end
 
 	local function mmss(seconds)
 		if not seconds then
@@ -264,7 +299,7 @@ return function(sources)
 			end
 		end
 		local afk = false
-		local hp = LayerConfig.BlockHp(1)
+		local hp = blockHp(data)
 		local layer = LayerConfig.LayerForLevel(1, data.MaxLayerOpened)
 		local creature, variant, rolled = rollNext(data, layer, rng, 0)
 		local sledLeft = 0
@@ -294,11 +329,12 @@ return function(sources)
 			data.CreaturesRescued = (data.CreaturesRescued or 0) + 1
 			if oddsMode then
 				-- (the rescue log: when, which layer, how it was rolled, what came out; then what the Luck window showed
-				-- for this block (BlockRules.PityLeft: within N counted rescues), and whether it counted for the pity)
+				-- for this block (BlockRules.PityLeft: within N counted rescues), whether it counted for the pity, the run's
+				-- crystals so far and the block's level)
 				table.insert(oddsMode.log, { math.floor((clock.elapsed or 0) + t + 0.5), layer.Number, rolled.kind,
 					math.floor(rolled.luck * 1000 + 0.5) / 1000, creature.Rarity, creature.Id,
 					BlockRules.PityLeft(data.Pity, rolled.kind == "Pity", data.BookSeen) or -1,
-					BlockRules.PityCounts(layer.Number) })
+					BlockRules.PityCounts(layer.Number), math.floor(data.CrystalsThisRun), data.BlockLevel })
 			end
 			data.Pity = BlockRules.PityAfter(data.Pity, creature.Rarity, layer.Number)
 			if clock.rescues == 1 then
@@ -384,13 +420,21 @@ return function(sources)
 				log.layers[layer.Number] = t
 				event("Layer", layer.Number)
 			end
-			if data.BlockLevel == RebirthConfig.RequiredLevel then
+			if data.BlockLevel >= requiredLevel(data) and not log.readyAt then
+				log.readyAt = t
 				event("RebirthReady", data.BlockLevel)
 			end
 			sledLeft = EconomyRules.SledSeconds(data)
-			hp = LayerConfig.BlockHp(data.BlockLevel)
+			hp = blockHp(data)
+			-- back on new ground: the head start is over (the level the last rebirth needed)
+			if EconomyRules.HeadStartTo and data.Rebirths > 0 and data.BlockLevel == EconomyRules.HeadStartTo(data) then
+				log.newGroundAt = t
+				event("NewGround", data.BlockLevel)
+			end
 			creature, variant, rolled = rollNext(data, layer, rng, t)
-			if not scenario.minutes and data.BlockLevel >= RebirthConfig.RequiredLevel then
+			if not scenario.minutes and data.BlockLevel >= requiredLevel(data) and REBIRTH_RULE == "ready" then
+				rebirthNow = true
+			elseif not scenario.minutes and data.BlockLevel >= requiredLevel(data) then
 				local damage = (EconomyRules.TapDamage(data) * (taps + auto) + EconomyRules.TotalBuildingDps(data)) * damageMult(data)
 				if streakOn and damage > 0 then
 					-- (with the streak, the block that slow at its average multiplier)
@@ -440,7 +484,7 @@ return function(sources)
 				share.tool += toolDamage * taps * DT
 				share.taps += tapDamage * taps * DT
 				share.total += (tapDamage * taps + buildingDps) * DT
-				local crystals = damage * crystalMult(data)
+				local crystals = (if EconomyRules.CrystalDamage then EconomyRules.CrystalDamage(data, damage, hp) else damage) * crystalMult(data)
 				data.Crystals += crystals
 				data.CrystalsThisRun += crystals
 				if FINAL_BLOW and hp - iceDamage <= 0 and count + autoCount == 0 then
@@ -550,7 +594,7 @@ return function(sources)
 			end
 		end
 		say("rescue pace (target 1-3 min): " .. table.concat(pace, ", "))
-		say(`rebirth level ({RebirthConfig.RequiredLevel}) at {mmss(log.levelAt[RebirthConfig.RequiredLevel])} (target 30-40 min), worth {RebirthConfig.FrostCoresFor(log.crystalsThisRun)} Frost Cores at the rebirth`)
+		say(`rebirth ready (level {requiredLevel(newSave())}) at {mmss(log.readyAt)}, worth {RebirthConfig.FrostCoresFor(log.crystalsThisRun)} Frost Cores at the rebirth ({mmss(log.length)})`)
 	end
 
 	local function sayTools(log)
@@ -628,7 +672,7 @@ return function(sources)
 								end
 							end
 							elapsed += log.length
-							if elapsed < HORIZON - 1 and data.BlockLevel >= RebirthConfig.RequiredLevel then
+							if elapsed < HORIZON - 1 and data.BlockLevel >= requiredLevel(data) then
 								rebirth(data)
 								table.insert(events, { t = math.floor(elapsed + 0.5), kind = "Rebirth", detail = data.Rebirths })
 							else
@@ -657,13 +701,15 @@ return function(sources)
 		return HttpService:JSONEncode(players)
 	end
 
-	-- --odds (tools/odds_proposal.py): the normal player (4 taps/s, the free luck) from a fresh save for SimHours hours of
+	-- --odds (tools/odds_proposal.py, tools/rebirth_pacing.py): the normal player (SimTaps, 4 taps/s, and SimAuto Auto Pick
+	-- taps, none by default; the free luck) from a fresh save for SimHours hours of
 	-- play, run after run, seeds 1-SimSeeds, with the layers' rarity odds replaced by SimOddsTables (JSON { [layer] =
 	-- { Rarity = percent } }; none: the config's), the pity counter (SimPity, JSON { Rarity, After }, or {} for none;
 	-- absent: LayerConfig.Pity as configured), another
 	-- luck per rank (SimRankLuck) and other pet bonuses (SimBonuses, JSON { Rarity = bonus }). The first run's guaranteed
 	-- Rare is rolled as the game rolls it. Returns JSON: per seed, every rescue { t, layer, kind, luck, rarity, id }, every
-	-- run { start, length, level, rank, cores, petBonus, the second it reached the rebirth level (-1: never) }, and a sample every 30 minutes { t, rank, level, petBonus,
+	-- run { start, length, level, rank, cores, petBonus, the second it reached the rebirth level (-1: never), the run's
+	-- rebirth level, its crystals, the Frost Cores before it }, and a sample every 30 minutes { t, rank, level, petBonus,
 	-- damageMult, crystalMult }.
 	if only == "odds" then
 		local HttpService = game:GetService("HttpService")
@@ -693,11 +739,16 @@ return function(sources)
 			local data = newSave()
 			local rng = seedRng(seed)
 			local clock = { uid = 1, elapsed = 0, run = 1 }
-			local runs, samples = {}, {}
+			local runs, samples, events = {}, {}, {}
 			local nextSample = 0
 			while clock.elapsed < HORIZON - 1 do
 				local start = clock.elapsed
-				local log = playRun(data, { name = "Normal", taps = 4, limitSeconds = HORIZON - clock.elapsed, sampleEvery = 600 }, rng, clock)
+				local runEvents = {}
+				local log = playRun(data, { name = "Normal", taps = tonumber(sources.SimTaps) or 4, auto = tonumber(sources.SimAuto) or 0,
+					limitSeconds = HORIZON - clock.elapsed, sampleEvery = 600, events = runEvents }, rng, clock)
+				for _, e in runEvents do
+					table.insert(events, { math.floor(start + e.t), e.kind, tostring(e.detail), clock.run })
+				end
 				for _, s in log.samples do
 					if start + s.t >= nextSample then
 						nextSample += 1800
@@ -707,8 +758,9 @@ return function(sources)
 				end
 				clock.elapsed += log.length
 				table.insert(runs, { math.floor(start), math.floor(log.length), log.level, data.Rebirths, RebirthConfig.FrostCoresFor(log.crystalsThisRun),
-					math.floor(log.petBonus * 1000) / 1000, log.levelAt[RebirthConfig.RequiredLevel] and math.floor(log.levelAt[RebirthConfig.RequiredLevel]) or -1 })
-				if clock.elapsed < HORIZON - 1 and data.BlockLevel >= RebirthConfig.RequiredLevel then
+					math.floor(log.petBonus * 1000) / 1000, log.readyAt and math.floor(log.readyAt) or -1, requiredLevel(data),
+					math.floor(log.crystalsThisRun), data.FrostCores })
+				if clock.elapsed < HORIZON - 1 and data.BlockLevel >= requiredLevel(data) then
 					rebirth(data)
 					clock.run += 1
 				else
@@ -716,7 +768,7 @@ return function(sources)
 				end
 			end
 			table.insert(out, { seed = seed, rescues = oddsMode.log, runs = runs, samples = samples, petBonus = EconomyRules.PetBonus(data),
-				rank = data.Rebirths })
+				rank = data.Rebirths, events = events })
 		end
 		oddsMode = nil
 		return HttpService:JSONEncode(out)
@@ -753,7 +805,7 @@ return function(sources)
 				end }
 			local log = playRun(data, scenario, rng, clock)
 			elapsed += log.length
-			if #times > 0 and data.BlockLevel >= RebirthConfig.RequiredLevel then
+			if #times > 0 and data.BlockLevel >= requiredLevel(data) then
 				rebirth(data)
 			else
 				break
@@ -920,7 +972,7 @@ return function(sources)
 						row.level += log.level / SEEDS
 						row.rescues += log.rescues / SEEDS
 						if runNumber == 1 then
-							firstRebirth += (log.levelAt[RebirthConfig.RequiredLevel] or log.length) / SEEDS
+							firstRebirth += (log.readyAt or log.length) / SEEDS
 						end
 						for number, layerPace in log.pace do
 							local sum = pace[number] or { time = 0, count = 0 }
@@ -937,7 +989,7 @@ return function(sources)
 			end
 			local off, with = results[`{rate}false`], results[`{rate}true`]
 			say(`== Rhythm Streak: {rate} taps/s, without -> with (seeds 1-{SEEDS}, the average run) ==`)
-			say(`first run: the rebirth level ({RebirthConfig.RequiredLevel}) at {mmss(off.firstRebirth)} -> {mmss(with.firstRebirth)}`)
+			say(`first run: the rebirth ready (level {requiredLevel(newSave())}) at {mmss(off.firstRebirth)} -> {mmss(with.firstRebirth)}`)
 			local totalOff, totalWith = 0, 0
 			for runNumber = 1, STREAK_RUNS do
 				local a, b = off.rows[runNumber], with.rows[runNumber]
@@ -995,7 +1047,7 @@ return function(sources)
 			sayFirstRun(log)
 			sayTools(log)
 			sayShare(log)
-			table.insert(times, log.levelAt[RebirthConfig.RequiredLevel] or math.huge)
+			table.insert(times, log.readyAt or math.huge)
 			say(`held on its sliver for a tap: {mmss(log.held)} of the run`)
 			for number, share in log.share do
 				local sum = shares[number] or { tool = 0, taps = 0, total = 0 }
@@ -1067,7 +1119,7 @@ return function(sources)
 		end
 	end
 
-	say("== Time to the rebirth level (31), first run, the average of seeds 1-3 ==")
+	say(`== Time to the first rebirth (level {requiredLevel(newSave())}), first run, the average of seeds 1-3 ==`)
 	for _, row in rebirthTimes do
 		local cells = {}
 		for _, t in row.times do

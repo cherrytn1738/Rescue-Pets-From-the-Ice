@@ -358,7 +358,8 @@ local function refresh()
 		return
 	end
 	local cores = RebirthConfig.FrostCoresFor(data.CrystalsThisRun)
-	local ready = data.BlockLevel >= RebirthConfig.RequiredLevel
+	local required = RebirthConfig.RequiredLevelFor(data.Rebirths)
+	local ready = data.BlockLevel >= required
 	local percent = RebirthConfig.FrostCoreBonus * 100
 	parts.BeforeCard.Value.Text = `+{commas(data.FrostCores * percent)}%`
 	parts.AfterCard.Value.Text = `+{commas((data.FrostCores + cores) * percent)}%`
@@ -391,8 +392,8 @@ local function refresh()
 	divider.Visible = unlock ~= nil
 	ShowcaseKit.SetPicture(parts.KeptRow.Icon4, rankIconKey(after))
 	-- the level bar fills up to the rebirth level
-	local level = math.min(data.BlockLevel, RebirthConfig.RequiredLevel)
-	setBar(level / RebirthConfig.RequiredLevel, `Level {level} / {RebirthConfig.RequiredLevel}`)
+	local level = math.min(data.BlockLevel, required)
+	setBar(level / required, `Level {level} / {required}`)
 	setBarKind(if ready then "Go" else "Neutral")
 	if not ready then
 		UIKit.SetButton(confirm, "Rebirth!", "Done", false)
@@ -461,7 +462,7 @@ end
 local button = UIKit.MenuButton("Rebirth")
 ClientState.Changed(function(data)
 	refresh()
-	local ready = data.BlockLevel >= RebirthConfig.RequiredLevel
+	local ready = data.BlockLevel >= RebirthConfig.RequiredLevelFor(data.Rebirths)
 	local visual = button:FindFirstChild("Visual")
 	local gradient = visual and visual:FindFirstChildOfClass("UIGradient")
 	if gradient then

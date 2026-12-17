@@ -169,6 +169,10 @@ return function(sources)
 		LayerConfig = { Layers = { {}, {}, {}, {}, {}, {} }, BlockHp = function(level)
 			return level * 1000
 		end },
+		-- (the shots' saves are first runs: no head start, a block's full HP)
+		EconomyRules = { BlockHp = function(data, level)
+			return (level or data.BlockLevel) * 1000
+		end },
 		MonetizationConfig = { GetPass = function(key)
 			return { Key = key }
 		end },

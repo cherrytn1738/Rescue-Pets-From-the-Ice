@@ -25,6 +25,7 @@ local Workspace = game:GetService("Workspace")
 local CreatureConfig = require(ReplicatedStorage.CreatureConfig)
 local MonetizationConfig = require(ReplicatedStorage.MonetizationConfig)
 local BuildingConfig = require(ReplicatedStorage.BuildingConfig)
+local EconomyRules = require(ReplicatedStorage.EconomyRules)
 local LayerConfig = require(ReplicatedStorage.LayerConfig)
 local VideoPaths = require(ReplicatedStorage.VideoPaths)
 local VideoShots = require(ReplicatedStorage.VideoShots)
@@ -209,7 +210,7 @@ end
 local function setHpShare(player: Player, share: number)
 	local data = PlayerData.Edit(player)
 	if data and data.CurrentBlock then
-		data.CurrentBlock.HpLeft = math.max(10, LayerConfig.BlockHp(data.BlockLevel) * share)
+		data.CurrentBlock.HpLeft = math.max(10, EconomyRules.BlockHp(data) * share)
 		IceBlockService.Refresh(player)
 	end
 end

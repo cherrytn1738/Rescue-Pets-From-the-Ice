@@ -44,6 +44,7 @@ local ShopAlertRules = require(ReplicatedStorage.ShopAlertRules)
 local ShowcaseKit = require(ReplicatedStorage.ShowcaseKit)
 local SocialRules = require(ReplicatedStorage.SocialRules)
 local UIKit = require(ReplicatedStorage.UIKit)
+local Banners = require(script.Parent:WaitForChild("Banners"))
 local BlockBar = require(script.Parent:WaitForChild("BlockBar"))
 local ClientState = require(script.Parent:WaitForChild("ClientState"))
 local Effects = require(script.Parent:WaitForChild("Effects"))
@@ -160,9 +161,9 @@ local function windowShown(name: string): boolean
 	local gui = localPlayer.PlayerGui:FindFirstChild(name)
 	return gui ~= nil and gui:IsA("ScreenGui") and gui.Enabled
 end
--- REBIRTH's nudge (ShopAlertRules.StepNudge: the rebirth ready and nothing at all to buy): the tile's outline pulses gold,
--- the bonus a rebirth now would add shows on its top edge ("+1,670%"), and a soft chime plays once a run. Opening Rebirth
--- ends it for the run; something affordable pauses it.
+-- REBIRTH's nudge (ShopAlertRules.StepNudge: the rebirth ready and no "!" on BUILD or UPGRADES): the tile's outline pulses
+-- gold, the bonus a rebirth now would add shows on its top edge ("+1,670%"), and a soft chime plays once a run. Opening
+-- Rebirth ends it for the run; a new "!" on BUILD or UPGRADES pauses it.
 local N = H.Nudge
 local rebirthTile = grid:WaitForChild("RebirthButton")
 local rebirthStroke = rebirthTile:WaitForChild("Visual"):WaitForChild("UIStroke") :: UIStroke
@@ -381,6 +382,27 @@ serverLuckChip.LayoutOrder = 5
 serverLuckChip.Visible = false
 serverLuckChip.Active = false
 serverLuckChip.Selectable = false -- (a label, not a control: the gamepad skips it)
+-- the head start after a rebirth (RebirthConfig.HeadStart, the player attribute HeadStartTo): the ice already beaten
+-- flies by up to that level
+local HEAD_START_COLOUR = Color3.fromRGB(255, 190, 90)
+local headStartChip, setHeadStartChip = ShowcaseKit.Chip(chips, "HeadStartChip", "Rebirth", "", HEAD_START_COLOUR)
+headStartChip.LayoutOrder = 1
+headStartChip.Visible = false
+headStartChip.Active = false
+headStartChip.Selectable = false -- (a label, not a control: the gamepad skips it)
+-- its banners: "HEAD START!" when one begins (a rebirth), "NEW GROUND!" when the player is past it
+local lastHeadStartTo = localPlayer:GetAttribute("HeadStartTo")
+localPlayer:GetAttributeChangedSignal("HeadStartTo"):Connect(function()
+	local headStartTo = localPlayer:GetAttribute("HeadStartTo")
+	if type(headStartTo) == "number" and lastHeadStartTo == nil then
+		Banners.Big("HEAD START!", `Ice you've beaten flies by, up to level {headStartTo}`, HEAD_START_COLOUR, 3, nil,
+			{ Small = true, WaitForWindows = true, ToastText = `Head start: ice you've beaten flies by, up to level {headStartTo}` })
+	elseif headStartTo == nil and type(lastHeadStartTo) == "number" and (localPlayer:GetAttribute("BlockLevel") or 0) == lastHeadStartTo then
+		Banners.Big("NEW GROUND!", `Level {lastHeadStartTo}: ice you've never broken`, Color3.fromRGB(150, 230, 255), 2.6, nil,
+			{ Small = true, WaitForWindows = true, ToastText = `New ground: level {lastHeadStartTo}` })
+	end
+	lastHeadStartTo = headStartTo
+end)
 
 -- The final blow's prompt: over your block while it waits for your own hit
 local TAP_COLOUR = Color3.fromRGB(255, 244, 170)
@@ -687,6 +709,11 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	chips.Position = UDim2.new(0.5, 0, 0, barBottom)
 	chips.Visible = not windowOpen
+	local headStartTo = localPlayer:GetAttribute("HeadStartTo")
+	headStartChip.Visible = type(headStartTo) == "number"
+	if headStartChip.Visible then
+		setHeadStartChip(`HEAD START  to level {headStartTo}`)
+	end
 	cometPowerChip.Visible = powerLeft > 0 and not showBar
 	if cometPowerChip.Visible then
 		setCometPowerChip(`COMET POWER x{localPlayer:GetAttribute("CometPowerMultiplier") or 2}  {clock(powerLeft)}`)
@@ -720,12 +747,25 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 
 	-- REBIRTH's "!"
-	local aim = data and RebirthConfig.Goal(data.BlockLevel or localPlayer:GetAttribute("BlockLevel") or 1, data.CrystalsThisRun)
+	local aim = data and RebirthConfig.Goal(data.BlockLevel or localPlayer:GetAttribute("BlockLevel") or 1, data.CrystalsThisRun, data.Rebirths)
 	local ready = aim ~= nil and aim.Ready
+	-- BUILD's and UPGRADES' "!" (first: the nudge waits while one shows)
+	local newWaiting = false
+	for _, entry in shopAlerts do
+		if windowShown(entry.window) then
+			ShopAlertRules.See(entry.keys, entry.seen)
+		end
+		local show = ClientState.TutorialDone() and ShopAlertRules.Fresh(entry.keys, entry.seen)
+		entry.alert.Visible = show
+		if show then
+			newWaiting = true
+			ShowcaseKit.BobAlert(entry.alert, 0.9)
+		end
+	end
 	-- REBIRTH's nudge (it takes the "!"'s place: the gain shows along the tile's top edge)
 	local nudging, chime = false, false
 	if ClientState.TutorialDone() then
-		nudging, chime = ShopAlertRules.StepNudge(nudgeState, data, ready, windowShown("RebirthWindow"))
+		nudging, chime = ShopAlertRules.StepNudge(nudgeState, data, ready, windowShown("RebirthWindow"), newWaiting)
 	end
 	if chime then
 		Audio.Play("RebirthNudge")
@@ -734,17 +774,6 @@ RunService.RenderStepped:Connect(function(dt)
 	rebirthAlert.Visible = ready and not nudging
 	if rebirthAlert.Visible then
 		ShowcaseKit.BobAlert(rebirthAlert, 0)
-	end
-	-- BUILD's and UPGRADES' "!"
-	for _, entry in shopAlerts do
-		if windowShown(entry.window) then
-			ShopAlertRules.See(entry.keys, entry.seen)
-		end
-		local show = ClientState.TutorialDone() and ShopAlertRules.Fresh(entry.keys, entry.seen)
-		entry.alert.Visible = show
-		if show then
-			ShowcaseKit.BobAlert(entry.alert, 0.9)
-		end
 	end
 	-- PETS' "!": the inventory nearly full (amber), or over the limit (red); else a Golden combine ready (gold)
 	local petsLook = if petCount > CreatureConfig.Pets.InventorySize then "Red"

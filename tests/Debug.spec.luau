@@ -272,7 +272,9 @@ return function(sources)
 		AnalyticsConfig = { Onboarding = {} },
 		BuildingConfig = { Buildings = { { Id = "HeatLamp", Name = "Heat Lamp" } } },
 		AudioConfig = { Sfx = { Tap = {}, Shatter = {} }, Ui = { Click = {} } },
-		EconomyRules = {},
+		EconomyRules = { BlockHp = function(data, level) -- (no head start in these saves: the level's full HP)
+			return (level or data.BlockLevel) * 100
+		end },
 		DailyRules = { Today = function()
 			return 20000
 		end },

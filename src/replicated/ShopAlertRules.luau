@@ -15,18 +15,18 @@ stays quiet).
   ShopAlertRules.Fresh(keys, seen) -> boolean            a key not yet seen
   ShopAlertRules.See(keys, seen)                         adds every key to seen
 
-The rebirth nudge (REBIRTH pulses with the gain, a soft chime once): the rebirth is ready and nothing at all is
-affordable, in either window (not even another copy of a building).
-  ShopAlertRules.AnythingAffordable(data) -> boolean     any building copy or unlocked upgrade the crystals pay for
-  ShopAlertRules.Nudge(data, ready) -> boolean           ready and nothing affordable
+The rebirth nudge (REBIRTH pulses with the gain, a soft chime once): the rebirth is ready and nothing new is waiting
+behind BUILD's or UPGRADES' "!" (more copies of a building don't count: since the fast rebirth, 2026-12-16, a first run
+is about 10 minutes, and its player can nearly always afford another copy, so "nothing at all affordable" came too late).
+  ShopAlertRules.Nudge(ready, newWaiting) -> boolean     ready and no "!" on BUILD or UPGRADES
   ShopAlertRules.RebirthGain(data) -> number?            the crystal bonus a rebirth now would add, as a share
                                                          (0.35 = +35%): the Frost Cores it gives x RebirthConfig's
                                                          bonus per core; nil when it gives none
   ShopAlertRules.GainText(gain) -> string                "+35%", "+1,670%", "+12.5K%" (the tile's top edge)
-  ShopAlertRules.StepNudge(state, data, ready, rebirthOpen) -> (show, chime)
+  ShopAlertRules.StepNudge(state, data, ready, rebirthOpen, newWaiting) -> (show, chime)
       once a frame: state is the caller's own table ({} to start). The nudge shows while Nudge says so, until the
-      Rebirth window is opened while it's ready (then not again this run); something affordable pauses it. The chime
-      plays once a run: the first frame it shows. A new run (Rebirths changed) starts over.
+      Rebirth window is opened while it's ready (then not again this run); a new "!" on BUILD or UPGRADES pauses it. The
+      chime plays once a run: the first frame it shows. A new run (Rebirths changed) starts over.
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -95,21 +95,8 @@ function ShopAlertRules.See(keys, seen)
 	end
 end
 
-function ShopAlertRules.AnythingAffordable(data): boolean
-	if type(data) ~= "table" then
-		return false
-	end
-	local crystals = crystalsOf(data)
-	for _, building in BuildingConfig.Buildings do
-		if BuildingConfig.Cost(building, (data.Buildings or {})[building.Id] or 0) <= crystals then
-			return true
-		end
-	end
-	return next(ShopAlertRules.Keys(data, "Upgrades")) ~= nil
-end
-
-function ShopAlertRules.Nudge(data, ready: boolean): boolean
-	return ready == true and not ShopAlertRules.AnythingAffordable(data)
+function ShopAlertRules.Nudge(ready: boolean, newWaiting: boolean?): boolean
+	return ready == true and not newWaiting
 end
 
 function ShopAlertRules.RebirthGain(data): number?
@@ -139,7 +126,7 @@ function ShopAlertRules.GainText(gain: number): string
 	return "+" .. (if percent < 10_000 then commas(percent) else NumberFormat.Short(percent)) .. "%"
 end
 
-function ShopAlertRules.StepNudge(state, data, ready: boolean, rebirthOpen: boolean): (boolean, boolean)
+function ShopAlertRules.StepNudge(state, data, ready: boolean, rebirthOpen: boolean, newWaiting: boolean?): (boolean, boolean)
 	local run = if type(data) == "table" then tonumber(data.Rebirths) or 0 else 0
 	if state.run ~= run then
 		state.run, state.dismissed, state.chimed = run, false, false
@@ -150,7 +137,7 @@ function ShopAlertRules.StepNudge(state, data, ready: boolean, rebirthOpen: bool
 		end
 		return false, false
 	end
-	if state.dismissed or not ShopAlertRules.Nudge(data, ready) then
+	if state.dismissed or not ShopAlertRules.Nudge(ready, newWaiting) then
 		return false, false
 	end
 	local chime = not state.chimed

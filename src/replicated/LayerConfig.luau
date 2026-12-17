@@ -17,8 +17,8 @@ LayerConfig: the glacier's ice layers and the ice block (docs/GAME_DESIGN.md, "G
    level 21, down): each one without a creature of that rarity or rarer counts one (the save's Pity), and any of that
    rarity or rarer resets it. Once the limit less one have been counted, the next block from the ice there is that
    rarity or rarer (BlockRules.PityDue, IceBlockService), so one always comes within the limit's counted rescues. The
-   limit is FirstRunAfter until the book has a creature of that rarity or rarer (the first run's guaranteed Epic),
-   then After.
+   limit is FirstRunAfter until the book has a creature of that rarity or rarer (the guaranteed first Epic, in
+   whichever run first reaches level 21), then After.
  * The tests in tests/LayerConfig.spec.luau check these tables against the design doc.
 ]]
 local LayerConfig = {}

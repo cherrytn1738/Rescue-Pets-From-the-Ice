@@ -384,7 +384,7 @@ local ACTIONS = {
 			if not data.CurrentBlock then
 				fail(`{target.Name} has no block on the mound right now (it's on its sled); try again in a moment`)
 			end
-			data.CurrentBlock.HpLeft = math.max(1, LayerConfig.BlockHp(data.BlockLevel) * args.Percent / 100)
+			data.CurrentBlock.HpLeft = math.max(1, EconomyRules.BlockHp(data) * args.Percent / 100)
 			return `{target.Name}'s block has {args.Percent}% of its HP left`
 		end,
 	},
@@ -486,10 +486,10 @@ local ACTIONS = {
 	},
 	{
 		-- (a real rebirth through RebirthService: the Frost Cores, the reset, the new rank's reward and the moment)
-		Id = "RebirthNow", Group = "Ice block", Label = "Rebirth now, for real (the level set to 31 first): the rank's reward and moment",
+		Id = "RebirthNow", Group = "Ice block", Label = "Rebirth now, for real (the level set to this rebirth's level first): the rank's reward and moment",
 		Run = function(target)
 			local data = dataOf(target)
-			data.BlockLevel = math.max(data.BlockLevel, RebirthConfig.RequiredLevel)
+			data.BlockLevel = math.max(data.BlockLevel, RebirthConfig.RequiredLevelFor(data.Rebirths))
 			local reply = RebirthService.Handle(target, "Rebirth")
 			if not reply.ok then
 				fail(tostring(reply.message))

@@ -2,9 +2,10 @@
 RebirthConfig: rebirths, Frost Cores and rebirth ranks (docs/GAME_DESIGN.md, "Rebirth" and "Pets").
 Starting values for the economy simulation.
 
- * A rebirth needs block level RequiredLevel (Layer 4, Crystal Ice). It resets the run and grants
-   Frost Cores = floor(cube root(crystals earned this run / CrystalsPerCoreUnit)); each Frost Core adds
-   FrostCoreBonus (+5%) crystals forever.
+ * A rebirth needs a block level that grows with every rebirth (RequiredLevelFor: RequiredLevels for the first ones,
+   then LaterLevels more each), so the first comes about 10 minutes into the game and each run after it is longer.
+   It resets the run and grants Frost Cores = CoresPerRebirth + floor(cube root(crystals earned this run /
+   CrystalsPerCoreUnit)); each Frost Core adds FrostCoreBonus (+5%) crystals forever.
  * Ranks[n]: Rank (the rebirth count that reaches it), Title, Colour (name tag and plot border),
    PetSlot (the equip slot it opens), OpensLayer (the LayerConfig layer it opens; Layer 7 comes in an
    update and isn't in LayerConfig yet), MythicBlocks (free Mythic Blocks: they wait in the save's MythicBlocks
@@ -14,9 +15,34 @@ Starting values for the economy simulation.
 ]]
 local RebirthConfig = {}
 
-RebirthConfig.RequiredLevel = 31
+-- The level each rebirth needs (docs/GAME_DESIGN.md, "Rebirth"): RequiredLevels[n] for the nth rebirth, then LaterLevels
+-- more for each rebirth after the list. Set with the economy sim (tools/rebirth_pacing.py; 4 taps a second, the head
+-- start below included): the first rebirth ready about 10 minutes into the game, run 2 about 15 minutes (it frees the
+-- level 26 block, the 6th counted from Ancient Ice: the first Epic's latest), run 3 about 26, run 4 about 28 (the Frozen
+-- Core, level 51, about an hour in), runs 5-12 about 30-60 minutes (+3 levels to 76, then +2: past about level 75
+-- the ice outgrows the Frost Cores, so a bigger step stalls).
+RebirthConfig.RequiredLevels = { 19, 32, 44, 59, 70, 73, 76 }
+RebirthConfig.LaterLevels = 2
 RebirthConfig.FrostCoreBonus = 0.05
 RebirthConfig.CrystalsPerCoreUnit = 1_000_000
+-- Every rebirth gives this many Frost Cores on top of the cube root: a 10-minute first run earns about a million
+-- crystals (no core by the cube root alone), so the flat part keeps the first rebirth a felt boost: 6 cores, +30%
+-- crystals, as the 36-minute first run's cube root gave before.
+RebirthConfig.CoresPerRebirth = 6
+
+-- The head start (docs/GAME_DESIGN.md, "Rebirth"): after a rebirth, every block below the level the last rebirth
+-- needed is ice the player has already beaten. It has a share of its level's HP (HpShare[rank], the last share for
+-- every rank after the list) but pays a whole block's crystals (the damage it takes, up to its HP, divided by the
+-- share: EconomyRules.CrystalDamage), and the next one slides in within SledSeconds. The run's odds, creatures, pity
+-- and guarantees are untouched: only the HP, the crystals per hit and the sled change. Set with the economy sim
+-- (tools/rebirth_pacing.py) and a scripted play-through: a twentieth of the HP for ranks 1-4, less as the runs get
+-- deeper (rank 5 on: 70 levels and more to cross). The sim's player (it re-buys at once and never pauses) is back on
+-- new ground about 40 seconds into run 2; a cautious player who shops one copy at a time and stops tapping while in
+-- the shop took about 3 minutes in Studio. (A quarter of the HP was 1.8 and 5.9 minutes: too slow for a real player.)
+RebirthConfig.HeadStart = {
+	HpShare = { 0.05, 0.05, 0.05, 0.05, 0.02, 0.02, 0.01, 0.01, 0.005 },
+	SledSeconds = 1,
+}
 
 RebirthConfig.Ranks = {
 	{ Rank = 1, Title = "Ice Breaker", Colour = "Light blue" },
@@ -50,8 +76,43 @@ RebirthConfig.ResetOnRebirth = { "Crystals", "CrystalsThisRun", "BlockLevel", "C
 RebirthConfig.KeptOnRebirth = { "CrystalsAllTime", "Pets", "Equipped", "BookSeen", "FrostCores", "Rebirths", "MaxLayerOpened", "CreaturesRescued", "Pity", "LuckPotion", "VariantsSeen", "BookTitles",
 	"ExclusiveTools", "EquippedExclusive", "Daily", "Referrals", "ReferredBy" }
 
--- Frost Cores earned for a run: floor(cube root(crystalsThisRun / 1,000,000)), exact for whole cubes.
+-- The level the next rebirth needs, for a player with this many rebirths.
+function RebirthConfig.RequiredLevelFor(rebirths: number): number
+	local list = RebirthConfig.RequiredLevels
+	local nth = math.max(0, math.floor(tonumber(rebirths) or 0)) + 1
+	if nth <= #list then
+		return list[nth]
+	end
+	return list[#list] + (nth - #list) * RebirthConfig.LaterLevels
+end
+
+-- The head start's end for a player with this many rebirths: the level the last rebirth needed (blocks below it are
+-- the head start's), or 1 before the first rebirth (none).
+function RebirthConfig.HeadStartTo(rebirths: number): number
+	local done = math.max(0, math.floor(tonumber(rebirths) or 0))
+	if done < 1 then
+		return 1
+	end
+	return RebirthConfig.RequiredLevelFor(done - 1)
+end
+
+-- The head start's share of a block's HP for a player with this many rebirths (1 = rank 1; none before: 1).
+function RebirthConfig.HeadStartShare(rebirths: number): number
+	local done = math.max(0, math.floor(tonumber(rebirths) or 0))
+	local shares = RebirthConfig.HeadStart.HpShare
+	if done < 1 then
+		return 1
+	end
+	return shares[math.min(done, #shares)]
+end
+
+-- Frost Cores earned for a run: CoresPerRebirth + floor(cube root(crystalsThisRun / 1,000,000)), exact for whole cubes.
 function RebirthConfig.FrostCoresFor(crystalsThisRun: number): number
+	return RebirthConfig.CoresPerRebirth + RebirthConfig.CubeCoresFor(crystalsThisRun)
+end
+
+-- The cube-root part alone: floor(cube root(crystalsThisRun / 1,000,000)).
+function RebirthConfig.CubeCoresFor(crystalsThisRun: number): number
 	if type(crystalsThisRun) ~= "number" or crystalsThisRun ~= crystalsThisRun then
 		return 0
 	end
@@ -72,14 +133,16 @@ function RebirthConfig.FrostCoresFor(crystalsThisRun: number): number
 end
 
 -- The rebirth goal (docs/GAME_DESIGN.md, "Rebirth"; the HUD's "!" bubble on REBIRTH when Ready): nil for a level
--- that isn't a number; otherwise { Ready, LevelsLeft, Cores } (the Frost Cores a rebirth would give now).
-function RebirthConfig.Goal(level: number, crystalsThisRun: number)
+-- that isn't a number; otherwise { Ready, LevelsLeft, Cores } (the Frost Cores a rebirth would give now), for a player
+-- with this many rebirths (none: the first).
+function RebirthConfig.Goal(level: number, crystalsThisRun: number, rebirths: number?)
 	if type(level) ~= "number" then
 		return nil
 	end
+	local required = RebirthConfig.RequiredLevelFor(rebirths or 0)
 	return {
-		Ready = level >= RebirthConfig.RequiredLevel,
-		LevelsLeft = math.max(0, RebirthConfig.RequiredLevel - level),
+		Ready = level >= required,
+		LevelsLeft = math.max(0, required - level),
 		Cores = RebirthConfig.FrostCoresFor(crystalsThisRun or 0),
 	}
 end

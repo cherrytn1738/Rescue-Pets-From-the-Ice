@@ -8,6 +8,7 @@ without touching any real store. Used by tests/PlayerData.spec.luau (copied from
   -- give the code under test fake.service as its DataStoreService, then:
   fake.saved.IcePets_PlayerData.Player_1 -- inspect (or seed) a stored record
   fake.outage.Player_1 = true          -- every request for that key errors
+  fake.outage.Player_1 = "message"     -- ...with that error message
   fake.loseResponse.Player_1 = true    -- the NEXT write commits, then errors (a lost response)
   fake.calls["IcePets_PlayerData/Player_1"] -- how many UpdateAsync calls were made
   fake.opened.IcePets_PlayerData   -- true once that store name was opened
@@ -38,7 +39,8 @@ function FakeDataStore.new()
   function store:UpdateAsync(key, transform)
    local id = name .. "/" .. key
    fake.calls[id] = (fake.calls[id] or 0) + 1
-   if fake.outage[key] then error("simulated DataStore outage") end
+   local outage = fake.outage[key]
+   if outage then error(if type(outage) == "string" then outage else "simulated DataStore outage") end
    local value = transform(copy(data[key]), nil)
    if value == nil then return nil end -- the transform cancelled: nothing is written
    data[key] = copy(value)

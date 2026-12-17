@@ -17,7 +17,8 @@ shared by the server (IceBlockService), the client's ice look and the specs.
   PityCounts(layerNumber)          whether a rescue on this layer counts for the pity: its pool has the pity's rarity
                                    (Ancient Ice, level 21, and deeper).
   PityLimit(bookSeen)              the pity's limit: FirstRunAfter until the book has a creature of the pity's rarity
-                                   or rarer (the first run's guaranteed Epic; holiday creatures count, as they reset the
+                                   or rarer (the guaranteed first Epic, in whichever run first reaches level 21 (run 2
+                                   at the normal pace); holiday creatures count, as they reset the
                                    count too), then After. It only changes at a rescue that resets the count, so a
                                    shown count stays true (nothing but a rescue adds such a creature to the book: the
                                    advent calendar's pet is a Rare; the debug menu's Give excepted).

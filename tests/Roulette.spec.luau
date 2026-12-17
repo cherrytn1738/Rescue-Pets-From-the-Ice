@@ -131,6 +131,11 @@ return function(sources)
 	check(R.IsFull({ Rarity = "Legendary", OneIn = 5, SinceLast = 1 }), "a Legendary at 1 in 5, 1 s after a full one: full")
 	check(R.IsFull({ Rarity = "Mythic", Reduced = true, OneIn = 2, SinceLast = 0 }), "a Mythic with reduced effects: still full")
 	check(not R.IsFull({ Rarity = "Epic", OneIn = 5, SinceLast = 1 }), "an Epic keeps the normal rule")
+	-- a rebirth's head start: ice already beaten flies by, so its 20 s rule doesn't stop it for a full reveal...
+	check(not R.IsFull({ HeadStart = true, OneIn = 3, SinceLast = 25 }) and not R.IsFull({ HeadStart = true, OneIn = 3, SinceLast = nil }), "a head start's common result: quick, however long since the last full one")
+	-- ...but anything new or rare still gets one
+	check(R.IsFull({ HeadStart = true, First = true, OneIn = 2, SinceLast = 1 }) and R.IsFull({ HeadStart = true, OneIn = 100, SinceLast = 1 })
+		and R.IsFull({ HeadStart = true, Rarity = "Legendary", OneIn = 5, SinceLast = 1 }), "a head start's new creature, 1 in 100 or grand reveal: still full")
 	check(Config.Full.OneInAtLeast == 100 and Config.Full.CooldownSeconds == 20, "the rule's numbers")
 
 	-- Steps, gaps and timings ------------------------------------------------------------------------------------------------

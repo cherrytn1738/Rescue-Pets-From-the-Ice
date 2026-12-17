@@ -53,7 +53,7 @@ return function(sources)
 
 	local function save(overrides)
 		local data = {
-			Crystals = 1234, CrystalsThisRun = 8_000_000, CrystalsAllTime = 9e9, BlockLevel = 31,
+			Crystals = 1234, CrystalsThisRun = 8_000_000, CrystalsAllTime = 9e9, BlockLevel = 200, -- (deep enough for any rebirth)
 			CurrentBlock = { CreatureId = "SnowBunny", HpLeft = 5 }, Buildings = { IcePickPost = 40 }, Upgrades = { "IcePick2" },
 			Pets = { { Uid = "a", CreatureId = "SnowBunny", Golden = false } }, Equipped = { "a" }, BookSeen = { SnowBunny = 3 },
 			BookGolden = {}, FrostCores = 1, Rebirths = 0, MaxLayerOpened = 5, CreaturesRescued = 3, TutorialStep = 1,
@@ -68,27 +68,37 @@ return function(sources)
 	local Rebirth = loadServer("RebirthService", {
 		Analytics = {}, IceBlockService = {}, PetService = {}, PlayerData = {}, PlotService = {},
 	})
-	local data = save({ BlockLevel = 30 })
+	local first = RebirthConfig.RequiredLevelFor(0)
+	local data = save({ BlockLevel = first - 1 })
 	local cores, reason = Rebirth.Apply(data)
-	check(cores == nil and string.find(reason, "31", 1, true), "a rebirth needs level 31 (Layer 4)")
+	check(cores == nil and reason == `Reach level {first} (Blue Ice) to rebirth.`, "the first rebirth needs level 19 (Blue Ice)")
 	check(data.Crystals == 1234 and data.Buildings.IcePickPost == 40, "...and a refused rebirth changes nothing")
+	local second = RebirthConfig.RequiredLevelFor(1)
+	data = save({ Rebirths = 1, BlockLevel = second - 1 })
+	cores, reason = Rebirth.Apply(data)
+	check(cores == nil and reason == `Reach level {second} (Crystal Ice) to rebirth.` and data.Rebirths == 1, "the second needs level 32 (Crystal Ice)")
+	data = save({ Rebirths = 1, BlockLevel = second })
+	check(Rebirth.Apply(data) ~= nil and data.Rebirths == 2, "...and goes at level 32")
+	data = save({ Rebirths = 3, BlockLevel = RebirthConfig.RequiredLevelFor(3) - 1, MaxLayerOpened = 6 })
+	cores, reason = Rebirth.Apply(data)
+	check(cores == nil and reason == `Reach level {RebirthConfig.RequiredLevelFor(3)} (Frozen Core) to rebirth.`, "the fourth needs level 59, in the Frozen Core")
 	data = save()
 	cores = Rebirth.Apply(data)
-	check(cores == 2, "8M crystals this run earn floor(cube root(8)) = 2 Frost Cores")
+	check(cores == RebirthConfig.CoresPerRebirth + 2, "8M crystals this run earn 6 + floor(cube root(8)) = 8 Frost Cores")
 	check(data.Crystals == 0 and data.CrystalsThisRun == 0 and data.BlockLevel == 1 and data.CurrentBlock == nil, "crystals, this run's total, the level and the block reset")
 	check(next(data.Buildings) == nil and #data.Upgrades == 0, "buildings and upgrades reset")
 	check(#data.Pets == 1 and data.Equipped[1] == "a" and data.BookSeen.SnowBunny == 3 and data.CrystalsAllTime == 9e9, "pets, the book and the all-time total are kept")
-	check(data.FrostCores == 3 and data.Rebirths == 1, "Frost Cores add up; the rebirth counts")
+	check(data.FrostCores == 1 + RebirthConfig.CoresPerRebirth + 2 and data.Rebirths == 1, "Frost Cores add up; the rebirth counts")
 	data = save({ CurrentBlock = { CreatureId = "AuroraFox", HpLeft = 5e9, Mythic = true } })
 	Rebirth.Apply(data)
 	check(data.CurrentBlock and data.CurrentBlock.CreatureId == "AuroraFox" and data.CurrentBlock.Mythic == true
-		and data.CurrentBlock.HpLeft == LayerConfig.BlockHp(1) and data.BlockLevel == 1,
-		"a Mythic Block bought with Robux and still on the mound stays through a rebirth: the same creature, at level 1's HP")
+		and data.CurrentBlock.HpLeft == LayerConfig.BlockHp(1) * RebirthConfig.HeadStartShare(1) and data.BlockLevel == 1,
+		"a Mythic Block bought with Robux and still on the mound stays through a rebirth: the same creature, at level 1's head-start HP")
 	data = save({ CurrentBlock = { CreatureId = "AuroraFox", HpLeft = 5e9 } })
 	Rebirth.Apply(data)
 	check(data.CurrentBlock == nil, "...an ordinary block is rolled again")
 	data = save({ Rebirths = 2, CrystalsThisRun = 0 })
-	check(Rebirth.Apply(data) == 0 and data.Rebirths == 3, "a rebirth worth 0 cores is allowed (the screen warns)")
+	check(Rebirth.Apply(data) == RebirthConfig.CoresPerRebirth and data.Rebirths == 3, "a rebirth with no crystals this run still gives the 6 flat Frost Cores")
 	check(data.MaxLayerOpened == 6, "rebirth 3 (Glacier Diver) opens Layer 6, Frozen Core")
 	data = save({ Rebirths = 9, MaxLayerOpened = 6 })
 	Rebirth.Apply(data)
