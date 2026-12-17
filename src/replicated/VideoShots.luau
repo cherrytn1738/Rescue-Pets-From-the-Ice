@@ -13,8 +13,10 @@ finds it to line the sound log up with the picture, and never uses those frames)
                                  at the ring round the ice, facing it; "Away": out of the picture; "Walk": walking From
                                  -> To across the plaza), Creature/Variant (the block), Await (the block waits for the
                                  final tap), Cracks ({ t, HP share }), Taps (times), Steps ({ t, owned } for Building),
-                                 ...
-  VideoShots.Camera(n, t, at) -> (position, lookAt)   the scripted camera, or nil for "the game's own" (shot 6)
+                                 Attacks ({ t, building id }: that building's next attack starts then, as the Swing Lab's
+                                 "now" button does), GameCamera (the game's own camera), Reveal ("Quick" or "Full": the
+                                 reveal forced to that version), ...
+  VideoShots.Camera(n, t, at) -> (position, lookAt)   the scripted camera, or nil for "the game's own" (shots 3, 6, ...)
       at: { Block = the block's centre and BlockSize its size, both in plot space (x, z from the ice's centre, +Z toward
       the plaza, y from the ground), Pads = { [building id] = its pad's centre in plot space }, Walker = the walking
       character's position (world, shot 7), Heading = its walking direction (world), Strike = the held tool's strike
@@ -65,24 +67,35 @@ VideoShots.Shots = {
 		Cuts = { 1.85, 4.0 },
 	},
 	{
-		Id = "Rescue", Label = "3 A first rescue: a Common's quick reveal, the pet joins the group",
-		Seconds = 3.8, Look = "Day", Hud = "Game", Fov = 62, Character = "Ring",
-		Creature = "SnowBunny", Variant = "Normal", Await = true, Reveal = "Quick", SmallPets = 2,
+		-- (v4: the full roulette, every step's title under its "1 in X", the ladder's climb; the game's own camera, so the
+		-- reveal's push-in is the game's)
+		Id = "Rescue", Label = "3 A rescue: the final tap on a Snow Bunny, its full roulette with every step's title, the ladder's climb",
+		Seconds = 8.0, Look = "Day", Hud = "Game", Fov = 62, Character = "Ring", GameCamera = true,
+		Creature = "SnowBunny", Variant = "Normal", Await = true, Reveal = "Full", SmallPets = 2,
 		Taps = { 0.25 },
 	},
 	{
-		Id = "Build", Label = "4 Build and evolve: an Ice Pick Post rises, then Workshop, Frost-tech, Enchanted (orbit)",
-		Seconds = 3.6, Look = "PinkDusk", Hud = "Hide", Fov = 62, Character = "Away", AwayAt = Vector3.new(-34, 0, -26),
-		Building = "IcePickPost", Steps = { { 0.1, 1 }, { 0.85, 10 }, { 1.6, 25 }, { 2.35, 50 } },
+		-- (v4: the post pecks the ice at every tier: each evolution's peck is cued by the shot (Attacks: the attack starts
+		-- then, as the Swing Lab's "now" button does), the peck itself the game's own; the camera beside the line from the
+		-- pad to the block, both in the picture)
+		Id = "Build", Label = "4 Build and evolve: an Ice Pick Post rises and pecks the ice, then evolves three times, pecking at each",
+		Seconds = 4.6, Look = "PinkDusk", Hud = "Hide", Fov = 45, Character = "Away", AwayAt = Vector3.new(-34, 0, -26),
+		Creature = "GlacierOtter", Variant = "Normal", HpShare = 0.85, Wanderers = false,
+		Building = "IcePickPost", Steps = { { 0.1, 1 }, { 1.25, 10 }, { 2.35, 25 }, { 3.45, 50 } },
+		Attacks = { { 0.7, "IcePickPost" }, { 1.6, "IcePickPost" }, { 2.7, "IcePickPost" }, { 3.8, "IcePickPost" } },
 	},
 	{
-		Id = "DarkTower", Label = "5 The dark tower: the Sun Mirror Tower rises as the Eclipse Tower (low angle, tilting up)",
-		Seconds = 4.8, Look = "PinkDusk", Hud = "Moments", Fov = 72, Character = "Away", AwayAt = Vector3.new(-34, 0, 24),
+		-- (v4: by day, so the rise reads (v2's pink dusk went nearly black under the rise's darkening); the camera with the
+		-- sun behind it; after the eruption the tower's first sunbeam burns the ice, cued as in shot 4)
+		Id = "DarkTower", Label = "5 The dark tower: the Sun Mirror Tower rises as the Eclipse Tower by day, then its beam burns the ice",
+		Seconds = 6.0, Look = "Day", Hud = "Moments", Fov = 70, Character = "Away", AwayAt = Vector3.new(-34, 0, 24),
+		Creature = "GlacierOtter", Variant = "Normal", HpShare = 0.8,
 		Building = "SunMirrorTower", Others = 50, Steps = { { 0, 100 } }, Wanderers = false,
+		Attacks = { { 3.2, "SunMirrorTower" } },
 	},
 	{
 		Id = "Roulette", Label = "6 The roulette: a real rescue of an Aurora Glacier Titan (the game's own reveal camera)",
-		Seconds = 16.5, Look = "PinkDusk", Hud = "Game", Fov = 70, Character = "Ring",
+		Seconds = 17.0, Look = "PinkDusk", Hud = "Game", Fov = 70, Character = "Ring",
 		Creature = "SpiritWhale", Variant = "Aurora", Await = true, Taps = { 0.3 }, Wanderers = false,
 	},
 	{
@@ -101,7 +114,7 @@ VideoShots.Shots = {
 	-- edit). Hud "Reveal": only the roulette reveal's overlay; "Window": only the screen named by Window.
 	{
 		Id = "TikTokPull", Label = "9 TikTok 1: a real rescue of a held Aurora Glacier Titan with a random title (the game's own reveal camera)",
-		Seconds = 16.5, Look = "PinkDusk", Hud = "Reveal", Fov = 70, Character = "Ring", Frame = "Portrait", GameCamera = true,
+		Seconds = 17.0, Look = "PinkDusk", Hud = "Reveal", Fov = 70, Character = "Ring", Frame = "Portrait", GameCamera = true,
 		Creature = "SpiritWhale", Variant = "Aurora", Await = true, Taps = { 0.3 }, Wanderers = false,
 	},
 	{
@@ -122,7 +135,7 @@ VideoShots.Shots = {
 		State = "60", Reveal = "Quick", Taps = { 1.0, 1.25, 1.5, 1.75, 2.0, 2.25 },
 	},
 	{
-		Id = "TikTokAfter", Label = "13 TikTok 3: the same plot at hour 2 (the economy sim's save, 4 taps a second)",
+		Id = "TikTokAfter", Label = "13 TikTok 3: the same plot at hour 2 (the economy sim's save, 4 taps a second: three dark towers)",
 		Seconds = 5.0, Look = "PinkDusk", Hud = "Hide", Fov = 72, Character = "Ring", Frame = "Portrait",
 		State = "7200", Reveal = "Quick", Taps = { 1.0, 1.25, 1.5, 1.75, 2.0, 2.25 },
 	},
@@ -147,6 +160,20 @@ end
 function VideoShots.RingSpot(blockSize: Vector3, strike: number?): Vector3
 	return Vector3.new(0, 0, blockSize.Z / 2 + (strike or 5.7))
 end
+
+-- Shot 4's angles, one per evolution, in studs from the pad: { along the pad->block line (negative: behind the pad),
+-- out to its side (towards the plot's middle), up, where it looks (share of the way from the pad to the block), the
+-- aim's height }: behind the post and to its side, the post in front on the left, the face it pecks beyond it
+VideoShots.BuildAngles = {
+	{ -9, 13, 6, 0.42, 4 },
+	{ -12, 15, 8, 0.4, 5 },
+	{ -13, 17, 10, 0.42, 5.5 },
+	{ -17, 15, 12, 0.4, 6.5 },
+}
+-- Shot 5's camera: a wide view of the whole tower from its sunny side (the sun's direction turned Turn degrees, so the
+-- block shows beside the tower), Distance studs out and Up studs high, aimed Aim studs up the tower; it pushes in Push
+-- studs over the shot
+VideoShots.TowerCamera = { Turn = 50, Distance = 54, Up = 9, Aim = 34, Push = 4 }
 
 -- Smooth start and stop over [from, to] (0 before, 1 after).
 function VideoShots.Ease(t: number, from: number, to: number): number
@@ -188,36 +215,37 @@ function VideoShots.Camera(n: number, t: number, at): (Vector3?, Vector3?)
 		end
 		return Vector3.new(8.8 - drift * 0.3, floor + 4.4, ring.Z + 1.8), Vector3.new(-0.4, floor + 3.8, face + 0.9)
 	elseif n == 3 then
-		-- the block, you and your pets from the front right, easing a little closer
-		local e = VideoShots.Ease(t, -VideoShots.Handle, shot.Seconds + VideoShots.Tail)
-		local floor = block.Y - size.Y / 2
-		local position = Vector3.new(19, floor + 8.5, ring.Z + 12):Lerp(Vector3.new(16.5, floor + 7.8, ring.Z + 10.5), e)
-		return position, Vector3.new(-3, floor + 4.6, ring.Z - 6.5)
+		return nil, nil -- (v4: the game's own camera, so the full reveal's push-in is the game's)
 	elseif n == 4 then
-		-- round the pad, a hard cut to a new angle at each evolution
+		-- behind the post and to its side, the face it pecks beyond it (VideoShots.BuildAngles); a cut to a new
+		-- angle at each evolution, each drifting slowly along the line
 		local pad = at.Pads[shot.Building]
 		local cuts = {}
 		for i = 2, #shot.Steps do
 			cuts[i - 1] = shot.Steps[i][1]
 		end
 		local index, start = segment(t, cuts)
-		local toIce = Vector3.new(-pad.X, 0, -pad.Z).Unit
-		local base = math.atan2(toIce.Z, toIce.X)
-		-- (every angle on the ice's side of the pad, inside the plot: the gate and walls are behind the station)
-		local offsets = { -0.7, 0.45, -0.25, 0.75 }
-		local angle = base + offsets[math.min(index, #offsets)] + math.max(0, t - math.max(start, -VideoShots.Handle)) * 0.2
-		local radius = 16 + (index - 1) * 1.2
-		local height = 5 + (index - 1) * 1.3
-		return pad + Vector3.new(math.cos(angle) * radius, height, math.sin(angle) * radius), pad + Vector3.new(0, 4 + (index - 1) * 1.4, 0)
+		local drift = math.max(0, t - math.max(start, -VideoShots.Handle))
+		local line = Vector3.new(block.X - pad.X, 0, block.Z - pad.Z)
+		local length = line.Magnitude
+		local along = line.Unit
+		local side = along:Cross(Vector3.yAxis) -- (for the front-right pad: towards the empty pads, inside the plot)
+		local a = VideoShots.BuildAngles[math.min(index, #VideoShots.BuildAngles)]
+		local position = pad + along * (a[1] + drift * 0.6) + side * a[2] + Vector3.new(0, a[3], 0)
+		return position, pad + along * (length * a[4]) + Vector3.new(0, a[5], 0)
 	elseif n == 5 then
-		-- low by the tower's foot, tilting up its whole height as it erupts
+		-- by day, from the tower's sunny side (v2's angle at dusk looked into the sun: a black tower on a bright sky): the
+		-- whole tower, the block beside it for the sunbeam (at.Sun: the sun's direction in plot space)
 		local pad = at.Pads[shot.Building]
-		local toIce = Vector3.new(-pad.X, 0, -pad.Z).Unit
-		local side = toIce:Cross(Vector3.yAxis)
-		-- (diagonally out, beside the ice's stage, far enough to take in the tower's whole height)
-		local position = pad + toIce * 18 - side * 22 + Vector3.new(0, 3, 0)
-		local tilt = VideoShots.Ease(t, 1.1, 2.6)
-		return position, pad + Vector3.new(0, 8 + 44 * tilt, 0)
+		local c = VideoShots.TowerCamera
+		local sun = if at.Sun then Vector3.new(at.Sun.X, 0, at.Sun.Z) else Vector3.zero
+		if sun.Magnitude < 0.1 then
+			sun = Vector3.new(pad.X - block.X, 0, pad.Z - block.Z) -- (no sun: from beyond the tower, away from the ice)
+		end
+		local angle = math.atan2(sun.Z, sun.X) + math.rad(c.Turn)
+		local out = Vector3.new(math.cos(angle), 0, math.sin(angle))
+		local push = c.Push * VideoShots.Ease(t, -VideoShots.Handle, shot.Seconds + VideoShots.Tail)
+		return pad + out * (c.Distance - push) + Vector3.new(0, c.Up, 0), pad + Vector3.new(0, c.Aim, 0)
 	elseif n == 6 then
 		return nil, nil -- (the game's own camera: the reveal's)
 	elseif n == 7 then

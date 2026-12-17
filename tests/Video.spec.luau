@@ -334,7 +334,19 @@ return function(sources)
 	end
 	check(#streakTaps == 32 and steady and VideoShots.Get(2).Tool == 16,
 		"shot 2: one whole Rhythm Streak cycle (32 taps, never a gap that breaks it, never over 10 a second) with the Comet Hammer")
-	check(VideoShots.Get(3).Reveal == "Quick" and CreatureConfig.Get(VideoShots.Get(3).Creature).Rarity == "Common", "shot 3: a Common's quick reveal")
+	check(VideoShots.Get(3).Reveal == "Full" and VideoShots.Get(3).Await and CreatureConfig.Get(VideoShots.Get(3).Creature).Rarity == "Common",
+		"shot 3: a held Common's full roulette (every step's title under its 1 in X, the ladder's climb)")
+	for n, shot in VideoShots.Shots do
+		for _, cue in shot.Attacks or {} do
+			check(BuildingConfig.Get(cue[2]) ~= nil and cue[1] >= 0 and cue[1] < shot.Seconds, `shot {n}: its attack cue names a building and falls inside the shot`)
+		end
+	end
+	check(#(VideoShots.Get(4).Attacks or {}) == #VideoShots.Get(4).Steps and VideoShots.Get(4).Creature ~= nil,
+		"shot 4: the post pecks a block at every tier it reaches")
+	for i, cue in VideoShots.Get(4).Attacks do
+		local after, before = VideoShots.Get(4).Steps[i][1], VideoShots.Get(4).Steps[i + 1] and VideoShots.Get(4).Steps[i + 1][1] or math.huge
+		check(cue[1] > after and cue[1] + 0.4 < before, "...each peck after its evolution, landing before the next one")
+	end
 
 	data = freshData()
 	me.Character = {} -- (a shot needs a character)

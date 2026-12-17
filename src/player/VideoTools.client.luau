@@ -17,11 +17,18 @@ GameEvent "VideoHud", "VideoCamera" and "VideoShot").
     Groups = { Music, SFX } }. Every text the reveal's overlay shows is logged too (a Mark "Text": { Name, Text }), so
     an edit can quote the "1 in X" the game really showed. A ShowPet shot builds that pet in the world with the game's
     own pet looks (PetLooks, PetVariants: what an owned one looks like), standing still for the camera to turn round.
+  - The frame code (the recorder's privacy guard, tools/record_video_shots.py): VideoFrameCode, 13 small squares in the
+    viewport's bottom-left corner (the first white, the last black, the 11 between the rendered frame's number), drawn
+    on every frame while the recorder has it on; every recorded frame must carry it, or the take is deleted unviewed.
+    The editors cover it (ffmpeg's delogo).
+  - A shot's Attacks: at each time, that building's next attack on your plot starts (BuildingAttacks.FireNow, as the
+    Swing Lab's "now" buttons): the attack itself is the game's own.
 Nothing here is saved: leaving Play resets it all.
 ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local Lighting = game:GetService("Lighting")
 local SoundService = game:GetService("SoundService")
 local StarterGui = game:GetService("StarterGui")
 local UserInputService = game:GetService("UserInputService")
@@ -42,10 +49,12 @@ local ClientState = require(script.Parent:WaitForChild("ClientState"))
 local RescueReveal = require(script.Parent:WaitForChild("RescueReveal"))
 local SwingRules = require(ReplicatedStorage.SwingRules)
 local Effects = require(script.Parent:WaitForChild("Effects"))
+local BuildingAttacks = require(script.Parent:WaitForChild("BuildingAttacks"))
+local LightingConfig = require(ReplicatedStorage.LightingConfig)
 local PetVariants = require(script.Parent:WaitForChild("PetVariants"))
 
 local player = Players.LocalPlayer
-local KEEP_SHOWN = { DebugMenu = true, VideoSync = true } -- (the menu's window: F2 still opens it; the sync flash)
+local KEEP_SHOWN = { DebugMenu = true, VideoSync = true, VideoFrameCode = true } -- (the menu's window: F2 still opens it; the sync flash; the frame code)
 local EDGE_BUTTONS = { { "DebugMenu", "DebugButton" }, { "AdminWindow", "AdminButton" } }
 
 -- ---------------------------------------------------------------- the HUD
@@ -234,6 +243,62 @@ white.BorderSizePixel = 0
 white.Parent = syncGui
 syncGui.Parent = player.PlayerGui
 
+-- the frame code (tools/record_video_shots.py's CODE: keep the two in step)
+local CODE_BITS, CODE_SQ, CODE_PITCH, CODE_MARGIN, CODE_X, CODE_BOTTOM = 13, 6, 8, 3, 2, 2
+local codeGui = Instance.new("ScreenGui")
+codeGui.Name = "VideoFrameCode"
+codeGui.DisplayOrder = 200000 -- (over the sync flash too)
+codeGui.IgnoreGuiInset = true
+codeGui.ScreenInsets = Enum.ScreenInsets.None
+codeGui.ResetOnSpawn = false
+codeGui.Enabled = false
+local codeStrip = Instance.new("Frame")
+codeStrip.Name = "Strip"
+codeStrip.BorderSizePixel = 0
+codeStrip.BackgroundColor3 = Color3.new(0, 0, 0)
+codeStrip.AnchorPoint = Vector2.new(0, 1)
+codeStrip.Position = UDim2.new(0, CODE_X, 1, -CODE_BOTTOM)
+codeStrip.Size = UDim2.fromOffset(2 * CODE_MARGIN + (CODE_BITS - 1) * CODE_PITCH + CODE_SQ, 2 * CODE_MARGIN + CODE_SQ)
+codeStrip.Parent = codeGui
+local codeSquares = {}
+for i = 0, CODE_BITS - 1 do
+	local square = Instance.new("Frame")
+	square.BorderSizePixel = 0
+	square.Size = UDim2.fromOffset(CODE_SQ, CODE_SQ)
+	square.Position = UDim2.fromOffset(CODE_MARGIN + i * CODE_PITCH, CODE_MARGIN)
+	square.BackgroundColor3 = if i == 0 then Color3.new(1, 1, 1) else Color3.new(0, 0, 0)
+	square.Parent = codeStrip
+	codeSquares[i] = square
+end
+codeGui.Parent = player.PlayerGui
+local codeFrame = 0
+RunService:BindToRenderStep("VideoFrameCode", Enum.RenderPriority.Last.Value, function()
+	if not codeGui.Enabled then
+		return
+	end
+	codeFrame = (codeFrame + 1) % 2048
+	for bit = 1, 11 do
+		local on = bit32.extract(codeFrame, bit - 1) == 1
+		codeSquares[bit].BackgroundColor3 = if on then Color3.new(1, 1, 1) else Color3.new(0, 0, 0)
+	end
+end)
+
+-- The sun's direction for a look (its preset's ClockTime and latitude, read without waiting for the look to arrive: set
+-- and put back inside one frame, so nothing is drawn with it)
+local function sunFor(look: string?): Vector3?
+	local preset = look and LightingConfig.Presets and LightingConfig.Presets[look]
+	local values = preset and (preset.Lighting or preset)
+	if not values or type(values.ClockTime) ~= "number" then
+		return nil
+	end
+	local clock, latitude = Lighting.ClockTime, Lighting.GeographicLatitude
+	Lighting.ClockTime = values.ClockTime
+	Lighting.GeographicLatitude = values.GeographicLatitude or latitude
+	local sun = Lighting:GetSunDirection()
+	Lighting.ClockTime, Lighting.GeographicLatitude = clock, latitude
+	return sun
+end
+
 local running = nil -- the shot being played: { stop = function }
 
 local function blockView()
@@ -364,6 +429,8 @@ local function runShot(n: number, startsAt: number)
 		pads[building.Id] = Vector3.new(building.Pad.X, 0, building.Pad.Z)
 	end
 	local blockWorld = plotFrame:PointToWorldSpace(blockLocal)
+	local sunWorld = sunFor(shot.Look)
+	local sunLocal = if sunWorld then plotFrame:VectorToObjectSpace(sunWorld) else nil
 
 	-- the held tool's strike distance (the server may still be swapping the tool for the shot's: wait for its tier)
 	local function heldTool(): Instance?
@@ -431,7 +498,7 @@ local function runShot(n: number, startsAt: number)
 	local function scripted(t: number): CFrame?
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 		local position, lookAt = VideoShots.Camera(n, t, {
-			Block = blockLocal, BlockSize = blockSize, Pads = pads, Strike = strike,
+			Block = blockLocal, BlockSize = blockSize, Pads = pads, Strike = strike, Sun = sunLocal,
 			Walker = if root then root.Position else Vector3.zero, Heading = heading,
 			Pet = showcase and showcase.centre, PetSize = showcase and showcase.size, PetLook = showcase and showcase.look,
 		})
@@ -472,6 +539,11 @@ local function runShot(n: number, startsAt: number)
 				Audio.Mark("Tap", { T = clockT() })
 				event:Fire(Vector2.new(point.X, point.Y))
 			end
+		end)
+	end
+	for _, cue in shot.Attacks or {} do
+		at(cue[1], function()
+			Audio.Mark("Attack", { Building = cue[2], T = clockT(), Started = BuildingAttacks.FireNow(cue[2]) })
 		end)
 	end
 	at(VideoShots.FlashAt, function()

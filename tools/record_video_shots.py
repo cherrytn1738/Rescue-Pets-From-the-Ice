@@ -21,8 +21,19 @@ puts the window back where it was at the end. Studio is kept in front, the displ
 mouse pointer hidden (the shots hide Roblox's; the grabber draws no cursor). Each shot is started through the debug menu's
 remote ("Video: storyboard shot N", Studio only), which counts down 3 s; the recording starts right away, so the white
 sync flash at VideoShots.FlashAt (-2.45 s) is in every take.
+
+The privacy guard (nothing but Studio's viewport is ever kept or looked at, as tools/record_swings.py does):
+  * before each take it waits until the PC has had no keyboard or mouse input for IDLE_SECONDS (someone may be using
+    it: Studio is never pulled to the front over them);
+  * every 20 ms while ffmpeg records, the front window must be Studio's, and every point of a grid over the recorded
+    area must belong to Studio's own window (nothing on top of it). The moment either fails, ffmpeg is killed and the
+    take is deleted, unviewed, then tried again once Studio is back in front (3 tries, then the run stops);
+  * VideoTools draws a 13-bit frame code in the viewport's bottom-left corner on every rendered frame of a take (the
+    recorder switches it on). Every recorded frame must carry a valid code (proof that it shows Studio's viewport); a
+    take with one that doesn't is deleted, unviewed. The editors cover the code (delogo);
+  * the calibration screens are grabbed only from Studio's own window, only while the guard passes, and never saved.
 """
-import argparse, ctypes, json, os, shutil, subprocess, sys, time
+import argparse, ctypes, json, os, re, shutil, subprocess, sys, threading, time
 from ctypes import wintypes
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -35,7 +46,16 @@ SCREEN = (1920, 1080)
 FPS = 60
 # (VideoShots: kept in step with src/replicated/VideoShots.luau, which the take logs also carry)
 COUNTDOWN, TAIL = 3.0, 2.0
-SECONDS = {1: 4.0, 2: 6.6, 3: 3.8, 4: 3.6, 5: 4.8, 6: 16.5, 7: 4.0, 8: 2.6, 9: 16.5, 10: 5.0, 11: 10.0, 12: 5.0, 13: 5.0}
+
+
+def shot_seconds():
+    """{shot: Seconds} read from src/replicated/VideoShots.luau's Shots list (in order)."""
+    text = open(os.path.join(ROOT, "src", "replicated", "VideoShots.luau"), encoding="utf-8").read()
+    body = text[text.index("VideoShots.Shots = {"):]
+    return {n + 1: float(v) for n, v in enumerate(re.findall(r"\bSeconds = ([\d.]+)", body))}
+
+
+SECONDS = shot_seconds()
 TIKTOK_RAW = os.path.join(ROOT, "store-assets", "social", "tiktok", "raw")
 # The frames (VideoShots' Frame): where Studio's viewport goes on the screen (x, y, w, h; it may run off the screen) and
 # the part of the screen recorded (x, y, w, h)
@@ -45,7 +65,7 @@ FRAMES = {
     # (584 x 1038, 9:16, above the Windows taskbar's 40 px: a window that doesn't cover the whole screen leaves it on top)
     "Portrait": ((0, -TOP_BAR, 584, 1038 + TOP_BAR), (0, 0, 584, 1038)),
 }
-SHOT_FRAMES = {9: "Portrait", 10: "Landscape", 11: "Portrait", 12: "Portrait", 13: "Portrait"}
+SHOT_FRAMES = {n: f for n, f in {9: "Portrait", 10: "Landscape", 11: "Portrait", 12: "Portrait", 13: "Portrait"}.items() if n in SECONDS}
 # TikTok's safe area on the 1080 x 1920 picture: nothing that matters in the top 10%, the bottom 20% or the right 15%
 SAFE = (60, 192, 918, 1536)
 # (the calibration screen's marker lines cross at the viewport's middle, which is on the screen even when its edges aren't)
@@ -53,6 +73,109 @@ SAFE = (60, 192, 918, 1536)
 user32 = ctypes.windll.user32
 kernel32 = ctypes.windll.kernel32
 user32.SetProcessDPIAware()
+user32.WindowFromPoint.argtypes = [wintypes.POINT]
+user32.WindowFromPoint.restype = wintypes.HWND
+user32.GetAncestor.argtypes = [wintypes.HWND, ctypes.c_uint]
+user32.GetAncestor.restype = wintypes.HWND
+user32.GetForegroundWindow.restype = wintypes.HWND
+
+# The frame code VideoTools draws (VideoTools.client.luau: CODE_*): 13 squares of SQ px, PITCH px apart, MARGIN px inside
+# a black strip whose bottom-left corner is X px from the viewport's left edge and BOTTOM px above its bottom
+CODE = dict(bits=13, sq=6, pitch=8, margin=3, x=2, bottom=2)
+CODE_CROP = (120, 16)  # (the strip's corner of the picture, w x h, that the check reads)
+IDLE_SECONDS = 20  # (no keyboard or mouse input for this long before Studio is brought to the front for a take)
+
+
+def pid_of(handle):
+    pid = wintypes.DWORD()
+    user32.GetWindowThreadProcessId(handle, ctypes.byref(pid))
+    return pid.value
+
+
+class Guard:
+    """Is Studio the front window, and is nothing over the area being recorded or grabbed?"""
+
+    def __init__(self, pid):
+        self.pid = pid
+        self.points = []
+
+    @staticmethod
+    def grid(x, y, w, h, step=60):
+        points = [(x + i, y + j) for i in range(4, w - 3, step) for j in range(4, h - 3, step)]
+        return points + [(x + w - 4, y + j) for j in range(4, h - 3, step)] + [(x + i, y + h - 4) for i in range(4, w - 3, step)]
+
+    def watch_area(self, x, y, w, h):
+        self.points = Guard.grid(x, y, w, h)
+
+    def problem(self, points=None):
+        if pid_of(user32.GetForegroundWindow()) != self.pid:
+            return "Studio isn't the front window"
+        for x, y in (points if points is not None else self.points):
+            top = user32.GetAncestor(user32.WindowFromPoint(wintypes.POINT(x, y)), 2)
+            if pid_of(top) != self.pid:
+                return "another window covers part of the viewport"
+        return None
+
+
+class LASTINPUTINFO(ctypes.Structure):
+    _fields_ = [("cbSize", ctypes.c_uint), ("dwTime", ctypes.c_uint)]
+
+
+def idle_seconds():
+    info = LASTINPUTINFO()
+    info.cbSize = ctypes.sizeof(info)
+    user32.GetLastInputInfo(ctypes.byref(info))
+    return ((kernel32.GetTickCount() - info.dwTime) & 0xFFFFFFFF) / 1000
+
+
+def wait_idle(seconds=IDLE_SECONDS, longest=1800):
+    """Waits until nobody has touched the keyboard or mouse for `seconds` (at most `longest`); False if they kept on."""
+    waited, told = 0.0, False
+    while idle_seconds() < seconds:
+        if not told:
+            print(f"  (the PC is in use: waiting for {seconds} s without input before bringing Studio to the front)", flush=True)
+            told = True
+        if waited >= longest:
+            return False
+        time.sleep(5)
+        waited += 5
+    return True
+
+
+def remove(*paths):
+    for path in paths:
+        try:
+            os.remove(path)
+        except FileNotFoundError:
+            pass
+
+
+def decode_code(strip):
+    """The frame number in a frame's corner strip (numpy h x w, grey), or None if the code isn't there."""
+    h = strip.shape[0]
+    cy = h - CODE["bottom"] - CODE["margin"] - CODE["sq"] // 2
+    bits = []
+    for i in range(CODE["bits"]):
+        cx = CODE["x"] + CODE["margin"] + i * CODE["pitch"] + CODE["sq"] // 2
+        value = strip[cy - 1:cy + 2, cx - 1:cx + 2].mean()
+        if 60 < value < 195:
+            return None
+        bits.append(value >= 128)
+    if not bits[0] or bits[-1]:
+        return None
+    return sum(1 << (i - 1) for i in range(1, 12) if bits[i])
+
+
+def check_codes(ffmpeg, video):
+    """(frames without a valid frame code, frames) of a recorded take: only its bottom-left corner is read."""
+    import numpy as np
+    w, h = CODE_CROP
+    proc = subprocess.run([ffmpeg, "-v", "error", "-i", video, "-vf", f"crop={w}:{h}:0:ih-{h},format=gray", "-f", "rawvideo", "-"],
+                          capture_output=True)
+    frames = np.frombuffer(proc.stdout, dtype=np.uint8)
+    count = len(frames) // (w * h)
+    bad = sum(1 for i in range(count) if decode_code(frames[i * w * h:(i + 1) * w * h].reshape(h, w).astype(float)) is None)
+    return bad, count
 
 PRELUDE = r'''
 local RS = game:GetService("ReplicatedStorage")
@@ -116,20 +239,34 @@ def keep_awake(on=True):
     kernel32.SetThreadExecutionState(0x80000000 | (0x00000001 | 0x00000002 if on else 0))
 
 
-def grab():
-    from PIL import ImageGrab
-    return ImageGrab.grab()
-
-
-def magenta_box(image):
-    """The bounds (left, top, right, bottom) of the (magenta) sync screen on the desktop picture."""
+def guarded_grab(window, guard):
+    """A picture of Studio's own window (the part on the screen) as a numpy array and its left-top on the desktop,
+    taken only while Studio is in front and nothing covers it (never saved); None if the guard fails."""
     import numpy as np
+    from PIL import ImageGrab
+    x, y, w, h = window_rect(window)
+    l, t, r, b = max(x, 0), max(y, 0), min(x + w, SCREEN[0]), min(y + h, SCREEN[1])
+    points = Guard.grid(l, t, r - l, b - t, 80)
+    if guard.problem(points):
+        return None
+    image = ImageGrab.grab(bbox=(l, t, r, b))
+    if guard.problem(points):
+        del image
+        return None
     a = np.asarray(image.convert("RGB")).astype(int)
+    del image
+    return a, (l, t)
+
+
+def magenta_box(grabbed):
+    """The bounds (left, top, right, bottom) of the (magenta) sync screen on the desktop."""
+    import numpy as np
+    a, (ox, oy) = grabbed
     white = (a[:, :, 0] > 245) & (a[:, :, 1] < 10) & (a[:, :, 2] > 245)
     rows, cols = np.where(white.any(axis=1))[0], np.where(white.any(axis=0))[0]
     if len(rows) == 0:
         return None
-    return int(cols[0]), int(rows[0]), int(cols[-1]) + 1, int(rows[-1]) + 1
+    return ox + int(cols[0]), oy + int(rows[0]), ox + int(cols[-1]) + 1, oy + int(rows[-1]) + 1
 
 
 class Recorder:
@@ -141,6 +278,7 @@ class Recorder:
             sys.exit("Start a solo Play in Studio first")
         self.sid = play[0]["id"]
         self.window = studio_window()
+        self.guard = Guard(pid_of(self.window))
         self.ffmpeg = ffmpeg_exe()
 
     def luau(self, code, wait=120):
@@ -169,6 +307,8 @@ class Recorder:
         """Moves and sizes Studio's window until its viewport is exactly FRAMES[frame][0] on the screen (found from the
         calibration screen's marker lines), and keeps where the window was for the end."""
         target, _ = FRAMES[frame]
+        if not wait_idle():
+            sys.exit("The PC stayed in use: not bringing Studio to the front (nothing recorded)")
         if not getattr(self, "saved", None):
             x, y, w, h = window_rect(self.window)
             self.saved = (x, y, w, h) if x >= 0 and y >= 0 else (0, 0, SCREEN[0], SCREEN[1])
@@ -186,13 +326,18 @@ class Recorder:
             corner = None
             for _ in range(4):
                 time.sleep(0.8)
-                a = np.asarray(grab().convert("RGB")).astype(int)
+                grabbed = guarded_grab(self.window, self.guard)
+                if grabbed is None:
+                    to_front()
+                    continue
+                a, (ox, oy) = grabbed
                 cyan = (a[:, :, 0] < 40) & (a[:, :, 1] > 215) & (a[:, :, 2] > 215)
                 magenta = (a[:, :, 0] > 215) & (a[:, :, 1] < 40) & (a[:, :, 2] > 215)
+                del a, grabbed
                 rows = np.where(cyan.sum(axis=1) > 150)[0]
                 cols = np.where(cyan.sum(axis=0) > 150)[0]
                 if len(rows) and len(cols) and magenta.sum() > 10000:
-                    corner = (int(cols[0]) - vw // 2, int(rows[0]) - vh // 2)
+                    corner = (ox + int(cols[0]) - vw // 2, oy + int(rows[0]) - vh // 2)
                     break
                 to_front()
             self.sync_screen(False)
@@ -223,6 +368,8 @@ class Recorder:
 
     def calibrate(self):
         """Moves Studio's window until its viewport covers exactly the screen (the white sync screen fills it)."""
+        if not wait_idle():
+            sys.exit("The PC stayed in use: not bringing Studio to the front (nothing recorded)")
         x, y, w, h = window_rect(self.window)
         # (put back at the end: where it was, or the whole screen if an earlier run left it stretched)
         self.saved = (x, y, w, h) if x >= 0 and y >= 0 else (0, 0, SCREEN[0], SCREEN[1])
@@ -236,7 +383,9 @@ class Recorder:
             box = None
             for _ in range(4):
                 time.sleep(0.8)
-                box = magenta_box(grab())
+                grabbed = guarded_grab(self.window, self.guard)
+                box = magenta_box(grabbed) if grabbed is not None else None
+                del grabbed
                 if box:
                     break
                 to_front()
@@ -269,16 +418,40 @@ class Recorder:
             time.sleep(0.6)
 
     def record(self, shot, take, grab_rect=(0, 0, SCREEN[0], SCREEN[1])):
+        """One take, guarded: tried up to 3 times; a try the guard stops is deleted, unviewed. False if none passed."""
+        for attempt in range(3):
+            ok, reason = self.record_once(shot, take, grab_rect)
+            if ok:
+                return True
+            if reason == "refused":
+                return False
+            print(f"  shot{shot}_take{take}: stopped and deleted unviewed ({reason}); trying again", flush=True)
+            # (the shot's own timeline runs on in the game: let it end and the next block arrive)
+            time.sleep(COUNTDOWN + SECONDS[shot] + TAIL + 4)
+        sys.exit(f"shot{shot}_take{take}: Studio wasn't kept in front; stopped (every stopped take was deleted unviewed)")
+
+    def record_once(self, shot, take, grab_rect):
         os.makedirs(RAW, exist_ok=True)
         name = f"shot{shot}_take{take}"
         video = os.path.join(RAW, name + ".mp4")
+        report = os.path.join(RAW, name + ".log")
+        remove(video, report, os.path.join(RAW, name + ".json"))
+        if not wait_idle():
+            sys.exit("The PC stayed in use: not bringing Studio to the front (nothing recorded)")
         to_front()
         time.sleep(0.8)
-        reply = self.luau(f'return dbg("VideoShot", {{ Shot = "{shot}" }})')
+        self.guard.watch_area(*grab_rect)
+        reason = self.guard.problem()
+        if reason:
+            return False, reason
+        # (the frame code on, then the shot: its countdown leaves ffmpeg time to start before the sync flash)
+        reply = self.luau('local c = me.PlayerGui:FindFirstChild("VideoFrameCode") if c then c.Enabled = true end '
+                          f'return dbg("VideoShot", {{ Shot = "{shot}" }})')
         asked = time.time()
         print(f"  {name}: {reply}", flush=True)
         if "starts in" not in reply:
-            return False
+            self.luau('local c = me.PlayerGui:FindFirstChild("VideoFrameCode") if c then c.Enabled = false end return "ok"')
+            return False, "refused"
         duration = COUNTDOWN + SECONDS[shot] + TAIL - (time.time() - asked) + 0.1
         # (ffmpeg's Desktop Duplication grabber: gdigrab kept up only about 43 fps at 1920x1080 here, while the game ran
         # at 58-60; ddagrab holds 60)
@@ -287,8 +460,37 @@ class Recorder:
                    f":offset_x={grab_rect[0]}:offset_y={grab_rect[1]}",
                    "-t", f"{duration:.2f}", "-vf", "hwdownload,format=bgra",
                    "-c:v", "libx264", "-preset", "ultrafast", "-crf", "12", "-pix_fmt", "yuv420p", video]
-        with open(os.path.join(RAW, name + ".log"), "w", encoding="utf-8") as log:
-            subprocess.run(command, stdout=log, stderr=subprocess.STDOUT)
+        stopped = {"reason": None}
+        with open(report, "w", encoding="utf-8") as log:
+            proc = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT)
+            done = threading.Event()
+
+            def watch():
+                while not done.is_set() and proc.poll() is None:
+                    problem = self.guard.problem()
+                    if problem:
+                        stopped["reason"] = problem
+                        proc.kill()
+                        return
+                    time.sleep(0.02)
+            watcher = threading.Thread(target=watch, daemon=True)
+            watcher.start()
+            try:
+                proc.wait(timeout=duration + 30)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
+            done.set()
+            watcher.join(timeout=1)
+        self.luau('local c = me.PlayerGui:FindFirstChild("VideoFrameCode") if c then c.Enabled = false end return "ok"')
+        if stopped["reason"] or not os.path.exists(video):
+            remove(video, report)
+            return False, stopped["reason"] or "ffmpeg wrote nothing"
+        # every recorded frame must carry a valid frame code (Studio's viewport, nothing else); otherwise delete it unviewed
+        bad, total = check_codes(self.ffmpeg, video)
+        if total == 0 or bad > 0:
+            remove(video, report)
+            return False, f"{bad} of {total} frames without a valid frame code"
         # the take's sound log (VideoTools keeps it once the shot has ended), fetched in pieces (an MCP reply is cut at
         # 100,000 characters)
         log = None
@@ -298,19 +500,20 @@ class Recorder:
         for _ in range(30):
             size = self.luau(getter % (shot, getattr(self, "last_zero", 0)) + "return tostring(#s)", 60)
             if size.isdigit():
-                total, parts = int(size), []
-                for start in range(1, total + 1, 40000):  # (hex: 80,000 characters a piece)
+                total_chars, parts = int(size), []
+                for begin in range(1, total_chars + 1, 40000):  # (hex: 80,000 characters a piece)
                     parts.append(self.luau(getter % (shot, getattr(self, "last_zero", 0))
-                                           + f"return (string.gsub(string.sub(s, {start}, {start + 39999}), '.', function(c) return string.format('%02x', string.byte(c)) end))", 60))
+                                           + f"return (string.gsub(string.sub(s, {begin}, {begin + 39999}), '.', function(c) return string.format('%02x', string.byte(c)) end))", 60))
                 text = bytes.fromhex("".join(parts)).decode("utf-8")
                 log = json.loads(text)
                 self.last_zero = log["Zero"]
                 break
             time.sleep(0.5)
         with open(os.path.join(RAW, name + ".json"), "w", encoding="utf-8") as handle:
-            json.dump({"shot": shot, "take": take, "fps": FPS, "log": log}, handle)
-        print(f"  {name}: {os.path.getsize(video) / 1e6:.1f} MB, {len((log or {}).get('Events', []))} sound events", flush=True)
-        return True
+            json.dump({"shot": shot, "take": take, "fps": FPS, "log": log, "frame_codes": total}, handle)
+        print(f"  {name}: {os.path.getsize(video) / 1e6:.1f} MB, {total} frames all with a valid frame code, "
+              f"{len((log or {}).get('Events', []))} sound events", flush=True)
+        return True, None
 
 
 def main():
