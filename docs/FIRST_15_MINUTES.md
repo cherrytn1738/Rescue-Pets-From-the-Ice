@@ -183,3 +183,40 @@ A player who rebirths at 10 minutes sees that repeat sooner than one who rebirth
 - A stronger first rebirth, so the re-buy goes by faster.
 
 The developer should judge this by playing it.
+
+## Re-run with the head start (2026-12-16, later, branch `fast-rebirth`)
+
+The same player as the run above: Fresh Player mode, Christmas on, PC layout, the same tapping and shopping habits. It played to the end of run 2, which needs level 32. After a rebirth, every block below the last rebirth's level now has a twentieth of its HP but pays a full block's crystals (the head start, docs/GAME_DESIGN.md "Rebirth"). A first try at a quarter of the HP is in the second table.
+
+Run 1 played as before: the tutorial was done at 1:10, the rebirth ready at 16:47 (level 19), and the script rebirthed at 18:01.
+
+| Into run 2 | What happened |
+|---|---|
+| 0:00 | Rebirth 1, "+6 Frost Cores". "HEAD START!" and the HEAD START chip ("to level 19") show at once. |
+| 0:01 | A Penguin Chick: a creature run 1 never found. |
+| 0:22 | An Ice Hedgehog: also new. |
+| 0:57 | Level 10. Blocks break in 3-25 s, each with the quick reveal. |
+| 1:53 | An Arctic Fox Kit: new. |
+| 2:46 | The second Bigger Burst upgrade: the first upgrade run 1 never had. |
+| **2:59** | **Level 19: new ground.** "NEW GROUND!" shows and the chip goes. |
+| 5:46 | The first Ice Drill upgrade: new. The Wrecking Crane, the seventh tool and Frost Touch follow at 6:28-8:21. |
+| 7:54 | Ancient Ice (level 21). |
+| **21:01** | **First Epic: a Crystal Stag** on level 26's block ("Guaranteed!"), 39:02 into the game. |
+| 29:01 | Crystal Ice (level 31). |
+| 31:57 | Level 32: run 2's rebirth is ready, the gold "+55%". |
+
+| | Before the head start | A quarter of the HP | **A twentieth (kept)** |
+|---|---|---|---|
+| Back on new ground (level 19) | 13:48 | 5:52 | **2:59** |
+| The first never-had thing | 9:21 (Arctic Fox Kit) | 0:44 (Snowy Owlet) | **0:01** (Penguin Chick) |
+| Longest stretch with nothing new | 9:21 (0:00-9:21) | 4:58 (0:44-5:42) | **3:00** (2:46-5:46), then 2:00 |
+| First Epic | 46:03 into the game | not reached (stopped at new ground) | **39:02** |
+
+The Output showed no errors.
+
+### What it shows
+
+- **The start of run 2 has new things in it now.** Three new creatures and a new upgrade came in the first 2:46, and the player was back at level 19 in 2:59, against 13:48 before. Each head-start block took 3-25 s (the longer ones while the script shopped and didn't tap), the reveal is the quick one unless the result is new or rare, and the chip says how far the head start goes.
+- **The longest stretch with nothing new is 3:00, not under 2.** It comes just after new ground (levels 18-20). The script reached level 19 with 437,000 crystals and spent them on run 1's dearer upgrades (Bigger Burst 2, the Chisel Mill's second upgrade, Fast Sled 2: 415,000 together), one at a time, cheapest first. The first never-had upgrade it could then afford was the Ice Drill's, at 5:46. The rest of run 2 never went past 2:00 without something new.
+- **The sim's player does better.** It buys the best value at once and never pauses, and its longest stretch in run 2 is 1.5-1.7 minutes, back on new ground in 0.6. This script shops one copy at a time and stops tapping while it shops, so it took about twice as long over all of run 2 (31:57 against the sim's 15-16). A real player is likely in between.
+- **At a quarter of the HP it was too slow for this player.** New ground came at 5:52 and nothing new came for 4:58: the head-start blocks still took 15-35 s each, mostly spent waiting for its final tap while it shopped or paused. A twentieth fixed that.
