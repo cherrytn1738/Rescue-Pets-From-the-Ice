@@ -32,6 +32,7 @@ Game pass and developer product ids go in `src/replicated/MonetizationConfig.lua
 
 - Windows 10
 - Roblox Studio, Luau
+- Studio works from the place opened from Roblox (File > Open from Roblox: the start place 88645847284794), never a local `.rbxl`. Ctrl+S saves it to Roblox without publishing (publishing stays the developer's call). Local `.rbxl` files are only dated backups, made with File > Save to File As into `../PlaceBackups/` (`RescuePets_<YYYY-MM-DD>_<note>.rbxl`), and are never opened to work from: a local file has PlaceId 0, so it has no DataStores (Studio plays on a temporary in-memory save, `[PlayerData] STUDIO:` in Output), no leaderboards and no asset permissions of the game. Check with `list_roblox_studios`: the instance must show `placeId: 88645847284794` and `persistedToCloud: true`.
 - Rojo 7.7.1, pinned in `rokit.toml`; repository `.luau` files are the source of truth
 - Roblox Studio MCP (`Roblox_Studio`, defined in `.mcp.json`) for inspecting and testing the open place
 - Blender MCP (`blender`, defined at user scope) for building models
@@ -168,7 +169,7 @@ Normal workflow: Design -> Edit files -> Rojo sync -> Test in Studio -> Fix -> C
 - Never edit Rojo-managed scripts in Studio, and never treat the place as the source of truth for scripts.
 - Delete synced files one at a time, never a whole synced folder at once (that has crashed `rojo serve`). After deleting, check `rojo` is still running.
 - After a Rojo restart, the developer reconnects the Studio plugin by hand.
-- Hand-built objects (models, parts, terrain, lighting) live in the place file, not in Git. Keep them out of Rojo-mapped services (use Workspace or ServerStorage), and remind the developer to save and back up the place after changing them.
+- Hand-built objects (models, parts, terrain, lighting) live in the place file, not in Git. Keep them out of Rojo-mapped services (use Workspace or ServerStorage), and remind the developer to save the place (Ctrl+S: to Roblox, not published) and make a dated backup with Save to File As after changing them.
 
 ## Development Workflow
 
