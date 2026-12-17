@@ -87,7 +87,7 @@ class Studio:
         return self.aside.call("user_mouse_input", {"actions": actions, "datamodel_type": "Client", "studio_id": self.studio_id}, 60)
 
     def capture(self, name):
-        result = self.mcp.request("tools/call", {"name": "screen_capture", "arguments": {"capture_id": name, "studio_id": self.studio_id}}, 120)
+        result = self.mcp.request("tools/call", {"name": "screen_capture", "arguments": {"capture_id": name, "datamodel_type": "Client", "studio_id": self.studio_id}}, 120)
         for item in result.get("content", []):
             if item.get("type") == "image":
                 return base64.b64decode(item["data"])

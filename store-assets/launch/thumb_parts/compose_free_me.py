@@ -12,8 +12,8 @@ the render marks, free_me_strike.json: the chipped dent at the block's lower-lef
   store-assets/launch/thumb_free_me_preview.png  the size of a phone's game tile (400x225), to check it still reads
   store-assets/launch/thumb_free_me_sheet.png    the earlier passes (thumb_free_me_v1.png, thumb_free_me_v2.png), this
                                                  one, the AI versions (thumb_free_me_ai.png, thumb_odds_titan_ai.png) side by side, next to
-                                                 thumb_odds_titan.png and thumb_tiers.png, full size above, the
-                                                 phone-tile size below
+                                                 thumb_odds_titan.png, thumb_tiers.png and thumb_scrappy_to_tower.png
+                                                 (compose_scrappy_to_tower.py), full size above, the phone-tile size below
 """
 import json, os, sys
 
@@ -38,7 +38,8 @@ EARLIER = [("thumb_free_me_v1", os.path.join(LAUNCH, "thumb_free_me_v1.png")),
            ("thumb_free_me_v2", os.path.join(LAUNCH, "thumb_free_me_v2.png"))]
 AFTER = [("thumb_free_me_ai", os.path.join(LAUNCH, "thumb_free_me_ai.png")),
          ("thumb_odds_titan_ai", os.path.join(LAUNCH, "thumb_odds_titan_ai.png"))]
-OTHERS = [("thumb_odds_titan", os.path.join(LAUNCH, "thumb_odds_titan.png")), ("thumb_tiers", os.path.join(LAUNCH, "thumb_tiers.png"))]
+OTHERS = [("thumb_odds_titan", os.path.join(LAUNCH, "thumb_odds_titan.png")), ("thumb_tiers", os.path.join(LAUNCH, "thumb_tiers.png")),
+          ("thumb_scrappy_to_tower", os.path.join(LAUNCH, "thumb_scrappy_to_tower.png"))]
 
 SATURATION, CONTRAST = 1.12, 1.05
 VIGNETTE = 0.16          # how much the far corners darken
@@ -122,7 +123,7 @@ def main():
 
 def sheet(image):
     load = lambda entries: [(name, Image.open(path).convert("RGB")) for name, path in entries if os.path.exists(path)]
-    pictures = load(EARLIER) + [("thumb_free_me (v3)", image)] + load(AFTER) + [(name, Image.open(path).convert("RGB")) for name, path in OTHERS]
+    pictures = load(EARLIER) + [("thumb_free_me (v3)", image)] + load(AFTER) + load(OTHERS)
     big_w, gap, label_h = 640, 24, 40
     big_h = big_w * 9 // 16
     small_h = PREVIEW_SIZE[1]
