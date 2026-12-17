@@ -1,8 +1,8 @@
 --[[
 RebirthService: rebirths and ranks (docs/GAME_DESIGN.md, "Rebirth"). Server only.
 
- - RebirthRequest (RemoteFunction): ("Rebirth") -> { ok, message, cores }. Needs block level
-   RebirthConfig.RequiredLevel (Layer 4). Grants Frost Cores = FrostCoresFor(crystals this run), resets
+ - RebirthRequest (RemoteFunction): ("Rebirth") -> { ok, message, cores }. Needs this rebirth's block level
+   (RebirthConfig.RequiredLevelFor(rebirths): each rebirth deeper). Grants Frost Cores = FrostCoresFor(crystals this run), resets
    RebirthConfig.ResetOnRebirth (crystals, buildings, upgrades, the block level and block) and keeps the
    rest (pets, the book, Frost Cores, rank, Robux items). Rebirth ranks open pet slots (PetService) and
    layers (MaxLayerOpened). A rebirth worth 0 Frost Cores is allowed; the Rebirth screen warns first.
@@ -44,8 +44,10 @@ end
 -- Applies a rebirth to a save (pure: used by the server and the spec). Returns the Frost Cores earned,
 -- or nil and a reason.
 function RebirthService.Apply(data)
-	if data.BlockLevel < RebirthConfig.RequiredLevel then
-		return nil, `Reach level {RebirthConfig.RequiredLevel} (Layer 4: Crystal Ice) to rebirth.`
+	local required = RebirthConfig.RequiredLevelFor(data.Rebirths)
+	if data.BlockLevel < required then
+		local layer = LayerConfig.LayerForLevel(required, math.max(data.MaxLayerOpened or LayerConfig.FloorLayer, LayerConfig.FloorLayer))
+		return nil, `Reach level {required} ({layer.Name}) to rebirth.`
 	end
 	local cores = RebirthConfig.FrostCoresFor(data.CrystalsThisRun)
 	local block = data.CurrentBlock

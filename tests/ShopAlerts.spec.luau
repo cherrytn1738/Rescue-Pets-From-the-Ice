@@ -90,31 +90,31 @@ return function(sources)
 	check(S.Fresh(S.Keys(save(lamp.BaseCost), "Build"), seen), "the Heat Lamp becomes affordable: the '!' is back")
 	check(not S.Fresh({}, seen) and count(S.Keys(nil, "Build")) == 0, "no data, no '!'")
 
-	-- the rebirth nudge: ready, and nothing at all affordable
-	check(S.AnythingAffordable(save(post.BaseCost)), "a building copy is affordable")
-	check(S.AnythingAffordable(save(post.BaseCost * 10, { IcePickPost = 1 })), "...even another copy of one owned")
-	check(not S.AnythingAffordable(save(1)), "one crystal buys nothing")
-	check(S.Nudge(save(1), true) and not S.Nudge(save(1), false), "ready with nothing affordable: the nudge; not ready: none")
-	check(not S.Nudge(save(post.BaseCost), true), "something to buy: no nudge")
+	-- the rebirth nudge: ready, and no "!" on BUILD or UPGRADES (more copies of a building don't hold it back)
+	check(S.Nudge(true, false) and not S.Nudge(false, false), "ready with nothing new waiting: the nudge; not ready: none")
+	check(not S.Nudge(true, true), "a new building or upgrade waiting behind its '!': no nudge yet")
 	local rich = save(1)
-	rich.CrystalsThisRun = 8 * RebirthConfig.CrystalsPerCoreUnit -- (2 Frost Cores)
-	check(math.abs(S.RebirthGain(rich) - 2 * RebirthConfig.FrostCoreBonus) < 1e-9, "the gain: the cores a rebirth gives x the bonus per core")
-	check(S.RebirthGain(save(1)) == nil, "no cores: no gain to show")
+	rich.CrystalsThisRun = 8 * RebirthConfig.CrystalsPerCoreUnit -- (2 Frost Cores from the cube root)
+	check(math.abs(S.RebirthGain(rich) - (RebirthConfig.CoresPerRebirth + 2) * RebirthConfig.FrostCoreBonus) < 1e-9,
+		"the gain: the cores a rebirth gives (the flat ones and the cube root's) x the bonus per core")
+	check(math.abs(S.RebirthGain(save(1)) - RebirthConfig.CoresPerRebirth * RebirthConfig.FrostCoreBonus) < 1e-9,
+		"no crystals yet: the flat cores' gain (+30%)")
+	check(S.RebirthGain(nil) == nil, "no data: no gain to show")
 	check(S.GainText(0.35) == "+35%" and S.GainText(16.7) == "+1,670%" and S.GainText(125) == "+12.5K%",
 		"the gain's text: whole percents, commas, short past 9,999%")
 
-	-- the nudge over time: one chime a run, stopped by opening Rebirth, paused by something affordable
+	-- the nudge over time: one chime a run, stopped by opening Rebirth, paused by a new "!" on BUILD or UPGRADES
 	local state = {}
-	local broke, flush = save(1), save(post.BaseCost)
-	broke.Rebirths, flush.Rebirths = 0, 0
-	local show, chime = S.StepNudge(state, broke, true, false)
-	check(show and chime, "ready with nothing to buy: the tile pulses and the chime plays")
+	local broke = save(post.BaseCost * 10, { IcePickPost = 1 }) -- (copies to buy don't matter)
+	broke.Rebirths = 0
+	local show, chime = S.StepNudge(state, broke, true, false, false)
+	check(show and chime, "ready with nothing new waiting, though a copy is affordable: the tile pulses and the chime plays")
 	show, chime = S.StepNudge(state, broke, true, false)
 	check(show and not chime, "...the next frame: still pulsing, no second chime")
-	show = S.StepNudge(state, flush, true, false)
-	check(not show, "something becomes affordable: the pulse stops")
-	show, chime = S.StepNudge(state, broke, true, false)
-	check(show and not chime, "...nothing affordable again: it pulses again, still no chime")
+	show = S.StepNudge(state, broke, true, false, true)
+	check(not show, "a new '!' on BUILD or UPGRADES: the pulse stops")
+	show, chime = S.StepNudge(state, broke, true, false, false)
+	check(show and not chime, "...the '!' seen: it pulses again, still no chime")
 	show = S.StepNudge(state, broke, true, true)
 	check(not show, "the Rebirth window open: no pulse")
 	show = S.StepNudge(state, broke, true, false)

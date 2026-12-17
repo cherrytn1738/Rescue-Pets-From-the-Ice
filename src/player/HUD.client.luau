@@ -160,9 +160,9 @@ local function windowShown(name: string): boolean
 	local gui = localPlayer.PlayerGui:FindFirstChild(name)
 	return gui ~= nil and gui:IsA("ScreenGui") and gui.Enabled
 end
--- REBIRTH's nudge (ShopAlertRules.StepNudge: the rebirth ready and nothing at all to buy): the tile's outline pulses gold,
--- the bonus a rebirth now would add shows on its top edge ("+1,670%"), and a soft chime plays once a run. Opening Rebirth
--- ends it for the run; something affordable pauses it.
+-- REBIRTH's nudge (ShopAlertRules.StepNudge: the rebirth ready and no "!" on BUILD or UPGRADES): the tile's outline pulses
+-- gold, the bonus a rebirth now would add shows on its top edge ("+1,670%"), and a soft chime plays once a run. Opening
+-- Rebirth ends it for the run; a new "!" on BUILD or UPGRADES pauses it.
 local N = H.Nudge
 local rebirthTile = grid:WaitForChild("RebirthButton")
 local rebirthStroke = rebirthTile:WaitForChild("Visual"):WaitForChild("UIStroke") :: UIStroke
@@ -720,12 +720,25 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 
 	-- REBIRTH's "!"
-	local aim = data and RebirthConfig.Goal(data.BlockLevel or localPlayer:GetAttribute("BlockLevel") or 1, data.CrystalsThisRun)
+	local aim = data and RebirthConfig.Goal(data.BlockLevel or localPlayer:GetAttribute("BlockLevel") or 1, data.CrystalsThisRun, data.Rebirths)
 	local ready = aim ~= nil and aim.Ready
+	-- BUILD's and UPGRADES' "!" (first: the nudge waits while one shows)
+	local newWaiting = false
+	for _, entry in shopAlerts do
+		if windowShown(entry.window) then
+			ShopAlertRules.See(entry.keys, entry.seen)
+		end
+		local show = ClientState.TutorialDone() and ShopAlertRules.Fresh(entry.keys, entry.seen)
+		entry.alert.Visible = show
+		if show then
+			newWaiting = true
+			ShowcaseKit.BobAlert(entry.alert, 0.9)
+		end
+	end
 	-- REBIRTH's nudge (it takes the "!"'s place: the gain shows along the tile's top edge)
 	local nudging, chime = false, false
 	if ClientState.TutorialDone() then
-		nudging, chime = ShopAlertRules.StepNudge(nudgeState, data, ready, windowShown("RebirthWindow"))
+		nudging, chime = ShopAlertRules.StepNudge(nudgeState, data, ready, windowShown("RebirthWindow"), newWaiting)
 	end
 	if chime then
 		Audio.Play("RebirthNudge")
@@ -734,17 +747,6 @@ RunService.RenderStepped:Connect(function(dt)
 	rebirthAlert.Visible = ready and not nudging
 	if rebirthAlert.Visible then
 		ShowcaseKit.BobAlert(rebirthAlert, 0)
-	end
-	-- BUILD's and UPGRADES' "!"
-	for _, entry in shopAlerts do
-		if windowShown(entry.window) then
-			ShopAlertRules.See(entry.keys, entry.seen)
-		end
-		local show = ClientState.TutorialDone() and ShopAlertRules.Fresh(entry.keys, entry.seen)
-		entry.alert.Visible = show
-		if show then
-			ShowcaseKit.BobAlert(entry.alert, 0.9)
-		end
 	end
 	-- PETS' "!": the inventory nearly full (amber), or over the limit (red); else a Golden combine ready (gold)
 	local petsLook = if petCount > CreatureConfig.Pets.InventorySize then "Red"

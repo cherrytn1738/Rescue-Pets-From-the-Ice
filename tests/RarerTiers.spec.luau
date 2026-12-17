@@ -145,12 +145,13 @@ return function(sources)
 
 	-- 3. The pity --------------------------------------------------------------------------------------------------
 	-- Only rescues from Ancient Ice (level 21) down count; any Epic or better resets the count; the limit is 6 until the
-	-- book has an Epic or better (the first run's guaranteed Epic), then 50.
+	-- book has an Epic or better (the guaranteed first Epic, in whichever run first reaches level 21), then 50.
 	local pity = LayerConfig.Pity
 	check(pity and pity.Rarity == "Epic" and pity.After == 50 and pity.FirstRunAfter == 6,
 		"the pity: an Epic or better within 50 counted rescues, the first within 6")
 	check(string.find(text, "**The pity: an Epic or better within 50 rescues from Ancient Ice.**", 1, true) ~= nil
-		and string.find(text, "**The first run's guaranteed Epic:** within 6 rescues from Ancient Ice", 1, true) ~= nil, "...as the doc says")
+		and string.find(text, "**The guaranteed first Epic:** within 6 rescues of first reaching Ancient Ice (level 21), in whichever run that happens", 1, true) ~= nil,
+		"...as the doc says")
 	check(BlockRules.PityFromLevel() == 21, "the pity counts from Ancient Ice (level 21), the first layer with Epics")
 	-- PityLeft assumes every level from there on is a layer with Epics for every player: the layers open without a
 	-- rebirth (FloorLayer) reach that far
@@ -250,7 +251,7 @@ return function(sources)
 
 	-- The promise always holds, over a long run: many players from a fresh save, every block rolled as IceBlockService
 	-- rolls it (the guaranteed Rare and the pity from NextFloor; a waiting Mythic Block after the pity's block; Present
-	-- Blocks never on a floor's block), rebirths at level 31 or later (back to level 1, the count kept), the book kept as
+	-- Blocks never on a floor's block), rebirths past their rebirth level (back to level 1, the count kept), the book kept as
 	-- the game keeps it. Checked: never 50 counted rescues in a row without an Epic or better, and every count the Luck
 	-- window showed (BlockRules.PityLeft for the block in progress) kept.
 	local rng = Random.new(20261216)
@@ -311,7 +312,7 @@ return function(sources)
 			data.BookSeen[creature.Id] = (data.BookSeen[creature.Id] or 0) + 1
 			data.CreaturesRescued += 1
 			data.BlockLevel += 1
-			if data.BlockLevel > modules.RebirthConfig.RequiredLevel and rng:NextNumber() < 0.08 then
+			if data.BlockLevel > modules.RebirthConfig.RequiredLevelFor(data.Rebirths) and rng:NextNumber() < 0.08 then
 				data.Rebirths += 1 -- (a rebirth: back to level 1, the count and the book kept)
 				data.BlockLevel = 1
 				data.MaxLayerOpened = math.max(data.MaxLayerOpened, modules.RebirthConfig.MaxLayerFor(data.Rebirths, LayerConfig.FloorLayer, #LayerConfig.Layers))

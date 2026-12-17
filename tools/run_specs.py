@@ -80,7 +80,8 @@ def collect_sources() -> dict:
 
 def long_string(text: str) -> str:
     level = 0
-    while ("]" + "=" * level + "]") in text:
+    # (a text ending in "]" would close the string early too: "[[" .. "[1, 2]" .. "]]" ends after "[1, 2")
+    while ("]" + "=" * level + "]") in text or text.endswith("]" + "=" * level):
         level += 1
     eq = "=" * level
     # A newline right after the opening bracket is dropped by Luau, so add one to keep the text exact.
