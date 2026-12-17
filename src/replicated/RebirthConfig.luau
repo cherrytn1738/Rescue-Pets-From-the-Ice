@@ -17,9 +17,9 @@ local RebirthConfig = {}
 
 -- The level each rebirth needs (docs/GAME_DESIGN.md, "Rebirth"): RequiredLevels[n] for the nth rebirth, then LaterLevels
 -- more for each rebirth after the list. Set with the economy sim (tools/rebirth_pacing.py; 4 taps a second, the head
--- start below included): the first rebirth ready about 10 minutes into the game, run 2 about 16 minutes (it frees the
--- level 26 block, the 6th counted from Ancient Ice: the first Epic's latest), run 3 about 27, run 4 about 30 (the Frozen
--- Core, level 51, about 1.1 hours in), runs 5-12 about 30-60 minutes (+3 levels to 76, then +2: past about level 75
+-- start below included): the first rebirth ready about 10 minutes into the game, run 2 about 15 minutes (it frees the
+-- level 26 block, the 6th counted from Ancient Ice: the first Epic's latest), run 3 about 26, run 4 about 28 (the Frozen
+-- Core, level 51, about an hour in), runs 5-12 about 30-60 minutes (+3 levels to 76, then +2: past about level 75
 -- the ice outgrows the Frost Cores, so a bigger step stalls).
 RebirthConfig.RequiredLevels = { 19, 32, 44, 59, 70, 73, 76 }
 RebirthConfig.LaterLevels = 2

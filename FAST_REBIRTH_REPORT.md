@@ -1,6 +1,126 @@
 # Fast rebirth: report (2026-12-16)
 
-## Summary
+## Follow-up: run 2's slow start (the head start)
+
+The play-through found that the first 9 minutes of run 2 brought nothing new. This follow-up fixes that on `fast-rebirth` (pushed, not merged).
+
+### Summary
+
+- **The rule: a head start after every rebirth.** Every block below the level the last rebirth needed is ice you've already beaten.
+  - It has a share of its HP: a twentieth in runs 2-5, 2% in runs 6-7, 1% in runs 8-9, then half a percent (`RebirthConfig.HeadStart`).
+  - It still pays a full block's crystals: the damage it takes, up to its HP, divided by the share.
+  - The next block slides in within a second.
+  - Odds, the guarantees, the pity and the Book are untouched. Only the HP, the crystals per hit and the sled change.
+- **On screen:**
+  - a gold "HEAD START!" banner as the run starts;
+  - a HEAD START chip under the block bar ("HEAD START  to level 19") for as long as it lasts;
+  - the quick reveal for everything but a new creature or variant, a 1 in 100 or rarer result, or a Legendary or Mythic;
+  - a "NEW GROUND!" banner on reaching the level.
+- **What's new in the first 2 minutes:** the run's first building tier, upgrade or tool you never had, and any creatures you're still missing. I picked this over the other two options (see "Why this").
+- **Run lengths:** the rebirth levels went deeper to keep them: **19, 32, 44, 59, 70, 73, 76**, then +2 each (was 19, 30, 42, 54, 66, +2).
+
+| 4 taps a second (sim, 3 seeds) | Before the head start | Now |
+| --- | --- | --- |
+| First rebirth ready | 10.3 min | 10.3 min |
+| Run 2 | 18.8 min | **15.3** (15.8, 14.1, 16.0) |
+| Run 3 | 24.3 min | **25.8** (28.4, 20.6, 28.4) |
+| Run 4 | 30.4 min | 27.7 |
+| First Epic | 25.9 min, run 2 | **19.6 min, run 2** (19.8, 19.4, 19.6) |
+| The Frozen Core (level 51) | 77 min | 62 min (65.5, 54.1, 65.5) |
+| Run 2: back on new ground | (13.8 min for the play-through) | **0.6 min** |
+| Run 2: first never-had thing | (9:21 for the play-through) | **0.1-0.6 min** |
+| Run 2: longest with nothing new | 4.1-6.3 min | **1.5-1.7 min** |
+
+- **The play-through, through the end of run 2** (the same cautious script as before):
+  - The first never-had thing came **0:01** into run 2: a Penguin Chick.
+  - Back on new ground at **2:59**. Before the head start it took 13:48.
+  - The longest stretch with nothing new was **3:00**, against 9:21 before. It ran from 2:46 to 5:46, just after new ground; every other stretch was 2:00 or less. **The 2-minute target is missed for this script** (see "The play-through").
+  - The **first Epic** came at **39:02** into the game (21:01 into run 2), a Crystal Stag on level 26's block. Before, it came at 46:03.
+- **Checks:**
+  - `run_specs.py`: 49/49 specs.
+  - `economy_sim.py --pacing`: PACING OK.
+  - Text-size audit: nothing under 12 px or spilling at 844x390 or 667x375. The smallest text is 13.0 px, and the HEAD START chip is 14.4 px.
+  - Studio is left in Edit mode with `StudioFreshPlayer` on, ready for you.
+
+### Why this
+
+- **Step 1, the rule:** a share of the HP below the last rebirth's level, by rank, paying a full block's crystals. Only the HP changes, so no odds, guarantee or pity can move. Because each block still pays in full, the player re-earns run 1's crystals on the way, and the Frost Cores multiply them, so they reach new ground richer than they left it.
+  - **Why a twentieth:** a quarter was the first try. The sim's player was back in 1.8 minutes, but the play-through's cautious script took 5:52, with 4:58 of nothing new. That script waits on each block while it shops or pauses: buildings can't land the final blow, so the block waits for a tap. A twentieth brought it to 2:59.
+  - **The cost of a twentieth:** for the sim's player, who never pauses, it is 0.6 minutes. That is under your "about 2-3". A real player lands between the two.
+  - **Late runs keep shrinking** (2%, 1%, half a percent) because they have 70-90 levels to cross: new ground at 1.6-3.2 minutes in runs 5-15.
+- **Step 2, something new within 2 minutes:** the run's first never-had building tier, upgrade or tool (and the creatures still missing), brought forward by the head start itself.
+  - **The rank reward shown at once** doesn't work for runs 2 and 3: ranks 1-2 give only a title.
+  - **A next-layer block sooner** would change which creatures can be rolled, so the odds would change.
+  - **What the sim shows:** the first never-had thing at 0.1-0.6 minutes into run 2, at 0.5-0.7 in run 3, and at 0.3-0.8 in run 4.
+  - **Late runs have nothing left to find.** From run 8 (about 3.7 hours in), several runs have no never-had thing at all: everything is bought and every creature is found, but a rare Legendary or Mythic.
+- **Step 3, the run lengths:**
+  - **Runs got shorter.** The levels already beaten now take seconds, so with the old levels every run after the first was a few minutes shorter.
+  - **Each rebirth level was moved** with the sim to bring the lengths back: 32 (was 30), 44 (42), 59 (54), 70 (66), then 73 and 76 (+3 each), then +2.
+  - **Rebirth 2 stays at 32, not 33.** At 33, run 2 averaged 17.3 minutes but ended with a 2.2-2.3-minute stretch with nothing new, so I kept 32.
+  - **Seed 2 runs short.** It is the seed whose pets came out stronger, and its run 2 is 14.1 minutes. `--pacing` now allows 14-21 per seed, with 15-20 on the three seeds' average.
+  - **Guarantees, the pity and the Frozen Core:**
+    - The first Rare still comes at rescue 12, in run 1.
+    - The first Epic still comes in run 2. It is earlier (19.6 minutes, was 25.9) because run 2 reaches Ancient Ice sooner.
+    - The pity held for 10 hours: at most 49 counted rescues without an Epic, and no shown count broken.
+    - The Frozen Core comes at about an hour (was 1.4 hours).
+
+### Before and after, the other players (1 hour)
+
+| | 7 taps a second | 10 taps a second | 4 + Auto Pick (2) |
+| --- | --- | --- | --- |
+| First rebirth ready | 7.8 min | 6.5 min | 8.6 min |
+| Run 2, before / now | 15.3 / **12.9** min | 13.1 / **11.1** min | 16.2 / **13.5** min |
+| Run 3, before / now | 17.8 / **18.5** min | 14.8 / **14.9** min | 19.6 / **20.7** min |
+| First Epic, before / now | 20.4 / **15.6** min | 17.3 / **13.2** min | 21.9 / **16.7** min |
+| Run 2: new ground / first new / longest without | 0.6 / 0.0-0.5 / 1.3-1.4 min | 0.5 / 0.0-0.5 / 1.1-1.2 min | 0.6 / 0.0-0.6 / 1.4 min |
+
+Later runs at 4 taps a second: run 5 37, 6 29, 7 37, 8 37, 9 46, 10 42, 11 43, 12 57, 13 77, 14 96 minutes. They lengthen past level 86, as before the head start. The Creature Book is 55-64% after 1 hour, 68-77% after 2 and 82-86% after 10, about as before.
+
+### The play-through
+
+The full timeline is in `docs/FIRST_15_MINUTES.md`, "Re-run with the head start".
+
+| Into run 2 | Before the head start | A quarter of the HP | **A twentieth (kept)** |
+| --- | --- | --- | --- |
+| Back on new ground (level 19) | 13:48 | 5:52 | **2:59** |
+| First never-had thing | 9:21 | 0:44 | **0:01** |
+| Longest with nothing new | 9:21 | 4:58 | **3:00**, then 2:00 |
+| End of run 2 (level 32) | not reached | not reached | 31:57 |
+| First Epic, into the game | 46:03 | not reached | **39:02** |
+
+- **Run 1 was unchanged:** the tutorial was done at 1:10, the rebirth ready at 16:47 and taken at 18:01.
+- **Run 2's head start:**
+  - Three never-had creatures and a never-had upgrade came in its first 2:46, and level 19 at 2:59.
+  - The chip and "HEAD START!" showed at the rebirth, and "NEW GROUND!" and the chip's end at level 19.
+  - Head-start blocks took 3-25 s each, with the quick reveal unless the result was new or rare.
+- **The 3:00 stretch, just after new ground:**
+  - The script reached level 19 with 437,000 crystals.
+  - It spent them on run 1's dearer upgrades (Bigger Burst 2, Fast Sled 2, the Chisel Mill's second upgrade: 415,000 together), one copy at a time and cheapest first.
+  - So the first never-had upgrade it could afford was the Ice Drill's, at 5:46.
+  - The sim's player buys the best value at once and gets its first new things straight after new ground.
+  - A player who presses Max, or follows the gold "best" card, should be between the two.
+  - The next lever, if you want this player under 2 minutes too: a small bonus on head-start crystals (for example x1.25), so the re-buys are paid for by new ground. It would shorten every run, so the levels would need moving again. I didn't do it.
+- **Run 2 as a whole:** 31:57 for this script, against 15.3 in the sim. Run 1 was 1.7 times slower than the sim; run 2 was about 2.1 times slower.
+- **Output:** no errors.
+
+## What to try in Studio
+
+1. Studio is in Edit mode with the Workspace attribute `StudioFreshPlayer` on. Press Play: you're a brand-new player.
+2. Play run 1 as before. The rebirth is ready at level 19 (about 10-17 minutes). Rebirth.
+3. Run 2 should open with a gold "HEAD START!" and a chip under the block bar, "HEAD START  to level 19". Blocks to level 19 should break in a few taps each, with the short reveal. Buy back your buildings and tools as you go.
+4. At level 19: "NEW GROUND!". Look out for something you never had in the first 2 minutes (a new upgrade, station tier, tool or creature), and for how the first few minutes of new ground feel.
+5. Ancient Ice at 21, the guaranteed Epic within 6 rescues from it, run 2's rebirth at level 32.
+6. What to judge by feel:
+   - Does the head start feel like blasting through?
+   - Is a twentieth too fast, so you can't re-buy before new ground?
+   - Do the banners and the chip read clearly?
+
+When you finish, set `StudioFreshPlayer` back to false (or remove the attribute) before saving the place.
+
+## Summary of the first part (the curve, before the head start)
+
+The numbers in the rest of this report are from before the head start (levels 19, 30, 42, 54, 66, +2).
+
 
 - **Part 1 is merged.** `ladder-climb` went into `main` as "Ladder climb: every rung its own jump" (d861e7f, a normal merge commit) and was pushed. The branch is still there. It uses sound set B and Epic's +100% again. There were no Swing Lab values to save: none had been saved.
 - **Part 2 is on `fast-rebirth`, pushed, not merged.**
@@ -19,25 +139,6 @@
   - The longest stretch with nothing new in the first 15 minutes was 1:47.
   - The first Epic came at 46:03, in run 2.
   - New friction: the first 9 minutes of run 2 brought nothing new (see "The play-through").
-
-## What to try in Studio
-
-1. In Edit mode, set the Workspace attribute `StudioFreshPlayer` to true (or use the debug action "Fresh Player mode on the next join"). Then press Play.
-2. Play the tutorial and keep going. Follow BUILD's and UPGRADES' red "!". Look out for:
-   - **The first Rare** by your 12th rescue, its reveal saying "Guaranteed!". It came at about 5.5 minutes in the simulation.
-   - **REBIRTH's red "!"** at level 19 (Blue Ice), about 10 minutes in at 4 taps a second.
-   - **The gold nudge on REBIRTH** ("+30%" on its top edge, a soft chime) once BUILD and UPGRADES have no "!". Open the Rebirth window and check:
-     - the level bar reads "Level 19 / 19";
-     - the gain is +6 Frost Cores, +30%.
-3. Rebirth. Run 2's bar should read "Level 1 / 30".
-4. Ancient Ice starts at level 21. The Luck window's RARITIES tab now counts down "within N rescues from Ancient Ice" from 6. By level 26's block at the latest, an Epic comes ("Guaranteed!"). That is about 15-16 minutes into run 2 in the sim, and 29 for the play-through's cautious script.
-5. What to judge by feel:
-   - Does the first rebirth come at a good moment?
-   - Does +30% feel like a boost in run 2?
-   - Does run 2 drag before the Epic?
-   - Is the Epic's +100% a big jump?
-
-When you finish, set `StudioFreshPlayer` back to false (Studio is left with it off).
 
 ## Part 1: ladder-climb
 
@@ -220,3 +321,16 @@ What it shows:
   - New `tools/rebirth_pacing.py` writes this report's tables (`--save`/`--from` to keep and reread logs).
 - **`run_specs.py`:** a source ending in "]" no longer breaks its long string.
 - **Docs:** `docs/GAME_DESIGN.md` (core loop, the guaranteed Epic, the Economy targets, Pets, the Rebirth section with its per-rebirth table, the nudge), `AGENTS.md` and `docs/FIRST_15_MINUTES.md`.
+- **The head start (follow-up):**
+  - **`RebirthConfig`:** `HeadStart` (`HpShare`, `SledSeconds`), `HeadStartTo` and `HeadStartShare`, and the new `RequiredLevels`.
+  - **`EconomyRules`:** `HeadStartTo`, `InHeadStart`, `BlockHp` and `CrystalDamage`; `SledSeconds` in a head start.
+  - **`IceBlockService`:** the HP from `EconomyRules.BlockHp`, crystals through `CrystalDamage`, a saved HP above the head start's clamped. It publishes the player attribute `HeadStartTo` and the plot attribute `HeadStart`, and the Rescue's `HeadStart` and `NewGround`.
+  - **Uses of `EconomyRules.BlockHp`:** `RebirthService` (a kept Mythic Block), the debug `SetBlockHp` and `VideoService`.
+  - **The reveal:** `RouletteRules.IsFull` with `HeadStart` and `RescueReveal`.
+  - **The HUD:** `HUD.client`'s chip and banners.
+  - **The sim:**
+    - `EconomySim` (`--head-start=off|JSON`, the NewGround event, run numbers on events);
+    - `economy_sim.py` (`--pacing` checks run 2's new ground, first new thing and longest gap);
+    - `rebirth_pacing.py` (the per-run new-ground lines).
+  - **Specs:** Economy, FinalBlow, RebirthConfig (reads the doc's head-start paragraph and the new table), Roulette, World, Debug and Video.
+  - **Docs:** `docs/GAME_DESIGN.md` (Rebirth: the table, "Head start", the reveal's rule, the Economy targets), `AGENTS.md` and `docs/FIRST_15_MINUTES.md`.
