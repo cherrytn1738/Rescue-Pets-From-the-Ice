@@ -1,24 +1,27 @@
-"""make_store_video.py - edits the 30-second store video from the recorded storyboard takes
-(tools/record_video_shots.py --raw store-assets/launch/video/raw/v2) into
-store-assets/launch/video/store_video_christmas_v2.mp4 (H.264 High, 1920x1080, 60 fps, CRF 18, AAC 192 kbps, under
-30.0 s) and VIDEO_FRAMES_v2.png (6 frames per shot). The Dec 5 version (store_video_christmas.mp4, VIDEO_FRAMES.png, its
-takes in raw/) is kept.
+"""make_store_video.py - edits the 30-second store video from the recorded storyboard takes into
+store-assets/launch/video/store_video_christmas_v4.mp4 (H.264 High, 1920x1080, 60 fps, CRF 18, AAC 192 kbps, under
+30.0 s) and VIDEO_FRAMES_v4.png (6 frames per shot). Shots 1-6 are v4's takes (tools/record_video_shots.py 1 3 4 5 6 2
+--raw store-assets/launch/video/raw/v4: today's game, building attacks, the roulette's titles, the ladder climb); shots
+7 and 8 are still v2's (raw/v2: nothing in them changed). The earlier versions (v2, the v3 beds, the Dec 5 one) and their
+takes are kept; the script's history has their edits.
 Re-runnable: the edit is all in the tables below.
 
     python tools/make_store_video.py            (the best take of each shot: where the game ran smoothest)
     python tools/make_store_video.py --take 6=2 --take 1=3
-    python tools/make_store_video.py --music cozyA --music cozyB --music cozyC   (v2's picture, another music bed: BEDS)
+    python tools/make_store_video.py --music cozyB   (another bed from BEDS; the default is cozyA, "Winter Hearth")
 
 What it does:
   - Lines each take up with its sound log: the white sync flash at VideoShots.FlashAt is found in the picture, and the log
     has the clock time it went on, so every logged sound and every reveal timeline point lands on its frame.
-  - Cuts on the music's beats: "Jingle Bells" (ChristmasPlaza, 126 bpm) comes in on a bar line when the hook's riser
-    ends, and is spliced into its final bar (the G chord of "sleigh") for the end card. Shot 6 (the real roulette) keeps
-    its result whole: jump cuts only in the build-up (the tremble, the first roulette steps), never after the tease.
-  - The soundtrack is rebuilt from the game's own ogg files only (store-assets/audio): every logged sound at its logged
-    volume and speed (3D sounds by their distance, as Roblox's inverse roll-off), the music at the game's volume with the
-    game's own duck under the roulette (the music's volume logged every frame), and the hook's riser into the music (the
-    grand reveal's own riser). The dark tower's eruption boom (the game's own) lands on a beat. Peaks kept under -1 dBFS.
+  - Cuts on a 126 bpm grid (v2's "Jingle Bells"). Shot 6 (the real roulette) keeps its result whole: jump cuts only
+    in the build-up (the tremble, the first roulette steps), never in the ladder's climb or after the landing.
+  - The soundtrack is rebuilt from the game's own ogg files (store-assets/audio): every logged sound at its logged
+    volume and speed (3D sounds by their distance, as Roblox's inverse roll-off), the hook's riser into shot 2 (the
+    grand reveal's own riser), and the music bed (BEDS: "Winter Hearth" by default, as v3_cozyA) mixed exactly as v3
+    did: its level set against "Jingle Bells" laid on this edit as v2 laid it (so music and game sounds sit as in v2),
+    the game's own duck under the roulette (the music's volume logged every frame), more under the Rhythm Streak, in
+    over the first second and out over the end card. The dark tower's eruption boom lands on a beat. Peaks under -1 dBFS.
+  - v4's takes carry the recorder's frame code (bottom left, 13 squares): covered with ffmpeg's delogo.
   - Text: three overlays in the game's UI font (Fredoka One), white with a thick dark outline, in the bottom third, in on
     a beat; the end card's title over a still of a glowing ice block. A light grade only (contrast and saturation).
   - Self-checks: the length, the audio peak, and every 10th frame for the sync flash and the DEBUG/ADMIN buttons'
@@ -33,11 +36,15 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 VIDEO = os.path.join(ROOT, "store-assets", "launch", "video")
-RAW = os.path.join(VIDEO, "raw", "v2")  # (the Dec 5 takes stay in raw/: tools/record_video_shots.py --raw store-assets/launch/video/raw/v2)
+RAW = os.path.join(VIDEO, "raw", "v4")  # (tools/record_video_shots.py 1 3 4 5 6 2 --raw store-assets/launch/video/raw/v4)
+RAW_V2 = os.path.join(VIDEO, "raw", "v2")
+RAW_FOR = {7: RAW_V2, 8: RAW_V2}  # (the shots kept from v2)
 WORK = os.path.join(RAW, "work")
 AUDIO = os.path.join(ROOT, "store-assets", "audio")
-OUT = os.path.join(VIDEO, "store_video_christmas_v2.mp4")
-SHEET = os.path.join(VIDEO, "VIDEO_FRAMES_v2.png")
+OUT = os.path.join(VIDEO, "store_video_christmas_v4.mp4")
+SHEET = os.path.join(VIDEO, "VIDEO_FRAMES_v4.png")
+# the recorder's frame code (record_video_shots.py CODE: 13 squares of 6 px every 8 px, 2 px from the left and bottom)
+DELOGO = "delogo=x=1:y=1064:w=113:h=15"
 FPS = 60
 W, H = 1920, 1080
 RATE = 48000
@@ -45,27 +52,29 @@ RATE = 48000
 BPM = 126
 BEAT = 60 / BPM
 BAR = 4 * BEAT
-# the music: "Jingle Bells" from bar 35 (the last chorus: "Jingle bells, jingle bells") on the hook's last downbeat, then
-# the final bar 50 ("sleigh", G) for the end card
+# the reference for the bed's level (v2's music): "Jingle Bells" from bar 35 (the last chorus) from shot 2 on, then its
+# final bar 50 ("sleigh", G) for the end card, as v2 laid it
 MUSIC = os.path.join(AUDIO, "music", "ChristmasPlaza.ogg")
 MUSIC_VOLUME = 0.35  # (AudioConfig.EventMusic.Christmas.Plaza)
-MUSIC_IN_BEAT = 7
+MUSIC_IN_BEAT = 5  # (shot 2's first beat: the hook's riser ends there)
 MUSIC_FROM_BAR, MUSIC_END_BAR = 35, 50
 END_BEATS = 62.9  # 29.95 s
 
 # shot -> (first beat, beats, the take's time at the cut in (s from the shot's t = 0), or "auto")
 SHOTS = {
-    1: (0, 7, -0.2),
-    2: (7, 14, "auto"),  # the Rhythm Streak: its Crescendo on the shot's 11th beat, ~1.9 s left for the x3 and the big number
-    3: (21, 6, -0.15),
-    4: (27, 6, -0.05),
-    5: (33, 6, "auto"),  # the eruption's boom on the bar's second beat (the strikes just before), then the banner
-    6: (39, 16, "auto"),  # segments from the reveal's timeline (shot6_segments)
-    7: (55, 4, 0.4),
+    1: (0, 5, -0.2),
+    2: (5, 8, "auto"),  # the Rhythm Streak: its Crescendo on the shot's 6th beat, ~1.4 s left for the x3 and the big number
+    3: (13, 8, "auto"),  # the final tap, the roulette's steps with their titles, the result and its "1 in X" (shot3_in)
+    4: (21, 8, "auto"),  # the post rising, then four pecks, one per tier (shot4_in)
+    5: (29, 7, "auto"),  # the eruption's boom on the second beat (the strikes just before), the banner, the sunbeam
+    6: (36, 20, "auto"),  # segments from the reveal's timeline (shot6_segments)
+    7: (56, 3, 0.4),
     8: (59, END_BEATS - 59, 1.2),  # a still
 }
-CRESCENDO_SOUND, CRESCENDO_BEAT = "CrescendoBloom", 10  # (shot 2: the Crescendo's sound, on this beat of the shot)
+CRESCENDO_SOUND, CRESCENDO_BEAT = "CrescendoBloom", 5  # (shot 2: the Crescendo's sound, on this beat of the shot)
 OVERLAYS = {1: "Break the ice", 3: "Rescue the creatures inside", 4: "Build and evolve"}
+# an overlay's last second in its shot (default: to the cut); shot 3's goes before the reveal's name comes up beneath it
+OVERLAY_UNTIL = {3: "Reveal"}
 TITLE = "Rescue Pets From the Ice"
 FONT = (glob.glob(os.path.join(os.environ.get("LOCALAPPDATA", ""), "Roblox", "Versions", "*", "content", "fonts", "FredokaOne-Regular.ttf"))
         or [r"C:\Windows\Fonts\seguibl.ttf"])[0]
@@ -74,13 +83,15 @@ RISER = ("GrandRiserMythic", 0.75)
 # the take's log, else the server's "Built" at 0 + BuildMoments' 0.1 s + EruptAt 1.35
 ERUPT_SOUND, ERUPT_AT = "CometLand", 1.45
 GRADE = "eq=contrast=1.04:saturation=1.06"
+# shot 5 a little brighter: the tower's rise darkens the sky for its first 3.6 s (EffectsConfig.DarkTower.Rise.Darken),
+# which v2 showed far too dark; a lift of the mid-tones only, nothing on screen changed
+GRADE_FOR = {5: "eq=contrast=1.04:saturation=1.12:gamma=1.25:brightness=0.03"}
 
-# --music NAME: the same video with another music bed (store_video_christmas_v3_<NAME>.mp4). The picture is v2's,
-# copied stream for stream; every game sound is rebuilt exactly as for v2 (same takes, gains and normalisation), and
-# only the music changes. A bed comes in over the first second and goes out over the end card, sits `Level` dB under
-# v2's "Jingle Bells" (measured over the same stretch), takes the game's own duck under the roulette (shot 6) and
-# `Shot2` dB more under the Rhythm Streak (shot 2: the hammer's marimba climbs C4..C5 in C major and the Crescendo is a
-# C major chord; tools/music_key.py measures a bed's key, "off C major" its share of notes outside the scale).
+# The music bed (--music NAME, default cozyA: v3_cozyA's). Every game sound is normalised as v2 did (against "Jingle
+# Bells" laid on this edit), so the bed sits `Level` dB under where v2's music would be (measured over the same stretch),
+# comes in over the first second and goes out over the end card, takes the game's own duck under the roulette (shot 6)
+# and `Shot2` dB more under the Rhythm Streak (shot 2: the hammer's marimba climbs C4..C5 in C major and the Crescendo is
+# a C major chord; tools/music_key.py measures a bed's key, "off C major" its share of notes outside the scale).
 # Creator Store tracks have no file to read: they are recorded from Studio's playback (tools/record_loopback.py with
 # tools/studio/music_take.luau: two takes that must match, so nothing else on the PC gets in) into raw/music/.
 MUSIC_RAW = os.path.join(VIDEO, "raw", "music")
@@ -156,6 +167,7 @@ class Take:
         if first is None or flash is None:
             raise ValueError(f"{os.path.basename(video)}: no sync flash")
         self.flash_last = last
+        self.coded = "frame_codes" in meta  # (a v4 take: the recorder's frame code in its bottom-left corner)
         # video seconds = shot seconds + offset
         self.offset = first / FPS - (flash["At"] - self.zero)
         # the game's own frame rate during the take (the music's volume is logged every frame): the smoothest take wins
@@ -180,7 +192,7 @@ def pick_takes(overrides):
     takes = {}
     for shot in SHOTS:
         found = []
-        for video in sorted(glob.glob(os.path.join(RAW, f"shot{shot}_take*.mp4"))):
+        for video in sorted(glob.glob(os.path.join(RAW_FOR.get(shot, RAW), f"shot{shot}_take*.mp4"))):
             try:
                 take = Take(video)
             except (ValueError, OSError, json.JSONDecodeError) as problem:
@@ -202,8 +214,8 @@ def pick_takes(overrides):
 # ------------------------------------------------------------------------------------------------- the edit
 
 def shot6_segments(take, beats):
-    """The roulette in beats: the tap and the tremble (2 beats), the burst and the first steps (3), then from the last
-    steps before the tease through the slam, the ladder, the rise and the 1 in X (the rest), unbroken."""
+    """The roulette in beats: the tap and the tremble (1.5 beats), the burst and the first steps (2), then from the
+    last steps before the tease through the slam, the ladder's climb, the rise and the 1 in X (the rest), unbroken."""
     line_mark = take.marks("RevealLine")[0]
     begin = take.t_of(line_mark["At"])
     line = line_mark["Data"]["Line"]
@@ -218,7 +230,30 @@ def shot6_segments(take, beats):
           f"reveal {begin + line['Reveal']:.2f}, leave {leave:.2f}; the result kept {c[0]:.2f}-{c[0] + c[1]:.2f}")
     if c[0] + c[1] > leave + 0.3:
         print("  (the last segment runs past the bars leaving)")
+    if c[0] + c[1] < begin + line["Reveal"] + 1.2:
+        sys.exit("shot 6: the cut would leave before the result has shown for 1.2 s")
     return [a, b, c]
+
+
+def shot3_in(take):
+    """The final tap a moment after the cut; the rest is the reveal as the game plays it."""
+    taps = take.marks("Tap")
+    if not taps:
+        sys.exit(f"shot 3: no tap in {os.path.basename(take.video)}")
+    return take.t_of(taps[0]["At"]) - 0.15
+
+
+def shot4_in(take, beats):
+    """The cut ends 0.55 s after the last peck's launch (its contact about 0.34 s after it, then the chips); every peck
+    in the cut, the first post still rising."""
+    attacks = [take.t_of(m["At"]) for m in take.marks("Attack") if (m.get("Data") or {}).get("Started")]
+    if len(attacks) < 4:
+        sys.exit(f"shot 4: {len(attacks)} pecks started in {os.path.basename(take.video)} (4 wanted)")
+    t_in = max(0.2, attacks[-1] + 0.55 - beats * BEAT)
+    print(f"  shot 4: pecks launched at {', '.join(f'{a:.2f}' for a in attacks)}; cut {t_in:.2f}-{t_in + beats * BEAT:.2f}")
+    if attacks[0] < t_in:
+        sys.exit("shot 4: the first peck would be cut")
+    return t_in
 
 
 def plan(takes):
@@ -232,6 +267,10 @@ def plan(takes):
                 pieces.append((shot, take, t0, seconds, at))
                 at += seconds
             continue
+        if t_in == "auto" and shot == 3:
+            t_in = shot3_in(take)
+        if t_in == "auto" and shot == 4:
+            t_in = shot4_in(take, beats)
         if t_in == "auto" and shot == 2:  # the Crescendo on its beat (its taps on the music's grid, so every contact is)
             blooms = [take.t_of(e["At"]) for e in take.plays() if e.get("Name") == CRESCENDO_SOUND]
             if not blooms:
@@ -419,7 +458,7 @@ def soundtrack(takes, pieces, length, bed=None):
                 gain *= 0 if d > far else min(1, near / max(d, 1e-3))
             # (cut with the picture: a quick fade at a jump cut inside shot 6, a softer one at a shot's end)
             place(sfx, sound * gain, at + (t - t0), until=end, fade=0.03 if shot == 6 and not last_cut else 0.25)
-        if shot == 6:  # the game's own duck: the music's volume each frame, against its level before the tap
+        if shot in (3, 6):  # the full reveals' own duck: the music's volume each frame, against its level before the tap
             samples = [(take.t_of(s["At"]), s["Volume"]) for s in take.log.get("Music", []) if s["Volume"] > 0]
             if samples:
                 times = np.array([s[0] for s in samples])
@@ -489,11 +528,15 @@ def render(pieces, pictures, wav):
             start = int(round(take.v(t0) * FPS))
             assert start > take.flash_last + 3, f"shot {shot}: the cut would show the sync flash"
             # (fps first: a take's frames on the 60 fps grid by their timestamps, as find_flash counts them)
+            cover = DELOGO + "," if take.coded else ""
             chain = (f"[{videos[take.video]}:v]fps={FPS},trim=start_frame={start}:end_frame={start + frames},setpts=PTS-STARTPTS,"
-                     f"{GRADE},format=yuv420p")
+                     f"{cover}{GRADE_FOR.get(shot, GRADE)},format=yuv420p")
             if shot in OVERLAYS:
                 o = overlay_inputs[shot]
                 fade_out = frames / FPS - 0.2
+                if OVERLAY_UNTIL.get(shot) == "Reveal":  # (out 0.35 s before the reveal's name)
+                    mark = take.marks("RevealLine")[0]
+                    fade_out = min(fade_out, take.t_of(mark["At"]) + mark["Data"]["Line"]["Reveal"] - t0 - 0.35 - 0.18)
                 filters.append(f"[{o}:v]trim=end_frame={frames},setpts=PTS-STARTPTS,format=rgba,fade=t=in:st=0.05:d=0.15:alpha=1,"
                                f"fade=t=out:st={fade_out:.3f}:d=0.18:alpha=1[o{n}]")
                 filters.append(f"{chain}[b{n}]")
@@ -567,48 +610,19 @@ def check_only():
     print(f"{checked} frames checked (every 10th): {'no problems' if not problems else problems}")
 
 
-def make_with_bed(name, takes, pieces, length):
-    """v2's picture (its video stream copied, not re-encoded) with the soundtrack rebuilt on another bed."""
-    out = os.path.join(VIDEO, f"store_video_christmas_v3_{name}.mp4")
-    print(f"{name}:")
-    mix, peak_db = soundtrack(takes, pieces, length, BEDS[name])
-    wav = os.path.join(WORK, f"soundtrack_{name}.wav")
-    soundfile.write(wav, mix.astype(np.float32), RATE, subtype="FLOAT")
-    run([FFMPEG, "-v", "error", "-y", "-i", OUT, "-i", wav, "-map", "0:v", "-map", "1:a", "-c:v", "copy",
-         "-c:a", "aac", "-b:a", "192k", "-ar", str(RATE), "-t", f"{length / RATE:.4f}", "-movflags", "+faststart", out])
-    info = json.loads(run([FFPROBE, "-v", "error", "-print_format", "json", "-show_format", "-show_streams", out]).stdout)
-    duration = float(info["format"]["duration"])
-    same = video_hash(out) == video_hash(OUT)
-    size = os.path.getsize(out)
-    print(f"  {os.path.relpath(out, ROOT)}: {duration:.3f} s, {size / 1e6:.1f} MB, audio peak {peak_db:.2f} dBFS, "
-          f"picture {'identical to v2' if same else 'DIFFERENT from v2'}")
-    print(f"  {'OK' if duration < 30.0 and peak_db < -1 and same else 'CHECK'}: under 30 s, peaks under -1 dBFS, v2's picture")
-
-
-def video_hash(path):
-    """The video stream's packets, hashed (ffmpeg's streamhash): equal = the very same picture."""
-    result = run([FFMPEG, "-v", "error", "-i", path, "-map", "0:v", "-c", "copy", "-f", "streamhash", "-hash", "sha256", "-"])
-    return result.stdout.strip()
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--take", action="append", default=[], help="SHOT=TAKE: use that take")
-    parser.add_argument("--music", action="append", choices=sorted(BEDS), default=[],
-                        help="another music bed under v2's picture: store_video_christmas_v3_<NAME>.mp4 (repeatable)")
+    parser.add_argument("--music", choices=sorted(BEDS), default="cozyA", help="the music bed (BEDS)")
     args = parser.parse_args()
     overrides = {int(a): int(b) for a, b in (item.split("=") for item in args.take)}
     print("takes:")
     takes = pick_takes(overrides)
     pieces = plan(takes)
     length = int(round(END_BEATS * BEAT * RATE))
-    if args.music:
-        for name in args.music:
-            make_with_bed(name, takes, pieces, length)
-        return
     print("pictures, sound...")
     pictures = make_pictures(takes)
-    mix, peak_db = soundtrack(takes, pieces, length)
+    mix, peak_db = soundtrack(takes, pieces, length, BEDS[args.music])
     wav = os.path.join(WORK, "soundtrack.wav")
     soundfile.write(wav, mix.astype(np.float32), RATE, subtype="FLOAT")
     print("render...")

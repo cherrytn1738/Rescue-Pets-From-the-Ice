@@ -1,13 +1,18 @@
 """make_tiktok.py - edits the three vertical TikTok clips from the TikTok shots' takes.
 
-The takes come from `python tools/record_video_shots.py --tiktok` (src/replicated/VideoShots.luau shots 9-13) into
-store-assets/social/tiktok/raw/ (not in Git, like every .mp4). Each clip is 1080x1920, 30 fps, H.264 + AAC, exported
-twice: <name>_music.mp4 (the game's music and sounds) and <name>_sfx.mp4 (the game's sounds only). Both soundtracks
-are rebuilt from the take's own sound log (every Play the game made, with its volume, speed and distance, and the
-music's volume each frame), from the game's own ogg files, as tools/make_store_video.py does.
+v2 (2026-12-17, today's game: the ladder climb, the rarer tiers, building attacks, the fast first rebirth): the takes
+come from `python tools/record_video_shots.py --tiktok --raw store-assets/social/tiktok/raw/v2` (src/replicated/
+VideoShots.luau shots 9-13; not in Git, like every .mp4; the first version's takes stay in raw/). Each clip is
+1080x1920, 30 fps, H.264 + AAC, exported twice: <name>_v2_music.mp4 (the game's own music, its arrangements of
+public-domain carols, and its sounds: never a catalog track) and <name>_v2_sfx.mp4 (the game's sounds only). Both
+soundtracks are rebuilt from the take's own sound log (every Play the game made, with its volume, speed and distance,
+and the music's volume each frame), from the game's own ogg files, as tools/make_store_video.py does. Each clip uses
+the smoothest take of its shot (the game's frame rate during it) unless named (--take SHOT=N). The takes carry the
+recorder's frame code (bottom left): covered with ffmpeg's delogo before scaling.
 
     python tools/make_tiktok.py            all three, then the frame sheet
     python tools/make_tiktok.py 2          one clip (and the sheet again)
+    python tools/make_tiktok.py --take 9=3 1
     python tools/make_tiktok.py --sheet    the sheet only, from the clips on disk
 
 Every caption is drawn inside TikTok's safe area (SAFE: not the top 10%, the bottom 20% or the right 15%) and the
@@ -32,9 +37,10 @@ import make_store_video as store  # noqa: E402  (the takes, sync flash, sound fi
 
 ROOT = os.path.dirname(HERE)
 OUT = os.path.join(ROOT, "store-assets", "social", "tiktok")
-RAW = os.path.join(OUT, "raw")
+RAW = os.path.join(OUT, "raw", "v2")
 WORK = os.path.join(RAW, "work")
-SHEET = os.path.join(OUT, "TIKTOK_FRAMES.png")
+SHEET = os.path.join(OUT, "TIKTOK_FRAMES_v2.png")
+VERSION = "_v2"
 AUDIO = os.path.join(ROOT, "store-assets", "audio")
 ICON = os.path.join(ROOT, "store-assets", "launch", "icon_snow_bunny_ai.png")
 
@@ -57,8 +63,37 @@ HIDDEN_UI_SOUNDS = {"BookNew", "BookPage"}
 
 # ------------------------------------------------------------------------------------------------- the takes
 
-def take(shot, number):
-    return store.Take(os.path.join(RAW, f"shot{shot}_take{number}.mp4"))
+CHOSEN = {}  # (--take SHOT=N)
+
+
+def take(shot):
+    """The take of a shot: the one named with --take, else the one where the game ran smoothest."""
+    found = []
+    for video in sorted(glob.glob(os.path.join(RAW, f"shot{shot}_take*.mp4"))):
+        number = int(re.search(r"take(\d+)", video).group(1))
+        if shot in CHOSEN and number != CHOSEN[shot]:
+            continue
+        try:
+            found.append((number, store.Take(video)))
+        except (ValueError, OSError, json.JSONDecodeError) as problem:
+            print("  skipped:", problem)
+    if not found:
+        sys.exit(f"no usable take of shot {shot} in {RAW}")
+    number, chosen = max(found, key=lambda pair: (round(pair[1].game_fps, 1), -pair[0]))
+    print(f"  shot {shot}: take {number} (the game at {chosen.game_fps:.1f} fps; of {len(found)})")
+    return chosen
+
+
+def cover(t):
+    """ffmpeg's delogo over the recorder's frame code (13 squares, 2 px from the left and bottom), or nothing."""
+    if not t.coded:
+        return ""
+    height = getattr(t, "height", None)
+    if height is None:
+        info = json.loads(store.run([store.FFPROBE, "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=height",
+                                     "-of", "json", t.video]).stdout)
+        height = t.height = int(info["streams"][0]["height"])
+    return f"delogo=x=1:y={height - 16}:w=113:h=15,"
 
 
 def texts(t, name=None):
@@ -70,7 +105,7 @@ def frames(t, start, seconds, size):
     """The take's frames from shot time `start`, at 30 fps, scaled to `size` (w, h)."""
     w, h = size
     proc = subprocess.run([store.FFMPEG, "-v", "error", "-ss", f"{t.v(start):.3f}", "-t", f"{seconds + 0.2:.3f}", "-i", t.video,
-                           "-vf", f"fps={FPS},scale={w}:{h}:flags=lanczos", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+                           "-vf", f"{cover(t)}fps={FPS},scale={w}:{h}:flags=lanczos", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
                           capture_output=True)
     data = np.frombuffer(proc.stdout, dtype=np.uint8)
     count = len(data) // (w * h * 3)
@@ -227,27 +262,60 @@ def overlay(im, layers):
     return out.convert("RGB")
 
 
+PAYOFF_BY = 11.8  # (clip seconds: the creature revealed with its name by then)
+
+
+def clip_time(clip_pieces, shot_t):
+    """Where a moment of the take (shot time) lands in the clip, or None if it was cut."""
+    for start, seconds, at in clip_pieces:
+        if start <= shot_t <= start + seconds:
+            return at + shot_t - start
+    return None
+
+
 def clip_big_pull():
-    """1: a staged Mythic reveal (forced: an Aurora Glacier Titan, a random title), through the game's own reveal."""
-    t = take(9, 2)
+    """1: a staged Mythic reveal (forced: an Aurora Glacier Titan, a random title), through the game's own reveal and its
+    ladder climb."""
+    t = take(9)
+    mark = t.marks("RevealLine")[0]
+    begin, line = t.t_of(mark["At"]), mark["Data"]["Line"]
+    tap = t.t_of(t.marks("Tap")[0]["At"])
     one_in = next(text for _, text in texts(t, "OneIn") if text.startswith("1 in") and "," in text and len(text) > 12)
     slam = next(time for time, text in texts(t, "OneIn") if text == one_in)
-    name = next(text for time, text in texts(t, "Word") if "Titan" in text)
-    print(f"  the reveal showed {one_in!r} at {slam:.2f} s and {name!r}")
-    clip = Clip("tiktok_1_big_pull", "ChristmasPlot")
+    name = next((text for time, text in texts(t, "Word") if "Titan" in text), "")
+    print(f"  the reveal showed {one_in!r} at {slam:.2f} s and {name!r}; break {begin + line['Break']:.2f}, near miss "
+          f"{begin + line['NearMiss']:.2f}, slam {begin + line['Slam']:.2f}, reveal {begin + line['Reveal']:.2f}, leave {begin + line['Leave']:.2f}")
+    # the block with the Titan frozen inside, the tap and the first trembling (2.8 s); then from just before the break
+    # through the roulette, the slam, the ladder's climb and the reveal, unbroken but for one jump in the roulette's
+    # early steps if the reveal would come after PAYOFF_BY; to the reveal's last beat, as its bars start to leave (the
+    # game camera's return after them looks messy in a clip)
+    first = (tap - 0.7, 2.8)
+    from_break = begin + line["Break"] - 0.3
+    reveal, end = begin + line["Reveal"], begin + line["Leave"] - 0.05
+    excess = first[1] + (reveal - from_break) - PAYOFF_BY
+    if excess > 0:
+        jump_at = begin + line["RouletteStart"] + 1.0
+        if jump_at + excess > begin + line["Tease"] - 0.8:
+            sys.exit("clip 1: the jump would reach the tease")
+        parts = [first, (from_break, jump_at - from_break), (jump_at + excess, end - jump_at - excess)]
+    else:
+        parts = [first, (from_break, end - from_break)]
+    placed, at = [], 0.0
+    for start, seconds in parts:
+        placed.append((start, seconds, at))
+        at += seconds
+    hide_at = clip_time(placed, slam) - 0.25  # (the hook goes as the game's own "1 in X" arrives)
+    print(f"  clip 1: the reveal at {clip_time(placed, reveal):.2f} s of the clip, the hook until {hide_at:.2f} s")
+    clip = Clip("tiktok_1_big_pull" + VERSION, "ChristmasPlot")
     hook, _ = caption(["This is what a", one_in, "pull looks like"], 92, 214, emoji="\U0001F631")
-    # the block with the Titan frozen inside, the tap and the trembling (-0.5-2.4), then from just before the break
-    # straight through the roulette to the reveal, unbroken (the name lands 11.0 s in), to the reveal's last beat (its
-    # "1 in X" back with a burst, 13.85: then its bars leave and the game's camera returns)
-    first, cut, last = (-0.5, 2.9), 3.3, 13.85
-    hide_at = first[1] + (slam - cut) - 0.25  # (the hook goes as the game's own "1 in X" arrives)
 
     def each(im, _, at):
         return overlay(im, [with_alpha(hook, fade((0, hide_at), at))])
-    clip.add(t, first[0], first[1], each=each)
-    clip.add(t, cut, last - cut, each=each)
+    for start, seconds, _ in placed:
+        clip.add(t, start, seconds, each=each)
     clip.card()
-    return clip, {"one_in": one_in, "name": name, "hook": f"This is what a {one_in} pull looks like"}
+    return clip, {"one_in": one_in, "name": name, "hook": f"This is what a {one_in} pull looks like",
+                  "reveal_at": round(clip_time(placed, reveal), 2)}
 
 
 def odds_frame(table_crop, highlight):
@@ -288,9 +356,9 @@ def odds_frame(table_crop, highlight):
 
 def clip_impossible_odds():
     """2: the real odds from the Luck window, then an Absolute Zero pet shown as a preview (never a pull)."""
-    odds = take(10, 1)
-    show = take(11, 1)
-    clip = Clip("tiktok_2_impossible_odds", "ChristmasPlaza")
+    odds = take(10)
+    show = take(11)
+    clip = Clip("tiktok_2_impossible_odds" + VERSION, "ChristmasPlaza")
     hook, _ = caption(["Absolute Zero is", "1 in 10 TRILLION"], 98, 230, emoji="\U0001F9CA")
     sub, _ = caption(["the game's own odds, no luck"], 50, 1300, colour=(190, 235, 255))
     # (the Luck window at 1080p: the variant names and the first column, the odds with no luck (a plain player's
@@ -323,14 +391,16 @@ def clip_impossible_odds():
 def clip_before_after():
     """3: your plot at minute 1 and at hour 2 (the economy sim's save states), the same camera, a flash wipe."""
     states = sim_states()
-    before, after = take(12, 3), take(13, 2)
-    clip = Clip("tiktok_3_before_after", "ChristmasPlot")
+    before, after = take(12), take(13)
+    clip = Clip("tiktok_3_before_after" + VERSION, "ChristmasPlot")
     a, b = states["60"], states["7200"]
-    hook, _ = caption(["Minute 1 vs Hour 2"], 104, 214)
+    hours = 7200 // 3600  # (the after state's play time: the economy sim's save at 2:00:00)
+    hook, _ = caption([f"Minute 1 vs Hour {hours}"], 104, 214)
     minute, _ = pill("MINUTE 1", 78, 360, fill=(90, 160, 230))
-    hour, _ = pill("HOUR 2", 78, 360, fill=(240, 170, 40))
+    hour, _ = pill(f"HOUR {hours}", 78, 360, fill=(240, 170, 40))
     stat_a, _ = caption([f"Ice level {a['BlockLevel']}", f"{a['Buildings']} buildings"], 58, 1290, colour=(190, 235, 255))
-    stat_b, _ = caption([f"Ice level {b['BlockLevel']}  -  {b['Rebirths']} rebirths", f"{b['Buildings']} buildings"], 58, 1290, colour=(255, 230, 120))
+    stat_b, _ = caption([f"Ice level {b['BlockLevel']}  -  {b['Rebirths']} rebirths",
+                         f"{b['DarkTowers']} dark towers, {b['Buildings']} buildings"], 58, 1290, colour=(255, 230, 120))
     note, _ = caption(["the game's economy sim: 4 taps a second, no passes"], 30, 1460, colour=(235, 240, 255), stroke=4)
     seg = 6.9
     wipe = 0.36
@@ -361,20 +431,24 @@ def clip_before_after():
     t0, start, seconds, at = clip.pieces[0]
     clip.pieces[0] = (t0, start, seconds - wipe, at)
     clip.card()
-    return clip, {"hook": "Minute 1 vs Hour 2", "before": a, "after": b}
+    return clip, {"hook": f"Minute 1 vs Hour {hours}", "before": a, "after": b}
 
 
 def sim_states():
     """The save states (src/server/VideoStates.luau, from tools/economy_sim.py --states): level, rebirths, buildings."""
     text = open(os.path.join(ROOT, "src", "server", "VideoStates.luau"), encoding="utf-8").read()
+    config = open(os.path.join(ROOT, "src", "replicated", "BuildingConfig.luau"), encoding="utf-8").read()
+    legendary = int(re.search(r"\{ Tier = 5, Owned = (\d+),", config).group(1))  # (the dark tower's count)
     parts = re.split(r'^	\["(\d+)"\] = \{', text, flags=re.M)
     out = {}
     for key, part in zip(parts[1::2], parts[2::2]):
         build = re.search(r'\["Buildings"\] = \{(.*?)\}', part, re.S).group(1)
+        counts = [int(n) for n in re.findall(r"= (\d+)", build)]
         out[key] = {
             "BlockLevel": int(re.search(r'\["BlockLevel"\] = (\d+)', part).group(1)),
             "Rebirths": int(re.search(r'\["Rebirths"\] = (\d+)', part).group(1)),
-            "Buildings": sum(int(n) for n in re.findall(r"= (\d+)", build)),
+            "Buildings": sum(counts),
+            "DarkTowers": sum(1 for n in counts if n >= legendary),
             "Pets": len(re.findall(r'\["CreatureId"\]', part)),
         }
     return out
@@ -491,9 +565,9 @@ def probe(path):
 
 
 SHEET_TIMES = {
-    "tiktok_1_big_pull": (0.0, 2.0, 5.0, 8.6, 11.3, 14.6),
-    "tiktok_2_impossible_odds": (0.0, 3.0, 6.5, 9.0, 13.0, 16.8),
-    "tiktok_3_before_after": (0.0, 3.5, 6.7, 8.0, 12.0, 15.0),
+    "tiktok_1_big_pull" + VERSION: (0.0, 2.0, 5.0, 8.6, 11.3, 14.6),
+    "tiktok_2_impossible_odds" + VERSION: (0.0, 3.0, 6.5, 9.0, 13.0, 16.8),
+    "tiktok_3_before_after" + VERSION: (0.0, 3.5, 6.7, 8.0, 12.0, 15.0),
 }
 
 
@@ -530,6 +604,11 @@ def main():
     if "--sheet" in args:
         contact_sheet()
         return
+    while "--take" in args:
+        i = args.index("--take")
+        shot, number = args[i + 1].split("=")
+        CHOSEN[int(shot)] = int(number)
+        del args[i:i + 2]
     makers = {1: clip_big_pull, 2: clip_impossible_odds, 3: clip_before_after}
     chosen = [int(a) for a in args] or [1, 2, 3]
     notes = {}
