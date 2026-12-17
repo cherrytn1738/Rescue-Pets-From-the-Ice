@@ -264,18 +264,19 @@ def check_pacing(seeds):
             marks = [start] + [t for t, n in news if n == 2] + [end]
             first_new = (marks[1] - start) / 60 if len(marks) > 2 else None
             longest_new = max(b - a for a, b in zip(marks, marks[1:])) / 60
+        show_min = lambda v: "never" if v is None else f"{v:.1f} min"
         if ground is None or not HEAD_START_MINUTES[0] <= ground <= HEAD_START_MINUTES[1]:
             failures.append(f"seed {seed}: run 2 back on new ground at {'never' if ground is None else f'{ground:.1f} min'} "
                             f"(target {HEAD_START_MINUTES[0]}-{HEAD_START_MINUTES[1]} min)")
         if first_new is None or first_new > NEW_WITHIN_MINUTES or longest_new is None or longest_new > NEW_WITHIN_MINUTES:
-            failures.append(f"seed {seed}: run 2's first new thing at {first_new} min, at most {None if longest_new is None else round(longest_new, 1)} min without one "
+            failures.append(f"seed {seed}: run 2's first new thing at {show_min(first_new)}, at most {None if longest_new is None else round(longest_new, 1)} min without one "
                             f"(target within {NEW_WITHIN_MINUTES})")
         firstEpics.append(epic if epic is not None else float("inf"))
         run3s.append(run3 if run3 is not None else float("inf"))
         cores.append(core if core is not None else float("inf"))
         show = lambda v: "never" if v is None else f"{v:.1f} min"
-        print(f"seed {seed}: run 2 back on new ground at {ground} min, its first new thing at {first_new} min, at most "
-              f"{longest_new} min without one")
+        print(f"seed {seed}: run 2 back on new ground at {show(ground)}, its first new thing at {show(first_new)}, at most "
+              f"{show(longest_new)} without one")
         print(f"seed {seed}: first rescue {first:.0f} s, first Rare or better at rescue {rare} (run {rare_run}), first "
               f"rebirth ready at {show(rebirth)}, run 2 {show(run2)}, run 3 {show(run3)}, first Epic or better "
               f"{'none' if epic is None else f'{epic / 60:.1f} min (run {epic_run})'}, the Frozen Core at {show(core)}, "
