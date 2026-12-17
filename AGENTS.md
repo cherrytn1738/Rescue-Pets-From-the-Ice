@@ -170,6 +170,7 @@ Normal workflow: Design -> Edit files -> Rojo sync -> Test in Studio -> Fix -> C
 - Delete synced files one at a time, never a whole synced folder at once (that has crashed `rojo serve`). After deleting, check `rojo` is still running.
 - After a Rojo restart, the developer reconnects the Studio plugin by hand.
 - Hand-built objects (models, parts, terrain, lighting) live in the place file, not in Git. Keep them out of Rojo-mapped services (use Workspace or ServerStorage), and remind the developer to save the place (Ctrl+S: to Roblox, not published) and make a dated backup with Save to File As after changing them.
+- Place-only changes (templates, models, terrain, lighting: anything not in Git) are made only in the Roblox place (placeId 88645847284794, `persistedToCloud: true`), never in a local `.rbxl`. Check each against the last backup in `../PlaceBackups/` (class counts, and the changed templates' meshes and attachments), then the developer saves it with Ctrl+S right away, so a Studio crash can't take it. On 2026-12-17 Tool19, Tool20 and the crane's rig existed only in a local file and were missing from the Roblox place until restored.
 
 ## Development Workflow
 
