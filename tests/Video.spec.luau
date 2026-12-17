@@ -70,6 +70,7 @@ return function(sources)
 	data = freshData()
 	local beforeClose = nil
 	local overrides, published, forced, rerolls = {}, 0, nil, 0
+	local rolledOn = nil
 	local slotsFromPasses = 0
 	local forcedVariant, held, lookSet, toolTier, dummies, sentHome = nil, false, nil, nil, false, 0
 	local wanderersPublished = 0
@@ -168,6 +169,14 @@ return function(sources)
 		BuildingConfig = BuildingConfig,
 		LayerConfig = { Layers = { {}, {}, {}, {}, {}, {} }, BlockHp = function(level)
 			return level * 1000
+		end, LayerForLevel = function(_, maxLayerOpened)
+			return { Number = maxLayerOpened }
+		end },
+		-- (a state shot's block: a normal roll of its layer; here the layer's last creature)
+		BlockRules = { RollCreature = function(layerNumber)
+			rolledOn = layerNumber
+			local pool = CreatureConfig.PoolForLayer(layerNumber)
+			return pool[#pool]
 		end },
 		-- (the shots' saves are first runs: no head start, a block's full HP)
 		EconomyRules = { BlockHp = function(data, level)
@@ -371,6 +380,8 @@ return function(sources)
 	check(data.BlockLevel == 42 and data.Rebirths == 4 and data.FrostCores == 176 and data.Buildings.SunMirrorTower == 47 and #data.Pets == 2
 		and #data.Equipped == 2 and table.find(data.Upgrades, "Tool16") ~= nil, "TikTok 3's after: the sim's hour-2 save in place (level, rank, buildings, pets, tools)")
 	check(data.CurrentBlock ~= nil and math.abs(data.CurrentBlock.HpLeft - 0.3 * 42 * 1000) < 1, "...its block at the sim's HP share")
+	check(rolledOn == 6 and CreatureConfig.Get(forced) ~= nil and CreatureConfig.Get(forced).Holiday == nil,
+		"...its block a normal roll of its own layer, never wrapped as a Present (the sim plays no Christmas event)")
 	VideoService.Shot(me, 12)
 	check(data.BlockLevel == 4 and data.Rebirths == 0 and data.Buildings.IcePickPost == 4 and data.Buildings.SunMirrorTower == nil and #data.Pets == 1
 		and table.find(data.Upgrades, "Tool16") == nil, "...and the before: the minute-1 save, nothing of the other left")

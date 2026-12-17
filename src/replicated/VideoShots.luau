@@ -165,9 +165,9 @@ end
 -- out to its side (towards the plot's middle), up, where it looks (share of the way from the pad to the block), the
 -- aim's height }: behind the post and to its side, the post in front on the left, the face it pecks beyond it
 VideoShots.BuildAngles = {
-	{ -9, 13, 6, 0.42, 4 },
+	{ -9, 13, 6, 0.28, 4 },
 	{ -12, 15, 8, 0.4, 5 },
-	{ -13, 17, 10, 0.42, 5.5 },
+	{ -13, 17, 10, 0.32, 5.5 },
 	{ -17, 15, 12, 0.4, 6.5 },
 }
 -- Shot 5's camera: a wide view of the whole tower from its sunny side (the sun's direction turned Turn degrees, so the

@@ -225,7 +225,9 @@ def window_rect(handle):
 
 def move_window(handle, x, y, w, h):
     user32.ShowWindow(handle, 1)  # (restored, not maximised: a maximised window can't be bigger than the screen)
-    user32.SetWindowPos(handle, 0, x, y, w, h, 0x0004 | 0x0010)  # (no z-order change, no activation)
+    # (no z-order change, no activation, and no WM_WINDOWPOSCHANGING: through it Windows sometimes clamps the window to
+    # the screen's maximum track size, 1940x1100 here, too small for the portrait frame's 1102-tall viewport)
+    user32.SetWindowPos(handle, 0, x, y, w, h, 0x0004 | 0x0010 | 0x0400)
 
 
 def to_front():
@@ -239,13 +241,22 @@ def keep_awake(on=True):
     kernel32.SetThreadExecutionState(0x80000000 | (0x00000001 | 0x00000002 if on else 0))
 
 
-def guarded_grab(window, guard):
-    """A picture of Studio's own window (the part on the screen) as a numpy array and its left-top on the desktop,
-    taken only while Studio is in front and nothing covers it (never saved); None if the guard fails."""
+def work_area():
+    """The desktop without the taskbar: (left, top, right, bottom)."""
+    rect = wintypes.RECT()
+    user32.SystemParametersInfoW(0x0030, 0, ctypes.byref(rect), 0)  # (SPI_GETWORKAREA)
+    return rect.left, rect.top, rect.right, rect.bottom
+
+
+def guarded_grab(window, guard, within=None):
+    """A picture of Studio's own window (the part on the screen, or inside `within`: left, top, right, bottom) as a
+    numpy array and its left-top on the desktop, taken only while Studio is in front and nothing covers that part
+    (never saved); None if the guard fails."""
     import numpy as np
     from PIL import ImageGrab
     x, y, w, h = window_rect(window)
-    l, t, r, b = max(x, 0), max(y, 0), min(x + w, SCREEN[0]), min(y + h, SCREEN[1])
+    wl, wt, wr, wb = within or (0, 0, SCREEN[0], SCREEN[1])
+    l, t, r, b = max(x, wl), max(y, wt), min(x + w, wr), min(y + h, wb)
     points = Guard.grid(l, t, r - l, b - t, 80)
     if guard.problem(points):
         return None
@@ -312,10 +323,10 @@ class Recorder:
         if not getattr(self, "saved", None):
             x, y, w, h = window_rect(self.window)
             self.saved = (x, y, w, h) if x >= 0 and y >= 0 else (0, 0, SCREEN[0], SCREEN[1])
-        guess = list(window_rect(self.window))
-        if guess[0] >= 0 and guess[1] >= 0:  # (Studio's usual layout: its bars and panels round the viewport)
-            guess = [target[0] - 286, target[1] - 184, target[2] + 286 + 353, target[3] + 184 + 251]
-            move_window(self.window, *guess)
+            self.was_maximised = bool(user32.IsZoomed(self.window))
+        # (a first guess from Studio's usual layout, its bars and panels round the viewport; corrected below)
+        guess = [target[0] - 286, target[1] - 184, target[2] + 286 + 353, target[3] + 184 + 251]
+        move_window(self.window, *guess)
         import numpy as np
         for _ in range(8):
             to_front()
@@ -326,7 +337,8 @@ class Recorder:
             corner = None
             for _ in range(4):
                 time.sleep(0.8)
-                grabbed = guarded_grab(self.window, self.guard)
+                # (only the part above the taskbar: a window that doesn't fill the screen stays under it)
+                grabbed = guarded_grab(self.window, self.guard, work_area())
                 if grabbed is None:
                     to_front()
                     continue
@@ -373,6 +385,7 @@ class Recorder:
         x, y, w, h = window_rect(self.window)
         # (put back at the end: where it was, or the whole screen if an earlier run left it stretched)
         self.saved = (x, y, w, h) if x >= 0 and y >= 0 else (0, 0, SCREEN[0], SCREEN[1])
+        self.was_maximised = bool(user32.IsZoomed(self.window))
         # a first guess from Studio's usual layout, then corrected from what the white screen covers
         guess = [-286, -184, 1920 + 286 + 353, 1080 + 184 + 251] if (x, y) == (0, 0) else [x, y, w, h]
         move_window(self.window, *guess)
@@ -411,6 +424,8 @@ class Recorder:
     def restore_window(self):
         if getattr(self, "saved", None):
             move_window(self.window, *self.saved)
+            if getattr(self, "was_maximised", False):
+                user32.ShowWindow(self.window, 3)  # (SW_MAXIMIZE: as it was before the calibration)
 
     def close_windows(self):
         for _ in range(2):
