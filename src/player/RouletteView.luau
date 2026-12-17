@@ -18,7 +18,14 @@ colours in RouletteConfig.Look; RescueReveal drives it frame by frame). Display 
   view:TitleWord(text?, colour?)            the step's title as a small word between its "1 in X" and the card ("Sleepy",
                                             "Royal"); nil hides it
   view:Bump(strength)                       a little pop of the card (each roulette step)
-  view:Word(text?, colour?)                 the big word under the card (a ladder rung), with a pop; nil hides it
+  view:Word(text?, colour?)                 the big word under the card (reduced effects' only rung), with a pop; nil hides it
+  view:Climb(t, climb, options)             the luck ladder's climb at time t (climb: RouletteRules.Climb's visits): the
+                                            ladder at the side (options.Ladder: all seven rungs, the marker leaping up,
+                                            each rung lighting in its colour with a pop, padlocks on the rungs above the
+                                            result once its rung lands; slides in from options.From) and the rung's word
+                                            slammed in at the centre, knocking the last one away (options.Words; the
+                                            last word knocked away at options.Reveal, when the name comes). Driven by t
+                                            alone, so a pinned clock (StudioRevealAt) draws any moment
   view:Rays(colour?)                        rays turning behind the card (nil: none)
   view:Confetti()  view:Flash(strength, colour?)  view:Burst(colour)   the ladder's celebrations
   view:Reveal(creatureId, variant, golden)  builds the real creature (its variant look) behind the silhouette
@@ -35,13 +42,17 @@ local Workspace = game:GetService("Workspace")
 local GuiService = game:GetService("GuiService")
 
 local RouletteConfig = require(ReplicatedStorage.RouletteConfig)
+local UITheme = require(ReplicatedStorage.UITheme)
 local UIKit = require(ReplicatedStorage.UIKit)
+local TextService = game:GetService("TextService")
 local PetViewport = require(script.Parent.PetViewport)
 
 local RouletteView = {}
 RouletteView.__index = RouletteView
 
 local LOOK = RouletteConfig.Look
+local LADDER = RouletteConfig.Ladder
+local CLIMB = RouletteConfig.Climb
 local WHITE = Color3.new(1, 1, 1)
 local player = Players.LocalPlayer
 
@@ -363,6 +374,13 @@ function RouletteView.new(full: boolean, grand: string?)
 	self.confetti = {}
 	self.bump = 0
 	self.wordAge = nil
+	-- (the climb's geometry: the layer, the card's centre and size in the layer's pixels; the ladder is built on first use)
+	self.layer = layer
+	self.layerSize = size
+	self.cardCentre = centre
+	self.cardPixels = card
+	self.fadeShare = 0
+	self.hideShare = 0
 	return self
 end
 
@@ -512,6 +530,7 @@ end
 
 function RouletteView:HideCard(share: number)
 	share = math.clamp(share, 0, 1)
+	self.hideShare = share
 	for _, slot in self.slots do
 		for _, key in { "shadow", "rim", "main" } do
 			if slot[key] then
@@ -565,6 +584,7 @@ end
 
 function RouletteView:Fade(share: number)
 	share = math.clamp(share, 0, 1)
+	self.fadeShare = share
 	for _, label in { self.oneIn, self.titleWord, self.tag, self.word, self.sub } do
 		label.TextTransparency = share
 		local outline = label:FindFirstChild("Outline")
@@ -669,6 +689,324 @@ function RouletteView:Step(dt: number)
 	if slot and slot.main and slot.main.variant then
 		slot.main.variant.Step(os.clock())
 	end
+end
+
+------------------------------------------------------------------------------------------------------------------------
+-- The luck ladder's climb (RouletteConfig.Climb)
+
+local function easeOutBack(x: number): number
+	x = math.clamp(x, 0, 1)
+	local c = 1.7
+	return 1 + (c + 1) * (x - 1) ^ 3 + c * (x - 1) ^ 2
+end
+
+local function easeOutCubic(x: number): number
+	x = math.clamp(x, 0, 1)
+	return 1 - (1 - x) ^ 3
+end
+
+-- (the transparency of something at `base` while the overlay fades out by `fade`)
+local function faded(base: number, fade: number): number
+	return 1 - (1 - base) * (1 - fade)
+end
+
+local function textWidth(text: string, size: number): number
+	return TextService:GetTextSize(text, size, UITheme.Font, Vector2.new(10000, 10000)).X
+end
+
+-- The ladder: a column beside the card, as tall as the card (Look.Span), never over the creature, the "1 in X" (above
+-- the card) or the name (below it). Rung 1 at the bottom. Each rung: a bar, its glow ring, its word (when the words fit
+-- between the bar and the screen's edge at Look.MinTextPixels or more), its padlock.
+function RouletteView:buildLadder()
+	if self.ladder then
+		return self.ladder
+	end
+	local look = CLIMB.Look
+	local h = self.layerSize.Y
+	local card = self.cardPixels
+	local span = math.max(math.floor(card * look.Span), #LADDER * 12)
+	local rowH = span / #LADDER
+	local markerSize = math.max(8, math.floor(rowH * look.Marker))
+	local pillW = math.max(12, math.floor(h * look.Pill))
+	local pillH = math.max(5, math.floor(rowH * look.PillHeight))
+	local left = math.floor(self.layerSize.X / 2 + card / 2 + h * look.Gap)
+	local right = math.floor(self.layerSize.X - h * look.Margin)
+	local pillX = markerSize + 6
+	local wordsX = pillX + pillW + 8
+	-- the words' size: Look.Word of a row, never under MinTextPixels; smaller (not under it) when the longest doesn't fit
+	local wordSize = math.max(LOOK.MinTextPixels, math.floor(rowH * look.Word))
+	local room = right - left - wordsX
+	local function longest(size: number): number
+		local widest = 0
+		for _, entry in LADDER do
+			widest = math.max(widest, textWidth(entry.Text, size) + 2 * math.clamp(size / 9, 2, 6))
+		end
+		return widest
+	end
+	while wordSize > LOOK.MinTextPixels and longest(wordSize) > room do
+		wordSize -= 1
+	end
+	local showWords = longest(wordSize) <= room and wordSize <= rowH + 4
+	local width = if showWords then wordsX + longest(wordSize) else pillX + pillW + 4
+	local holder = frame(self.layer, "Ladder")
+	holder.Size = UDim2.fromOffset(width, span)
+	holder.ZIndex = 9
+	local top = math.floor(self.cardCentre - span / 2)
+	local function rowY(rung: number): number -- (a row's centre, from the ladder's top)
+		return span - (rung - 0.5) * rowH
+	end
+	-- the rails
+	local rails = {}
+	for index, x in { pillX - 4, pillX + pillW + 1 } do
+		local rail = frame(holder, "Rail" .. index, look.Rail, look.RailTransparency)
+		rail.Position = UDim2.fromOffset(x, math.floor(rowY(#LADDER) - rowH * 0.45))
+		rail.Size = UDim2.fromOffset(3, math.floor(rowH * (#LADDER - 0.1)))
+		rail.ZIndex = 9
+		table.insert(rails, rail)
+	end
+	local rungs = {}
+	for index, entry in LADDER do
+		local y = rowY(index)
+		local halo = frame(holder, "Halo" .. index, entry.Colour, 1)
+		halo.AnchorPoint = Vector2.new(0.5, 0.5)
+		halo.Position = UDim2.fromOffset(pillX + pillW / 2, y)
+		halo.Size = UDim2.fromOffset(pillW, pillH)
+		halo.ZIndex = 9
+		UIKit.Corner(halo, 9999)
+		local pill = frame(holder, "Rung" .. index, look.DimColour, look.DimTransparency)
+		pill.AnchorPoint = Vector2.new(0.5, 0.5)
+		pill.Position = UDim2.fromOffset(pillX + pillW / 2, y)
+		pill.Size = UDim2.fromOffset(pillW, pillH)
+		pill.ZIndex = 10
+		UIKit.Corner(pill, 9999)
+		local stroke = Instance.new("UIStroke")
+		stroke.Color = UITheme.Colors.Outline
+		stroke.Thickness = 2
+		stroke.Parent = pill
+		local scale = Instance.new("UIScale")
+		scale.Parent = pill
+		local word = nil
+		if showWords then
+			word = UIKit.Label(holder, "Word" .. index, entry.Text, wordSize, look.DimWord)
+			word.AnchorPoint = Vector2.new(0, 0.5)
+			word.Position = UDim2.fromOffset(wordsX, y)
+			word.Size = UDim2.fromOffset(width - wordsX, math.max(wordSize + 2, math.floor(rowH)))
+			word.TextTruncate = Enum.TextTruncate.None
+			word.ZIndex = 10
+		end
+		local lock = Instance.new("ImageLabel")
+		lock.Name = "Lock" .. index
+		lock.BackgroundTransparency = 1
+		lock.Image = UIKit.IconImage("Padlock") or ""
+		lock.ScaleType = Enum.ScaleType.Fit
+		lock.AnchorPoint = Vector2.new(0.5, 0.5)
+		lock.Position = UDim2.fromOffset(pillX + pillW / 2, y)
+		local lockSize = math.max(10, math.floor(rowH * look.LockSize))
+		lock.Size = UDim2.fromOffset(lockSize, lockSize)
+		lock.ImageColor3 = look.LockColour
+		lock.Visible = false
+		lock.ZIndex = 11
+		lock.Parent = holder
+		local lockScale = Instance.new("UIScale")
+		lockScale.Parent = lock
+		rungs[index] = { pill = pill, stroke = stroke, scale = scale, halo = halo, word = word, lock = lock, lockScale = lockScale, y = y }
+	end
+	-- the marker: a glowing ball on the left rail
+	local glow = frame(holder, "MarkerGlow", WHITE, 0.55)
+	glow.AnchorPoint = Vector2.new(0.5, 0.5)
+	glow.Size = UDim2.fromOffset(math.floor(markerSize * 1.7), math.floor(markerSize * 1.7))
+	glow.ZIndex = 11
+	UIKit.Corner(glow, 9999)
+	local marker = frame(holder, "Marker", WHITE, 0)
+	marker.AnchorPoint = Vector2.new(0.5, 0.5)
+	marker.Size = UDim2.fromOffset(markerSize, markerSize)
+	marker.ZIndex = 12
+	UIKit.Corner(marker, 9999)
+	local markerStroke = Instance.new("UIStroke")
+	markerStroke.Thickness = math.max(2, math.floor(markerSize / 6))
+	markerStroke.Parent = marker
+	local markerScale = Instance.new("UIScale")
+	markerScale.Parent = marker
+	self.ladder = {
+		frame = holder, left = left, top = top, width = width, span = span, rowH = rowH, rowY = rowY,
+		markerX = math.floor(markerSize / 2) + 1, ground = span + rowH * 0.35, rails = rails, rungs = rungs,
+		marker = marker, markerStroke = markerStroke, markerScale = markerScale, glow = glow, words = showWords,
+		wordSize = wordSize, slide = width + math.floor(h * look.Margin) + 4,
+	}
+	return self.ladder
+end
+
+-- The centre words: two labels taking turns (the one slamming in, the one knocked away), in the word's band under the card
+function RouletteView:climbWords()
+	if self.climbLabels then
+		return self.climbLabels
+	end
+	local labels = {}
+	for index = 1, 2 do
+		local label = textLabel(self.layer, "ClimbWord" .. index)
+		label.AnchorPoint = Vector2.new(0.5, 0.5)
+		label.Size = self.word.Size
+		label.Position = self.word.Position + UDim2.fromOffset(0, math.floor(self.word.Size.Y.Offset / 2))
+		label.Visible = false
+		label.ZIndex = 9
+		local scale = Instance.new("UIScale")
+		scale.Parent = label
+		labels[index] = { label = label, scale = scale, outline = label:FindFirstChild("Outline"), home = label.Position, shown = nil }
+	end
+	self.climbLabels = labels
+	return labels
+end
+
+-- one centre word: slamming in (age since its rung landed), or knocked away (knock: seconds since the next came)
+local function drawWord(slot, entry, age: number, knock: number?, side: number, fade: number)
+	local look = CLIMB.Look
+	local label = slot.label
+	local rung = LADDER[entry.Rung]
+	if slot.shown ~= entry.Rung then
+		slot.shown = entry.Rung
+		label.Text = rung.Text
+		label.TextColor3 = rung.Colour
+	end
+	local height = label.AbsoluteSize.Y
+	if knock then
+		local k = math.clamp(knock / look.KnockSeconds, 0, 1)
+		if k >= 1 then
+			label.Visible = false
+			return
+		end
+		local e = easeOutCubic(k)
+		label.Visible = true
+		label.Position = slot.home + UDim2.fromOffset(side * look.KnockSide * height * e, -look.KnockRise * height * e)
+		label.Rotation = side * look.KnockTurn * e
+		slot.scale.Scale = 1 - 0.2 * e
+		label.TextTransparency = faded(k, fade)
+		if slot.outline then
+			slot.outline.Transparency = faded(k, fade)
+		end
+		return
+	end
+	label.Visible = true
+	label.Position = slot.home
+	label.Rotation = 0
+	local s = age / math.max(look.SlamSeconds, 0.01)
+	slot.scale.Scale = if s < 1 then look.Slam + (1 - look.Slam) * easeOutBack(s)
+		else 1 + 0.05 * math.exp(-(age - look.SlamSeconds) * 9) * math.cos((age - look.SlamSeconds) * 30)
+	label.TextTransparency = faded(0, fade)
+	if slot.outline then
+		slot.outline.Transparency = faded(0, fade)
+	end
+end
+
+function RouletteView:Climb(t: number, climb, options)
+	if #climb == 0 then
+		return
+	end
+	local look = CLIMB.Look
+	local fade = math.max(self.fadeShare, self.hideShare)
+	-- the visit landed by now
+	local current = 0
+	local visitAt = {} -- [rung] = when it lights
+	for index, entry in climb do
+		if t >= entry.At then
+			current = index
+		end
+		visitAt[entry.Rung] = entry.At
+	end
+	local last = climb[#climb]
+	-- the centre words
+	if options.Words then
+		local slots = self:climbWords()
+		local revealAt = options.Reveal
+		for index = 1, 2 do
+			slots[index].label.Visible = false
+		end
+		if current >= 1 then
+			local entry = climb[current]
+			local slot = slots[(current % 2) + 1]
+			local knock = if revealAt and t >= revealAt then t - revealAt else nil
+			drawWord(slot, entry, t - entry.At, knock, if current % 2 == 0 then -1 else 1, fade)
+		end
+		if current >= 2 then
+			local entry = climb[current - 1]
+			local knock = t - climb[current].At
+			if knock < look.KnockSeconds then
+				drawWord(slots[((current - 1) % 2) + 1], entry, 1, knock, if (current - 1) % 2 == 0 then -1 else 1, fade)
+			end
+		end
+	end
+	if not options.Ladder then
+		return
+	end
+	-- the ladder
+	local g = self:buildLadder()
+	local from = options.From or climb[1].At
+	g.frame.Visible = t >= from
+	local slide = 1 - easeOutCubic((t - from) / math.max(CLIMB.Appear, 0.01))
+	g.frame.Position = UDim2.fromOffset(g.left + math.floor(slide * g.slide), g.top)
+	for _, rail in g.rails do
+		rail.BackgroundTransparency = faded(look.RailTransparency, fade)
+	end
+	for index, rung in g.rungs do
+		local entry = LADDER[index]
+		local litAt = visitAt[index]
+		local lit = litAt ~= nil and t >= litAt
+		local final = index == last.Rung
+		rung.pill.BackgroundColor3 = if lit then entry.Colour else look.DimColour
+		rung.pill.BackgroundTransparency = faded(if lit then 0 else look.DimTransparency, fade)
+		rung.stroke.Transparency = faded(if lit then 0 else 0.4, fade)
+		local age = if lit then t - litAt else math.huge
+		local popSeconds = math.max(look.PopSeconds, 0.01) * (if final then 1.4 else 1)
+		local peak = if final then look.FinalPop else look.Pop
+		rung.scale.Scale = if age < popSeconds then peak + (1 - peak) * easeOutBack(age / popSeconds) else 1
+		local haloShare = age / (popSeconds * 1.5)
+		if haloShare < 1 then
+			local size = 1 + (look.Halo - 1) * easeOutCubic(haloShare)
+			rung.halo.Size = UDim2.fromOffset(rung.pill.Size.X.Offset + rung.pill.Size.Y.Offset * (size - 1), rung.pill.Size.Y.Offset * size)
+			rung.halo.BackgroundTransparency = faded(0.25 + 0.75 * haloShare, fade)
+		else
+			rung.halo.BackgroundTransparency = 1
+		end
+		if rung.word then
+			rung.word.TextColor3 = if lit then entry.Colour else look.DimWord
+			rung.word.TextTransparency = faded(if lit then 0 else look.DimWordTransparency, fade)
+			local outline = rung.word:FindFirstChild("Outline")
+			if outline then
+				outline.Transparency = faded(if lit then 0 else 0.5, fade)
+			end
+		end
+		-- the padlocks on the rungs above the result, once its rung has landed (one after another, from just above it)
+		local lockAt = last.At + (index - last.Rung - 1) * look.LockStagger
+		if index > last.Rung and t >= lockAt then
+			local lockAge = t - lockAt
+			rung.lock.Visible = true
+			rung.lockScale.Scale = if lockAge < 0.18 then 1.7 + (1 - 1.7) * easeOutBack(lockAge / 0.18) else 1
+			rung.lock.ImageTransparency = faded(0.15, fade)
+		else
+			rung.lock.Visible = false
+		end
+	end
+	-- the marker: resting on the rung it reached (below rung 1 before the first jump), leaping up Climb.Jump before each
+	local nextEntry = climb[current + 1]
+	local restY = if current >= 1 then g.rowY(climb[current].Rung) else g.ground
+	local y, squash = restY, 0
+	local colour = if current >= 1 then LADDER[climb[current].Rung].Colour else WHITE
+	if nextEntry and t >= nextEntry.At - CLIMB.Jump then
+		local p = math.clamp((t - (nextEntry.At - CLIMB.Jump)) / math.max(CLIMB.Jump, 0.01), 0, 1)
+		y = restY + (g.rowY(nextEntry.Rung) - restY) * easeOutBack(p)
+		squash = math.sin(math.pi * p)
+		colour = colour:Lerp(LADDER[nextEntry.Rung].Colour, p)
+	elseif current >= 1 then
+		local age = t - climb[current].At
+		squash = -0.3 * math.exp(-age * 14) -- (a little squash as it lands)
+	end
+	g.marker.Position = UDim2.fromOffset(g.markerX, math.floor(y))
+	g.glow.Position = g.marker.Position
+	g.markerScale.Scale = 1 + 0.3 * squash
+	g.markerStroke.Color = colour
+	g.glow.BackgroundColor3 = colour
+	g.marker.BackgroundTransparency = faded(0, fade)
+	g.markerStroke.Transparency = faded(0, fade)
+	g.glow.BackgroundTransparency = faded(0.55, fade)
 end
 
 function RouletteView:Destroy()

@@ -657,6 +657,136 @@ def ladder(style, tier):
     return trim(reverb(out, 0.3 + 0.02 * tier, 1.1, 1.0 + 0.1 * tier))
 
 
+
+# ------------------------------------------------------------------------------------------ the ladder climb
+# The luck ladder's climb (RouletteConfig.Climb; docs/GAME_DESIGN.md "The rescue reveal: the roulette"): every jump up a
+# rung is one file: a short whoosh-up riser, the landing hit CLIMB_LEAD seconds in (RescueReveal starts the file that
+# much before the rung lands; read from RouletteConfig.Climb.Lead), and the rung's sting on the hit, stepping up C major
+# (do re mi fa sol la, then high do: CLIMB_NOTES; tuned like the Rhythm Streak's notes, so nothing clashes with the music
+# or the swing's notes), one layer fuller per rung. ClimbStep<set><rung> passes a rung mid-climb: short, so it has
+# mostly died before the next jump (0.35-0.45 s later). ClimbFinal<set><rung> is the result's own rung: the full sting,
+# the rung's note over a diatonic chord (CLIMB_CHORDS), longer; the top two keep their flourish (a quick run up inside
+# the riser, into the note) and the deep boom. Two candidate sets: A icy bells with a snowy whoosh and a soft snow
+# thump; B warm mallets and plucks with a reversed-bell swell and a tuned tom. Everything is low-passed so under 1% of
+# the energy is above 6 kHz (tools/ladder_climb.py --analyse measures it).
+
+def _climb_lead():
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "replicated", "RouletteConfig.luau")
+    text = open(path, encoding="utf-8").read()
+    block = text[text.index("RouletteConfig.Climb = {"):]
+    return float(re.search(r"\bLead = ([\d.]+)", block).group(1))
+
+
+CLIMB_LEAD = _climb_lead()
+CLIMB_NOTES = ["C5", "D5", "E5", "F5", "G5", "A5", "C6"]
+CLIMB_CHORDS = {1: ["C4", "E4", "G4"], 2: ["G3", "B3", "D4"], 3: ["C4", "G4", "C5"], 4: ["F3", "A3", "C4"],
+                5: ["C4", "E4", "G4", "C5"], 6: ["F3", "C4", "F4", "A4"], 7: ["C3", "G3", "C4", "E4", "G4", "C5"]}
+CLIMB_ROOTS = {1: "C3", 2: "G2", 3: "C3", 4: "F2", 5: "C3", 6: "F2", 7: "C2"}
+CLIMB_FIFTHS = {1: "G5", 2: "A5", 3: "B5", 4: "C6", 5: "D6", 6: "E6", 7: "G6"}  # (a fifth above each note: still C major)
+CLIMB_RUNS = {6: ["F4", "A4", "C5", "F5"], 7: ["E5", "G5", "A5", "B5"]}  # the flourish, up into the rung's note
+CLIMB_TOP = 4800  # the low-pass over each file (keeps the energy above 6 kHz under 1%)
+
+
+def climb_riser(style, rung, final):
+    """The whoosh-up into the landing: CLIMB_LEAD long (a hair more, cut at the hit), rising with the rung."""
+    rng = np.random.default_rng(3100 + rung * 7 + (50 if final else 0) + (0 if style == "A" else 500))
+    root = note(CLIMB_NOTES[rung - 1])
+    lead = CLIMB_LEAD
+    t = t_axis(lead)
+    k = (rung - 1) / 6
+    rise = raised_attack(t, lead * 0.9) ** 1.5
+    if style == "A":
+        # an airy band of noise sweeping up into the note, and a soft sine gliding up an octave into it
+        air = sweep_band(rng, lead, root * 0.7, min(root * 4, 4200), q=2.4) * rise * (0.55 + 0.25 * k)
+        glide = np.sin(TAU * np.cumsum(root * 2 ** (t / lead - 1)) / RATE) * rise * (0.22 + 0.1 * k)
+        out = air + glide
+    else:
+        # a reversed bell of the note swelling into the hit, under a soft breath of noise
+        ring = mix((marimba(root, lead * 2.2) * 0.8, 0), (glass(root * 2, lead * 2.2, rng, partials=(1.0, 2.0), bright=0.5) * 0.3, 0))
+        ring = ring[: len(t)][::-1] * raised_attack(t, lead * 0.6)
+        breath = lowpass(noise(rng, lead), 1800 + 1200 * k) * rise * (0.18 + 0.1 * k)
+        out = ring * (0.75 + 0.2 * k) + breath
+    if final and rung in CLIMB_RUNS:
+        # the flourish: a quick run up inside the riser, its last note just before the hit
+        run = CLIMB_RUNS[rung]
+        step = lead / (len(run) + 0.5)
+        maker = (lambda f: bell(f, 0.35, index=1.1) * 0.45) if style == "A" else (lambda f: mix((marimba(f, 0.35) * 0.5, 0), (pluck(f, 0.3) * 0.3, 0)))
+        for i, name in enumerate(run):
+            out = place(out, maker(note(name)), i * step)
+        out = out[: len(t)]
+    return out * np.clip((lead - t) / 0.004, 0, 1)  # (cut at the hit: the hit takes over)
+
+
+def climb_hit(style, rung, final):
+    """The landing: A a soft snow thump with a muted crunch; B a tuned tom with a low clap. A touch heavier each rung."""
+    rng = np.random.default_rng(3300 + rung * 7 + (50 if final else 0) + (0 if style == "A" else 500))
+    k = (rung - 1) / 6
+    weight = (0.8 + 0.3 * k) * (1.15 if final else 1.0)
+    if style == "A":
+        body = thump(0.22 + 0.06 * k, 200, 70, 1.0)
+        snow = lowpass(crunch(rng, 0.05, 700, 2600), 2400) * 0.45
+        knock = marimba(note("C4"), 0.12) * 0.25
+        return mix((body, 0), (snow, 0.001), (knock, 0)) * weight
+    root = note(CLIMB_ROOTS[rung]) * 2
+    t = t_axis(0.3)
+    freq = root * (1 + 0.5 * decay(t, 0.05))
+    tom = np.sin(TAU * np.cumsum(freq) / RATE) * decay(t, 0.22 + 0.05 * k) * raised_attack(t, 0.002)
+    clap = band(noise(rng, 0.04), 700, 2200) * decay(t_axis(0.04), 0.025) * 0.5
+    return mix((tom, 0), (clap, 0.002)) * weight
+
+
+def climb_voice(style, freq, seconds, rng):
+    """The sting's main voice: A an icy bell with a glassy shine; B a warm mallet with a soft pluck."""
+    if style == "A":
+        return mix((bell(freq, seconds, index=1.2, ratio=3.5) * 0.6, 0),
+                   (glass(freq, seconds * 0.6, rng, partials=(1.0, 2.0, 3.0), bright=0.45) * 0.25, 0))
+    return mix((marimba(freq, seconds) * 0.6, 0), (pluck(freq, seconds * 0.8) * 0.45, 0))
+
+
+def climb_sting(style, rung, final):
+    """The rung's sting, one layer fuller per rung; the final one over its chord, longer, and the top two's boom."""
+    rng = np.random.default_rng(3500 + rung * 7 + (50 if final else 0) + (0 if style == "A" else 500))
+    root = note(CLIMB_NOTES[rung - 1])
+    length = (1.1 + 0.12 * rung) if final else (0.45 + 0.03 * rung)
+    parts = [(climb_voice(style, root, length, rng), 0)]
+    if rung >= 2:  # the octave below
+        low = bell(root / 2, length * 0.8, index=0.7) if style == "A" else pluck(root / 2, length * 0.8)
+        parts.append((low * 0.35, 0))
+    if rung >= 3:  # a fifth above (still C major)
+        fifth = note(CLIMB_FIFTHS[rung])
+        parts.append(((glass(fifth, length * 0.5, rng, partials=(1.0, 2.0), bright=0.4) if style == "A" else marimba(fifth, length * 0.5)) * 0.2, 0.01))
+    if rung >= 4:  # the chord's root, low and warm
+        parts.append((marimba(note(CLIMB_ROOTS[rung]), length * 0.9) * 0.4, 0))
+    if rung >= 5:  # a soft pad of the chord
+        parts.append((pad([note(n) for n in CLIMB_CHORDS[rung]], length * 1.1, rng, brightness=2.2 if style == "A" else 2.8) * 0.28, 0.0))
+    if rung >= 6:  # the octave above
+        parts.append(((bell(root * 2, length * 0.5, index=0.8) if style == "A" else marimba(root * 2, length * 0.5)) * 0.22, 0.015))
+    if rung >= 7:  # a shimmer of the chord's top
+        for i, name in enumerate(["C6", "E6", "G6"]):
+            parts.append(((bell(note(name), 0.4, index=0.7) if style == "A" else marimba(note(name), 0.35)) * 0.14, 0.03 + 0.03 * i))
+    if final:
+        # the full sting: the rung's chord rung out under the note, warmer and longer
+        chord = CLIMB_CHORDS[rung]
+        for i, name in enumerate(chord):
+            f = note(name)
+            voice = bell(f, length, index=0.9) if style == "A" else mix((marimba(f, length) * 0.7, 0), (pluck(f, length * 0.7) * 0.3, 0))
+            parts.append((voice * (0.5 / len(chord) * 2.2), 0.012 * i))
+        parts.append((pad([note(n) for n in chord], length * 1.2, rng, brightness=2.0) * (0.22 + 0.03 * rung), 0.02))
+        if rung >= 6:  # the boom under it, deeper for the top
+            parts.append((thump(0.9 if rung == 6 else 1.3, 90, 32, 1.0), 0))
+            parts.append((pad([note("C3"), note("G3"), note("C4")] if rung == 7 else [note("F2"), note("C3"), note("F3")], 1.8, rng, brightness=2.0) * 0.35, 0.05))
+    return mix(*parts)
+
+
+def climb_jump(style, rung, final=False):
+    riser = climb_riser(style, rung, final)
+    out = mix((riser, 0), (climb_hit(style, rung, final), CLIMB_LEAD), (climb_sting(style, rung, final), CLIMB_LEAD))
+    out = lowpass(out, CLIMB_TOP, order=4)
+    room = (0.22 + 0.02 * rung) if final else 0.12
+    out = reverb(out, room, 0.9 + (0.03 * rung if final else 0), (0.8 + 0.12 * rung) if final else 0.4)
+    return trim(lowpass(out, CLIMB_TOP + 600, order=2), -54)
+
+
 def reveal_burst():
     """The reveal's burst: a satisfying soft ice crunch-and-shatter in TapIce's warm, muted family (not a glass smash):
     a soft low thump, crunches low-passed under 3.5 kHz, muted glassy pieces settling, a little room."""
@@ -1688,6 +1818,8 @@ SOUNDS = {
     **{f"Key{s}{v}": (lambda s=s, v=v: key_press(s, v)) for s in KEY_STYLES for v in range(1, KEY_VARIANTS + 1)},
     **{f"KeyLand{s}": (lambda s=s: key_press(s, 1, land=True)) for s in KEY_STYLES},
     **{f"Ladder{s}{t}": (lambda s=s, t=t: ladder(s, t)) for s in ("A", "B") for t in range(1, 8)},
+    **{f"ClimbStep{s}{r}": (lambda s=s, r=r: climb_jump(s, r)) for s in ("A", "B") for r in range(1, 8)},
+    **{f"ClimbFinal{s}{r}": (lambda s=s, r=r: climb_jump(s, r, final=True)) for s in ("A", "B") for r in range(1, 8)},
     "RevealBurst": reveal_burst,
     **{f"Crack{s}": (lambda s=s: crack(s)) for s in (1, 2, 3, 4)},
     "Shatter": shatter,

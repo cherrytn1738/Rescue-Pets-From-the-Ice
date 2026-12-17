@@ -6,11 +6,15 @@ RouletteConfig, rules RouletteRules, drawing RouletteView, sounds AudioConfig.Ro
    since the last full one): letterbox bars, the camera eases in, the HUD hides, the music ducks; the broken block
    trembles and cracks (the build-up, shorter for common results); it bursts and the next block comes straight in
    behind the overlay; a silhouette pops up with "1 in X"; the roulette steps through real candidates (a key press each,
-   slowing, the landing press on the real result); the luck ladder climbs to the result's rung (a sting each, rays,
-   confetti, flash, burst); the reveal (its colours and variant look, the name, the final "1 in X", a clover when luck
-   helped); the bars leave and the camera goes back exactly where it was.
+   slowing, the landing press on the real result); the luck ladder's climb (RouletteRules.Climb): a ladder of all seven
+   rungs slides in at the side and the result climbs it from "Lucky!" one rung at a time to its own rung, each jump a
+   whoosh-up riser, a landing hit and the rung's sting a step up C major (one file a jump, started Climb.Lead before it
+   lands: AudioConfig.Roulette.Climb), the rung lighting with a pop and its word slammed in at the centre; rays, confetti,
+   flash and burst as the climb reaches their rungs; the reveal (its colours and variant look, the name, the final
+   "1 in X", a clover when luck helped); the bars leave and the camera goes back exactly where it was.
  - The quick version (everything else, and always with reduced effects): the silhouette pops, fills in, "1 in X", one
-   landing press; under a second, no bars, no camera, no roulette. The block shatters at once.
+   landing press; under a second, no bars, no camera, no roulette. The block shatters at once. With reduced effects, a
+   result that would have climbed shows its final rung's word under the card with its sting (RouletteRules.QuickRung).
  - Never slows the game: the server's rescue, rewards and next block never wait. The block holds only for the full
    version's build-up; a rescue meanwhile breaks it at once and plays its own (never queued: the current reveal ends).
  - The sound of the result: the bloom (AudioConfig.Roulette.Bloom, its level RouletteRules.RevealLevel) starts BloomPop
@@ -24,7 +28,8 @@ RouletteConfig, rules RouletteRules, drawing RouletteView, sounds AudioConfig.Ro
    (the hit, a white-gold slam, the shockwave, the camera punch, slow motion, "LEGENDARY!" / "MYTHIC!" letter by letter),
    the ladder, then the reveal: the creature rises out of the light in the world with its flourish and voice, the camera
    tilts up to it, the fanfare (the rescue jingle and sleigh bells under its end). The music comes back after the
-   fanfare. Reduced effects: no camera moves, no slow motion; the text, colours and sound stay.
+   fanfare. Reduced effects: no camera moves, no slow motion, no climb (the final rung's word and sting); the text,
+   colours and sound stay.
  - Tap, click or a gamepad button skips to the result; a window that opens ends it at once.
  - Nothing big draws over it (Banners.Hold): the rescue banner, the Book card and the toasts follow it.
  - Studio: the client's Workspace attribute StudioRevealAt (seconds) pins its clock (frame strips).
@@ -34,7 +39,9 @@ RouletteConfig, rules RouletteRules, drawing RouletteView, sounds AudioConfig.Ro
                                              the 3D creature hidden until it ends (State.done), so it never gives the
                                              result away before the roulette lands
   RescueReveal.Replay(payload)               debug: the reveal of payload (Force = "Full" | "Quick")
-  RescueReveal.Demo(payload)                 debug: a roulette's key presses (Key = "A".."C") or a ladder climb (Ladder)
+  RescueReveal.Demo(payload)                 debug: a roulette's key presses (Key = "A".."C") or the old ladder stings (Ladder)
+  RescueReveal.Ladder(payload)               debug: the climb alone to payload.Rung (1-7) over a silhouette, no block
+                                             (Sounds = "A" | "B": a candidate set; Reduced: reduced effects' version)
 ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -87,6 +94,7 @@ local player = Players.LocalPlayer
 local TIMING = RouletteConfig.Timing
 local QUICK = RouletteConfig.Quick
 local SOUND = AudioConfig.Roulette
+local CLIMB = RouletteConfig.Climb
 local GRAND_SOUND = AudioConfig.Grand
 local HIDDEN_GUIS = { "HUD", "ShatterOffer" } -- hidden during the full version
 local IS_STUDIO = RunService:IsStudio()
@@ -376,14 +384,22 @@ local function pressSound(index: number, count: number)
 	Audio.Play("RoulettePress" .. SOUND.Press, { Volume = 1 + SOUND.SlowBoost * progress, Speed = speed })
 end
 
-local function rung(state, index: number, quiet: boolean?)
-	local entry = RouletteRules.Rung(index)
+-- A jump's sound: the riser, the landing hit Climb.Lead in, the rung's sting (the result's own rung: its full sting)
+local function jumpSound(state, visit)
+	Audio.Play(`Climb{if visit.Final then "Final" else "Step"}{state.climbSet}{visit.Rung}`)
+end
+
+-- A rung the climb reached (a visit of line.Climb): its celebrations (the ladder and the centre word are drawn by
+-- RouletteView:Climb from the clock). Reduced effects: only its word under the card (the final rung's), no celebrations.
+local function rung(state, visit, quiet: boolean?)
+	local entry = RouletteRules.Rung(visit.Rung)
 	if not entry then
 		return
 	end
-	state.ui:Word(entry.Text, entry.Colour)
-	if not quiet then
-		Audio.Play(`Ladder{SOUND.Ladder}{index}`)
+	if not state.climbs then
+		state.ui:Word(entry.Text, entry.Colour)
+		log(string.format("rung %d %s at %.2f s (its word only)", visit.Rung, entry.Text, state.t))
+		return
 	end
 	if entry.Rays then
 		state.ui:Rays(entry.Colour)
@@ -399,7 +415,7 @@ local function rung(state, index: number, quiet: boolean?)
 		state.ui:Burst(entry.Colour)
 		Effects.Shake(0.9, 0.6)
 	end
-	log(string.format("rung %d %s at %.2f s", index, entry.Text, state.t))
+	log(string.format("rung %d %s at %.2f s", visit.Rung, entry.Text, state.t))
 end
 
 -- The bloom: started BloomPop before the fill so its pop lands on it (full version)
@@ -433,6 +449,7 @@ local function reveal(state)
 		return
 	end
 	state.revealed = true
+	state.revealAt = state.t
 	local grand = state.grand and RouletteConfig.Grand[state.grand]
 	if grand then
 		-- the fanfare (the music stays fully ducked until it ends), the rescue jingle and sleigh bells under its end
@@ -520,8 +537,17 @@ local function step(state, dt: number)
 		if t >= QUICK.Pop then
 			jingle(state)
 		end
+		-- reduced effects: the final rung's word under the card and its sting (its hit on ReducedWordAt), no ladder
+		if state.quickRung > 0 and not state.quickRungSounded and t >= CLIMB.ReducedWordAt - CLIMB.Lead then
+			state.quickRungSounded = true
+			jumpSound(state, { Rung = state.quickRung, Final = true })
+		end
+		if state.quickRung > 0 and not state.quickRungShown and t >= CLIMB.ReducedWordAt then
+			state.quickRungShown = true
+			rung(state, { Rung = state.quickRung, Final = true })
+		end
 		ui:Fill((t - QUICK.Pop) / QUICK.Fill)
-		ui:Fade((t - (QUICK.Pop + QUICK.Fill + QUICK.Hold)) / QUICK.Fade)
+		ui:Fade((t - (state.ends - QUICK.Fade)) / QUICK.Fade)
 		ui:Step(dt)
 		if t >= state.ends then
 			finish(state)
@@ -606,10 +632,19 @@ local function step(state, dt: number)
 			end
 		end
 	end
-	-- the luck ladder
-	while not state.revealed and state.rungIndex < #line.Rungs and t >= line.Rungs[state.rungIndex + 1] do
+	-- the luck ladder's climb: each jump's sound Climb.Lead before it lands (its riser), then the rung
+	local climb = line.Climb
+	while not state.revealed and not state.skipped and state.climbSound < #climb and t >= climb[state.climbSound + 1].At - CLIMB.Lead do
+		state.climbSound += 1
+		jumpSound(state, climb[state.climbSound])
+	end
+	while not state.revealed and state.rungIndex < #climb and t >= climb[state.rungIndex + 1].At do
 		state.rungIndex += 1
-		rung(state, state.rungIndex)
+		rung(state, climb[state.rungIndex])
+	end
+	if #climb > 0 and state.climbs then
+		ui:Climb(t, climb, { Ladder = true, Words = true, From = math.max(0, climb[1].At - TIMING.Land),
+			Reveal = if state.revealed then state.revealAt else nil })
 	end
 	-- the reveal (its bloom starts just before, so the pop lands on the fill)
 	if t >= line.Reveal - SOUND.BloomPop and not state.grand then -- (the grand reveal has its fanfare instead)
@@ -635,6 +670,20 @@ local function step(state, dt: number)
 	if t >= line.End then
 		finish(state)
 	end
+end
+
+-- A skip reaches the climb's top at once: every rung up to the result's lit, its word, the padlocks; no stings
+local function finishClimb(state)
+	local climb = state.line.Climb
+	if #climb == 0 or state.rungIndex >= #climb then
+		return
+	end
+	for index, visit in climb do
+		visit.At = if index < #climb then state.t - 5 else state.t
+	end
+	state.rungIndex = #climb
+	state.climbSound = #climb
+	rung(state, climb[#climb], true)
 end
 
 -- A tap: straight to the result (the full version), or the end (the quick one)
@@ -667,11 +716,7 @@ local function skip(state)
 			end
 			line.Slam = state.t
 			slam(state)
-			local rungs = #line.Rungs -- (none below "Super Lucky!": the title is the peak)
-			if rungs > 0 and state.rungIndex < rungs then
-				state.rungIndex = rungs
-				rung(state, rungs, true)
-			end
+			finishClimb(state) -- (none below "Super Lucky!": the title is the peak)
 		end
 		if not state.revealed then
 			line.Reveal = math.max(state.t, (state.slamAt or state.t) + 0.6)
@@ -682,16 +727,13 @@ local function skip(state)
 		return
 	end
 	if not state.revealed then
-		-- the reached rung shows (no stings), the landing press, the result
+		-- the climb's top at once (no stings), the landing press, the result
 		if not state.popped then
 			state.popped = true
 		end
 		state.stepIndex = #line.Steps
 		Audio.Play("RouletteLand" .. SOUND.Press)
-		if state.tier > 0 and state.rungIndex < state.tier then
-			state.rungIndex = state.tier
-			rung(state, state.tier, true)
-		end
+		finishClimb(state)
 		line.Reveal = state.t
 		reveal(state)
 	end
@@ -720,21 +762,30 @@ local function begin(payload, blockView, force: string?)
 	-- real odds (creature x variant x title), the "1 in X" on screen
 	local result = { CreatureId = payload.CreatureId, Variant = VariantRules.IdOf(payload.Variant), OneIn = payload.OneIn,
 		Title = TitleRules.IdOf(payload.Title), Shown = payload.ExactOneIn or payload.OneIn }
-	local reduced = Effects.Reduced()
-	local full, why = RouletteRules.IsFull({
+	local reduced = Effects.Reduced() or payload.Reduced == true
+	local fullArgs = {
 		Rarity = rarityOf(result.CreatureId),
 		Reduced = reduced,
 		First = payload.First == true,
 		FirstVariant = payload.FirstVariant == true,
 		OneIn = result.OneIn,
 		SinceLast = if lastFullAt then os.clock() - lastFullAt else nil,
-	})
+	}
+	local full, why = RouletteRules.IsFull(fullArgs)
 	if force == "Full" then
 		full, why = not reduced, "debug"
 	elseif force == "Quick" then
 		full, why = false, "debug"
 	end
 	local tier = RouletteRules.LadderTier(result.OneIn)
+	-- reduced effects: the quick version, with the final rung's word and sting where the full one would have climbed
+	local quickRung = if full then 0 else RouletteRules.QuickRung(fullArgs)
+	if payload.LadderOnly and reduced then
+		quickRung = tier
+	end
+	if quickRung > 0 then
+		lastFullAt = os.clock() -- (it stands for a full one: the 20 s rule)
+	end
 	local grand = if full then RouletteRules.Grand(rarityOf(result.CreatureId)) else nil
 	local state = {
 		kind = if type(payload.Kind) == "string" then payload.Kind else "Normal",
@@ -749,6 +800,10 @@ local function begin(payload, blockView, force: string?)
 		nextCrack = 0,
 		stepIndex = 1,
 		rungIndex = 0,
+		climbSound = 0,
+		climbs = not reduced, -- (the ladder and the slammed words; reduced effects: the final rung's word only)
+		climbSet = if payload.Sounds == "A" or payload.Sounds == "B" then payload.Sounds else SOUND.Climb,
+		quickRung = quickRung,
 		lucky = payload.OneInLucky == true and payload.Guaranteed ~= true,
 		guaranteed = payload.Guaranteed == true, -- (the first run's guaranteed Rare: "Guaranteed!", never a "1 in X")
 		replay = payload.Replay == true,
@@ -758,14 +813,16 @@ local function begin(payload, blockView, force: string?)
 		lastFullAt = os.clock()
 		local kind = if type(payload.Kind) == "string" then payload.Kind else "Normal"
 		local count = if grand then RouletteConfig.Grand[grand].Steps else RouletteRules.StepCount(tier)
-		state.line = if grand then RouletteRules.GrandTimeline(grand, tier) else RouletteRules.Timeline(tier, count)
+		state.line = if payload.LadderOnly then RouletteRules.ClimbTimeline(tier)
+			elseif grand then RouletteRules.GrandTimeline(grand, tier, reduced)
+			else RouletteRules.Timeline(tier, count)
 		Audio.Mark("RevealLine", { Grand = grand, Tier = tier, Line = state.line }) -- (Studio: the store video's sound log)
 		state.candidates = (if grand then RouletteRules.GrandCandidates else RouletteRules.Candidates)({
 			Chances = RouletteRules.CreatureChances(kind, tonumber(payload.Layer), tonumber(payload.Luck)),
 			VariantLuck = if kind == "Normal" then tonumber(payload.Luck) or 1 else 1,
 			-- (the landing: the real result with its real title, the exact odds and clover the final reveal shows)
 			Result = { CreatureId = result.CreatureId, Variant = result.Variant, Title = result.Title, OneIn = result.Shown, Lucky = state.lucky },
-			Count = count,
+			Count = if payload.LadderOnly then 2 else count,
 			Random = math.random,
 		})
 		-- the block holds for the build-up (not when it broke while another reveal held the last one: that one is gone)
@@ -787,6 +844,9 @@ local function begin(payload, blockView, force: string?)
 				for i, value in list do
 					list[i] = value - shift
 				end
+			end
+			for _, entry in state.line.Climb or {} do
+				entry.At -= shift
 			end
 			state.broken = true
 			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
@@ -824,7 +884,7 @@ local function begin(payload, blockView, force: string?)
 		end
 	else
 		state.broken = true
-		state.ends = QUICK.Pop + QUICK.Fill + QUICK.Hold + QUICK.Fade
+		state.ends = QUICK.Pop + QUICK.Fill + QUICK.Hold + QUICK.Fade + (if quickRung > 0 then CLIMB.ReducedHold else 0)
 		state.ui = RouletteView.new(false)
 		state.ui:Show(result.CreatureId, rimColour(result))
 		state.ui:Reveal(result.CreatureId, result.Variant, false)
@@ -866,7 +926,8 @@ local function begin(payload, blockView, force: string?)
 	current = state
 	log(string.format("%s%s%s: %s (%s), tier %d, %s%s", if result.Title then result.Title .. " " else "", result.CreatureId,
 		if result.Variant ~= "Normal" then " " .. result.Variant else "",
-		if full then "full" else "quick", why, tier, (resultLabel(state)), if full then string.format(", %.1f s", state.line.End) else ""))
+		if full then "full" else "quick", why, tier, (resultLabel(state)), if full then string.format(", %.1f s", state.line.End)
+			elseif quickRung > 0 then `, its rung {quickRung}'s word` else ""))
 	return if state.block then state else nil
 end
 
@@ -914,6 +975,18 @@ function RescueReveal.Demo(payload)
 	end)
 end
 
+-- Debug ("Reveal: play the ladder climb", the Swing Lab's Climb buttons): the climb alone to a rung over a silhouette,
+-- with the bars, the landing press and the reveal; nothing is rescued, no block breaks. payload: { Rung = 1..7,
+-- Sounds = "A" | "B" (a candidate set; nil: AudioConfig.Roulette.Climb), Reduced = true (reduced effects' version),
+-- CreatureId? }
+function RescueReveal.Ladder(payload)
+	local rungNumber = math.clamp(math.floor(tonumber(payload.Rung) or #RouletteConfig.Ladder), 1, #RouletteConfig.Ladder)
+	local oneIn = RouletteConfig.Ladder[rungNumber].From * 1.7
+	local creatureId = if type(payload.CreatureId) == "string" and CreatureConfig.Get(payload.CreatureId) then payload.CreatureId else "SnowBunny"
+	begin({ CreatureId = creatureId, OneIn = oneIn, ExactOneIn = oneIn, Kind = "Normal", Layer = 1, Luck = 1, Replay = true,
+		LadderOnly = true, Reduced = payload.Reduced == true, Sounds = payload.Sounds }, nil, "Full")
+end
+
 function RescueReveal.Start()
 	ClientState.Event("Rescue", function(payload)
 		if type(payload) == "table" and type(payload.CreatureId) == "string" then
@@ -939,6 +1012,11 @@ function RescueReveal.Start()
 	ClientState.Event("RouletteDemo", function(payload)
 		if type(payload) == "table" then
 			RescueReveal.Demo(payload)
+		end
+	end)
+	ClientState.Event("LadderClimb", function(payload)
+		if type(payload) == "table" then
+			RescueReveal.Ladder(payload)
 		end
 	end)
 	IceBlocks.SetRevealer(function(view, creatureId: string)

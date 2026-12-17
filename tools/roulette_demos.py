@@ -38,7 +38,7 @@ import make_sfx as S  # noqa: E402
 
 OUT = os.path.join(HERE, "..", "store-assets", "audio", "candidates", "roulette")
 RATE = S.RATE
-CHOSEN = {"Key": "C", "Ladder": "A", "Bloom": "B", "Grand": "A"}
+CHOSEN = {"Key": "C", "Ladder": "A", "Bloom": "B", "Grand": "A", "Climb": "B"}
 # the game's mix (AudioConfig.Roulette and Music): volumes at the default sliders
 MIX = {"Press": 0.36, "Land": 0.55, "Burst": 0.55, "Crackle": 0.45, "Music": 0.35, "Duck": 10 ** (-8 / 20),
        "Ladder": [0.62, 0.7, 0.78, 0.85, 0.9, 0.95, 1.0],
@@ -263,12 +263,11 @@ def grand_timeline(kind, tier):
     line["Landed"] = line["NearMiss"] + g["Silence"]
     line["Steps"] = steps + [line["NearMiss"], line["Landed"]]
     line["Slam"] = line["Landed"] + g["HitAt"]
-    at = line["Slam"] + g["RungsAfter"]
-    line["Rungs"] = []
-    for _ in range(tier):
-        line["Rungs"].append(at)
-        at += g["Rung"]
-    line["Reveal"] = max(at + 0.15 if tier else 0, line["Slam"] + g["RevealAfter"])
+    import ladder_climb as L  # (the climb's own timings: RouletteRules.Climb in Python)
+    rungs = tier if tier >= g["LadderFrom"] else 0
+    line["Climb"], ends = L.climb(L.roulette_config(), rungs, line["Slam"] + g["RungsAfter"], grand=True)
+    line["Rungs"] = [at for _, at, _, _ in line["Climb"]]
+    line["Reveal"] = max(ends if rungs else 0, line["Slam"] + g["RevealAfter"])
     line["Leave"] = line["Reveal"] + g["RevealHold"]
     line["VoiceAt"] = g["VoiceAt"]
     line["JingleLead"] = g["JingleLead"]
@@ -329,8 +328,12 @@ def grand_demo(style, kind, creature_voice, tier):
     parts.append((mastered(S.grand_almost()) * MIX["Almost"], line["NearMiss"]))
     parts.append((mastered(S.key_press(CHOSEN["Key"], 1, land=True)) * MIX["Land"], line["Landed"]))
     parts.append((mastered(S.grand_hit(style, kind)) * MIX["Hit"], line["Slam"] - S.HIT_LEAD))
-    for rung, at in enumerate(line["Rungs"], start=1):
-        parts.append((mastered(S.ladder(CHOSEN["Ladder"], rung)) * MIX["Ladder"][rung - 1], at))
+    import ladder_climb as L  # (the climb's jumps, each started Climb.Lead before its rung lands)
+    vol = L.volumes()
+    lead = L.roulette_config()["Climb"]["Lead"]
+    for rung, at, _, final in line["Climb"]:
+        kind = "Final" if final else "Step"
+        parts.append((L.load(f"Climb{kind}{CHOSEN['Climb']}{rung}") * vol[kind][rung - 1], at - lead))
     fanfare = mastered(S.grand_fanfare(style, kind)) * MIX["Fanfare"]
     parts.append((fanfare, line["Reveal"]))
     parts.append((mastered(creature_voice()) * MIX["Voice"], line["Reveal"] + line["VoiceAt"]))

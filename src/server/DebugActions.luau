@@ -641,6 +641,33 @@ local ACTIONS = {
 		end,
 	},
 	{
+		Id = "LadderClimb", Group = "Ice block", Label = "Reveal: play the ladder climb up to a rung, over a silhouette (no block breaks, nothing is rescued)",
+		Params = {
+			{ Name = "Rung", Label = "Up to the rung", Kind = "choice", Default = "7", Choices = (function()
+				local list = {}
+				for index, rung in RouletteConfig.Ladder do
+					table.insert(list, { Value = tostring(index), Label = `{index}: {rung.Text}` })
+				end
+				return list
+			end)() },
+			{ Name = "Sounds", Label = "Sound set", Kind = "choice", Default = "Chosen", Choices = {
+				{ Value = "Chosen", Label = "the chosen set (AudioConfig.Roulette.Climb)" },
+				{ Value = "A", Label = "A: icy bells, snowy whoosh" },
+				{ Value = "B", Label = "B: warm mallets, reversed swell" },
+			} },
+			{ Name = "Reduced", Label = "As with reduced effects (the final word and sting only)", Kind = "choice", Choices = onOff, Default = "Off" },
+		},
+		Run = function(target, args)
+			local rung = tonumber(args.Rung) or #RouletteConfig.Ladder
+			ReplicatedStorage.GameEvent:FireClient(target, "LadderClimb", {
+				Rung = rung,
+				Sounds = if args.Sounds == "A" or args.Sounds == "B" then args.Sounds else nil,
+				Reduced = args.Reduced == "On",
+			})
+			return `{target.Name}: the climb to {RouletteConfig.Ladder[rung].Text} ({args.Sounds} sounds{if args.Reduced == "On" then ", reduced effects" else ""})`
+		end,
+	},
+	{
 		Id = "RouletteDemo", Group = "Sound", Label = "Roulette: play a key-press roll or a ladder climb in one of the candidate styles",
 		Params = { { Name = "Style", Label = "Style", Kind = "choice", Choices = {
 			{ Value = "KeyA", Label = "Key press A" }, { Value = "KeyB", Label = "Key press B" }, { Value = "KeyC", Label = "Key press C" },

@@ -302,7 +302,7 @@ def ladder_tier(x):
     return tier
 
 
-FULL_SECONDS = [3.70, 5.00, 5.76, 6.63, 7.36, 8.25, 9.25, 10.17]  # RouletteRules.Timeline(tier).End
+FULL_SECONDS = [3.70, 4.94, 5.84, 6.83, 7.65, 8.62, 9.83, 10.89]  # RouletteRules.Timeline(tier).End (the ladder climb's: tools/ladder_climb.py --times)
 GRAND_SECONDS = {"Legendary": [10.75, 10.75, 10.75, 11.59, 11.92, 12.25, 12.58, 12.91],
                  "Mythic": [12.48, 12.48, 12.48, 13.32, 13.65, 13.98, 14.31, 14.64]}
 QUICK_SECONDS = 1.0
