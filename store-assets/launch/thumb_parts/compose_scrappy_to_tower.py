@@ -4,16 +4,18 @@
     python store-assets/launch/thumb_parts/compose_scrappy_to_tower.py --before B.png --after A.png --out DIR   (a trial)
 
 Reads two captures of the same plot from the same camera (stage_scrappy_to_tower.py; 1920x1080 or larger, scaled down):
-  thumb_parts/scrappy_before.png   a brand-new plot: the Scrappy buildings at 1 owned, a Fresh Snow block
+  thumb_parts/scrappy_before.png   a brand-new plot: the Scrappy buildings at 1 owned, a Fresh Snow block, their
+                                   attacks held at the strike, the avatar with the Wooden Pick
   thumb_parts/scrappy_after.png    the maxed plot: every building at 100 owned (Masterwork dark towers), a Frozen Core
-                                   block, every building's attack on the block
+                                   block, four attacks held at the strike, the avatar with the Cosmic Pick
 and writes:
-  store-assets/launch/thumb_scrappy_to_tower.png           1920x1080, under 3 MB: BEFORE on the left, AFTER on the right,
+  store-assets/launch/thumb_scrappy_to_tower.png           1920x1080, under 3 MB: BEFORE on the left, AFTER on the right, each
+                                                           slid to centre its own block in its half,
                                                            split by a diagonal with a glowing gold seam; "1", a big
                                                            chunky gold arrow across the seam and "100" over it (the real
                                                            building counts of tier 1 and tier 5), in the game's rainbow
                                                            Luckiest Guy style with a thick dark outline. The right side is
-                                                           graded brighter and more saturated, the left a little flat and
+                                                           graded brighter (shadows lifted, colours kept apart), the left a little flat and
                                                            cool, so the eye goes right. Nothing in the bottom 10%.
   store-assets/launch/thumb_scrappy_to_tower_preview.png   the size of a phone's game tile (400x225)
 Then run compose_free_me.py --sheet to put it on thumb_free_me_sheet.png beside the others.
@@ -35,9 +37,12 @@ FONT = (glob.glob(os.path.join(os.environ.get("LOCALAPPDATA", ""), "Roblox", "Ve
 RAINBOW = [(255, 70, 90), (255, 160, 40), (255, 235, 60), (90, 230, 90), (60, 200, 255), (110, 110, 255), (210, 90, 255)]
 OUTLINE = (20, 24, 52)  # (compose.py's: the game's dark outline)
 
-# The split: the seam runs from (SEAM_TOP x share, top) to (SEAM_BOTTOM x share, bottom), a "/" through the block's
-# middle, so each side shows its own block (the avatar, left of it, stays on the BEFORE side).
-SEAM_TOP, SEAM_BOTTOM = 0.63, 0.48
+# The split: the seam runs from (SEAM_TOP x share, top) to (SEAM_BOTTOM x share, bottom), a "/" between the two blocks.
+# Both captures share one camera, the block in the middle of each; each is slid sideways by SHIFT px (the BEFORE left, the
+# AFTER right), so each half is framed on its own whole block: the Fresh Snow block in the middle of the left half, the
+# Frozen Core in the middle of the right, with the crane's ball (on the block's east face) on the AFTER side.
+SEAM_TOP, SEAM_BOTTOM = 0.56, 0.45
+SHIFT = 330
 SEAM_GOLD, SEAM_CORE = (255, 196, 54), (255, 248, 214)
 TITLE_Y = 40            # px: the top of the title's letters (the sky above the block)
 LETTER_SIZE = 230       # px: Luckiest Guy's size for "1" and "100"
@@ -77,11 +82,27 @@ def grade_before(image):
     return Image.blend(image, ImageChops.multiply(image, cool), 0.10)
 
 
+def lift(image, amount):
+    # the shadows raised (the dark towers' stone), the highlights left alone: brighter without washing the colours together
+    a = np.asarray(image).astype(np.float32) / 255
+    a = a + amount * (1 - a) * (1 - a)
+    return Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8))
+
+
 def grade_after(image):
-    image = ImageEnhance.Color(image).enhance(1.22)
-    image = ImageEnhance.Contrast(image).enhance(1.07)
-    image = ImageEnhance.Brightness(image).enhance(1.04)
-    return bloom(image, 0.55, 1.5, 18)
+    # the maxed plot: brighter than the left, its colours kept apart (the fire's red, the lava's yellow, the beam's purple,
+    # the towers' cyan), with only a light bloom on the coloured light
+    image = lift(image, 0.16)
+    image = ImageEnhance.Color(image).enhance(1.08)
+    image = ImageEnhance.Brightness(image).enhance(1.06)
+    return bloom(image, 0.72, 0.8, 10)
+
+
+def slide(image, dx):
+    # the capture moved dx px sideways (the uncovered strip lies beyond the seam, under the other side)
+    out = Image.new("RGB", (W, H), 0)
+    out.paste(image, (dx, 0))
+    return out
 
 
 def split(before, after):
@@ -220,7 +241,7 @@ def main():
     parser.add_argument("--out", default=LAUNCH)
     args = parser.parse_args()
 
-    image = split(grade_before(load(args.before)), grade_after(load(args.after)))
+    image = split(slide(grade_before(load(args.before)), -SHIFT), slide(grade_after(load(args.after)), SHIFT))
     image = Image.composite(image, Image.new("RGB", (W, H), 0), vignette((W, H), 0.22))
     image = seam(image)
     image, box = title(image)

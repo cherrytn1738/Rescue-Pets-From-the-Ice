@@ -1,8 +1,11 @@
 """stage_scrappy_to_tower.py - the two captures of the "Scrappy to dark tower" store thumbnail (thumb_scrappy_to_tower.png):
-the same plot from the same low three-quarter camera, first as a brand-new player's (the Scrappy Ice Pick Post, Heat Lamp
-and Chisel Mill at 1 owned, a Fresh Snow block, the default avatar with the Ice Pick), then maxed (all eight buildings at
-100 owned, Masterwork dark towers, a Frozen Core block, every building's attack held at its strike). Everything is the
-game's own, captured in a real Play: the debug actions stage the save (the Studio test save, never a live one).
+the same plot from the same camera (a three-quarter view from the south-west, a little above the mound), first as a
+brand-new player's (the Scrappy Ice Pick Post, Heat Lamp, Chisel Mill and Wrecking Crane at 1 owned, a Fresh Snow block,
+the default avatar with the Wooden Pick), then maxed (all eight buildings at 100 owned, Masterwork dark towers, a Frozen
+Core block, the avatar with the Cosmic Pick). In each, four buildings fire one attack each in turn, every one held at its
+first strike (StudioAttackHold), so separate hits land in one frame; then the avatar is put beside the block, turned
+three-quarters to the camera, frozen in the Pick's overhead swing. Everything is the game's own, captured in a real Play:
+the debug actions stage the save (the Studio test save, never a live one).
 
 Needs: a solo Play running (Studio in front, the Device Simulator on HD 1080 at Actual Resolution, set in Edit before
 Play, so a capture is a native 1920x1080), the Day look and the Christmas event on (its default).
@@ -26,7 +29,7 @@ blank (visual_review's privacy guard); otherwise it is deleted unviewed, and the
 What it changes, all undone by stopping the Play: the save (the Studio store's test record), the server attribute
 StudioIgnoreOwnedPasses (the developer's Auto Pick pass would break the block), the client's camera (a RenderStep
 binding reading the Workspace attributes ThumbCam and ThumbFov), every ScreenGui (off), name tags, station badges, name
-boards, plot signs and any text with the player's name or "Dummy" (off), and StudioAttackHold (client).
+boards, plot signs and any text with the player's name or "Dummy" (off), and StudioAttackHold and StudioAttackOnly (client), the avatar's anchoring and pose.
 """
 import argparse, io, json, os, shutil, sys, tempfile, time
 
@@ -35,14 +38,28 @@ REPO = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
 sys.path.insert(0, os.path.join(REPO, "tools"))
 from visual_review import Studio, blank, front_pid, studio_pid  # noqa: E402
 
-# The camera: inside the plot by its west wall, low, looking across the block to the east (the back pads on the right) (Roblox studs; the
-# block stands at (0, 13.5, 175), 16 x 20 x 16 at level 400). The left half shows the Heat Lamp's and Chisel Mill's pads
-# (the BEFORE side of the split), the right half the Wrecking Crane's and Lava Pump's (the dark towers' attacks); the
-# Ice Pick Post's pad is behind the camera, so the Shadow Spire's arm reaches in from the left.
-CAMERA = (-41.0, 3.5, 155.0)
-LOOK = (2.0, 14.0, 171.0)
-FOV = 66
-AVATAR_AT, AVATAR_FACING = (-13.0, 7.2, 162.0), (-7.0, 7.2, 168.0)  # beside the block's west face, facing it
+# The camera: a three-quarter view from the south-west, 80 studs out and a little above the mound, looking slightly up
+# so the block fills about a third of the frame low in the middle, the towers rise round it and the snow in front takes
+# only the bottom fifth (Roblox studs; the block stands at (0, 13.5, 175), 16 x 20 x 16 at level 400). The BEFORE side
+# (left of the seam) has the Ice Pick Post's, Heat Lamp's and Chisel Mill's pads and the crane's ball on the block's east
+# face; the AFTER side the Wrecking Crane's boom and the Flamethrower Turret's, Lava Pump's and Sun Mirror Tower's attacks,
+# which land on the west face, the one this camera sees on the right. (The crane always strikes the face its hanging ball
+# faces, BuildingAttacks launchCrane: the east one, left of the seam from every camera that sees the other three.)
+CAMERA = (-61.28, 10.0, 123.58)
+LOOK = (0.0, 21.0, 175.0)
+FOV = 42
+# The avatar: in front of the block on each side of the seam, 45 studs from the camera (as close as his feet stay in the
+# frame: the nearer, the bigger his face), turned three-quarters to the camera (TURN degrees from facing it, towards the
+# block), the Pick's overhead swing coming down (the same pose with the Wooden Pick and the Cosmic Pick). While the attacks
+# aim he waits far off (AWAY): a building never strikes the face its owner taps from when he's within 40 studs
+# (AttackRules.PickFace).
+AVATAR_BEFORE = (-23.4, 0.0, 148.6)  # left of the seam, in front of the block, under the Ice Pick Post's arm
+AVATAR_AFTER = (-34.3, 0.0, 161.7)   # right of the seam
+AWAY = (-70.0, 0.0, 140.0)
+TURN = 35
+POSE_AT = 2.3                        # x the family's WindUpEnd: the strike coming down, his face clear of the handle
+BEFORE_ORDER = ("WreckingCrane", "IcePickPost", "HeatLamp", "ChiselMill")
+AFTER_ORDER = ("WreckingCrane", "FlamethrowerTurret", "SunMirrorTower", "LavaPump")
 DEFAULT_OUT = os.path.join(tempfile.gettempdir(), "scrappy_to_tower_frames")
 
 # Roblox's default avatar ("bacon hair"), the items stage_titan_player.py uses.
@@ -62,11 +79,57 @@ return "default avatar on"
 PLACE_AVATAR = """
 local char = game.Players:GetPlayers()[1].Character
 local hrp = char and char:FindFirstChild("HumanoidRootPart")
+local hum = char and char:FindFirstChildOfClass("Humanoid")
 if not hrp then return "no character" end
+local at, cam, block, turn = Vector3.new(%s), Vector3.new(%s), Vector3.new(0, 0, 175), %s
+-- facing: from the direction to the camera, turned TURN degrees toward the block (in the ground plane)
+local function ang(v) return math.atan2(v.Z, v.X) end
+local a, b = ang(cam - at), ang(block - at)
+local d = (b - a + math.pi) %% (2 * math.pi) - math.pi
+local f = a + math.rad(turn) * (if d >= 0 then 1 else -1)
+local params = RaycastParams.new()
+params.FilterDescendantsInstances = { char, workspace:FindFirstChild("ClientIce"), workspace:FindFirstChild("BuildingAttacks") }
+local hit = workspace:Raycast(at + Vector3.new(0, 40, 0), Vector3.new(0, -80, 0), params)
+local ground = hit and hit.Position.Y or 0
+local pos = Vector3.new(at.X, ground + hum.HipHeight + hrp.Size.Y / 2, at.Z)
 hrp.Anchored = true
-char:PivotTo(CFrame.lookAt(Vector3.new(%s), Vector3.new(%s)))
-return "avatar placed"
+char:PivotTo(CFrame.lookAt(pos, pos + Vector3.new(math.cos(f), 0, math.sin(f))))
+return string.format("avatar at %%.1f,%%.1f,%%.1f", pos.X, pos.Y, pos.Z)
 """
+
+# The pose: the held family's swing and stance from SwingConfig (with SwingTuning, cloned fresh), frozen at a time.
+POSE = """
+local RS = game:GetService("ReplicatedStorage")
+local animator = game.Players.LocalPlayer.Character.Humanoid:FindFirstChildOfClass("Animator")
+local folder = Instance.new("Folder")
+for _, m in { RS.SwingConfig, RS:FindFirstChild("SwingTuning") } do if m then m:Clone().Parent = folder end end
+local SwingConfig = require(folder.SwingConfig)
+local family = SwingConfig.Families[%s]
+local ids = SwingConfig.AnimationIds.R15
+for _, tr in animator:GetPlayingAnimationTracks() do
+	if string.sub(tr.Name, 1, 5) == "Thumb" then tr:Stop(0) end
+end
+local out = {}
+for _, name in { %s } do
+	local id = ids[name]
+	if not id then table.insert(out, name .. ": no id") continue end
+	local anim = Instance.new("Animation")
+	anim.AnimationId = "rbxassetid://" .. tostring(id)
+	local track = animator:LoadAnimation(anim)
+	track.Name = "Thumb" .. name
+	track.Priority = Enum.AnimationPriority.Action4
+	track.Looped = false
+	track:Play(0, 1, 1)
+	local t0 = os.clock()
+	while track.Length == 0 and os.clock() - t0 < 5 do task.wait() end
+	track.TimePosition = math.min(family.WindUpEnd * %s, track.Length)
+	track:AdjustSpeed(0)
+	table.insert(out, string.format("%%s %%.3f/%%.3f", name, track.TimePosition, track.Length))
+end
+return table.concat(out, ", ")
+"""
+
+STRIKES = 'return workspace:GetAttribute("StudioAttackStrikes") or "{}"'
 
 # The camera (bound once per Play: a binding can only be unbound by the script run that made it) and the hiding loop.
 CLIENT_SETUP = """
@@ -252,7 +315,14 @@ class Stage:
 
     def camera(self):
         print("  " + str(self.client(CLIENT_SETUP % (vec(CAMERA), vec(LOOK), FOV))), flush=True)
-        print("  " + str(self.server(PLACE_AVATAR % (vec(AVATAR_AT), vec(AVATAR_FACING)))), flush=True)
+
+    def place(self, at):
+        return self.server(PLACE_AVATAR % (vec(at), vec(CAMERA), TURN))
+
+    def pose(self):
+        # (the Pick's overhead wind-up: the Wooden Pick and the Cosmic Pick are both Picks, so both sides share it)
+        names = ", ".join(json.dumps(n) for n in ("Overhead", "OverheadStance"))
+        return self.client(POSE % (json.dumps("Pick"), names, POSE_AT))
 
     def block_at(self, level):
         """A block at this level that isn't a Christmas Present Block (its ribbons would hide the ice): rolled again."""
@@ -264,12 +334,38 @@ class Stage:
                 return state
         sys.exit("every roll was a Present Block")
 
-    def take(self, name, frames, gap, between=None):
+    def stagger(self, order, refill=None):
+        """Each building in turn fires one attack, held at its first strike (StudioAttackHold): separate hits in one frame.
+        The avatar waits far off meanwhile, so none keeps off the face he taps from."""
+        self.client('workspace:SetAttribute("StudioAttackOnly", "None") workspace:SetAttribute("StudioAttackHold", nil) '
+                    'return "quiet"')
+        time.sleep(6)  # (every attack in flight lands and goes back)
+        self.place(AWAY)
+        self.client('workspace:SetAttribute("StudioAttackHold", "All") return "hold"')
+        for building in order:
+            if refill:
+                refill()
+            before = json.loads(self.client(STRIKES))
+            self.client('workspace:SetAttribute("StudioAttackOnly", %s) return "only"' % json.dumps(building))
+            started = time.time()
+            while time.time() - started < 12:
+                now = json.loads(self.client(STRIKES))
+                key = next((k for k in now if k.endswith(":" + building)), None)
+                if key and now[key] > before.get(key, 0):
+                    break
+                time.sleep(0.3)
+            self.client('workspace:SetAttribute("StudioAttackOnly", "None") return "none"')
+            print(f"    {building}: struck after {time.time() - started:.1f} s", flush=True)
+
+    def take(self, name, frames, order, spot, refill=None):
         saved = []
         for index in range(1, frames + 1):
-            if between:
-                between(index)
-            time.sleep(gap)
+            self.stagger(order, refill)
+            print("    " + self.place(spot), flush=True)
+            print("    " + self.pose(), flush=True)
+            if refill:
+                refill()
+            time.sleep(1.0)
             png = self.capture(f"{name}_{index}")
             if not png:
                 print(f"  frame {index}: no take (Studio not in front)", flush=True)
@@ -279,7 +375,7 @@ class Stage:
             path = os.path.join(self.out, f"{name}_{index}.png")
             image.save(path)
             saved.append(path)
-            print(f"  frame {index}: {path} {image.size} {self.client(BLOCK_STATE)}", flush=True)
+            print(f"  frame {index}: {path} {image.size}", flush=True)
         return saved
 
     def before(self, frames):
@@ -290,7 +386,7 @@ class Stage:
         time.sleep(2)
         self.debug("SetTutorialStep", {"Step": 6})
         self.debug("SetDayLook", {"Look": "Day"})
-        for building in ("IcePickPost", "HeatLamp", "ChiselMill"):
+        for building in BEFORE_ORDER:
             self.debug("SetBuilding", {"Building": building, "Count": 1, "Upgrades": 0})
         self.debug("SetToolTier", {"Tier": 1})
         print("  " + str(self.server(DEFAULT_AVATAR)), flush=True)
@@ -300,27 +396,26 @@ class Stage:
         self.camera()
         self.block_at(10)
         time.sleep(3)  # (the new block slides in on its sled)
-        return self.take("before", frames, 1.0)
+
+        def refill():
+            # (the Scrappy crane alone breaks a Fresh Snow block in about 14 s: its HP filled again, so it never waits
+            # for the final blow, which makes it glow and swell)
+            self.debug("SetBlockHp", {"Percent": 85})
+
+        return self.take("before", frames, BEFORE_ORDER, AVATAR_BEFORE, refill)
 
     def after(self, frames):
         print("AFTER: the maxed plot", flush=True)
         self.wait_for_studio()
         self.debug("AttacksShowAll", {"Tier": 5, "Upgrades": 5, "Level": 400, "Unfaded": "On"})
-        self.debug("SetToolTier", {"Tier": 18})
+        self.debug("SetToolTier", {"Tier": 17})  # (the Cosmic Pick: a top-tier Pick, so the same pose as the Wooden Pick)
         self.debug("SetRebirths", {"Rebirths": 10})  # (opens the Frozen Core: a block's layer is capped by the layers opened)
         self.block_at(400)
+        self.debug("SantaHatCheck")  # (the same avatar as BEFORE: his Santa hat on, while the Christmas event is)
         self.close_windows()
         self.camera()
-        time.sleep(8)
-
-        def rearm(index):
-            # (StudioAttackHold freezes each attack at its first strike: let them run a moment, then hold again, so each
-            # frame catches another set of strikes)
-            self.client('workspace:SetAttribute("StudioAttackHold", nil) return "go"')
-            time.sleep(1.5 + (index % 3) * 1.3)
-            self.client('workspace:SetAttribute("StudioAttackHold", "All") return "hold"')
-
-        return self.take("after", frames, 9.0, rearm)
+        time.sleep(3)
+        return self.take("after", frames, AFTER_ORDER, AVATAR_AFTER)
 
 
 def main():
@@ -342,7 +437,11 @@ def main():
     if args.what == "camera":
         stage.camera()
     elif args.what == "shoot":  # (more frames of the plot as it stands: shoot before|after)
-        stage.take(args.args[0], args.frames or 3, 1.0)
+        which = args.args[0]
+        if which == "before":
+            stage.take("before", args.frames or 3, BEFORE_ORDER, AVATAR_BEFORE, lambda: stage.debug("SetBlockHp", {"Percent": 85}))
+        else:
+            stage.take("after", args.frames or 3, AFTER_ORDER, AVATAR_AFTER)
     elif args.what == "before":
         stage.before(args.frames or 4)
     elif args.what == "run":
