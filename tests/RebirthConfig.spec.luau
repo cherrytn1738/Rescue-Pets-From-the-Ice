@@ -56,13 +56,13 @@ return function(sources)
 	local shares = RebirthConfig.HeadStart.HpShare
 	check(string.find(text, "**Head start:** after a rebirth, every level below the one the last rebirth needed", 1, true) ~= nil, "the doc tells of the head start")
 	check(RebirthConfig.HeadStartTo(0) == 1 and RebirthConfig.HeadStartTo(1) == list[1] and RebirthConfig.HeadStartTo(2) == list[2], "run 2's head start runs to level " .. list[1] .. ", run 3's to " .. list[2])
-	local said = { [0.25] = "a quarter", [0.2] = "a fifth", [0.1] = "a tenth", [0.02] = "2%", [0.01] = "1%", [0.005] = "half a percent" }
+	local said = { [0.05] = "a twentieth", [0.02] = "2%", [0.01] = "1%", [0.005] = "half a percent" }
 	for index, share in shares do
 		check(share > 0 and share < 1 and (index == 1 or share <= shares[index - 1]), `rank {index}'s share of the HP ({share}) is no bigger than the rank before's`)
 		check(said[share] ~= nil and string.find(text, said[share], 1, true) ~= nil, `the doc names the share {share}`)
 	end
-	check(string.find(text, "a quarter in runs 2 and 3, a fifth in run 4, a tenth in run 5, 2% in runs 6 and 7, 1% in runs 8 and 9, then half a percent", 1, true) ~= nil
-		and table.concat(shares, ",") == "0.25,0.25,0.2,0.1,0.02,0.02,0.01,0.01,0.005", "the doc's shares, run by run, are the config's")
+	check(string.find(text, "a twentieth in runs 2 to 5, 2% in runs 6 and 7, 1% in runs 8 and 9, then half a percent", 1, true) ~= nil
+		and table.concat(shares, ",") == "0.05,0.05,0.05,0.05,0.02,0.02,0.01,0.01,0.005", "the doc's shares, run by run, are the config's")
 	check(RebirthConfig.HeadStartShare(#shares + 5) == shares[#shares], "after the list, its last share")
 	check(RebirthConfig.HeadStart.SledSeconds == 1 and string.find(text, "the next block slides in within a second", 1, true) ~= nil, "a head start's next block slides in within a second")
 

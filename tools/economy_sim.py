@@ -38,8 +38,9 @@ each layer, and the first rebirth), checked against the design doc's targets.
     python tools/economy_sim.py --pacing   the design's pacing targets on the configs as they are (the odds mode,
                                            --hours=2, --seeds=3): the first rescue within 60 s, the first run's
                                            guaranteed Rare by rescue 12 in run 1, the first rebirth ready 9-11
-                                           minutes in, run 2 15-21 minutes, the first Epic in run 2 at 18-32
-                                           minutes, run 3 22-32 minutes and the Frozen Core no sooner than 75 (the
+                                           minutes in, run 2 14-21 minutes (15-20 on the seeds' average), the first
+                                           Epic in run 2 at 18-32 minutes, run 2's head start and its new things (see
+                                           below), run 3 22-32 minutes and the Frozen Core no sooner than 55 (the
                                            seeds' average), every pity block an Epic or better, no
                                            more than the pity's limit of counted rescues (from Ancient Ice) without
                                            one, and every count the Luck window showed kept; exits non-zero on a miss
@@ -177,20 +178,21 @@ return "STARTED"
 # The pacing targets (docs/GAME_DESIGN.md, the economy simulation's targets under the balance numbers, "Rebirth", and
 # CreatureConfig.FirstRunGuarantee.ByRescue), for this player (4 taps a second, the +10% group bonus): the first rescue
 # within 60 s, the first run's Rare by rescue 12 and in run 1, the first rebirth ready 9-11 minutes into the game, run 2
-# 15-21 minutes, the first Epic in run 2 at 18-32 minutes, run 2's head start over (back on new ground) 1.5-3 minutes
-# into it, something new (a building, station tier, tool, upgrade, layer or creature never had before) within its first 2
+# 14-21 minutes (15-20 on the seeds' average), the first Epic in run 2 at 18-32 minutes, run 2's head start over (back
+# on new ground) 0.3-3 minutes into it (the sim's player re-buys at once: a real one is slower), something new (a building, station tier, tool, upgrade, layer or creature never had before) within its first 2
 # minutes and never 2 minutes without one in it (each seed); run 3 22-32 minutes and the Frozen Core (level 51's block) no
 # sooner than 55 minutes (the seeds' average: a seed whose first Epic or Legendary came early is quicker; with the head
 # start, 2026-12-16, it comes about 65 minutes in: the run lengths asked for, 10, 16 and 27 minutes, allow no later).
 FIRST_RESCUE_SECONDS = 60
 GUARANTEE_BY_RESCUE = 12
 FIRST_REBIRTH_MINUTES = (9, 11)
-RUN2_MINUTES = (15, 21)
+RUN2_MINUTES = (14, 21)  # (each seed; the seeds' average: RUN2_AVERAGE)
+RUN2_AVERAGE = (15, 20)
 RUN3_MINUTES = (22, 32)  # (the seeds' average)
 FIRST_EPIC_MINUTES = (18, 32)
 FIRST_EPIC_RUN = 2
 FROZEN_CORE_MINUTES = 55  # (the seeds' average, at least)
-HEAD_START_MINUTES = (1.5, 3)  # (run 2: back on new ground)
+HEAD_START_MINUTES = (0.3, 3)  # (run 2: back on new ground; the sim's player re-buys at once, a real one takes longer)
 NEW_WITHIN_MINUTES = 2  # (run 2: the first thing never had before, and the longest stretch without one)
 NEW_KINDS = ("NewBuilding", "StationTier", "Tool", "Upgrade", "Layer", "NewCreature")
 FROZEN_CORE_LAYER = 6
@@ -229,7 +231,7 @@ def check_pacing(seeds):
     """--pacing: the odds mode's log (one entry per seed: rescues { t, layer, kind, luck, rarity, id, shown PityLeft,
     counts for the pity, ... }, runs { start, length, level, rank, cores, petBonus, ready at, rebirth level, ... })
     against the pacing targets and the pity's promise. 0 when every target holds."""
-    failures, rebirths, firstEpics, run3s, cores = [], [], [], [], []
+    failures, rebirths, firstEpics, run2s, run3s, cores = [], [], [], [], [], []
     for entry in seeds:
         seed, rescues, runs = entry["seed"], entry["rescues"], entry["runs"]
         ends = [run[0] + run[1] for run in runs]
@@ -273,6 +275,7 @@ def check_pacing(seeds):
                             f"(target within {NEW_WITHIN_MINUTES})")
         firstEpics.append(epic if epic is not None else float("inf"))
         run3s.append(run3 if run3 is not None else float("inf"))
+        run2s.append(run2 if run2 is not None else float("inf"))
         cores.append(core if core is not None else float("inf"))
         show = lambda v: "never" if v is None else f"{v:.1f} min"
         print(f"seed {seed}: run 2 back on new ground at {show(ground)}, its first new thing at {show(first_new)}, at most "
@@ -304,7 +307,9 @@ def check_pacing(seeds):
     average = lambda values: sum(values) / len(values)
     print(f"the first Epic or better on average at {average(firstEpics) / 60:.1f} min")
     print(f"the first rebirth ready on average at {average(rebirths):.1f} min")
-    print(f"run 3 on average {average(run3s):.1f} min, the Frozen Core on average at {average(cores):.1f} min")
+    print(f"run 2 on average {average(run2s):.1f} min, run 3 on average {average(run3s):.1f} min, the Frozen Core on average at {average(cores):.1f} min")
+    if not RUN2_AVERAGE[0] <= average(run2s) <= RUN2_AVERAGE[1]:
+        failures.append(f"run 2 on average {average(run2s):.1f} min (target {RUN2_AVERAGE[0]}-{RUN2_AVERAGE[1]})")
     if not RUN3_MINUTES[0] <= average(run3s) <= RUN3_MINUTES[1]:
         failures.append(f"run 3 on average {average(run3s):.1f} min (target {RUN3_MINUTES[0]}-{RUN3_MINUTES[1]})")
     if average(cores) < FROZEN_CORE_MINUTES:

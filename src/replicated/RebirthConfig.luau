@@ -35,10 +35,12 @@ RebirthConfig.CoresPerRebirth = 6
 -- every rank after the list) but pays a whole block's crystals (the damage it takes, up to its HP, divided by the
 -- share: EconomyRules.CrystalDamage), and the next one slides in within SledSeconds. The run's odds, creatures, pity
 -- and guarantees are untouched: only the HP, the crystals per hit and the sled change. Set with the economy sim
--- (tools/rebirth_pacing.py) so a player at 4 taps a second is back on new ground about 2-3 minutes into the run: a
--- quarter of the HP for ranks 1-2, less as the runs get deeper (rank 5 on: 70 levels and more to cross).
+-- (tools/rebirth_pacing.py) and a scripted play-through: a twentieth of the HP for ranks 1-4, less as the runs get
+-- deeper (rank 5 on: 70 levels and more to cross). The sim's player (it re-buys at once and never pauses) is back on
+-- new ground about 40 seconds into run 2; a cautious player who shops one copy at a time and stops tapping while in
+-- the shop took about 3 minutes in Studio. (A quarter of the HP was 1.8 and 5.9 minutes: too slow for a real player.)
 RebirthConfig.HeadStart = {
-	HpShare = { 0.25, 0.25, 0.2, 0.1, 0.02, 0.02, 0.01, 0.01, 0.005 },
+	HpShare = { 0.05, 0.05, 0.05, 0.05, 0.02, 0.02, 0.01, 0.01, 0.005 },
 	SledSeconds = 1,
 }
 
