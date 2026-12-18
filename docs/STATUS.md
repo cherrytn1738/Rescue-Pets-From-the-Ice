@@ -1,6 +1,6 @@
 # Status
 
-Where Rescue Pets From the Ice stands. Last updated 2026-12-11 (the overnight launch check, then the pre-launch fixes). The design is
+Where Rescue Pets From the Ice stands. Last updated 2026-12-17 (the pre-launch prep: `PRELAUNCH_REPORT.md`). The design is
 `docs/GAME_DESIGN.md`; the rules and every system's notes are in `AGENTS.md`.
 
 ## Built
@@ -39,14 +39,47 @@ From the launch check's findings, each its own commit on `main`:
   (`docs/ECONOMY_FIRST_2_HOURS.md`, last section).
 - REBIRTH nudges when it's ready and nothing is affordable: a gold pulse, the gain ("+1,680%") and one chime a run.
 - Auto Pick's, 2x Crystals' and VIP's descriptions say exactly what they do (Auto Pick: it shares the 10 taps/s cap).
-  **The Creator Hub's store text still has the old wording**: run `python tools/create_products.py --dry-run`, then
-  without it.
+  The Creator Hub's store text now matches (a read-only dry run on 2026-12-17).
 - ICELAUNCH (500 crystals, once per player, live from day one) is checked by the Codes spec.
 
 Checked: 45 specs pass (37,881 checks); the gamepad audit (every screen reachable; Luck failed once in the full run,
 with the selection left on a tab, and passed twice on its own and after Settings); the text audit at 844x390 and
 667x375 (nothing under 13 px or overflowing); the first-15-minutes play-through again (`docs/FIRST_15_MINUTES.md`, last
 section: all five friction points gone; level 18 at 15 minutes against 13).
+
+## Since then (2026-12-12 to 2026-12-16)
+
+All merged into `main`:
+- the building attacks;
+- the rarer tiers with the pity (an Epic or better within 50 rescues from Ancient Ice);
+- the ladder climb;
+- the fast rebirth (the first at about 10 minutes) with its head start;
+- the store video v4 and the TikTok clips v2 (`REFILM_REPORT.md`; not uploaded).
+
+## Pre-launch prep (2026-12-17): ready to publish
+
+`PRELAUNCH_REPORT.md` has every result: every pre-publish check passed and nothing in the game needed fixing.
+- The place in Studio is 88645847284794 from Roblox. Its 255 synced scripts match `main`
+  (`tools/check_synced_sources.py`), and every template the scripts use is there
+  (`tools/studio/place_content_check.luau`).
+- There are no test switches. The allowlists are right (debug empty, admin only the developer).
+- Seasonal and the codes are on, and every product id matches Roblox.
+- A fresh Play is clean. The specs pass (49/49, 120,440 checks), and so do the pacing sim (`PACING OK`), the text audit
+  at 13 px and the gamepad audit.
+- The fresh-player play-through (`docs/FIRST_15_MINUTES.md`, last section) at 4 taps a second:
+  - the tutorial is done at 1:05 and the ice's guaranteed Rare comes at 7:32;
+  - the rebirth is ready at 15:39, and the head start reaches new ground in 2:44;
+  - the first Epic comes at 37:21;
+  - no errors.
+- Store art: `thumb_tiers.png` is now the AI v2, upscaled (its odds checked). **`thumb_odds_titan_ai.png`'s "1 in
+  2,000,000,000,000" doesn't match today's odds.** Remake it or leave it out.
+- **Launch day: `docs/LAUNCH_DAY.md`**, the by-hand checklist in order: the backup, publish, account verification,
+  the Creator Hub, public in beta mode, the video, live tests, beta off with ads and TikTok, and day one.
+
+Still open:
+- The place hasn't been saved since the pre-launch checks. They changed nothing in it, so Ctrl+S is safe.
+- There's no recent backup in `../PlaceBackups/`: launch-day step a makes one.
+- The friction points from the play-through are for the developer to judge (`docs/FIRST_15_MINUTES.md`).
 
 ## Testing as a new player
 
@@ -56,4 +89,5 @@ joined that many days ago. Remove both before saving the place.
 
 ## Before launch, by hand
 
-`docs/LAUNCH_CHECKLIST.md` (in order), and the Creator Hub list at the end of `docs/LAUNCH_READINESS.md`.
+`docs/LAUNCH_DAY.md` (in order). `docs/LAUNCH_CHECKLIST.md` and the end of `docs/LAUNCH_READINESS.md` are the
+older, longer lists behind it.

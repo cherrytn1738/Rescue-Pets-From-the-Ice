@@ -14,10 +14,10 @@
 | Pacing sim (`--pacing`) | PASS |
 | Text audit, 13 px at 844x390 and 667x375 | PASS |
 | Gamepad audit (every player screen) | PASS |
-| Fresh-player play-through (step 2) | (running) |
+| Fresh-player play-through (step 2): no errors | PASS |
 | Thumbnails (step 3) | DONE |
 | docs/LAUNCH_DAY.md (step 4) | DONE |
-| docs/STATUS.md (step 5) | (to do) |
+| docs/STATUS.md (step 5) | DONE |
 
 Nothing was published, uploaded or changed on Roblox. The place was never saved: it's ready for your Ctrl+S.
 
@@ -121,9 +121,47 @@ Legendary tab at 667x375).
 | Luck | 8 | 0 |
 | OfflineEarnings | 3 | 0 |
 
-## Step 2: the fresh-player play-through
+## Step 2: the fresh-player play-through (6317b37)
 
-(running)
+How it was played:
+- **Setup:** Fresh Player mode (a new save, owned passes ignored, no debug windows), Christmas on, PC layout in Studio's
+  viewport. Studio was in front with the display kept awake.
+- **The player:** a script in the Play client, the same one as the earlier runs (`docs/FIRST_15_MINUTES.md`).
+- **Tapping:** at **4 taps a second** in each tap stretch, through the game's real tap path.
+- **Shopping:** the HUD's red "!" first, then up to 4 buys every 45-60 s, cheapest first.
+- **Rebirth and stop:** it rebirthed when REBIRTH nudged, and stopped 15 s after the first Epic, at 37:36.
+
+| What | When |
+|---|---|
+| Tutorial done (the Stone Hammer bought, THAWED shown) | **1:05** |
+| First Rare | **1:09**: a Present Block's Gingerbread Penguin (a holiday Rare). From the ice: **7:32**, the first run's guaranteed Narwhal Calf at rescue 12, "Guaranteed!" |
+| First rebirth | ready at **15:39** (level 19; the red "!" at once, the gold "+30%" at 15:48); rebirthed at **15:58**, +6 Frost Cores |
+| HEAD START to NEW GROUND | **2:44** (15:58 to 18:41), the first never-had creature 0:21 into run 2 |
+| First Epic | **37:21**: a Woolly Mammoth Calf, the pity's guaranteed one (the 6th rescue from Ancient Ice, which was reached at 23:51) |
+| Longest stretch with nothing new | **1:31** in the first 15 minutes (12:43-14:14); **2:52** in run 2 (18:56-21:48, just after new ground) |
+| Errors | **none**: no errors or warnings in 37 minutes |
+
+All 8 onboarding steps fired, in order: Joined > First tap > First building > First rescue > First pet equipped > First
+upgrade > Tutorial done > First rebirth.
+
+At 15:00 it was at level 18, with tool 6, 84 buildings, 17 pets and 1,340 crystals a second. Against the last run
+(the head-start run on 2026-12-16 at 4-6 taps a second):
+- the tutorial was 5 s sooner;
+- the Chisel Mill, the Iron Pick and layer 2 were 1-3 minutes sooner;
+- the rebirth was ready 1:08 sooner;
+- new ground came 15 s sooner;
+- the first Epic came 1:41 sooner.
+
+The sim's best-value player is faster still: its first rebirth is ready at 10.3 minutes and its first Epic comes at
+19.6.
+
+Friction for you to judge (nothing fixed):
+1. **A new creature's full reveal can be cut off during the head start.** The next head-start block broke 2.8 s into
+   the Frosted Arctic Fox Kit's reveal, before the creature showed.
+2. **The comet's GO! still lands outside the tap radius.** No comet was tapped.
+3. **Repeated full reveals.** 5 of run 1's 18 rescues were Gingerbread Penguins, each a full reveal.
+
+`docs/FIRST_15_MINUTES.md`, last section, has the full timeline.
 
 ## Step 3: thumbnails (9781f79)
 
@@ -168,6 +206,22 @@ Ancient Ice"). `docs/STORE_PAGE_DRAFT.md` notes the recheck.
 Also for launch day: the icon `icon_snow_bunny_ai.png` (and its v1) wears a Santa hat, so LAUNCH_DAY.md's
 end-of-Christmas steps swap in `icon_concept_1.png`.
 
-## Leaving Studio
+## Step 5 and leaving Studio
 
-(to do)
+- `docs/STATUS.md` is updated: what was merged since 2026-12-11, the pre-launch result, and what's still open. The
+  Creator Hub's store text, which it still called old, matches now.
+- **Studio is in Edit mode on place 88645847284794 from Roblox, with no Workspace attributes.** StudioFreshPlayer was
+  removed after the play-through, ProximityPromptService is enabled, and after the play-through
+  `place_content_check.luau` PASSes and `check_synced_sources.py` MATCHes again.
+- **The place was never saved. It's ready for your Ctrl+S.** The checks changed nothing in it; the Plays only ran on
+  the Studio store and the in-memory fresh save, never the live one.
+- The keep-awake helper is stopped.
+- Not done here, as asked: nothing published, uploaded or changed on Roblox. The read-only product dry run is the only
+  call made to Roblox.
+
+## Commits (all on `main`, pushed)
+
+- 9781f79: step 3, the thumbnails.
+- fd3e150: steps 1 and 4, the check tools, this report and docs/LAUNCH_DAY.md.
+- 6317b37: step 2, the play-through.
+- The last commit: step 5, STATUS.md and this report's final results.
