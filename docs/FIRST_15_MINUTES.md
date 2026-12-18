@@ -220,3 +220,80 @@ The Output showed no errors.
 - **The longest stretch with nothing new is 3:00, not under 2.** It comes just after new ground (levels 18-20). The script reached level 19 with 437,000 crystals and spent them on run 1's dearer upgrades (Bigger Burst 2, the Chisel Mill's second upgrade, Fast Sled 2: 415,000 together), one at a time, cheapest first. The first never-had upgrade it could then afford was the Ice Drill's, at 5:46. The rest of run 2 never went past 2:00 without something new.
 - **The sim's player does better.** It buys the best value at once and never pauses, and its longest stretch in run 2 is 1.5-1.7 minutes, back on new ground in 0.6. This script shops one copy at a time and stops tapping while it shops, so it took about twice as long over all of run 2 (31:57 against the sim's 15-16). A real player is likely in between.
 - **At a quarter of the HP it was too slow for this player.** New ground came at 5:52 and nothing new came for 4:58: the head-start blocks still took 15-35 s each, mostly spent waiting for its final tap while it shopped or paused. A twentieth fixed that.
+
+## Pre-launch run (2026-12-17, `main`)
+
+The pre-launch check's play-through, on `main` with everything merged (the fast rebirth and head start, the rarer
+tiers and the pity, the ladder climb, the building attacks):
+- **Setup:** Fresh Player mode, Christmas on (advent door 18), PC layout in Studio's own viewport.
+- **Tapping:** at **4 taps a second** in every stretch (4-6 before), in the same stretches and pauses.
+- **Shopping:** the same as before. The red "!" comes first, then up to 4 buys every 45-60 s, cheapest first, never
+  x10 or Max.
+- **Rebirth:** it rebirthed once REBIRTH nudged, and stopped 15 s after the first Epic.
+
+| Time | What happened (the head-start run above, at 4-6 taps a second, in brackets) |
+|---|---|
+| 0:06.5 | First tap, acknowledged 0.2 s later (0:06.5). |
+| 0:15 | First Crescendo (0:12). |
+| 0:31 | Ice Pick Post, and the first rescue a moment later: a Puffin Pal (0:20 and 0:32). |
+| **1:05** | **Stone Hammer bought: tutorial done**, THAWED shown (1:10). |
+| 1:09 | A Present Block: the Gingerbread Penguin, a holiday Rare, auto-equipped (+20% breaking). |
+| 1:26 | First "!" on UPGRADES, then on BUILD at 1:29 (1:35, 1:38). |
+| 1:37 | Daily reward, day 1 (1:48). |
+| 1:58 | Chisel Mill (4:40). |
+| 4:05 | Shatter Now appears (4:11). |
+| 4:07 | Iron Pick (5:17). |
+| 5:43 | Layer 2 (Blue Ice) at level 11 (6:29). |
+| 7:08 | GO! for the first Ice Comet. As before, its taps didn't reach the comet. |
+| **7:32** | **The first run's guaranteed Rare:** a Narwhal Calf at rescue 12, "Guaranteed!" (8:18). |
+| 8:08 | Ice Drill (8:50). |
+| 15:00 | Level 18, tool 6, 84 buildings, 17 pets, 1,340 crystals a second, 101 purchases (level 18). |
+| **15:39** | **Level 19: the rebirth is ready.** The red "!" showed at once and the gold "+30%" at 15:48 (16:47). |
+| **15:58** | **Rebirth 1: "+6 Frost Cores".** "HEAD START!" shows, and the chip reads "to level 19" (18:01). |
+| 16:19 | The first never-had thing of run 2: a Frosted Arctic Fox Kit, 0:21 in (0:01). |
+| **18:41** | **NEW GROUND** at level 19 with a Seal Pup: **2:44 after the rebirth** (2:59). |
+| 23:51 | Ancient Ice (level 21) with a Glacier Otter. |
+| **37:21** | **First Epic:** a Woolly Mammoth Calf on level 27's pity block, "Guaranteed!", auto-equipped (+100% breaking). That is 13:30 after first reaching Ancient Ice (39:02). |
+
+Run 1 had 18 rescues, 5 of them Present Blocks (all Gingerbread Penguins). Every full reveal was the climb or the
+plain reveal the rules call for. The head start's blocks broke in 2-29 s, each with the quick reveal unless the result
+was new or rare.
+
+**The longest stretches with nothing new** (a building, a station tier, a tool, an upgrade, a layer or a creature):
+
+| | Longest | Where | Next longest |
+|---|---|---|---|
+| First 15 minutes | 1:31 | 12:43-14:14, levels 17-18 | 1:18, then 1:06 |
+| Run 2 | 2:52 | 18:56-21:48, levels 19-20 | 2:11, then 1:56 |
+
+The run 2 stretch comes just after new ground: the same place as the head-start run's 3:00, for the same reason. The
+script spends its crystals on run 1's dearer upgrades, cheapest first, before something new is affordable.
+
+**Errors:** none. The Output showed no errors or warnings in 37 minutes. The onboarding funnel fired all 8 steps once,
+in order, First rebirth included; the layer funnel fired layers 1-3, and the rank funnel rank 1.
+
+### What it shows
+
+- **The first 15 minutes are a little quicker at 4 taps a second than the last run at 4-6.** The tutorial is done in
+  1:05, the first Rare is guaranteed at 7:32, and nothing new is ever more than 1:31 away.
+- **Where it was faster:** the Chisel Mill, the Iron Pick and layer 2 all came 1-3 minutes sooner.
+- **Why:** most likely the Present Blocks' Gingerbread Penguin, +20% breaking from 1:09. The first rebirth was ready at 15:39, against the sim's 10:20 for its best-value shopper.
+- **The head start works as designed.** It took 2:44 back to new ground, the first new creature came at 0:21, and two
+  Frosted variants came in its first minute.
+- **The first Epic came at 37:21, in run 2.** It was the 6th rescue from Ancient Ice, as the pity promises ("within 6
+  rescues of first reaching level 21" for the first). Each of those blocks (levels 21-26) took about 2-3 minutes at 4
+  taps a second, so 13:30 passed after first reaching Ancient Ice. The sim puts it at 19.6 minutes for its best-value player.
+
+### Friction seen (nothing fixed: these are for you to judge)
+
+1. **A new creature's full reveal can be cut off during the head start.**
+   - The Frosted Arctic Fox Kit, new to the Book at 16:19, started its full reveal ("Lucky!" at 2.65 s). The next
+     head-start block broke 2.8 s in and ended it before the creature was shown (the reveal comes at 4.05 s).
+   - The rule ("a rescue during a reveal ends it") is the design's. In the head start, though, blocks break faster
+     than a full reveal lasts.
+   - A possible fix: hold the next head-start block while a full reveal of something new plays.
+2. **The comet's GO! still lands outside the tap radius** (friction point 7 above, unchanged). Five comets landed; the
+   script pressed GO! for the first and tapped nobody.
+3. **Repeated Present Blocks.** 5 of run 1's 18 rescues were the same holiday creature. That's fine for the event, but
+   it doubled the full reveals of a creature the player already had: each was "the first in 20 s" (friction point 8
+   above).
