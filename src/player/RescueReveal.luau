@@ -773,6 +773,7 @@ local function begin(payload, blockView, force: string?)
 		OneIn = result.OneIn,
 		SinceLast = if lastFullAt then os.clock() - lastFullAt else nil,
 		HeadStart = payload.HeadStart == true,
+		Present = payload.Present == true,
 	}
 	local full, why = RouletteRules.IsFull(fullArgs)
 	if type(payload.Full) == "boolean" and full ~= payload.Full and not reduced then

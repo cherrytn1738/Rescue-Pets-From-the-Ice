@@ -6,7 +6,10 @@ Shared by the client (RescueReveal) and the specs.
   Rung(tier) -> ladder entry?         RouletteConfig.Ladder[tier]
   IsFull(args) -> (boolean, reason)   the full roulette or the quick version. args: { Reduced, First, FirstVariant,
                                       OneIn, SinceLast (seconds since the last full one, nil = never), HeadStart (a
-                                      head start's block, RebirthConfig.HeadStart: no full one for the 20 s alone) }
+                                      head start's block, RebirthConfig.HeadStart: no full one for the 20 s alone),
+                                      Present (a Christmas Present Block: the same) }
+  HoldSeconds(args) -> number         how long the next block waits after a rescue: a full reveal's Reveal time plus
+                                      RouletteConfig.Full.HoldMargin, 0 for the quick version (IceBlockService)
   StepCount(tier) -> number           the roulette's steps: Steps.Min for no rung .. Steps.Max at the top
   Gaps(count, tier) -> { number }     the time from each step to the next (count - 1 of them), slowing down (ease-out)
   Timeline(tier, count?) -> { ... }   when everything happens (seconds from the start), the total in End; Climb: the
@@ -112,6 +115,9 @@ function RouletteRules.IsFull(args): (boolean, string)
 	end
 	if args.HeadStart then
 		return false, "head start" -- (ice already beaten flies by: only a new or rare result stops it)
+	end
+	if args.Present then
+		return false, "a Present repeat" -- (a holiday creature the player has: only a new or rare result plays in full)
 	end
 	if args.SinceLast == nil or args.SinceLast >= RouletteConfig.Full.CooldownSeconds then
 		return true, "the first in " .. RouletteConfig.Full.CooldownSeconds .. " s"

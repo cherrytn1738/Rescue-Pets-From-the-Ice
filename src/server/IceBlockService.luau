@@ -427,6 +427,7 @@ local function rescue(player: Player, data)
 		OneIn = excitement,
 		SinceLast = if state.lastFullAt then now - state.lastFullAt else nil,
 		HeadStart = headStart,
+		Present = wasPresent,
 	}
 	local full = RouletteRules.IsFull(revealArgs)
 	local hold = RouletteRules.HoldSeconds(revealArgs)

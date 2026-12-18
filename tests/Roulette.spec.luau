@@ -137,17 +137,27 @@ return function(sources)
 	check(R.IsFull({ HeadStart = true, First = true, OneIn = 2, SinceLast = 1 }) and R.IsFull({ HeadStart = true, OneIn = 100, SinceLast = 1 })
 		and R.IsFull({ HeadStart = true, Rarity = "Legendary", OneIn = 5, SinceLast = 1 }), "a head start's new creature, 1 in 100 or grand reveal: still full")
 	check(Config.Full.OneInAtLeast == 100 and Config.Full.CooldownSeconds == 20, "the rule's numbers")
+	-- a Present Block: a holiday creature the player already has is quick, like any repeat, however long since the last
+	-- full one; the first of each, and a rare enough result, still full
+	check(not R.IsFull({ Present = true, Rarity = "Rare", OneIn = 20, SinceLast = 25 }) and not R.IsFull({ Present = true, OneIn = 20, SinceLast = nil }),
+		"a Present repeat: quick, even 20 s after the last full one")
+	check(R.IsFull({ Present = true, First = true, OneIn = 2, SinceLast = 1 }), "a Present's first of a creature: full")
+	check(R.IsFull({ Present = true, FirstVariant = true, OneIn = 2, SinceLast = 1 }), "a Present's new variant: full")
+	check(R.IsFull({ Present = true, OneIn = 100, SinceLast = 1 }) and R.IsFull({ Present = true, Rarity = "Legendary", OneIn = 5, SinceLast = 1 }),
+		"a Present's 1 in 100 or grand result: full")
 
 	-- The hold: the next block waits on its sled until a full reveal has shown its creature (IceBlockService) -------------
 	check(type(Config.Full.HoldMargin) == "number" and Config.Full.HoldMargin > 0 and Config.Full.HoldMargin <= 1, "the hold's margin")
 	check(R.HoldSeconds({ OneIn = 3, SinceLast = 1 }) == 0, "a quick reveal: no hold")
 	check(R.HoldSeconds({ HeadStart = true, OneIn = 3, SinceLast = 25 }) == 0, "a head start's repeat: no hold (it flies by)")
+	check(R.HoldSeconds({ Present = true, OneIn = 20, SinceLast = 25 }) == 0, "a Present repeat: no hold")
 	check(R.HoldSeconds({ Reduced = true, First = true, OneIn = 3 }) == 0, "reduced effects: quick, no hold")
 	for _, args in {
 		{ HeadStart = true, First = true, OneIn = 2, SinceLast = 1 },
 		{ HeadStart = true, FirstVariant = true, OneIn = 25, SinceLast = 1 },
 		{ HeadStart = true, OneIn = 1e6, SinceLast = 1 },
 		{ First = true, OneIn = 3 },
+		{ Present = true, First = true, OneIn = 40 },
 	} do
 		local tier = R.LadderTier(args.OneIn)
 		local hold = R.HoldSeconds(args)

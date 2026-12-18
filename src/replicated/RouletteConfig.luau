@@ -23,8 +23,8 @@ local RouletteConfig = {}
 
 -- The full/quick rule (RouletteRules.IsFull): the full roulette only for a creature or variant new to the player, a
 -- result of 1 in OneInAtLeast or rarer, or once CooldownSeconds have passed since the last full one. Reduced effects:
--- always quick. A head start's block is never full for the cooldown alone: only a new creature or variant, or a rare
--- enough result. While a full reveal plays, the next
+-- always quick. A head start's block and a Present Block that holds a creature the player already has are never full
+-- for the cooldown alone: only a new creature or variant, or a rare enough result. While a full reveal plays, the next
 -- block stays on its sled until the reveal has shown the creature, plus HoldMargin seconds (the network's delay:
 -- RouletteRules.HoldSeconds), so nothing can break it before then.
 RouletteConfig.Full = { OneInAtLeast = 100, CooldownSeconds = 20, HoldMargin = 0.5 }
