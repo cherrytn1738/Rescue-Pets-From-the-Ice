@@ -11,8 +11,9 @@ the render marks, free_me_strike.json: the chipped dent at the block's lower-lef
                                                  soft vignette at the corners), under 3 MB
   store-assets/launch/thumb_free_me_preview.png  the size of a phone's game tile (400x225), to check it still reads
   store-assets/launch/thumb_free_me_sheet.png    the earlier passes (thumb_free_me_v1.png, thumb_free_me_v2.png), this
-                                                 one, the AI versions (thumb_free_me_ai.png, thumb_odds_titan_ai.png, thumb_scrappy_to_tower_ai.png) side by side, next to
-                                                 thumb_odds_titan.png, thumb_tiers.png and thumb_scrappy_to_tower.png
+                                                 one, the AI versions (thumb_free_me_ai.png, thumb_odds_titan_ai.png, thumb_scrappy_to_tower_ai.png,
+                                                 thumb_tiers.png: upscale_ai.py) side by side, next to
+                                                 thumb_odds_titan.png, thumb_tiers_v1.png and thumb_scrappy_to_tower.png
                                                  (compose_scrappy_to_tower.py), full size above, the phone-tile size below
 """
 import json, os, sys
@@ -38,8 +39,9 @@ EARLIER = [("thumb_free_me_v1", os.path.join(LAUNCH, "thumb_free_me_v1.png")),
            ("thumb_free_me_v2", os.path.join(LAUNCH, "thumb_free_me_v2.png"))]
 AFTER = [("thumb_free_me_ai", os.path.join(LAUNCH, "thumb_free_me_ai.png")),
          ("thumb_odds_titan_ai", os.path.join(LAUNCH, "thumb_odds_titan_ai.png")),
-         ("thumb_scrappy_to_tower_ai", os.path.join(LAUNCH, "thumb_scrappy_to_tower_ai.png"))]
-OTHERS = [("thumb_odds_titan", os.path.join(LAUNCH, "thumb_odds_titan.png")), ("thumb_tiers", os.path.join(LAUNCH, "thumb_tiers.png")),
+         ("thumb_scrappy_to_tower_ai", os.path.join(LAUNCH, "thumb_scrappy_to_tower_ai.png")),
+         ("thumb_tiers (AI, v2)", os.path.join(LAUNCH, "thumb_tiers.png"))]
+OTHERS = [("thumb_odds_titan", os.path.join(LAUNCH, "thumb_odds_titan.png")), ("thumb_tiers_v1", os.path.join(LAUNCH, "thumb_tiers_v1.png")),
           ("thumb_scrappy_to_tower", os.path.join(LAUNCH, "thumb_scrappy_to_tower.png"))]
 
 SATURATION, CONTRAST = 1.12, 1.05
