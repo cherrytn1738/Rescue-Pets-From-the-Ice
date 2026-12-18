@@ -62,6 +62,7 @@ local LayerConfig = require(ReplicatedStorage.LayerConfig)
 local LuckRules = require(ReplicatedStorage.LuckRules)
 local RevealRules = require(ReplicatedStorage.RevealRules)
 local RouletteConfig = require(ReplicatedStorage.RouletteConfig)
+local RouletteRules = require(ReplicatedStorage.RouletteRules)
 local SwingConfig = require(ReplicatedStorage.SwingConfig)
 local SwingRules = require(ReplicatedStorage.SwingRules)
 local VariantRules = require(ReplicatedStorage.VariantRules)
@@ -414,7 +415,25 @@ local function rescue(player: Player, data)
 	data.CurrentBlock = nil
 	local state = states[player]
 	state.awaitingTap = nil
-	state.arriveAt = os.clock() + EconomyRules.SledSeconds(data)
+	-- the reveal's full or quick version, decided here so the next block can wait for it: a full reveal keeps the next
+	-- block on its sled until the creature has shown (RouletteRules.HoldSeconds), so a quick head-start block can't
+	-- break before then and cut the reveal off. The client plays what the server decided (the payload's Full).
+	local now = os.clock()
+	local revealArgs = {
+		Rarity = creature.Rarity,
+		Reduced = data.Settings ~= nil and data.Settings.ReducedEffects == true,
+		First = first,
+		FirstVariant = firstVariant,
+		OneIn = excitement,
+		SinceLast = if state.lastFullAt then now - state.lastFullAt else nil,
+		HeadStart = headStart,
+	}
+	local full = RouletteRules.IsFull(revealArgs)
+	local hold = RouletteRules.HoldSeconds(revealArgs)
+	if full or RouletteRules.QuickRung(revealArgs) > 0 then
+		state.lastFullAt = now -- (the 20 s rule, as the client counts it: a reduced-effects climb stands for a full one)
+	end
+	state.arriveAt = now + math.max(EconomyRules.SledSeconds(data), hold)
 	PlayerData.MarkImportant(player)
 	PlayerData.Publish(player)
 	gameEvent:FireClient(player, "Rescue", {
@@ -438,6 +457,7 @@ local function rescue(player: Player, data)
 		Layer = rollLayer,
 		Luck = rollLuck,
 		HeadStart = headStart or nil,
+		Full = full, -- (the server's full/quick decision: the next block waits for a full reveal)
 		NewGround = if newGround then data.BlockLevel else nil,
 	})
 	-- a rare variant: the whole server hears it (Aurora and up), every server from Celestial up; and analytics

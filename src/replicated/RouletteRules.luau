@@ -119,6 +119,19 @@ function RouletteRules.IsFull(args): (boolean, string)
 	return false, "quick"
 end
 
+-- How long the next block must stay away after a rescue (seconds from the rescue), so a full reveal shows its creature
+-- before anything can break the next block: the reveal's own Reveal time plus RouletteConfig.Full.HoldMargin. 0 for the
+-- quick version. args: IsFull's. (The server keeps the block on its sled that long: IceBlockService.)
+function RouletteRules.HoldSeconds(args): number
+	if not RouletteRules.IsFull(args) then
+		return 0
+	end
+	local tier = RouletteRules.LadderTier(args.OneIn)
+	local grand = RouletteRules.Grand(args.Rarity)
+	local line = if grand then RouletteRules.GrandTimeline(grand, tier, args.Reduced) else RouletteRules.Timeline(tier)
+	return line.Reveal + RouletteConfig.Full.HoldMargin
+end
+
 -- (a by-tier list: tier 0 is its first entry)
 local function byTier(list, tier: number): number
 	return list[math.clamp(tier + 1, 1, #list)]

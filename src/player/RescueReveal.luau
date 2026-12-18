@@ -15,8 +15,10 @@ RouletteConfig, rules RouletteRules, drawing RouletteView, sounds AudioConfig.Ro
  - The quick version (everything else, and always with reduced effects): the silhouette pops, fills in, "1 in X", one
    landing press; under a second, no bars, no camera, no roulette. The block shatters at once. With reduced effects, a
    result that would have climbed shows its final rung's word under the card with its sting (RouletteRules.QuickRung).
- - Never slows the game: the server's rescue, rewards and next block never wait. The block holds only for the full
-   version's build-up; a rescue meanwhile breaks it at once and plays its own (never queued: the current reveal ends).
+ - The server's rescue and rewards never wait. The server decides full or quick (the payload's Full, the same
+   RouletteRules.IsFull) and keeps the next block on its sled until a full reveal has shown its creature
+   (RouletteRules.HoldSeconds), so a quick block (a head start's) can't break and cut it off. The block holds only for
+   the full version's build-up; a rescue after the creature has shown ends the reveal and plays its own (never queued).
  - The sound of the result: the bloom (AudioConfig.Roulette.Bloom, its level RouletteRules.RevealLevel) starts BloomPop
    before the fill so its pop lands on it, with the rescue jingle (and the Christmas sleigh bells: IceBlocks.Jingle) on
    the pop; the quick version has the short bloom and the jingle too. The shatter leaves your own jingle out while a
@@ -773,6 +775,11 @@ local function begin(payload, blockView, force: string?)
 		HeadStart = payload.HeadStart == true,
 	}
 	local full, why = RouletteRules.IsFull(fullArgs)
+	if type(payload.Full) == "boolean" and full ~= payload.Full and not reduced then
+		-- the server decided (it holds the next block for a full reveal): follow it, so a full reveal is never cut
+		-- off and a quick one never outlasts the block's wait
+		full, why = payload.Full, "the server's call"
+	end
 	if force == "Full" then
 		full, why = not reduced, "debug"
 	elseif force == "Quick" then

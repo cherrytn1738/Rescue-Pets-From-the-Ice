@@ -317,5 +317,39 @@ return function(sources)
 	check(payload and payload.HeadStart == true and payload.NewGround == headStartTo(1), "the last head start block's rescue says new ground starts (NewGround = the level)")
 	block = newBlock()
 	check(block.HpLeft == LayerConfig.BlockHp(save.BlockLevel), "new ground's block has its full HP")
+
+	-- A full reveal is never cut off: the next block waits on its sled until the reveal has shown its creature, even in
+	-- the head start (its quick blocks broke in 2-3 s and ended a new creature's reveal before it showed)
+	local R, sled = modules.RouletteRules, nil
+	save.Rebirths, save.BlockLevel = 1, 5
+	block = newBlock()
+	save.BookSeen = {} -- (the block's creature is new to the player)
+	table.clear(gameEvents)
+	local before = rescued
+	IceBlockService.Damage(player, save, block.HpLeft * 2, "Taps")
+	payload = lastRescue()
+	check(rescued == before + 1 and payload and payload.HeadStart == true and payload.First == true, "a head start's new creature is rescued")
+	check(payload.Full == true, "...and the server calls its reveal full (the payload's Full)")
+	publish()
+	local hold = R.HoldSeconds({ Rarity = payload.Rarity, First = true, OneIn = payload.OneIn, HeadStart = true })
+	sled = modules.EconomyRules.SledSeconds(save)
+	check(hold > sled, `the reveal's hold ({hold} s) is longer than the head start's sled ({sled} s)`)
+	check(math.abs(blockAttrs.ArriveAt - hold) < 0.1, `the next block arrives only after the creature has shown (ArriveAt {blockAttrs.ArriveAt})`)
+	check(save.CurrentBlock == nil, "no block meanwhile: nothing can be broken until the reveal has shown the creature")
+	IceBlockService.Damage(player, save, 1e9, "Taps")
+	check(rescued == before + 1, "a tap meanwhile rescues nothing")
+	-- a repeat in the head start keeps the quick reveal and its short sled
+	block = newBlock()
+	save.BookSeen = { [block.CreatureId] = 1 }
+	block.OneIn, block.ExactOneIn, block.Variant, block.Title = 3, 3, nil, nil
+	table.clear(gameEvents)
+	IceBlockService.Damage(player, save, block.HpLeft * 2, "Taps")
+	payload = lastRescue()
+	publish()
+	local quickRarity = modules.CreatureConfig.Get(payload.CreatureId).Rarity
+	if not R.Grand(quickRarity) then
+		check(payload.Full == false, "a head start's repeat: quick (Full = false)")
+		check(math.abs(blockAttrs.ArriveAt - modules.EconomyRules.SledSeconds(save)) < 0.1, "...its next block on the short sled, no hold")
+	end
 	return passed
 end
