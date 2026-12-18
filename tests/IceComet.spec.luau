@@ -1,6 +1,6 @@
 -- IceComet spec: the Ice Comet's rules (IceCometRules, GameConfig.IceComet; docs/GAME_DESIGN.md, "Social and events"):
 -- one tap per player per comet, only within reach and while it stands, a short cooldown on requests, and GO!'s spot
--- beside the crater on the plaza's side.
+-- beside the comet on the plaza's side, within tapping range, and the way back to the block after the tap.
 return function(sources)
 	local passed = 0
 	local function check(condition, message)
@@ -42,7 +42,7 @@ return function(sources)
 	check(Rules.CanTap(request({ lastTapAt = 100 - Rules.TapCooldown }), settings), "...then fine again")
 	check(Rules.TapCooldown > 0 and Rules.TapCooldown <= 0.5, "a short cooldown")
 
-	-- GO!: beside the crater, on the plaza's side, facing the comet
+	-- GO!: beside the comet, on the plaza's side, facing it
 	local spot = Vector3.new(0, 0, -34)
 	for _, side in { -0.6, 0, 0.6, 5 } do
 		local arrival = Rules.Arrival(spot, side, settings)
@@ -52,7 +52,18 @@ return function(sources)
 		check(arrival.LookVector:Dot(-flat.Unit) > 0.99, "...facing it")
 		check(math.abs(arrival.Position.Y - 3) < 1e-6, "...a little above the ground")
 	end
-	check(settings.ArriveDistance > settings.Radius + settings.RangeSlack, "GO! lands outside tapping range: a short walk in")
+	-- GO! lands within tapping range (the pre-launch run's five comets were all out of reach): every side, with a margin
+	-- for the character's lag and its size, and clear of the comet's collider (a 7.5-stud ball) and mesh (~9.5 across)
+	for side = -0.6, 0.6, 0.05 do
+		local arrival = Rules.Arrival(spot, side, settings)
+		local flat = Vector3.new(arrival.Position.X - spot.X, 0, arrival.Position.Z - spot.Z).Magnitude
+		check(flat <= settings.Radius - 2, `GO! (side {side}) lands {flat} studs out: inside the client's tap Radius with 2 to spare`)
+		check(flat >= 9.5 / 2 + 2, "...clear of the comet itself")
+	end
+	check(settings.ArriveDistance <= settings.Radius - 2, "ArriveDistance is inside Radius")
+	-- the way back: after the tap's Comet Power, a GO! trip returns to the block
+	check(type(settings.ReturnSeconds) == "number" and settings.ReturnSeconds > 0.5 and settings.ReturnSeconds <= 3, "back to the block soon after the tap")
+	check(type(settings.ReturnNear) == "number" and settings.ReturnNear > settings.Radius + settings.RangeSlack, "...or when the comet goes, if still beside it")
 
 	return passed
 end

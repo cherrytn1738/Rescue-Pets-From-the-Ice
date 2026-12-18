@@ -10,8 +10,10 @@ studs of slack for a moving player), the once-per-comet rule, the boost and its 
 State, for every client to draw (IceComet.client): Workspace.IceComet's attributes State ("Idle" | "Landed"), Id (one
 per comet), Spot (Vector3, on the ground), LandsAt and EndsAt (server clock). A player's Comet Power: their attributes
 CometPowerEndsAt (server clock), CometPowerMultiplier and CometTapped (the Id of the comet they tapped).
-GO! on the landing announcement asks for a teleport beside the crater (GoHome "Comet": PlazaService, the PLOT button's
-rules); ArrivalCFrame picks the spot.
+GO! on the landing announcement asks for a teleport beside the comet, within its tap radius (GoHome "Comet":
+PlazaService, the PLOT button's rules); ArrivalCFrame picks the spot. Once the tap gives Comet Power, the player goes
+back to their block (PlazaService.ReturnFromComet: the spot they left if it was within tap range, else their plot's
+tap spot), ReturnSeconds later; whoever is still beside the comet when it goes, then.
 ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -54,7 +56,7 @@ function IceCometService.IsLanded(): boolean
 	return state ~= nil and state:GetAttribute("State") == "Landed"
 end
 
--- Where GO! puts a player: on the ground ArriveDistance studs from the comet, on the plaza's side of it (a little to
+-- Where GO! puts a player: on the ground ArriveDistance studs from the comet (inside its tap Radius), on the plaza's side of it (a little to
 -- one side or the other, so a crowd doesn't land in one spot), facing the comet. Nil when no comet stands.
 function IceCometService.ArrivalCFrame(): CFrame?
 	if not IceCometService.IsLanded() then
@@ -109,6 +111,8 @@ local function onTap(player: Player)
 	end
 	tapped[player] = cometId
 	givePower(player)
+	-- a GO! trip: back to their block, within tap range, once they've seen the power come on
+	task.delay(SETTINGS.ReturnSeconds, PlazaService.ReturnFromComet, player)
 	Analytics.Custom(player, "CometTapped", SETTINGS.PowerMultiplier)
 	print(`[Comet] {player.Name} tapped comet {cometId}: x{SETTINGS.PowerMultiplier} breaking for {SETTINGS.PowerSeconds} s`)
 end
@@ -132,6 +136,7 @@ local function runComet()
 		task.wait(0.25)
 	end
 	state:SetAttribute("State", "Idle")
+	PlazaService.EndCometTrips()
 	local taps = 0
 	for _, id in tapped do
 		if id == cometId then

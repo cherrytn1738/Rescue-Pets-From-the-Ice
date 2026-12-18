@@ -41,6 +41,66 @@ local SNOW = Color3.fromRGB(236, 244, 252)
 local PATH = Color3.fromRGB(205, 225, 245)
 local folder
 local lastHome = {}
+-- [player] = { from = CFrame?, character }: a GO! to the comet still to come back from (ReturnFromComet). from: where
+-- they stood, if it was within tap range of their own block (GameConfig.Taps.MaxDistance from its face); else nil:
+-- their plot's tap spot (PlotService.SendHome)
+local cometTrips = {}
+
+local function teleported(player: Player, from: Vector3, root: BasePart)
+	local gameEvent = ReplicatedStorage:FindFirstChild("GameEvent")
+	if gameEvent and root.Parent then
+		gameEvent:FireAllClients("Teleported", { UserId = player.UserId, From = from, To = root.Position })
+	end
+end
+
+-- Brings a player who took GO! to the comet back to their block, within tap range: the spot they left, if they were in
+-- range there, else their plot's tap spot (PlotService.SendHome). IceCometService calls it once they have Comet Power
+-- (GameConfig.IceComet.ReturnSeconds later), and when the comet goes for anyone still beside it. False when there is
+-- no trip to come back from, or no live character.
+function PlazaService.ReturnFromComet(player: Player): boolean
+	local trip = cometTrips[player]
+	cometTrips[player] = nil
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not trip or not root or not humanoid or humanoid.Health <= 0 or trip.character ~= character
+		or PlayerEffects.Busy(player) == "jailed" then
+		return false
+	end
+	local from = (root :: BasePart).Position
+	local moved
+	if trip.from then
+		pcall(function()
+			player:RequestStreamAroundAsync(trip.from.Position, GameConfig.Teleport.StreamSeconds)
+		end)
+		moved = player.Character == character and character.Parent ~= nil
+		if moved then
+			(character :: Model):PivotTo(trip.from)
+		end
+	else
+		moved = PlotService.SendHome(player)
+	end
+	if moved then
+		lastHome[player] = os.clock() -- (the PLOT button's cooldown counts from here too)
+		teleported(player, from, root :: BasePart)
+		print(`[Comet] {player.Name} back at their block ({if trip.from then "the spot they left" else "their plot's tap spot"})`)
+	end
+	return moved
+end
+
+-- The comet has gone: everyone still on a GO! trip and still beside it goes back to their block; the others (they
+-- walked away on their own) just forget the trip.
+function PlazaService.EndCometTrips()
+	for player in table.clone(cometTrips) do
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		local near = root ~= nil and (root.Position - PlazaService.CometSpot).Magnitude <= GameConfig.IceComet.ReturnNear
+		if near then
+			task.spawn(PlazaService.ReturnFromComet, player)
+		else
+			cometTrips[player] = nil
+		end
+	end
+end
 
 local function part(parent, name, size, cframe, color, material, shape)
 	local p = Instance.new("Part")
@@ -395,6 +455,10 @@ function PlazaService.Start(boards)
 		local from = (root :: BasePart).Position
 		local moved
 		if arrival then
+			-- (remember the way back: the spot they left if it was within tap range of their own block)
+			local distance = PlotService.BlockDistance(player)
+			local inRange = distance ~= nil and distance <= GameConfig.Taps.MaxDistance
+			cometTrips[player] = { from = if inRange then (character :: Model):GetPivot() else nil, character = character }
 			(character :: Model):PivotTo(arrival) -- (the plaza is always loaded: it's a Persistent model)
 			moved = true
 		else
@@ -406,6 +470,7 @@ function PlazaService.Start(boards)
 	end)
 	Players.PlayerRemoving:Connect(function(player)
 		lastHome[player] = nil
+		cometTrips[player] = nil
 	end)
 end
 

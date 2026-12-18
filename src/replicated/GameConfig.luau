@@ -48,7 +48,10 @@ return {
 	-- within Radius studs of it and taps it once gets Comet Power: x PowerMultiplier breaking (damage) for PowerSeconds,
 	-- at most once per player per comet. The server allows RangeSlack more studs than the client asks from (a moving
 	-- player's position lags a little). GO! on the landing announcement puts a player ArriveDistance studs from the
-	-- comet, beside its crater (the PLOT button's rules and cooldown).
+	-- comet's centre (the PLOT button's rules and cooldown): inside Radius, so their first tap there reaches it, and
+	-- clear of its collider (a 7.5-stud ball) and its mesh (about 9.5 studs across). Once that tap gives Comet Power,
+	-- ReturnSeconds later, they go back to their block within tap range (the spot they left, if they were in range
+	-- there, else their plot's tap spot); so does anyone on a GO! trip still within ReturnNear studs when the comet goes.
 	IceComet = {
 		MinSeconds = 300,
 		MaxSeconds = 480,
@@ -58,7 +61,9 @@ return {
 		PowerMultiplier = 2,
 		Radius = 12,
 		RangeSlack = 4,
-		ArriveDistance = 18,
+		ArriveDistance = 8,
+		ReturnSeconds = 1.5,
+		ReturnNear = 30,
 	},
 
 	-- The daily crystal chest: once a UTC day, IncomeSeconds of the player's crystals per second (at

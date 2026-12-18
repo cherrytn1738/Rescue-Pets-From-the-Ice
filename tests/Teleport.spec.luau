@@ -29,8 +29,8 @@ return function(sources)
 	ok, reason = TeleportRules.Check(request({ hasDestination = false }), cooldown)
 	check(not ok and reason == "nowhere to go", "not without a plot (PLOT) or a comet standing (GO!)")
 	local comet = GameConfig.IceComet
-	check(comet.ArriveDistance > comet.Radius and comet.ArriveDistance <= comet.Radius + 10,
-		"GO! lands you beside the crater, a short walk from tapping range")
+	check(comet.ArriveDistance <= comet.Radius - 2,
+		"GO! lands you within the comet's tapping range (2 studs to spare): the first tap there reaches it")
 	ok, reason = TeleportRules.Check(request({ alive = false }), cooldown)
 	check(not ok and reason == "no character", "not while dead or without a character")
 	ok, reason = TeleportRules.Check(request({ jailed = true }), cooldown)

@@ -6,7 +6,7 @@ GameConfig.IceComet), so tests/IceComet.spec.luau can check them; IceCometServic
       TapCooldown seconds ("too soon"), no comet standing or it's going ("no comet"), this player already tapped this
       comet ("already tapped"), no live character ("no character"), or too far: more than Radius + RangeSlack studs
       away horizontally, or 30 studs up or down ("too far").
-  Arrival(spot, side, settings) -> CFrame   where GO! puts a player: ArriveDistance studs from the comet on the plaza's
+  Arrival(spot, side, settings) -> CFrame   where GO! puts a player: ArriveDistance studs (inside Radius) from the comet on the plaza's
       side of it (towards the plaza's centre), turned by `side` radians (-0.6..0.6: a crowd doesn't land in one spot),
       3 studs up, facing the comet.
 ]]
