@@ -310,7 +310,7 @@ every comet after GO! and doesn't press PLOT afterwards.
    - The head start (13:32-16:22): 15 quick head-start rescues, 2 to 25 s apart. Two full reveals came in it: the Ice
      Hedgehog, new to the Book (its reveal at 3.25 s, the next rescue 6.5 s later), and a Frosted Penguin Chick, a new
      variant (reveal at 4.05 s, the next rescue 12 s later). Both ended "done".
-   - None of the run's 21 full reveals was ended by another rescue.
+   - None of the run's 26 full reveals (of 43 rescues) was ended by another rescue.
 2. **The comet's GO! lands within tap range, and brings you back.** GO! lands 8 studs from the comet, inside its
    12-stud radius (it was 18). A moment after the tap gives Comet Power, the server sends you back to your block, to the
    spot you left if you were tapping there, else your plot's tapping spot.
