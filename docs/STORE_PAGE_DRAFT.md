@@ -9,6 +9,11 @@ Every fact below was checked against the game on 2026-12-11: 6 ice layers (Fresh
 Crescendo. The only odds mentioned are the variants' base odds from `VariantConfig` (before any luck), the same numbers
 the Luck window shows. The codes are the live ones in `CodesConfig` (ICELAUNCH, and MERRYXMAS while Christmas is on).
 
+Rechecked on 2026-12-17 (the rarer tiers, the fast rebirth): every number above is still true. The rarer tiers
+changed the creatures' own odds, which no draft mentions, and added the pity: an Epic or better within 50 counted
+rescues from Ancient Ice (`LayerConfig.Pity`). The description to paste on launch day, the Christmas version with that
+line, is in `docs/LAUNCH_DAY.md` (section d).
+
 ## Tagline (one line)
 
 > Tap the ice, free the frozen pets inside, and build machines that crack it for you.
