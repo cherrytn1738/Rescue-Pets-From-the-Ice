@@ -284,7 +284,7 @@ in order, First rebirth included; the layer funnel fired layers 1-3, and the ran
   rescues of first reaching level 21" for the first). Each of those blocks (levels 21-26) took about 2-3 minutes at 4
   taps a second, so 13:30 passed after first reaching Ancient Ice. The sim puts it at 19.6 minutes for its best-value player.
 
-### Friction seen (nothing fixed: these are for you to judge)
+### Friction seen (all three fixed on 2026-12-17: "Fixes replay" below)
 
 1. **A new creature's full reveal can be cut off during the head start.**
    - The Frosted Arctic Fox Kit, new to the Book at 16:19, started its full reveal ("Lucky!" at 2.65 s). The next
@@ -297,3 +297,35 @@ in order, First rebirth included; the layer funnel fired layers 1-3, and the ran
 3. **Repeated Present Blocks.** 5 of run 1's 18 rescues were the same holiday creature. That's fine for the event, but
    it doubled the full reveals of a creature the player already had: each was "the first in 20 s" (friction point 8
    above).
+
+## Fixes replay (2026-12-17, `main`)
+
+The three friction points of the pre-launch run, fixed and played again the same way (Fresh Player mode, 4 taps a
+second, the same script), until the first Epic: the Jingle Reindeer from a Present Block at 31:02. The script now taps
+every comet after GO! and doesn't press PLOT afterwards.
+
+1. **A full reveal is never cut off any more.** The server decides full or quick (the same rule as the client, sent as
+   the Rescue's `Full`) and keeps the next block on its sled until a full reveal has shown its creature, plus half a
+   second (`RouletteRules.HoldSeconds`). Repeats keep the quick reveal and the head start's short sled.
+   - The head start (13:32-16:22): 15 quick head-start rescues, 2 to 25 s apart. Two full reveals came in it: the Ice
+     Hedgehog, new to the Book (its reveal at 3.25 s, the next rescue 6.5 s later), and a Frosted Penguin Chick, a new
+     variant (reveal at 4.05 s, the next rescue 12 s later). Both ended "done".
+   - None of the run's 21 full reveals was ended by another rescue.
+2. **The comet's GO! lands within tap range, and brings you back.** GO! lands 8 studs from the comet, inside its
+   12-stud radius (it was 18). A moment after the tap gives Comet Power, the server sends you back to your block, to the
+   spot you left if you were tapping there, else your plot's tapping spot.
+   - The run had four comets (5:47, 12:19, 20:32, 26:43). Each time GO! landed 8.0 studs out and the first tap gave
+     Comet Power. The player was back 4.4-6.0 studs from the block's face, inside the 9-stud tap range, without
+     pressing PLOT.
+   - Checked separately in Play from all four sides of the block (back 0.2 studs from where they stood), from the
+     plaza (back at the plot's tapping spot, 3.7 from the face), and without tapping (back when the comet faded). A tap
+     on the block counted after each.
+3. **A Present Block's repeat is quick.** The first of each holiday creature still gets the full reveal (the
+   Gingerbread Penguin at 1:09, the Jingle Reindeer at 31:02). Repeats are quick unless the usual rule makes them full
+   (1 in 100 or rarer, or a new variant). The run had two Gingerbread repeats (15:45 in the head start, 21:06): both
+   quick ("a Present repeat").
+
+Checks:
+- Specs: 49/49, 120,541 checks; new checks in `Roulette`, `FinalBlow`, `IceComet` and `Teleport`.
+- Text audit at 13 px: nothing under 13 px or overflowing.
+- No errors in Output.

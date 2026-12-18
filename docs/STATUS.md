@@ -64,13 +64,17 @@ All merged into `main`:
   (`tools/studio/place_content_check.luau`).
 - There are no test switches. The allowlists are right (debug empty, admin only the developer).
 - Seasonal and the codes are on, and every product id matches Roblox.
-- A fresh Play is clean. The specs pass (49/49, 120,440 checks), and so do the pacing sim (`PACING OK`), the text audit
+- A fresh Play is clean. The specs pass (49/49, 120,541 checks), and so do the pacing sim (`PACING OK`), the text audit
   at 13 px and the gamepad audit.
 - The fresh-player play-through (`docs/FIRST_15_MINUTES.md`, last section) at 4 taps a second:
   - the tutorial is done at 1:05 and the ice's guaranteed Rare comes at 7:32;
   - the rebirth is ready at 15:39, and the head start reaches new ground in 2:44;
   - the first Epic comes at 37:21;
   - no errors.
+- Its three friction points are fixed (`docs/FIRST_15_MINUTES.md`, "Fixes replay"):
+  - a full reveal always shows its creature before the next block can break, even in the head start;
+  - the comet's GO! lands within tap range, and after the tap you go back to your block;
+  - a Present Block's repeat gets the quick reveal.
 - Store art: `thumb_tiers.png` is now the AI v2, upscaled (its odds checked). **`thumb_odds_titan_ai.png`'s "1 in
   2,000,000,000,000" doesn't match today's odds.** Remake it or leave it out.
 - **Launch day: `docs/LAUNCH_DAY.md`**, the by-hand checklist in order: the backup, publish, account verification,
@@ -79,7 +83,6 @@ All merged into `main`:
 Still open:
 - The place hasn't been saved since the pre-launch checks. They changed nothing in it, so Ctrl+S is safe.
 - There's no recent backup in `../PlaceBackups/`: launch-day step a makes one.
-- The friction points from the play-through are for the developer to judge (`docs/FIRST_15_MINUTES.md`).
 
 ## Testing as a new player
 
