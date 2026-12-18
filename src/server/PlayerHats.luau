@@ -2,20 +2,23 @@
 PlayerHats (server): while the Christmas event is on, every player's avatar wears a Santa hat (docs/GAME_DESIGN.md,
 "Christmas event"): a rounder Santa hat than the pets' boxes, about the head's size (SantaHatShape.PlayerPieces),
 as an Accessory the server adds, so everyone sees it.
+  - It is only ever ADDED. Nothing the avatar wears is removed, hidden or changed: hair (classic and layered), hats,
+    faces and every other accessory stay exactly as they are. Never judge an accessory by its AccessoryType alone:
+    many hairs are Hat-type accessories.
   - It sits on the head's HatAttachment, sized to the head (EventConfig.Christmas.PlayerHat: R15 and R6, small and
-    large heads) and lifted and widened onto big hair, so it isn't lost inside it.
-  - A hat the avatar already wears (AccessoryType Hat) is hidden while the Santa hat shows (Transparency 1, its own
-    value kept in the attribute SantaHatTransparency; its decals, lights and particles too) and comes back when the
-    event ends. Hair, faces and every other accessory stay as they are.
+    large heads), lifted and widened onto hair so it sits over it, not inside it.
+  - A player it can't sit on well gets none (PlayerHats.Fit's Skip): something that isn't hair already on top of the
+    head (a hat, ears, a halo: an accessory that is neither AccessoryType Hair nor attached at a HairAttachment, and is
+    worn at the HatAttachment or sits over the head), or hair too tall (SkipRise) or too wide (SkipWidth) to sit on.
+  - An accessory arriving or leaving later fits the hat again (or takes it off).
   - Nothing is saved or changed for good: a respawn builds the avatar again, and the hat goes back on.
   - The Settings switch "Santa hats" (what each viewer sees) is PlayerHatsView.client: off, that viewer sees no Santa
-    hats and everyone's own hats again.
+    hats.
 
   PlayerHats.Start()
-  PlayerHats.Dress(character, on)          puts the hat on (and hides the avatar's own hats), or takes it off (and
-                                           shows them again)
+  PlayerHats.Dress(character, on)          puts the hat on (when it can sit well), or takes it off
   PlayerHats.Fit(character) -> fit?        where it sits: { Head, Attachment (CFrame in the head), HeadWidth, Lift,
-                                           Width (the rim's), Hidden (own hats) } (nil without a head)
+                                           Width (the rim's), Skip (why it gets none, or nil) } (nil without a head)
 ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -28,44 +31,15 @@ local PlayerHats = {}
 
 local EVENT = "Christmas"
 local HAT_NAME = "SantaHat"
-local KEPT = "SantaHatTransparency" -- (on a hidden hat's part or decal: its own Transparency)
-local KEPT_ON = "SantaHatEnabled" -- (on a hidden hat's light or particles: its own Enabled)
 local SETTINGS = EventConfig.Christmas.PlayerHat
 
 local function isSantaHat(instance: Instance): boolean
 	return instance:IsA("Accessory") and instance:GetAttribute("SantaHat") == true
 end
 
-local function isOwnHat(instance: Instance): boolean
-	return instance:IsA("Accessory") and instance.AccessoryType == Enum.AccessoryType.Hat and not isSantaHat(instance)
-end
-
--- Hides an accessory the avatar wears (keeping its own values), or shows it again.
-local function hideAccessory(accessory: Accessory, hide: boolean)
-	for _, item in accessory:GetDescendants() do
-		if item:IsA("BasePart") or item:IsA("Decal") then
-			if hide then
-				if item:GetAttribute(KEPT) == nil then
-					item:SetAttribute(KEPT, item.Transparency)
-				end
-				item.Transparency = 1
-			elseif item:GetAttribute(KEPT) ~= nil then
-				item.Transparency = item:GetAttribute(KEPT)
-				item:SetAttribute(KEPT, nil)
-			end
-		elseif item:IsA("Light") or item:IsA("ParticleEmitter") or item:IsA("Fire") or item:IsA("Smoke") or item:IsA("Sparkles") or item:IsA("Trail") or item:IsA("Beam") then
-			local object = item :: any
-			if hide then
-				if item:GetAttribute(KEPT_ON) == nil then
-					item:SetAttribute(KEPT_ON, object.Enabled)
-				end
-				object.Enabled = false
-			elseif item:GetAttribute(KEPT_ON) ~= nil then
-				object.Enabled = item:GetAttribute(KEPT_ON)
-				item:SetAttribute(KEPT_ON, nil)
-			end
-		end
-	end
+-- Hair, whatever its AccessoryType: classic and layered hairs attach at the head's HairAttachment.
+local function isHair(accessory: Accessory): boolean
+	return accessory.AccessoryType == Enum.AccessoryType.Hair or accessory:FindFirstChild("HairAttachment", true) ~= nil
 end
 
 -- A box's corners in another frame (to measure hair against the head).
@@ -101,27 +75,48 @@ function PlayerHats.Fit(character: Model)
 	else
 		headWidth = math.min(head.Size.X, head.Size.Z)
 	end
-	-- big hair: the hat sits on it (lifted by a share of how far the hair rises over the head) and widens to it
+	-- hair: the hat sits on it (lifted by a share of how far the hair rises over the head) and widens to it; anything
+	-- else on top of the head (a hat, ears, a halo): no Santa hat, rather than one sitting on or through it
 	local top = head.CFrame * attachment
-	local rise, hairWidth, anyHair = 0, 0, false
+	local rise, hairWidth, anyHair, onTop = 0, 0, false, nil
 	for _, accessory in character:GetChildren() do
-		if accessory:IsA("Accessory") and accessory.AccessoryType == Enum.AccessoryType.Hair then
-			anyHair = true
-			for _, part in accessory:GetDescendants() do
-				if part:IsA("BasePart") and part.Transparency < 1 then
-					local low, high = Vector3.new(math.huge, math.huge, math.huge), Vector3.new(-math.huge, -math.huge, -math.huge)
-					for _, corner in cornersIn(top, part) do
-						low, high = low:Min(corner), high:Max(corner)
-					end
-					local middle = (low + high) / 2
-					-- (only hair over the head: not a ponytail or long hair hanging behind)
-					if math.abs(middle.X) < headWidth * 0.75 and math.abs(middle.Z) < headWidth * 0.75 then
+		if not accessory:IsA("Accessory") or isSantaHat(accessory) then
+			continue
+		end
+		local hair = isHair(accessory)
+		anyHair = anyHair or hair
+		if not hair and accessory:FindFirstChild("HatAttachment", true) then
+			-- (worn at the head's HatAttachment: on top of the head, whatever its box says; an R6 accessory is drawn by
+			-- its mesh's scale, so its box can sit below the head's top)
+			onTop = onTop or accessory.Name
+			continue
+		end
+		for _, part in accessory:GetDescendants() do
+			if part:IsA("BasePart") and part.Transparency < 1 then
+				local low, high = Vector3.new(math.huge, math.huge, math.huge), Vector3.new(-math.huge, -math.huge, -math.huge)
+				for _, corner in cornersIn(top, part) do
+					low, high = low:Min(corner), high:Max(corner)
+				end
+				local middle = (low + high) / 2
+				-- (only what is over the head: not a ponytail or long hair hanging behind, not glasses or a scarf)
+				if math.abs(middle.X) < headWidth * 0.75 and math.abs(middle.Z) < headWidth * 0.75 and high.Y > SETTINGS.OnTop * headWidth then
+					if hair then
 						rise = math.max(rise, high.Y)
-						hairWidth = math.max(hairWidth, high.X - low.X)
+						hairWidth = math.max(hairWidth, high.X - low.X, high.Z - low.Z)
+					elseif not onTop then
+						onTop = accessory.Name
 					end
 				end
 			end
 		end
+	end
+	local skip = nil
+	if onTop then
+		skip = `already wears {onTop} on top of the head`
+	elseif rise > SETTINGS.SkipRise * headWidth then
+		skip = string.format("hair too tall (%.2f head widths over the head)", rise / headWidth)
+	elseif hairWidth > SETTINGS.SkipWidth * headWidth then
+		skip = string.format("hair too wide (%.2f head widths)", hairWidth / headWidth)
 	end
 	local lift = math.clamp(rise * SETTINGS.HairLift, 0, SETTINGS.MaxLift * headWidth)
 	local widen = if rise > headWidth * 0.1 then math.clamp(hairWidth / headWidth, 1, SETTINGS.MaxWiden) else 1
@@ -131,19 +126,13 @@ function PlayerHats.Fit(character: Model)
 		lift = math.max(lift, SETTINGS.AnyHairLift * headWidth)
 		widen = math.max(widen, SETTINGS.AnyHairWiden)
 	end
-	local hidden = {}
-	for _, accessory in character:GetChildren() do
-		if isOwnHat(accessory) then
-			table.insert(hidden, accessory)
-		end
-	end
 	return {
 		Head = head,
 		Attachment = attachment,
 		HeadWidth = headWidth,
 		Lift = lift,
 		Width = headWidth * SETTINGS.RimWidth * widen,
-		Hidden = hidden,
+		Skip = skip,
 	}
 end
 
@@ -198,38 +187,43 @@ function PlayerHats.Dress(character: Model?, on: boolean)
 	if not character then
 		return
 	end
+	-- (only our own hat is ever added or taken off: nothing else on the avatar is touched)
 	local current = character:FindFirstChild(HAT_NAME)
+	if current and not isSantaHat(current) then
+		return -- (something of the avatar's own that happens to be called SantaHat: leave it alone, add nothing)
+	end
 	if on then
 		if current then
 			return
 		end
 		local fit = PlayerHats.Fit(character)
-		if not fit then
+		if not fit or fit.Skip then
 			return
 		end
-		for _, accessory in fit.Hidden do
-			hideAccessory(accessory, true)
-		end
 		build(fit).Parent = character
-	else
-		if current then
-			current:Destroy()
-		end
-		for _, accessory in character:GetChildren() do
-			if isOwnHat(accessory) then
-				hideAccessory(accessory, false)
-			end
-		end
+	elseif current then
+		current:Destroy()
 	end
 end
 
 local function watchCharacter(player: Player, character: Model)
-	-- a hat put on later (another script, a respawned accessory) hides while the Santa hat shows
-	character.ChildAdded:Connect(function(child)
-		if isOwnHat(child) and character:FindFirstChild(HAT_NAME) then
-			task.defer(hideAccessory, child, true)
+	-- an accessory arriving or leaving later (the avatar still loading, another script): fit the hat again
+	local pending = false
+	local function refit(child: Instance)
+		if pending or not child:IsA("Accessory") or isSantaHat(child) then
+			return
 		end
-	end)
+		pending = true
+		task.delay(0.5, function()
+			pending = false
+			if player.Character == character then
+				PlayerHats.Dress(character, false)
+				PlayerHats.Dress(character, EventService.IsOn(EVENT))
+			end
+		end)
+	end
+	character.ChildAdded:Connect(refit)
+	character.ChildRemoved:Connect(refit)
 	task.spawn(function()
 		-- (the avatar's accessories arrive after the character: wait for them, a few seconds at most)
 		local waited = 0

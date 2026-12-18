@@ -1,19 +1,15 @@
 --[[
 PlayerHatsView (client): what YOU see of the players' Santa hats (PlayerHats, on the server). With "Santa hats" off
-in Settings (the same switch as the pets' hats: SantaHat.Wanted), you see no Santa hat on anyone, and everyone's own
-hats again: the server hides an avatar's hat while its Santa hat shows and keeps the hat's own values in attributes
-(SantaHatTransparency, SantaHatEnabled). Only this client's copy changes; nothing is sent.
+in Settings (the same switch as the pets' hats: SantaHat.Wanted), you see no Santa hat on anyone. Only the Santa hat
+itself is shown or hidden, on this client's copy; nothing else on an avatar is ever touched, and nothing is sent.
 ]]
 local Players = game:GetService("Players")
 
 local SantaHat = require(script.Parent:WaitForChild("SantaHat"))
 
-local KEPT = "SantaHatTransparency"
-local KEPT_ON = "SantaHatEnabled"
-
 local function show(character: Model, wanted: boolean)
 	local santa = character:FindFirstChild("SantaHat")
-	if not santa then
+	if not (santa and santa:IsA("Accessory") and santa:GetAttribute("SantaHat") == true) then
 		return
 	end
 	for _, part in santa:GetDescendants() do
@@ -21,27 +17,6 @@ local function show(character: Model, wanted: boolean)
 			local want = if wanted then 0 else 1
 			if part.Transparency ~= want then
 				part.Transparency = want
-			end
-		end
-	end
-	for _, accessory in character:GetChildren() do
-		if accessory:IsA("Accessory") and accessory ~= santa then
-			for _, item in accessory:GetDescendants() do
-				local kept = item:GetAttribute(KEPT)
-				if kept ~= nil and (item:IsA("BasePart") or item:IsA("Decal")) then
-					local want = if wanted then 1 else kept
-					if item.Transparency ~= want then
-						item.Transparency = want
-					end
-				end
-				local keptOn = item:GetAttribute(KEPT_ON)
-				if keptOn ~= nil then
-					local object = item :: any
-					local want = if wanted then false else keptOn
-					if object.Enabled ~= want then
-						object.Enabled = want
-					end
-				end
 			end
 		end
 	end

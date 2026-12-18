@@ -23,7 +23,9 @@ saved progress, skins) is kept.
                             how far it sinks onto the head and leans back and to the side, and how it sits on big
                             hair (lifted by a share of the hair's height over the head, at most MaxLift head widths,
                             and widened to the hair, at most MaxWiden times; any hair at all lifts it at least AnyHairLift and widens it
-                            AnyHairWiden: an R6 hair is drawn by a mesh scale its box doesn't show).
+                            AnyHairWiden: an R6 hair is drawn by a mesh scale its box doesn't show). It never removes or
+                            hides anything: a hat or anything else already on top of the head (OnTop), or hair too tall
+                            (SkipRise) or too wide (SkipWidth), and that avatar gets no Santa hat.
 Checked against the design doc by tests/Event.spec.luau.
 ]]
 local EventConfig = {}
@@ -77,9 +79,11 @@ EventConfig.Christmas = {
 		},
 	},
 
-	-- The Santa hat on every player's avatar (PlayerHats), in head widths and degrees.
+	-- The Santa hat on every player's avatar (PlayerHats), in head widths and degrees. It is only ever added: an
+	-- avatar with something that isn't hair on top of its head (worn at its HatAttachment, or rising OnTop over it), or hair taller than SkipRise or
+	-- wider than SkipWidth, gets none.
 	PlayerHat = { RimWidth = 1.08, Sink = 0.16, Lean = 6, Tilt = 4, HairLift = 0.55, MaxLift = 0.8, MaxWiden = 1.25,
-		AnyHairLift = 0.15, AnyHairWiden = 1.08 },
+		AnyHairLift = 0.15, AnyHairWiden = 1.08, OnTop = 0.1, SkipRise = 1.5, SkipWidth = 2.2 },
 
 	-- String lights and the tree's lights: how much of their colour shows in each LightingConfig look (dimmer by day,
 	-- full at dusk and night). Star: the tree star's PointLight (one of the event's only two real lights, for phones).

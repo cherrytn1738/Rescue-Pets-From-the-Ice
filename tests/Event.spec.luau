@@ -397,10 +397,13 @@ return function(sources)
 		table.insert(made, model)
 		return model, head
 	end
-	local function wear(model, head, accessoryType, size, offset)
+	-- an accessory on the head: a Handle box at an offset from the head, with a Decal and a PointLight (so the checks see
+	-- every kind of thing a hat could have hidden), attached by the named attachment (or none)
+	local function wear(model, head, accessoryType, size, offset, attachmentName, layered)
 		local accessory = Instance.new("Accessory")
+		accessory.Name = "Own" .. accessoryType.Name
 		accessory.AccessoryType = accessoryType
-		local handle = Instance.new("Part")
+		local handle = Instance.new(if layered then "MeshPart" else "Part") -- (a layered accessory's handle is a MeshPart)
 		handle.Name = "Handle"
 		handle.Anchored = true
 		handle.Size = size
@@ -408,6 +411,16 @@ return function(sources)
 		handle.Parent = accessory
 		local decal = Instance.new("Decal")
 		decal.Parent = handle
+		local light = Instance.new("PointLight")
+		light.Parent = handle
+		if attachmentName then
+			local attachment = Instance.new("Attachment")
+			attachment.Name = attachmentName
+			attachment.Parent = handle
+		end
+		if layered then
+			Instance.new("WrapLayer").Parent = handle -- (3D clothing: layered hair)
+		end
 		accessory.Parent = model
 		return accessory, handle, decal
 	end
@@ -418,12 +431,64 @@ return function(sources)
 	local function heightOf(head, part)
 		return head.CFrame:PointToObjectSpace(part.Position).Y
 	end
+	-- everything an avatar (or pet) has, our Santa hat aside (an avatar's: the Accessory with our attribute; a pet's: the
+	-- Model SantaHat): each instance's parent, name, transparency, enabled, size and number of attributes
+	local function ourHat(model)
+		local hat = model:FindFirstChild("SantaHat")
+		return if hat and (hat:GetAttribute("SantaHat") == true or hat:IsA("Model")) then hat else nil
+	end
+	local function snapshot(model)
+		local list = {}
+		local hat = ourHat(model)
+		for _, item in model:GetDescendants() do
+			if hat and (item == hat or item:IsDescendantOf(hat)) then
+				continue
+			end
+			local any = item :: any
+			local attributes = 0
+			for _ in item:GetAttributes() do
+				attributes += 1
+			end
+			list[item] = {
+				Parent = item.Parent,
+				Name = item.Name,
+				Transparency = if item:IsA("BasePart") or item:IsA("Decal") then any.Transparency else nil,
+				Modifier = if item:IsA("BasePart") then any.LocalTransparencyModifier else nil,
+				Size = if item:IsA("BasePart") then any.Size else nil,
+				Enabled = if item:IsA("Light") then any.Enabled else nil,
+				Attributes = attributes,
+			}
+		end
+		return list
+	end
+	-- nothing removed, hidden or changed: the same instances, each with the same values
+	local function untouched(model, before)
+		local after = snapshot(model)
+		for item, was in before do
+			local now = after[item]
+			if not now then
+				return false, item.Name .. " was removed"
+			end
+			for key, value in was do
+				if now[key] ~= value then
+					return false, `{item.Name}'s {key} changed`
+				end
+			end
+		end
+		for item in after do
+			if not before[item] then
+				return false, item.Name .. " was added to the avatar's own things"
+			end
+		end
+		return true, ""
+	end
 	local respawned = signal()
 	local playerOne = { Name = "Hatter", CharacterAdded = respawned, HasAppearanceLoaded = function() return true end }
+	-- the live bug: a short hair that is a Hat-type accessory (attached at the HairAttachment), and glasses
 	local first, firstHead = avatar("R15", 1)
-	local _, ownHat, ownDecal = wear(first, firstHead, Enum.AccessoryType.Hat, Vector3.new(1.6, 0.8, 1.6), Vector3.new(0, 0.9, 0))
-	local _, hair = wear(first, firstHead, Enum.AccessoryType.Hair, Vector3.new(1.3, 0.4, 1.3), Vector3.new(0, 0.35, 0)) -- (short: no higher than the head)
-	local _, glasses = wear(first, firstHead, Enum.AccessoryType.Face, Vector3.new(1, 0.3, 0.2), Vector3.new(0, 0.1, -0.6))
+	local _, hatHair, hatHairDecal = wear(first, firstHead, Enum.AccessoryType.Hat, Vector3.new(1.3, 0.4, 1.3), Vector3.new(0, 0.35, 0), "HairAttachment") -- (short: no higher than the head)
+	local _, glasses = wear(first, firstHead, Enum.AccessoryType.Face, Vector3.new(1, 0.3, 0.2), Vector3.new(0, 0.1, -0.6), "FaceFrontAttachment")
+	local firstBefore = snapshot(first)
 	playerOne.Character = first
 	local hatChunk = assert(loadstring(sources.PlayerHats, "PlayerHats"))
 	setfenv(hatChunk, setmetatable({
@@ -443,6 +508,9 @@ return function(sources)
 	PlayerHats.Start()
 	local santa = santaOf(first)
 	check(santa ~= nil and #santa:GetChildren() == #SantaHatShape.PlayerPieces(1), "the event on: the avatar wears a Santa hat as an Accessory (every piece of the players' hat)")
+	local same, why = untouched(first, firstBefore)
+	check(same and hatHair.Transparency == 0 and hatHairDecal.Transparency == 0 and glasses.Transparency == 0,
+		"the Santa hat never removes an accessory: a Hat-type hair and the glasses stay exactly as they were (" .. why .. ")")
 	local hatTop, rimWidth = -math.huge, santa.Handle.Size.X
 	for _, part in santa:GetChildren() do
 		local top = firstHead.CFrame:PointToObjectSpace(part.Position).Y + part.Size.Magnitude / 2
@@ -464,10 +532,6 @@ return function(sources)
 		end
 	end
 	check(solid == 0, "every box of the hat is massless and collides with nothing")
-	check(ownHat.Transparency == 1 and ownHat:GetAttribute("SantaHatTransparency") == 0 and ownDecal.Transparency == 1,
-		"the avatar's own hat (AccessoryType Hat) is hidden, its own value kept")
-	check(hair.Transparency == 0 and glasses.Transparency == 0 and hair:GetAttribute("SantaHatTransparency") == nil,
-		"hair and every other accessory stay as they are")
 	PlayerHats.Dress(first, true)
 	local count = 0
 	for _, child in first:GetChildren() do
@@ -476,9 +540,56 @@ return function(sources)
 		end
 	end
 	check(count == 1, "dressing twice still gives one hat")
-	local _, lateHat = wear(first, firstHead, Enum.AccessoryType.Hat, Vector3.new(1, 1, 1), Vector3.new(0, 1, 0))
-	task.wait(0.05)
-	check(lateHat.Transparency == 1, "a hat put on later hides while the Santa hat shows")
+
+	-- every kind of avatar: dressed, undressed and dressed again, nothing of its own is ever removed or changed
+	local kinds = {}
+	local function kind(name, model, head, wantHat)
+		table.insert(kinds, { Name = name, Model = model, Head = head, WantHat = wantHat, Before = snapshot(model) })
+	end
+	local bald, baldHead = avatar("R15", 1)
+	kind("bald", bald, baldHead, true)
+	local layered, layeredHead = avatar("R15", 1)
+	wear(layered, layeredHead, Enum.AccessoryType.Hair, Vector3.new(1.6, 0.9, 1.6), Vector3.new(0, 0.45, 0.1), "HairAttachment", true)
+	kind("layered (3D clothing) hair", layered, layeredHead, true)
+	local hatter, hatterHead = avatar("R15", 1)
+	wear(hatter, hatterHead, Enum.AccessoryType.Hair, Vector3.new(1.3, 0.4, 1.3), Vector3.new(0, 0.35, 0), "HairAttachment")
+	wear(hatter, hatterHead, Enum.AccessoryType.Hat, Vector3.new(1.6, 0.8, 1.6), Vector3.new(0, 0.9, 0), "HatAttachment")
+	kind("hair and a hat of its own", hatter, hatterHead, false)
+	local cap, capHead = avatar("R15", 1)
+	wear(cap, capHead, Enum.AccessoryType.Unknown, Vector3.new(1.3, 0.5, 1.4), Vector3.new(0, 0.6, 0), "HatAttachment") -- (an old catalog hat: no type)
+	kind("an untyped hat", cap, capHead, false)
+	local tall, tallHead = avatar("R15", 1)
+	wear(tall, tallHead, Enum.AccessoryType.Hat, Vector3.new(1.4, 4, 1.4), Vector3.new(0, 1.8, 0), "HairAttachment") -- (rises 2.4 over the head)
+	kind("hair too tall to sit on", tall, tallHead, false)
+	local wide, wideHead = avatar("R15", 1)
+	wear(wide, wideHead, Enum.AccessoryType.Hair, Vector3.new(3, 0.8, 3), Vector3.new(0, 0.5, 0), "HairAttachment")
+	kind("hair too wide to sit on", wide, wideHead, false)
+	local ownNamed, ownNamedHead = avatar("R15", 1)
+	local namedSanta = wear(ownNamed, ownNamedHead, Enum.AccessoryType.Hat, Vector3.new(1.3, 0.8, 1.3), Vector3.new(0, 0.9, 0), "HatAttachment")
+	namedSanta.Name = "SantaHat" -- (a catalog Santa hat of the avatar's own, without our attribute)
+	kind("its own catalog Santa hat", ownNamed, ownNamedHead, false)
+	local r6Cap, r6CapHead = avatar("R6", 1)
+	wear(r6Cap, r6CapHead, Enum.AccessoryType.Hat, Vector3.new(0.6, 0.2, 0.6), Vector3.new(0, 0.2, 0), "HatAttachment") -- (drawn by its mesh's scale: its box is below the head's top)
+	kind("R6 with a beanie drawn by its mesh's scale (worn at the HatAttachment)", r6Cap, r6CapHead, false)
+	local r6Hair, r6HairHead = avatar("R6", 1)
+	wear(r6Hair, r6HairHead, Enum.AccessoryType.Hat, Vector3.new(1.2, 0.5, 1.2), Vector3.new(0, 0.4, 0), "HairAttachment")
+	kind("R6 with a Hat-type hair", r6Hair, r6HairHead, true)
+	for round = 1, 3 do
+		for _, entry in kinds do
+			PlayerHats.Dress(entry.Model, round ~= 2)
+		end
+	end
+	for _, entry in kinds do
+		local ok, reason = untouched(entry.Model, entry.Before)
+		check(ok, `the Santa hat never removes an accessory: {entry.Name}, nothing removed, hidden or changed ({reason})`)
+		local fit = PlayerHats.Fit(entry.Model)
+		check((santaOf(entry.Model) ~= nil) == entry.WantHat and (fit.Skip == nil) == entry.WantHat,
+			`{entry.Name}: {if entry.WantHat then "wears the Santa hat" else "gets none (" .. tostring(fit.Skip) .. ")"}`)
+	end
+	check(ownNamed:FindFirstChild("SantaHat") == namedSanta and namedSanta.Parent == ownNamed, "...and its own accessory called SantaHat is never taken off")
+	local layeredHat = santaOf(layered)
+	check(layeredHat and heightOf(layeredHead, layeredHat.Handle) > heightOf(baldHead, santaOf(bald).Handle) + 0.1,
+		"layered hair: the hat sits up on the hair")
 
 	-- R6 (with and without its face attachment), a big head, big hair, hair hanging behind
 	local r6 = avatar("R6", 1)
@@ -494,14 +605,14 @@ return function(sources)
 	PlayerHats.Dress(plain, true)
 	local plainY = heightOf(plainHead, santaOf(plain).Handle)
 	local bushy, bushyHead = avatar("R15", 1)
-	wear(bushy, bushyHead, Enum.AccessoryType.Hair, Vector3.new(2.4, 2, 2.4), Vector3.new(0, 1, 0)) -- (rises 1.4 over the head)
+	wear(bushy, bushyHead, Enum.AccessoryType.Hair, Vector3.new(2.4, 2, 2.4), Vector3.new(0, 1, 0), "HairAttachment") -- (rises 1.4 over the head)
 	PlayerHats.Dress(bushy, true)
 	local bushyHat = santaOf(bushy)
 	local lift = heightOf(bushyHead, bushyHat.Handle) - plainY
 	check(lift > 0.5 and lift < 1.2 * X.PlayerHat.MaxLift + 0.01, "big hair: the hat sits up on the hair, not inside it (lifted " .. string.format("%.2f", lift) .. ")")
 	check(bushyHat.Handle.Size.X > santaOf(plain).Handle.Size.X * 1.2, "...and widens to it")
 	local ponytail, ponyHead = avatar("R15", 1)
-	wear(ponytail, ponyHead, Enum.AccessoryType.Hair, Vector3.new(0.6, 2, 0.6), Vector3.new(0, 0, 1.6)) -- (hangs behind)
+	wear(ponytail, ponyHead, Enum.AccessoryType.Hair, Vector3.new(0.6, 2, 0.6), Vector3.new(0, 0, 1.6), "HairAttachment") -- (hangs behind)
 	PlayerHats.Dress(ponytail, true)
 	local ponyLift = heightOf(ponyHead, santaOf(ponytail).Handle) - plainY
 	check(ponyLift > 0.1 and ponyLift < 1.2 * X.PlayerHat.AnyHairLift + 0.06, "hair hanging behind the head lifts the hat no more than any hair does (" .. string.format("%.2f", ponyLift) .. ")")
@@ -512,13 +623,22 @@ return function(sources)
 	check(#headless:GetChildren() == 0, "...and no hat (nothing breaks)")
 	headless:Destroy()
 
+	-- a hat put on later: the Santa hat comes off (the hat itself untouched); taken off again, the Santa hat is back
+	local lateHat, lateHandle = wear(first, firstHead, Enum.AccessoryType.Hat, Vector3.new(1, 1, 1), Vector3.new(0, 1, 0), "HatAttachment")
+	task.wait(0.7)
+	check(santaOf(first) == nil and lateHandle.Transparency == 0 and lateHat.Parent == first, "a hat put on later: the Santa hat makes way, the hat itself untouched")
+	lateHat.Parent = nil
+	task.wait(0.7)
+	check(santaOf(first) ~= nil, "...taken off again: the Santa hat is back")
+	lateHat:Destroy()
+
 	-- the event switched off and on, and respawns
 	hatsListener("Easter", false)
 	check(santaOf(first) ~= nil, "another event switching doesn't touch the hats")
 	hatsOn = false
 	hatsListener("Christmas", false)
-	check(santaOf(first) == nil and ownHat.Transparency == 0 and ownDecal.Transparency == 0 and ownHat:GetAttribute("SantaHatTransparency") == nil,
-		"the event off: the Santa hat is gone and the avatar's own hat is back, nothing left over")
+	local offSame, offWhy = untouched(first, firstBefore)
+	check(santaOf(first) == nil and offSame, "the event off: the Santa hat is gone, the avatar exactly as it was (" .. offWhy .. ")")
 	local again = avatar("R15", 1)
 	playerOne.Character = again
 	respawned:Fire(again)
@@ -530,6 +650,51 @@ return function(sources)
 	playerOne.Character = third
 	respawned:Fire(third)
 	check(santaOf(third) ~= nil, "after a respawn the new avatar wears it again")
+
+	-- the pets' Santa hats (SantaHat, client): put on and taken off, nothing of the pet's own is touched
+	local petHatChunk = assert(loadstring(sources.SantaHat, "SantaHat"))
+	setfenv(petHatChunk, setmetatable({
+		game = { GetService = function(_, name)
+			if name == "ReplicatedStorage" then
+				return { EventRules = EventRules, SantaHatShape = SantaHatShape }
+			end
+			error("unexpected service " .. name)
+		end },
+		script = { Parent = {} },
+		require = function(module) return module end,
+	}, { __index = getfenv() }))
+	local PetHat = petHatChunk()
+	local pet = Instance.new("Model")
+	pet.Name = "Pet"
+	table.insert(made, pet)
+	local bone = Instance.new("Part")
+	bone.Name = "B_head"
+	bone.Size = Vector3.new(0.2, 0.2, 0.2)
+	bone.Transparency = 1
+	bone.Anchored = true
+	bone.Parent = pet
+	for name, box in { Skull = { Vector3.new(1, 0.8, 1), Vector3.new(0, 0.4, 0) }, EarLeft = { Vector3.new(0.2, 0.5, 0.2), Vector3.new(-0.5, 0.9, 0) }, Tuft = { Vector3.new(0.3, 0.2, 0.3), Vector3.new(0, 0.9, 0) } } do
+		local part = Instance.new("Part")
+		part.Name = name
+		part.Size = box[1]
+		part.CFrame = bone.CFrame * CFrame.new(box[2])
+		local petWeld = Instance.new("Weld")
+		petWeld.Part0 = bone
+		petWeld.Part1 = part
+		petWeld.C0 = CFrame.new(box[2])
+		petWeld.Parent = part
+		Instance.new("Decal").Parent = part
+		part.Parent = pet
+	end
+	local petBefore = snapshot(pet)
+	local petHat = PetHat.Wear(pet, "SnowBunny")
+	local petSame, petWhy = untouched(pet, petBefore)
+	check(petHat ~= nil and petHat.Parent == pet and petSame, "a pet's Santa hat is only added: every part of the pet stays as it was (" .. petWhy .. ")")
+	PetHat.Wear(pet, "SnowBunny")
+	PetHat.Remove(pet)
+	local removedSame, removedWhy = untouched(pet, petBefore)
+	check(pet:FindFirstChild("SantaHat") == nil and removedSame, "...worn again and taken off: only its own hat goes, the pet exactly as it was (" .. removedWhy .. ")")
+
 	for _, model in made do
 		model:Destroy()
 	end

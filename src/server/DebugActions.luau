@@ -1691,8 +1691,18 @@ local ACTIONS = {
 			if not fit then
 				fail(`{target.Name}'s character has no head`)
 			end
-			return string.format("%s: head %.2f wide, rim %.2f wide, lifted %.2f onto hair, %d own hat(s) %s (event %s)",
-				target.Name, fit.HeadWidth, fit.Width, fit.Lift, #fit.Hidden, if on then "hidden" else "shown", if on then "on" else "off")
+			local accessories = 0
+			for _, child in character:GetChildren() do
+				if child:IsA("Accessory") and child:GetAttribute("SantaHat") ~= true then
+					accessories += 1
+				end
+			end
+			if fit.Skip then
+				return string.format("%s: no Santa hat (%s); %d own accessories, untouched (event %s)",
+					target.Name, fit.Skip, accessories, if on then "on" else "off")
+			end
+			return string.format("%s: head %.2f wide, rim %.2f wide, lifted %.2f onto hair; %d own accessories, untouched (event %s)",
+				target.Name, fit.HeadWidth, fit.Width, fit.Lift, accessories, if on then "on" else "off")
 		end,
 	},
 	{
