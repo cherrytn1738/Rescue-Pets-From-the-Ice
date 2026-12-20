@@ -192,7 +192,7 @@ class Edit:
         return self.luau(code)
 
     def capture(self, name):
-        result = self.mcp.request("tools/call", {"name": "screen_capture", "arguments": {"capture_id": name, "studio_id": self.sid}}, 120)
+        result = self.mcp.request("tools/call", {"name": "screen_capture", "arguments": {"capture_id": name, "datamodel_type": "Edit", "studio_id": self.sid}}, 120)
         png = next((base64.b64decode(i["data"]) for i in result.get("content", []) if i.get("type") == "image"), None)
         if png is None:
             raise SystemExit(f"no image: {result}")
